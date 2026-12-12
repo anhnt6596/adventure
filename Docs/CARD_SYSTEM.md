@@ -158,7 +158,116 @@ Card upgrades should improve the units' stats in small increments. Increasing gr
 be rare and carefully capped, especially for the Mob, because increasing both unit count and unit
 stats compounds its power quickly.
 
-## 7. Card progression
+## 7. Unit behavior and target priority
+
+Enemy troops are divided into two broad behavior families:
+
+### Defensive troops
+
+- Spawn and remain around the enemy barracks or assigned defensive structure.
+- Attack hostile units that enter their detection/attack range.
+- Protect the structure, resource or area they are assigned to defend.
+- Do not leave their defensive zone indefinitely; they may return when the threat retreats.
+
+Defensive troops make an enemy structure valuable even before it is destroyed: the player must
+break through a defended position instead of only waiting for a production building to run out.
+
+### Offensive troops
+
+- Spawn from an enemy barracks and leave it to attack a target according to their own behavior
+  profile.
+- Follow a route, objective or target-selection algorithm defined by the map and troop type.
+- Can attack the player's main base, an extractor, a resource site, a structure or deployed troops
+  depending on their priority profile.
+- Their exact target algorithm is a future tuning task, but it must be visible enough for the
+  player to predict and manipulate.
+
+Player troops are offensive by default. Every player troop card has a target-priority profile that
+defines what it seeks when several valid targets are nearby. The player controls the tactical
+outcome primarily through card choice, placement, terrain and timing rather than direct unit
+micro-management.
+
+Example priority profiles:
+
+```text
+basic melee = nearest hostile unit, then nearby structure
+ranged      = high-value hostile target within range
+guardian    = threat near the protected objective
+mob         = exposed resource site, structure or isolated unit
+```
+
+These are starting examples, not final algorithms. A future command card may temporarily alter a
+unit's priority, but the default behavior must remain useful without constant manual orders.
+
+## 8. Champion card
+
+Each deck may contain **one Champion card**.
+
+- The Champion is shown face-up from the beginning of the match.
+- It sits in a dedicated Champion slot and does not enter the normal hand rotation.
+- It can be deployed only once per match.
+- After deployment, the Champion card is consumed and cannot be cycled or redeployed.
+- If the Champion is defeated, it is gone for the rest of the match unless a future map rule
+  explicitly provides a revival mechanic.
+- A Champion can be any card category, not only a troop.
+- The Champion should create a distinctive swing, role or map interaction rather than simply
+  having higher statistics than every normal card.
+
+Possible Champion forms include:
+
+- a super-unit with a unique behavior;
+- an instant mana grant;
+- a temporary high-damage bomb or world effect;
+- a powerful extractor or economy tool;
+- a defensive tower;
+- a wall or terrain-control card;
+- another one-use card that changes the current map problem.
+
+The visible, one-use design creates a deliberate long-term decision:
+
+```text
+deploy early for tempo and map control
+or save the Champion for the map's critical phase
+```
+
+Champions may have a high mana cost and may later require a secondary resource, but their main
+identity should come from a unique ability, behavior or interaction. Examples include protecting
+nearby troops, accelerating extraction, opening a blocked route, or converting a dangerous map
+state into an opportunity.
+
+Champion upgrades can use the same collection and duplicate system as other cards. Upgrades should
+improve reliability in small steps; they should not remove the one-use limit or make the Champion
+the only sensible card in every deck.
+
+Because Champions can be instant effects as well as deployed entities, their cost and timing must
+be balanced against certainty. A mana burst or bomb cannot be allowed to provide both immediate
+tempo and permanent economy without a meaningful trade-off.
+
+## 9. Defensive structures and walls
+
+Defensive towers and walls are valid card categories and can be normal cards or Champions.
+
+### Defensive towers
+
+- Remain at the placement location and attack according to their target-priority profile.
+- Protect a route, resource site, objective or base.
+- Have durability and may be destroyed or disabled.
+- Their value comes from controlling space over time, not only from immediate damage.
+
+### Walls
+
+- Primarily change navigation and redirect enemy movement.
+- An enemy does not automatically target a wall when another valid route exists.
+- If a wall completely blocks all available routes toward the enemy's current objective, the enemy
+  may select the wall as a structure that must be destroyed.
+- The wall's usefulness therefore depends on placement, route geometry and the enemy's navigation
+  rules.
+- Walls should not become permanent hard locks unless the map explicitly intends to create one.
+
+This makes a wall a routing tool rather than a simple damage sponge: it can buy time, force a
+longer route, separate enemy groups or redirect an offensive unit toward a different objective.
+
+## 10. Card progression
 
 Card progression improves a card without making an unlocked card unusable at base level.
 
@@ -183,7 +292,7 @@ For this game, upgrades should also be allowed to improve utility in carefully b
 Avoid upgrades that make a card solve an entirely different puzzle. New behavior belongs in a new
 card or a deliberate evolution choice.
 
-## 8. Unlock progression
+## 11. Unlock progression
 
 Cards are unlocked through a collection progression rather than being available immediately.
 
@@ -201,7 +310,7 @@ Unlock rules must respect the map experience:
 - a map must remain completable without requiring a low-probability random drop;
 - the first version should avoid cards that are strictly mandatory upgrades.
 
-## 9. Reward caches / gacha baseline
+## 12. Reward caches / gacha baseline
 
 The reward system can use random caches for collection excitement, but it must be bounded and
 transparent.
@@ -229,7 +338,7 @@ Recommended first implementation is not a store. Use earnable caches from comple
 simple deterministic reward table, then add randomization only after the collection loop is
 validated.
 
-## 10. Match rewards
+## 13. Match rewards
 
 After a match, the player receives rewards based on completion and optional performance goals.
 
@@ -239,7 +348,7 @@ After a match, the player receives rewards based on completion and optional perf
 - Repeating the same map should not be the only efficient way to obtain one specific card.
 - Rewards may unlock new cards, fill duplicate progress or pay upgrade costs.
 
-## 11. Open tuning parameters
+## 14. Open tuning parameters
 
 - deck size;
 - hand size and next-card visibility;

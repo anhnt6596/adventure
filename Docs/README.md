@@ -11,6 +11,7 @@ records something the code can't say by itself: a decision, a trade-off, a rule.
 | [GATE_RUN.md](GATE_RUN.md) | Survivors-like gate mode — the new direction (design, not built) |
 | [NEW_GAME_PLAN.md](NEW_GAME_PLAN.md) | Plan for a completely new game using selected technical and art foundations |
 | [CARD_SYSTEM.md](CARD_SYSTEM.md) | Baseline card, deck, unlock and reward system |
+| [MAPS.md](MAPS.md) | Demo map progression and map design rules |
 
 Code-local docs live next to the code they describe:
 - `Assets/_Project/Script/Config/CONFIG.md` — config/ScriptableObject system
