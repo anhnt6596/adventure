@@ -3,12 +3,15 @@
 > Implement in order. Keep each task small and playable. Do not start later systems until the
 > current acceptance criteria pass.
 
-## 1. Project boot and test scene
+## 1. Project boot and prototype scene
 
-- Create one prototype scene using the existing project boot flow.
-- Add the current camera and a visible test ground.
+- Create one card-battle prototype scene using the existing project boot flow.
+- Reuse the existing camera, terrain renderer and authored map/prefab workflow.
+- Do not instantiate the old controllable-character controller or Arena/run flow.
+- Add a visible prototype playfield authored with the existing terrain tools.
 
-Done when: the scene opens and the player can see a stable 3D playfield.
+Done when: the scene opens through the normal boot flow and shows a stable 3D playfield using the
+existing terrain/camera systems, with no old-game player controller required.
 
 ## 2. Match state and resources
 
@@ -45,6 +48,8 @@ Done when: cards cannot be placed in invalid locations and placement feels reada
 
 ## 6. Units and combat
 
+- Reuse existing `DynamicUnit`/movement, collision and `CombatWorld` mechanisms where compatible.
+- Implement only the new card-battle target-priority policy and troop profiles.
 - Implement movement, range, attack interval, damage and death.
 - Implement the four starter troop profiles.
 - Add basic target-priority selection.
