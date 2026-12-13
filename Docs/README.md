@@ -12,6 +12,9 @@ records something the code can't say by itself: a decision, a trade-off, a rule.
 | [NEW_GAME_PLAN.md](NEW_GAME_PLAN.md) | Plan for a completely new game using selected technical and art foundations |
 | [CARD_SYSTEM.md](CARD_SYSTEM.md) | Baseline card, deck, unlock and reward system |
 | [MAPS.md](MAPS.md) | Demo map progression and map design rules |
+| [PROTOTYPE_SPEC.md](PROTOTYPE_SPEC.md) | Implementation contract for the first playable vertical slice |
+| [PROTOTYPE_TASKS.md](PROTOTYPE_TASKS.md) | Ordered coding tasks and acceptance criteria |
+| [ART_PROTOTYPE.md](ART_PROTOTYPE.md) | Fast placeholder-art rules for the prototype |
 
 Code-local docs live next to the code they describe:
 - `Assets/_Project/Script/Config/CONFIG.md` — config/ScriptableObject system
