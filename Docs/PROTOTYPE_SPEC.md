@@ -19,6 +19,55 @@ enter match
 
 The prototype must prove the real-time loop, not final content or presentation quality.
 
+## 1.1 Existing project systems to reuse
+
+Do not rebuild systems that already exist in this project. Use the existing framework and map
+authoring workflow wherever the system is mechanism rather than old-game policy.
+
+| Existing system | Prototype use |
+| --- | --- |
+| `Framework/World` (`TerrainGrid`, `TerrainQuery`, `TerrainRenderer`, `TerrainMap`) | Map drawing, walkability, terrain queries and terrain rendering |
+| `Framework/GridBuild` (`BuildGrid`, `IGrid`, `PolygonZone`) | Occupancy, legal building cells and placement geometry |
+| `Framework/Collision` | Unit/building collision and world collision |
+| `Framework/Combat` (`CombatWorld`, `IDamageable`, `HitRegister`) | Combat queries, damage registration and targetable entities |
+| `Framework/Sprite3D` | Billboard sprites, camera-facing views and existing lighting presentation |
+| `Map`, `MapService`, `SpawnPoint`, `SpawnZone` | Authored map prefab lifecycle and spawn areas |
+| `EnemyController`, `DynamicUnit`, `EnemySpawner`, existing attack components | Adaptable movement/combat/spawn mechanism; remove old behavior assumptions |
+| Existing camera and UI boot flow | Camera, scene boot and UI Toolkit initialization |
+
+Map geometry must be authored with the existing terrain/map tools and prefab workflow. The
+prototype should not introduce a parallel tilemap, navigation grid, movement controller or custom
+collision system.
+
+## 1.2 Old-game systems to exclude from the prototype flow
+
+Do not make the card prototype depend on these old-game policies:
+
+- `MCController`, `MCInput`, `PlayerSystem` and direct character movement input;
+- hunger, picker/interact loops and the old controllable-character gameplay;
+- `ArenaRunner`, `ArenaDirector`, run clock, run buffs and old survivors-like progression;
+- old character level, XP, upgrade-tree and inventory/currency progression;
+- old story/map gate assumptions and old player spawn ownership;
+- old enemy wander/loot behavior when it conflicts with defensive/offensive troop roles.
+
+These files do not need to be deleted. Keep reusable mechanisms, but create a separate prototype
+match flow and do not instantiate old-game controllers or services in it. New card placement,
+match state, resources, card hand and map objectives belong in new prototype-specific code.
+
+## 1.3 Prototype ownership boundary
+
+```text
+Existing framework/map/combat mechanisms
+        +
+New CardBattle prototype policy
+        = first playable match
+```
+
+The new policy layer owns card definitions, mana/resources, deck/hand rotation, placement rules,
+production timers, target priorities, map objectives and win/lose state. The framework owns the
+generic question of how terrain is queried, how an entity moves/collides, how damage is delivered,
+and how sprites are rendered.
+
 ## 2. In scope
 
 - One playable map.
@@ -47,9 +96,23 @@ The prototype must prove the real-time loop, not final content or presentation q
 - Complex resource logistics or worker transport.
 - Advanced terrain destruction.
 - Final art, animation polish, audio or VFX polish.
+- Detailed spritesheet production; low-poly 3D placeholders are allowed instead.
 - Complex command/micro-control.
 
 If a feature is not required to complete the vertical slice, do not implement it in this pass.
+
+## 3.1 Rendering choice for the prototype
+
+The prototype may use low-poly 3D models for units, buildings and resource nodes when generating
+usable 2D spritesheets would slow development. Use a shared stylized/fake-2D material and the
+existing camera, fog, darkness and shadow presentation. Do not introduce realistic PBR rendering
+or a second camera/render pipeline just for the 3D placeholders.
+
+Unity primitive geometry is explicitly allowed for the first pass: cubes, capsules, cylinders and
+simple planes can represent units, buildings, walls, towers and resource nodes. The prototype may
+also test a small amount of real 3D lighting on these primitives. Treat this as an isolated visual
+experiment with a clear comparison target; do not rewrite the existing lighting framework or add
+an expensive lighting stack before the match loop is playable.
 
 ## 4. Baseline parameters
 
