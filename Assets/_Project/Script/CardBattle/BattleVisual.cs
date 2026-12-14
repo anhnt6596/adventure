@@ -150,6 +150,15 @@ public class BattleVisual : MonoBehaviour
         _mesh.position = transform.TransformPoint(_rest) + offset;
     }
 
+    // Taller by a factor, still standing on the ground.
+    public void StretchUp(float factor)
+    {
+        _restScale.y *= factor;
+        _rest.y *= factor;
+        _mesh.localScale = new Vector3(_mesh.localScale.x, _restScale.y, _mesh.localScale.z);
+        _mesh.position = transform.TransformPoint(_rest);
+    }
+
     // The game camera renders only this layer; anything drawn on another one is invisible.
     public static int Layer => LayerMask.NameToLayer("World");
 

@@ -40,8 +40,6 @@ public class CardBattleMatch : IStartable, ITickable
     public BattleWorld World { get; private set; }
     public MatchState State { get; private set; } = MatchState.Preparing;
     public int Selected { get; private set; } = -1;
-    public int CycleCost => _config.cycleCost;
-    public bool CycleEnabled => _config.cycleEnabled;
 
     // Set by the HUD so a click on a card is not also read as a click on the ground.
     public Func<Vector2, bool> IsOverUi { get; set; }
@@ -52,8 +50,8 @@ public class CardBattleMatch : IStartable, ITickable
         _config = config;
         _resolver = resolver;
         _camera = camera;
-        Economy = new MatchEconomy(config.manaCap, config.manaPerSecond, config.startMana);
-        Hand = new Hand(config.deck, config.handSize);
+        Economy = new MatchEconomy(config.startGold);
+        Hand = new Hand(config.deck);
     }
 
     public void Start() => Load().Forget();
@@ -101,6 +99,7 @@ public class CardBattleMatch : IStartable, ITickable
                 view.fieldOfView = _config.cameraFov;
                 view.farClipPlane = Mathf.Max(view.farClipPlane, _config.cameraMaxDistance * 3f);
             }
+            _pivot.position = Framed(_pivot.position);
             _camera.Target = _pivot;
             _camera.SetMode(new BattleCameraMode());
             _camera.SnapToTarget();
@@ -118,6 +117,7 @@ public class CardBattleMatch : IStartable, ITickable
         if (State != MatchState.Playing) return;
 
         Economy.Tick(Time.deltaTime);
+        Hand.Tick(Time.deltaTime);
         World.Tick();
 
         if (World.EnemyBase == null) End(MatchState.Won);
@@ -134,19 +134,81 @@ public class CardBattleMatch : IStartable, ITickable
         Dragging = false;
         Selected = Selected == slot || Hand.Get(slot) == null ? -1 : slot;
         var card = Hand.Get(Selected);
-        World?.ShowForbidden(card != null && card.kind != CardKind.Extractor);
+        if (card != null) { PickedNode = null; PickedPedestal = -1; }
+        World?.ShowForbidden(card != null && card.kind == CardKind.Troop);
     }
 
-    public void Cycle()
+    // Extractor cards are played by tapping an empty cell of a deposit and picking one from the panel over it.
+    public ResourceNode PickedNode { get; private set; }
+    int _pickedSlot;
+    public Vector3 PickedAt => PickedNode != null ? PickedNode.SlotPosition(_pickedSlot) : default;
+
+    public bool CanPlayOnPicked(int slot)
     {
-        if (State != MatchState.Playing || !Economy.TrySpend(_config.cycleCost)) return;
-        Hand.Redraw();
-        Select(-1);
+        var card = Hand.Get(slot);
+        return State == MatchState.Playing && card != null && card.kind == CardKind.Extractor && Hand.Ready(slot)
+               && PickedNode != null && PickedNode.SlotFree(_pickedSlot) && Economy.CanAfford(card.cost);
+    }
+
+    public void PlayOnPicked(int slot)
+    {
+        if (!CanPlayOnPicked(slot) || !Economy.TrySpend(Hand.Get(slot).cost)) return;
+        World.BuildExtractor(PickedNode, PickedAt);
+        Hand.Play(slot);
+        PickedNode = null;
+    }
+
+    // Towers are built by tapping an empty pedestal and picking one from the panel over it; tapping a pedestal with a
+    // tower on it offers that tower's next upgrade.
+    public int PickedPedestal { get; private set; } = -1;
+    // Where the panel opens: over the top of the tower, or of the bare pedestal.
+    public Vector3 PickedPedestalAt =>
+        World.PedestalPosition(PickedPedestal) + Vector3.up * (PickedTower != null ? PedestalPickHeight : 0.2f);
+    public Watchtower PickedTower => PickedPedestal >= 0 ? World.TowerOn(PickedPedestal) : null;
+    public TowerDef[] Towers => _config.towers;
+
+    public bool CanBuildTower(TowerDef def) =>
+        State == MatchState.Playing && PickedPedestal >= 0 && World.PedestalFree(PickedPedestal) && Economy.CanAfford(def.cost);
+
+    public void BuildTower(TowerDef def)
+    {
+        if (!CanBuildTower(def) || !Economy.TrySpend(def.cost)) return;
+        World.BuildTowerOnPedestal(def, PickedPedestal);
+        PickedPedestal = -1;
+    }
+
+    public bool CanUpgradeTower()
+    {
+        var next = PickedTower != null ? PickedTower.NextUpgrade : null;
+        return State == MatchState.Playing && next != null && Economy.CanAfford(next.cost);
+    }
+
+    public void UpgradeTower()
+    {
+        if (!CanUpgradeTower() || !Economy.TrySpend(PickedTower.NextUpgrade.cost)) return;
+        PickedTower.Upgrade();
+        PickedPedestal = -1;
+    }
+
+    public bool PickedRuin(out TowerDef def, out int level, out int repairCost)
+    {
+        def = null; level = 0; repairCost = 0;
+        return PickedPedestal >= 0 && World.Ruined(PickedPedestal, out def, out level, out repairCost);
+    }
+
+    public bool CanRepairTower() =>
+        State == MatchState.Playing && PickedRuin(out _, out _, out int cost) && Economy.CanAfford(cost);
+
+    public void RepairTower()
+    {
+        if (!PickedRuin(out _, out _, out int cost) || !CanRepairTower() || !Economy.TrySpend(cost)) return;
+        World.RepairTower(PickedPedestal);
+        PickedPedestal = -1;
     }
 
     public void Restart() => SceneManager.LoadScene(SceneManager.GetActiveScene().name);
 
-    public void DebugAddMana(float amount) => Economy.Add(ResourceKind.Mana, amount);
+    public void DebugAddGold(float amount) => Economy.Add(ResourceKind.Gold, amount);
     public void DebugAddResources(float amount)
     {
         Economy.Add(ResourceKind.Steel, amount);
@@ -159,6 +221,8 @@ public class CardBattleMatch : IStartable, ITickable
         State = result;
         World.Playing = false;
         Select(-1);
+        PickedNode = null;
+        PickedPedestal = -1;
         if (_preview != null) _preview.SetActive(false);
         foreach (var g in _ghosts.Values) g.SetActive(false);
     }
@@ -167,11 +231,8 @@ public class CardBattleMatch : IStartable, ITickable
     {
         var kb = Keyboard.current;
         if (kb == null) return;
-        if (kb.digit1Key.wasPressedThisFrame) Select(0);
-        if (kb.digit2Key.wasPressedThisFrame) Select(1);
-        if (kb.digit3Key.wasPressedThisFrame) Select(2);
-        if (kb.digit4Key.wasPressedThisFrame) Select(3);
-        if (CycleEnabled && kb.spaceKey.wasPressedThisFrame) Cycle();
+        for (int i = 0; i < Hand.BarSlots.Count && i < 9; i++)
+            if (kb[UnityEngine.InputSystem.Key.Digit1 + i].wasPressedThisFrame) Select(Hand.BarSlots[i]);
         if (kb.escapeKey.wasPressedThisFrame) Select(-1);
     }
 
@@ -219,6 +280,7 @@ public class CardBattleMatch : IStartable, ITickable
         if (scroll != 0f && (IsOverUi == null || !IsOverUi(mouse.position.ReadValue())))
             _camera.Distance = Mathf.Clamp(_camera.Distance * Mathf.Pow(ZoomStep, -Mathf.Sign(scroll)),
                 _config.cameraMinDistance, _config.cameraMaxDistance);
+        MovePivot(Vector3.zero);                                  // a zoom or turn can push the view off the map
 
         var kb = Keyboard.current;
         if (kb == null) return;
@@ -234,17 +296,34 @@ public class CardBattleMatch : IStartable, ITickable
         MovePivot(yaw * new Vector3(input.x, 0f, input.y).normalized * (PanSpeed * Time.deltaTime));
     }
 
-    // The camera centre never leaves the map.
-    void MovePivot(Vector3 delta)
+    void MovePivot(Vector3 delta) => _pivot.position = Framed(_pivot.position + new Vector3(delta.x, 0f, delta.z));
+
+    // The pivot moved, if need be, so the whole view stays on the map: the ground under each screen corner, at the
+    // rig's pitch, yaw and distance, is kept inside the map's bounds. A view wider than the map is centred on it.
+    Vector3 Framed(Vector3 pivot)
     {
-        var p = _pivot.position + new Vector3(delta.x, 0f, delta.z);
-        if (_bounds.size != Vector3.zero)
+        var view = _camera != null ? _camera.GetComponent<Camera>() : null;
+        if (_bounds.size == Vector3.zero || view == null) return pivot;
+
+        var rot = Quaternion.Euler(_camera.Pitch, _camera.Yaw, 0f);
+        Vector3 ground = new Vector3(pivot.x, 0f, pivot.z) + _camera.PivotOffset;
+        Vector3 eye = rot * new Vector3(0f, 0f, -_camera.Distance) + (ground - pivot);
+        float tanV = Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad), tanH = tanV * view.aspect;
+        float minX = 0f, maxX = 0f, minZ = 0f, maxZ = 0f;
+        for (int c = 0; c < 4; c++)
         {
-            p.x = Mathf.Clamp(p.x, _bounds.min.x, _bounds.max.x);
-            p.z = Mathf.Clamp(p.z, _bounds.min.z, _bounds.max.z);
+            var ray = rot * new Vector3((c & 1) == 0 ? -tanH : tanH, (c & 2) == 0 ? -tanV : tanV, 1f);
+            if (ray.y > -0.01f) ray.y = -0.01f;                  // a corner above the horizon: clamp to far ground
+            Vector3 hit = eye + ray * ((-pivot.y - eye.y) / ray.y);
+            minX = Mathf.Min(minX, hit.x); maxX = Mathf.Max(maxX, hit.x);
+            minZ = Mathf.Min(minZ, hit.z); maxZ = Mathf.Max(maxZ, hit.z);
         }
-        _pivot.position = p;
+        pivot.x = Fit(pivot.x, _bounds.min.x - minX, _bounds.max.x - maxX);
+        pivot.z = Fit(pivot.z, _bounds.min.z - minZ, _bounds.max.z - maxZ);
+        return pivot;
     }
+
+    static float Fit(float v, float lo, float hi) => lo <= hi ? Mathf.Clamp(v, lo, hi) : (lo + hi) * 0.5f;
 
     // A card is played two ways: tap it and then tap the ground, or drag it from the hand onto the ground.
     // Either way the selected card shows where it would land until it is placed or cancelled.
@@ -270,11 +349,24 @@ public class CardBattleMatch : IStartable, ITickable
     {
         var card = Hand.Get(Selected);
         var pointer = Pointer.current;
-        if (card == null || pointer == null) { ShowPreview(null, false, default, false); return; }
+        if (card == null || pointer == null)
+        {
+            ShowPreview(null, false, default, false);
+            if (pointer != null && _fieldPress && !Panning && pointer.press.wasReleasedThisFrame
+                && Ground(pointer.position.ReadValue(), out Vector3 tapped))
+            {
+                PickedPedestal = PedestalUnder(pointer.position.ReadValue());
+                var node = PickedPedestal < 0 ? World.NodeAt(tapped) : null;
+                int slot = node != null ? node.SlotAt(tapped) : -1;
+                PickedNode = node != null && node.SlotFree(slot) ? node : null;
+                _pickedSlot = slot;
+            }
+            return;
+        }
 
         Vector2 screen = pointer.position.ReadValue();
-        bool shown = Resolve(card, screen, out Vector3 at, out _, out bool legal);
-        ShowPreview(card, shown, at, legal && Economy.CanAfford(card.manaCost));
+        bool shown = Resolve(card, screen, out Vector3 at, out bool legal);
+        ShowPreview(card, shown, at, legal && Hand.Ready(Selected) && Economy.CanAfford(card.cost));
 
         if (Dragging) return;
         if (Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame) { Select(-1); return; }
@@ -316,7 +408,12 @@ public class CardBattleMatch : IStartable, ITickable
         else
         {
             BattleWorld.Footprint(kind, out var shape, out var size);
-            BattleVisual.Model(ghost.transform, shape, size, BattleColors.Valid);
+            var model = BattleVisual.Model(ghost.transform, shape, size, BattleColors.Valid);
+            if (kind == CardKind.Camp)
+            {
+                model.transform.localPosition += World.CampHutOffset;
+                BattleVisual.Plate(ghost.transform, Vector2.one * World.CampFloorSide, BattleColors.Valid);
+            }
         }
         _ghosts[kind] = ghost;
         return ghost;
@@ -325,8 +422,8 @@ public class CardBattleMatch : IStartable, ITickable
     bool TryPlace(Vector2 screen)
     {
         var card = Hand.Get(Selected);
-        if (card == null || !Resolve(card, screen, out Vector3 at, out ResourceNode node, out bool legal)) return false;
-        if (!legal || !Economy.TrySpend(card.manaCost))
+        if (card == null || !Resolve(card, screen, out Vector3 at, out bool legal)) return false;
+        if (!legal || !Hand.Ready(Selected) || !Economy.TrySpend(card.cost))
         {
             RejectMark.Show(at);
             return false;
@@ -334,9 +431,8 @@ public class CardBattleMatch : IStartable, ITickable
 
         switch (card.kind)
         {
-            case CardKind.Extractor: World.BuildExtractor(node); break;
-            case CardKind.Tower: World.BuildTower(card, at); break;
             case CardKind.Wall: World.BuildWall(card, at); break;
+            case CardKind.Camp: World.BuildCamp(card, at); break;
             default: World.DeployTroops(card, at); break;
         }
 
@@ -347,19 +443,12 @@ public class CardBattleMatch : IStartable, ITickable
 
     // Where the card would land under this screen point, and whether it may. False when the point is over the
     // HUD or off the ground.
-    bool Resolve(CardDef card, Vector2 screen, out Vector3 at, out ResourceNode node, out bool legal)
+    bool Resolve(CardDef card, Vector2 screen, out Vector3 at, out bool legal)
     {
-        node = null;
         legal = false;
         if ((IsOverUi != null && IsOverUi(screen)) || !Ground(screen, out at)) { at = default; return false; }
 
-        if (card.kind == CardKind.Extractor)
-        {
-            node = World.FreeNodeAt(at);
-            legal = node != null;
-            if (node != null) at = node.SlotPosition(node.FirstFreeSlot());
-        }
-        else legal = card.kind == CardKind.Troop ? World.CanDeployTroop(at) : World.CanBuild(card.kind, at = World.SnapToCell(at));
+        legal = card.kind == CardKind.Troop ? World.CanDeployTroop(at) : World.CanBuild(card.kind, at = World.SnapToCell(at));
         return true;
     }
 
@@ -378,6 +467,31 @@ public class CardBattleMatch : IStartable, ITickable
         if (!new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float t)) return false;
         point = ray.GetPoint(t);
         return true;
+    }
+
+    // The pedestal tapped: one whose column, from the plinth up past the top of a tower on it, passes within a
+    // finger's width of the point. Picked on screen, not on the ground, since a tap on a tower's body lands on
+    // the ground well behind it.
+    const float PedestalPickPixels = 30f;
+    const float PedestalPickHeight = 1.3f;
+
+    int PedestalUnder(Vector2 screen)
+    {
+        if (_view == null) _view = Camera.main;
+        if (_view == null) return -1;
+        int best = -1;
+        float bestDist = PedestalPickPixels;
+        for (int i = 0; i < World.PedestalCount; i++)
+        {
+            Vector3 foot = World.PedestalPosition(i);
+            Vector3 a = _view.WorldToScreenPoint(foot), b = _view.WorldToScreenPoint(foot + Vector3.up * PedestalPickHeight);
+            if (a.z <= 0f) continue;
+            Vector2 ab = (Vector2)(b - a), ap = screen - (Vector2)a;
+            float t = ab.sqrMagnitude > 1e-4f ? Mathf.Clamp01(Vector2.Dot(ap, ab) / ab.sqrMagnitude) : 0f;
+            float dist = (ap - ab * t).magnitude;
+            if (dist < bestDist) { bestDist = dist; best = i; }
+        }
+        return best;
     }
 
     bool Ground(Vector2 screen, out Vector3 point)

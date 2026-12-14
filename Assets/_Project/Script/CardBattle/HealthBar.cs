@@ -7,7 +7,7 @@ public class HealthBar : MonoBehaviour
     const float FadeTime = 0.2f;
     const int BarSortingOrder = 100;
     const float TrailDrain = 4f;       // fraction of the bar the lost chunk drains per second
-    const float Gap = 0.35f;           // above the top of the visual
+    public const float DefaultGap = 0.1f;   // above the top of the visual
     const float Depth = 0.01f;         // layer spacing toward the camera
 
     static readonly int ColorId = Shader.PropertyToID("_BaseColor");
@@ -21,7 +21,7 @@ public class HealthBar : MonoBehaviour
     Camera _view;
 
     // Sized off the object it rides: as wide as its hit circle, just above its tallest renderer.
-    public static void Attach(Damageable health)
+    public static void Attach(Damageable health, float gap = DefaultGap)
     {
         var owner = health.transform;
         float top = owner.position.y;
@@ -29,12 +29,12 @@ public class HealthBar : MonoBehaviour
 
         var go = new GameObject("HealthBar") { layer = BattleVisual.Layer };
         go.transform.SetParent(owner, false);
-        go.transform.position = new Vector3(owner.position.x, top + Gap, owner.position.z);
+        go.transform.position = new Vector3(owner.position.x, top + gap, owner.position.z);
 
         var bar = go.AddComponent<HealthBar>();
         bar._health = health;
-        bar._width = Mathf.Max(0.7f, health.HitRadius * 1.8f);
-        float height = Mathf.Clamp(bar._width * 0.12f, 0.1f, 0.3f);
+        bar._width = Mathf.Max(0.3f, health.HitRadius * 1.8f);
+        float height = Mathf.Clamp(bar._width * 0.1f, 0.035f, 0.08f);
         var fill = health.Team == Teams.Player ? BattleColors.HealthPlayer : BattleColors.HealthEnemy;
 
         bar._back = bar.Quad(new Vector3(bar._width + height * 0.4f, height * 1.4f, 1f), 0f);

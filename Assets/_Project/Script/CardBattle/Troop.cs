@@ -11,8 +11,9 @@ public enum TroopRole
 // where to go and what to hit.
 public class Troop : DynamicUnit
 {
-    const float RetargetInterval = 0.25f;
+    const float RescanInterval = 0.25f;
     const float LeashFactor = 1.5f;   // a defender gives up a target this many sight-radii from its post
+    const float ProvokedReach = 3f;   // sight multiple it will still chase whoever hit it
     const float MuzzleHeight = 0.5f;
 
     static readonly List<IDamageable> Buffer = new List<IDamageable>();
@@ -25,11 +26,11 @@ public class Troop : DynamicUnit
     Damageable _self;
     IDamageable _target;
     AttackRunner _attack;
-    float _retarget;
     Vector3? _waypoint;
     float _deploying;
     BattleVisual _visual;
-    bool _engaged;            // has started hitting _target: keeps it until it is gone
+    bool _locked;             // in reach and striking its target: keeps it
+    float _rescan;
     IDamageable _provoker;    // whoever hit it or its group: chased even from beyond its sight, past its leash
     IDamageable _breach;      // a wall shutting off its way: broken through whatever the distance
 
@@ -40,7 +41,6 @@ public class Troop : DynamicUnit
     float _repath;
 
     const float RepathInterval = 0.3f;
-    const float ProvokedReach = 3f;    // sight multiple it will still chase whoever hit it
 
     const float WaypointReach = 1.5f;
 
@@ -84,12 +84,13 @@ public class Troop : DynamicUnit
         troop._self.SetHitRadius(stats.bodyRadius);
 
         float r = stats.bodyRadius;
-        var visual = BattleVisual.Attach(go, PrimitiveType.Capsule, new Vector3(r * 2f, r * 1.6f, r * 2f), stats.color);
+        Color color = BattleColors.ForTeam(stats.color, team);
+        var visual = BattleVisual.Attach(go, PrimitiveType.Capsule, new Vector3(r * 2f, r * 1.6f, r * 2f), color);
         troop._self.Damaged += _ => visual.Flash();
         troop._visual = visual;
         troop._self.Damaged += troop.HitBy;
         All.Add(troop);
-        troop._attack = new AttackRunner(stats.timing, stats.damage, stats.attackInterval, stats.color, troop,
+        troop._attack = new AttackRunner(stats.timing, stats.damage, stats.attackInterval, color, troop,
             go.transform, () => troop.transform.position + Vector3.up * (MuzzleHeight + r), visual);
         troop._self.Died += _ => Destroy(go);
         HealthBar.Attach(troop._self);
@@ -107,7 +108,6 @@ public class Troop : DynamicUnit
     {
         float dt = Time.deltaTime;
         if (_deploying > 0f) { _deploying -= dt; return; }
-        _retarget -= dt;
 
         // Mid-swing it stands its ground and finishes the blow.
         if (_attack.Swinging)
@@ -116,12 +116,16 @@ public class Troop : DynamicUnit
             return;
         }
 
-        if (!Valid(_target) || (!_engaged && _target != _provoker && _target != _breach && _retarget <= 0f))
+        // Heading for a target is not a lock: until it is in reach and striking, the troop keeps looking and takes
+        // whatever is nearer. Once it strikes, it keeps that target until the target is gone or out of reach.
+        _rescan -= dt;
+        bool free = !_locked && _target != _breach && _target != _provoker;
+        if (!Valid(_target) || (free && _rescan <= 0f))
         {
             var next = FindTarget();
-            if (next != _target) { _engaged = false; _repath = 0f; }
+            if (next != _target) { _locked = false; _repath = 0f; }
             _target = next;
-            _retarget = RetargetInterval;
+            _rescan = RescanInterval;
         }
 
         if (_target != null)
@@ -129,10 +133,10 @@ public class Troop : DynamicUnit
             Vector3 to = _target.Position - transform.position;
             to.y = 0f;
             float gap = to.magnitude - _target.HitRadius - BodyRadius;
-            bool inReach = gap <= _stats.range;
+            bool inReach = gap <= _stats.range * BattleWorld.Tile;
 
             _attack.Tick(_target, inReach, dt);
-            if (inReach) { _engaged = true; Face(to); }
+            if (inReach) { _locked = true; Face(to); }
             else
             {
                 Move(Chase(_target.Position, dt, out bool noWay));
@@ -163,10 +167,9 @@ public class Troop : DynamicUnit
         }
     }
 
-    // Shot at while not busy hitting something: turn on the shooter.
     void OnDestroy() => All.Remove(this);
 
-    // Hit: turn on the attacker. A defender rouses its whole group, every defender posted near it, at once.
+    // Hit: an idle troop turns on the attacker. A defender rouses its whole group, every defender posted near it.
     void HitBy(object source)
     {
         var attacker = (source as Component)?.GetComponent<Damageable>();
@@ -175,12 +178,14 @@ public class Troop : DynamicUnit
         else Provoke(attacker);
     }
 
+    // Hit while striking a target: it keeps that target. Hit otherwise, idle or still on its way to something: it
+    // turns on the attacker, even one shooting from beyond its sight.
     void Provoke(IDamageable attacker)
     {
+        if (_locked && Valid(_target)) return;
         _provoker = attacker;
-        if (_engaged && Valid(_target)) return;
         if (!Valid(attacker)) return;
-        if (_target != attacker) { _engaged = false; _repath = 0f; }
+        if (_target != attacker) { _locked = false; _repath = 0f; }
         _target = attacker;
     }
 
@@ -208,7 +213,7 @@ public class Troop : DynamicUnit
     void Breach(IDamageable wall)
     {
         _breach = wall;
-        if (_target != wall) { _engaged = false; _repath = 0f; }
+        if (_target != wall) { _locked = false; _repath = 0f; }
         _target = wall;
     }
 
@@ -230,15 +235,21 @@ public class Troop : DynamicUnit
         return Flat(_chaseStep - from);
     }
 
+    float Sight => _stats.sight * BattleWorld.Tile;
+
+    // Nothing up on a pedestal is a troop's to attack, as in a tower defence: towers are only ever shot at by towers.
+    static bool Reachable(IDamageable t) =>
+        !(t is Component c && c.GetComponentInParent<BattleStructure>() is BattleStructure s && s.Raised);
+
     bool Valid(IDamageable t)
     {
-        if (t == null || !t.IsAlive) return false;
+        if (t == null || !t.IsAlive || !Reachable(t)) return false;
         if (t == _breach) return true;
-        float keep = _stats.sight * (t == _provoker ? ProvokedReach : 1.2f);
+        float keep = Sight * (t == _provoker ? ProvokedReach : 1.2f);
         if ((t.Position - transform.position).sqrMagnitude > keep * keep) return false;
         if (_role == TroopRole.Defensive && t != _provoker)
         {
-            float leash = _stats.sight * LeashFactor;
+            float leash = Sight * LeashFactor;
             if ((t.Position - _post).sqrMagnitude > leash * leash) return false;
         }
         return true;
@@ -247,7 +258,7 @@ public class Troop : DynamicUnit
     IDamageable FindTarget()
     {
         CombatWorld.Instance.Rebuild();
-        CombatWorld.Instance.Overlap(transform.position, _stats.sight, Team, Buffer);
+        CombatWorld.Instance.Overlap(transform.position, Sight, Team, Buffer);
 
         IDamageable best = null;
         float bestScore = float.MaxValue;

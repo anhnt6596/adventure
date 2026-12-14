@@ -16,17 +16,17 @@ public class AttackRunner
     readonly Transform _owner;
     readonly Func<Vector3> _muzzle;
     readonly BattleVisual _visual;
+    readonly Action<IDamageable> _fire;
 
-    IDamageable _locked, _swingTarget;
-    float _lock, _windup, _cooldown;
+    IDamageable _swingTarget;
+    float _windup, _cooldown;
 
     public bool Swinging { get; private set; }
-    public bool Aiming => !Swinging && _locked != null && _lock > 0f;
-    public IDamageable Locked => _locked;
 
     public AttackRunner(AttackTiming timing, float damage, float interval, Color color, object source,
-                        Transform owner, Func<Vector3> muzzle, BattleVisual visual = null)
+                        Transform owner, Func<Vector3> muzzle, BattleVisual visual = null, Action<IDamageable> fire = null)
     {
+        _fire = fire;   // in place of the plain shot or blow, e.g. a lobbed shell
         _timing = timing;
         _damage = damage;
         _interval = interval;
@@ -34,7 +34,7 @@ public class AttackRunner
         _source = source;
         _owner = owner;
         _muzzle = muzzle;
-        _visual = visual;
+        _visual = timing.projectileSpeed > 0f ? null : visual;   // a shooter stands still; only melee leans and lunges
     }
 
     // Call every frame with the attacker's current choice of target and whether it is in reach.
@@ -49,15 +49,7 @@ public class AttackRunner
             return;
         }
 
-        if (target != _locked)
-        {
-            _locked = target;
-            _lock = _timing.aimTime;
-        }
-        if (target == null || !inReach) return;
-
-        _lock -= dt;
-        if (_lock > 0f || _cooldown > 0f) return;
+        if (target == null || !inReach || _cooldown > 0f) return;
 
         Swinging = true;
         _swingTarget = target;
@@ -74,6 +66,7 @@ public class AttackRunner
         if (target == null || !target.IsAlive) return;
 
         if (_visual != null) _visual.Strike(Toward(target));
+        if (_fire != null) { _fire(target); return; }
         if (_timing.projectileSpeed > 0f)
         {
             BattleShot.Launch(_muzzle(), target, _timing.projectileSpeed, _damage, _color, _source);

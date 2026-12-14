@@ -1,98 +1,52 @@
-using System.Collections.Generic;
 using UnityEngine;
 
-// The cards the player can play right now, refilled from the deck by a weighted random draw:
-// the card just played cannot come straight back, and a card grows likelier the longer it stays away.
+// The cards the player can play: the whole deck the player brought, every card always at hand. Playing a card
+// leaves it there but puts it on its own cooldown; mana and cooldowns are what limit it. Extraction cards are kept
+// off the hand bar, to thin it out: they are played from the panel a tapped deposit opens.
 public class Hand
 {
     readonly CardDef[] _deck;
-    readonly int[] _slots;        // deck index per slot, -1 = empty
-    readonly float[] _weight;     // per deck index
+    readonly float[] _cooldown;   // seconds left per slot
+    readonly float[] _span;       // the length of the cooldown now running, per slot
 
-    public int Size => _slots.Length;
+    public int Size => _deck.Length;
     public event System.Action Changed;
 
-    public Hand(CardDef[] deck, int size)
+    // Deck slots shown on the hand bar, in deck order.
+    public System.Collections.Generic.IReadOnlyList<int> BarSlots { get; }
+
+    public Hand(CardDef[] deck)
     {
         _deck = deck ?? new CardDef[0];
-        _slots = new int[Mathf.Max(1, size)];
-        _weight = new float[_deck.Length];
-        Redraw();
+        _cooldown = new float[_deck.Length];
+        _span = new float[_deck.Length];
+        for (int i = 0; i < _deck.Length; i++) _cooldown[i] = _span[i] = _deck[i] != null ? _deck[i].startCooldown : 0f;
+        var bar = new System.Collections.Generic.List<int>();
+        for (int i = 0; i < _deck.Length; i++)
+            if (_deck[i] != null && _deck[i].kind != CardKind.Extractor) bar.Add(i);
+        BarSlots = bar;
     }
 
-    public CardDef Get(int slot) => slot >= 0 && slot < _slots.Length && _slots[slot] >= 0 ? _deck[_slots[slot]] : null;
+    public CardDef Get(int slot) => slot >= 0 && slot < _deck.Length ? _deck[slot] : null;
+
+    public float CooldownLeft(int slot) => slot >= 0 && slot < _cooldown.Length ? _cooldown[slot] : 0f;
+
+    // How much of the running cooldown is still to go: 1 just played, 0 ready.
+    public float CooldownFraction(int slot) =>
+        slot >= 0 && slot < _cooldown.Length && _span[slot] > 0f ? _cooldown[slot] / _span[slot] : 0f;
+
+    public bool Ready(int slot) => Get(slot) != null && CooldownLeft(slot) <= 0f;
+
+    public void Tick(float dt)
+    {
+        for (int i = 0; i < _cooldown.Length; i++) _cooldown[i] = Mathf.Max(0f, _cooldown[i] - dt);
+    }
 
     public void Play(int slot)
     {
-        if (Get(slot) == null) return;
-        int played = _slots[slot];
-        _slots[slot] = -1;
-        Age();
-        _weight[played] = 0f;
-        _slots[slot] = Draw(played);
+        var card = Get(slot);
+        if (card == null) return;
+        _cooldown[slot] = _span[slot] = card.cooldown;
         Changed?.Invoke();
-    }
-
-    // Four fresh cards, every weight reset.
-    public void Redraw()
-    {
-        var old = new HashSet<int>(_slots);
-        for (int i = 0; i < _slots.Length; i++) _slots[i] = -1;
-        for (int i = 0; i < _weight.Length; i++) _weight[i] = 1f;
-
-        for (int i = 0; i < _slots.Length; i++)
-            _slots[i] = DrawPreferring(old);
-        Changed?.Invoke();
-    }
-
-    void Age()
-    {
-        for (int i = 0; i < _weight.Length; i++)
-            if (!InHand(i)) _weight[i] += 1f;
-    }
-
-    bool InHand(int deckIndex)
-    {
-        for (int i = 0; i < _slots.Length; i++) if (_slots[i] == deckIndex) return true;
-        return false;
-    }
-
-    // Weighted pick among cards not in the hand. The excluded card is only drawn when nothing else is left.
-    int Draw(int excluded)
-    {
-        float total = 0f;
-        for (int i = 0; i < _deck.Length; i++)
-            if (!InHand(i) && i != excluded) total += Mathf.Max(0f, _weight[i]);
-
-        if (total <= 0f)
-        {
-            for (int i = 0; i < _deck.Length; i++) if (!InHand(i)) return i;
-            return -1;
-        }
-
-        float roll = Random.value * total;
-        for (int i = 0; i < _deck.Length; i++)
-        {
-            if (InHand(i) || i == excluded) continue;
-            roll -= Mathf.Max(0f, _weight[i]);
-            if (roll <= 0f) return i;
-        }
-        for (int i = _deck.Length - 1; i >= 0; i--)
-            if (!InHand(i) && i != excluded) return i;
-        return -1;
-    }
-
-    int DrawPreferring(HashSet<int> avoid)
-    {
-        var fresh = new List<int>();
-        var any = new List<int>();
-        for (int i = 0; i < _deck.Length; i++)
-        {
-            if (InHand(i)) continue;
-            any.Add(i);
-            if (!avoid.Contains(i)) fresh.Add(i);
-        }
-        var pool = fresh.Count > 0 ? fresh : any;
-        return pool.Count > 0 ? pool[Random.Range(0, pool.Count)] : -1;
     }
 }

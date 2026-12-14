@@ -12,4 +12,388 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0b510911aca94ba3958e15ba3630457f, type: 3}
   m_Name: CardBattleConfig
   m_EditorClassIdentifier: Assembly-CSharp::CardBattleConfig
-
+  mapId: CardBattle_1
+  hour: 11
+  cameraPitch: 30
+  cameraYaw: -45
+  cameraFov: 20
+  cameraDistance: 50
+  cameraMinDistance: 25
+  cameraMaxDistance: 50
+  cameraLead: 6
+  deployTime: 0
+  startGold: 100
+  killBounty: 5
+  bruteBounty: 20
+  deck:
+  - id: melee
+    displayName: Melee
+    cost: 20
+    cooldown: 1
+    startCooldown: 1
+    kind: 0
+    troop:
+      count: 2
+      hp: 100
+      damage: 30
+      attackInterval: 1
+      range: 0.1
+      sight: 2
+      speed: 1
+      bodyRadius: 0.14
+      mass: 1
+      priority: 1
+      color: {r: 0.3, g: 0.6, b: 1, a: 1}
+      timing:
+        windup: 0.4
+        projectileSpeed: 0
+    wall:
+      hp: 80
+      radius: 0.5
+    camp:
+      structure:
+        hp: 250
+        radius: 0.3
+      troop:
+        count: 1
+        hp: 30
+        damage: 10
+        attackInterval: 0.6
+        range: 0.1
+        sight: 2
+        speed: 1.5
+        bodyRadius: 0.1
+        mass: 1
+        priority: 1
+        color: {r: 0.5, g: 0.75, b: 1, a: 1}
+        timing:
+          windup: 0.25
+          projectileSpeed: 0
+      interval: 5
+  - id: ranged
+    displayName: Ranged
+    cost: 20
+    cooldown: 1
+    startCooldown: 1
+    kind: 0
+    troop:
+      count: 2
+      hp: 50
+      damage: 20
+      attackInterval: 1.1
+      range: 1.5
+      sight: 2.5
+      speed: 1
+      bodyRadius: 0.12
+      mass: 1
+      priority: 0
+      color: {r: 0.4, g: 0.9, b: 1, a: 1}
+      timing:
+        windup: 0.45
+        projectileSpeed: 12
+    wall:
+      hp: 80
+      radius: 0.5
+    camp:
+      structure:
+        hp: 250
+        radius: 0.3
+      troop:
+        count: 1
+        hp: 30
+        damage: 10
+        attackInterval: 0.6
+        range: 0.1
+        sight: 2
+        speed: 1.5
+        bodyRadius: 0.1
+        mass: 1
+        priority: 1
+        color: {r: 0.5, g: 0.75, b: 1, a: 1}
+        timing:
+          windup: 0.25
+          projectileSpeed: 0
+      interval: 5
+  - id: guardian
+    displayName: Guardian
+    cost: 50
+    cooldown: 1
+    startCooldown: 1
+    kind: 0
+    troop:
+      count: 1
+      hp: 450
+      damage: 50
+      attackInterval: 1.5
+      range: 0.125
+      sight: 2
+      speed: 1
+      bodyRadius: 0.2
+      mass: 2.5
+      priority: 1
+      color: {r: 0.2, g: 0.35, b: 0.9, a: 1}
+      timing:
+        windup: 0.6
+        projectileSpeed: 0
+    wall:
+      hp: 80
+      radius: 0.5
+    camp:
+      structure:
+        hp: 250
+        radius: 0.3
+      troop:
+        count: 1
+        hp: 30
+        damage: 10
+        attackInterval: 0.6
+        range: 0.1
+        sight: 2
+        speed: 1.5
+        bodyRadius: 0.1
+        mass: 1
+        priority: 1
+        color: {r: 0.5, g: 0.75, b: 1, a: 1}
+        timing:
+          windup: 0.25
+          projectileSpeed: 0
+      interval: 5
+  - id: extractor
+    displayName: Extractor
+    cost: 30
+    cooldown: 5
+    startCooldown: 0
+    kind: 1
+    troop:
+      count: 1
+      hp: 100
+      damage: 10
+      attackInterval: 1
+      range: 0.25
+      sight: 2
+      speed: 1
+      bodyRadius: 0.28
+      mass: 1
+      priority: 0
+      color: {r: 1, g: 1, b: 1, a: 1}
+      timing:
+        windup: 0.4
+        projectileSpeed: 0
+    wall:
+      hp: 80
+      radius: 0.5
+    camp:
+      structure:
+        hp: 250
+        radius: 0.3
+      troop:
+        count: 1
+        hp: 30
+        damage: 10
+        attackInterval: 0.6
+        range: 0.1
+        sight: 2
+        speed: 1.5
+        bodyRadius: 0.1
+        mass: 1
+        priority: 1
+        color: {r: 0.5, g: 0.75, b: 1, a: 1}
+        timing:
+          windup: 0.25
+          projectileSpeed: 0
+      interval: 5
+  - id: wall
+    displayName: Wall
+    cost: 20
+    cooldown: 1
+    startCooldown: 1
+    kind: 2
+    troop:
+      count: 1
+      hp: 100
+      damage: 10
+      attackInterval: 1
+      range: 0.25
+      sight: 2
+      speed: 1
+      bodyRadius: 0.28
+      mass: 1
+      priority: 0
+      color: {r: 1, g: 1, b: 1, a: 1}
+      timing:
+        windup: 0.4
+        projectileSpeed: 0
+    wall:
+      hp: 80
+      radius: 0.5
+    camp:
+      structure:
+        hp: 250
+        radius: 0.3
+      troop:
+        count: 1
+        hp: 30
+        damage: 10
+        attackInterval: 0.6
+        range: 0.1
+        sight: 2
+        speed: 1.5
+        bodyRadius: 0.1
+        mass: 1
+        priority: 1
+        color: {r: 0.5, g: 0.75, b: 1, a: 1}
+        timing:
+          windup: 0.25
+          projectileSpeed: 0
+      interval: 5
+  - id: mobcamp
+    displayName: Mob Camp
+    cost: 50
+    cooldown: 1
+    startCooldown: 1
+    kind: 3
+    troop:
+      count: 1
+      hp: 100
+      damage: 10
+      attackInterval: 1
+      range: 0.25
+      sight: 2
+      speed: 1
+      bodyRadius: 0.28
+      mass: 1
+      priority: 0
+      color: {r: 1, g: 1, b: 1, a: 1}
+      timing:
+        windup: 0.4
+        projectileSpeed: 0
+    wall:
+      hp: 80
+      radius: 0.5
+    camp:
+      structure:
+        hp: 250
+        radius: 0.3
+      troop:
+        count: 1
+        hp: 30
+        damage: 10
+        attackInterval: 0.6
+        range: 0.1
+        sight: 2
+        speed: 1.5
+        bodyRadius: 0.1
+        mass: 1
+        priority: 1
+        color: {r: 0.5, g: 0.75, b: 1, a: 1}
+        timing:
+          windup: 0.25
+          projectileSpeed: 0
+      interval: 5
+  towers:
+  - id: arrow
+    displayName: Arrow
+    cost: 50
+    stats:
+      kind: 0
+      structure:
+        hp: 200
+        radius: 0.4
+      range: 2.5
+      damage: 35
+      attackInterval: 1
+      splash: 0
+      flightTime: 0.6
+      timing:
+        windup: 0.45
+        projectileSpeed: 12
+    upgrades:
+    - cost: 40
+      range: 2.75
+      damage: 50
+      attackInterval: 0.9
+    - cost: 70
+      range: 3
+      damage: 70
+      attackInterval: 0.8
+  - id: mortar
+    displayName: Mortar
+    cost: 80
+    stats:
+      kind: 1
+      structure:
+        hp: 200
+        radius: 0.4
+      range: 3
+      damage: 40
+      attackInterval: 2.5
+      splash: 0.75
+      flightTime: 0.6
+      timing:
+        windup: 0.3
+        projectileSpeed: 0
+    upgrades:
+    - cost: 60
+      range: 3.25
+      damage: 60
+      attackInterval: 2.3
+    - cost: 100
+      range: 3.5
+      damage: 85
+      attackInterval: 2.1
+  - id: beam
+    displayName: Laser
+    cost: 70
+    stats:
+      kind: 2
+      structure:
+        hp: 200
+        radius: 0.4
+      range: 2
+      damage: 30
+      attackInterval: 1
+      splash: 0
+      flightTime: 0.6
+      timing:
+        windup: 0.45
+        projectileSpeed: 12
+    upgrades:
+    - cost: 50
+      range: 2.25
+      damage: 45
+      attackInterval: 1
+    - cost: 90
+      range: 2.5
+      damage: 65
+      attackInterval: 1
+  repairShare: 0.1
+  playerBase:
+    hp: 1000
+    radius: 1
+  enemyBase:
+    hp: 1000
+    radius: 1.6
+  barracks:
+    hp: 300
+    radius: 1.2
+  extractor:
+    hp: 200
+    radius: 0.7
+  firstWaveAt: 0
+  wavesPerRound: 3
+  waveInterval: 10
+  waveStartSize: 1
+  waveGrowth: 1
+  waveMaxSize: 8
+  secondBridgeFromRound: 3
+  bothBridgesFromRound: 4
+  bruteFromRound: 2
+  archerEvery: 3
+  raiderCard: melee
+  bruteCard: guardian
+  defenderCard: melee
+  archerCard: ranged
+  enemyTower: arrow
+  nodeStock: 400
+  extractPerSecond: 2
+  goldPerExtractor: 0.5
