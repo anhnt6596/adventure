@@ -62,6 +62,7 @@ public class GridPath
         if (CanWalkStraight(from, to, radius)) return true;
         RefreshWalkable();
         if (!ToNode(from, out int s) || !ToNode(to, out int g)) return false;
+        _hasGoalRect = NavBlockers.RectAt(to, out _goalRect);
         if (!Search(s, g)) return false;
 
         toward = ToWorld(_path[0]);
@@ -85,6 +86,17 @@ public class GridPath
                 Vector3 p = ToWorld(y * _width + x);
                 _walkable[y * _width + x] = _query.IsWalkable(p) && !NavBlockers.Contains(p);
             }
+    }
+
+    // A goal inside a building is reached by walking into the building's own rect.
+    bool _hasGoalRect;
+    Rect _goalRect;
+
+    bool InGoalRect(int node)
+    {
+        if (!_hasGoalRect) return false;
+        Vector3 p = ToWorld(node);
+        return _goalRect.Contains(new Vector2(p.x, p.z));
     }
 
     // Path from start to goal, start excluded, into _path. The start node may itself be unwalkable (a body
@@ -113,7 +125,7 @@ public class GridPath
                     int nx = ax + dx, ny = ay + dy;
                     if ((uint)nx >= (uint)_width || (uint)ny >= (uint)_height) continue;
                     int next = ny * _width + nx;
-                    if (next != goal && !_walkable[next]) continue;
+                    if (next != goal && !_walkable[next] && !InGoalRect(next)) continue;
                     if (dx != 0 && dy != 0 && (!_walkable[ay * _width + nx] || !_walkable[ny * _width + ax])) continue;
                     int cost = _g[at] + (dx != 0 && dy != 0 ? DiagonalCost : StraightCost);
                     if (_stamp[next] == _search && _g[next] <= cost) continue;

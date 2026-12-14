@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Things standing on walkable ground that bodies cannot pass: a player's walls. The terrain query knows ground
+// Things standing on walkable ground that bodies cannot pass: a player's walls and buildings. The terrain query knows ground
 // and decks; this adds axis-aligned rectangles on top, so the flow fields and point paths route round them and
 // can tell when they close a way off completely.
 //
@@ -43,7 +43,16 @@ public static class NavBlockers
         return false;
     }
 
-    // Does a body of this radius, walking straight from a to b, touch any rect?
+    // The rect a point stands in, if any: a building is walked up to, so the one holding a goal is not in the way.
+    public static bool RectAt(Vector3 world, out Rect rect)
+    {
+        var p = new Vector2(world.x, world.z);
+        foreach (var r in Rects) if (r.Contains(p)) { rect = r; return true; }
+        rect = default;
+        return false;
+    }
+
+    // Does a body of this radius, walking straight from a to b, touch any rect other than one b stands in?
     public static bool Crosses(Vector3 a, Vector3 b, float radius)
     {
         if (Rects.Count == 0) return false;
@@ -51,6 +60,7 @@ public static class NavBlockers
         var p1 = new Vector2(b.x, b.z);
         foreach (var r in Rects)
         {
+            if (r.Contains(p1)) continue;
             var grown = new Rect(r.xMin - radius, r.yMin - radius, r.width + radius * 2f, r.height + radius * 2f);
             if (SegmentHitsRect(p0, p1, grown)) return true;
         }

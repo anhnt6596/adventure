@@ -277,13 +277,23 @@ public class BattleWorld
         byte id = _terrain.Map.Get(x, y);
         if (id >= _terrain.Set.Count || _terrain.Set.layers[id].name != BuildGround) return false;
 
-        // One building per cell: nothing standing on this cell already, a wall's fences included.
+        // One building per cell: no deposit on it and nothing standing on it already, a wall's fences included.
         Vector3 centre = _terrain.CellToWorld(x, y);
+        foreach (var node in _nodes)
+            if (node != null && node.Contains(centre)) return false;
+        if (_wallCells.TryGetValue(new Vector2Int(x, y), out var fences))
+            foreach (var f in fences)
+                if (f != null && f.Health.IsAlive) return false;
+
+        // Anything else whose body reaches into the cell, the base over its four cells included.
+        float half = _terrain.CellSize * 0.5f;
         foreach (var st in _structures)
         {
-            if (st == null || !st.Health.IsAlive) continue;
-            float clear = Mathf.Max(_terrain.CellSize * 0.5f, st.Health.HitRadius + 0.5f);
-            if ((st.transform.position - centre).sqrMagnitude < clear * clear) return false;
+            if (st == null || !st.Health.IsAlive || st.GetComponent<Wall>() != null) continue;
+            Vector3 d = st.transform.position - centre;
+            float ox = Mathf.Max(0f, Mathf.Abs(d.x) - half), oz = Mathf.Max(0f, Mathf.Abs(d.z) - half);
+            float r = st.Health.HitRadius - 0.05f;
+            if (ox * ox + oz * oz < r * r) return false;
         }
         return true;
     }
@@ -355,10 +365,14 @@ public class BattleWorld
         }
     }
 
+    // A building takes up its ground: paths and flow fields go round it until it falls.
     BattleStructure BuildPlayer(string name, CardKind kind, Vector3 at, StructureStats stats)
     {
         Footprint(kind, out var shape, out var size);
-        return Track(BattleStructure.Build(name, at, stats, Teams.Player, shape, size, BattleColors.PlayerStructure, _root));
+        var s = Track(BattleStructure.Build(name, at, stats, Teams.Player, shape, size, BattleColors.PlayerStructure, _root));
+        NavBlockers.Add(at, new Vector2(size.x, size.z));
+        s.Health.Died += _ => NavBlockers.Remove(at);
+        return s;
     }
 
     public void BuildTower(CardDef card, Vector3 at)
