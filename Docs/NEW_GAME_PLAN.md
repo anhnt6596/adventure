@@ -70,14 +70,16 @@ that must be solved in real time.
 
 - The player enters with a prepared deck.
 - Only the currently available cards can be deployed.
-- Cards rotate into the available list randomly as cards are played or cycled.
-- The player may spend **1 mana to cycle/replace the available list**, trading immediate power for
-  a better answer to the current situation.
+- Cards rotate into the available list randomly as cards are played or cycled. The draw is
+  weighted: a card just played cannot come straight back, and a card that has been away for long
+  grows more likely to appear (see `CARD_SYSTEM.md` §2).
+- The player may spend **1 mana to cycle the available list**, trading immediate power for a
+  better answer to the current situation.
 - Mana is a time-sensitive resource used to deploy cards and interact with the map's economy.
 - Once deployed, a card creates an actor, building or effect that performs its role in the world.
   It remains until destroyed, depleted, completed, or its duration ends.
 
-The exact deck size, hand size, mana cap and rotation rules remain to be tuned. The important
+The exact deck size, hand size and mana cap remain to be tuned. The important
 rule is that deck preparation is strategic, while the random active hand creates real-time
 constraints during the match.
 

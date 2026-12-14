@@ -27,6 +27,9 @@ public class Damageable : MonoBehaviour, IDamageable
 
     public Vector3 Position => transform.position;
     public float HitRadius => hitRadius;
+
+    // For a body assembled in code rather than authored on a prefab.
+    public void SetHitRadius(float r) => hitRadius = Mathf.Max(0f, r);
     public bool IsAlive => _hp > 0f;
     // No Unit means nobody declared a side, so take the one that is loudly wrong rather than quietly wrong:
     // Universal is hittable by everyone. The old fallback was the enemy team, which under the new scheme would

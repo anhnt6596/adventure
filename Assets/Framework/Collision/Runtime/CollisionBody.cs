@@ -45,6 +45,15 @@ public class CollisionBody : MonoBehaviour, ICollisionBody
     // Lets an owner drive mass from its stats/config instead of the serialized default.
     public void SetMass(float m) => mass = Mathf.Max(0f, m);
 
+    // For a body assembled in code rather than authored on a prefab.
+    public void SetRadius(float r) => radius = Mathf.Max(0f, r);
+
+    public void SetRect(Vector2 fullSize)
+    {
+        shape = CollisionShape.Rect;
+        size = fullSize;
+    }
+
     public bool IsKnocked => _knockVel.sqrMagnitude > 0.0001f;
 
     // The furthest a body may ever slide from being hit, in world units — a ceiling on where it ENDS UP, not

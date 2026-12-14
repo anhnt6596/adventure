@@ -9,7 +9,7 @@ Before a match, the player chooses a deck from the cards they have unlocked.
 
 Baseline values:
 
-- Deck size: **8 cards** — **TUNE**.
+- Deck size: up to **8 cards** — **TUNE**.
 - No duplicate card in one deck unless a future mode explicitly allows it.
 - Each card has a mana/energy cost from 1 to 10.
 - The deck must be legal for the selected map or mode.
@@ -23,21 +23,32 @@ The deck is the player's long-term plan. The hand is the real-time constraint.
 Baseline values:
 
 - Active hand: **4 cards**.
-- One hidden **next card** is shown in the UI.
-- Playing a card removes it from the hand and draws the next card from the deck cycle.
-- The played card returns to the back of the cycle after the remaining cards have rotated.
-- The first hand is shuffled, but the full cycle must remain deterministic after the match starts
-  so a player can learn and plan around it.
+- The opening hand is drawn at random from the deck.
+- Playing a card removes it from the hand, and a new card drawn at random from the deck cards not
+  in the hand takes its slot.
+
+### Weighted draw
+
+The draw is random but weighted, so the hand keeps moving through the deck:
+
+- The card that was just played has weight **0**: it cannot come straight back. The only exception
+  is a deck with too few cards outside the hand to draw anything else.
+- Every card outside the hand gains weight the longer it has gone without appearing. A card that
+  has been away for a long time becomes increasingly likely to return.
+- Weight growth rate and shape — **TUNE**.
 
 ### Manual cycle
 
 The player may spend **1 mana** to replace/cycle the current available hand.
 
 - Cycle cost: 1 mana — **TUNE**.
-- The replacement follows the normal deck cycle; it does not create a card from outside the deck.
+- The whole hand is redrawn: four new cards are drawn at random from the deck, preferring cards
+  that were not in the old hand when the deck has enough of them. Never a card from outside the
+  deck.
+- A cycle resets every draw weight.
 - Cycling cannot be used while the match is paused, during a card placement confirmation, or when
   the hand has no legal replacement.
-- The UI must make the cost and resulting next card clear before confirmation.
+- The UI must make the cost clear before confirmation.
 
 The cycle is an emergency option, not a free redraw. Its purpose is to turn a bad hand into a
 meaningful decision under pressure.
@@ -75,6 +86,10 @@ Every card should define:
 - map interactions;
 - upgradeable stats;
 - unlock source and upgrade cost.
+
+A card definition is plain config data: numbers, tags, costs and a prefab reference. Behaviors,
+targeting rules and map interactions are code; the definition selects and parameterizes them, it
+does not script them.
 
 ### Card categories
 
@@ -351,7 +366,8 @@ After a match, the player receives rewards based on completion and optional perf
 ## 14. Open tuning parameters
 
 - deck size;
-- hand size and next-card visibility;
+- hand size;
+- draw weight growth for cards out of the hand;
 - mana cap and regeneration rate;
 - cycle cost and cycle cooldown, if any;
 - card cost distribution;

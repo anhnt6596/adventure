@@ -70,8 +70,10 @@ so the player can recover through repeated deployment.
 - Enemy main base.
 - Enemy barracks that produces one troop every 10 seconds, up to 5 active troops.
 - Enemy resource storage.
-- A single road from the enemy barracks toward the player's main base.
-- Troops produced by the barracks automatically follow the road and attack the player's base.
+- A single road from the enemy barracks toward the player's main base. The road is terrain shape,
+  not a scripted route: produced troops walk toward the player's base by navigation, and the road
+  is simply the only way there.
+- Mana, steel and spirit stone nodes near the player's start, so the economy can be taught safely.
 
 ### Resource rule
 
@@ -85,8 +87,7 @@ before the advancing troops overwhelm the player.
 
 ### Defeat
 
-- The player's main base is destroyed.
-- The player fails to stop the enemy's advancing pressure.
+The player's main base is destroyed.
 
 This is the first map with a real loss state. The player can no longer solve every problem by
 continuing to deploy troops indefinitely; they must manage both the enemy road and the attack on

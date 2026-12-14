@@ -1,8 +1,10 @@
+using System;
 using UnityEngine;
 using VContainer.Unity;
 
-// Which way to walk to reach the player, from anywhere on the map. One breadth-first sweep out from the
-// player, and every monster reads the node it is standing on.
+// Which way to walk to reach a goal, from anywhere on the map. One breadth-first sweep out from the goal, and
+// every body heading there reads the node it is standing on. The goal is a position handed in by whoever binds
+// the field (the player in an arena, a base in a card battle), so one field serves one shared goal.
 //
 // ONE FIELD FOR THE WHOLE HORDE, NOT A PATH EACH. In a survivors-like every monster is chasing the same
 // target, so eighty A* searches would be eighty near-identical answers to one question. A sweep costs the
@@ -47,9 +49,10 @@ public class FlowField : ITickable
 
     TerrainGrid _grid;
     TerrainQuery _query;   // the REAL walkability: terrain plus every deck laid over it
-    IPlayer _player;
+    Func<Vector3?> _goal;   // where the sweep starts; a null answer keeps the last field
 
-    int[] _dist;        // steps from the player, -1 = unreachable or not walkable
+    int _builtGoal = -1;   // node the current field was swept from
+    int[] _dist;        // steps from the goal, -1 = unreachable or not walkable
     int[] _queue;       // BFS frontier, reused
     int _width, _height;   // in NODES, not cells
 
@@ -61,16 +64,17 @@ public class FlowField : ITickable
 
     float _age;
     int _walkVersion = -1;   // the world's walkable shape when the field was last built
+    int _blockVersion = -1;  // the set of walls when the field was last built
 
     public bool Ready => _grid != null && _query != null && _dist != null;
 
     // Bound by ArenaRunner when a run opens, unbound when it closes. Not resolved from the scene: the field
     // must stop existing the moment the map it describes does, and "the runner says so" is a clearer rule than
     // "it noticed the terrain changed".
-    public void Bind(TerrainGrid grid, IPlayer player)
+    public void Bind(TerrainGrid grid, Func<Vector3?> goal)
     {
         _grid = grid;
-        _player = player;
+        _goal = goal;
         _query = grid != null ? CollisionSystem.Instance?.Query : null;
 
         if (_grid == null || _query == null) { _dist = null; return; }
@@ -107,23 +111,39 @@ public class FlowField : ITickable
 
     public void Tick()
     {
-        if (!Ready || _player == null || !_player.Exists) return;
+        if (!Ready || _goal == null) return;
 
         // A DECK LOWERED OR A WALL BROKEN CHANGES THE ANSWER EVERYWHERE, so it earns a sweep the instant it
         // happens rather than up to a quarter of a second later — that is exactly the moment a player is
         // watching to see whether the horde takes the new route.
         if (_query.WalkVersion != _walkVersion) { Rebuild(); return; }
 
+        // A wall placed or broken: re-sweep, but take turns with the other fields so they do not all land on
+        // one frame.
+        if (NavBlockers.Version != _blockVersion)
+        {
+            if (NavBlockers.TakeRebuildBudget()) Rebuild();
+            return;
+        }
+
         _age += Time.deltaTime;
         if (_age < RebuildInterval) return;
+        _age = 0f;
+
+        // A goal that has not left its node gives the same field again; a sweep is tens of thousands of terrain
+        // queries, and a map with several fixed goals (buildings) re-sweeping them all on the same frame is a
+        // visible hitch every interval.
+        var goal = _goal();
+        if (goal != null && ToNode(goal.Value, out int gx, out int gy) && gy * _width + gx == _builtGoal) return;
 
         Rebuild();
     }
 
     void Rebuild()
     {
-        if (!Ready || _player == null || !_player.Exists) return;
-        if (!ToNode(_player.Position, out int px, out int py)) return;
+        if (!Ready || _goal == null) return;
+        var goal = _goal();
+        if (goal == null || !ToNode(goal.Value, out int px, out int py)) return;
 
         // The player standing on something unwalkable (mid-knockback over a pit, a spawn point a tile out) is
         // not worth a special case: the field keeps the last good one and the next sweep fixes it.
@@ -131,10 +151,12 @@ public class FlowField : ITickable
 
         _age = 0f;
         _walkVersion = _query.WalkVersion;
+        _blockVersion = NavBlockers.Version;
         for (int i = 0; i < _dist.Length; i++) _dist[i] = -1;
 
         int start = py * _width + px;
         _dist[start] = 0;
+        _builtGoal = start;
 
         int head = 0, tail = 0;
         _queue[tail++] = start;
@@ -198,10 +220,33 @@ public class FlowField : ITickable
         return sum.sqrMagnitude > 1e-6f ? sum.normalized : Vector3.zero;
     }
 
+    // Walking distance to the goal in field steps, or -1 when there is no way there from this point.
+    public int StepsAt(Vector3 world)
+        => Ready && ToNode(world, out int x, out int y) ? Here(x, y) : -1;
+
+    // As StepsAt, but forgiving a body pressed against a wall, whose own node may fall inside the wall's margin:
+    // the best of its node and the eight around it.
+    public int StepsNear(Vector3 world)
+    {
+        if (!Ready || !ToNode(world, out int x, out int y)) return -1;
+        int best = -1;
+        for (int dy = -1; dy <= 1; dy++)
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                int s = Here(x + dx, y + dy);
+                if (s >= 0 && (best < 0 || s < best)) best = s;
+            }
+        return best;
+    }
+
     int Here(int x, int y)
         => (uint)x < (uint)_width && (uint)y < (uint)_height ? _dist[y * _width + x] : -1;
 
-    bool Walkable(int x, int y) => _query.IsWalkable(ToWorld(x, y));
+    bool Walkable(int x, int y)
+    {
+        Vector3 p = ToWorld(x, y);
+        return _query.IsWalkable(p) && !NavBlockers.Contains(p);
+    }
 
     Vector3 ToWorld(int x, int y) => _origin + _stepX * x + _stepZ * y;
 
@@ -222,5 +267,5 @@ public class FlowField : ITickable
     // This is what keeps a hunter from looking like it is on rails. In an open arena the answer is yes almost
     // always and it walks straight at you; the field only takes over when something is genuinely in the way.
     public bool CanWalkStraight(Vector3 from, Vector3 to, float radius)
-        => _query != null && _query.CanMove(from, to, radius);
+        => _query != null && _query.CanMove(from, to, radius) && !NavBlockers.Crosses(from, to, radius);
 }

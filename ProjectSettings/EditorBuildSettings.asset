@@ -11,7 +11,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/GameScene.unity
     guid: 60cfcbfbdeaa4dd49b657bc25e0dae0b
+  - enabled: 1
+    path: Assets/_Project/Scenes/CardBattleScene.unity
+    guid: bc22f576c3894791accd40a76aa893cc
   m_configObjects:
     com.unity.addressableassets: {fileID: 11400000, guid: 48436faec8e509e4382dde933bd4a20f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  m_UseUCBPForAssetBundles: 0

@@ -140,7 +140,7 @@ public class ArenaRunner : ITickable
 
         // Bound to THIS map, and only for as long as the run lasts. A field describing a map that has been
         // destroyed is worse than no field: it answers, and it answers about somewhere else.
-        _flow.Bind(terrain, _player);
+        _flow.Bind(terrain, () => _player.Exists ? _player.Position : (Vector3?)null);
 
         _director = new ArenaDirector(arena, _clock, _spawner, _player, terrain);
         _busy = false;

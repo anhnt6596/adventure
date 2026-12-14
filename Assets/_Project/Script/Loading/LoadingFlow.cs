@@ -8,7 +8,7 @@ using VContainer.Unity;
 // Loading UI / extra steps (warmup, save load, remote config...) hook in here later.
 public class LoadingFlow : IStartable
 {
-    public const string GameSceneName = "GameScene";
+    public const string GameSceneName = "CardBattleScene";
 
     readonly ISceneService _scenes;
 

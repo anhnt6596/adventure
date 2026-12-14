@@ -36,7 +36,7 @@ public class LightSway : MonoBehaviour
         // A PHASE PER INSTANCE, or every torch on the map breathes in unison and the whole point is lost.
         // Seeded off the instance id rather than off Random.value so a scene reloaded twice looks the same
         // twice — a light that drifts differently each run is a nuisance to tune against.
-        var rng = new System.Random(GetInstanceID());
+        var rng = new System.Random(GetEntityId().GetHashCode());
         _phaseX = (float)rng.NextDouble() * 100f;
         _phaseZ = (float)rng.NextDouble() * 100f;
     }
