@@ -17,28 +17,42 @@ MonoBehaviour:
   cameraPitch: 30
   cameraYaw: -45
   cameraFov: 20
-  cameraDistance: 50
-  cameraMinDistance: 25
-  cameraMaxDistance: 50
+  cameraDistance: 30
+  cameraMinDistance: 15
+  cameraMaxDistance: 30
   cameraLead: 6
   deployTime: 0
-  startGold: 100
-  killBounty: 5
-  bruteBounty: 20
+  startGold: 15
+  extractorGold: 5
+  extractorGoldInterval: 10
+  killShare: 0.5
+  starterCards:
+  - melee
+  deckSize: 8
+  levelShards: 02000000040000000a00000014000000
+  levelCoins: 320000009600000090010000e8030000
+  levelBoost: 0.1
+  winDogCoins: 100
+  firstWinDogCoins: 500
+  lossDogCoins: 0
+  winShards: 8
+  lossShards: 3
   deck:
   - id: melee
     displayName: Melee
-    cost: 20
+    cost: 10
     cooldown: 1
     startCooldown: 1
     kind: 0
+    rarity: 0
+    tower: 
     troop:
       count: 2
       hp: 100
       damage: 30
       attackInterval: 1
       range: 0.1
-      sight: 2
+      sight: 1.5
       speed: 1
       bodyRadius: 0.14
       mass: 1
@@ -47,9 +61,8 @@ MonoBehaviour:
       timing:
         windup: 0.4
         projectileSpeed: 0
-    wall:
-      hp: 80
-      radius: 0.5
+      playerFigure: 2
+      enemyFigure: 1
     camp:
       structure:
         hp: 250
@@ -72,10 +85,12 @@ MonoBehaviour:
       interval: 5
   - id: ranged
     displayName: Ranged
-    cost: 20
+    cost: 18
     cooldown: 1
     startCooldown: 1
     kind: 0
+    rarity: 0
+    tower: 
     troop:
       count: 2
       hp: 50
@@ -91,9 +106,8 @@ MonoBehaviour:
       timing:
         windup: 0.45
         projectileSpeed: 12
-    wall:
-      hp: 80
-      radius: 0.5
+      playerFigure: 3
+      enemyFigure: 6
     camp:
       structure:
         hp: 250
@@ -116,14 +130,16 @@ MonoBehaviour:
       interval: 5
   - id: guardian
     displayName: Guardian
-    cost: 50
+    cost: 25
     cooldown: 1
     startCooldown: 1
     kind: 0
+    rarity: 2
+    tower: 
     troop:
       count: 1
       hp: 450
-      damage: 50
+      damage: 35
       attackInterval: 1.5
       range: 0.125
       sight: 2
@@ -135,9 +151,9 @@ MonoBehaviour:
       timing:
         windup: 0.6
         projectileSpeed: 0
-    wall:
-      hp: 80
-      radius: 0.5
+      playerFigure: 7
+      enemyFigure: 8
+      splash: 0.35
     camp:
       structure:
         hp: 250
@@ -164,6 +180,8 @@ MonoBehaviour:
     cooldown: 5
     startCooldown: 0
     kind: 1
+    rarity: 0
+    tower: 
     troop:
       count: 1
       hp: 100
@@ -179,53 +197,6 @@ MonoBehaviour:
       timing:
         windup: 0.4
         projectileSpeed: 0
-    wall:
-      hp: 80
-      radius: 0.5
-    camp:
-      structure:
-        hp: 250
-        radius: 0.3
-      troop:
-        count: 1
-        hp: 30
-        damage: 10
-        attackInterval: 0.6
-        range: 0.1
-        sight: 2
-        speed: 1.5
-        bodyRadius: 0.1
-        mass: 1
-        priority: 1
-        color: {r: 0.5, g: 0.75, b: 1, a: 1}
-        timing:
-          windup: 0.25
-          projectileSpeed: 0
-      interval: 5
-  - id: wall
-    displayName: Wall
-    cost: 20
-    cooldown: 1
-    startCooldown: 1
-    kind: 2
-    troop:
-      count: 1
-      hp: 100
-      damage: 10
-      attackInterval: 1
-      range: 0.25
-      sight: 2
-      speed: 1
-      bodyRadius: 0.28
-      mass: 1
-      priority: 0
-      color: {r: 1, g: 1, b: 1, a: 1}
-      timing:
-        windup: 0.4
-        projectileSpeed: 0
-    wall:
-      hp: 80
-      radius: 0.5
     camp:
       structure:
         hp: 250
@@ -252,6 +223,8 @@ MonoBehaviour:
     cooldown: 1
     startCooldown: 1
     kind: 3
+    rarity: 1
+    tower: 
     troop:
       count: 1
       hp: 100
@@ -267,9 +240,50 @@ MonoBehaviour:
       timing:
         windup: 0.4
         projectileSpeed: 0
-    wall:
-      hp: 80
-      radius: 0.5
+    camp:
+      structure:
+        hp: 250
+        radius: 0.3
+      troop:
+        count: 1
+        hp: 30
+        damage: 10
+        attackInterval: 0.6
+        range: 0.1
+        sight: 2
+        speed: 1.5
+        bodyRadius: 0.1
+        mass: 1
+        priority: 1
+        color: {r: 0.5, g: 0.75, b: 1, a: 1}
+        timing:
+          windup: 0.25
+          projectileSpeed: 0
+        playerFigure: 9
+      interval: 5
+  - id: arrow
+    displayName: Arrow
+    cost: 60
+    cooldown: 1
+    startCooldown: 1
+    kind: 2
+    rarity: 1
+    tower: arrow
+    troop:
+      count: 1
+      hp: 100
+      damage: 10
+      attackInterval: 1
+      range: 0.25
+      sight: 2
+      speed: 1
+      bodyRadius: 0.28
+      mass: 1
+      priority: 0
+      color: {r: 1, g: 1, b: 1, a: 1}
+      timing:
+        windup: 0.4
+        projectileSpeed: 0
     camp:
       structure:
         hp: 250
@@ -290,42 +304,218 @@ MonoBehaviour:
           windup: 0.25
           projectileSpeed: 0
       interval: 5
+  - id: mortar
+    displayName: Mortar
+    cost: 70
+    cooldown: 1
+    startCooldown: 1
+    kind: 2
+    rarity: 2
+    tower: mortar
+    troop:
+      count: 1
+      hp: 100
+      damage: 10
+      attackInterval: 1
+      range: 0.25
+      sight: 2
+      speed: 1
+      bodyRadius: 0.28
+      mass: 1
+      priority: 0
+      color: {r: 1, g: 1, b: 1, a: 1}
+      timing:
+        windup: 0.4
+        projectileSpeed: 0
+    camp:
+      structure:
+        hp: 250
+        radius: 0.3
+      troop:
+        count: 1
+        hp: 30
+        damage: 10
+        attackInterval: 0.6
+        range: 0.1
+        sight: 2
+        speed: 1.5
+        bodyRadius: 0.1
+        mass: 1
+        priority: 1
+        color: {r: 0.5, g: 0.75, b: 1, a: 1}
+        timing:
+          windup: 0.25
+          projectileSpeed: 0
+      interval: 5
+  - id: gatling
+    displayName: Gatling
+    cost: 20
+    cooldown: 1
+    startCooldown: 1
+    kind: 2
+    rarity: 2
+    tower: gatling
+    troop:
+      count: 1
+      hp: 100
+      damage: 10
+      attackInterval: 1
+      range: 0.25
+      sight: 2
+      speed: 1
+      bodyRadius: 0.28
+      mass: 1
+      priority: 0
+      color: {r: 1, g: 1, b: 1, a: 1}
+      timing:
+        windup: 0.4
+        projectileSpeed: 0
+    camp:
+      structure:
+        hp: 250
+        radius: 0.3
+      troop:
+        count: 1
+        hp: 30
+        damage: 10
+        attackInterval: 0.6
+        range: 0.1
+        sight: 2
+        speed: 1.5
+        bodyRadius: 0.1
+        mass: 1
+        priority: 1
+        color: {r: 0.5, g: 0.75, b: 1, a: 1}
+        timing:
+          windup: 0.25
+          projectileSpeed: 0
+      interval: 5
+  - id: wheel
+    displayName: Spike Wheel
+    cost: 30
+    cooldown: 3
+    startCooldown: 1
+    kind: 4
+    rarity: 1
+    tower: 
+    troop:
+      count: 1
+      hp: 100
+      damage: 10
+      attackInterval: 1
+      range: 0.25
+      sight: 2
+      speed: 1
+      bodyRadius: 0.28
+      mass: 1
+      priority: 0
+      color: {r: 1, g: 1, b: 1, a: 1}
+      timing:
+        windup: 0.4
+        projectileSpeed: 0
+    camp:
+      structure:
+        hp: 250
+        radius: 0.3
+      troop:
+        count: 1
+        hp: 30
+        damage: 10
+        attackInterval: 0.6
+        range: 0.1
+        sight: 2
+        speed: 1.5
+        bodyRadius: 0.1
+        mass: 1
+        priority: 1
+        color: {r: 0.5, g: 0.75, b: 1, a: 1}
+        timing:
+          windup: 0.25
+          projectileSpeed: 0
+      interval: 5
+    roller:
+      damage: 60
+      speed: 2
+      width: 2
+  - id: towerguard
+    displayName: Tower Guard
+    cost: 0
+    cooldown: 1
+    startCooldown: 1
+    kind: 5
+    rarity: 1
+    tower: towerguard
+    troop:
+      count: 1
+      hp: 100
+      damage: 10
+      attackInterval: 1
+      range: 0.25
+      sight: 2
+      speed: 1
+      bodyRadius: 0.28
+      mass: 1
+      priority: 0
+      color: {r: 1, g: 1, b: 1, a: 1}
+      timing:
+        windup: 0.4
+        projectileSpeed: 0
+    camp:
+      structure:
+        hp: 250
+        radius: 0.3
+      troop:
+        count: 1
+        hp: 30
+        damage: 10
+        attackInterval: 0.6
+        range: 0.1
+        sight: 2
+        speed: 1.5
+        bodyRadius: 0.1
+        mass: 1
+        priority: 1
+        color: {r: 0.5, g: 0.75, b: 1, a: 1}
+        timing:
+          windup: 0.25
+          projectileSpeed: 0
+      interval: 5
+    roller:
+      damage: 60
+      speed: 2
+      width: 2
   towers:
   - id: arrow
     displayName: Arrow
-    cost: 50
     stats:
       kind: 0
       structure:
         hp: 200
         radius: 0.4
-      range: 2.5
-      damage: 35
-      attackInterval: 1
+      range: 3
+      damage: 21
+      attackInterval: 1.3
       splash: 0
       flightTime: 0.6
       timing:
         windup: 0.45
         projectileSpeed: 12
     upgrades:
-    - cost: 40
-      range: 2.75
-      damage: 50
-      attackInterval: 0.9
-    - cost: 70
-      range: 3
-      damage: 70
-      attackInterval: 0.8
+    - damage: 30
+      attackInterval: 1.2
+    - damage: 42
+      attackInterval: 1.1
+    - damage: 57
+      attackInterval: 1
   - id: mortar
     displayName: Mortar
-    cost: 80
     stats:
       kind: 1
       structure:
         hp: 200
         radius: 0.4
-      range: 3
-      damage: 40
+      range: 3.5
+      damage: 24
       attackInterval: 2.5
       splash: 0.75
       flightTime: 0.6
@@ -333,67 +523,258 @@ MonoBehaviour:
         windup: 0.3
         projectileSpeed: 0
     upgrades:
-    - cost: 60
-      range: 3.25
-      damage: 60
+    - damage: 36
       attackInterval: 2.3
-    - cost: 100
-      range: 3.5
-      damage: 85
+    - damage: 51
       attackInterval: 2.1
-  - id: beam
-    displayName: Laser
-    cost: 70
+    - damage: 69
+      attackInterval: 1.9
+  - id: gatling
+    displayName: Gatling
     stats:
       kind: 2
       structure:
         hp: 200
         radius: 0.4
-      range: 2
-      damage: 30
-      attackInterval: 1
+      range: 2.5
+      damage: 4
+      attackInterval: 0.2
+      splash: 0
+      flightTime: 0.6
+      timing:
+        windup: 0.05
+        projectileSpeed: 16
+    upgrades:
+    - damage: 6
+      attackInterval: 0.2
+    - damage: 8
+      attackInterval: 0.2
+    - damage: 11
+      attackInterval: 0.2
+  - id: keeper
+    displayName: Keeper
+    stats:
+      kind: 0
+      structure:
+        hp: 1000
+        radius: 1.8
+      range: 2.25
+      damage: 25
+      attackInterval: 1.2
       splash: 0
       flightTime: 0.6
       timing:
         windup: 0.45
         projectileSpeed: 12
-    upgrades:
-    - cost: 50
-      range: 2.25
-      damage: 45
-      attackInterval: 1
-    - cost: 90
-      range: 2.5
-      damage: 65
-      attackInterval: 1
-  repairShare: 0.1
+    upgrades: []
+  - id: towerguard
+    displayName: Tower Guard
+    stats:
+      kind: 0
+      structure:
+        hp: 1000
+        radius: 1.8
+      range: 2.8
+      damage: 25
+      attackInterval: 1.2
+      splash: 0
+      flightTime: 0.6
+      timing:
+        windup: 0.45
+        projectileSpeed: 12
+    upgrades: []
   playerBase:
-    hp: 1000
-    radius: 1
+    hp: 500
+    radius: 1.6
   enemyBase:
     hp: 1000
     radius: 1.6
-  barracks:
-    hp: 300
-    radius: 1.2
   extractor:
     hp: 200
     radius: 0.7
-  firstWaveAt: 0
-  wavesPerRound: 3
-  waveInterval: 10
-  waveStartSize: 1
-  waveGrowth: 1
-  waveMaxSize: 8
-  secondBridgeFromRound: 3
-  bothBridgesFromRound: 4
-  bruteFromRound: 2
-  archerEvery: 3
+  goldOre:
+    hp: 140
+    radius: 0.3
+  oreGold: 30
+  goldChest:
+    hp: 80
+    radius: 0.25
+  chestGold: 25
+  chestCount: 2
+  stageSize: 10
+  levels:
+  - name: Level 1
+    mapId: CardBattle_L1
+    enemyBaseGuards: 0
+    unlockCard: towerguard
+    enemyBaseHp: 800
+    chests: 0
+    chestGold: -1
+    script: Level1Script
+    waves:
+      firstWaveAt: 5
+      wavesPerRound: 3
+      waveInterval: 13
+      waveStartSize: 1
+      waveGrowth: 0
+      waveMaxSize: 1
+      secondBridgeFromRound: 3
+      bothBridgesFromRound: 4
+      bruteFromRound: 0
+      archerEvery: 0
+      bomberEvery: 0
+      flyerEvery: 0
+  - name: Level 2
+    mapId: CardBattle_L1
+    enemyBaseGuards: 0
+    unlockCard: guardian
+    enemyBaseHp: 1000
+    chests: 1
+    chestGold: 15
+    script: 
+    waves:
+      list:
+      - at: 21
+        big: 1
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 1
+      - at: 45
+        big: 1
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 2
+      freeWave:
+      - after: 0
+        raiders: 2
+        brutes: 0
+      freeEvery: 8
+      trickle:
+      - after: 0
+        raiders: 2
+        brutes: 0
+      trickleFrom: 5
+      trickleEvery: 8
+      quietBeforeBig: 4
+      firstWaveAt: 0
+      wavesPerRound: 3
+      waveInterval: 16
+      waveStartSize: 1
+      waveGrowth: 0
+      waveMaxSize: 1
+      secondBridgeFromRound: 3
+      bothBridgesFromRound: 4
+      bruteFromRound: 0
+      archerEvery: 0
+      bomberEvery: 0
+      flyerEvery: 0
+  - name: Level 3
+    mapId: CardBattle_L1
+    enemyBaseGuards: 0
+    unlockCard: 
+    enemyBaseHp: 1200
+    chests: 1
+    chestGold: 15
+    script: 
+    waves:
+      list:
+      - at: 2
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 0
+      - at: 6
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 0
+      - at: 11
+        big: 0
+        groups:
+        - after: 0
+          raiders: 1
+          brutes: 1
+      - at: 30
+        big: 1
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 2
+      - at: 60
+        big: 1
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 3
+      freeWave:
+      - after: 0
+        raiders: 2
+        brutes: 0
+      freeEvery: 7
+      trickle:
+      - after: 0
+        raiders: 2
+        brutes: 0
+      trickleFrom: 18
+      trickleEvery: 7
+      quietBeforeBig: 4
+      firstWaveAt: 0
+      wavesPerRound: 3
+      waveInterval: 16
+      waveStartSize: 1
+      waveGrowth: 0
+      waveMaxSize: 1
+      secondBridgeFromRound: 3
+      bothBridgesFromRound: 4
+      bruteFromRound: 0
+      archerEvery: 0
+      bomberEvery: 0
+      flyerEvery: 0
   raiderCard: melee
   bruteCard: guardian
-  defenderCard: melee
   archerCard: ranged
+  bomber:
+    count: 1
+    hp: 60
+    damage: 10
+    attackInterval: 1
+    range: 0.1
+    sight: 2
+    speed: 1
+    bodyRadius: 0.14
+    mass: 1
+    priority: 2
+    color: {r: 0.3, g: 0.3, b: 0.35, a: 1}
+    timing:
+      windup: 0.4
+      projectileSpeed: 0
+    playerFigure: 0
+    enemyFigure: 10
+    deathBlast: 60
+    deathBlastRadius: 0.6
+  flyer:
+    count: 1
+    hp: 40
+    damage: 10
+    attackInterval: 1.2
+    range: 1.5
+    sight: 2.5
+    speed: 1
+    bodyRadius: 0.12
+    mass: 1
+    priority: 0
+    color: {r: 0.95, g: 0.8, b: 0.5, a: 1}
+    timing:
+      windup: 0.4
+      projectileSpeed: 8
+    playerFigure: 0
+    enemyFigure: 11
+    flying: 1
+    deathBlast: 0
+    deathBlastRadius: 1
   enemyTower: arrow
-  nodeStock: 400
-  extractPerSecond: 2
-  goldPerExtractor: 0.5
+  baseGuard: keeper

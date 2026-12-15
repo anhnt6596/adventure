@@ -1,0 +1,70 @@
+.dimmer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.65);
+    align-items: center;
+    justify-content: center;
+}
+
+.popup {
+    width: 460px;
+    padding: 22px;
+    background-color: rgb(36, 45, 69);
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+.head {
+    flex-direction: row;
+    margin-bottom: 8px;
+}
+
+.face-slot {
+    margin-right: 16px;
+}
+
+.info {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.name {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+}
+
+.level {
+    font-size: 16px;
+    color: rgb(179, 191, 217);
+    margin-bottom: 10px;
+}
+
+.text {
+    font-size: 15px;
+    color: rgb(230, 235, 245);
+    white-space: normal;
+}
+
+.btn {
+    height: 48px;
+    margin: 12px 0 0 0;
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    border-width: 0;
+    border-radius: 10px;
+}
+
+.btn:disabled {
+    opacity: 0.4;
+}
+
+.btn--blue { background-color: rgb(89, 166, 255); }
+.btn--red { background-color: rgb(140, 77, 77); }
+.btn--green { background-color: rgb(77, 179, 89); }
+.btn--grey { background-color: rgb(77, 82, 102); }

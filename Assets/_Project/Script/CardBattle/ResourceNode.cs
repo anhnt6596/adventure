@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// A deposit of mana, steel or spirit stone over a few cells, one extractor to a cell. They all draw on the same
-// stock, so more extractors empty it faster. A card dropped on it takes the free cell nearest the drop.
+// A gold deposit over a few cells, one extractor to a cell; it never runs dry. A card dropped on it takes the free
+// cell nearest the drop.
 public class ResourceNode : MonoBehaviour
 {
     Vector3[] _slots;              // cell centres
@@ -10,10 +10,6 @@ public class ResourceNode : MonoBehaviour
     float _cell;
 
     public ResourceKind Kind { get; private set; }
-    public float Stock { get; private set; }
-    // A mana deposit never runs dry: its extractors speed up mana for as long as they stand.
-    public bool Depletes => Kind != ResourceKind.Gold;
-    bool HasStock => !Depletes || Stock > 0f;
     public int SlotCount => _slots.Length;
     public IReadOnlyList<Vector3> Cells => _slots;
 
@@ -27,9 +23,9 @@ public class ResourceNode : MonoBehaviour
         }
     }
 
-    public bool Free => HasStock && Used < SlotCount;
+    public bool Free => Used < SlotCount;
 
-    public static ResourceNode Build(ResourceKind kind, float stock, List<Vector3> cells, float cellSize,
+    public static ResourceNode Build(ResourceKind kind, List<Vector3> cells, float cellSize,
                                      Transform parent)
     {
         var go = new GameObject($"{kind}Node");
@@ -40,7 +36,6 @@ public class ResourceNode : MonoBehaviour
 
         var node = go.AddComponent<ResourceNode>();
         node.Kind = kind;
-        node.Stock = stock;
         node._cell = cellSize;
         node._slots = cells.ToArray();
         node._occupants = new Extractor[cells.Count];
@@ -73,7 +68,7 @@ public class ResourceNode : MonoBehaviour
         return -1;
     }
 
-    public bool SlotFree(int slot) => slot >= 0 && slot < _slots.Length && !Taken(slot) && HasStock;
+    public bool SlotFree(int slot) => slot >= 0 && slot < _slots.Length && !Taken(slot);
 
     // The empty cell nearest a point, or -1 when every cell has its extractor.
     public int FreeSlotNear(Vector3 at)
@@ -99,13 +94,5 @@ public class ResourceNode : MonoBehaviour
     {
         for (int i = 0; i < _occupants.Length; i++)
             if (_occupants[i] == extractor) _occupants[i] = null;
-    }
-
-    public float Take(float amount)
-    {
-        if (!Depletes) return amount;
-        float taken = Mathf.Min(amount, Stock);
-        Stock -= taken;
-        return taken;
     }
 }

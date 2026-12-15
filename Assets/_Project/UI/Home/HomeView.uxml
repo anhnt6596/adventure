@@ -1,0 +1,66 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/_Project/UI/Home/HomeView.uss" />
+    <ui:VisualElement name="home" class="home">
+        <ui:VisualElement class="topbar">
+            <ui:VisualElement name="cheats" class="cheats">
+                <ui:Button name="cheat-coins" text="+1000 Dog Coin" class="cheat" />
+                <ui:Button name="cheat-shards" text="+10 shards all" class="cheat" />
+                <ui:Button name="cheat-unlock" text="Unlock all" class="cheat" />
+                <ui:Button name="cheat-reset" text="Reset" class="cheat" />
+            </ui:VisualElement>
+            <ui:VisualElement class="coins">
+                <ui:VisualElement class="coin-icon" />
+                <ui:Label name="coins" text="0" class="coin-count" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="page-battle" class="page page--battle">
+            <ui:Label name="stage-title" text="Stage 1" class="game-title" />
+            <ui:VisualElement name="level-path" class="level-path" />
+            <ui:Label name="level-name" text="Level 1" class="level-name" />
+            <ui:Label name="level-cards-title" text="Your cards" class="hint" />
+            <ui:VisualElement name="battle-deck" class="deck-strip" />
+            <ui:Label name="battle-empty" text="Your deck is empty: add cards in the Cards tab." class="hint" />
+            <ui:Button name="battle-button" text="PLAY" class="battle-button" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="page-cards" class="page">
+            <ui:ScrollView name="cards-scroll" class="cards-scroll">
+                <ui:VisualElement class="section">
+                    <ui:VisualElement class="section-head">
+                        <ui:Label text="Base Guards" class="section-title" />
+                        <ui:Label name="guard-count" text="0/2" class="section-note" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="guard-grid" class="grid grid--deck" />
+                </ui:VisualElement>
+                <ui:VisualElement class="section">
+                    <ui:VisualElement class="section-head">
+                        <ui:Label text="Battle Deck" class="section-title" />
+                        <ui:Label name="deck-average" text="Average cost 0" class="section-note" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="deck-grid" class="grid grid--deck" />
+                </ui:VisualElement>
+                <ui:VisualElement class="section">
+                    <ui:VisualElement class="section-head">
+                        <ui:Label text="Card Collection" class="section-title" />
+                        <ui:Label name="collection-count" text="Found 0/0" class="section-note" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="collection-grid" class="grid" />
+                    <ui:Label name="locked-title" text="Not found yet" class="section-subtitle" />
+                    <ui:VisualElement name="locked-grid" class="grid" />
+                </ui:VisualElement>
+            </ui:ScrollView>
+            <ui:VisualElement name="swap-banner" class="swap-banner">
+                <ui:Label name="swap-text" text="Tap a card in your deck to swap it" class="swap-text" />
+                <ui:Button name="swap-cancel" text="Cancel" class="swap-cancel" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement class="tabbar">
+            <ui:Button name="tab-cards" text="Cards" class="tab" />
+            <ui:Button name="tab-battle" text="Battle" class="tab" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="card-menu" class="card-menu" />
+    </ui:VisualElement>
+</ui:UXML>

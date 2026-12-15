@@ -1,0 +1,99 @@
+using UnityEngine;
+using UnityEngine.UIElements;
+
+// A card as the menus draw it, in the shape the card games use: a framed portrait whose frame is the card's rarity,
+// the gold cost in a drop at the top-left, a placeholder picture (the kind's colour and the name's initial) until
+// there is art, and a level ribbon along the bottom. Under it, in a full slot, the card's name and its shards
+// toward the next level, green once an upgrade is ready. Styled by HomeView.uss.
+public static class CardFace
+{
+    // The bare card: the frame and what is on it.
+    public static VisualElement Card(CardDef card, CardCollection cards, bool small = false)
+    {
+        bool owned = cards.Owns(card.id);
+        var face = new VisualElement();
+        face.AddToClassList("card");
+        face.AddToClassList(RarityClass(card.rarity));
+        face.EnableInClassList("card--small", small);
+        face.EnableInClassList("card--locked", !owned);
+
+        var art = Add(face, "card__art");
+        art.AddToClassList(ArtClass(card.kind));
+        var portrait = CardPortrait.For(card);
+        if (portrait != null)
+        {
+            var picture = new Image { image = portrait, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
+            picture.style.width = picture.style.height = Length.Percent(100);
+            art.Add(picture);
+        }
+        else art.Add(Text(string.IsNullOrEmpty(card.displayName) ? "?" : card.displayName.Substring(0, 1), "card__glyph"));
+        face.Add(Text(KindName(card.kind), "card__kind"));
+        bool guard = card.kind == CardKind.Guard;
+        if (!guard) face.Add(Text(card.cost.ToString(), "card__cost"));
+
+        var ribbon = Add(face, "card__ribbon");
+        ribbon.Add(Text(!owned ? "Locked" : guard ? "Guard" : $"Level {cards.Level(card.id)}", "card__level"));
+        return face;
+    }
+
+    // The card in a collection slot: the card, its name and its shard bar.
+    public static VisualElement Slot(CardDef card, CardCollection cards, out VisualElement face)
+    {
+        var slot = new VisualElement();
+        slot.AddToClassList("card-slot");
+        face = Card(card, cards);
+        slot.Add(face);
+        slot.Add(Text(card.displayName, "card__name"));
+        if (!cards.Owns(card.id) || card.kind == CardKind.Guard) return slot;
+
+        bool more = cards.NextCost(card, out int need, out _);
+        int have = cards.Shards(card.id);
+        var track = Add(slot, "shards");
+        var fill = Add(track, "shards__fill");
+        fill.EnableInClassList("shards__fill--ready", more && have >= need);
+        fill.style.width = Length.Percent(more ? Mathf.Clamp01(have / (float)need) * 100f : 100f);
+        track.Add(Text(more ? (have >= need ? $"▲ {have} / {need}" : $"{have} / {need}") : "MAX", "shards__count"));
+        return slot;
+    }
+
+    static VisualElement Add(VisualElement parent, string cls)
+    {
+        var e = new VisualElement();
+        e.AddToClassList(cls);
+        parent.Add(e);
+        return e;
+    }
+
+    static Label Text(string text, string cls)
+    {
+        var l = new Label(text);
+        l.AddToClassList(cls);
+        return l;
+    }
+
+    static string RarityClass(CardRarity rarity) => rarity switch
+    {
+        CardRarity.Rare => "card--rare",
+        CardRarity.Epic => "card--epic",
+        _ => "card--common",
+    };
+
+    static string ArtClass(CardKind kind) => kind switch
+    {
+        CardKind.Troop => "art--troop",
+        CardKind.Camp => "art--camp",
+        CardKind.Tower => "art--tower",
+        CardKind.Roller => "art--spell",
+        _ => "art--economy",
+    };
+
+    static string KindName(CardKind kind) => kind switch
+    {
+        CardKind.Troop => "TROOP",
+        CardKind.Camp => "CAMP",
+        CardKind.Tower => "TOWER",
+        CardKind.Roller => "SPELL",
+        CardKind.Guard => "GUARD",
+        _ => "ECONOMY",
+    };
+}

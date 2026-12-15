@@ -42,6 +42,7 @@ public class App : LifetimeScope
         builder.Register<IArtProvider, ArtProvider>(Lifetime.Singleton);
 
         builder.Register<IEventBus, EventBus>(Lifetime.Singleton);
+        builder.Register<Core.Tutorial.TutorialService>(Lifetime.Singleton);
         builder.Register<IDependencyInjector, VContainerInjector>(Lifetime.Singleton);
         builder.RegisterComponent(_uiSystem).As<IUISystem>().AsSelf();
 

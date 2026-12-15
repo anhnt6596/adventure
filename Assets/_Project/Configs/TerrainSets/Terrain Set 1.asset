@@ -41,7 +41,15 @@ MonoBehaviour:
     kind: 1
     previewColor: {r: 0.5320754, g: 0, b: 0, a: 0}
     tiles:
-    - {fileID: -660206142, guid: 4f99bb54133257246b01da1e0812c877, type: 3}
-    - {fileID: 1037706449, guid: 4f99bb54133257246b01da1e0812c877, type: 3}
-    - {fileID: -729004735, guid: 4f99bb54133257246b01da1e0812c877, type: 3}
-    - {fileID: -360172662, guid: 4f99bb54133257246b01da1e0812c877, type: 3}
+    - {fileID: -660206142, guid: e5fe56803c644b7bbdd0503aa8a8a39b, type: 3}
+    - {fileID: 1037706449, guid: e5fe56803c644b7bbdd0503aa8a8a39b, type: 3}
+    - {fileID: -729004735, guid: e5fe56803c644b7bbdd0503aa8a8a39b, type: 3}
+    - {fileID: -360172662, guid: e5fe56803c644b7bbdd0503aa8a8a39b, type: 3}
+  - name: Road
+    kind: 1
+    previewColor: {r: 0.6, g: 0.6, b: 0.62, a: 0}
+    tiles:
+    - {fileID: -660206142, guid: ce9cc7b3f76b4eb7ba910f15203c549d, type: 3}
+    - {fileID: 1037706449, guid: ce9cc7b3f76b4eb7ba910f15203c549d, type: 3}
+    - {fileID: -729004735, guid: ce9cc7b3f76b4eb7ba910f15203c549d, type: 3}
+    - {fileID: -360172662, guid: ce9cc7b3f76b4eb7ba910f15203c549d, type: 3}

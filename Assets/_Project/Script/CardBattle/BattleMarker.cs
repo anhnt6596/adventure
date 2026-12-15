@@ -2,8 +2,7 @@ using UnityEngine;
 
 public enum BattleMarkerKind
 {
-    PlayerBase, EnemyBase, EnemyBarracks, EnemyDefender,
-    GoldNode, SteelNode, SpiritNode, EnemyTower, EnemyRangedDefender,
+    PlayerBase, EnemyBase, GoldNode, EnemyTower, GoldOre,
 }
 
 // Placed on a card-battle map prefab: where each structure, node and defender goes.
@@ -26,8 +25,6 @@ public class BattleMarker : MonoBehaviour
         {
             BattleMarkerKind.PlayerBase => Color.cyan,
             BattleMarkerKind.GoldNode => new Color(0.7f, 0.3f, 1f),
-            BattleMarkerKind.SteelNode => new Color(1f, 0.6f, 0.3f),
-            BattleMarkerKind.SpiritNode => new Color(0.3f, 1f, 0.9f),
             _ => Color.red,
         };
         const int seg = 32;

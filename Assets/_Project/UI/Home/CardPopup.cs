@@ -1,0 +1,100 @@
+using Core.UI;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+// One card up close: its face, what it does at its level now, and its two actions, into or out of the deck and the
+// upgrade (shards and coins). Opened from HomeView by tapping a card; stays up while the player acts on it.
+//
+// UXML/USS live next to this file and MUST be named CardPopup.* (the registry matches by file name). Fed with Bind
+// after Show.
+public class CardPopup : BasePopup
+{
+    readonly VisualElement _face;
+    readonly Label _name, _level, _text;
+    readonly Button _deck, _upgrade;
+
+    CardDef _card;
+    CardCollection _cards;
+    CardBattleConfig _config;
+
+    public CardPopup(VisualElement root) : base(root)
+    {
+        _face = root.Q<VisualElement>("face");
+        _name = root.Q<Label>("card-name");
+        _level = root.Q<Label>("card-level");
+        _text = root.Q<Label>("card-text");
+        _deck = root.Q<Button>("deck-button");
+        _upgrade = root.Q<Button>("upgrade-button");
+        _deck.clicked += () => { if (_card != null) _cards.ToggleDeck(_card.id); };
+        _upgrade.clicked += () => { if (_card != null) _cards.Upgrade(_card); };
+        root.Q<Button>("close-button").clicked += Close;
+    }
+
+    public void Bind(CardDef card, CardCollection cards, CardBattleConfig config)
+    {
+        if (_cards != null) _cards.Changed -= Refresh;
+        _card = card;
+        _cards = cards;
+        _config = config;
+        _cards.Changed += Refresh;
+        Refresh();
+    }
+
+    public override void OnHide()
+    {
+        if (_cards != null) _cards.Changed -= Refresh;
+        base.OnHide();
+    }
+
+    void Refresh()
+    {
+        if (_card == null) return;
+        bool owned = _cards.Owns(_card.id);
+        _face.Clear();
+        _face.Add(CardFace.Card(_card, _cards));
+        _name.text = _card.displayName;
+        _level.text = owned ? $"Level {_cards.Level(_card.id)}" : "Locked";
+        _text.text = owned ? Describe() : "Its first shard, from a battle reward, unlocks it.";
+
+        _deck.style.display = _upgrade.style.display = owned ? DisplayStyle.Flex : DisplayStyle.None;
+        if (!owned) return;
+
+        bool inDeck = _cards.InDeck(_card.id);
+        bool full = !inDeck && _cards.Deck.Count >= _cards.DeckSize;
+        _deck.text = inDeck ? "Remove from deck" : full ? "Deck is full" : "Add to deck";
+        _deck.EnableInClassList("btn--blue", !inDeck);
+        _deck.EnableInClassList("btn--red", inDeck);
+        _deck.SetEnabled(!full);
+
+        if (_cards.NextCost(_card, out int shards, out int coins))
+        {
+            _upgrade.text = $"Upgrade   {shards} shards  ·  {coins} Dog Coin";
+            _upgrade.SetEnabled(_cards.CanUpgrade(_card));
+        }
+        else
+        {
+            _upgrade.text = "Max level";
+            _upgrade.SetEnabled(false);
+        }
+    }
+
+    // What the card does, in numbers at its level now.
+    string Describe()
+    {
+        var card = _card;
+        float boost = 1f + _config.levelBoost * Mathf.Max(0, _cards.Level(card.id) - 1);
+        switch (card.kind)
+        {
+            case CardKind.Troop:
+                return $"{card.troop.count} troop(s)\n{card.troop.hp * boost:0} health\n{card.troop.damage * boost:0} damage";
+            case CardKind.Camp:
+                return $"A camp: a troop every {card.camp.interval:0.#}s\n{card.camp.troop.hp * boost:0} health\n{card.camp.troop.damage * boost:0} damage";
+            case CardKind.Roller:
+                return $"Rolls from the base over the bridge\n{card.roller.damage * boost:0} damage to each foe";
+            case CardKind.Tower:
+                return $"A tower, starting on upgrade {_cards.Level(card.id) - 1}";
+            default:
+                return "Works a deposit";
+        }
+    }
+}

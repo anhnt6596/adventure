@@ -15,23 +15,17 @@ public class BattleWorld
     readonly FlowField _toEnemyBase = new FlowField();
     readonly List<(Vector3 exit, FlowField field)> _routes = new List<(Vector3, FlowField)>();
     const float ExitBeyondDeck = 1.5f;
-    // A wall card fences one cell in: four thin, low fences on the lines it shares with its neighbours, north,
-    // south, east, west, each standing and falling on its own. A line between two cells is one fence for both.
-    // Pedestals: raised plinths where the map's BattlePedestals puts them, free of the cell grid. Towers go only on
-    // them. A pedestal is ground nobody walks over, and no troop attacks the tower on it.
+    // Pedestals: raised plinths where the map's BattlePedestals puts them, free of the cell grid. A pedestal is ground
+    // nobody walks over; the tower on it reaches further, and only troops that shoot can hit it. Towers also go on
+    // the brick, as plain buildings anyone may attack.
+    public const float PedestalRangeBonus = 1.2f;
     public const float PedestalHeight = 0.12f;
     const float PedestalRadius = 0.55f;
     readonly List<Vector3> _pedestals = new List<Vector3>();
     readonly Dictionary<int, BattleStructure> _pedestalTowers = new Dictionary<int, BattleStructure>();
-    readonly Dictionary<int, (TowerDef def, int level, GameObject model)> _ruins =
-        new Dictionary<int, (TowerDef, int, GameObject)>();
 
     // One tile of the map in world units. Sight and attack ranges in the config are written in tiles.
     public static float Tile { get; private set; } = 2f;
-
-    const float WallThickness = 0.12f, WallHeight = 0.45f, WallBarGap = 0.08f;
-    const float WallStackShare = 0.5f, WallStorey = 0.15f;   // per wall stacked on: share of its health, added height
-    (Vector2 offset, Vector2 size)[] _wallPieces;
 
     // A camp is a floor over its whole cell with its hut standing in the cell's north-west corner.
     public float CampFloorSide => (_terrain != null ? _terrain.CellSize : 2f) * 0.9f;
@@ -45,45 +39,67 @@ public class BattleWorld
         }
     }
 
-    public (Vector2 offset, Vector2 size)[] WallPieces
-    {
-        get
-        {
-            if (_wallPieces != null) return _wallPieces;
-            float side = _terrain != null ? _terrain.CellSize : 2f, h = side * 0.5f;
-            return _wallPieces = new[]
-            {
-                (new Vector2(0f, h), new Vector2(side + WallThickness, WallThickness)),
-                (new Vector2(0f, -h), new Vector2(side + WallThickness, WallThickness)),
-                (new Vector2(h, 0f), new Vector2(WallThickness, side - WallThickness)),
-                (new Vector2(-h, 0f), new Vector2(WallThickness, side - WallThickness)),
-            };
-        }
-    }
 
-    // The cell lines round a cell, in WallPieces order: a horizontal line is keyed by the cell above it (z 0), a
-    // vertical one by the cell east of it (z 1).
-    static Vector3Int[] EdgesOf(Vector2Int c) => new[]
-    {
-        new Vector3Int(c.x, c.y + 1, 0), new Vector3Int(c.x, c.y, 0),
-        new Vector3Int(c.x + 1, c.y, 1), new Vector3Int(c.x, c.y, 1),
-    };
-
-    public static Vector3 WallPieceSize(Vector2 size) => new Vector3(size.x, WallHeight, size.y);
-
-    // Towers and walls stand on whole cells: a tower in the middle of one, a wall round its edge.
+    // Towers and camps stand on whole cells, in the middle of one.
     public Vector3 SnapToCell(Vector3 at)
         => _terrain != null && _terrain.WorldToCell(at, out int x, out int y) ? _terrain.CellToWorld(x, y) : at;
     readonly List<BattleStructure> _structures = new List<BattleStructure>();
-    readonly List<BattleStructure> _walls = new List<BattleStructure>();
 
-    // Building slots: the middle of every cell, and every line between two cells. Nothing is built over a taken
-    // one. A tower or camp takes a middle, a wall the four lines round its cell; a deposit holds its middle and
-    // leaves the lines for walls; the base holds its middle and its lines.
-    readonly Dictionary<Vector2Int, BattleStructure> _middles = new Dictionary<Vector2Int, BattleStructure>();
+    // Building slots: every cell splits into SlotsPerSide x SlotsPerSide small slots. A tower on the brick takes
+    // TowerSlots x TowerSlots of them, anywhere, across cells too; a camp takes all of one cell's. Nothing is built
+    // over a taken slot. A deposit, a pedestal and the base hold whole cells (_heldMiddles).
+    public const int SlotsPerSide = 3;
+    const int TowerSlots = 2;
+    readonly Dictionary<Vector2Int, BattleStructure> _slots = new Dictionary<Vector2Int, BattleStructure>();
     readonly HashSet<Vector2Int> _heldMiddles = new HashSet<Vector2Int>();
-    readonly Dictionary<Vector3Int, BattleStructure> _fences = new Dictionary<Vector3Int, BattleStructure>();
-    readonly HashSet<Vector3Int> _heldLines = new HashSet<Vector3Int>();
+
+    float SlotSize => (_terrain != null ? _terrain.CellSize : 2f) / SlotsPerSide;
+    // The outer corner of cell (0, 0), where slot (0, 0) starts.
+    Vector3 SlotOrigin => _terrain != null
+        ? _terrain.CellToWorld(0, 0) - new Vector3(_terrain.CellSize, 0f, _terrain.CellSize) * 0.5f
+        : Vector3.zero;
+    Vector3 SlotCentre(Vector2Int s) => SlotOrigin + new Vector3((s.x + 0.5f) * SlotSize, 0f, (s.y + 0.5f) * SlotSize);
+
+    bool SlotFree(Vector2Int s)
+    {
+        Vector3 at = SlotCentre(s);
+        if (!CellAt(at, out var cell) || _heldMiddles.Contains(cell) || !OnBuildGround(at)) return false;
+        return !(_slots.TryGetValue(s, out var on) && Standing(on));
+    }
+
+    // The block of slots a building covers: side x side of them from its lower-left one.
+    static IEnumerable<Vector2Int> Block(Vector2Int lowerLeft, int side)
+    {
+        for (int y = 0; y < side; y++)
+        for (int x = 0; x < side; x++)
+            yield return lowerLeft + new Vector2Int(x, y);
+    }
+
+    bool BlockFree(Vector2Int lowerLeft, int side)
+    {
+        foreach (var s in Block(lowerLeft, side)) if (!SlotFree(s)) return false;
+        return true;
+    }
+
+    void Take(Vector2Int lowerLeft, int side, BattleStructure by)
+    {
+        foreach (var s in Block(lowerLeft, side)) _slots[s] = by;
+    }
+
+    // A tower's block nearest a point: the one whose middle the point is closest to.
+    Vector2Int TowerBlockAt(Vector3 at)
+    {
+        Vector3 local = (at - SlotOrigin) / SlotSize - Vector3.one * (TowerSlots * 0.5f);
+        return new Vector2Int(Mathf.RoundToInt(local.x), Mathf.RoundToInt(local.z));
+    }
+
+    Vector3 BlockMiddle(Vector2Int lowerLeft, int side) =>
+        SlotOrigin + new Vector3(lowerLeft.x + side * 0.5f, 0f, lowerLeft.y + side * 0.5f) * SlotSize;
+
+    // A tower card on the brick snaps to the nearest block of slots.
+    public Vector3 SnapTower(Vector3 at) => BlockMiddle(TowerBlockAt(at), TowerSlots);
+
+    Vector2Int CellBlock(Vector2Int cell) => cell * SlotsPerSide;
 
     bool CellAt(Vector3 at, out Vector2Int cell)
     {
@@ -93,8 +109,6 @@ public class BattleWorld
         return true;
     }
 
-    BattleStructure FenceOn(Vector3Int line) => _fences.TryGetValue(line, out var f) ? f : null;
-
     static bool Standing(BattleStructure s) => s != null && s.Health.IsAlive;
     readonly List<ResourceNode> _nodes = new List<ResourceNode>();
     TerrainGrid _terrain;
@@ -102,6 +116,16 @@ public class BattleWorld
     GameObject _forbidden;
 
     Vector3 _playerBaseAt, _enemyBaseAt;
+
+    // Each base fills 2x2 cells, centred on the road that runs out of it: a little short of two tiles a side.
+    float BaseSide => Tile * 1.8f;
+
+    // The level being played: its enemy waves. Set before Build.
+    public LevelDef Level { get; set; } = new LevelDef();
+    public bool IsBase(GameObject go) =>
+        go != null && (PlayerBase != null && go == PlayerBase.gameObject || EnemyBase != null && go == EnemyBase.gameObject);
+    // The player's guard cards, one manning each post of the keep in turn; posts past them stand empty.
+    public IReadOnlyList<CardDef> PlayerBaseGuards { get; set; } = new CardDef[0];
 
     public BattleStructure PlayerBase { get; private set; }
     public BattleStructure EnemyBase { get; private set; }
@@ -123,21 +147,23 @@ public class BattleWorld
     public bool Build(GameObject map, TerrainGrid terrain)
     {
         NavBlockers.Clear();
-        _middles.Clear();
+        _slots.Clear();
         _heldMiddles.Clear();
         _pedestals.Clear();
         _pedestalTowers.Clear();
-        _ruins.Clear();
-        _fences.Clear();
-        _heldLines.Clear();
-        _wallPieces = null;
         _terrain = terrain;
         if (terrain != null) Tile = terrain.CellSize;
-        Waves = new EnemyWaves(_config);
+        Waves = new EnemyWaves(Level.waves);
         var bridges = map.GetComponentsInChildren<Bridge>(true);
+        _bridges = bridges;
+        _chestsLaid = false;
+        _bridgeFarEnd = null;
         var markers = map.GetComponentsInChildren<BattleMarker>(true);
         foreach (var m in markers)   // bridge exits are told apart by which end faces away from the enemy base
+        {
             if (m.kind == BattleMarkerKind.EnemyBase) _enemyBaseAt = m.Position;
+            if (m.kind == BattleMarkerKind.PlayerBase) _playerBaseAt = m.Position;   // each base faces the other
+        }
         var deposits = new List<(BattleMarker marker, ResourceKind kind)>();
         foreach (var m in markers)
         {
@@ -145,30 +171,48 @@ public class BattleWorld
             {
                 case BattleMarkerKind.PlayerBase:
                     _playerBaseAt = m.Position;
-                    PlayerBase = Track(BattleStructure.Build("PlayerBase", m.Position, _config.playerBase, Teams.Player,
-                        PrimitiveType.Cube, new Vector3(1.8f, 0.55f, 1.8f), BattleColors.PlayerStructure, _root, "Base"));
+                    DogKeep keep = null;
+                    PlayerBase = Track(BattleStructure.Build("PlayerBase", m.Position, _config.playerBase, Teams.Player, _root,
+                        b => (keep = DogKeep.Build(b, BaseSide, BattleColors.PlayerStructure, _enemyBaseAt - m.Position, GuardHeight)).Height, ""));
+                    PlayerBase.MakeSquare(_config.playerBase.radius);
+                    // The sentries on the keep's towers fight back, each a tower of its own picking its own target.
+                    keep.ManGuards(PlayerBaseGuards.Count);
+                    var posts = keep.Guards;
+                    for (int i = 0; i < posts.Length; i++)
+                        Watchtower.Attach(PlayerBase, Tower(PlayerBaseGuards[i].tower), 1f, posts[i]);
                     break;
                 case BattleMarkerKind.EnemyBase:
                     _enemyBaseAt = m.Position;
-                    EnemyBase = Track(BattleStructure.Build("EnemyBase", m.Position, _config.enemyBase, EnemyTeam,
-                        PrimitiveType.Cube, new Vector3(2.4f, 1.6f, 2.4f), BattleColors.EnemyStructure, _root, "Enemy Base"));
-                    break;
-                case BattleMarkerKind.EnemyBarracks:
-                    var barracks = Track(BattleStructure.Build("Barracks", m.Position, _config.barracks, EnemyTeam,
-                        PrimitiveType.Cube, new Vector3(1.8f, 1.1f, 1.8f), BattleColors.EnemyStructure, _root));
-                    Barracks.AttachToWaves(barracks, this, Waves, Card(_config.raiderCard).troop, Card(_config.bruteCard).troop,
-                        Card(_config.archerCard).troop, _config.archerEvery, _config.barracks.radius + 0.8f, BridgeExit(bridges, m.Position), BridgeEntry(bridges, m.Position),
+                    CatFort fort = null;
+                    EnemyBase = Track(BattleStructure.Build("EnemyBase", m.Position,
+                        Level.enemyBaseHp > 0f ? new StructureStats { hp = Level.enemyBaseHp, radius = _config.enemyBase.radius } : _config.enemyBase, EnemyTeam, _root,
+                        b => (fort = CatFort.Build(b, BaseSide, BattleColors.EnemyStructure, _playerBaseAt - m.Position, GuardHeight)).Height, ""));
+                    EnemyBase.MakeSquare(_config.enemyBase.radius);
+                    // In a level without them the guards are not there at all, not just idle.
+                    if (!Level.enemyBaseGuards) fort.SendGuardsAway();
+                    foreach (var guard in fort.Guards) Watchtower.Attach(EnemyBase, Tower(_config.baseGuard), 1f, guard);
+                    // The enemy's waves march out of its base, as the player's troops do out of the player's.
+                    Barracks.AttachToWaves(EnemyBase, this, Waves, Card(_config.raiderCard).troop, Card(_config.bruteCard).troop,
+                        Card(_config.archerCard).troop, Level.waves.archerEvery, _config.bomber, Level.waves.bomberEvery, _config.flyer, Level.waves.flyerEvery,
+                        _config.enemyBase.radius + GateStep, BridgeExit(bridges, m.Position),
                         EnemyTeam);
                     break;
-                case BattleMarkerKind.EnemyDefender:
-                    SpawnTroop("Defender", m.Position, Card(_config.defenderCard).troop, EnemyTeam, TroopRole.Defensive);
-                    break;
-                case BattleMarkerKind.EnemyRangedDefender:
-                    SpawnTroop("Archer", m.Position, Card(_config.archerCard).troop, EnemyTeam, TroopRole.Defensive);
+                case BattleMarkerKind.GoldOre:
+                    // Counted as the enemy's, so the player's troops take it for a target and the enemy leaves it be.
+                    GoldOre lode = null;
+                    var ore = Track(BattleStructure.Build("GoldOre", m.Position, _config.goldOre, EnemyTeam, _root,
+                        b => (lode = GoldOre.Build(b, _config.goldOre.radius * 2f)).Height, "Gold Ore"));
+                    if (CellAt(m.Position, out var oreCell)) _heldMiddles.Add(oreCell);   // nothing built on it
+                    ore.Health.Died += _ =>
+                    {
+                        lode.Shatter();
+                        // A few lumps fly out, the ore's gold shared between them.
+                        const int Lumps = 3;
+                        for (int i = 0; i < Lumps; i++)
+                            MakeGold(lode.Source(i), _config.oreGold / Lumps + (i < _config.oreGold % Lumps ? 1 : 0));
+                    };
                     break;
                 case BattleMarkerKind.GoldNode: deposits.Add((m, ResourceKind.Gold)); break;
-                case BattleMarkerKind.SteelNode: deposits.Add((m, ResourceKind.Steel)); break;
-                case BattleMarkerKind.SpiritNode: deposits.Add((m, ResourceKind.Spirit)); break;
                 case BattleMarkerKind.EnemyTower:
                     BuildTower(Tower(_config.enemyTower), m.Position, EnemyTeam);
                     break;
@@ -181,10 +225,13 @@ public class BattleWorld
 
         BuildDeposits(deposits);
         BuildPedestals(map.GetComponentInChildren<BattlePedestals>());
-        if (CellAt(_playerBaseAt, out var baseCell))
+        BuildBastions(map.GetComponentsInChildren<BattleBridgeArt>());
+        _bridgeFarEnd = BridgeEntry(bridges, _enemyBaseAt);
+        // A base stands on the corner its marker sits on and covers the 2x2 cells round it.
+        foreach (var (ox, oz) in new[] { (-1, -1), (-1, 1), (1, -1), (1, 1) })
         {
+            if (!CellAt(_playerBaseAt + new Vector3(ox, 0f, oz) * (Tile * 0.5f), out var baseCell)) continue;
             _heldMiddles.Add(baseCell);
-            foreach (var line in EdgesOf(baseCell)) _heldLines.Add(line);
         }
         if (terrain != null && EnemyBase != null && terrain.WorldToCell(_enemyBaseAt, out int ex, out int ey))
         {
@@ -207,15 +254,83 @@ public class BattleWorld
     public void Tick()
     {
         if (Playing) Waves.Tick(UnityEngine.Time.deltaTime);
+        if (Playing) TickChests(UnityEngine.Time.deltaTime);
         _toEnemyBase.Tick();
         foreach (var r in _routes) r.field.Tick();
         _toPlayerBase.Tick();
+    }
+
+    // Gold chests on the bridge, laid once at the start of the match and not replaced. The deck, clear of its ends,
+    // is cut along its length into as many stretches as there are chests, one chest somewhere in each, so they lie
+    // apart: with two, one on either half. Counted as the enemy's, so the enemy leaves them be and the player's
+    // troops may break them open, as loot (see Loot).
+    Bridge[] _bridges = new Bridge[0];
+    bool _chestsLaid;
+
+    void TickChests(float dt)
+    {
+        if (_chestsLaid || _bridges.Length == 0) return;
+        _chestsLaid = true;
+        var bridge = _bridges[Random.Range(0, _bridges.Length)];
+        if (!(bridge.Shape is DeckRect deck)) return;
+        float halfL = Mathf.Max(0f, deck.length * 0.5f - BattleBridgeArt.BastionSize - 0.5f);
+        int n = Level.chests >= 0 ? Level.chests : _config.chestCount;
+        // In the middle of each even stretch of the deck: one chest sits mid-bridge, two each on their own half.
+        for (int i = 0; i < n; i++)
+        {
+            Vector3 at = bridge.transform.TransformPoint(new Vector3(0f, 0f, -halfL + 2f * halfL * (i + 0.5f) / n));
+            at.y = 0f;
+            SpawnChest(at);
+        }
+    }
+
+    void SpawnChest(Vector3 at)
+    {
+        GoldChest box = null;
+        var chest = Track(BattleStructure.Build("GoldChest", at, _config.goldChest, EnemyTeam, _root,
+            b => (box = GoldChest.Build(b, _config.goldChest.radius * 2f)).Height, "Gold Chest"));
+        chest.Loot = true;
+        // Its body stops troops, so the paths go round it rather than walking into it.
+        NavBlockers.Add(at, Vector2.one * _config.goldChest.radius * 2f);
+        chest.Health.Died += _ =>
+        {
+            NavBlockers.Remove(at);
+            box.Shatter();
+            MakeGold(at + Vector3.up * 0.4f, Level.chestGold >= 0 ? Level.chestGold : _config.chestGold);
+        };
     }
 
     // Shown while a troop card is picked: where it may not go.
     public void ShowForbidden(bool show)
     {
         if (_forbidden != null) _forbidden.SetActive(show);
+    }
+
+    // Shown while a building card is picked: every slot of the build ground, the free ones green and the taken ones
+    // red, a gap between slots drawing the grid. Drawn afresh each time, as buildings come and go.
+    const float GridCellShare = 0.9f;
+    GameObject _gridFree, _gridTaken;
+
+    public void ShowBuildGrid(bool show)
+    {
+        if (_gridFree != null) Object.Destroy(_gridFree);
+        if (_gridTaken != null) Object.Destroy(_gridTaken);
+        _gridFree = _gridTaken = null;
+        if (!show || _terrain == null) return;
+
+        var free = new List<Vector3>();
+        var taken = new List<Vector3>();
+        for (int y = 0; y < _terrain.Height * SlotsPerSide; y++)
+        for (int x = 0; x < _terrain.Width * SlotsPerSide; x++)
+        {
+            var slot = new Vector2Int(x, y);
+            Vector3 at = SlotCentre(slot);
+            if (!OnBuildGround(at)) continue;
+            (SlotFree(slot) ? free : taken).Add(at);
+        }
+        float side = SlotSize * GridCellShare;
+        _gridFree = TerritoryOverlay.Cells(free, side, BattleColors.BuildFree, _root);
+        _gridTaken = TerritoryOverlay.Cells(taken, side, BattleColors.BuildTaken, _root);
     }
 
     // Toward the hostile base, whatever else stands on the way (a troop only turns aside for what it sees):
@@ -281,6 +396,9 @@ public class BattleWorld
 
     public float DeployTime => _config.deployTime;
 
+    // The sentries on both bases stand as tall as an archer on the field.
+    float GuardHeight => Troop.FigureHeight(Card(_config.archerCard).troop.bodyRadius);
+
     // A deck card by id; the enemy's units are drawn from these too.
     CardDef Card(string id)
     {
@@ -296,16 +414,76 @@ public class BattleWorld
         throw new System.ArgumentException($"[CardBattle] no tower '{id}'");
     }
 
-    // An enemy troop pays a bounty in gold when it falls; a brute pays more.
+    // A spike wheel card: the wheel sets off from the front of the player's base, down the road and over the bridge.
+    public void RollWheel(CardDef card)
+    {
+        Vector3 toward = EnemyBasePosition - PlayerBasePosition;
+        toward.y = 0f;
+        Vector3 dir = toward.sqrMagnitude > 1e-6f ? toward.normalized : Vector3.forward;
+        Vector3 from = GateOf(PlayerBasePosition, dir);
+        from.y = 0f;
+        // As far as the bridge's far end, measured along the way it rolls; with no bridge, to the enemy base.
+        Vector3 end = _bridgeFarEnd ?? EnemyBasePosition;
+        float length = Mathf.Max(0.5f, Vector3.Dot(end - from, dir));
+        var roller = card.roller;
+        if (LevelOf(card) > 1)
+            roller = new RollerStats { damage = roller.damage * Boost(card), speed = roller.speed, width = roller.width };
+        SpikeWheel.Launch(from, dir, length, roller, Teams.Player, _root);
+    }
+
+    Vector3? _bridgeFarEnd;   // the enemy's end of the bridge
+
+    // An enemy troop pays a bounty when it falls: a share of what its card costs, so trading well in a fight pays
+    // and throwing troops away feeds nothing.
     public Troop SpawnTroop(string name, Vector3 at, TroopStats stats, int team, TroopRole role)
     {
         var troop = Troop.Spawn(name, at, stats, team, role, this, _root);
         if (team == EnemyTeam)
         {
-            float bounty = stats == Card(_config.bruteCard).troop ? _config.bruteBounty : _config.killBounty;
-            troop.GetComponent<Damageable>().Died += _ => _economy.Add(ResourceKind.Gold, bounty);
+            int bounty = Mathf.RoundToInt(CostOf(stats) * _config.killShare);
+            if (bounty > 0) troop.GetComponent<Damageable>().Died += _ => MakeGold(troop.transform.position + Vector3.up * 0.4f, bounty);
         }
         return troop;
+    }
+
+    // The player's card levels, from the collection outside the match: a card above level 1 puts out stronger
+    // troops, walls and wheels, and its towers start on the matching upgrade. The enemy's cards stay at level 1.
+    public System.Func<CardDef, int> LevelOf { get; set; } = _ => 1;
+
+    float Boost(CardDef card) => 1f + _config.levelBoost * Mathf.Max(0, LevelOf(card) - 1);
+
+    TroopStats Leveled(CardDef card, TroopStats stats) => LevelOf(card) <= 1 ? stats : stats.Scaled(Boost(card));
+
+    // What the card a troop's stats come from costs; 0 for troops no card makes.
+    int CostOf(TroopStats stats)
+    {
+        foreach (var c in _config.deck)
+            if (c != null && (c.troop == stats || c.camp.troop == stats)) return c.cost;
+        return 0;
+    }
+
+    // The wells making gold, and every sum of gold made, by a well, a kill or broken ore. Whoever listens counts it
+    // (the HUD, which also pops it up where it was made); with nobody listening it counts here.
+    readonly List<GoldWell> _wells = new List<GoldWell>();
+    public event System.Action<Vector3, int> GoldMade;
+    public void AddWell(GoldWell well) => _wells.Add(well);
+    public void RemoveWell(GoldWell well) => _wells.Remove(well);
+
+    public float GoldRate
+    {
+        get
+        {
+            float rate = 0f;
+            foreach (var w in _wells) if (w != null) rate += w.Amount / w.Interval;
+            return rate;
+        }
+    }
+
+    public void MakeGold(Vector3 at, int amount)
+    {
+        if (amount <= 0) return;
+        if (GoldMade != null) GoldMade(at, amount);
+        else _economy.Add(ResourceKind.Gold, amount);
     }
 
     public bool CanDeployTroop(Vector3 at)
@@ -318,11 +496,10 @@ public class BattleWorld
         return _terrain.RegionOf(x, y) != _enemyRegion;
     }
 
-    // Towers and walls go only on the build ground the map paints for them: its terrain layer is named for it.
+    // Towers and camps go only on the build ground the map paints for them: its terrain layer is named for it.
     const string BuildGround = "Brick";
 
-    // A building card's spot: brick, with the slots it needs free. A wall card also goes on a fenced cell with
-    // something to repair.
+    // A building card's spot: brick, with the slot it needs free.
     public bool CanBuild(CardKind kind, Vector3 at)
     {
         if (!CellAt(at, out var cell)) return false;
@@ -330,12 +507,7 @@ public class BattleWorld
         switch (kind)
         {
             case CardKind.Camp:
-                return !_heldMiddles.Contains(cell) && !Standing(_middles.TryGetValue(cell, out var m) ? m : null);
-            case CardKind.Wall:
-                // Any line the base does not hold: put up where empty, stacked where a fence stands.
-                foreach (var line in EdgesOf(cell))
-                    if (!_heldLines.Contains(line)) return true;
-                return false;
+                return BlockFree(CellBlock(cell), SlotsPerSide);
             default:
                 return false;
         }
@@ -349,20 +521,67 @@ public class BattleWorld
         return id < _terrain.Set.Count && _terrain.Set.layers[id].name == BuildGround;
     }
 
-    public void DeployTroops(CardDef card, Vector3 at)
+    // Troops come out of a base's gate, the middle of its front: a little to either side of the middle, so a stream
+    // of them does not walk single file, never out at the corners. World units.
+    public const float SpawnSpread = 0.15f;
+
+    // Right out of the gate: just past the base's body, which sits just clear of the walls its model draws, so a
+    // troop comes out touching the base and never inside it.
+    const float GateStep = 0.25f;
+    Vector3 GateOf(Vector3 basePosition, Vector3 dir) => basePosition + dir * (_config.playerBase.radius + GateStep);
+
+    // A troop card's troops come out of the player's base, at its front edge, facing the enemy, somewhere across it.
+    // The middle of where a troop card's troops come out: the front of the player's base.
+    public Vector3 TroopSpawnPoint
     {
+        get
+        {
+            Vector3 toward = EnemyBasePosition - PlayerBasePosition;
+            toward.y = 0f;
+            Vector3 dir = toward.sqrMagnitude > 1e-6f ? toward.normalized : Vector3.forward;
+            return GateOf(PlayerBasePosition, dir);
+        }
+    }
+
+    public List<Troop> DeployFromBase(CardDef card)
+    {
+        Vector3 toward = EnemyBasePosition - PlayerBasePosition;
+        toward.y = 0f;
+        Vector3 dir = toward.sqrMagnitude > 1e-6f ? toward.normalized : Vector3.forward;
+        Vector3 across = new Vector3(dir.z, 0f, -dir.x);
+        Vector3 gate = GateOf(PlayerBasePosition, dir);
+        var troops = DeployTroops(card, gate + across * Random.Range(-SpawnSpread, SpawnSpread), across);
+        // Each keeps the lane it came out in down the road and over the bridge, instead of all closing on the one
+        // line the way to the enemy base takes; past the bridge they go their own ways.
+        if (_bridgeFarEnd.HasValue)
+            foreach (var t in troops)
+                t.SetWaypoint(_bridgeFarEnd.Value + across * Vector3.Dot(t.transform.position - gate, across));
+        return troops;
+    }
+
+    // Centre to centre between troops coming out side by side, world units: wide enough that their models never touch.
+    public const float AbreastGap = 0.8f;
+
+    // A card's troops round a point; given a direction across, side by side along it instead, so they set off
+    // abreast rather than one behind another.
+    public List<Troop> DeployTroops(CardDef card, Vector3 at, Vector3? across = null)
+    {
+        var troops = new List<Troop>();
         int n = card.troop.count;
         float spread = card.troop.bodyRadius * 2.2f;
         for (int i = 0; i < n; i++)
         {
             Vector3 offset = n == 1 ? Vector3.zero
+                : across.HasValue ? across.Value * (i - (n - 1) * 0.5f) * Mathf.Max(spread * 1.6f, AbreastGap)
                 : Quaternion.Euler(0f, 360f * i / n, 0f) * Vector3.forward * spread;
             // Near a shore part of the ring can fall in the water: pull that one in toward the tapped point.
             for (int k = 0; k < 4 && !CanDeployTroop(at + offset); k++) offset *= 0.5f;
             if (!CanDeployTroop(at + offset)) offset = Vector3.zero;
-            SpawnTroop(card.displayName, at + offset, card.troop, Teams.Player, TroopRole.Offensive)
-                .BeginDeploy(_config.deployTime);
+            var troop = SpawnTroop(card.displayName, at + offset, Leveled(card, card.troop), Teams.Player, TroopRole.Offensive);
+            troop.BeginDeploy(_config.deployTime);
+            troops.Add(troop);
         }
+        return troops;
     }
 
     // The deposit whose share of a cell a point falls on, full or not.
@@ -400,18 +619,18 @@ public class BattleWorld
                 centres.Add(_terrain.CellToWorld(c.x, c.y));
                 _heldMiddles.Add(c);
             }
-            _nodes.Add(ResourceNode.Build(kind, _config.nodeStock, centres, side, _root));
+            _nodes.Add(ResourceNode.Build(kind, centres, side, _root));
         }
     }
 
-    static readonly Vector3 TowerSize = new Vector3(0.6f, 0.4f, 0.6f);   // cylinder: two units tall at scale 1
+    public static readonly Vector3 TowerSize = new Vector3(0.6f, 0.4f, 0.6f);   // cylinder: two units tall at scale 1
 
     // The body each buildable card puts up; the placement ghost is drawn from the same numbers.
     public static bool Footprint(CardKind kind, out PrimitiveType shape, out Vector3 size)
     {
         switch (kind)
         {
-            case CardKind.Wall: shape = PrimitiveType.Cube; size = default; return true;   // drawn from WallPieces
+            case CardKind.Tower: shape = PrimitiveType.Cylinder; size = TowerSize; return true;
             case CardKind.Extractor: shape = PrimitiveType.Cylinder; size = new Vector3(0.9f, 0.4f, 0.9f); return true;
             case CardKind.Camp: shape = PrimitiveType.Cube; size = new Vector3(0.5f, 0.3f, 0.5f); return true;
             default: shape = default; size = default; return false;
@@ -419,10 +638,15 @@ public class BattleWorld
     }
 
     // A building takes up its ground: paths and flow fields go round it until it falls.
-    BattleStructure BuildPlayer(string name, CardKind kind, Vector3 at, StructureStats stats, bool blocks = true)
+    // body: puts up a model of the caller's own over the footprint's width and answers its height, in place of
+    // the footprint's primitive.
+    BattleStructure BuildPlayer(string name, CardKind kind, Vector3 at, StructureStats stats, bool blocks = true,
+                                System.Func<BattleStructure, float, float> body = null)
     {
         Footprint(kind, out var shape, out var size);
-        var s = Track(BattleStructure.Build(name, at, stats, Teams.Player, shape, size, BattleColors.PlayerStructure, _root));
+        var s = Track(body != null
+            ? BattleStructure.Build(name, at, stats, Teams.Player, _root, b => body(b, size.x))
+            : BattleStructure.Build(name, at, stats, Teams.Player, shape, size, BattleColors.PlayerStructure, _root));
         if (!blocks) return s;
         NavBlockers.Add(at, new Vector2(size.x, size.z));
         s.Health.Died += _ => NavBlockers.Remove(at);
@@ -435,158 +659,131 @@ public class BattleWorld
         foreach (var p in pedestals.points) BuildPedestal(pedestals.transform.TransformPoint(p));
     }
 
+    // The bastions at the ends of a bridge: on the player's end, pedestals to build on; on the enemy's, its towers,
+    // seated the same way: out of melee reach, open to shots.
+    void BuildBastions(BattleBridgeArt[] bridges)
+    {
+        foreach (var bridge in bridges)
+            foreach (var at in bridge.Bastions)
+            {
+                Vector3 ground = new Vector3(at.x, 0f, at.z);
+                bool mine = (ground - _playerBaseAt).sqrMagnitude < (ground - _enemyBaseAt).sqrMagnitude;
+                NavBlockers.Add(ground, Vector2.one * BattleBridgeArt.BastionSize);   // the whole bastion, not just its seat
+                if (mine) { BuildPedestal(ground, seat: false); continue; }   // the bastion is the seat
+                var tower = BuildTower(Tower(_config.enemyTower), at, EnemyTeam, PedestalRangeBonus);
+                tower.Raised = true;
+            }
+    }
+
     // Where a pedestal stands, and the tower on it, if any.
     public Vector3 PedestalPosition(int i) => _pedestals[i];
     public int PedestalCount => _pedestals.Count;
-    public bool PedestalFree(int i) => i >= 0 && i < _pedestals.Count && TowerOn(i) == null && !_ruins.ContainsKey(i);
+    public bool PedestalFree(int i) => i >= 0 && i < _pedestals.Count && TowerOn(i) == null;
     public Watchtower TowerOn(int i) =>
         _pedestalTowers.TryGetValue(i, out var s) && Standing(s) ? s.GetComponent<Watchtower>() : null;
 
     // A plinth, raised and walled off from walking; a tower may go on top.
-    void BuildPedestal(Vector3 at)
+    void BuildPedestal(Vector3 at, bool seat = true)
     {
         at.y = 0f;
         _pedestals.Add(at);
+        if (CellAt(at, out var cell)) _heldMiddles.Add(cell);   // a pedestal on the brick: nothing else built there
         float side = PedestalRadius * 2f;
+        NavBlockers.Add(at, new Vector2(side, side));
+        if (!seat) return;
         var go = new GameObject("Pedestal");
         go.transform.SetParent(_root, false);
         go.transform.position = at;
         // Unity's cylinder is two units tall, so half the height on y.
         BattleVisual.Model(go.transform, PrimitiveType.Cylinder, new Vector3(side, PedestalHeight * 0.5f, side), BattleColors.Pedestal);
-        NavBlockers.Add(go.transform.position, new Vector2(side, side));
     }
 
-    public void BuildTowerOnPedestal(TowerDef def, int pedestal)
-    {
-        if (!PedestalFree(pedestal)) return;
-        PutTower(def, 0, pedestal);
-    }
+    // A tower card on a pedestal: puts its tower up on an empty one, or upgrades the same tower already there.
+    // A tower card puts its tower up on an empty pedestal.
+    public bool CanPlayTower(CardDef card, int pedestal) => PedestalFree(pedestal);
 
-    void PutTower(TowerDef def, int level, int pedestal)
+    public void PlayTower(CardDef card, int pedestal)
     {
-        var s = BuildTower(def, _pedestals[pedestal] + Vector3.up * PedestalHeight, Teams.Player);
+        if (!CanPlayTower(card, pedestal)) return;
+        var s = BuildTower(Tower(card.tower), _pedestals[pedestal] + Vector3.up * PedestalHeight, Teams.Player,
+            PedestalRangeBonus, LevelOf(card) - 1);
         s.Raised = true;
         _pedestalTowers[pedestal] = s;
-        var tower = s.GetComponent<Watchtower>();
-        for (int i = 0; i < level; i++) tower.Upgrade();
-        s.Health.Died += _ => Ruin(pedestal, def, tower.Level);
     }
 
-    // A fallen tower is not gone for nothing: its ruin stays on the pedestal and can be rebuilt as it was, upgrades
-    // and all, for part of what it cost.
-    void Ruin(int pedestal, TowerDef def, int level)
+    // A tower card on the brick: a new tower on an empty cell.
+    public bool CanPlayTowerOnCell(CardDef card, Vector3 at)
     {
-        var go = new GameObject("Ruin");
-        go.transform.SetParent(_root, false);
-        go.transform.position = _pedestals[pedestal] + Vector3.up * PedestalHeight;
-        BattleVisual.Model(go.transform, PrimitiveType.Cylinder, new Vector3(0.6f, 0.08f, 0.6f), BattleColors.Ruin);
-        _ruins[pedestal] = (def, level, go);
+        return BlockFree(TowerBlockAt(at), TowerSlots);
     }
 
-    public bool Ruined(int pedestal, out TowerDef def, out int level, out int repairCost)
+    public void PlayTowerOnCell(CardDef card, Vector3 at)
     {
-        def = null; level = 0; repairCost = 0;
-        if (!_ruins.TryGetValue(pedestal, out var ruin)) return false;
-        def = ruin.def;
-        level = ruin.level;
-        float spent = def.cost;
-        for (int i = 0; i < level && i < def.upgrades.Length; i++) spent += def.upgrades[i].cost;
-        repairCost = Mathf.RoundToInt(spent * _config.repairShare);
-        return true;
-    }
-
-    public void RepairTower(int pedestal)
-    {
-        if (!_ruins.TryGetValue(pedestal, out var ruin)) return;
-        _ruins.Remove(pedestal);
-        Object.Destroy(ruin.model);
-        PutTower(ruin.def, ruin.level, pedestal);
+        if (!CanPlayTowerOnCell(card, at)) return;
+        var block = TowerBlockAt(at);
+        at = BlockMiddle(block, TowerSlots);
+        var s = BuildTower(Tower(card.tower), at, Teams.Player, 1f, LevelOf(card) - 1);
+        NavBlockers.Add(at, new Vector2(TowerSize.x, TowerSize.z));
+        s.Health.Died += _ => NavBlockers.Remove(at);
+        Take(block, TowerSlots, s);
     }
 
     // Each kind of tower has its own body, so they tell apart at a glance.
-    BattleStructure BuildTower(TowerDef def, Vector3 at, int team)
+    BattleStructure BuildTower(TowerDef def, Vector3 at, int team, float rangeScale = 1f, int upgrades = 0)
     {
+        if (def.stats.kind == TowerKind.Arrow)
+        {
+            // The same hut on either side: dogs on the player's, cats on the enemy's.
+            bool mine = team == Teams.Player;
+            ArcherHut hut = null;
+            var built = Track(BattleStructure.Build(def.displayName, at, def.stats.structure, team, _root,
+                b => (hut = ArcherHut.Build(b, def.stats.structure.radius,
+                    mine ? BattleColors.PlayerStructure : BattleColors.EnemyStructure,
+                    mine ? TroopFigure.CrossbowDog : TroopFigure.CrossbowCat)).Height));
+            var hutTower = Watchtower.Attach(built, def, rangeScale, hut);
+            for (int i = 0; i < upgrades; i++) hutTower.Upgrade();
+            return built;
+        }
+        if (def.stats.kind == TowerKind.Mortar && team == Teams.Player)
+        {
+            MortarPit pit = null;
+            var built = Track(BattleStructure.Build(def.displayName, at, def.stats.structure, team, _root,
+                b => (pit = MortarPit.Build(b, def.stats.structure.radius, BattleColors.PlayerStructure)).Height));
+            var pitTower = Watchtower.Attach(built, def, rangeScale, pit);
+            for (int i = 0; i < upgrades; i++) pitTower.Upgrade();
+            return built;
+        }
+        if (def.stats.kind == TowerKind.Gatling && team == Teams.Player)
+        {
+            GatlingPost post = null;
+            var built = Track(BattleStructure.Build(def.displayName, at, def.stats.structure, team, _root,
+                b => (post = GatlingPost.Build(b, def.stats.structure.radius, BattleColors.PlayerStructure, GuardHeight)).Height));
+            var postTower = Watchtower.Attach(built, def, rangeScale, post);
+            for (int i = 0; i < upgrades; i++) postTower.Upgrade();
+            return built;
+        }
+
         var (shape, size) = def.stats.kind switch
         {
             TowerKind.Mortar => (PrimitiveType.Cube, new Vector3(0.7f, 0.45f, 0.7f)),
-            TowerKind.Beam => (PrimitiveType.Capsule, new Vector3(0.45f, 0.45f, 0.45f)),
+            TowerKind.Gatling => (PrimitiveType.Capsule, new Vector3(0.45f, 0.45f, 0.45f)),
             _ => (PrimitiveType.Cylinder, TowerSize),
         };
         var s = Track(BattleStructure.Build(def.displayName, at, def.stats.structure, team, shape, size,
             team == Teams.Player ? BattleColors.PlayerStructure : BattleColors.EnemyStructure, _root));
-        Watchtower.Attach(s, def);
+        var tower = Watchtower.Attach(s, def, rangeScale);
+        for (int i = 0; i < upgrades; i++) tower.Upgrade();
         return s;
     }
 
     // A camp of the player's: a troop of its card's kind out on a timer, off to the enemy, with no cap.
     public void BuildCamp(CardDef card, Vector3 at)
     {
-        var s = BuildPlayer(card.displayName, CardKind.Camp, at + CampHutOffset, card.camp.structure);
-        if (CellAt(at, out var cell)) _middles[cell] = s;
-        var floor = BattleVisual.Plate(s.transform, Vector2.one * CampFloorSide, BattleColors.PlayerStructure * new Color(1f, 1f, 1f, 0.5f));
-        floor.transform.position = at + Vector3.up * 0.02f;
-        Barracks.AttachTimed(s, this, card.camp.troop, card.camp.interval, card.camp.structure.radius + 0.4f, Teams.Player);
-    }
-
-    // A wall card on a cell already fenced stacks onto its standing fences and puts fallen ones up again.
-    public void BuildWall(CardDef card, Vector3 at)
-    {
-        if (!CellAt(at, out var cell)) return;
-        var pieces = WallPieces;
-        var lines = EdgesOf(cell);
-
-        for (int i = 0; i < pieces.Length; i++)
-        {
-            if (_heldLines.Contains(lines[i])) continue;
-            var standing = FenceOn(lines[i]);
-            if (Standing(standing))
-            {
-                // Stacking adds half a fresh fence's health, now and at most, and a storey of height.
-                var layered = standing.GetComponent<Wall>();
-                layered.Layers++;
-                float grow = (1f + WallStorey * (layered.Layers - 1)) / (1f + WallStorey * (layered.Layers - 2));
-                standing.Reinforce(card.wall.hp * WallStackShare, grow);
-                continue;
-            }
-            var (offset, size) = pieces[i];
-            Vector3 p = at + new Vector3(offset.x, 0f, offset.y);
-            var s = Track(BattleStructure.Build("Wall", p, card.wall, Teams.Player, PrimitiveType.Cube,
-                WallPieceSize(size), BattleColors.PlayerStructure, _root, barGap: WallBarGap));
-            s.GetComponent<CollisionBody>().SetRect(size);
-            s.gameObject.AddComponent<Wall>();
-            _walls.Add(s);
-            _fences[lines[i]] = s;
-            NavBlockers.Add(p, size);
-            s.Health.Died += _ => NavBlockers.Remove(p);
-        }
-    }
-
-    // The living wall nearest a point, within a distance.
-    public Damageable NearestWall(Vector3 from, float within)
-    {
-        Damageable best = null;
-        float bestSq = within * within;
-        foreach (var w in _walls)
-        {
-            if (w == null || !w.Health.IsAlive) continue;
-            float sq = (w.transform.position - from).sqrMagnitude;
-            if (sq < bestSq) { bestSq = sq; best = w.Health; }
-        }
-        return best;
-    }
-
-    // Is there still a way on from here: to the waypoint if it has one, else to whatever it is marching on?
-    // True when the fields are not built yet, so a troop never decides it is walled in on a guess.
-    public bool CanReachGoal(int team, Vector3 from, Vector3? waypoint)
-    {
-        if (waypoint.HasValue)
-        {
-            foreach (var r in _routes)
-                if (r.exit == waypoint.Value) return !r.field.Ready || r.field.StepsNear(from) >= 0;
-            return true;
-        }
-        var field = team == Teams.Player ? _toEnemyBase : _toPlayerBase;
-        return !field.Ready || field.StepsNear(from) >= 0;
+        var s = BuildPlayer(card.displayName, CardKind.Camp, at + CampHutOffset, card.camp.structure,
+            body: (b, width) => Kennel.Build(b, width, at, CampFloorSide, BattleColors.PlayerStructure).Height);
+        if (CellAt(at, out var cell)) Take(CellBlock(cell), SlotsPerSide, s);
+        Barracks.AttachTimed(s, this, Leveled(card, card.camp.troop), card.camp.interval, card.camp.structure.radius + 0.4f,
+            Teams.Player);
     }
 
     BattleStructure Track(BattleStructure s)
@@ -600,7 +797,8 @@ public class BattleWorld
     {
         int slot = node.FreeSlotNear(near);
         if (slot < 0) return;
-        var s = BuildPlayer("Extractor", CardKind.Extractor, node.SlotPosition(slot), _config.extractor);
-        Extractor.Attach(s, node, slot, this, _economy, _config.extractPerSecond, _config.goldPerExtractor);
+        var s = BuildPlayer("Extractor", CardKind.Extractor, node.SlotPosition(slot), _config.extractor,
+            body: (b, width) => GoldMine.Build(b, width, BattleColors.PlayerStructure).Height);
+        Extractor.Attach(s, node, slot, this, _config.extractorGoldInterval, _config.extractorGold);
     }
 }

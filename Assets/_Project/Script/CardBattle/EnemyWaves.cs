@@ -5,23 +5,43 @@ using System.Collections.Generic;
 // comes and goes. Each round is one step bigger than the last. The attack opens down one bridge only (the
 // right-hand one); from a later round the other bridges join with a token troop or so per wave, and later still
 // every wave is shared evenly between them. A fallen barracks takes its share with it. From some round on, a
-// brute leads each big wave down the main bridge.
+// brute leads each big wave down the main bridge. A level may set its waves out one by one instead: those, and
+// then the attack is over, or a free wave comes again and again for as long as the match lasts. Between the
+// listed waves small groups may trickle in, falling quiet a while before each big one.
 public class EnemyWaves
 {
-    readonly CardBattleConfig _config;
+    readonly WaveSettings _config;
     readonly List<Barracks> _barracks = new List<Barracks>();
-    float _clock, _nextAt, _lastAt;
+    float _clock, _nextAt, _lastAt, _trickleAt;
     int _built;
 
     public int Next { get; private set; } = 1;   // the number of the wave still to come
-    public bool NextIsBig => IsBig(Next);
+    // The enemy's clock stands still until the player makes the first move, playing a card.
+    public bool Started { get; private set; }
+    public void Start() => Started = true;
+    bool Listed => _config.list != null && _config.list.Length > 0;
+    bool Free => _config.freeWave != null && _config.freeWave.Length > 0;
+    public bool Over => Listed && Next > _config.list.Length && !Free;
+    public bool NextIsBig => Listed ? Next <= _config.list.Length && _config.list[Next - 1].big : IsBig(Next);
+    public float Clock => _clock;
+    // The list's big waves, by the time they come, for the progress bar's flags; the bar runs to the last of the list.
+    public IEnumerable<float> BigWavesAt
+    {
+        get
+        {
+            if (!Listed) yield break;
+            foreach (var w in _config.list) if (w.big) yield return w.at;
+        }
+    }
+    public float ListEnd => Listed ? _config.list[_config.list.Length - 1].at : 0f;
     public float TimeToNext => System.Math.Max(0f, _nextAt - _clock);
     public float Progress => _nextAt > _lastAt ? (_clock - _lastAt) / (_nextAt - _lastAt) : 0f;
 
-    public EnemyWaves(CardBattleConfig config)
+    public EnemyWaves(WaveSettings config)
     {
         _config = config;
-        _nextAt = config.firstWaveAt;
+        _nextAt = Listed ? config.list[0].at : config.firstWaveAt;
+        _trickleAt = config.trickleFrom;
     }
 
     // The main bridge, the one the attack opens on, is the right-hand one (largest x): kept first in the list.
@@ -61,7 +81,7 @@ public class EnemyWaves
         if (_barracks.Count == 0) return;
 
         int size = Size(Next) * _barracks.Count / System.Math.Max(1, _built);   // a fallen barracks takes its share
-        bool brute = IsBig(Next) && Round(Next) + 1 >= _config.bruteFromRound;
+        bool brute = _config.bruteFromRound > 0 && IsBig(Next) && Round(Next) + 1 >= _config.bruteFromRound;
         int round = Round(Next) + 1;
         if (round < _config.secondBridgeFromRound || _barracks.Count == 1)
             into.Add(new Share { From = _barracks[0], Count = size, Brute = brute });
@@ -79,17 +99,59 @@ public class EnemyWaves
     }
 
     readonly List<Share> _plan = new List<Share>();
+    readonly List<(float at, SpawnGroup group)> _due = new List<(float, SpawnGroup)>();   // a listed wave's groups to come
 
     public void Tick(float dt)
     {
+        if (!Started) return;
         _clock += dt;
-        if (_clock < _nextAt) return;
+        // The trickle first: it must see the big wave still ahead to keep quiet for it, not the one after.
+        Trickle();
+        if (!Over && _clock >= _nextAt) Begin();
+        SendDue();
+    }
 
-        PlanNext(_plan);
-        foreach (var share in _plan) share.From.Release(share.Count, share.Brute);
+    void Begin()
+    {
+        if (Listed)
+        {
+            var groups = Next <= _config.list.Length ? _config.list[Next - 1].groups : _config.freeWave;
+            if (groups != null)
+                foreach (var g in groups) _due.Add((_nextAt + g.after, g));
+        }
+        else
+        {
+            PlanNext(_plan);
+            foreach (var share in _plan) share.From.Release(share.Count, share.Brute);
+        }
 
         _lastAt = _nextAt;
-        _nextAt += _config.waveInterval;
+        _nextAt = !Listed ? _nextAt + _config.waveInterval
+            : Next < _config.list.Length ? _config.list[Next].at
+            : _nextAt + (Free ? _config.freeEvery : 0f);
         Next++;
+    }
+
+    // Between the list's waves, small groups keep coming, except in the lull before a big one.
+    void Trickle()
+    {
+        if (!Listed || Next > _config.list.Length || _config.trickle == null || _config.trickle.Length == 0) return;
+        if (_clock < _trickleAt) return;
+        _trickleAt += _config.trickleEvery;
+        if (_config.list[Next - 1].big && _nextAt - _clock < _config.quietBeforeBig) return;
+        foreach (var g in _config.trickle) _due.Add((_clock + g.after, g));
+    }
+
+    // A listed wave's groups go out of the main barracks each at its own moment.
+    void SendDue()
+    {
+        if (_due.Count == 0) return;
+        _barracks.RemoveAll(b => b == null);
+        for (int i = 0; i < _due.Count; i++)
+        {
+            if (_clock < _due[i].at) continue;
+            if (_barracks.Count > 0) _barracks[0].SendGroup(_due[i].group.raiders, _due[i].group.brutes);
+            _due.RemoveAt(i--);
+        }
     }
 }

@@ -9,14 +9,15 @@ public class Barracks : MonoBehaviour
 
     BattleWorld _world;
     EnemyWaves _waves;
-    TroopStats _troop, _brute, _archer;
+    TroopStats _troop, _brute, _archer, _bomber, _flyer;
     float _interval, _timer, _gap, _spawnOffset;
-    int _team, _pending, _archerEvery, _sent;
+    int _team, _pending, _archerEvery, _bomberEvery, _flyerEvery, _sent;
     bool _pendingBrute;
-    Vector3? _exit, _entry;
+    Vector3? _exit;
 
-    // Where its troops will be seen coming from: the enemy's end of its bridge, or the barracks itself.
-    public Vector3 Gate => _entry ?? transform.position;
+    // Sending the enemy's waves rather than troops on its own timer.
+    public bool OnWaves => _waves != null;
+
 
     // How close the next troop or wave is, 0 to 1.
     public float Progress => _waves != null ? _waves.Progress : _interval > 0f ? Mathf.Clamp01(_timer / _interval) : 0f;
@@ -30,15 +31,19 @@ public class Barracks : MonoBehaviour
     }
 
     public static Barracks AttachToWaves(BattleStructure structure, BattleWorld world, EnemyWaves waves, TroopStats troop,
-                                         TroopStats brute, TroopStats archer, int archerEvery, float spawnOffset,
-                                         Vector3? exit, Vector3? entry, int team)
+                                         TroopStats brute, TroopStats archer, int archerEvery, TroopStats bomber,
+                                         int bomberEvery, TroopStats flyer, int flyerEvery, float spawnOffset,
+                                         Vector3? exit, int team)
     {
         var b = Attach(structure, world, troop, spawnOffset, exit, team);
-        b._entry = entry;
         b._waves = waves;
         b._brute = brute;
         b._archer = archer;
         b._archerEvery = archerEvery;
+        b._bomber = bomber;
+        b._bomberEvery = bomberEvery;
+        b._flyer = flyer;
+        b._flyerEvery = flyerEvery;
         waves.Add(b);
         return b;
     }
@@ -62,6 +67,21 @@ public class Barracks : MonoBehaviour
         _pendingBrute |= brute && _brute != null;
     }
 
+    // A group of a wave all out at once, side by side across the way out, the brutes in the middle.
+    public void SendGroup(int raiders, int brutes)
+    {
+        if (_brute == null) brutes = 0;
+        int n = raiders + brutes;
+        for (int i = 0; i < n; i++)
+        {
+            // Brutes fill the middle places, raiders the outer ones.
+            int place = i < brutes ? i + raiders / 2 : (i - brutes < raiders / 2 ? i - brutes : i);
+            float across = (place - (n - 1) * 0.5f) * BattleWorld.AbreastGap;
+            if (i < brutes) Spawn(_brute, "Brute", across);
+            else Spawn(_troop, "Raider", across);
+        }
+    }
+
     void Update()
     {
         if (!_world.Playing) return;
@@ -81,21 +101,45 @@ public class Barracks : MonoBehaviour
         else
         {
             _pending--;
-            // Every so many troops out of this barracks is an archer, so the packs come mixed.
-            bool archer = _archer != null && _archerEvery > 0 && ++_sent % _archerEvery == 0;
-            if (archer) Spawn(_archer, "Archer");
+            // Every so many troops out of this barracks is a bomber, a flyer or an archer, so the packs come mixed.
+            _sent++;
+            if (_bomber != null && _bomberEvery > 0 && _sent % _bomberEvery == 0) Spawn(_bomber, "Bomber");
+            else if (_flyer != null && _flyerEvery > 0 && _sent % _flyerEvery == 0) Spawn(_flyer, "Flyer");
+            else if (_archer != null && _archerEvery > 0 && _sent % _archerEvery == 0) Spawn(_archer, "Archer");
             else Spawn(_troop, "Raider");
         }
     }
 
-    void Spawn(TroopStats stats, string name)
+    // The kinds of troop an enemy barracks sends, for the debug strip to call up one at a time.
+    public enum Kind { Raider, Archer, Brute, Bomber, Flyer }
+
+    // Test cheat: one troop of a kind out now, as the waves would send it. False for a barracks that sends none.
+    public bool DebugSpawn(Kind kind)
+    {
+        var stats = kind switch
+        {
+            Kind.Archer => _archer,
+            Kind.Brute => _brute,
+            Kind.Bomber => _bomber,
+            Kind.Flyer => _flyer,
+            _ => _waves != null ? _troop : null,
+        };
+        if (stats == null) return false;
+        Spawn(stats, kind.ToString());
+        return true;
+    }
+
+    void Spawn(TroopStats stats, string name, float? across = null)
     {
         Vector3 aim = _exit ?? (_team == Teams.Player ? _world.EnemyBasePosition : _world.PlayerBasePosition);
         Vector3 toward = aim - transform.position;
         toward.y = 0f;
-        Vector3 at = transform.position + (toward.sqrMagnitude > 1e-6f ? toward.normalized : Vector3.forward) * _spawnOffset;
+        Vector3 dir = toward.sqrMagnitude > 1e-6f ? toward.normalized : Vector3.forward;
+        // Somewhere across the way out, and the same lane over the bridge, so a wave comes as a pack, not a file.
+        Vector3 side = new Vector3(dir.z, 0f, -dir.x) * (across ?? Random.Range(-BattleWorld.SpawnSpread, BattleWorld.SpawnSpread));
+        Vector3 at = transform.position + dir * _spawnOffset + side;
         var troop = _world.SpawnTroop(name, at, stats, _team, TroopRole.Offensive);
         troop.BeginDeploy(_world.DeployTime);
-        if (_exit.HasValue) troop.SetWaypoint(_exit.Value);
+        if (_exit.HasValue) troop.SetWaypoint(_exit.Value + side);
     }
 }

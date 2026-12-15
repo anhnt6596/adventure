@@ -1,6 +1,34 @@
 using System;
 using UnityEngine;
 
+// The body an attack animates: AttackRunner calls WindUp as the swing starts and Strike as the blow lands.
+public interface ISwingView
+{
+    void WindUp(Vector3 direction, float duration);
+    void Strike(Vector3 direction);
+}
+
+// A body that also lets the shot go itself, from its own hands and with its own missile: an archer hut.
+public interface IShooterView : ISwingView
+{
+    void Shoot(IDamageable target, float speed, float damage, object source);
+}
+
+// A body that lobs shells, from its own muzzle and dressed as it likes, and shows their burst itself: a mortar pit.
+public interface ILobberView : ISwingView
+{
+    Vector3 Muzzle { get; }
+    void Dress(Transform shell);
+    void Burst(Vector3 at, float radius);
+}
+
+// A body that fires a gatling's rounds: from its own muzzle, dressed as it likes; each Strike is one round going.
+public interface IGatlingView : ISwingView
+{
+    Vector3 Muzzle { get; }
+    void Dress(Transform round);
+}
+
 // The beats of one attack, shared by troops and towers: lock on to a target, wind up, release, then wait out the
 // interval. Damage lands at the end of the swing for a melee blow, or when the shot arrives for a ranged one, so
 // what is on screen and what happens to the health bar agree.
@@ -15,16 +43,17 @@ public class AttackRunner
     readonly object _source;
     readonly Transform _owner;
     readonly Func<Vector3> _muzzle;
-    readonly BattleVisual _visual;
+    readonly ISwingView _visual;
     readonly Action<IDamageable> _fire;
 
     IDamageable _swingTarget;
+    Vector3 _swingDir;   // where the blow was aimed, so it still comes down that way if the target goes first
     float _windup, _cooldown;
 
     public bool Swinging { get; private set; }
 
     public AttackRunner(AttackTiming timing, float damage, float interval, Color color, object source,
-                        Transform owner, Func<Vector3> muzzle, BattleVisual visual = null, Action<IDamageable> fire = null)
+                        Transform owner, Func<Vector3> muzzle, ISwingView visual = null, Action<IDamageable> fire = null)
     {
         _fire = fire;   // in place of the plain shot or blow, e.g. a lobbed shell
         _timing = timing;
@@ -34,7 +63,7 @@ public class AttackRunner
         _source = source;
         _owner = owner;
         _muzzle = muzzle;
-        _visual = timing.projectileSpeed > 0f ? null : visual;   // a shooter stands still; only melee leans and lunges
+        _visual = visual;
     }
 
     // Call every frame with the attacker's current choice of target and whether it is in reach.
@@ -53,6 +82,7 @@ public class AttackRunner
 
         Swinging = true;
         _swingTarget = target;
+        _swingDir = Toward(target);
         _windup = _timing.windup;
         _cooldown = _interval;
         if (_visual != null) _visual.WindUp(Toward(target), _timing.windup);
@@ -63,9 +93,10 @@ public class AttackRunner
         Swinging = false;
         var target = _swingTarget;
         _swingTarget = null;
-        if (target == null || !target.IsAlive) return;
-
-        if (_visual != null) _visual.Strike(Toward(target));
+        bool there = target != null && target.IsAlive;
+        // A blow once wound up always comes down, the animation played to its end, even on empty air.
+        if (_visual != null) _visual.Strike(there ? Toward(target) : _swingDir);
+        if (!there) return;
         if (_fire != null) { _fire(target); return; }
         if (_timing.projectileSpeed > 0f)
         {

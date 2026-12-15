@@ -1,0 +1,539 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// An upright animal of flat-coloured boxes, Crossy Road style, animated in code: a stride matched to its unit's
+// real speed, the wind-up and blow AttackRunner drives, a white flash when hit, and a fall when it dies. Most
+// stand for a troop and follow it; one with no unit (an archer on a tower) stays put and turns to whatever it
+// is told to aim at.
+//
+// Built in body heights: the feet are at 0 and the top of the head at about 1, and the root's scale turns
+// that into world units. Each species is a builder that lays its boxes on the bones (see Dog and Cat).
+public class BlockFigure : MonoBehaviour, ISwingView
+{
+    const float TurnSpeed = 720f;      // degrees a second
+    const float Stride = 0.9f;         // ground one full step cycle covers, in body heights
+    const float LegSwing = 40f;
+    const float ArmSwing = 30f;
+    const float Bob = 0.05f;
+    const float WalkLean = 4f;
+
+    // Arm pitch: 0 hangs down, negative swings forward and up, -180 points straight up. Spread turns both arms
+    // outward about the body's upright, so arms held out in front open to the sides.
+    // A club comes down overhead with the right arm, the left left to the walk.
+    static readonly Pose ClubWindUp = new Pose(-190f, float.NaN, 0f, -10f);   // whatever it holds pointing back
+    static readonly Pose ClubStrike = new Pose(-15f, float.NaN, 0f, 14f);
+    // Two fists raised high behind the head, leaning well back, then brought down together.
+    static readonly Pose SlamWindUp = new Pose(-190f, -190f, 0f, -22f);
+    static readonly Pose SlamStrike = new Pose(-30f, -30f, 0f, 22f);
+    // Both arms out in front opened wide to the sides, then swept in to meet.
+    static readonly Pose SlapWindUp = new Pose(-80f, -80f, 75f, -4f);
+    static readonly Pose SlapStrike = new Pose(-80f, -80f, -30f, 8f);
+    const float SlamTime = 0.07f;
+    const float HoldTime = 0.08f;
+    const float RecoverTime = 0.25f;
+    const float StaleWindUp = 0.2f;    // a raised arm with no blow this long after the wind-up lowers again
+
+    // A crossbow is held up level and kicks upward when it fires, the other arm bracing it.
+    const float AimArm = -90f;
+    const float BraceArm = -75f;
+    const float RecoilArm = -112f;
+    const float RecoilLean = -6f;
+    const float RecoilTime = 0.05f;
+
+    const float ReloadTime = 0.35f;    // a thrower's hand stays empty this long after the throw
+
+    const float FlashTime = 0.08f;
+    const float FlameFlicker = 18f;    // a burning fuse's flame, flickers a second
+    const float FuseSwell = 0.35f;     // a bomb's glowing part swells by this share as its fuse runs out
+    const float FuseShake = 0.02f;     // and shakes this far, in body heights
+    const int GlowSteps = 12;          // a glow's colour moves in this many steps: a material each
+    const float FallTime = 0.3f;
+    const float DropGravity = 9.8f;    // one held up off the ground (a flyer) drops to it as it falls
+    const float LieTime = 0.5f;
+    const float FadeTime = 0.4f;
+
+    enum Swing { None, WindUp, Strike, Recover }
+
+    // How it attacks: clubs what the right paw holds overhead, levels a crossbow and shoots, or, bare-handed,
+    // slams both fists down from overhead or slaps in from both sides.
+    internal enum Hold { Club, Crossbow, Slam, Slap }
+
+    // The arms and the torso's lean in one frame. A NaN arm is left as the walk has it.
+    struct Pose
+    {
+        public float R, L, Spread, Lean;
+        public Pose(float r, float l, float spread, float lean) { R = r; L = l; Spread = spread; Lean = lean; }
+
+        public Pose Over(Pose rest) => new Pose(float.IsNaN(R) ? rest.R : R, float.IsNaN(L) ? rest.L : L, Spread, Lean);
+
+        public static Pose Lerp(Pose a, Pose b, float k) => new Pose(Mathf.Lerp(a.R, b.R, k), Mathf.Lerp(a.L, b.L, k),
+            Mathf.Lerp(a.Spread, b.Spread, k), Mathf.Lerp(a.Lean, b.Lean, k));
+    }
+
+    static readonly Dictionary<Color, Material> Materials = new Dictionary<Color, Material>();
+    static readonly int FadeId = Shader.PropertyToID("_Fade");
+    static MaterialPropertyBlock _block;
+
+    internal Transform Body, Torso, Head, ArmL, ArmR, LegL, LegR, Tail, Grip;
+    internal float Neck;   // top of the torso, in Torso's frame: where the head goes
+    internal Hold Holding;
+    internal Transform Muzzle;   // where a shot leaves what it holds
+
+    // Runs after the figure has posed itself each frame, so whoever owns it can hold a pose of its own over the
+    // top: sitting at a winch, fanning, looking about.
+    internal System.Action<BlockFigure> Posing;
+
+    // A bomb's parts that heat up as its fuse runs out, and the flame at the fuse's end.
+    internal readonly List<Renderer> Glow = new List<Renderer>();
+    internal Transform Flame;
+
+    // Set by a species that throws what it holds: builds the flying copy under the given root, in body heights.
+    internal System.Action<Transform> Thrown;
+    public bool Throws => Thrown != null;
+
+    readonly List<Renderer> _renderers = new List<Renderer>();
+    readonly List<Material> _paint = new List<Material>();
+
+    DynamicUnit _unit;
+    Vector3 _aim;          // facing when there is no unit to follow
+    float _height, _seed;
+    float _walk, _phase;
+    Vector3 _torsoRest;
+    Quaternion _tailRest;
+    float _flash;
+    float _reload;
+
+    Swing _swing;
+    float _swingT, _windTime;
+    Pose _from;
+
+    float _fuse = -1f, _fuseTime;
+    System.Action<Vector3> _boom;
+    Vector3 _fusePos;
+    readonly List<Vector3> _glowRest = new List<Vector3>();
+
+    float _falling = -1f;
+    Quaternion _fallFrom;
+    Vector3 _fallPos;
+    float _ground;   // the height of the ground under it as it fell
+    bool _fading;
+
+    // One that follows a troop: walks when it walks, turns where it faces.
+    public static BlockFigure Create(TroopFigure kind, DynamicUnit unit, float height)
+    {
+        var figure = Create(kind, unit.transform, height);
+        figure._unit = unit;
+        figure.transform.rotation = Quaternion.LookRotation(unit.FacingDir);
+        return figure;
+    }
+
+    // One standing on its own under the given parent, facing the parent's forward until it is aimed.
+    public static BlockFigure Create(TroopFigure kind, Transform parent, float height) =>
+        Create(figure => Build(kind, figure), parent, height);
+
+    // One built by the given species builder rather than a troop kind: a one-off, a tower's crew member.
+    internal static BlockFigure Create(System.Action<BlockFigure> build, Transform parent, float height)
+    {
+        var go = new GameObject("Figure") { layer = BattleVisual.Layer };
+        go.transform.SetParent(parent, false);
+        go.transform.localScale = Vector3.one * height;
+
+        var figure = go.AddComponent<BlockFigure>();
+        figure._aim = parent.forward;
+        go.transform.rotation = Quaternion.LookRotation(parent.forward);
+        figure._height = height;
+        figure._seed = Random.value * 10f;
+        build(figure);
+        figure._torsoRest = figure.Torso.localPosition;
+        if (figure.Tail != null) figure._tailRest = figure.Tail.localRotation;
+        return figure;
+    }
+
+    static void Build(TroopFigure kind, BlockFigure figure)
+    {
+        switch (kind)
+        {
+            case TroopFigure.StickCat: Cat.BuildMelee(figure); break;
+            case TroopFigure.FishCat: Cat.BuildThrower(figure); break;
+            case TroopFigure.CrossbowCat: Cat.BuildCrossbow(figure); break;
+            case TroopFigure.BoneDog: Dog.BuildMelee(figure); break;
+            case TroopFigure.ThrowingDog: Dog.BuildThrower(figure); break;
+            case TroopFigure.CrossbowDog: Dog.BuildCrossbow(figure); break;
+            case TroopFigure.PlainDog: Dog.BuildPlain(figure); break;
+            case TroopFigure.GuardDog: Dog.BuildGuardian(figure); break;
+            case TroopFigure.FatCat: Cat.BuildGuardian(figure); break;
+            case TroopFigure.Puppy: Dog.BuildPuppy(figure); break;
+            case TroopFigure.BombCat: Cat.BuildBomber(figure); break;
+            case TroopFigure.FlyingCat: Cat.BuildFlyer(figure); break;
+        }
+    }
+
+    // The body every species shares: two legs, a torso, two arms and a grip in the right paw, angled forward
+    // and down so that whatever it holds lands level in front at the end of a blow. The species adds the head,
+    // the tail and what it carries; the head goes on Torso at (0, Neck, 0), and at stature 1 its top is at about 1.
+    // Girth thins (below 1) or thickens the torso and limbs across; stature lengthens (above 1) the legs, torso
+    // and arms. Neither touches the head or the feet.
+    internal void Frame(Color legs, Color feet, Color torso, Color sleeves, Color paws, float girth = 1f,
+                        float stature = 1f)
+    {
+        Body = Pivot("Body", null, Vector3.zero);
+        Vector3 across = new Vector3(girth, 1f, girth);
+        float hip = 0.26f * stature;
+        float shin = hip - 0.04f;           // down to just inside the foot
+        float sleeve = 0.18f * stature;
+        Neck = 0.34f * stature;
+
+        LegL = Pivot("LegL", Body, new Vector3(-0.1f * girth, hip, 0f));
+        LegR = Pivot("LegR", Body, new Vector3(0.1f * girth, hip, 0f));
+        foreach (var leg in new[] { LegL, LegR })
+        {
+            Box(leg, new Vector3(0f, -shin * 0.5f, 0f), Vector3.Scale(new Vector3(0.13f, shin, 0.15f), across), legs);
+            Box(leg, new Vector3(0f, -hip + 0.025f, 0.02f), Vector3.Scale(new Vector3(0.14f, 0.05f, 0.18f), across), feet);
+        }
+
+        Torso = Pivot("Torso", Body, new Vector3(0f, hip, 0f));
+        Box(Torso, new Vector3(0f, Neck * 0.5f, 0f), Vector3.Scale(new Vector3(0.36f, Neck, 0.26f), across), torso);
+
+        ArmL = Pivot("ArmL", Torso, new Vector3(-0.235f * girth, Neck - 0.05f, 0f));
+        ArmR = Pivot("ArmR", Torso, new Vector3(0.235f * girth, Neck - 0.05f, 0f));
+        foreach (var arm in new[] { ArmL, ArmR })
+        {
+            Box(arm, new Vector3(0f, -sleeve * 0.5f, 0f), Vector3.Scale(new Vector3(0.11f, sleeve, 0.13f), across), sleeves);
+            Box(arm, new Vector3(0f, -sleeve - 0.035f, 0f), Vector3.Scale(new Vector3(0.1f, 0.08f, 0.11f), across), paws);
+        }
+
+        Grip = Pivot("Grip", ArmR, new Vector3(0f, -sleeve - 0.04f, 0f), new Vector3(-50f, 0f, 0f));
+    }
+
+    // A joint the boxes hang from, placed in its parent's frame.
+    internal Transform Pivot(string name, Transform parent, Vector3 at, Vector3 euler = default)
+    {
+        var t = new GameObject(name) { layer = gameObject.layer }.transform;
+        t.SetParent(parent != null ? parent : transform, false);
+        t.localPosition = at;
+        t.localRotation = Quaternion.Euler(euler);
+        return t;
+    }
+
+    // One flat-coloured box of this figure, flashed with it when hit. Small details skip the ground shadow: it
+    // would be lost in the body's own.
+    internal void Box(Transform parent, Vector3 center, Vector3 size, Color color, Vector3 euler = default,
+                      bool shadow = true)
+    {
+        Add(Cube(parent, center, size, color, euler, shadow));
+    }
+
+    // A box that heats up with the fuse (see Detonate).
+    internal void GlowBox(Transform parent, Vector3 center, Vector3 size, Color color, bool shadow = true)
+    {
+        var r = Cube(parent, center, size, color, default, shadow);
+        Add(r);
+        Glow.Add(r);
+    }
+
+    void Add(Renderer r)
+    {
+        _renderers.Add(r);
+        _paint.Add(r.sharedMaterial);
+    }
+
+    // One flat-coloured box on its own, lit like the figures: for things that leave a figure, a thrown bone.
+    internal static Renderer Cube(Transform parent, Vector3 center, Vector3 size, Color color, Vector3 euler = default,
+                                  bool shadow = true)
+    {
+        var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        Destroy(go.GetComponent<Collider>());
+        go.layer = parent.gameObject.layer;
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = center;
+        go.transform.localRotation = Quaternion.Euler(euler);
+        go.transform.localScale = size;
+
+        var r = go.GetComponent<MeshRenderer>();
+        r.sharedMaterial = Material(color);
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        r.receiveShadows = false;
+        if (shadow) MeshShadow.Attach(go.GetComponent<MeshFilter>());
+        return r;
+    }
+
+    static readonly Color ThrowTrail = new Color(1f, 1f, 1f, 0.6f);
+    const float ThrowGrow = 2f;   // what it throws swells to this many times its size in the paw, to read in flight
+
+    // This figure as a tower's shooter: it winds up and throws what it holds itself.
+    public IShooterView AsShooter() => new Shooter(this);
+
+    sealed class Shooter : IShooterView
+    {
+        readonly BlockFigure _f;
+        public Shooter(BlockFigure f) => _f = f;
+        public void WindUp(Vector3 direction, float duration) => _f.WindUp(direction, duration);
+        public void Strike(Vector3 direction) => _f.Strike(direction);
+        public void Shoot(IDamageable target, float speed, float damage, object source) => _f.Throw(target, speed, damage, source);
+    }
+
+    // Lets go of what it holds toward the target; the hand is empty until it reaches for another.
+    public void Throw(IDamageable target, float speed, float damage, object source)
+    {
+        // Sized in the world, so one standing inside a scaled building throws as big as a troop does.
+        ThrownProp.Launch(Grip.position, target, speed, damage, source, Thrown, transform.lossyScale.y, grow: ThrowGrow,
+            trail: ThrowTrail);
+        Grip.gameObject.SetActive(false);
+        _reload = ReloadTime;
+    }
+
+    public void Flash()
+    {
+        if (_falling >= 0f || _fuse >= 0f) return;
+        _flash = FlashTime;
+        Paint(true);
+    }
+
+    // Turn to face a direction. Only one with no unit listens: a troop's figure faces where its troop faces.
+    public void Aim(Vector3 direction)
+    {
+        direction.y = 0f;
+        if (direction.sqrMagnitude > 1e-6f) _aim = direction.normalized;
+    }
+
+    public void WindUp(Vector3 direction, float duration)
+    {
+        Aim(direction);
+        if (Holding == Hold.Crossbow) return;   // already levelled: nothing to draw back
+        _swing = Swing.WindUp;
+        _swingT = 0f;
+        _windTime = Mathf.Max(0.01f, duration);
+    }
+
+    // The blow is still playing out: the slam, the hold and the arm coming back.
+    public bool InBlow => _swing == Swing.Strike || _swing == Swing.Recover;
+    // The blow has come down: the arms are at the bottom of the slam, or on their way back from it.
+    public bool Landed => _swing == Swing.Strike && _swingT >= SlamTime || _swing == Swing.Recover;
+    // Where the blow comes down, on the ground: under the hands, straight out in front of the body.
+    public Vector3 BlowPoint
+    {
+        get
+        {
+            Vector3 forward = transform.forward;
+            forward.y = 0f;
+            forward = forward.sqrMagnitude > 1e-6f ? forward.normalized : Vector3.forward;
+            Vector3 root = transform.position;
+            Vector3 at = root + forward * Mathf.Max(0f, Vector3.Dot(Grip.position - root, forward));
+            at.y = 0f;
+            return at;
+        }
+    }
+
+    public void Strike(Vector3 direction)
+    {
+        _swing = Swing.Strike;
+        _swingT = 0f;
+    }
+
+    // The unit is gone: the body leaves it, topples over backwards where it stood (dropping to the ground first if
+    // it was held up off it), lies a moment and fades out.
+    public void Fall()
+    {
+        if (_falling >= 0f) return;
+        _falling = 0f;
+        _flash = 0f;
+        Paint(false);
+        _ground = _unit != null ? _unit.transform.position.y : transform.position.y;
+        if (_unit != null) transform.SetParent(_unit.transform.parent, true);
+        _unit = null;
+        _fallFrom = transform.rotation;
+        _fallPos = transform.position;
+    }
+
+    // The unit is gone and this one is a bomb: it stays standing where it was while its glowing part heats from
+    // black through orange to white, swelling and shaking, then calls boom where it stands and is gone.
+    public void Detonate(float fuse, System.Action<Vector3> boom)
+    {
+        if (_fuse >= 0f || _falling >= 0f) return;
+        _fuse = 0f;
+        _fuseTime = Mathf.Max(0.01f, fuse);
+        _boom = boom;
+        _flash = 0f;
+        Paint(false);
+        if (_unit != null) transform.SetParent(_unit.transform.parent, true);
+        _unit = null;
+        _fusePos = transform.position;
+        foreach (var r in Glow) _glowRest.Add(r.transform.localScale);
+    }
+
+    // Black through orange to white.
+    static Color Heat(float k) => k < 0.6f
+        ? Color.Lerp(new Color(0.03f, 0.03f, 0.035f), new Color(1f, 0.45f, 0.1f), k / 0.6f)
+        : Color.Lerp(new Color(1f, 0.45f, 0.1f), new Color(1f, 0.97f, 0.85f), (k - 0.6f) / 0.4f);
+
+    void Fusing(float dt)
+    {
+        _fuse += dt;
+        float k = Mathf.Clamp01(_fuse / _fuseTime);
+        if (k >= 1f)
+        {
+            _boom?.Invoke(_fusePos);
+            Destroy(gameObject);
+            return;
+        }
+        var hot = Material(Heat(Mathf.Floor(k * GlowSteps) / GlowSteps));
+        float swell = 1f + FuseSwell * k * k;
+        for (int i = 0; i < Glow.Count; i++)
+        {
+            Glow[i].sharedMaterial = hot;
+            Glow[i].transform.localScale = _glowRest[i] * swell;
+        }
+        transform.position = _fusePos + Random.insideUnitSphere * (FuseShake * _height * k);
+    }
+
+    void LateUpdate()
+    {
+        float dt = Time.deltaTime;
+        if (_flash > 0f && (_flash -= dt) <= 0f) Paint(false);
+        if (Flame != null)
+        {
+            float flick = 0.75f + 0.5f * Mathf.PerlinNoise(Time.time * FlameFlicker, _seed);
+            Flame.localScale = Vector3.one * (_fuse >= 0f ? flick * 1.5f : flick);
+        }
+        if (_fuse >= 0f) { Fusing(dt); return; }
+        if (_reload > 0f && (_reload -= dt) <= 0f) Grip.gameObject.SetActive(true);
+        if (_falling >= 0f) { Falling(dt); return; }
+
+        Vector3 facing = _unit != null ? _unit.FacingDir : _aim;
+        if (facing.sqrMagnitude > 1e-6f)
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(facing), TurnSpeed * dt);
+
+        Vector3 v = _unit != null ? _unit.Velocity : Vector3.zero;
+        v.y = 0f;
+        float speed = v.magnitude;
+        _walk = Mathf.MoveTowards(_walk, speed > 0.01f ? 1f : 0f, dt * 6f);
+        _phase += speed / (Stride * _height) * Mathf.PI * 2f * dt;
+        float step = Mathf.Sin(_phase) * _walk;
+        float t = Time.time + _seed;
+
+        bool crossbow = Holding == Hold.Crossbow;
+        var pose = new Pose(crossbow ? AimArm : step * ArmSwing, crossbow ? BraceArm : -step * ArmSwing, 0f, 0f);
+        SwingPose(dt, ref pose);
+        float lean = pose.Lean;
+
+        LegL.localRotation = Quaternion.Euler(step * LegSwing, 0f, 0f);
+        LegR.localRotation = Quaternion.Euler(-step * LegSwing, 0f, 0f);
+        ArmL.localRotation = Quaternion.Euler(pose.L, -pose.Spread, 0f);
+        ArmR.localRotation = Quaternion.Euler(pose.R, pose.Spread, 0f);
+
+        float idle = 1f - _walk;
+        Body.localPosition = new Vector3(0f, Mathf.Abs(Mathf.Cos(_phase)) * Bob * _walk, 0f);
+        Torso.localPosition = _torsoRest + Vector3.up * (Mathf.Sin(t * 2.5f) * 0.01f * idle);
+        Torso.localRotation = Quaternion.Euler(lean + WalkLean * _walk, 0f, 0f);
+        Head.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 1.3f) * 3f * idle);
+        if (Tail != null) Tail.localRotation = _tailRest * Quaternion.Euler(0f, Mathf.Sin(t * 3f) * 25f, 0f);
+        Posing?.Invoke(this);
+    }
+
+    // Overrides the arms and the torso lean while a blow plays out; leaves the walk pose alone otherwise.
+    void SwingPose(float dt, ref Pose pose)
+    {
+        if (_swing == Swing.None) return;
+        _swingT += dt;
+        Pose rest = pose;
+        Pose windUp, strike;
+        switch (Holding)
+        {
+            case Hold.Slam: windUp = SlamWindUp; strike = SlamStrike; break;
+            case Hold.Slap: windUp = SlapWindUp; strike = SlapStrike; break;
+            default: windUp = ClubWindUp; strike = ClubStrike; break;
+        }
+        windUp = windUp.Over(rest);
+        strike = strike.Over(rest);
+
+        switch (_swing)
+        {
+            case Swing.WindUp:
+            {
+                pose = Pose.Lerp(rest, windUp, Mathf.SmoothStep(0f, 1f, _swingT / _windTime));
+                // The blow never came: its target went before it landed.
+                if (_swingT > _windTime + StaleWindUp) Recover(windUp);
+                return;
+            }
+            case Swing.Strike when Holding == Hold.Crossbow:
+            {
+                float k = Mathf.Clamp01(_swingT / RecoilTime);
+                pose = Pose.Lerp(rest, new Pose(RecoilArm, rest.L, 0f, RecoilLean), k);
+                if (k >= 1f) Recover(pose);
+                return;
+            }
+            case Swing.Strike:
+            {
+                if (_swingT < SlamTime)
+                {
+                    pose = Pose.Lerp(windUp, strike, _swingT / SlamTime);
+                    return;
+                }
+                pose = strike;
+                if (_swingT >= SlamTime + HoldTime) Recover(strike);
+                return;
+            }
+            case Swing.Recover:
+            {
+                pose = Pose.Lerp(_from, rest, Mathf.SmoothStep(0f, 1f, _swingT / RecoverTime));
+                if (_swingT >= RecoverTime) _swing = Swing.None;
+                return;
+            }
+        }
+    }
+
+    void Recover(Pose from)
+    {
+        _swing = Swing.Recover;
+        _swingT = 0f;
+        _from = from;
+    }
+
+    void Falling(float dt)
+    {
+        _falling += dt;
+        float k = Mathf.Clamp01(_falling / FallTime);
+        k *= k;   // gathers speed as it goes over
+        transform.rotation = _fallFrom * Quaternion.Euler(-90f * k, 0f, 0f);
+        // Lying down, half the body's depth would be under the ground: lift it as it tips.
+        float drop = Mathf.Min(_fallPos.y - _ground, 0.5f * DropGravity * _falling * _falling);
+        transform.position = _fallPos + Vector3.up * (0.14f * _height * k - Mathf.Max(0f, drop));
+
+        float gone = (_falling - FallTime - LieTime) / FadeTime;
+        if (gone <= 0f) return;
+        if (!_fading) StartFade();
+        if (gone >= 1f) { Destroy(gameObject); return; }
+
+        if (_block == null) _block = new MaterialPropertyBlock();
+        _block.SetFloat(FadeId, 1f - gone);
+        foreach (var r in _renderers)
+            if (r != null) r.SetPropertyBlock(_block);
+    }
+
+    // The ground shadow cannot dissolve with the body, so it goes as the fade starts.
+    void StartFade()
+    {
+        _fading = true;
+        foreach (var r in _renderers)
+        {
+            if (r == null) continue;
+            var shadow = r.transform.Find("Shadow");
+            if (shadow != null) shadow.gameObject.SetActive(false);
+        }
+    }
+
+    void Paint(bool white)
+    {
+        for (int i = 0; i < _renderers.Count; i++)
+            if (_renderers[i] != null) _renderers[i].sharedMaterial = white ? Material(Color.white) : _paint[i];
+    }
+
+    internal static Material Material(Color color)
+    {
+        if (Materials.TryGetValue(color, out var m) && m != null) return m;
+        m = new Material(Shader.Find("Battle/BandedLit"));
+        m.SetColor("_BaseColor", color);
+        Materials[color] = m;
+        return m;
+    }
+}

@@ -4,7 +4,7 @@ using UnityEngine;
 // Placeholder look for a battle entity: one coloured primitive, lit in bands and casting a ground shadow,
 // that flashes when hit.
 // Kept in one place so swapping in real art later touches nothing else.
-public class BattleVisual : MonoBehaviour
+public class BattleVisual : MonoBehaviour, ISwingView
 {
     const float FlashTime = 0.08f;
 

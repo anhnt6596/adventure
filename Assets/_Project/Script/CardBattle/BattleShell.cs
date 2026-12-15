@@ -16,9 +16,11 @@ public class BattleShell : MonoBehaviour
     object _source;
     Transform _ball;
     LineRenderer _ring;
+    ILobberView _look;
 
+    // look: dresses the shell and shows its burst in place of the plain ball and ring.
     public static void Launch(Vector3 from, Vector3 to, float flightTime, float damage, float radius, int team, Color color,
-                              object source)
+                              object source, ILobberView look = null)
     {
         to.y = 0f;
         var go = new GameObject("Shell") { layer = BattleVisual.Layer };
@@ -32,9 +34,19 @@ public class BattleShell : MonoBehaviour
         s._radius = radius;
         s._team = team;
         s._source = source;
-        s._ball = BattleVisual.Model(go.transform, PrimitiveType.Sphere, Vector3.one * Size, color).transform;
-        s._ring = BattleVisual.Ring(go.transform, Mathf.Max(0.05f, radius), color);
-        s._ring.enabled = false;
+        s._look = look;
+        if (look != null)
+        {
+            s._ball = new GameObject("Body") { layer = go.layer }.transform;
+            s._ball.SetParent(go.transform, false);
+            look.Dress(s._ball);
+        }
+        else
+        {
+            s._ball = BattleVisual.Model(go.transform, PrimitiveType.Sphere, Vector3.one * Size, color).transform;
+            s._ring = BattleVisual.Ring(go.transform, Mathf.Max(0.05f, radius), color);
+            s._ring.enabled = false;
+        }
         go.transform.position = from;
     }
 
@@ -61,12 +73,16 @@ public class BattleShell : MonoBehaviour
     {
         _burst = 0f;
         _ball.gameObject.SetActive(false);
-        _ring.transform.position = _to + Vector3.up * 0.05f;
-        _ring.enabled = true;
+        if (_look != null) _look.Burst(_to, _radius);
+        else
+        {
+            _ring.transform.position = _to + Vector3.up * 0.05f;
+            _ring.enabled = true;
+        }
 
         CombatWorld.Instance.Rebuild();
         CombatWorld.Instance.Overlap(_to, _radius, _team, Buffer);
         foreach (var d in Buffer)
-            if (d != null && d.Team != Teams.Universal) d.TakeDamage(_damage, _source);
+            if (d != null && d.Team != Teams.Universal && !Troop.IsFlying(d)) d.TakeDamage(_damage, _source);
     }
 }

@@ -21,7 +21,7 @@ public class BattleShot : MonoBehaviour
         var p = go.AddComponent<BattleShot>();
         p._target = target;
         p._from = p._head = from;
-        p._lastSeen = target.Position + Vector3.up * AimHeight;
+        p._lastSeen = target.Position + Vector3.up * (AimHeight + Troop.Lift(target));
         p._speed = speed;
         p._damage = damage;
         p._source = source;
@@ -47,7 +47,7 @@ public class BattleShot : MonoBehaviour
         }
 
         bool alive = _target != null && _target.IsAlive;
-        if (alive) _lastSeen = _target.Position + Vector3.up * AimHeight;
+        if (alive) _lastSeen = _target.Position + Vector3.up * (AimHeight + Troop.Lift(_target));
 
         _head = Vector3.MoveTowards(_head, _lastSeen, _speed * Time.deltaTime);
         Draw(1f);

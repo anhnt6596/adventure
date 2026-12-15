@@ -1,0 +1,19 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/_Project/UI/Home/HomeView.uss" />
+    <Style src="project://database/Assets/_Project/UI/Home/CardPopup.uss" />
+    <ui:VisualElement name="dimmer" class="dimmer">
+        <ui:VisualElement name="popup" class="popup">
+            <ui:VisualElement class="head">
+                <ui:VisualElement name="face" class="face-slot" />
+                <ui:VisualElement class="info">
+                    <ui:Label name="card-name" text="Card" class="name" />
+                    <ui:Label name="card-level" text="Level 1" class="level" />
+                    <ui:Label name="card-text" text="" class="text" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Button name="deck-button" text="Add to deck" class="btn btn--blue" />
+            <ui:Button name="upgrade-button" text="Upgrade" class="btn btn--green" />
+            <ui:Button name="close-button" text="Close" class="btn btn--grey" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

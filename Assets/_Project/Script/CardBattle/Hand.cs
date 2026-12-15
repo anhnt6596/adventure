@@ -42,11 +42,20 @@ public class Hand
         for (int i = 0; i < _cooldown.Length; i++) _cooldown[i] = Mathf.Max(0f, _cooldown[i] - dt);
     }
 
+    public event System.Action<int> Played;   // a slot's card was played
+
     public void Play(int slot)
     {
         var card = Get(slot);
         if (card == null) return;
         _cooldown[slot] = _span[slot] = card.cooldown;
         Changed?.Invoke();
+        Played?.Invoke(slot);
+    }
+
+    // Off cooldown at once, for a tutorial that has the player play a card the moment it opens.
+    public void MakeReady(int slot)
+    {
+        if (slot >= 0 && slot < _cooldown.Length) _cooldown[slot] = 0f;
     }
 }

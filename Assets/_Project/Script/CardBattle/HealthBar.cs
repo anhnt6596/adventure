@@ -1,7 +1,8 @@
 using UnityEngine;
 
 // A bar over anything that can be hurt. Hidden at full health; the first hit fades it in. The part just lost
-// lingers as a pale trail and then drains, so a hit reads even when it was small.
+// lingers as a pale trail and then drains, so a hit reads even when it was small. On death it empties where its
+// owner fell: its health drops to nothing the usual way while the bar fades out.
 public class HealthBar : MonoBehaviour
 {
     const float FadeTime = 0.2f;
@@ -17,7 +18,7 @@ public class HealthBar : MonoBehaviour
     Renderer[] _renderers;
     Color[] _colors;
     MaterialPropertyBlock _block;
-    float _width, _shown, _trailFrac = 1f;
+    float _width, _shown, _trailFrac = 1f, _dead = -1f;
     Camera _view;
 
     // Sized off the object it rides: as wide as its hit circle, just above its tallest renderer.
@@ -33,7 +34,7 @@ public class HealthBar : MonoBehaviour
 
         var bar = go.AddComponent<HealthBar>();
         bar._health = health;
-        bar._width = Mathf.Max(0.3f, health.HitRadius * 1.8f);
+        bar._width = Mathf.Clamp(health.HitRadius * 1.8f, 0.3f, 1.2f);   // a big body still gets a short bar
         float height = Mathf.Clamp(bar._width * 0.1f, 0.035f, 0.08f);
         var fill = health.Team == Teams.Player ? BattleColors.HealthPlayer : BattleColors.HealthEnemy;
 
@@ -47,6 +48,10 @@ public class HealthBar : MonoBehaviour
         bar._colors = new[] { BattleColors.HealthBack, BattleColors.HealthTrail, fill };
         bar._block = new MaterialPropertyBlock();
         bar.Apply();
+        // Let go of the owner the moment the health runs out: the owner is destroyed at once on death. Before Died,
+        // since a child still attached when the owner's destroy is called never updates again, even once let go.
+        health.HealthChanged += () => { if (bar != null && !health.IsAlive) bar.Orphan(); };
+        health.Died += _ => { if (bar != null) bar.Orphan(); };
     }
 
     Transform Quad(Vector3 scale, float z)
@@ -63,15 +68,34 @@ public class HealthBar : MonoBehaviour
         return q.transform;
     }
 
+    // Its owner is gone: the bar lets go of it, so it outlives the body, and plays out the death on its own.
+    void Orphan()
+    {
+        if (_dead >= 0f) return;
+        _dead = 0f;
+        _shown = 1f;
+        transform.SetParent(null, true);
+    }
+
     void LateUpdate()
     {
-        if (_health == null) return;
-        float max = _health.MaxHp;
-        float frac = max > 0f ? Mathf.Clamp01(_health.Hp / max) : 0f;
-
-        bool hurt = frac < 0.999f && _health.IsAlive;
-        // Shows at once on the first hit; only the fade-out at full health or death is gradual.
-        _shown = hurt ? 1f : Mathf.MoveTowards(_shown, 0f, Time.deltaTime / FadeTime);
+        float frac;
+        if (_dead >= 0f)
+        {
+            _dead += Time.deltaTime;
+            frac = 0f;
+            _shown = Mathf.MoveTowards(_shown, 0f, Time.deltaTime / FadeTime);
+            if (_shown <= 0f) { Destroy(gameObject); return; }
+        }
+        else
+        {
+            if (_health == null) return;
+            float max = _health.MaxHp;
+            frac = max > 0f ? Mathf.Clamp01(_health.Hp / max) : 0f;
+            bool hurt = frac < 0.999f && _health.IsAlive;
+            // Shows at once on the first hit; only the fade-out at full health is gradual.
+            _shown = hurt ? 1f : Mathf.MoveTowards(_shown, 0f, Time.deltaTime / FadeTime);
+        }
 
         if (frac > _trailFrac) _trailFrac = frac;
         else _trailFrac = Mathf.MoveTowards(_trailFrac, frac, TrailDrain * Time.deltaTime);

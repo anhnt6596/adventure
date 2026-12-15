@@ -1,0 +1,220 @@
+using System;
+using UnityEngine;
+
+// The player's dogs, no clothes. The melee dog is an ordinary floppy-eared dog swinging a bone like a club; the
+// ranged dog is a sky-blue greyhound, thinner and taller, that throws them; the guardian is a big chocolate bulldog
+// with a pot belly, bare-handed, that rears back and brings both fists down; the archer-hut dogs are the ordinary
+// dog again, levelling crossbows; the mob is a Dalmatian puppy, all head, that pounces with both paws.
+public static class Dog
+{
+    static readonly Color BrownFur = new Color(0.86f, 0.66f, 0.42f);
+    static readonly Color BrownEar = new Color(0.48f, 0.3f, 0.16f);
+    static readonly Color BlueFur = new Color(0.62f, 0.8f, 0.95f);
+    static readonly Color BlueEar = new Color(0.36f, 0.55f, 0.8f);
+    static readonly Color Cream = new Color(0.97f, 0.94f, 0.86f);
+    static readonly Color NoseBlack = new Color(0.08f, 0.07f, 0.07f);
+    static readonly Color EyeShine = new Color(1f, 1f, 1f);
+    static readonly Color Stock = new Color(0.55f, 0.36f, 0.2f);
+    static readonly Color Limbs = new Color(0.35f, 0.22f, 0.12f);
+
+    static readonly Color Chocolate = new Color(0.5f, 0.33f, 0.22f);
+    static readonly Color ChocolateDark = new Color(0.34f, 0.21f, 0.14f);
+    static readonly Color Tooth = new Color(1f, 1f, 0.95f);
+    static readonly Color MouthRed = new Color(0.62f, 0.12f, 0.14f);
+    static readonly Color Throat = new Color(0.25f, 0.04f, 0.06f);
+    static readonly Color Tongue = new Color(0.95f, 0.45f, 0.5f);
+
+    const float BulldogGirth = 1.35f;
+    const float GreyhoundGirth = 0.75f;
+    const float GreyhoundStature = 1.7f;
+
+    static Action<Transform, Vector3, Vector3, Color> Boxes(BlockFigure f) => (p, c, s, col) => f.Box(p, c, s, col);
+
+    public static void BuildMelee(BlockFigure f)
+    {
+        Mutt(f);
+        // Gripped at one end and swung like a club.
+        BoneProp.Build(f.Grip, new Vector3(0f, -0.15f, 0f), Boxes(f));
+    }
+
+    // Held out from the right paw along the arm, so it lies level when the arm is raised to aim; the bow across
+    // the far end.
+    public static void BuildCrossbow(BlockFigure f)
+    {
+        Mutt(f);
+        f.Holding = BlockFigure.Hold.Crossbow;
+        var bow = f.Pivot("Crossbow", f.ArmR, new Vector3(0f, -0.2f, 0f));
+        f.Box(bow, new Vector3(0f, -0.15f, 0f), new Vector3(0.09f, 0.42f, 0.12f), Stock);
+        f.Box(bow, new Vector3(0f, -0.33f, 0f), new Vector3(0.5f, 0.06f, 0.07f), Limbs);
+        f.Muzzle = f.Pivot("Muzzle", bow, new Vector3(0f, -0.37f, 0f));
+    }
+
+    public static void BuildPlain(BlockFigure f) => Mutt(f);
+
+    static readonly Color PupWhite = new Color(0.97f, 0.97f, 0.95f);
+    static readonly Color PupSpot = new Color(0.12f, 0.12f, 0.12f);
+
+    // Short in the body so the head is most of it.
+    public static void BuildPuppy(BlockFigure f)
+    {
+        f.Frame(legs: PupWhite, feet: PupWhite, torso: PupWhite, sleeves: PupWhite, paws: PupWhite, stature: 0.7f);
+        f.Holding = BlockFigure.Hold.Slam;
+        f.Box(f.Torso, new Vector3(0.08f, f.Neck * 0.6f, 0.131f), new Vector3(0.07f, 0.06f, 0.01f), PupSpot, shadow: false);
+        f.Box(f.Torso, new Vector3(-0.181f, f.Neck * 0.4f, 0f), new Vector3(0.01f, 0.07f, 0.08f), PupSpot, shadow: false);
+        f.Box(f.Torso, new Vector3(-0.05f, f.Neck * 0.7f, -0.131f), new Vector3(0.08f, 0.07f, 0.01f), PupSpot, shadow: false);
+        f.Box(f.LegR, new Vector3(0.066f, -0.08f, 0f), new Vector3(0.01f, 0.05f, 0.06f), PupSpot, shadow: false);
+
+        f.Tail = f.Pivot("Tail", f.Torso, new Vector3(0f, 0.06f, -0.13f), new Vector3(50f, 0f, 0f));
+        f.Box(f.Tail, new Vector3(0f, 0f, -0.06f), new Vector3(0.05f, 0.05f, 0.12f), PupWhite);
+        f.Box(f.Tail, new Vector3(0f, 0f, -0.13f), new Vector3(0.055f, 0.055f, 0.03f), PupSpot);
+
+        var head = f.Head = f.Pivot("Head", f.Torso, new Vector3(0f, f.Neck, 0f));
+        f.Box(head, new Vector3(0f, 0.2f, 0.01f), new Vector3(0.52f, 0.42f, 0.44f), PupWhite);
+        f.Box(head, new Vector3(0.12f, 0.3f, 0.231f), new Vector3(0.12f, 0.1f, 0.01f), PupSpot, shadow: false);
+        Eyes(f, head, 0.12f, 0.22f, 0.235f);
+        f.Box(head, new Vector3(0f, 0.1f, 0.27f), new Vector3(0.2f, 0.12f, 0.1f), PupWhite);
+        f.Box(head, new Vector3(0f, 0.14f, 0.325f), new Vector3(0.08f, 0.05f, 0.02f), NoseBlack, shadow: false);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            var ear = f.Pivot("Ear", head, new Vector3(side * 0.29f, 0.36f, 0f), new Vector3(0f, 0f, side * 15f));
+            f.Box(ear, new Vector3(0f, -0.11f, 0f), new Vector3(0.06f, 0.22f, 0.16f), PupSpot);
+        }
+    }
+
+    public static void BuildGuardian(BlockFigure f)
+    {
+        f.Frame(legs: Chocolate, feet: Cream, torso: Chocolate, sleeves: Chocolate, paws: Cream, girth: BulldogGirth);
+        f.Holding = BlockFigure.Hold.Slam;
+        Belly(f, BulldogGirth, Cream);
+
+        // A stub of a tail.
+        f.Tail = f.Pivot("Tail", f.Torso, new Vector3(0f, 0.06f, -0.13f * BulldogGirth), new Vector3(30f, 0f, 0f));
+        f.Box(f.Tail, new Vector3(0f, 0f, -0.04f), new Vector3(0.07f, 0.07f, 0.08f), Chocolate);
+
+        // A wide, low head: a broad pushed-in muzzle with heavy jowls either side, two teeth showing over the lip,
+        // small ears folded over at the top corners.
+        var head = f.Head = f.Pivot("Head", f.Torso, new Vector3(0f, f.Neck, 0f));
+        f.Box(head, new Vector3(0f, 0.16f, 0.01f), new Vector3(0.54f, 0.32f, 0.4f), Chocolate);
+        Eyes(f, head, 0.13f, 0.22f, 0.215f);
+        f.Box(head, new Vector3(0f, 0.08f, 0.24f), new Vector3(0.32f, 0.14f, 0.1f), Cream);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            f.Box(head, new Vector3(side * 0.12f, 0.03f, 0.23f), new Vector3(0.13f, 0.12f, 0.1f), Cream);
+            f.Box(head, new Vector3(side * 0.05f, 0.1f, 0.295f), new Vector3(0.03f, 0.04f, 0.01f), Tooth, shadow: false);
+            var ear = f.Pivot("Ear", head, new Vector3(side * 0.23f, 0.31f, 0f), new Vector3(0f, 0f, side * -30f));
+            f.Box(ear, new Vector3(side * 0.04f, 0.02f, 0f), new Vector3(0.1f, 0.04f, 0.12f), ChocolateDark);
+        }
+        f.Box(head, new Vector3(0f, 0.135f, 0.295f), new Vector3(0.1f, 0.06f, 0.03f), NoseBlack, shadow: false);
+    }
+
+    // A pot belly standing out in front of the torso, in body heights; girth as the frame's.
+    internal static void Belly(BlockFigure f, float girth, Color color)
+    {
+        f.Box(f.Torso, new Vector3(0f, f.Neck * 0.38f, 0.13f * girth + 0.04f), new Vector3(0.3f * girth, f.Neck * 0.62f, 0.12f),
+            color);
+    }
+
+    // The ordinary floppy-eared dog, empty-handed.
+    static void Mutt(BlockFigure f)
+    {
+        MuttBody(f);
+        var head = f.Head = f.Pivot("Head", f.Torso, new Vector3(0f, f.Neck, 0f));
+        f.Box(head, new Vector3(0f, 0.18f, 0.01f), new Vector3(0.46f, 0.36f, 0.38f), BrownFur);
+        Eyes(f, head, 0.11f, 0.21f, 0.205f);
+        f.Box(head, new Vector3(0f, 0.09f, 0.26f), new Vector3(0.22f, 0.13f, 0.14f), Cream);
+        f.Box(head, new Vector3(0f, 0.135f, 0.335f), new Vector3(0.08f, 0.05f, 0.03f), NoseBlack, shadow: false);
+        FloppyEars(f, head);
+    }
+
+    // The ordinary dog with its jaw hinged at the back of the head and hanging wide open, a red mouth and throat
+    // inside and teeth along both jaws: the gatling's gunner. Muzzle is the middle of the opening; answers the jaw,
+    // which its owner opens wider on each shot (positive pitch opens it).
+    public static Transform BuildGaper(BlockFigure f)
+    {
+        MuttBody(f);
+        var head = f.Head = f.Pivot("Head", f.Torso, new Vector3(0f, f.Neck, 0f));
+        // The skull is the head's top half; its underside is the roof of the mouth.
+        f.Box(head, new Vector3(0f, 0.27f, 0.01f), new Vector3(0.46f, 0.2f, 0.38f), BrownFur);
+        f.Box(head, new Vector3(0f, 0.23f, 0.27f), new Vector3(0.26f, 0.12f, 0.16f), Cream);
+        f.Box(head, new Vector3(0f, 0.3f, 0.355f), new Vector3(0.08f, 0.05f, 0.03f), NoseBlack, shadow: false);
+        f.Box(head, new Vector3(0f, 0.165f, 0.07f), new Vector3(0.4f, 0.02f, 0.4f), MouthRed, shadow: false);
+        f.Box(head, new Vector3(0f, 0.11f, -0.16f), new Vector3(0.46f, 0.12f, 0.06f), BrownFur);
+        f.Box(head, new Vector3(0f, 0.12f, -0.12f), new Vector3(0.4f, 0.1f, 0.02f), Throat, shadow: false);
+        for (int i = -1; i <= 1; i += 2)
+            f.Box(head, new Vector3(i * 0.09f, 0.155f, 0.33f), new Vector3(0.05f, 0.05f, 0.03f), Tooth, shadow: false);
+        Eyes(f, head, 0.11f, 0.325f, 0.205f);
+        FloppyEars(f, head);
+
+        var jaw = f.Pivot("Jaw", head, new Vector3(0f, 0.12f, -0.14f));
+        f.Box(jaw, new Vector3(0f, -0.04f, 0.2f), new Vector3(0.44f, 0.08f, 0.46f), BrownFur);
+        f.Box(jaw, new Vector3(0f, -0.07f, 0.31f), new Vector3(0.28f, 0.05f, 0.22f), Cream);
+        f.Box(jaw, new Vector3(0f, 0.005f, 0.18f), new Vector3(0.3f, 0.01f, 0.34f), MouthRed, shadow: false);
+        f.Box(jaw, new Vector3(0f, 0.015f, 0.12f), new Vector3(0.18f, 0.012f, 0.22f), Tongue, shadow: false);
+        for (int i = -1; i <= 1; i += 2)
+            f.Box(jaw, new Vector3(i * 0.12f, 0.02f, 0.4f), new Vector3(0.05f, 0.05f, 0.03f), Tooth, shadow: false);
+
+        f.Muzzle = f.Pivot("Muzzle", head, new Vector3(0f, 0.1f, 0.3f));
+        return jaw;
+    }
+
+    static void MuttBody(BlockFigure f)
+    {
+        f.Frame(legs: BrownFur, feet: Cream, torso: BrownFur, sleeves: BrownFur, paws: Cream);
+        float front = 0.13f;
+        f.Box(f.Torso, new Vector3(0f, 0.15f, front + 0.005f), new Vector3(0.22f, 0.22f, 0.01f), Cream, shadow: false);
+
+        // Carried up and back, as a happy dog does.
+        f.Tail = f.Pivot("Tail", f.Torso, new Vector3(0f, 0.08f, -front), new Vector3(40f, 0f, 0f));
+        f.Box(f.Tail, new Vector3(0f, 0f, -0.09f), new Vector3(0.06f, 0.06f, 0.18f), BrownFur);
+        f.Box(f.Tail, new Vector3(0f, 0f, -0.19f), new Vector3(0.065f, 0.065f, 0.04f), Cream);
+    }
+
+    // Hanging from the top of the head down past the cheek, splayed a little outward.
+    static void FloppyEars(BlockFigure f, Transform head)
+    {
+        for (int side = -1; side <= 1; side += 2)
+        {
+            var ear = f.Pivot("Ear", head, new Vector3(side * 0.26f, 0.33f, 0f), new Vector3(0f, 0f, side * 12f));
+            f.Box(ear, new Vector3(0f, -0.12f, 0f), new Vector3(0.06f, 0.24f, 0.16f), BrownEar);
+        }
+    }
+
+    public static void BuildThrower(BlockFigure f)
+    {
+        f.Frame(legs: BlueFur, feet: BlueFur, torso: BlueFur, sleeves: BlueFur, paws: BlueFur,
+            girth: GreyhoundGirth, stature: GreyhoundStature);
+        // Held by the middle, ready to let go.
+        BoneProp.Build(f.Grip, Vector3.zero, Boxes(f));
+        f.Thrown = root => BoneProp.Build(root, Vector3.zero, (p, c, s, col) => BlockFigure.Cube(p, c, s, col));
+
+        // Long and thin, hanging low with a lift at the end.
+        float back = -0.13f * GreyhoundGirth;
+        f.Tail = f.Pivot("Tail", f.Torso, new Vector3(0f, 0.08f, back), new Vector3(-35f, 0f, 0f));
+        f.Box(f.Tail, new Vector3(0f, 0f, -0.12f), new Vector3(0.04f, 0.04f, 0.24f), BlueFur);
+        f.Box(f.Tail, new Vector3(0f, 0.03f, -0.24f), new Vector3(0.04f, 0.08f, 0.04f), BlueFur);
+
+        // A narrow head drawn out into a long pointed snout.
+        var head = f.Head = f.Pivot("Head", f.Torso, new Vector3(0f, f.Neck, 0f));
+        f.Box(head, new Vector3(0f, 0.16f, 0f), new Vector3(0.36f, 0.32f, 0.36f), BlueFur);
+        Eyes(f, head, 0.09f, 0.2f, 0.185f);
+        f.Box(head, new Vector3(0f, 0.09f, 0.28f), new Vector3(0.15f, 0.12f, 0.22f), BlueFur);
+        f.Box(head, new Vector3(0f, 0.12f, 0.4f), new Vector3(0.07f, 0.05f, 0.03f), NoseBlack, shadow: false);
+
+        // Rose ears: small flaps folded back along the top of the head.
+        for (int side = -1; side <= 1; side += 2)
+        {
+            var ear = f.Pivot("Ear", head, new Vector3(side * 0.13f, 0.33f, -0.06f), new Vector3(-20f, 0f, 0f));
+            f.Box(ear, new Vector3(0f, 0.025f, -0.07f), new Vector3(0.06f, 0.05f, 0.14f), BlueEar);
+        }
+    }
+
+    static void Eyes(BlockFigure f, Transform head, float apart, float height, float face)
+    {
+        for (int side = -1; side <= 1; side += 2)
+        {
+            f.Box(head, new Vector3(side * apart, height, face), new Vector3(0.07f, 0.08f, 0.02f), NoseBlack, shadow: false);
+            f.Box(head, new Vector3(side * apart - 0.015f, height + 0.015f, face + 0.011f), new Vector3(0.025f, 0.025f, 0.01f),
+                EyeShine, shadow: false);
+        }
+    }
+}

@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 using VContainer;
 using VContainer.Unity;
 
-public enum MatchState { Preparing, Playing, Won, Lost }
+public enum MatchState { Lobby, Preparing, Playing, Won, Lost }
 
 // One card-battle match: loads the map, runs mana and the hand, turns clicks into deployments, and decides
 // the result when a base falls.
@@ -35,34 +35,63 @@ public class CardBattleMatch : IStartable, ITickable
         new System.Collections.Generic.Dictionary<CardKind, GameObject>();
     Camera _view;
 
-    public MatchEconomy Economy { get; }
-    public Hand Hand { get; }
+    public MatchEconomy Economy { get; private set; }
+    public Hand Hand { get; private set; }
+    public CardCollection Collection { get; }
+    public System.Collections.Generic.List<(string id, int shards)> Rewards { get; private set; }
     public BattleWorld World { get; private set; }
-    public MatchState State { get; private set; } = MatchState.Preparing;
+    public MatchState State { get; private set; } = MatchState.Lobby;
     public int Selected { get; private set; } = -1;
 
     // Set by the HUD so a click on a card is not also read as a click on the ground.
     public Func<Vector2, bool> IsOverUi { get; set; }
 
     [Inject]
-    public CardBattleMatch(CardBattleConfig config, IObjectResolver resolver, CameraRig camera)
+    public CardBattleMatch(CardBattleConfig config, IObjectResolver resolver, CameraRig camera, CardCollection collection)
     {
         _config = config;
         _resolver = resolver;
         _camera = camera;
+        Collection = collection;
         Economy = new MatchEconomy(config.startGold);
-        Hand = new Hand(config.deck);
     }
 
-    public void Start() => Load().Forget();
+    // The match waits in the lobby (the home screen) until the player takes the chosen deck into battle.
+    public void Start() { }
+
+    // The level being played, by index into the config's levels; and whether winning it opened the next.
+    public int LevelIndex { get; private set; } = -1;
+    public bool UnlockedNext { get; private set; }
+    public string GrantedCard { get; private set; }   // the card the win just gave, if any
+    public int DogCoinsWon { get; private set; }
+
+    // A level's own cards when it names them, else the deck from the collection.
+    public void Begin(int level)
+    {
+        if (State != MatchState.Lobby || level < 0 || level >= _config.levels.Length || !Collection.LevelOpen(level)) return;
+        var def = _config.levels[level];
+        var deck = new System.Collections.Generic.List<CardDef>();
+        foreach (var c in _config.deck)
+            if (c != null && Collection.InDeck(c.id)) deck.Add(c);
+        if (deck.Count == 0) return;
+        LevelIndex = level;
+        Economy = new MatchEconomy(_config.startGold);
+        Hand = new Hand(deck.ToArray());
+        State = MatchState.Preparing;
+        Load().Forget();
+    }
+
+    // The level's own map, or the config's.
+    string MapId => LevelIndex >= 0 && !string.IsNullOrEmpty(_config.levels[LevelIndex].mapId)
+        ? _config.levels[LevelIndex].mapId : _config.mapId;
 
     async UniTaskVoid Load()
     {
-        var req = Resources.LoadAsync<GameObject>($"Maps/{_config.mapId}");
+        var req = Resources.LoadAsync<GameObject>($"Maps/{MapId}");
         await req;
         if (req.asset is not GameObject prefab)
         {
-            Debug.LogError($"[CardBattle] no map prefab at Resources/Maps/{_config.mapId}.");
+            Debug.LogError($"[CardBattle] no map prefab at Resources/Maps/{MapId}.");
             return;
         }
 
@@ -74,10 +103,18 @@ public class CardBattleMatch : IStartable, ITickable
         var terrain = map.GetComponentInChildren<TerrainGrid>(true);
         MapBorderFog.Terrain = terrain;
         if (terrain != null) CollisionSystem.Instance?.SetTerrain(terrain);
-        else Debug.LogWarning($"[CardBattle] map '{_config.mapId}' has no TerrainGrid — no tile collision.", map);
+        else Debug.LogWarning($"[CardBattle] map '{MapId}' has no TerrainGrid — no tile collision.", map);
 
         _root = new GameObject("Battle").transform;
         World = new BattleWorld(_config, Economy, _root);
+        Hand.Played += _ => World?.Waves?.Start();
+        World.Level = _config.levels[LevelIndex];
+        var guards = new System.Collections.Generic.List<CardDef>();
+        foreach (var id in Collection.Guards)
+            foreach (var c in _config.deck)
+                if (c != null && c.id == id) guards.Add(c);
+        World.PlayerBaseGuards = guards;
+        World.LevelOf = card => Mathf.Max(1, Collection.Level(card.id));
         if (!World.Build(map, terrain)) return;
         if (terrain != null)
         {
@@ -116,9 +153,9 @@ public class CardBattleMatch : IStartable, ITickable
     {
         if (State != MatchState.Playing) return;
 
-        Economy.Tick(Time.deltaTime);
         Hand.Tick(Time.deltaTime);
         World.Tick();
+        if (_focusRing != null && (Focused == null || !Focused.Health.IsAlive)) Focus(null);   // it fell
 
         if (World.EnemyBase == null) End(MatchState.Won);
         else if (World.PlayerBase == null) End(MatchState.Lost);
@@ -129,13 +166,48 @@ public class CardBattleMatch : IStartable, ITickable
         UpdatePlacement();
     }
 
+    // Only a card that can be paid for and is off cooldown can be picked up; tapping the selected card again, or
+    // any unplayable one, drops the selection.
+    public bool Playable(int slot)
+    {
+        var card = Hand?.Get(slot);
+        return card != null && Hand.Ready(slot) && Economy.CanAfford(card.cost);
+    }
+
+    // The troops a troop card just put out, for whatever wants to watch them (a level's script).
+    public event Action<CardDef, System.Collections.Generic.IReadOnlyList<Troop>> TroopsDeployed;
+
+    // A troop or spike wheel card is played the moment it is tapped: troops march out of the base, a wheel rolls
+    // out of it. Every other card is picked up and then placed on the map.
+    static bool PlayedOnTap(CardDef card) => card.kind == CardKind.Troop || card.kind == CardKind.Roller;
+
     public void Select(int slot)
     {
         Dragging = false;
-        Selected = Selected == slot || Hand.Get(slot) == null ? -1 : slot;
-        var card = Hand.Get(Selected);
+        var tapped = Hand?.Get(slot);
+        if (tapped != null && PlayedOnTap(tapped))
+        {
+            Selected = -1;
+            World?.ShowForbidden(false);
+            World?.ShowBuildGrid(false);
+            if (State == MatchState.Playing && Playable(slot) && Economy.TrySpend(tapped.cost))
+            {
+                if (tapped.kind == CardKind.Roller) World.RollWheel(tapped);
+                else
+                {
+                    var troops = World.DeployFromBase(tapped);
+                    TroopsDeployed?.Invoke(tapped, troops);
+                }
+                Hand.Play(slot);
+            }
+            return;
+        }
+        Selected = Selected == slot || !Playable(slot) ? -1 : slot;
+        if (Selected >= 0) Focus(null);
+        var card = Hand?.Get(Selected);
         if (card != null) { PickedNode = null; PickedPedestal = -1; }
         World?.ShowForbidden(card != null && card.kind == CardKind.Troop);
+        World?.ShowBuildGrid(card != null && (card.kind == CardKind.Tower || card.kind == CardKind.Camp));
     }
 
     // Extractor cards are played by tapping an empty cell of a deposit and picking one from the panel over it.
@@ -158,67 +230,53 @@ public class CardBattleMatch : IStartable, ITickable
         PickedNode = null;
     }
 
-    // Towers are built by tapping an empty pedestal and picking one from the panel over it; tapping a pedestal with a
-    // tower on it offers that tower's next upgrade.
+    // A tapped pedestal opens a panel of the tower cards brought to the match: one played there puts its tower up,
+    // or upgrades the same tower standing on it.
     public int PickedPedestal { get; private set; } = -1;
-    // Where the panel opens: over the top of the tower, or of the bare pedestal.
-    public Vector3 PickedPedestalAt =>
-        World.PedestalPosition(PickedPedestal) + Vector3.up * (PickedTower != null ? PedestalPickHeight : 0.2f);
-    public Watchtower PickedTower => PickedPedestal >= 0 ? World.TowerOn(PickedPedestal) : null;
-    public TowerDef[] Towers => _config.towers;
+    public Vector3 PickedPedestalAt => World.PedestalPosition(PickedPedestal)
+        + Vector3.up * (World.TowerOn(PickedPedestal) != null ? PedestalPickHeight : 0.2f);
 
-    public bool CanBuildTower(TowerDef def) =>
-        State == MatchState.Playing && PickedPedestal >= 0 && World.PedestalFree(PickedPedestal) && Economy.CanAfford(def.cost);
-
-    public void BuildTower(TowerDef def)
+    public bool CanPlayOnPedestal(int slot)
     {
-        if (!CanBuildTower(def) || !Economy.TrySpend(def.cost)) return;
-        World.BuildTowerOnPedestal(def, PickedPedestal);
-        PickedPedestal = -1;
+        var card = Hand.Get(slot);
+        return State == MatchState.Playing && card != null && card.kind == CardKind.Tower && Hand.Ready(slot)
+               && PickedPedestal >= 0 && World.CanPlayTower(card, PickedPedestal) && Economy.CanAfford(card.cost);
     }
 
-    public bool CanUpgradeTower()
+    public void PlayOnPedestal(int slot)
     {
-        var next = PickedTower != null ? PickedTower.NextUpgrade : null;
-        return State == MatchState.Playing && next != null && Economy.CanAfford(next.cost);
-    }
-
-    public void UpgradeTower()
-    {
-        if (!CanUpgradeTower() || !Economy.TrySpend(PickedTower.NextUpgrade.cost)) return;
-        PickedTower.Upgrade();
-        PickedPedestal = -1;
-    }
-
-    public bool PickedRuin(out TowerDef def, out int level, out int repairCost)
-    {
-        def = null; level = 0; repairCost = 0;
-        return PickedPedestal >= 0 && World.Ruined(PickedPedestal, out def, out level, out repairCost);
-    }
-
-    public bool CanRepairTower() =>
-        State == MatchState.Playing && PickedRuin(out _, out _, out int cost) && Economy.CanAfford(cost);
-
-    public void RepairTower()
-    {
-        if (!PickedRuin(out _, out _, out int cost) || !CanRepairTower() || !Economy.TrySpend(cost)) return;
-        World.RepairTower(PickedPedestal);
+        if (!CanPlayOnPedestal(slot) || !Economy.TrySpend(Hand.Get(slot).cost)) return;
+        World.PlayTower(Hand.Get(slot), PickedPedestal);
+        Hand.Play(slot);
         PickedPedestal = -1;
     }
 
     public void Restart() => SceneManager.LoadScene(SceneManager.GetActiveScene().name);
 
     public void DebugAddGold(float amount) => Economy.Add(ResourceKind.Gold, amount);
-    public void DebugAddResources(float amount)
+    // A bomber out of one of the enemy's barracks, picked at random.
+    public void DebugSpawn(Barracks.Kind kind)
     {
-        Economy.Add(ResourceKind.Steel, amount);
-        Economy.Add(ResourceKind.Spirit, amount);
+        if (State != MatchState.Playing) return;
+        var all = UnityEngine.Object.FindObjectsOfType<Barracks>();
+        int start = UnityEngine.Random.Range(0, Mathf.Max(1, all.Length));
+        for (int i = 0; i < all.Length; i++)
+            if (all[(start + i) % all.Length].DebugSpawn(kind)) return;
     }
     public void DebugEnd(bool won) { if (State == MatchState.Playing) End(won ? MatchState.Won : MatchState.Lost); }
 
     void End(MatchState result)
     {
         State = result;
+        bool won = result == MatchState.Won;
+        bool firstWin = won && !Collection.LevelOpen(LevelIndex + 1);
+        Rewards = Collection.Reward(won, firstWin, out int dogCoins);
+        DogCoinsWon = dogCoins;
+        UnlockedNext = won && Collection.CompleteLevel(LevelIndex, _config.stageSize);
+        // The first win of a level that gives a card hands it over, into the deck.
+        string gift = _config.levels[LevelIndex].unlockCard;
+        GrantedCard = UnlockedNext && !string.IsNullOrEmpty(gift) ? gift : null;
+        if (GrantedCard != null && !Collection.Grant(GrantedCard)) GrantedCard = null;
         World.Playing = false;
         Select(-1);
         PickedNode = null;
@@ -238,9 +296,47 @@ public class CardBattleMatch : IStartable, ITickable
 
     // Drag the field to move the camera; a press that never travels far is a tap (see UpdatePlacement).
     // The pan is measured on the ground under the pointer, so the grabbed spot stays under the finger.
+    // The camera can be handed over: put on a spot at a distance at once, or set to follow a point at a distance
+    // until let go. Let go, it stays just where it is and the player has it again. A level's script uses this to
+    // show what it wants seen.
+    Func<Vector3?> _follow;
+    float _followDistance;
+    const float FollowEase = 4f;
+
+    public void FocusCamera(Vector3 at, float distance)
+    {
+        if (_camera == null || _pivot == null) return;
+        _glide = Vector3.zero;
+        _pivot.position = Framed(new Vector3(at.x, 0f, at.z));
+        _camera.Distance = distance;
+        _camera.SnapToTarget();
+    }
+
+    public void FollowWithCamera(Func<Vector3?> target, float distance)
+    {
+        if (_camera == null) return;
+        _follow = target;
+        _followDistance = distance;
+        _glide = Vector3.zero;
+    }
+
+    public void ReleaseCamera() => _follow = null;
+
+    // True while the camera is held by a follow.
+    bool CameraHeld()
+    {
+        if (_follow == null) return false;
+        float k = 1f - Mathf.Exp(-FollowEase * Time.unscaledDeltaTime);
+        var at = _follow();
+        if (at.HasValue) _pivot.position = Framed(Vector3.Lerp(_pivot.position, new Vector3(at.Value.x, 0f, at.Value.z), k));
+        _camera.Distance = Mathf.Lerp(_camera.Distance, _followDistance, k);
+        return true;
+    }
+
     void Pan()
     {
         if (_pivot == null || _camera == null) return;
+        if (CameraHeld()) return;
 
         var pointer = Pointer.current;
         if (pointer != null && !Dragging)
@@ -329,11 +425,13 @@ public class CardBattleMatch : IStartable, ITickable
     // Either way the selected card shows where it would land until it is placed or cancelled.
     public bool Dragging { get; private set; }
 
-    public void BeginDrag(int slot)
+    public bool BeginDrag(int slot)
     {
-        if (State != MatchState.Playing || Hand.Get(slot) == null) return;
+        if (State != MatchState.Playing || !Playable(slot)) return false;
+        if (PlayedOnTap(Hand.Get(slot))) return false;   // played by the tap itself, see Select
         if (Selected != slot) Select(slot);
         Dragging = true;
+        return true;
     }
 
     // Released over the field: place it there. Released over the hand: put it back.
@@ -355,6 +453,8 @@ public class CardBattleMatch : IStartable, ITickable
             if (pointer != null && _fieldPress && !Panning && pointer.press.wasReleasedThisFrame
                 && Ground(pointer.position.ReadValue(), out Vector3 tapped))
             {
+                Focus(StructureUnder(pointer.position.ReadValue(), tapped));
+                if (Focused != null) { PickedPedestal = -1; PickedNode = null; return; }
                 PickedPedestal = PedestalUnder(pointer.position.ReadValue());
                 var node = PickedPedestal < 0 ? World.NodeAt(tapped) : null;
                 int slot = node != null ? node.SlotAt(tapped) : -1;
@@ -382,12 +482,32 @@ public class CardBattleMatch : IStartable, ITickable
 
         _preview.SetActive(active == _preview);
         foreach (var g in _ghosts.Values) g.SetActive(g == active);
+        if (_rangeRing != null) _rangeRing.SetActive(active != null && card.kind == CardKind.Tower);
         if (active == null) return;
 
         active.transform.position = at + (active == _preview ? Vector3.up * 0.03f : Vector3.zero);
+        if (card.kind == CardKind.Tower) ShowRange(card, at);
         Color tint = ok ? BattleColors.Valid : BattleColors.Invalid;
         if (active == _preview) BattleVisual.Recolor(_preview, tint);
         else foreach (var part in active.GetComponentsInChildren<Renderer>()) BattleVisual.Recolor(part.gameObject, tint);
+    }
+
+    // A tower's reach shows only while it is being placed: a ring round the ghost, wider on a pedestal.
+    GameObject _rangeRing;
+    float _rangeShown = -1f;
+
+    void ShowRange(CardDef card, Vector3 at)
+    {
+        bool raised = at.y > 0.01f;   // a pedestal spot comes back lifted onto its plinth
+        float reach = World.Tower(card.tower).stats.range * BattleWorld.Tile * (raised ? BattleWorld.PedestalRangeBonus : 1f);
+        if (_rangeRing == null || !Mathf.Approximately(reach, _rangeShown))
+        {
+            if (_rangeRing != null) UnityEngine.Object.Destroy(_rangeRing);
+            _rangeRing = BattleVisual.Ring(_root, reach, new Color(0.3f, 0.6f, 1f, 0.8f)).gameObject;
+            _rangeShown = reach;
+        }
+        _rangeRing.SetActive(true);
+        _rangeRing.transform.position = new Vector3(at.x, 0.04f, at.z);
     }
 
     GameObject Ghost(CardKind kind)
@@ -395,25 +515,12 @@ public class CardBattleMatch : IStartable, ITickable
         if (_ghosts.TryGetValue(kind, out var ghost)) return ghost;
         ghost = new GameObject($"{kind}Ghost");
         ghost.transform.SetParent(_root, false);
-        if (kind == CardKind.Wall)
+        BattleWorld.Footprint(kind, out var shape, out var size);
+        var model = BattleVisual.Model(ghost.transform, shape, size, BattleColors.Valid);
+        if (kind == CardKind.Camp)
         {
-            foreach (var (offset, size) in World.WallPieces)
-            {
-                var piece = new GameObject("Piece").transform;
-                piece.SetParent(ghost.transform, false);
-                piece.localPosition = new Vector3(offset.x, 0f, offset.y);
-                BattleVisual.Model(piece, PrimitiveType.Cube, BattleWorld.WallPieceSize(size), BattleColors.Valid);
-            }
-        }
-        else
-        {
-            BattleWorld.Footprint(kind, out var shape, out var size);
-            var model = BattleVisual.Model(ghost.transform, shape, size, BattleColors.Valid);
-            if (kind == CardKind.Camp)
-            {
-                model.transform.localPosition += World.CampHutOffset;
-                BattleVisual.Plate(ghost.transform, Vector2.one * World.CampFloorSide, BattleColors.Valid);
-            }
+            model.transform.localPosition += World.CampHutOffset;
+            BattleVisual.Plate(ghost.transform, Vector2.one * World.CampFloorSide, BattleColors.Valid);
         }
         _ghosts[kind] = ghost;
         return ghost;
@@ -431,7 +538,11 @@ public class CardBattleMatch : IStartable, ITickable
 
         switch (card.kind)
         {
-            case CardKind.Wall: World.BuildWall(card, at); break;
+            case CardKind.Tower:
+                int pedestal = PedestalUnder(screen);
+                if (pedestal >= 0) World.PlayTower(card, pedestal);
+                else World.PlayTowerOnCell(card, at);
+                break;
             case CardKind.Camp: World.BuildCamp(card, at); break;
             default: World.DeployTroops(card, at); break;
         }
@@ -448,7 +559,20 @@ public class CardBattleMatch : IStartable, ITickable
         legal = false;
         if ((IsOverUi != null && IsOverUi(screen)) || !Ground(screen, out at)) { at = default; return false; }
 
-        legal = card.kind == CardKind.Troop ? World.CanDeployTroop(at) : World.CanBuild(card.kind, at = World.SnapToCell(at));
+        if (card.kind == CardKind.Tower)
+        {
+            // A tower card goes on a pedestal or on the brick: on an empty spot, or on the same tower to upgrade it.
+            int pedestal = PedestalUnder(screen);
+            if (pedestal >= 0)
+            {
+                legal = World.CanPlayTower(card, pedestal);
+                at = World.PedestalPosition(pedestal) + Vector3.up * BattleWorld.PedestalHeight;
+            }
+            else legal = World.CanPlayTowerOnCell(card, at = World.SnapTower(at));
+            return true;
+        }
+        legal = card.kind == CardKind.Troop ? World.CanDeployTroop(at)
+            : World.CanBuild(card.kind, at = World.SnapToCell(at));
         return true;
     }
 
@@ -469,11 +593,57 @@ public class CardBattleMatch : IStartable, ITickable
         return true;
     }
 
-    // The pedestal tapped: one whose column, from the plinth up past the top of a tower on it, passes within a
+    // The pedestal pointed at: one whose column, from the plinth up past the top of a tower on it, passes within a
     // finger's width of the point. Picked on screen, not on the ground, since a tap on a tower's body lands on
     // the ground well behind it.
     const float PedestalPickPixels = 30f;
     const float PedestalPickHeight = 1.3f;
+
+    // A tower or a base tapped on the field is in focus: its reach shows as a ring round it until something else
+    // is tapped or a card picked. A base's reach is its guards'; one with none shows no ring.
+    public BattleStructure Focused { get; private set; }
+    GameObject _focusRing;
+    static readonly Color FocusRingColor = new Color(1f, 0.85f, 0.3f, 0.85f);
+
+    void Focus(BattleStructure s)
+    {
+        Focused = s;
+        if (_focusRing != null) UnityEngine.Object.Destroy(_focusRing);
+        _focusRing = null;
+        if (s == null) return;
+        float reach = 0f;
+        foreach (var w in s.GetComponents<Watchtower>()) reach = Mathf.Max(reach, w.Reach);
+        if (reach <= 0f) return;
+        _focusRing = BattleVisual.Ring(_root, reach, FocusRingColor).gameObject;
+        Vector3 at = s.transform.position;
+        _focusRing.transform.position = new Vector3(at.x, 0.04f, at.z);
+    }
+
+    // The tower or base under a tap: on its footprint on the ground, or on its body up the screen.
+    BattleStructure StructureUnder(Vector2 screen, Vector3 ground)
+    {
+        if (_view == null) _view = Camera.main;
+        BattleStructure best = null;
+        float bestDist = PedestalPickPixels;
+        foreach (var s in World.Structures)
+        {
+            if (s == null || !s.Health.IsAlive) continue;
+            bool isBase = s == World.PlayerBase || s == World.EnemyBase;
+            if (!isBase && s.GetComponent<Watchtower>() == null) continue;
+            Vector3 foot = s.transform.position;
+            Vector3 flat = ground - foot;
+            flat.y = 0f;
+            if (flat.magnitude <= s.Health.HitRadius) return s;
+            if (_view == null) continue;
+            Vector3 a = _view.WorldToScreenPoint(foot), b = _view.WorldToScreenPoint(foot + Vector3.up * Mathf.Max(0.5f, s.Height));
+            if (a.z <= 0f) continue;
+            Vector2 ab = (Vector2)(b - a), ap = screen - (Vector2)a;
+            float t = ab.sqrMagnitude > 1e-4f ? Mathf.Clamp01(Vector2.Dot(ap, ab) / ab.sqrMagnitude) : 0f;
+            float dist = (ap - ab * t).magnitude;
+            if (dist < bestDist) { bestDist = dist; best = s; }
+        }
+        return best;
+    }
 
     int PedestalUnder(Vector2 screen)
     {

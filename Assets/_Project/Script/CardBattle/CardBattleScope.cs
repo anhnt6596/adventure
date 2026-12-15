@@ -15,6 +15,7 @@ public class CardBattleScope : LifetimeScope
         builder.RegisterInstance(_dayLightConfig);
         builder.RegisterInstance(_config);
         builder.RegisterInstance<ITimeOfDay>(new FixedTimeOfDay(_config != null ? _config.hour : 12f));
+        builder.Register<CardCollection>(Lifetime.Singleton);
         builder.RegisterEntryPoint<CardBattleMatch>().AsSelf();
     }
 }

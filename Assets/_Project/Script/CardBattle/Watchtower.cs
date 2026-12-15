@@ -1,102 +1,81 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// A tower: picks the nearest hostile in range, drawn as a thin ring at its foot, and keeps it until it dies or
-// leaves range. How it hurts depends on its kind: an arrow tower shoots one target; a mortar lobs a shell at where
-// the target stands, which bursts on landing and hurts everything round it; a laser holds a beam on its target and
-// hurts it every moment the beam is on.
+// A tower: picks the nearest hostile in range (drawn only while the tower is being placed, see CardBattleMatch)
+// and keeps it until it dies or leaves range. How it hurts depends on its kind: an arrow tower shoots one target; a mortar lobs a shell at where
+// the target stands, which bursts on landing and hurts everything round it; a gatling fires rounds fast and straight
+// at it, each hurting the first hostile it touches.
 public class Watchtower : MonoBehaviour
 {
     const float ShotHeight = 0.7f;
-    const float BeamWidth = 0.08f;
     static readonly List<IDamageable> Buffer = new List<IDamageable>();
-    static readonly Color EnemyTint = new Color(1f, 0.3f, 0.25f);
-    static readonly Color PlayerTint = new Color(0.3f, 0.6f, 1f);
 
     TowerStats _stats;
     Damageable _self;
     IDamageable _target;
     AttackRunner _attack;
-    LineRenderer _beam, _ring;
-    Color _tint, _shot;
-    float _reach, _damage, _interval;
+    Color _shot;
+    float _reach, _damage, _interval, _rangeScale;
+    ISwingView _look;
 
     public TowerDef Def { get; private set; }
+    public float Reach => _reach;   // world units, as it shoots
     public int Level { get; private set; }   // upgrades bought so far
     public TowerUpgrade NextUpgrade => Def != null && Level < Def.upgrades.Length ? Def.upgrades[Level] : null;
 
-    Vector3 Muzzle => transform.position + Vector3.up * ShotHeight;
+    Vector3 Muzzle => _look is ILobberView lobber ? lobber.Muzzle
+        : _look is IGatlingView gatling ? gatling.Muzzle
+        : transform.position + Vector3.up * ShotHeight;
 
-    public static Watchtower Attach(BattleStructure structure, TowerDef def)
+    // look: a body that animates each shot and, if it is a shooter, lets the shot go itself (an archer hut), or if
+    // it is a lobber, gives the shells their muzzle, look and burst (a mortar pit); without one the tower stands
+    // still and shoots from its top.
+    public static Watchtower Attach(BattleStructure structure, TowerDef def, float rangeScale = 1f,
+                                    ISwingView look = null)
     {
         var tower = structure.gameObject.AddComponent<Watchtower>();
+        tower._look = look;
         var stats = def.stats;
+        tower._rangeScale = rangeScale;
         tower.Def = def;
         tower._stats = stats;
         tower._self = structure.Health;
         bool mine = structure.Team == Teams.Player;
-        tower._tint = mine ? PlayerTint : EnemyTint;
         tower._shot = mine ? BattleColors.PlayerStructure : BattleColors.EnemyStructure;
-        if (stats.kind == TowerKind.Beam) tower._beam = Beam(structure.transform, tower._tint);
         tower.Apply(stats.range, stats.damage, stats.attackInterval);
         return tower;
     }
 
-    // Takes the next upgrade's numbers.
+    // Takes the next upgrade's damage and interval; the range stays.
     public void Upgrade()
     {
         var next = NextUpgrade;
         if (next == null) return;
         Level++;
-        Apply(next.range, next.damage, next.attackInterval);
+        Apply(_stats.range, next.damage, next.attackInterval);
     }
 
     void Apply(float range, float damage, float interval)
     {
-        _reach = range * BattleWorld.Tile;
+        _reach = range * _rangeScale * BattleWorld.Tile;
         _damage = damage;
         _interval = interval;
-        if (_beam == null)
-        {
-            System.Action<IDamageable> fire = null;
-            if (_stats.kind == TowerKind.Mortar)
-                fire = t => BattleShell.Launch(Muzzle, t.Position, _stats.flightTime, _damage,
-                    _stats.splash * BattleWorld.Tile, _self.Team, _shot, this);
-            _attack = new AttackRunner(_stats.timing, _damage, _interval, _shot, this, transform, () => Muzzle, null, fire);
-        }
-        if (_ring != null) Destroy(_ring.gameObject);
-        _ring = BattleVisual.Ring(transform, _reach, new Color(_tint.r, _tint.g, _tint.b, 0.8f));
-    }
-
-    static LineRenderer Beam(Transform parent, Color tint)
-    {
-        var go = new GameObject("Beam") { layer = BattleVisual.Layer };
-        go.transform.SetParent(parent, false);
-        var line = go.AddComponent<LineRenderer>();
-        line.sharedMaterial = BattleVisual.LineMaterial;
-        line.positionCount = 2;
-        line.startWidth = line.endWidth = BeamWidth;
-        line.startColor = line.endColor = tint;
-        line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        line.enabled = false;
-        return line;
+        System.Action<IDamageable> fire = null;
+        if (_stats.kind == TowerKind.Mortar)
+            fire = t => BattleShell.Launch(Muzzle, t.Position, _stats.flightTime, _damage,
+                _stats.splash * BattleWorld.Tile, _self.Team, _shot, this, _look as ILobberView);
+        else if (_stats.kind == TowerKind.Gatling)
+            fire = t => GatlingShot.Launch(Muzzle, t.Position + Vector3.up * (0.3f + Troop.Lift(t)),
+                _stats.timing.projectileSpeed, _damage, _self.Team, this, _look as IGatlingView);
+        else if (_look is IShooterView shooter)
+            fire = t => shooter.Shoot(t, _stats.timing.projectileSpeed, _damage, this);
+        _attack = new AttackRunner(_stats.timing, _damage, _interval, _shot, this, transform, () => Muzzle,
+            _look, fire);
     }
 
     void Update()
     {
-        if (_stats == null || _self == null || !_self.IsAlive) { if (_beam != null) _beam.enabled = false; return; }
-
-        if (_beam != null)
-        {
-            if (!InRange(_target)) _target = Nearest();
-            bool on = InRange(_target);
-            _beam.enabled = on;
-            if (!on) return;
-            _beam.SetPosition(0, Muzzle);
-            _beam.SetPosition(1, _target.Position + Vector3.up * 0.3f);
-            _target.TakeDamage(_damage * Time.deltaTime, this);
-            return;
-        }
+        if (_stats == null || _self == null || !_self.IsAlive) return;
 
         if (!_attack.Swinging && !InRange(_target)) _target = Nearest();
         _attack.Tick(_target, InRange(_target), Time.deltaTime);
@@ -105,6 +84,7 @@ public class Watchtower : MonoBehaviour
     bool InRange(IDamageable t)
     {
         if (t == null || !t.IsAlive) return false;
+        if (_stats.kind == TowerKind.Mortar && Troop.IsFlying(t)) return false;   // a lobbed shell bursts on the ground
         Vector3 d = t.Position - transform.position;
         d.y = 0f;
         float reach = _reach + t.HitRadius;
@@ -120,10 +100,13 @@ public class Watchtower : MonoBehaviour
         float bestSq = float.MaxValue;
         foreach (var d in Buffer)
         {
-            if (d == null || d.Team == Teams.Universal || !InRange(d)) continue;
+            if (d == null || d.Team == Teams.Universal || !InRange(d) || IsLoot(d)) continue;
             float sq = (d.Position - transform.position).sqrMagnitude;
+            if (Troop.IsFlying(d)) sq -= 100000f;   // flyers first: few things can reach them, so whatever can, does
             if (sq < bestSq) { bestSq = sq; best = d; }
         }
         return best;
     }
+
+    static bool IsLoot(IDamageable d) => d is Component c && c.GetComponentInParent<BattleStructure>() is BattleStructure s && s.Loot;
 }
