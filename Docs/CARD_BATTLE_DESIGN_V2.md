@@ -1,0 +1,77 @@
+# Card Battle — Định hướng thiết kế V2 (Island Ship)
+
+**Ngày:** 16/12/2026 · **Trạng thái:** baseline cho prototype tiếp theo. Các con số chỉ để playtest.
+
+> Xây vương quốc chó trên đảo-tàu bằng bộ thẻ của mình, chèo đi chinh phạt các vương quốc mèo trong những trận tự động khoảng 2 phút, can thiệp bằng thẻ Action.
+
+**Mục tiêu duy nhất của V2: gameplay không dồn vào một mối.** Mọi quyết định bên dưới đều phục vụ mục tiêu này.
+
+## 1. Vấn đề: phòng thủ mạnh hơn hẳn mọi chiến thuật khác
+
+Ở prototype cũ, phòng thủ rõ ràng là chiến thuật mạnh nhất, nên mọi người chơi đều co cụm về cùng một lối: thủ nhà, tích vàng, xây cụm tháp, rồi mới bung quân. Có bốn nguyên nhân:
+
+1. **Thủ là kiếm tiền.** Giết địch được vàng, nên đứng thủ wave là một nguồn thu an toàn.
+2. **Tiền tích được vô hạn.** Chờ càng lâu càng giàu, chờ không tốn gì.
+3. **Một thẻ tháp + tiền = xây vô hạn tháp.** Slot deck không giới hạn được sức thủ: chỉ cần một thẻ tháp rồi giữ tiền xây thật nhiều. Phòng thủ gần như không tốn gì về mặt deck, mà tháp xây xong lại bắn mọi wave, bảo vệ lẫn nhau.
+4. **Tấn công thì lỗ.** Quân gửi đi chết là mất tài nguyên, lại không có áp lực thời gian nào buộc phải đánh sớm.
+
+Kết quả: game có nhiều thẻ nhưng thực chất chỉ có một chiến thuật.
+
+**Mục tiêu của V2:** phòng thủ chỉ còn là một lựa chọn ngang hàng với các lựa chọn khác. Nhiều chiến thuật cùng sống được, và người chơi chọn lối chơi của mình qua bộ thẻ.
+
+## 2. Quyết định core gameplay
+
+| Quyết định | Gỡ nguyên nhân nào |
+| --- | --- |
+| **Mana thay vàng**: tự hồi theo thời gian, có giới hạn, không kiếm từ việc giết địch. Nhà chính có tốc độ hồi cơ bản, thẻ hỗ trợ tăng tốc độ hồi | (1) thủ không còn là kiếm tiền; (2) không tích được, chờ không có lợi |
+| **Không cho xây tháp trong trận. Tháp thành thẻ Setup, có sẵn khi vào trận, chiếm slot deck** | (3) mỗi tháp là một thẻ, chiếm một slot. Không xây thêm được trong trận, nên cố thủ bằng cách xây ồ ạt bị phá sản. Vẫn có thể cố thủ, nhưng mỗi tháp thêm vào là bớt một phương án tấn công |
+| **Mode chơi buộc phải tấn công**: Công thành phải phá nhà địch; Phá trước hạn có deadline. Tử thủ là mode dành cho deck thủ | (4) có áp lực thời gian, ngồi thủ không thắng được mọi màn |
+| **Mọi nguồn sức mạnh là thẻ, dùng chung giới hạn deck** (Setup / Passive / Action, Action 0–6) | Phòng thủ chỉ còn là một trong nhiều cách xây deck: thiên tháp, thiên quân, thiên Action, kết hợp. Để trận tự chạy hay mang 6 Action đều hợp lệ |
+
+Các luật đi kèm: không draw/shuffle, không điều khiển lính, giữ chiến trường hai đảo nối cầu.
+
+## 3. Deck
+
+| Nhóm | Hoạt động | Ví dụ |
+| --- | --- | --- |
+| Setup | Có sẵn trên đảo từ đầu trận, cần vị trí | Tháp cung, pháo, doanh trại, trụ mana |
+| Passive | Nội tại, không cần vị trí | Tự sinh quân, cung độc, mana đầu trận, buff theo mana |
+| Action | Người chơi chủ động dùng bằng mana | Viện binh, triệu hồi tức thời, hỏa cầu, hồi máu, cuồng nộ |
+
+- Baseline: deck 10 thẻ / 10 slot xây dựng. Action 0–6.
+- Có cả thẻ sản xuất quân định kỳ lẫn thẻ spawn ngay.
+- Action tiêu mana, có thể có cooldown riêng.
+
+## 4. Đảo-tàu và Build Island
+
+- Đảo của người chơi là một con tàu: layout và đội hình được giữ giữa các màn.
+- Slot cố định trên nền bê tông quanh nhà chính. Mỗi thẻ Setup chiếm 1 slot.
+- Slot có vị trí khác nhau: tiền tuyến hỏa lực tốt nhưng dễ bị phá, phía sau an toàn nhưng tham chiến muộn.
+- Setup được bố trí ngay trong màn Build Deck, không có Setup Phase riêng:
+  - thêm thẻ thì công trình tự vào slot trống;
+  - kéo thả để đổi chỗ hoặc hoán đổi;
+  - bỏ thẻ thì công trình biến mất;
+  - layout được lưu theo deck.
+- Bốn con chó chèo đảo: chỉ là animation chuyển màn.
+
+## 5. Mode chơi
+
+| Mode | Thắng | Thua |
+| --- | --- | --- |
+| Công thành (các màn đầu) | Phá nhà chính mèo | Nhà chính chó bị phá |
+| Tử thủ | Tiêu diệt hết wave yêu cầu | Nhà chính chó bị phá |
+| Phá trước hạn | Phá mục tiêu trước deadline | Hết giờ, hoặc nhà chính bị phá |
+
+Mỗi trận khoảng 120 giây.
+
+## 6. Thứ tự prototype
+
+- **P0:** mana thay vàng, Action tiêu mana, deck chung, tháp thành Setup spawn vào slot cố định, chạy thử ba mode.
+- **P1:** Build Deck + Build Island (preview đảo, kéo thả, lưu layout theo deck).
+- **P2:** hòm, mảnh thẻ, nâng cấp; mèo khiên, mèo hóa thú; animation chèo đảo, skin.
+
+## 7. Meta
+
+- Hòm cho mảnh thẻ. Đủ mảnh và tiền thì mở khóa hoặc nâng cấp thẻ.
+- Tiền meta dễ kiếm, mảnh thẻ là nút thắt chính.
+- Cosmetic theo theme đảo-tàu.

@@ -15,6 +15,7 @@ records something the code can't say by itself: a decision, a trade-off, a rule.
 | [PROTOTYPE_SPEC.md](PROTOTYPE_SPEC.md) | Implementation contract for the first playable vertical slice |
 | [PROTOTYPE_TASKS.md](PROTOTYPE_TASKS.md) | Ordered coding tasks and acceptance criteria |
 | [ART_PROTOTYPE.md](ART_PROTOTYPE.md) | Fast placeholder-art rules for the prototype |
+| [CARD_BATTLE_DESIGN_V2.md](CARD_BATTLE_DESIGN_V2.md) | Card battle V2 direction: mana, Setup/Passive/Action deck, island-ship, and why |
 
 Code-local docs live next to the code they describe:
 - `Assets/_Project/Script/Config/CONFIG.md` — config/ScriptableObject system
