@@ -396,8 +396,9 @@ public class Troop : DynamicUnit
     {
         if (t == null || !t.IsAlive || !Reachable(t)) return false;
         bool attacker = _attackers.Contains(t);
+        // Measured to its edge, as it is seen: a square base's walls, a round body's rim.
         float keep = Sight * (attacker ? ProvokedReach : 1.2f);
-        if ((t.Position - transform.position).sqrMagnitude > keep * keep) return false;
+        if (Gap(t, transform.position) > keep) return false;
         if (_role == TroopRole.Defensive && !attacker)
         {
             float leash = Sight * LeashFactor;
@@ -413,6 +414,11 @@ public class Troop : DynamicUnit
         CombatWorld.Instance.Overlap(transform.position, Sight, Team, Buffer);
         _attackers.RemoveAll(a => a == null || !a.IsAlive);
         foreach (var a in _attackers) if (!Buffer.Contains(a)) Buffer.Add(a);
+        // A square base reaches out past the round body the search sees by its corners: looked at by its walls.
+        var hostileBase = Team == Teams.Player ? _world.EnemyBase : _world.PlayerBase;
+        if (hostileBase != null && hostileBase.Health.IsAlive && !Buffer.Contains(hostileBase.Health)
+            && Gap(hostileBase.Health, transform.position) <= Sight)
+            Buffer.Add(hostileBase.Health);
 
         IDamageable best = null;
         float bestScore = float.MaxValue;
