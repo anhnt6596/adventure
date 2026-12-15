@@ -43,6 +43,24 @@
     border-radius: 16px;
 }
 
+.wallet {
+    flex-direction: row;
+}
+
+.wallet .coins {
+    margin-left: 10px;
+}
+
+.gem-icon {
+    width: 22px;
+    height: 22px;
+    margin: 0 10px 0 4px;
+    background-color: rgb(80, 210, 255);
+    border-width: 2px;
+    border-color: rgb(30, 120, 200);
+    rotate: 45deg;
+}
+
 .coin-icon {
     width: 26px;
     height: 26px;
@@ -257,6 +275,77 @@
     background-color: rgb(140, 51, 51);
     border-width: 0;
     border-radius: 10px;
+}
+
+/* ---- the Shop page: a row of chests for sale ---- */
+.page--shop {
+    align-items: center;
+    justify-content: center;
+}
+
+.shop-grid {
+    flex-direction: row;
+    justify-content: center;
+}
+
+.offer {
+    width: 230px;
+    margin: 0 12px;
+    padding: 18px 14px 14px 14px;
+    align-items: center;
+    background-color: rgba(14, 27, 51, 0.55);
+    border-radius: 16px;
+}
+
+.offer__name {
+    margin-top: 12px;
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+}
+
+.offer__inside {
+    margin: 6px 0 12px 0;
+    font-size: 14px;
+    color: rgb(204, 220, 245);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.offer__timer {
+    margin-bottom: 8px;
+    font-size: 16px;
+    -unity-font-style: bold;
+    color: rgb(255, 230, 140);
+}
+
+.offer__buy--gems {
+    background-color: rgb(40, 140, 210);
+}
+
+.offer__buy {
+    width: 100%;
+    height: 46px;
+    -unity-text-align: middle-center;
+    margin: 0;
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    background-color: rgb(60, 160, 80);
+    border-width: 0;
+    border-radius: 10px;
+}
+
+/* the card's grade, top right */
+.card__grade {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    font-size: 16px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: rgb(0, 0, 0);
 }
 
 /* ---- tab bar ---- */

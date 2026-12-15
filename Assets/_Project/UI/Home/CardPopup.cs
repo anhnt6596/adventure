@@ -26,7 +26,12 @@ public class CardPopup : BasePopup
         _deck = root.Q<Button>("deck-button");
         _upgrade = root.Q<Button>("upgrade-button");
         _deck.clicked += () => { if (_card != null) _cards.ToggleDeck(_card.id); };
-        _upgrade.clicked += () => { if (_card != null) _cards.Upgrade(_card); };
+        _upgrade.clicked += () =>
+        {
+            if (_card == null) return;
+            if (_cards.Owns(_card.id)) _cards.Upgrade(_card);
+            else _cards.Unlock(_card);
+        };
         root.Q<Button>("close-button").clicked += Close;
     }
 
@@ -54,10 +59,16 @@ public class CardPopup : BasePopup
         _face.Add(CardFace.Card(_card, _cards));
         _name.text = _card.displayName;
         _level.text = owned ? $"Level {_cards.Level(_card.id)}" : "Locked";
-        _text.text = owned ? Describe() : "Its first shard, from a battle reward, unlocks it.";
+        _text.text = owned ? Describe()
+            : $"Collect {_config.unlockShards} of its shards from chests, then unlock it for {_config.unlockCoins} Dog Coin.";
 
-        _deck.style.display = _upgrade.style.display = owned ? DisplayStyle.Flex : DisplayStyle.None;
-        if (!owned) return;
+        _deck.style.display = owned ? DisplayStyle.Flex : DisplayStyle.None;
+        if (!owned)
+        {
+            _upgrade.text = $"Unlock   {_cards.Shards(_card.id)}/{_config.unlockShards} shards  ·  {_config.unlockCoins} Dog Coin";
+            _upgrade.SetEnabled(_cards.CanUnlock(_card));
+            return;
+        }
 
         bool inDeck = _cards.InDeck(_card.id);
         bool full = !inDeck && _cards.Deck.Count >= _cards.DeckSize;
@@ -92,9 +103,13 @@ public class CardPopup : BasePopup
             case CardKind.Roller:
                 return $"Rolls from the base over the bridge\n{card.roller.damage * boost:0} damage to each foe";
             case CardKind.Tower:
-                return $"A tower, starting on upgrade {_cards.Level(card.id) - 1}";
+                return $"A tower\n{boost:0.##}x damage at this level";
+            case CardKind.Mine:
+                return $"A gold mine on the brick\n{_config.mineGold} gold every {_config.mineGoldInterval:0.#}s\nEach one standing makes the next cost more";
+            case CardKind.Guard:
+                return "Mans a post of your base, picked in the Base Guards slots";
             default:
-                return "Works a deposit";
+                return "";
         }
     }
 }

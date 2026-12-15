@@ -1,7 +1,6 @@
 using UnityEngine;
 
-// Makes gold every so often, a fixed sum at a time, for as long as it stands and the match runs: each extractor on
-// a gold deposit. The gold is handed to the world as made, at the well's top, from
+// Makes gold every so often, a fixed sum at a time, for as long as it stands and the match runs: each gold mine. The gold is handed to the world as made, at the well's top, from
 // where it is shown flying to the purse.
 public class GoldWell : MonoBehaviour
 {
@@ -11,7 +10,6 @@ public class GoldWell : MonoBehaviour
 
     public float Interval => _interval;
     public int Amount => _amount;
-    public float SecondsLeft => Mathf.Max(0f, _interval - _timer);
     public float Progress => Mathf.Clamp01(_timer / _interval);
     public event System.Action Made;   // a sum made, for a model to play its harvest on
 

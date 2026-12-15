@@ -67,19 +67,20 @@ public class Barracks : MonoBehaviour
         _pendingBrute |= brute && _brute != null;
     }
 
-    // A group of a wave all out at once, side by side across the way out, the brutes in the middle.
-    public void SendGroup(int raiders, int brutes)
+    // A group of a wave all out at once, side by side across the way out: brutes in the middle, raiders either side
+    // of them, flyers on the outside.
+    public void SendGroup(int raiders, int brutes, int flyers)
     {
         if (_brute == null) brutes = 0;
-        int n = raiders + brutes;
-        for (int i = 0; i < n; i++)
-        {
-            // Brutes fill the middle places, raiders the outer ones.
-            int place = i < brutes ? i + raiders / 2 : (i - brutes < raiders / 2 ? i - brutes : i);
-            float across = (place - (n - 1) * 0.5f) * BattleWorld.AbreastGap;
-            if (i < brutes) Spawn(_brute, "Brute", across);
-            else Spawn(_troop, "Raider", across);
-        }
+        if (_flyer == null) flyers = 0;
+        var row = new System.Collections.Generic.List<(TroopStats stats, string name)>();
+        for (int i = 0; i < flyers / 2; i++) row.Add((_flyer, "Flyer"));
+        for (int i = 0; i < raiders / 2; i++) row.Add((_troop, "Raider"));
+        for (int i = 0; i < brutes; i++) row.Add((_brute, "Brute"));
+        for (int i = raiders / 2; i < raiders; i++) row.Add((_troop, "Raider"));
+        for (int i = flyers / 2; i < flyers; i++) row.Add((_flyer, "Flyer"));
+        for (int i = 0; i < row.Count; i++)
+            Spawn(row[i].stats, row[i].name, (i - (row.Count - 1) * 0.5f) * BattleWorld.AbreastGap);
     }
 
     void Update()

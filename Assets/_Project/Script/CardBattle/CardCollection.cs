@@ -3,9 +3,10 @@ using System.Linq;
 using Core.Save;
 using UnityEngine;
 
-// The player's cards outside a match, kept on disk: coins, which cards are owned at what level with how many shards
-// toward the next, and the deck taken into battle. A card is unlocked by its first shard. Raising a level spends
-// the shards and coins the config asks for that step.
+// The player's cards outside a match, kept on disk: coins, each card's level and shards (level 0: not had yet, its
+// shards saved toward unlocking it), the deck taken into battle, and when each shop chest is next free. A card is
+// unlocked with the config's Unlock Shards of it and Unlock Coins; raising a level spends the shards and coins the
+// config asks for that step.
 public class CardCollection : ISavable
 {
     public const int MaxDeck = 10;   // the hand bar's slots
@@ -17,6 +18,7 @@ public class CardCollection : ISavable
 
     public string SaveKey => "cards";
     public int DogCoins { get; private set; }   // the permanent currency, kept between matches
+    public int Gems { get; private set; }       // the premium currency: chests outside their free time
     public IReadOnlyList<string> Deck => _deck;
     public int DeckSize => Mathf.Min(_config.deckSize, MaxDeck);
 
@@ -27,7 +29,7 @@ public class CardCollection : ISavable
         save.Register(this);
     }
 
-    public bool Owns(string id) => _owned.ContainsKey(id);
+    public bool Owns(string id) => _owned.TryGetValue(id, out var c) && c.level >= 1;
 
     // The base's guard slots, picked apart from the deck: any two different guard cards the player owns, each
     // manning a post of the keep.
@@ -56,16 +58,8 @@ public class CardCollection : ISavable
     public int Level(string id) => _owned.TryGetValue(id, out var c) ? c.level : 0;
     public int Shards(string id) => _owned.TryGetValue(id, out var c) ? c.shards : 0;
 
-    // The top level a card can reach: extractors have none; a tower stops at its last upgrade.
-    public int MaxLevel(CardDef card)
-    {
-        int top = _config.levelShards.Length + 1;
-        if (card.kind == CardKind.Extractor) return 1;
-        if (card.kind == CardKind.Tower)
-            foreach (var t in _config.towers)
-                if (t != null && t.id == card.tower) top = Mathf.Min(top, t.upgrades.Length + 1);
-        return top;
-    }
+    // The top level a card can reach: a gold mine has none.
+    public int MaxLevel(CardDef card) => card.kind == CardKind.Mine ? 1 : _config.levelShards.Length + 1;
 
     // What the next level costs, or false at the top.
     public bool NextCost(CardDef card, out int shards, out int coins)
@@ -157,7 +151,7 @@ public class CardCollection : ISavable
     public bool Grant(string id)
     {
         bool fresh = !Owns(id);
-        if (fresh) _owned[id] = (1, 0);
+        if (fresh) _owned[id] = (1, Shards(id));
         if (IsGuard(id)) { if (CanPlaceGuard(id)) _guards.Add(id); }
         else if (!_deck.Contains(id) && _deck.Count < DeckSize) _deck.Add(id);
         Flush();
@@ -166,6 +160,102 @@ public class CardCollection : ISavable
 
     // Test cheats, from the home screen's debug strip.
     public void DebugAddCoins(int coins) { DogCoins += coins; Flush(); }
+    public void DebugAddGems(int gems) { Gems += gems; Flush(); }
+
+    // Test cheats, from the editor's card window: one card's shards, and one card had outright.
+    public void DebugAddShards(string id, int shards) { AddShards(id, shards); Flush(); }
+
+    public void DebugUnlock(string id)
+    {
+        if (Owns(id)) return;
+        _owned[id] = (1, Shards(id));
+        Flush();
+    }
+
+    // One card a chest gave: how many shards of it, and whether the player does not have it yet.
+    public struct ChestDrop
+    {
+        public string id;
+        public int shards;
+        public bool fresh;
+    }
+
+    // When each chest is next free, as UTC ticks; a chest never opened is free now.
+    readonly Dictionary<string, long> _chestFreeAt = new Dictionary<string, long>();
+
+    public System.TimeSpan ChestWait(ChestDef chest)
+    {
+        if (chest == null || !_chestFreeAt.TryGetValue(chest.id, out long at)) return System.TimeSpan.Zero;
+        var left = new System.DateTime(at, System.DateTimeKind.Utc) - System.DateTime.UtcNow;
+        return left > System.TimeSpan.Zero ? left : System.TimeSpan.Zero;
+    }
+
+    public bool ChestReady(ChestDef chest) => chest != null && ChestWait(chest) <= System.TimeSpan.Zero;
+    public bool CanOpenChest(ChestDef chest) => ChestReady(chest) || chest != null && Gems >= chest.gemPrice;
+
+    // Opened: free when its time has come (which starts the wait again), else for its gem price (the wait runs on).
+    // It gives so many cards, each one shard of a random card of a grade rolled from the chest's chances (B when the
+    // grade has none). Guard cards are not in chests. Null when it can be neither.
+    public List<ChestDrop> OpenChest(ChestDef chest)
+    {
+        if (!CanOpenChest(chest)) return null;
+        if (ChestReady(chest)) _chestFreeAt[chest.id] = System.DateTime.UtcNow.AddHours(chest.freeEveryHours).Ticks;
+        else Gems -= chest.gemPrice;
+        var drops = new List<ChestDrop>();
+        for (int i = 0; i < chest.cards; i++)
+        {
+            var grade = RollGrade(chest);
+            var pool = _config.deck.Where(c => c != null && c.kind != CardKind.Guard && c.grade == grade).ToList();
+            if (pool.Count == 0) pool = _config.deck.Where(c => c != null && c.kind != CardKind.Guard && c.grade == CardGrade.B).ToList();
+            if (pool.Count == 0) continue;
+            string id = pool[Random.Range(0, pool.Count)].id;
+            int at = drops.FindIndex(d => d.id == id);
+            if (at >= 0) { var d = drops[at]; d.shards++; drops[at] = d; }
+            else drops.Add(new ChestDrop { id = id, shards = 1, fresh = !Owns(id) });
+        }
+        foreach (var d in drops) AddShards(d.id, d.shards);
+        Flush();
+        return drops;
+    }
+
+    static CardGrade RollGrade(ChestDef chest)
+    {
+        float total = 0f;
+        foreach (var g in chest.grades) total += g.chance;
+        float roll = Random.value * total;
+        foreach (var g in chest.grades)
+        {
+            if (roll < g.chance) return g.grade;
+            roll -= g.chance;
+        }
+        return CardGrade.B;
+    }
+
+    // A card not had yet, with enough of its shards saved: bought with them and Dog Coin, at level 1.
+    public int UnlockShards => _config.unlockShards;
+
+    public bool CanUnlock(CardDef card) =>
+        card != null && !Owns(card.id) && Shards(card.id) >= _config.unlockShards && DogCoins >= _config.unlockCoins;
+
+    // Test cheat: the chest opened whatever its timer, which it leaves as it was.
+    public List<ChestDrop> DebugOpenChest(ChestDef chest)
+    {
+        if (chest == null) return null;
+        bool had = _chestFreeAt.TryGetValue(chest.id, out long at);
+        _chestFreeAt.Remove(chest.id);
+        var drops = OpenChest(chest);
+        if (had) _chestFreeAt[chest.id] = at; else _chestFreeAt.Remove(chest.id);
+        Flush();
+        return drops;
+    }
+
+    public void Unlock(CardDef card)
+    {
+        if (!CanUnlock(card)) return;
+        _owned[card.id] = (1, Shards(card.id) - _config.unlockShards);
+        DogCoins -= _config.unlockCoins;
+        Flush();
+    }
 
     public void DebugShardsAll(int shards)
     {
@@ -175,7 +265,7 @@ public class CardCollection : ISavable
 
     public void DebugUnlockAll()
     {
-        foreach (var c in _config.deck) if (c != null && !Owns(c.id)) _owned[c.id] = (1, 0);
+        foreach (var c in _config.deck) if (c != null && !Owns(c.id)) _owned[c.id] = (1, Shards(c.id));
         Flush();
     }
 
@@ -183,14 +273,15 @@ public class CardCollection : ISavable
     {
         Load(new SaveBag());
         DogCoins = 0;
+        Gems = 0;
         Flush();
     }
 
+    // Shards of a card not had yet are kept toward unlocking it (level 0).
     void AddShards(string id, int count)
     {
-        if (!Owns(id)) { _owned[id] = (1, 0); count--; }   // the first shard is the card itself
-        var c = _owned[id];
-        _owned[id] = (c.level, c.shards + Mathf.Max(0, count));
+        var c = _owned.TryGetValue(id, out var have) ? have : (0, 0);
+        _owned[id] = (c.Item1, c.Item2 + Mathf.Max(0, count));
     }
 
     // Anything changed: written to disk at once, and told to whatever shows it.
@@ -207,9 +298,11 @@ public class CardCollection : ISavable
     public void Save(SaveBag bag)
     {
         bag.Set("coins", DogCoins);
+        bag.Set("gems", Gems);
         bag.Set("owned", string.Join(";", _owned.Select(o => $"{o.Key}:{o.Value.level}:{o.Value.shards}")));
         bag.Set("deck", string.Join(",", _deck));
         bag.Set("guards", string.Join(",", _guards));
+        bag.Set("chests", string.Join(";", _chestFreeAt.Select(c => $"{c.Key}:{c.Value}")));
         bag.Set("levels", OpenLevels);
     }
 
@@ -218,6 +311,12 @@ public class CardCollection : ISavable
         _owned.Clear();
         _deck.Clear();
         _guards.Clear();
+        _chestFreeAt.Clear();
+        foreach (var entry in bag.Get("chests", "").Split(';'))
+        {
+            var p = entry.Split(':');
+            if (p.Length == 2 && long.TryParse(p[1], out long at)) _chestFreeAt[p[0]] = at;
+        }
         OpenLevels = Mathf.Max(1, bag.Get("levels", 1));
         string owned = bag.Get("owned", "");
         if (string.IsNullOrEmpty(owned))
@@ -226,6 +325,7 @@ public class CardCollection : ISavable
             return;
         }
         DogCoins = bag.Get("coins", 0);
+        Gems = bag.Get("gems", 0);
         foreach (var entry in owned.Split(';'))
         {
             var p = entry.Split(':');

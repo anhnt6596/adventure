@@ -168,10 +168,15 @@ public class CardBattleMatch : IStartable, ITickable
 
     // Only a card that can be paid for and is off cooldown can be picked up; tapping the selected card again, or
     // any unplayable one, drops the selection.
+    // What a card costs now: a gold mine costs more for each one already standing (its card's cost once, twice,
+    // three times...), so mines pay but cannot snowball.
+    public int CostOf(CardDef card) =>
+        card == null ? 0 : card.kind == CardKind.Mine && World != null ? card.cost * (World.MinesStanding + 1) : card.cost;
+
     public bool Playable(int slot)
     {
         var card = Hand?.Get(slot);
-        return card != null && Hand.Ready(slot) && Economy.CanAfford(card.cost);
+        return card != null && Hand.Ready(slot) && Economy.CanAfford(CostOf(card));
     }
 
     // The troops a troop card just put out, for whatever wants to watch them (a level's script).
@@ -190,7 +195,7 @@ public class CardBattleMatch : IStartable, ITickable
             Selected = -1;
             World?.ShowForbidden(false);
             World?.ShowBuildGrid(false);
-            if (State == MatchState.Playing && Playable(slot) && Economy.TrySpend(tapped.cost))
+            if (State == MatchState.Playing && Playable(slot) && Economy.TrySpend(CostOf(tapped)))
             {
                 if (tapped.kind == CardKind.Roller) World.RollWheel(tapped);
                 else
@@ -205,29 +210,9 @@ public class CardBattleMatch : IStartable, ITickable
         Selected = Selected == slot || !Playable(slot) ? -1 : slot;
         if (Selected >= 0) Focus(null);
         var card = Hand?.Get(Selected);
-        if (card != null) { PickedNode = null; PickedPedestal = -1; }
+        if (card != null) PickedPedestal = -1;
         World?.ShowForbidden(card != null && card.kind == CardKind.Troop);
-        World?.ShowBuildGrid(card != null && (card.kind == CardKind.Tower || card.kind == CardKind.Camp));
-    }
-
-    // Extractor cards are played by tapping an empty cell of a deposit and picking one from the panel over it.
-    public ResourceNode PickedNode { get; private set; }
-    int _pickedSlot;
-    public Vector3 PickedAt => PickedNode != null ? PickedNode.SlotPosition(_pickedSlot) : default;
-
-    public bool CanPlayOnPicked(int slot)
-    {
-        var card = Hand.Get(slot);
-        return State == MatchState.Playing && card != null && card.kind == CardKind.Extractor && Hand.Ready(slot)
-               && PickedNode != null && PickedNode.SlotFree(_pickedSlot) && Economy.CanAfford(card.cost);
-    }
-
-    public void PlayOnPicked(int slot)
-    {
-        if (!CanPlayOnPicked(slot) || !Economy.TrySpend(Hand.Get(slot).cost)) return;
-        World.BuildExtractor(PickedNode, PickedAt);
-        Hand.Play(slot);
-        PickedNode = null;
+        World?.ShowBuildGrid(card != null && (card.kind == CardKind.Tower || card.kind == CardKind.Camp || card.kind == CardKind.Mine));
     }
 
     // A tapped pedestal opens a panel of the tower cards brought to the match: one played there puts its tower up,
@@ -240,12 +225,12 @@ public class CardBattleMatch : IStartable, ITickable
     {
         var card = Hand.Get(slot);
         return State == MatchState.Playing && card != null && card.kind == CardKind.Tower && Hand.Ready(slot)
-               && PickedPedestal >= 0 && World.CanPlayTower(card, PickedPedestal) && Economy.CanAfford(card.cost);
+               && PickedPedestal >= 0 && World.CanPlayTower(card, PickedPedestal) && Economy.CanAfford(CostOf(card));
     }
 
     public void PlayOnPedestal(int slot)
     {
-        if (!CanPlayOnPedestal(slot) || !Economy.TrySpend(Hand.Get(slot).cost)) return;
+        if (!CanPlayOnPedestal(slot) || !Economy.TrySpend(CostOf(Hand.Get(slot)))) return;
         World.PlayTower(Hand.Get(slot), PickedPedestal);
         Hand.Play(slot);
         PickedPedestal = -1;
@@ -279,7 +264,6 @@ public class CardBattleMatch : IStartable, ITickable
         if (GrantedCard != null && !Collection.Grant(GrantedCard)) GrantedCard = null;
         World.Playing = false;
         Select(-1);
-        PickedNode = null;
         PickedPedestal = -1;
         if (_preview != null) _preview.SetActive(false);
         foreach (var g in _ghosts.Values) g.SetActive(false);
@@ -453,20 +437,18 @@ public class CardBattleMatch : IStartable, ITickable
             if (pointer != null && _fieldPress && !Panning && pointer.press.wasReleasedThisFrame
                 && Ground(pointer.position.ReadValue(), out Vector3 tapped))
             {
-                Focus(StructureUnder(pointer.position.ReadValue(), tapped));
-                if (Focused != null) { PickedPedestal = -1; PickedNode = null; return; }
+                var guard = GuardUnder(pointer.position.ReadValue());
+                if (guard != null) Focus(guard.GetComponent<BattleStructure>(), guard);
+                else Focus(StructureUnder(pointer.position.ReadValue(), tapped));
+                if (Focused != null) { PickedPedestal = -1; return; }
                 PickedPedestal = PedestalUnder(pointer.position.ReadValue());
-                var node = PickedPedestal < 0 ? World.NodeAt(tapped) : null;
-                int slot = node != null ? node.SlotAt(tapped) : -1;
-                PickedNode = node != null && node.SlotFree(slot) ? node : null;
-                _pickedSlot = slot;
             }
             return;
         }
 
         Vector2 screen = pointer.position.ReadValue();
         bool shown = Resolve(card, screen, out Vector3 at, out bool legal);
-        ShowPreview(card, shown, at, legal && Hand.Ready(Selected) && Economy.CanAfford(card.cost));
+        ShowPreview(card, shown, at, legal && Hand.Ready(Selected) && Economy.CanAfford(CostOf(card)));
 
         if (Dragging) return;
         if (Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame) { Select(-1); return; }
@@ -530,7 +512,7 @@ public class CardBattleMatch : IStartable, ITickable
     {
         var card = Hand.Get(Selected);
         if (card == null || !Resolve(card, screen, out Vector3 at, out bool legal)) return false;
-        if (!legal || !Hand.Ready(Selected) || !Economy.TrySpend(card.cost))
+        if (!legal || !Hand.Ready(Selected) || !Economy.TrySpend(CostOf(card)))
         {
             RejectMark.Show(at);
             return false;
@@ -544,6 +526,7 @@ public class CardBattleMatch : IStartable, ITickable
                 else World.PlayTowerOnCell(card, at);
                 break;
             case CardKind.Camp: World.BuildCamp(card, at); break;
+            case CardKind.Mine: World.BuildMine(card, at); break;
             default: World.DeployTroops(card, at); break;
         }
 
@@ -572,7 +555,7 @@ public class CardBattleMatch : IStartable, ITickable
             return true;
         }
         legal = card.kind == CardKind.Troop ? World.CanDeployTroop(at)
-            : World.CanBuild(card.kind, at = World.SnapToCell(at));
+            : World.CanBuild(card.kind, at = World.SnapBuilding(card.kind, at));
         return true;
     }
 
@@ -600,26 +583,58 @@ public class CardBattleMatch : IStartable, ITickable
     const float PedestalPickHeight = 1.3f;
 
     // A tower or a base tapped on the field is in focus: its reach shows as a ring round it until something else
-    // is tapped or a card picked. A base's reach is its guards'; one with none shows no ring.
+    // is tapped or a card picked. A base's reach is its guards', a ring round each guard; one with none shows none.
     public BattleStructure Focused { get; private set; }
-    GameObject _focusRing;
+    GameObject _focusRing;   // a parent holding the rings
     static readonly Color FocusRingColor = new Color(1f, 0.85f, 0.3f, 0.85f);
 
-    void Focus(BattleStructure s)
+    // only: one guard of a base, tapped on its own: its ring alone.
+    void Focus(BattleStructure s, Watchtower only = null)
     {
         Focused = s;
         if (_focusRing != null) UnityEngine.Object.Destroy(_focusRing);
         _focusRing = null;
         if (s == null) return;
-        float reach = 0f;
-        foreach (var w in s.GetComponents<Watchtower>()) reach = Mathf.Max(reach, w.Reach);
-        if (reach <= 0f) return;
-        _focusRing = BattleVisual.Ring(_root, reach, FocusRingColor).gameObject;
-        Vector3 at = s.transform.position;
-        _focusRing.transform.position = new Vector3(at.x, 0.04f, at.z);
+        var towers = only != null ? new[] { only } : s.GetComponents<Watchtower>();
+        if (towers.Length == 0) return;
+        _focusRing = new GameObject("FocusRings");
+        _focusRing.transform.SetParent(_root, false);
+        foreach (var w in towers)
+        {
+            var ring = BattleVisual.Ring(_focusRing.transform, w.Reach, FocusRingColor);
+            Vector3 at = w.Origin;
+            ring.transform.position = new Vector3(at.x, 0.04f, at.z);
+        }
     }
 
     // The tower or base under a tap: on its footprint on the ground, or on its body up the screen.
+    // A guard on a base tapped on its own: its figure, up on its post, under the finger.
+    const float GuardPickHeight = 0.5f;
+
+    Watchtower GuardUnder(Vector2 screen)
+    {
+        if (_view == null) _view = Camera.main;
+        if (_view == null) return null;
+        Watchtower best = null;
+        float bestDist = PedestalPickPixels * 0.7f;
+        foreach (var b in new[] { World.PlayerBase, World.EnemyBase })
+        {
+            if (b == null || !b.Health.IsAlive) continue;
+            foreach (var w in b.GetComponents<Watchtower>())
+            {
+                if (w.Post == null || !w.Post.gameObject.activeInHierarchy) continue;
+                Vector3 foot = w.Post.position;
+                Vector3 a = _view.WorldToScreenPoint(foot), top = _view.WorldToScreenPoint(foot + Vector3.up * GuardPickHeight);
+                if (a.z <= 0f) continue;
+                Vector2 ab = (Vector2)(top - a), ap = screen - (Vector2)a;
+                float t = ab.sqrMagnitude > 1e-4f ? Mathf.Clamp01(Vector2.Dot(ap, ab) / ab.sqrMagnitude) : 0f;
+                float dist = (ap - ab * t).magnitude;
+                if (dist < bestDist) { bestDist = dist; best = w; }
+            }
+        }
+        return best;
+    }
+
     BattleStructure StructureUnder(Vector2 screen, Vector3 ground)
     {
         if (_view == null) _view = Camera.main;

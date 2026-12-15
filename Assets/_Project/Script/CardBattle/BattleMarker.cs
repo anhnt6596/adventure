@@ -2,20 +2,17 @@ using UnityEngine;
 
 public enum BattleMarkerKind
 {
-    PlayerBase, EnemyBase, GoldNode, EnemyTower, GoldOre,
+    PlayerBase, EnemyBase, EnemyTower,
 }
 
-// Placed on a card-battle map prefab: where each structure, node and defender goes.
+// Placed on a card-battle map prefab: where each structure goes.
 // The match builds the actual entities from these on load.
 public class BattleMarker : MonoBehaviour
 {
     public BattleMarkerKind kind;
 
-    [Tooltip("Node: how close an extractor snaps to it.")]
+    [Tooltip("The size of the marker's circle in the scene view.")]
     [Min(0f)] public float radius = 1f;
-
-    [Tooltip("Node: how many extractors the deposit has room for.")]
-    [Min(1)] public int slots = 1;
 
     public Vector3 Position => transform.position;
 
@@ -24,7 +21,6 @@ public class BattleMarker : MonoBehaviour
         Gizmos.color = kind switch
         {
             BattleMarkerKind.PlayerBase => Color.cyan,
-            BattleMarkerKind.GoldNode => new Color(0.7f, 0.3f, 1f),
             _ => Color.red,
         };
         const int seg = 32;

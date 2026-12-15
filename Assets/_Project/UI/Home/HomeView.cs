@@ -9,6 +9,9 @@ using UnityEngine.UIElements;
 // cards it is played with, and the button into it. Cards holds the battle deck, two rows of four, over the card
 // collection, found cards first and the ones still to find greyed below.
 //
+// Shop holds the chests: each free once every few hours, or for gems meanwhile, opened there and then (ChestPopup),
+// its cards turned over one by one; while it is not free it shows how long is left.
+//
 // Tapping a card opens a small menu under it: Info (CardPopup), Use or Remove, and Upgrade when the shards and
 // coins are there. Use on a card outside a full deck asks for a deck card to swap with; the deck lights up until
 // one is tapped or the swap is cancelled.
@@ -19,11 +22,13 @@ public class HomeView : UIView
 {
     public override UILayer DefaultLayer => UILayer.HUD;
 
-    enum Page { Battle, Cards }
+    enum Page { Battle, Cards, Shop }
 
     readonly VisualElement _root;
-    readonly Label _coins, _battleEmpty, _deckAverage, _collectionCount, _lockedTitle, _levelName, _guardCount;
-    readonly VisualElement _battleDeck, _deckGrid, _guardGrid, _collectionGrid, _lockedGrid, _menu, _swapBanner, _levelPath;
+    readonly Label _gems;
+    readonly Label _coins, _battleEmpty, _deckAverage, _collectionCount, _levelName, _guardCount;
+    readonly VisualElement _shopGrid;
+    readonly VisualElement _battleDeck, _deckGrid, _guardGrid, _collectionGrid, _menu, _swapBanner, _levelPath;
     readonly Button _battleButton;
     readonly Dictionary<Page, (Button tab, VisualElement page)> _pages = new Dictionary<Page, (Button, VisualElement)>();
 
@@ -40,16 +45,16 @@ public class HomeView : UIView
     {
         _root = root;
         _coins = root.Q<Label>("coins");
+        _gems = root.Q<Label>("gems");
         _battleEmpty = root.Q<Label>("battle-empty");
         _deckAverage = root.Q<Label>("deck-average");
         _collectionCount = root.Q<Label>("collection-count");
-        _lockedTitle = root.Q<Label>("locked-title");
         _battleDeck = root.Q<VisualElement>("battle-deck");
         _deckGrid = root.Q<VisualElement>("deck-grid");
         _guardGrid = root.Q<VisualElement>("guard-grid");
+        _shopGrid = root.Q<VisualElement>("shop-grid");
         _guardCount = root.Q<Label>("guard-count");
         _collectionGrid = root.Q<VisualElement>("collection-grid");
-        _lockedGrid = root.Q<VisualElement>("locked-grid");
         _menu = root.Q<VisualElement>("card-menu");
         _swapBanner = root.Q<VisualElement>("swap-banner");
         _levelPath = root.Q<VisualElement>("level-path");
@@ -60,6 +65,7 @@ public class HomeView : UIView
 
         _pages[Page.Battle] = (root.Q<Button>("tab-battle"), root.Q<VisualElement>("page-battle"));
         _pages[Page.Cards] = (root.Q<Button>("tab-cards"), root.Q<VisualElement>("page-cards"));
+        _pages[Page.Shop] = (root.Q<Button>("tab-shop"), root.Q<VisualElement>("page-shop"));
         foreach (var kv in _pages)
         {
             var page = kv.Key;
@@ -67,9 +73,13 @@ public class HomeView : UIView
         }
 
         root.Q<Button>("cheat-coins").clicked += () => _cards?.DebugAddCoins(1000);
+        root.Q<Button>("cheat-gems").clicked += () => _cards?.DebugAddGems(100);
         root.Q<Button>("cheat-shards").clicked += () => _cards?.DebugShardsAll(10);
         root.Q<Button>("cheat-unlock").clicked += () => _cards?.DebugUnlockAll();
         root.Q<Button>("cheat-reset").clicked += () => _cards?.DebugReset();
+
+        // The shop's timers count down.
+        root.schedule.Execute(RefreshOffers).Every(1000);
 
         // A tap anywhere but a card or its menu closes the menu.
         root.RegisterCallback<PointerDownEvent>(e =>
@@ -87,11 +97,13 @@ public class HomeView : UIView
         _ui = ui;
         _battle = battle;
         _cards.Changed += Rebuild;
+        Current = this;
         Show(_page);
     }
 
     public override void OnHide()
     {
+        if (Current == this) Current = null;
         if (_cards != null) _cards.Changed -= Rebuild;
         base.OnHide();
     }
@@ -113,8 +125,10 @@ public class HomeView : UIView
     {
         if (_cards == null) return;
         _coins.text = $"{_cards.DogCoins} Dog Coin";
+        _gems.text = $"{_cards.Gems} Gems";
 
         BuildStage();
+        BuildShop();
 
         BuildGuards();
 
@@ -146,9 +160,11 @@ public class HomeView : UIView
             }
         }
 
+        // The collection: the cards had, highest level first, then the ones with shards saved toward unlocking, most
+        // shards first. A card neither had nor begun does not show.
         _collectionGrid.Clear();
-        _lockedGrid.Clear();
         int found = 0, all = 0;
+        var shown = new List<CardDef>();
         foreach (var c in _config.deck)
         {
             if (c == null) continue;
@@ -156,14 +172,89 @@ public class HomeView : UIView
             bool owned = _cards.Owns(c.id);
             if (owned) found++;
             if (_cards.InDeck(c.id) || _cards.InGuards(c.id)) continue;
+            if (owned || _cards.Shards(c.id) > 0) shown.Add(c);
+        }
+        shown.Sort((a, b) =>
+        {
+            int byLevel = _cards.Level(b.id).CompareTo(_cards.Level(a.id));
+            return byLevel != 0 ? byLevel : _cards.Shards(b.id).CompareTo(_cards.Shards(a.id));
+        });
+        foreach (var c in shown)
+        {
             var card = c;
             var view = CardFace.Slot(card, _cards, out var face);
             view.RegisterCallback<ClickEvent>(_ => OpenMenu(card, face));
-            (owned ? _collectionGrid : _lockedGrid).Add(view);
+            _collectionGrid.Add(view);
         }
         _collectionCount.text = $"Found {found}/{all}";
-        _lockedTitle.style.display = _lockedGrid.childCount > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         _swapBanner.EnableInClassList("swap-banner--shown", _using != null);
+    }
+
+    // The shop: each chest with what is in it, and Open while it is free, else the time left.
+    readonly List<(ChestDef chest, Label timer, Button open)> _offers = new List<(ChestDef, Label, Button)>();
+
+    void BuildShop()
+    {
+        _shopGrid.Clear();
+        _offers.Clear();
+        foreach (var chest in _config.chests)
+        {
+            if (chest == null) continue;
+            var offer = new VisualElement();
+            offer.AddToClassList("offer");
+            offer.Add(ChestPopup.Chest(chest.color, 1f));
+            var name = new Label(chest.displayName);
+            name.AddToClassList("offer__name");
+            offer.Add(name);
+            var grades = new System.Text.StringBuilder();
+            foreach (var g in chest.grades) grades.Append(grades.Length > 0 ? " · " : "").Append($"{g.grade} {g.chance:P0}");
+            var inside = new Label($"{chest.cards} cards\n{grades}");
+            inside.AddToClassList("offer__inside");
+            offer.Add(inside);
+            var timer = new Label();
+            timer.AddToClassList("offer__timer");
+            offer.Add(timer);
+            var c = chest;
+            var open = new Button(() => Open(c));
+            open.AddToClassList("offer__buy");
+            offer.Add(open);
+            _offers.Add((chest, timer, open));
+            _shopGrid.Add(offer);
+        }
+        RefreshOffers();
+    }
+
+    void RefreshOffers()
+    {
+        if (_cards == null) return;
+        foreach (var (chest, timer, open) in _offers)
+        {
+            var wait = _cards.ChestWait(chest);
+            bool free = wait <= TimeSpan.Zero;
+            timer.text = free ? "Free now!" : $"Free in {(int)wait.TotalHours}:{wait.Minutes:00}:{wait.Seconds:00}";
+            open.text = free ? "Open (free)" : $"Open for {chest.gemPrice} Gems";
+            open.EnableInClassList("offer__buy--gems", !free);
+            open.SetEnabled(_cards.CanOpenChest(chest));
+        }
+    }
+
+    void Open(ChestDef chest)
+    {
+        var drops = _cards.OpenChest(chest);
+        if (drops == null) return;
+        _ui?.Show<ChestPopup>()?.Bind(chest, drops, _cards, _config);
+    }
+
+    // Test cheat, from the editor's chest window: opens a chest whatever its timer and shows what it gave.
+    public static HomeView Current { get; private set; }
+
+    public CardCollection Cards => _cards;   // for the editor's card cheats
+
+    public void DebugOpenChest(ChestDef chest)
+    {
+        var drops = _cards?.DebugOpenChest(chest);
+        if (drops == null) return;
+        _ui?.Show<ChestPopup>()?.Bind(chest, drops, _cards, _config, straightToAll: true);
     }
 
     // The base's guard slots, apart from the deck: the guard cards in them, then empty holes.
@@ -256,7 +347,10 @@ public class HomeView : UIView
             CloseMenu();
             _ui?.Show<CardPopup>()?.Bind(card, _cards, _config);
         });
-        if (card.kind == CardKind.Guard && _cards.Owns(card.id))
+        if (!_cards.Owns(card.id))
+            MenuButton($"Unlock  {_cards.Shards(card.id)}/{_config.unlockShards}  ·  {_config.unlockCoins}", "menu-button--upgrade",
+                _cards.CanUnlock(card), () => { CloseMenu(); _cards.Unlock(card); });
+        else if (card.kind == CardKind.Guard)
         {
             if (guardSlot >= 0)
                 MenuButton("Remove", "menu-button--remove", true, () => { CloseMenu(); _cards.RemoveGuard(guardSlot); });

@@ -46,10 +46,11 @@ public class BattleWorld
     readonly List<BattleStructure> _structures = new List<BattleStructure>();
 
     // Building slots: every cell splits into SlotsPerSide x SlotsPerSide small slots. A tower on the brick takes
-    // TowerSlots x TowerSlots of them, anywhere, across cells too; a camp takes all of one cell's. Nothing is built
-    // over a taken slot. A deposit, a pedestal and the base hold whole cells (_heldMiddles).
+    // TowerSlots x TowerSlots of them and a gold mine MineSlots x MineSlots, anywhere, across cells too; a camp
+    // takes all of one cell's. Nothing is built over a taken slot. A pedestal and the base hold whole cells
+    // (_heldMiddles).
     public const int SlotsPerSide = 3;
-    const int TowerSlots = 2;
+    const int TowerSlots = 2, MineSlots = 2;
     readonly Dictionary<Vector2Int, BattleStructure> _slots = new Dictionary<Vector2Int, BattleStructure>();
     readonly HashSet<Vector2Int> _heldMiddles = new HashSet<Vector2Int>();
 
@@ -86,10 +87,10 @@ public class BattleWorld
         foreach (var s in Block(lowerLeft, side)) _slots[s] = by;
     }
 
-    // A tower's block nearest a point: the one whose middle the point is closest to.
-    Vector2Int TowerBlockAt(Vector3 at)
+    // The block of side x side slots nearest a point: the one whose middle the point is closest to.
+    Vector2Int BlockAt(Vector3 at, int side)
     {
-        Vector3 local = (at - SlotOrigin) / SlotSize - Vector3.one * (TowerSlots * 0.5f);
+        Vector3 local = (at - SlotOrigin) / SlotSize - Vector3.one * (side * 0.5f);
         return new Vector2Int(Mathf.RoundToInt(local.x), Mathf.RoundToInt(local.z));
     }
 
@@ -97,7 +98,11 @@ public class BattleWorld
         SlotOrigin + new Vector3(lowerLeft.x + side * 0.5f, 0f, lowerLeft.y + side * 0.5f) * SlotSize;
 
     // A tower card on the brick snaps to the nearest block of slots.
-    public Vector3 SnapTower(Vector3 at) => BlockMiddle(TowerBlockAt(at), TowerSlots);
+    public Vector3 SnapTower(Vector3 at) => BlockMiddle(BlockAt(at, TowerSlots), TowerSlots);
+
+    // Where a building card's ghost sits: a gold mine on its block of slots, a camp on its cell.
+    public Vector3 SnapBuilding(CardKind kind, Vector3 at) =>
+        kind == CardKind.Mine ? BlockMiddle(BlockAt(at, MineSlots), MineSlots) : SnapToCell(at);
 
     Vector2Int CellBlock(Vector2Int cell) => cell * SlotsPerSide;
 
@@ -110,7 +115,6 @@ public class BattleWorld
     }
 
     static bool Standing(BattleStructure s) => s != null && s.Health.IsAlive;
-    readonly List<ResourceNode> _nodes = new List<ResourceNode>();
     TerrainGrid _terrain;
     int _enemyRegion = -1;
     GameObject _forbidden;
@@ -129,7 +133,6 @@ public class BattleWorld
 
     public BattleStructure PlayerBase { get; private set; }
     public BattleStructure EnemyBase { get; private set; }
-    public IReadOnlyList<ResourceNode> Nodes => _nodes;
     public IReadOnlyList<BattleStructure> Structures => _structures;
     public bool Playing { get; set; }
     public EnemyWaves Waves { get; private set; }
@@ -164,7 +167,6 @@ public class BattleWorld
             if (m.kind == BattleMarkerKind.EnemyBase) _enemyBaseAt = m.Position;
             if (m.kind == BattleMarkerKind.PlayerBase) _playerBaseAt = m.Position;   // each base faces the other
         }
-        var deposits = new List<(BattleMarker marker, ResourceKind kind)>();
         foreach (var m in markers)
         {
             switch (m.kind)
@@ -178,8 +180,9 @@ public class BattleWorld
                     // The sentries on the keep's towers fight back, each a tower of its own picking its own target.
                     keep.ManGuards(PlayerBaseGuards.Count);
                     var posts = keep.Guards;
+                    var spots = keep.GuardSpots;
                     for (int i = 0; i < posts.Length; i++)
-                        Watchtower.Attach(PlayerBase, Tower(PlayerBaseGuards[i].tower), 1f, posts[i]);
+                        Watchtower.Attach(this, PlayerBase, Tower(PlayerBaseGuards[i].tower), 1f, posts[i], 1f, spots[i]);
                     break;
                 case BattleMarkerKind.EnemyBase:
                     _enemyBaseAt = m.Position;
@@ -190,29 +193,16 @@ public class BattleWorld
                     EnemyBase.MakeSquare(_config.enemyBase.radius);
                     // In a level without them the guards are not there at all, not just idle.
                     if (!Level.enemyBaseGuards) fort.SendGuardsAway();
-                    foreach (var guard in fort.Guards) Watchtower.Attach(EnemyBase, Tower(_config.baseGuard), 1f, guard);
+                    var catPosts = fort.Guards;
+                    var catSpots = fort.GuardSpots;
+                    for (int i = 0; i < catPosts.Length; i++)
+                        Watchtower.Attach(this, EnemyBase, Tower(_config.baseGuard), 1f, catPosts[i], 1f, catSpots[i]);
                     // The enemy's waves march out of its base, as the player's troops do out of the player's.
                     Barracks.AttachToWaves(EnemyBase, this, Waves, Card(_config.raiderCard).troop, Card(_config.bruteCard).troop,
                         Card(_config.archerCard).troop, Level.waves.archerEvery, _config.bomber, Level.waves.bomberEvery, _config.flyer, Level.waves.flyerEvery,
                         _config.enemyBase.radius + GateStep, BridgeExit(bridges, m.Position),
                         EnemyTeam);
                     break;
-                case BattleMarkerKind.GoldOre:
-                    // Counted as the enemy's, so the player's troops take it for a target and the enemy leaves it be.
-                    GoldOre lode = null;
-                    var ore = Track(BattleStructure.Build("GoldOre", m.Position, _config.goldOre, EnemyTeam, _root,
-                        b => (lode = GoldOre.Build(b, _config.goldOre.radius * 2f)).Height, "Gold Ore"));
-                    if (CellAt(m.Position, out var oreCell)) _heldMiddles.Add(oreCell);   // nothing built on it
-                    ore.Health.Died += _ =>
-                    {
-                        lode.Shatter();
-                        // A few lumps fly out, the ore's gold shared between them.
-                        const int Lumps = 3;
-                        for (int i = 0; i < Lumps; i++)
-                            MakeGold(lode.Source(i), _config.oreGold / Lumps + (i < _config.oreGold % Lumps ? 1 : 0));
-                    };
-                    break;
-                case BattleMarkerKind.GoldNode: deposits.Add((m, ResourceKind.Gold)); break;
                 case BattleMarkerKind.EnemyTower:
                     BuildTower(Tower(_config.enemyTower), m.Position, EnemyTeam);
                     break;
@@ -223,7 +213,6 @@ public class BattleWorld
         if (PlayerBase == null) { Debug.LogError("[CardBattle] map has no PlayerBase marker.", map); ok = false; }
         if (EnemyBase == null) { Debug.LogError("[CardBattle] map has no EnemyBase marker.", map); ok = false; }
 
-        BuildDeposits(deposits);
         BuildPedestals(map.GetComponentInChildren<BattlePedestals>());
         BuildBastions(map.GetComponentsInChildren<BattleBridgeArt>());
         _bridgeFarEnd = BridgeEntry(bridges, _enemyBaseAt);
@@ -275,6 +264,17 @@ public class BattleWorld
         if (!(bridge.Shape is DeckRect deck)) return;
         float halfL = Mathf.Max(0f, deck.length * 0.5f - BattleBridgeArt.BastionSize - 0.5f);
         int n = Level.chests >= 0 ? Level.chests : _config.chestCount;
+        if (n > 0 && Level.chestSpot >= 0f)
+        {
+            // One chest at a set point along the deck, counted from the player's end.
+            Vector3 a = bridge.transform.TransformPoint(new Vector3(0f, 0f, -halfL));
+            Vector3 b = bridge.transform.TransformPoint(new Vector3(0f, 0f, halfL));
+            if ((a - _enemyBaseAt).sqrMagnitude < (b - _enemyBaseAt).sqrMagnitude) (a, b) = (b, a);
+            Vector3 spot = Vector3.Lerp(a, b, Mathf.Clamp01(Level.chestSpot));
+            spot.y = 0f;
+            SpawnChest(spot);
+            return;
+        }
         // In the middle of each even stretch of the deck: one chest sits mid-bridge, two each on their own half.
         for (int i = 0; i < n; i++)
         {
@@ -433,14 +433,15 @@ public class BattleWorld
 
     Vector3? _bridgeFarEnd;   // the enemy's end of the bridge
 
-    // An enemy troop pays a bounty when it falls: a share of what its card costs, so trading well in a fight pays
-    // and throwing troops away feeds nothing.
+    // An enemy troop pays a bounty when it falls: a share of its own part of what its card costs (the cost split
+    // over the troops the card puts out), so trading well in a fight pays and throwing troops away feeds nothing.
     public Troop SpawnTroop(string name, Vector3 at, TroopStats stats, int team, TroopRole role)
     {
         var troop = Troop.Spawn(name, at, stats, team, role, this, _root);
         if (team == EnemyTeam)
         {
-            int bounty = Mathf.RoundToInt(CostOf(stats) * _config.killShare);
+            int bounty = stats.bounty > 0 ? stats.bounty
+                : Mathf.CeilToInt(CostOf(stats) / (float)Mathf.Max(1, stats.count) * _config.killShare - 1e-4f);
             if (bounty > 0) troop.GetComponent<Damageable>().Died += _ => MakeGold(troop.transform.position + Vector3.up * 0.4f, bounty);
         }
         return troop;
@@ -462,7 +463,7 @@ public class BattleWorld
         return 0;
     }
 
-    // The wells making gold, and every sum of gold made, by a well, a kill or broken ore. Whoever listens counts it
+    // The wells making gold, and every sum of gold made, by a mine, a kill or a chest. Whoever listens counts it
     // (the HUD, which also pops it up where it was made); with nobody listening it counts here.
     readonly List<GoldWell> _wells = new List<GoldWell>();
     public event System.Action<Vector3, int> GoldMade;
@@ -508,6 +509,8 @@ public class BattleWorld
         {
             case CardKind.Camp:
                 return BlockFree(CellBlock(cell), SlotsPerSide);
+            case CardKind.Mine:
+                return BlockFree(BlockAt(at, MineSlots), MineSlots);
             default:
                 return false;
         }
@@ -584,45 +587,6 @@ public class BattleWorld
         return troops;
     }
 
-    // The deposit whose share of a cell a point falls on, full or not.
-    public ResourceNode NodeAt(Vector3 at)
-    {
-        foreach (var node in _nodes)
-            if (node != null && node.Contains(at)) return node;
-        return null;
-    }
-
-    // Each marker is one cell of a deposit; markers of a kind on touching cells make one deposit between them.
-    void BuildDeposits(List<(BattleMarker marker, ResourceKind kind)> deposits)
-    {
-        float side = _terrain != null ? _terrain.CellSize : 2f;
-        var cells = new Dictionary<Vector2Int, ResourceKind>();
-        foreach (var d in deposits)
-            if (CellAt(d.marker.Position, out var c)) cells[c] = d.kind;
-
-        var seen = new HashSet<Vector2Int>();
-        foreach (var start in cells.Keys)
-        {
-            if (!seen.Add(start)) continue;
-            var kind = cells[start];
-            var group = new List<Vector2Int> { start };
-            for (int i = 0; i < group.Count; i++)
-                foreach (var step in new[] { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right })
-                {
-                    var n = group[i] + step;
-                    if (cells.TryGetValue(n, out var k) && k == kind && seen.Add(n)) group.Add(n);
-                }
-
-            var centres = new List<Vector3>();
-            foreach (var c in group)
-            {
-                centres.Add(_terrain.CellToWorld(c.x, c.y));
-                _heldMiddles.Add(c);
-            }
-            _nodes.Add(ResourceNode.Build(kind, centres, side, _root));
-        }
-    }
-
     public static readonly Vector3 TowerSize = new Vector3(0.6f, 0.4f, 0.6f);   // cylinder: two units tall at scale 1
 
     // The body each buildable card puts up; the placement ghost is drawn from the same numbers.
@@ -631,7 +595,7 @@ public class BattleWorld
         switch (kind)
         {
             case CardKind.Tower: shape = PrimitiveType.Cylinder; size = TowerSize; return true;
-            case CardKind.Extractor: shape = PrimitiveType.Cylinder; size = new Vector3(0.9f, 0.4f, 0.9f); return true;
+            case CardKind.Mine: shape = PrimitiveType.Cube; size = new Vector3(0.9f, 0.3f, 0.9f); return true;   // the mine model's own size
             case CardKind.Camp: shape = PrimitiveType.Cube; size = new Vector3(0.5f, 0.3f, 0.5f); return true;
             default: shape = default; size = default; return false;
         }
@@ -698,7 +662,6 @@ public class BattleWorld
         BattleVisual.Model(go.transform, PrimitiveType.Cylinder, new Vector3(side, PedestalHeight * 0.5f, side), BattleColors.Pedestal);
     }
 
-    // A tower card on a pedestal: puts its tower up on an empty one, or upgrades the same tower already there.
     // A tower card puts its tower up on an empty pedestal.
     public bool CanPlayTower(CardDef card, int pedestal) => PedestalFree(pedestal);
 
@@ -706,7 +669,7 @@ public class BattleWorld
     {
         if (!CanPlayTower(card, pedestal)) return;
         var s = BuildTower(Tower(card.tower), _pedestals[pedestal] + Vector3.up * PedestalHeight, Teams.Player,
-            PedestalRangeBonus, LevelOf(card) - 1);
+            PedestalRangeBonus, Boost(card));
         s.Raised = true;
         _pedestalTowers[pedestal] = s;
     }
@@ -714,22 +677,22 @@ public class BattleWorld
     // A tower card on the brick: a new tower on an empty cell.
     public bool CanPlayTowerOnCell(CardDef card, Vector3 at)
     {
-        return BlockFree(TowerBlockAt(at), TowerSlots);
+        return BlockFree(BlockAt(at, TowerSlots), TowerSlots);
     }
 
     public void PlayTowerOnCell(CardDef card, Vector3 at)
     {
         if (!CanPlayTowerOnCell(card, at)) return;
-        var block = TowerBlockAt(at);
+        var block = BlockAt(at, TowerSlots);
         at = BlockMiddle(block, TowerSlots);
-        var s = BuildTower(Tower(card.tower), at, Teams.Player, 1f, LevelOf(card) - 1);
+        var s = BuildTower(Tower(card.tower), at, Teams.Player, 1f, Boost(card));
         NavBlockers.Add(at, new Vector2(TowerSize.x, TowerSize.z));
         s.Health.Died += _ => NavBlockers.Remove(at);
         Take(block, TowerSlots, s);
     }
 
     // Each kind of tower has its own body, so they tell apart at a glance.
-    BattleStructure BuildTower(TowerDef def, Vector3 at, int team, float rangeScale = 1f, int upgrades = 0)
+    BattleStructure BuildTower(TowerDef def, Vector3 at, int team, float rangeScale = 1f, float damageScale = 1f)
     {
         if (def.stats.kind == TowerKind.Arrow)
         {
@@ -740,8 +703,7 @@ public class BattleWorld
                 b => (hut = ArcherHut.Build(b, def.stats.structure.radius,
                     mine ? BattleColors.PlayerStructure : BattleColors.EnemyStructure,
                     mine ? TroopFigure.CrossbowDog : TroopFigure.CrossbowCat)).Height));
-            var hutTower = Watchtower.Attach(built, def, rangeScale, hut);
-            for (int i = 0; i < upgrades; i++) hutTower.Upgrade();
+            Watchtower.Attach(this, built, def, rangeScale, hut, damageScale);
             return built;
         }
         if (def.stats.kind == TowerKind.Mortar && team == Teams.Player)
@@ -749,8 +711,7 @@ public class BattleWorld
             MortarPit pit = null;
             var built = Track(BattleStructure.Build(def.displayName, at, def.stats.structure, team, _root,
                 b => (pit = MortarPit.Build(b, def.stats.structure.radius, BattleColors.PlayerStructure)).Height));
-            var pitTower = Watchtower.Attach(built, def, rangeScale, pit);
-            for (int i = 0; i < upgrades; i++) pitTower.Upgrade();
+            Watchtower.Attach(this, built, def, rangeScale, pit, damageScale);
             return built;
         }
         if (def.stats.kind == TowerKind.Gatling && team == Teams.Player)
@@ -758,8 +719,7 @@ public class BattleWorld
             GatlingPost post = null;
             var built = Track(BattleStructure.Build(def.displayName, at, def.stats.structure, team, _root,
                 b => (post = GatlingPost.Build(b, def.stats.structure.radius, BattleColors.PlayerStructure, GuardHeight)).Height));
-            var postTower = Watchtower.Attach(built, def, rangeScale, post);
-            for (int i = 0; i < upgrades; i++) postTower.Upgrade();
+            Watchtower.Attach(this, built, def, rangeScale, post, damageScale);
             return built;
         }
 
@@ -771,8 +731,7 @@ public class BattleWorld
         };
         var s = Track(BattleStructure.Build(def.displayName, at, def.stats.structure, team, shape, size,
             team == Teams.Player ? BattleColors.PlayerStructure : BattleColors.EnemyStructure, _root));
-        var tower = Watchtower.Attach(s, def, rangeScale);
-        for (int i = 0; i < upgrades; i++) tower.Upgrade();
+        Watchtower.Attach(this, s, def, rangeScale, null, damageScale);
         return s;
     }
 
@@ -792,13 +751,21 @@ public class BattleWorld
         return s;
     }
 
-    // On the deposit's free slot nearest the point.
-    public void BuildExtractor(ResourceNode node, Vector3 near)
+    // Counted from built to fallen. Not by IsAlive: a body's health is only filled in on its first frame, so a mine
+    // just built would read as dead and drop out at once.
+    int _minesStanding;
+    public int MinesStanding => _minesStanding;
+
+    // A gold mine on the brick: a block of slots, making gold every so often for as long as it stands.
+    public void BuildMine(CardDef card, Vector3 at)
     {
-        int slot = node.FreeSlotNear(near);
-        if (slot < 0) return;
-        var s = BuildPlayer("Extractor", CardKind.Extractor, node.SlotPosition(slot), _config.extractor,
+        var block = BlockAt(at, MineSlots);
+        at = BlockMiddle(block, MineSlots);
+        var s = BuildPlayer(card.displayName, CardKind.Mine, at, _config.mine,
             body: (b, width) => GoldMine.Build(b, width, BattleColors.PlayerStructure).Height);
-        Extractor.Attach(s, node, slot, this, _config.extractorGoldInterval, _config.extractorGold);
+        Take(block, MineSlots, s);
+        _minesStanding++;
+        s.Health.Died += _ => _minesStanding--;
+        GoldWell.Attach(s, this, _config.mineGoldInterval, _config.mineGold);
     }
 }

@@ -23,9 +23,9 @@ MonoBehaviour:
   cameraLead: 6
   deployTime: 0
   startGold: 15
-  extractorGold: 5
-  extractorGoldInterval: 10
-  killShare: 0.5
+  mineGold: 1
+  mineGoldInterval: 4
+  killShare: 0.6
   starterCards:
   - melee
   deckSize: 8
@@ -36,13 +36,26 @@ MonoBehaviour:
   firstWinDogCoins: 500
   lossDogCoins: 0
   winShards: 8
+  chests:
+  - id: basic
+    displayName: Basic Chest
+    color: {r: 0.6, g: 0.4, b: 0.2, a: 1}
+    freeEveryHours: 4
+    gemPrice: 10
+    cards: 2
+    grades:
+    - grade: 0
+      chance: 0.8
+    - grade: 1
+      chance: 0.2
+  unlockShards: 10
+  unlockCoins: 100
   lossShards: 3
   deck:
   - id: melee
     displayName: Melee
     cost: 10
     cooldown: 1
-    startCooldown: 1
     kind: 0
     rarity: 0
     tower: 
@@ -85,16 +98,15 @@ MonoBehaviour:
       interval: 5
   - id: ranged
     displayName: Ranged
-    cost: 18
+    cost: 12
     cooldown: 1
-    startCooldown: 1
     kind: 0
     rarity: 0
     tower: 
     troop:
       count: 2
       hp: 50
-      damage: 20
+      damage: 25
       attackInterval: 1.1
       range: 1.5
       sight: 2.5
@@ -130,16 +142,15 @@ MonoBehaviour:
       interval: 5
   - id: guardian
     displayName: Guardian
-    cost: 25
+    cost: 20
     cooldown: 1
-    startCooldown: 1
     kind: 0
     rarity: 2
     tower: 
     troop:
       count: 1
-      hp: 450
-      damage: 35
+      hp: 400
+      damage: 28
       attackInterval: 1.5
       range: 0.125
       sight: 2
@@ -174,11 +185,10 @@ MonoBehaviour:
           windup: 0.25
           projectileSpeed: 0
       interval: 5
-  - id: extractor
-    displayName: Extractor
-    cost: 30
+  - id: goldmine
+    displayName: Gold Mine
+    cost: 5
     cooldown: 5
-    startCooldown: 0
     kind: 1
     rarity: 0
     tower: 
@@ -221,7 +231,6 @@ MonoBehaviour:
     displayName: Mob Camp
     cost: 50
     cooldown: 1
-    startCooldown: 1
     kind: 3
     rarity: 1
     tower: 
@@ -263,9 +272,8 @@ MonoBehaviour:
       interval: 5
   - id: arrow
     displayName: Arrow
-    cost: 60
+    cost: 25
     cooldown: 1
-    startCooldown: 1
     kind: 2
     rarity: 1
     tower: arrow
@@ -308,7 +316,6 @@ MonoBehaviour:
     displayName: Mortar
     cost: 70
     cooldown: 1
-    startCooldown: 1
     kind: 2
     rarity: 2
     tower: mortar
@@ -351,7 +358,6 @@ MonoBehaviour:
     displayName: Gatling
     cost: 20
     cooldown: 1
-    startCooldown: 1
     kind: 2
     rarity: 2
     tower: gatling
@@ -394,7 +400,6 @@ MonoBehaviour:
     displayName: Spike Wheel
     cost: 30
     cooldown: 3
-    startCooldown: 1
     kind: 4
     rarity: 1
     tower: 
@@ -441,7 +446,6 @@ MonoBehaviour:
     displayName: Tower Guard
     cost: 0
     cooldown: 1
-    startCooldown: 1
     kind: 5
     rarity: 1
     tower: towerguard
@@ -492,21 +496,14 @@ MonoBehaviour:
       structure:
         hp: 200
         radius: 0.4
-      range: 3
-      damage: 21
+      range: 2.5
+      damage: 28
       attackInterval: 1.3
       splash: 0
       flightTime: 0.6
       timing:
         windup: 0.45
         projectileSpeed: 12
-    upgrades:
-    - damage: 30
-      attackInterval: 1.2
-    - damage: 42
-      attackInterval: 1.1
-    - damage: 57
-      attackInterval: 1
   - id: mortar
     displayName: Mortar
     stats:
@@ -522,13 +519,6 @@ MonoBehaviour:
       timing:
         windup: 0.3
         projectileSpeed: 0
-    upgrades:
-    - damage: 36
-      attackInterval: 2.3
-    - damage: 51
-      attackInterval: 2.1
-    - damage: 69
-      attackInterval: 1.9
   - id: gatling
     displayName: Gatling
     stats:
@@ -544,13 +534,6 @@ MonoBehaviour:
       timing:
         windup: 0.05
         projectileSpeed: 16
-    upgrades:
-    - damage: 6
-      attackInterval: 0.2
-    - damage: 8
-      attackInterval: 0.2
-    - damage: 11
-      attackInterval: 0.2
   - id: keeper
     displayName: Keeper
     stats:
@@ -566,7 +549,6 @@ MonoBehaviour:
       timing:
         windup: 0.45
         projectileSpeed: 12
-    upgrades: []
   - id: towerguard
     displayName: Tower Guard
     stats:
@@ -574,7 +556,7 @@ MonoBehaviour:
       structure:
         hp: 1000
         radius: 1.8
-      range: 2.8
+      range: 2.5
       damage: 25
       attackInterval: 1.2
       splash: 0
@@ -582,20 +564,15 @@ MonoBehaviour:
       timing:
         windup: 0.45
         projectileSpeed: 12
-    upgrades: []
   playerBase:
     hp: 500
     radius: 1.6
   enemyBase:
     hp: 1000
     radius: 1.6
-  extractor:
+  mine:
     hp: 200
     radius: 0.7
-  goldOre:
-    hp: 140
-    radius: 0.3
-  oreGold: 30
   goldChest:
     hp: 80
     radius: 0.25
@@ -607,11 +584,27 @@ MonoBehaviour:
     mapId: CardBattle_L1
     enemyBaseGuards: 0
     unlockCard: towerguard
-    enemyBaseHp: 800
-    chests: 0
-    chestGold: -1
+    enemyBaseHp: 500
+    chests: 1
+    chestGold: 5
+    chestSpot: 1
     script: Level1Script
     waves:
+      list:
+      - at: 0
+        big: 0
+        groups:
+        - after: 0
+          raiders: 1
+          brutes: 0
+          flyers: 0
+      - at: 13
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 0
+          flyers: 0
       firstWaveAt: 5
       wavesPerRound: 3
       waveInterval: 13
@@ -627,34 +620,52 @@ MonoBehaviour:
   - name: Level 2
     mapId: CardBattle_L1
     enemyBaseGuards: 0
-    unlockCard: guardian
-    enemyBaseHp: 1000
+    unlockCard: arrow
+    enemyBaseHp: 500
     chests: 1
-    chestGold: 15
+    chestGold: 20
     script: 
     waves:
       list:
-      - at: 21
+      - at: 29
         big: 1
         groups:
         - after: 0
           raiders: 0
           brutes: 1
-      - at: 45
+          flyers: 0
+      - at: 53
+        big: 1
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 1
+          flyers: 0
+      - at: 69
         big: 1
         groups:
         - after: 0
           raiders: 0
           brutes: 2
+          flyers: 0
+      - at: 93
+        big: 1
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 3
+          flyers: 0
       freeWave:
       - after: 0
         raiders: 2
         brutes: 0
-      freeEvery: 8
+        flyers: 0
+      freeEvery: 10
       trickle:
       - after: 0
         raiders: 2
         brutes: 0
+        flyers: 0
       trickleFrom: 5
       trickleEvery: 8
       quietBeforeBig: 4
@@ -673,54 +684,224 @@ MonoBehaviour:
   - name: Level 3
     mapId: CardBattle_L1
     enemyBaseGuards: 0
-    unlockCard: 
+    unlockCard: ranged
     enemyBaseHp: 1200
     chests: 1
-    chestGold: 15
+    chestGold: 20
     script: 
     waves:
       list:
-      - at: 2
-        big: 0
+      - at: 29
+        big: 1
         groups:
         - after: 0
-          raiders: 2
-          brutes: 0
-      - at: 6
-        big: 0
-        groups:
-        - after: 0
-          raiders: 2
-          brutes: 0
-      - at: 11
-        big: 0
-        groups:
-        - after: 0
-          raiders: 1
+          raiders: 0
           brutes: 1
-      - at: 30
+          flyers: 0
+      - at: 53
         big: 1
         groups:
         - after: 0
           raiders: 0
           brutes: 2
-      - at: 60
+          flyers: 0
+      - at: 77
         big: 1
         groups:
         - after: 0
           raiders: 0
           brutes: 3
+          flyers: 0
+      - at: 89
+        big: 0
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 0
+          flyers: 2
+      - at: 103
+        big: 0
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 0
+          flyers: 2
+      - at: 117
+        big: 1
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 2
+          flyers: 2
       freeWave:
       - after: 0
         raiders: 2
         brutes: 0
+        flyers: 0
+      freeEvery: 8
+      trickle:
+      - after: 0
+        raiders: 2
+        brutes: 0
+        flyers: 0
+      trickleFrom: 5
+      trickleEvery: 8
+      quietBeforeBig: 4
+      firstWaveAt: 0
+      wavesPerRound: 3
+      waveInterval: 16
+      waveStartSize: 1
+      waveGrowth: 0
+      waveMaxSize: 1
+      secondBridgeFromRound: 3
+      bothBridgesFromRound: 4
+      bruteFromRound: 0
+      archerEvery: 0
+      bomberEvery: 0
+      flyerEvery: 0
+  - name: Level 4
+    mapId: CardBattle_L1
+    enemyBaseGuards: 0
+    unlockCard: goldmine
+    enemyBaseHp: 1400
+    chests: 1
+    chestGold: 20
+    script: 
+    waves:
+      list:
+      - at: 29
+        big: 1
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 1
+          flyers: 0
+      - at: 53
+        big: 1
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 2
+          flyers: 0
+      - at: 77
+        big: 1
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 3
+          flyers: 0
+      - at: 89
+        big: 0
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 0
+          flyers: 2
+      - at: 103
+        big: 0
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 0
+          flyers: 3
+      - at: 117
+        big: 1
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 3
+          flyers: 2
+      freeWave:
+      - after: 0
+        raiders: 3
+        brutes: 0
+        flyers: 1
+      freeEvery: 8
+      trickle:
+      - after: 0
+        raiders: 2
+        brutes: 0
+        flyers: 0
+      trickleFrom: 5
+      trickleEvery: 8
+      quietBeforeBig: 4
+      firstWaveAt: 0
+      wavesPerRound: 3
+      waveInterval: 16
+      waveStartSize: 1
+      waveGrowth: 0
+      waveMaxSize: 1
+      secondBridgeFromRound: 3
+      bothBridgesFromRound: 4
+      bruteFromRound: 0
+      archerEvery: 0
+      bomberEvery: 0
+      flyerEvery: 0
+  - name: Level 5
+    mapId: CardBattle_L1
+    enemyBaseGuards: 0
+    unlockCard: guardian
+    enemyBaseHp: 1600
+    chests: 1
+    chestGold: 20
+    script: 
+    waves:
+      list:
+      - at: 29
+        big: 1
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 1
+          flyers: 0
+      - at: 53
+        big: 1
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 2
+          flyers: 0
+      - at: 77
+        big: 1
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 3
+          flyers: 0
+      - at: 89
+        big: 0
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 0
+          flyers: 3
+      - at: 103
+        big: 0
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 0
+          flyers: 3
+      - at: 117
+        big: 1
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 3
+          flyers: 3
+      freeWave:
+      - after: 0
+        raiders: 3
+        brutes: 0
+        flyers: 1
       freeEvery: 7
       trickle:
       - after: 0
         raiders: 2
         brutes: 0
-      trickleFrom: 18
-      trickleEvery: 7
+        flyers: 0
+      trickleFrom: 5
+      trickleEvery: 8
       quietBeforeBig: 4
       firstWaveAt: 0
       wavesPerRound: 3
@@ -776,5 +957,6 @@ MonoBehaviour:
     flying: 1
     deathBlast: 0
     deathBlastRadius: 1
+    bounty: 3
   enemyTower: arrow
   baseGuard: keeper

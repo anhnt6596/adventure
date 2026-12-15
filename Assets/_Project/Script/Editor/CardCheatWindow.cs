@@ -1,0 +1,53 @@
+using UnityEditor;
+using UnityEngine;
+
+// Dev tool: every card in the config with its level and shards, and buttons to unlock it or add shards. In play,
+// on the home menu, the change goes straight into the player's collection (and so the save).
+public class CardCheatWindow : EditorWindow
+{
+    CardBattleConfig _config;
+    Vector2 _scroll;
+
+    [MenuItem("DogvsCat/Cheats/Cards")]
+    static void Open() => GetWindow<CardCheatWindow>("Cards");
+
+    void OnGUI()
+    {
+        if (_config == null)
+        {
+            var found = AssetDatabase.FindAssets("t:CardBattleConfig");
+            if (found.Length > 0) _config = AssetDatabase.LoadAssetAtPath<CardBattleConfig>(AssetDatabase.GUIDToAssetPath(found[0]));
+        }
+        if (_config == null)
+        {
+            EditorGUILayout.HelpBox("No CardBattleConfig in the project.", MessageType.Warning);
+            return;
+        }
+        var cards = EditorApplication.isPlaying && HomeView.Current != null ? HomeView.Current.Cards : null;
+        if (cards == null)
+        {
+            EditorGUILayout.HelpBox("Enter play mode and open the home menu to use this.", MessageType.Info);
+            return;
+        }
+
+        _scroll = EditorGUILayout.BeginScrollView(_scroll);
+        foreach (var card in _config.deck)
+        {
+            if (card == null) continue;
+            EditorGUILayout.BeginHorizontal();
+            bool owned = cards.Owns(card.id);
+            EditorGUILayout.LabelField($"{card.displayName}  [{card.grade}]", GUILayout.Width(160));
+            EditorGUILayout.LabelField(owned ? $"Lv {cards.Level(card.id)}" : "locked", GUILayout.Width(55));
+            EditorGUILayout.LabelField($"{cards.Shards(card.id)} shards", GUILayout.Width(75));
+            using (new EditorGUI.DisabledScope(owned))
+                if (GUILayout.Button("Unlock", GUILayout.Width(60))) cards.DebugUnlock(card.id);
+            if (GUILayout.Button("+1", GUILayout.Width(36))) cards.DebugAddShards(card.id, 1);
+            if (GUILayout.Button("+5", GUILayout.Width(36))) cards.DebugAddShards(card.id, 5);
+            if (GUILayout.Button("+10", GUILayout.Width(40))) cards.DebugAddShards(card.id, 10);
+            EditorGUILayout.EndHorizontal();
+        }
+        EditorGUILayout.EndScrollView();
+    }
+
+    void OnInspectorUpdate() => Repaint();
+}

@@ -150,7 +150,7 @@ public class EnemyWaves
         for (int i = 0; i < _due.Count; i++)
         {
             if (_clock < _due[i].at) continue;
-            if (_barracks.Count > 0) _barracks[0].SendGroup(_due[i].group.raiders, _due[i].group.brutes);
+            if (_barracks.Count > 0) _barracks[0].SendGroup(_due[i].group.raiders, _due[i].group.brutes, _due[i].group.flyers);
             _due.RemoveAt(i--);
         }
     }

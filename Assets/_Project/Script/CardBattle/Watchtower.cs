@@ -20,8 +20,18 @@ public class Watchtower : MonoBehaviour
 
     public TowerDef Def { get; private set; }
     public float Reach => _reach;   // world units, as it shoots
-    public int Level { get; private set; }   // upgrades bought so far
-    public TowerUpgrade NextUpgrade => Def != null && Level < Def.upgrades.Length ? Def.upgrades[Level] : null;
+    Transform _origin;
+    BattleWorld _world;
+    public Transform Post => _origin;   // the guard's own spot on a base, if it is one
+    public Vector3 Origin
+    {
+        get
+        {
+            Vector3 at = _origin != null ? _origin.position : transform.position;
+            at.y = 0f;
+            return at;
+        }
+    }
 
     Vector3 Muzzle => _look is ILobberView lobber ? lobber.Muzzle
         : _look is IGatlingView gatling ? gatling.Muzzle
@@ -30,11 +40,15 @@ public class Watchtower : MonoBehaviour
     // look: a body that animates each shot and, if it is a shooter, lets the shot go itself (an archer hut), or if
     // it is a lobber, gives the shells their muzzle, look and burst (a mortar pit); without one the tower stands
     // still and shoots from its top.
-    public static Watchtower Attach(BattleStructure structure, TowerDef def, float rangeScale = 1f,
-                                    ISwingView look = null)
+    // damageScale: the card's level boost, for a tower the player's card put up. origin: where its reach is measured
+    // from when that is not the structure's middle (a guard on its post of a base).
+    public static Watchtower Attach(BattleWorld world, BattleStructure structure, TowerDef def, float rangeScale = 1f,
+                                    ISwingView look = null, float damageScale = 1f, Transform origin = null)
     {
         var tower = structure.gameObject.AddComponent<Watchtower>();
+        tower._world = world;
         tower._look = look;
+        tower._origin = origin;
         var stats = def.stats;
         tower._rangeScale = rangeScale;
         tower.Def = def;
@@ -42,17 +56,8 @@ public class Watchtower : MonoBehaviour
         tower._self = structure.Health;
         bool mine = structure.Team == Teams.Player;
         tower._shot = mine ? BattleColors.PlayerStructure : BattleColors.EnemyStructure;
-        tower.Apply(stats.range, stats.damage, stats.attackInterval);
+        tower.Apply(stats.range, stats.damage * damageScale, stats.attackInterval);
         return tower;
-    }
-
-    // Takes the next upgrade's damage and interval; the range stays.
-    public void Upgrade()
-    {
-        var next = NextUpgrade;
-        if (next == null) return;
-        Level++;
-        Apply(_stats.range, next.damage, next.attackInterval);
     }
 
     void Apply(float range, float damage, float interval)
@@ -75,7 +80,8 @@ public class Watchtower : MonoBehaviour
 
     void Update()
     {
-        if (_stats == null || _self == null || !_self.IsAlive) return;
+        // Once the match is won or lost, the towers hold their fire like everything else.
+        if (_stats == null || _self == null || !_self.IsAlive || _world == null || !_world.Playing) return;
 
         if (!_attack.Swinging && !InRange(_target)) _target = Nearest();
         _attack.Tick(_target, InRange(_target), Time.deltaTime);
@@ -85,7 +91,7 @@ public class Watchtower : MonoBehaviour
     {
         if (t == null || !t.IsAlive) return false;
         if (_stats.kind == TowerKind.Mortar && Troop.IsFlying(t)) return false;   // a lobbed shell bursts on the ground
-        Vector3 d = t.Position - transform.position;
+        Vector3 d = t.Position - Origin;
         d.y = 0f;
         float reach = _reach + t.HitRadius;
         return d.sqrMagnitude <= reach * reach;
@@ -94,14 +100,14 @@ public class Watchtower : MonoBehaviour
     IDamageable Nearest()
     {
         CombatWorld.Instance.Rebuild();
-        CombatWorld.Instance.Overlap(transform.position, _reach, _self.Team, Buffer);
+        CombatWorld.Instance.Overlap(Origin, _reach, _self.Team, Buffer);
 
         IDamageable best = null;
         float bestSq = float.MaxValue;
         foreach (var d in Buffer)
         {
             if (d == null || d.Team == Teams.Universal || !InRange(d) || IsLoot(d)) continue;
-            float sq = (d.Position - transform.position).sqrMagnitude;
+            float sq = (d.Position - Origin).sqrMagnitude;
             if (Troop.IsFlying(d)) sq -= 100000f;   // flyers first: few things can reach them, so whatever can, does
             if (sq < bestSq) { bestSq = sq; best = d; }
         }

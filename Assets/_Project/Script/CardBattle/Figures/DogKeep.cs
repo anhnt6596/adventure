@@ -46,6 +46,8 @@ public class DogKeep : MonoBehaviour
 
     public float Height { get; private set; }
     public IShooterView[] Guards => _guards.ToArray();
+    // Where each guard stands, in the same order: a guard's reach is measured from it, not from the base.
+    public Transform[] GuardSpots => _guardBodies.ConvertAll(g => g.transform).ToArray();
 
     readonly List<IShooterView> _guards = new List<IShooterView>();
     readonly List<BlockFigure> _guardBodies = new List<BlockFigure>();

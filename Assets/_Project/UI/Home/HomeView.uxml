@@ -4,13 +4,20 @@
         <ui:VisualElement class="topbar">
             <ui:VisualElement name="cheats" class="cheats">
                 <ui:Button name="cheat-coins" text="+1000 Dog Coin" class="cheat" />
+                <ui:Button name="cheat-gems" text="+100 Gems" class="cheat" />
                 <ui:Button name="cheat-shards" text="+10 shards all" class="cheat" />
                 <ui:Button name="cheat-unlock" text="Unlock all" class="cheat" />
                 <ui:Button name="cheat-reset" text="Reset" class="cheat" />
             </ui:VisualElement>
-            <ui:VisualElement class="coins">
-                <ui:VisualElement class="coin-icon" />
-                <ui:Label name="coins" text="0" class="coin-count" />
+            <ui:VisualElement class="wallet">
+                <ui:VisualElement class="coins">
+                    <ui:VisualElement class="gem-icon" />
+                    <ui:Label name="gems" text="0" class="coin-count" />
+                </ui:VisualElement>
+                <ui:VisualElement class="coins">
+                    <ui:VisualElement class="coin-icon" />
+                    <ui:Label name="coins" text="0" class="coin-count" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -46,8 +53,6 @@
                         <ui:Label name="collection-count" text="Found 0/0" class="section-note" />
                     </ui:VisualElement>
                     <ui:VisualElement name="collection-grid" class="grid" />
-                    <ui:Label name="locked-title" text="Not found yet" class="section-subtitle" />
-                    <ui:VisualElement name="locked-grid" class="grid" />
                 </ui:VisualElement>
             </ui:ScrollView>
             <ui:VisualElement name="swap-banner" class="swap-banner">
@@ -56,7 +61,13 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <ui:VisualElement name="page-shop" class="page page--shop">
+            <ui:Label text="Shop" class="game-title" />
+            <ui:VisualElement name="shop-grid" class="shop-grid" />
+        </ui:VisualElement>
+
         <ui:VisualElement class="tabbar">
+            <ui:Button name="tab-shop" text="Shop" class="tab" />
             <ui:Button name="tab-cards" text="Cards" class="tab" />
             <ui:Button name="tab-battle" text="Battle" class="tab" />
         </ui:VisualElement>

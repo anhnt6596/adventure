@@ -1,8 +1,7 @@
 using UnityEngine;
 
 // The cards the player can play: the whole deck the player brought, every card always at hand. Playing a card
-// leaves it there but puts it on its own cooldown; mana and cooldowns are what limit it. Extraction cards are kept
-// off the hand bar, to thin it out: they are played from the panel a tapped deposit opens.
+// leaves it there but puts it on its own cooldown; gold and cooldowns are what limit it.
 public class Hand
 {
     readonly CardDef[] _deck;
@@ -20,10 +19,9 @@ public class Hand
         _deck = deck ?? new CardDef[0];
         _cooldown = new float[_deck.Length];
         _span = new float[_deck.Length];
-        for (int i = 0; i < _deck.Length; i++) _cooldown[i] = _span[i] = _deck[i] != null ? _deck[i].startCooldown : 0f;
         var bar = new System.Collections.Generic.List<int>();
         for (int i = 0; i < _deck.Length; i++)
-            if (_deck[i] != null && _deck[i].kind != CardKind.Extractor) bar.Add(i);
+            if (_deck[i] != null) bar.Add(i);
         BarSlots = bar;
     }
 

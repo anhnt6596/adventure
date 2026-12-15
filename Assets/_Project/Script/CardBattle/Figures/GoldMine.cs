@@ -1,17 +1,16 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The extractor on a gold deposit: a raised square of ground with a rocky outcrop on it, veined with gold, and three
-// dogs. One swings a pickaxe at the rock over and over, chips flying at every blow, while the gold it has broken off
-// heaps up in a cart beside it; when the gold is made a burst of nuggets jumps out of the rock and the cart is empty
-// again. One stands beside the miner fanning it, one keeps watch, looking this way and that.
+// A gold mine on the brick: a raised square of ground with a rocky outcrop on it, veined with gold, and two dogs
+// swinging pickaxes at the rock over and over, out of step with each other, chips flying at every blow, while the
+// gold they have broken off heaps up in a cart between them; when the gold is made a burst of nuggets jumps out of
+// the rock and the cart is empty again.
 //
-// Laid out for the battle camera's default view, from the front right: the miner side-on to the camera at the rock's
-// right, the fanner just behind it, the cart in front of it and the watcher at the left, none of them in front
-// of the rock.
+// Laid out for the battle camera's default view, from the front right: both miners side-on to the camera at the
+// rock's right, one working its back corner and one its front, the cart between them.
 //
 // Built in footprint widths (the ground is a square one wide) and scaled to the structure's footprint, so it
-// covers exactly the ground the extractor blocks.
+// covers exactly the ground the mine blocks.
 public class GoldMine : MonoBehaviour
 {
     const float FlashTime = 0.08f;
@@ -22,7 +21,9 @@ public class GoldMine : MonoBehaviour
     const float HeapHigh = 0.1f;       // the cart's heap at its fullest
 
     static readonly Vector3 RockAt = new Vector3(-0.15f, Ground, 0.1f);
-    static readonly Vector3 MinerAt = new Vector3(0.2f, Ground, 0.38f);
+    // Each miner and the spot on the rock (in the rock's frame) its pickaxe lands on.
+    static readonly Vector3[] MinerAt = { new Vector3(0.2f, Ground, 0.38f), new Vector3(0.15f, Ground, -0.25f) };
+    static readonly Vector3[] FaceAt = { new Vector3(0.17f, 0.22f, 0.13f), new Vector3(0.2f, 0.15f, -0.12f) };
 
     static readonly Color Earth = new Color(0.52f, 0.4f, 0.28f);
     static readonly Color Grass = new Color(0.45f, 0.68f, 0.32f);
@@ -32,7 +33,6 @@ public class GoldMine : MonoBehaviour
     static readonly Color Wood = new Color(0.62f, 0.44f, 0.27f);
     static readonly Color WoodDark = new Color(0.42f, 0.28f, 0.16f);
     static readonly Color Iron = new Color(0.4f, 0.42f, 0.46f);
-    static readonly Color Leaf = new Color(0.35f, 0.65f, 0.3f);
     static readonly Color Gold = BattleColors.Of(ResourceKind.Gold);
     static readonly Color GoldShine = new Color(1f, 0.95f, 0.6f);
 
@@ -41,10 +41,12 @@ public class GoldMine : MonoBehaviour
     readonly List<BlockFigure> _dogs = new List<BlockFigure>();
 
     GoldWell _well;
-    BlockFigure _miner;
-    Transform _heap, _face;
-    float _flash, _seed, _swing;
-    bool _struck;
+    readonly BlockFigure[] _miners = new BlockFigure[2];
+    readonly Transform[] _faces = new Transform[2];
+    readonly float[] _swing = new float[2];
+    readonly bool[] _struck = new bool[2];
+    Transform _heap;
+    float _flash;
 
     public float Height { get; private set; }
 
@@ -55,8 +57,9 @@ public class GoldMine : MonoBehaviour
         root.localScale = Vector3.one * width;
 
         var mine = root.gameObject.AddComponent<GoldMine>();
-        mine._seed = Random.value * 10f;
-        mine._swing = Random.value * SwingEvery;
+        // Half a blow apart, so one pick is up while the other comes down.
+        mine._swing[0] = Random.value * SwingEvery;
+        mine._swing[1] = Mathf.Repeat(mine._swing[0] + SwingEvery * 0.5f, SwingEvery);
         mine.Yard(root, side);
         mine.Rock(root);
         mine.Cart(root);
@@ -108,11 +111,10 @@ public class GoldMine : MonoBehaviour
             Part(rock, at, Vector3.one * s, Gold, new Vector3(20f, 45f, 15f));
             Part(rock, at + Vector3.up * s * 0.45f, new Vector3(s * 0.45f, s * 0.2f, s * 0.45f), GoldShine, new Vector3(20f, 45f, 15f));
         }
-        // Where the pickaxe lands: the rock's face toward the miner.
-        _face = Pivot("Face", rock, new Vector3(0.17f, 0.22f, 0.13f));
+        for (int i = 0; i < _faces.Length; i++) _faces[i] = Pivot("Face", rock, FaceAt[i]);
     }
 
-    // A wooden cart past the miner, the heap of gold in it growing as the next payout comes.
+    // A wooden cart between the miners, the heap of gold in it growing as the next payout comes.
     void Cart(Transform root)
     {
         var cart = Pivot("Cart", root, new Vector3(0.35f, Ground, 0.03f), new Vector3(0f, 45f, 0f));
@@ -125,34 +127,20 @@ public class GoldMine : MonoBehaviour
         Part(_heap, new Vector3(0f, 0.5f, 0f), Vector3.one, Gold, shadow: false);
     }
 
+    // Side-on to the camera, each facing its spot on the rock, a pickaxe in its paws.
     void Dogs(Transform root)
     {
-        // Side-on to the camera, facing the rock's face, a pickaxe in its paws.
-        Vector3 toRock = (RockAt + new Vector3(0.17f, 0f, 0.13f)) - MinerAt;
-        toRock.y = 0f;
-        _miner = Dog(root, MinerAt, toRock);
-        var pick = _miner.Grip;
-        _miner.Box(pick, new Vector3(0f, -0.15f, 0f), new Vector3(0.035f, 0.36f, 0.035f), Wood);
-        _miner.Box(pick, new Vector3(0f, -0.32f, 0f), new Vector3(0.05f, 0.05f, 0.26f), Iron);
-        _miner.Box(pick, new Vector3(0f, -0.32f, 0.15f), new Vector3(0.03f, 0.03f, 0.05f), Iron);
-        _miner.Box(pick, new Vector3(0f, -0.32f, -0.15f), new Vector3(0.03f, 0.03f, 0.05f), Iron);
-
-        // Just behind the miner as the camera sees it, turned to it, fanning it with a leaf.
-        Vector3 fanAt = new Vector3(0.04f, Ground, 0.45f);
-        var fanner = Dog(root, fanAt, MinerAt - fanAt);
-        fanner.Box(fanner.Grip, new Vector3(0f, -0.06f, 0f), new Vector3(0.02f, 0.12f, 0.02f), WoodDark);
-        fanner.Box(fanner.Grip, new Vector3(0f, -0.17f, 0f), new Vector3(0.16f, 0.14f, 0.02f), Leaf);
-        fanner.Posing = f =>
-            f.ArmR.localRotation = Quaternion.Euler(-60f + Mathf.Sin((Time.time + _seed) * 12f) * 25f, 0f, 0f);
-
-        // At the left, level with the rock, facing the camera, keeping watch: turns its head to one side, holds,
-        // then the other.
-        var watcher = Dog(root, new Vector3(-0.38f, Ground, -0.12f), new Vector3(1f, 0f, -1f));
-        watcher.Posing = f =>
+        for (int i = 0; i < _miners.Length; i++)
         {
-            float look = Mathf.Clamp(Mathf.Sin((Time.time + _seed) * 0.9f) * 1.6f, -1f, 1f);
-            f.Head.localRotation = Quaternion.Euler(0f, look * 55f, 0f);
-        };
+            Vector3 toRock = RockAt + FaceAt[i] - MinerAt[i];
+            toRock.y = 0f;
+            var miner = _miners[i] = Dog(root, MinerAt[i], toRock);
+            var pick = miner.Grip;
+            miner.Box(pick, new Vector3(0f, -0.15f, 0f), new Vector3(0.035f, 0.36f, 0.035f), Wood);
+            miner.Box(pick, new Vector3(0f, -0.32f, 0f), new Vector3(0.05f, 0.05f, 0.26f), Iron);
+            miner.Box(pick, new Vector3(0f, -0.32f, 0.15f), new Vector3(0.03f, 0.03f, 0.05f), Iron);
+            miner.Box(pick, new Vector3(0f, -0.32f, -0.15f), new Vector3(0.03f, 0.03f, 0.05f), Iron);
+        }
     }
 
     BlockFigure Dog(Transform root, Vector3 at, Vector3 facing)
@@ -166,16 +154,19 @@ public class GoldMine : MonoBehaviour
         return dog;
     }
 
-    // Gold made: a burst of nuggets jumps out of the rock, and the cart is emptied.
-    void Payout() => Chips(10, true);
+    // Gold made: a burst of nuggets jumps out of the rock at both miners' spots, and the cart is emptied.
+    void Payout()
+    {
+        for (int i = 0; i < _miners.Length; i++) Chips(i, 5, true);
+    }
 
-    // Bits knocked off the rock's face; gold among them, all gold for a payout.
-    void Chips(int count, bool payout)
+    // Bits knocked off the rock where a miner works; gold among them, all gold for a payout.
+    void Chips(int miner, int count, bool payout)
     {
         var chips = Spray.Create(0.5f, 8f);
         float size = transform.lossyScale.x;
-        Vector3 at = _face.position;
-        Vector3 away = (_miner.transform.position - at).normalized;
+        Vector3 at = _faces[miner].position;
+        Vector3 away = (_miners[miner].transform.position - at).normalized;
         for (int i = 0; i < count; i++)
         {
             var v = (away + Random.insideUnitSphere * 0.7f) * (payout ? 1.4f : 0.9f) + Vector3.up * 1.2f;
@@ -189,20 +180,23 @@ public class GoldMine : MonoBehaviour
         float dt = Time.deltaTime;
         if (_flash > 0f && (_flash -= dt) <= 0f) Paint(false);
 
-        // Raise the pick, bring it down, chips fly; again.
-        Vector3 toRock = _face.position - _miner.transform.position;
-        _swing += dt;
-        if (_swing >= SwingEvery)
+        // Each raises its pick, brings it down, chips fly; again.
+        for (int i = 0; i < _miners.Length; i++)
         {
-            _swing -= SwingEvery;
-            _struck = false;
-            _miner.WindUp(toRock, WindUpTime);
-        }
-        if (!_struck && _swing >= WindUpTime)
-        {
-            _struck = true;
-            _miner.Strike(toRock);
-            Chips(4, false);
+            Vector3 toRock = _faces[i].position - _miners[i].transform.position;
+            _swing[i] += dt;
+            if (_swing[i] >= SwingEvery)
+            {
+                _swing[i] -= SwingEvery;
+                _struck[i] = false;
+                _miners[i].WindUp(toRock, WindUpTime);
+            }
+            if (!_struck[i] && _swing[i] >= WindUpTime)
+            {
+                _struck[i] = true;
+                _miners[i].Strike(toRock);
+                Chips(i, 4, false);
+            }
         }
 
         float full = _well != null ? _well.Progress : 0f;

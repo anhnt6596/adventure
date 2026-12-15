@@ -7,7 +7,7 @@ public class BattleHealth : IDamageableConfig
     public BattleHealth(float maxHp, int team) { MaxHp = maxHp; Team = team; }
 }
 
-// Anything in a battle that stands still and can be destroyed: bases, barracks, towers, extractors.
+// Anything in a battle that stands still and can be destroyed: bases, barracks, towers, gold mines.
 public class BattleStructure : Unit
 {
     BattleHealth _health;

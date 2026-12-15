@@ -28,6 +28,7 @@ public static class CardFace
         }
         else art.Add(Text(string.IsNullOrEmpty(card.displayName) ? "?" : card.displayName.Substring(0, 1), "card__glyph"));
         face.Add(Text(KindName(card.kind), "card__kind"));
+        face.Add(Text(card.grade.ToString(), "card__grade"));
         bool guard = card.kind == CardKind.Guard;
         if (!guard) face.Add(Text(card.cost.ToString(), "card__cost"));
 
@@ -44,9 +45,12 @@ public static class CardFace
         face = Card(card, cards);
         slot.Add(face);
         slot.Add(Text(card.displayName, "card__name"));
-        if (!cards.Owns(card.id) || card.kind == CardKind.Guard) return slot;
+        if (card.kind == CardKind.Guard) return slot;
 
-        bool more = cards.NextCost(card, out int need, out _);
+        // Owned: toward the next level. Not had yet: toward unlocking it.
+        bool owned = cards.Owns(card.id);
+        int need = cards.UnlockShards;
+        bool more = !owned || cards.NextCost(card, out need, out _);
         int have = cards.Shards(card.id);
         var track = Add(slot, "shards");
         var fill = Add(track, "shards__fill");

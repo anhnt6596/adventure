@@ -21,7 +21,6 @@ public class CardBattleHUD : MonoBehaviour
     bool _waveBarBuilt;
     VisualElement _endScreen, _banner;
 
-    const float NodeLabelHeight = 1.2f;
     const float TagLift = 0.3f;     // just above the top of the structure, over its health bar
     const float TagBarWidth = 64f;
     const float BaseBarWidth = 300f;
@@ -40,13 +39,10 @@ public class CardBattleHUD : MonoBehaviour
         public VisualElement box, fill;
         public Label text;
         public Barracks barracks;
-        public GoldWell well;
     }
     readonly System.Collections.Generic.Dictionary<BattleStructure, StructureTag> _tags =
         new System.Collections.Generic.Dictionary<BattleStructure, StructureTag>();
     readonly System.Collections.Generic.List<BattleStructure> _gone = new System.Collections.Generic.List<BattleStructure>();
-    readonly System.Collections.Generic.List<(Vector3 at, System.Collections.Generic.List<ResourceNode> nodes, Label label)> _nodeLabels =
-        new System.Collections.Generic.List<(Vector3, System.Collections.Generic.List<ResourceNode>, Label)>();
     Camera _view;
 
     int _pressSlot = -1;
@@ -96,7 +92,6 @@ public class CardBattleHUD : MonoBehaviour
         BuildHand();
         BuildDebug();
         BuildPlacementBanner();
-        BuildNodePanel();
         BuildPedestalPanel();
         BuildEndScreen();
 
@@ -322,7 +317,7 @@ public class CardBattleHUD : MonoBehaviour
         bool overField = pointer != null && !OverUi(pointer.position.ReadValue());
         _ghost.style.display = card != null && !overField ? DisplayStyle.Flex : DisplayStyle.None;
         if (card == null) return;
-        _ghost.text = $"{card.displayName}\n\n{card.cost}";
+        _ghost.text = $"{card.displayName}\n\n{_match.CostOf(card)}";
         _ghost.style.left = panelPos.x - 48;
         _ghost.style.top = panelPos.y - 60;
     }
@@ -413,9 +408,9 @@ public class CardBattleHUD : MonoBehaviour
             var card = _match.Hand.Get(i);
             var button = _cards[b];
             button.text = card == null ? "—"
-                : CardPortrait.For(card) != null ? $"{card.displayName}\n{card.cost}" : $"{card.displayName}\n\n{card.cost}";
+                : CardPortrait.For(card) != null ? $"{card.displayName}\n{_match.CostOf(card)}" : $"{card.displayName}\n\n{_match.CostOf(card)}";
             Pie(button).Fraction = _match.Hand.CooldownFraction(i);
-            bool playable = card != null && _match.Hand.Ready(i) && eco.CanAfford(card.cost);
+            bool playable = card != null && _match.Hand.Ready(i) && eco.CanAfford(_match.CostOf(card));
             button.style.opacity = playable ? 1f : 0.45f;
             button.style.borderTopColor = button.style.borderBottomColor = button.style.borderLeftColor =
                 button.style.borderRightColor = i == _match.Selected ? Color.yellow : Color.clear;
@@ -430,8 +425,6 @@ public class CardBattleHUD : MonoBehaviour
                 : picked.kind == CardKind.Tower ? $"Place {picked.displayName} on a pedestal or the brick"
                 : $"Place {picked.displayName} on the brick";
 
-        UpdateNodeLabels(world);
-        UpdateNodePanel();
         UpdatePedestalPanel();
         UpdateStructureTags(world);
 
@@ -455,50 +448,7 @@ public class CardBattleHUD : MonoBehaviour
     }
 
 
-    // Over a tapped deposit: the deck's extraction cards, drawn as the hand's cards are; tap one to build it there.
-    const float NodePanelLift = 24f;
-    VisualElement _nodePanel;
-    readonly System.Collections.Generic.List<(int slot, Label face)> _nodeCards =
-        new System.Collections.Generic.List<(int, Label)>();
-
-    void BuildNodePanel()
-    {
-        _nodePanel = Panel(_root, Position.Absolute);
-        _nodePanel.style.flexDirection = FlexDirection.Row;
-        _nodePanel.style.translate = new Translate(Length.Percent(-50), Length.Percent(-100));
-        for (int i = 0; i < _match.Hand.Size; i++)
-        {
-            var card = _match.Hand.Get(i);
-            if (card == null || card.kind != CardKind.Extractor) continue;
-            int slot = i;
-            var face = CardFace();
-            face.style.marginLeft = 4; face.style.marginRight = 4;
-            face.RegisterCallback<ClickEvent>(_ => _match.PlayOnPicked(slot));
-            _nodePanel.Add(face);
-            _nodeCards.Add((slot, face));
-        }
-        _nodePanel.style.display = DisplayStyle.None;
-    }
-
-    void UpdateNodePanel()
-    {
-        var node = _match.PickedNode;
-        bool shown = node != null && _nodeCards.Count > 0 && _view != null
-                     && _view.WorldToViewportPoint(_match.PickedAt).z > 0f;
-        _nodePanel.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
-        if (!shown) return;
-
-        Vector2 at = RuntimePanelUtils.CameraTransformWorldToPanel(_root.panel, _match.PickedAt, _view);
-        _nodePanel.style.left = at.x;
-        _nodePanel.style.top = at.y - NodePanelLift;
-        foreach (var (slot, face) in _nodeCards)
-        {
-            var card = _match.Hand.Get(slot);
-            face.text = $"{card.displayName}\n\n{card.cost}";
-            Pie(face).Fraction = _match.Hand.CooldownFraction(slot);
-            face.style.opacity = _match.CanPlayOnPicked(slot) ? 1f : 0.45f;
-        }
-    }
+    const float PanelLift = 24f;   // a world panel sits this far above the point it is opened on
 
     // Over a tapped pedestal: the tower cards brought to the match, to build or upgrade there.
     VisualElement _pedestalPanel;
@@ -533,17 +483,17 @@ public class CardBattleHUD : MonoBehaviour
 
         Vector2 at = RuntimePanelUtils.CameraTransformWorldToPanel(_root.panel, _match.PickedPedestalAt, _view);
         _pedestalPanel.style.left = at.x;
-        _pedestalPanel.style.top = at.y - NodePanelLift;
+        _pedestalPanel.style.top = at.y - PanelLift;
         foreach (var (slot, face) in _pedestalCards)
         {
             var card = _match.Hand.Get(slot);
-            face.text = $"{card.displayName}\n\n{card.cost}";
+            face.text = $"{card.displayName}\n\n{_match.CostOf(card)}";
             Pie(face).Fraction = _match.Hand.CooldownFraction(slot);
             face.style.opacity = _match.CanPlayOnPedestal(slot) ? 1f : 0.45f;
         }
     }
 
-    // Every sum of gold made, by a well, a kill or broken ore, counts at once and pops up where it was made as a
+    // Every sum of gold made, by a mine, a kill or a chest, counts at once and pops up where it was made as a
     // "+N" that hops up and fades out on the spot.
     const float PopTime = 0.9f, PopRise = 40f;
     BattleWorld _listening;
@@ -614,77 +564,13 @@ public class CardBattleHUD : MonoBehaviour
         return p;
     }
 
-    // A caption over each deposit cell: what it holds, how many extractors it has room for, what is left. Deposits
-    // sharing a cell share one caption, a line each.
-    void UpdateNodeLabels(BattleWorld world)
-    {
-        if (world == null) return;
-        if (_nodeLabels.Count == 0)
-        {
-            // Deposits whose cells touch, side by side or corner to corner, share a caption.
-            var groups = new System.Collections.Generic.List<System.Collections.Generic.List<ResourceNode>>();
-            foreach (var node in world.Nodes)
-            {
-                if (node == null) continue;
-                var home = groups.Find(g => g.Exists(other => Touch(other, node)));
-                if (home != null) home.Add(node);
-                else groups.Add(new System.Collections.Generic.List<ResourceNode> { node });
-            }
-            foreach (var group in groups)
-            {
-                Vector3 mid = Vector3.zero;
-                foreach (var n in group) mid += n.transform.position;
-                var pair = (Key: mid / group.Count, Value: group);
-                var label = new Label { pickingMode = PickingMode.Ignore };
-                label.style.position = Position.Absolute;
-                label.style.color = Color.white;
-                label.style.fontSize = 13;
-                label.style.unityTextAlign = TextAnchor.MiddleCenter;
-                label.style.unityFontStyleAndWeight = FontStyle.Bold;
-                label.style.backgroundColor = new Color(0f, 0f, 0f, 0.45f);
-                label.style.paddingLeft = label.style.paddingRight = 6;
-                label.style.translate = new Translate(Length.Percent(-50), Length.Percent(-100));
-                _root.Insert(0, label);
-                _nodeLabels.Add((pair.Key, pair.Value, label));
-            }
-        }
-
-        if (_view == null) _view = Camera.main;
-        foreach (var (at, nodes, label) in _nodeLabels)
-        {
-            bool visible = _view != null && _view.WorldToViewportPoint(at).z > 0f;
-            label.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
-            if (!visible) continue;
-
-            Vector2 p = RuntimePanelUtils.CameraTransformWorldToPanel(_root.panel, at + Vector3.up * NodeLabelHeight, _view);
-            label.style.left = p.x;
-            label.style.top = p.y;
-            var text = new System.Text.StringBuilder();
-            foreach (var node in nodes)
-            {
-                if (node == null) continue;
-                if (text.Length > 0) text.Append('\n');
-                text.Append($"Gold mine  {node.Used}/{node.SlotCount}");
-            }
-            label.text = text.ToString();
-        }
-    }
-
-    static bool Touch(ResourceNode a, ResourceNode b)
-    {
-        foreach (var p in a.Cells)
-            foreach (var q in b.Cells)
-                if (Mathf.Abs(p.x - q.x) < 2.5f && Mathf.Abs(p.z - q.z) < 2.5f) return true;
-        return false;
-    }
-
     // The name over every structure, and for a barracks how close the next troop is.
     void UpdateStructureTags(BattleWorld world)
     {
         if (world == null || _view == null) return;
-        // Loot goes unnamed: it reads as what it is.
+        // Loot and gold mines go unnamed: they read as what they are.
         foreach (var s in world.Structures)
-            if (s != null && !s.Loot && !_tags.ContainsKey(s)) _tags.Add(s, MakeTag(s));
+            if (s != null && !s.Loot && s.GetComponent<GoldWell>() == null && !_tags.ContainsKey(s)) _tags.Add(s, MakeTag(s));
 
         _gone.Clear();
         foreach (var pair in _tags)
@@ -706,12 +592,6 @@ public class CardBattleHUD : MonoBehaviour
                 tag.fill.style.width = Length.Percent(100f * tag.barracks.Progress);
                 tag.fill.style.backgroundColor = new Color(1f, 0.75f, 0.2f);
             }
-            if (tag.well != null)
-            {
-                tag.fill.style.width = Length.Percent(100f * tag.well.Progress);
-                tag.fill.style.backgroundColor = BattleColors.Of(ResourceKind.Gold);
-                tag.text.text = $"{s.Caption}  +{tag.well.Amount} gold in {Mathf.CeilToInt(tag.well.SecondsLeft)}s".Trim();
-            }
         }
         foreach (var s in _gone) _tags.Remove(s);
     }
@@ -720,14 +600,14 @@ public class CardBattleHUD : MonoBehaviour
     {
         // A camp's timer is shown over it; the enemy base's waves are not (the wave line up top tells of them).
         var barracks = s.GetComponent<Barracks>();
-        var tag = new StructureTag { barracks = barracks != null && !barracks.OnWaves ? barracks : null, well = s.GetComponent<GoldWell>() };
+        var tag = new StructureTag { barracks = barracks != null && !barracks.OnWaves ? barracks : null };
         tag.box = new VisualElement { pickingMode = PickingMode.Ignore };
         tag.box.style.position = Position.Absolute;
         tag.box.style.alignItems = Align.Center;
         tag.box.style.translate = new Translate(Length.Percent(-50), Length.Percent(-100));
 
         tag.text = new Label(s.Caption) { pickingMode = PickingMode.Ignore };
-        if (string.IsNullOrEmpty(s.Caption) && tag.well == null) tag.text.style.display = DisplayStyle.None;
+        if (string.IsNullOrEmpty(s.Caption)) tag.text.style.display = DisplayStyle.None;
         tag.text.style.color = Color.white;
         tag.text.style.fontSize = 12;
         tag.text.style.unityFontStyleAndWeight = FontStyle.Bold;
@@ -735,7 +615,7 @@ public class CardBattleHUD : MonoBehaviour
         tag.text.style.paddingLeft = tag.text.style.paddingRight = 5;
         tag.box.Add(tag.text);
 
-        if (tag.barracks != null || tag.well != null)
+        if (tag.barracks != null)
         {
             var back = new VisualElement { pickingMode = PickingMode.Ignore };
             back.style.width = TagBarWidth;

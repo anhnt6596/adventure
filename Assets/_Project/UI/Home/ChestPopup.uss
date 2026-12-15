@@ -1,0 +1,77 @@
+.dimmer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.8);
+    align-items: center;
+    justify-content: center;
+}
+
+.chest-popup {
+    width: 760px;
+    min-height: 520px;
+    align-items: center;
+    justify-content: center;
+}
+
+.chest-title {
+    font-size: 30px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: rgb(14, 27, 51);
+    margin-bottom: 16px;
+}
+
+.chest-stage {
+    height: 300px;
+    align-items: center;
+    justify-content: center;
+}
+
+.chest-caption {
+    margin-top: 14px;
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(255, 230, 140);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.chest-summary {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 8px;
+}
+
+.chest-summary .card-slot {
+    margin: 0 6px 10px 6px;
+}
+
+.chest-ok {
+    width: 220px;
+    height: 52px;
+    margin-top: 14px;
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    background-color: rgb(60, 160, 80);
+    border-width: 0;
+    border-radius: 12px;
+}
+
+.reveal-new {
+    position: absolute;
+    top: -14px;
+    right: -14px;
+    padding: 4px 10px;
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    background-color: rgb(220, 60, 60);
+    border-radius: 10px;
+    rotate: 12deg;
+}

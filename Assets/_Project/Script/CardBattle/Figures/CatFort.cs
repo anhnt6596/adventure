@@ -43,6 +43,8 @@ public class CatFort : MonoBehaviour
 
     public float Height { get; private set; }
     public IShooterView[] Guards => _guards.ToArray();
+    // Where each guard stands, in the same order: a guard's reach is measured from it, not from the base.
+    public Transform[] GuardSpots => _guardBodies.ConvertAll(g => g.transform).ToArray();
 
     // The fort without anyone on its towers, for a level whose base does not fight back.
     public void SendGuardsAway()
