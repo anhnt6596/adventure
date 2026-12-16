@@ -15,12 +15,32 @@ public class CardCollection : ISavable
     readonly CardBattleConfig _config;
     readonly SaveService _save;
     readonly Dictionary<string, (int level, int shards)> _owned = new Dictionary<string, (int, int)>();
-    readonly List<string> _deck = new List<string>();
+    // The player's decks, each its own list of cards; one is the deck in use: the one edited and taken into battle.
+    readonly List<List<string>> _decks = new List<List<string>>();
+    int _active;
+    List<string> Current => _decks[_active];   // the deck in use
 
     public string SaveKey => "cards";
     public int DogCoins { get; private set; }   // the permanent currency, kept between matches
     public int Gems { get; private set; }       // the premium currency: chests outside their free time
-    public IReadOnlyList<string> Deck => _deck;
+    public IReadOnlyList<string> Deck => Current;
+    public int DeckCount => _decks.Count;
+    public int ActiveDeck => _active;
+    public IReadOnlyList<string> DeckAt(int i) => _decks[i];
+
+    public void SelectDeck(int i)
+    {
+        if (i < 0 || i >= _decks.Count || i == _active) return;
+        _active = i;
+        Flush();
+    }
+
+    void ResetDecks()
+    {
+        _decks.Clear();
+        for (int i = 0; i < Mathf.Max(1, _config.deckPresets); i++) _decks.Add(new List<string>());
+        _active = 0;
+    }
     public int DeckSize => Mathf.Min(_config.startDeckSlots + _slotsOpened, MaxDeck);
 
     // Deck slots past the first ones, opened one at a time in order, each for Dog Coin once its level is reached.
@@ -102,6 +122,7 @@ public class CardCollection : ISavable
     {
         _config = config;
         _save = save;
+        ResetDecks();
         save.Register(this);
     }
 
@@ -180,14 +201,14 @@ public class CardCollection : ISavable
     }
 
     // In the deck or out of it; a full deck takes no more.
-    public bool InDeck(string id) => _deck.Contains(id);
+    public bool InDeck(string id) => Current.Contains(id);
 
     // Put a card into the deck in place of the one in a slot; the one it replaces goes back to the collection.
     public void Swap(int slot, string id)
     {
         if (!Owns(id) || InDeck(id) || slot < 0 || IsGuard(id)) return;
-        if (slot < _deck.Count) _deck[slot] = id;
-        else if (_deck.Count < DeckSize) _deck.Add(id);
+        if (slot < Current.Count) Current[slot] = id;
+        else if (Current.Count < DeckSize) Current.Add(id);
         else return;
         Flush();
     }
@@ -195,32 +216,32 @@ public class CardCollection : ISavable
     // A deck card moved to another slot: it trades places with the card there, or goes last when the slot is empty.
     public void MoveInDeck(int from, int to)
     {
-        if (from < 0 || from >= _deck.Count || to < 0 || to == from) return;
-        if (to >= _deck.Count)
+        if (from < 0 || from >= Current.Count || to < 0 || to == from) return;
+        if (to >= Current.Count)
         {
-            var id = _deck[from];
-            _deck.RemoveAt(from);
-            _deck.Add(id);
+            var id = Current[from];
+            Current.RemoveAt(from);
+            Current.Add(id);
         }
-        else (_deck[from], _deck[to]) = (_deck[to], _deck[from]);
+        else (Current[from], Current[to]) = (Current[to], Current[from]);
         Flush();
     }
 
     public float AverageCost(CardBattleConfig config)
     {
-        if (_deck.Count == 0) return 0f;
+        if (Current.Count == 0) return 0f;
         float sum = 0f;
-        foreach (var id in _deck)
+        foreach (var id in Current)
             foreach (var c in config.deck)
                 if (c != null && c.id == id) sum += c.CostAt(Mathf.Max(1, Level(id)));
-        return sum / _deck.Count;
+        return sum / Current.Count;
     }
 
     public void ToggleDeck(string id)
     {
-        if (_deck.Remove(id)) { Flush(); return; }
-        if (!Owns(id) || _deck.Count >= DeckSize || IsGuard(id)) return;
-        _deck.Add(id);
+        if (Current.Remove(id)) { Flush(); return; }
+        if (!Owns(id) || Current.Count >= DeckSize || IsGuard(id)) return;
+        Current.Add(id);
         Flush();
     }
 
@@ -254,7 +275,7 @@ public class CardCollection : ISavable
         bool fresh = !Owns(id);
         if (fresh) _owned[id] = (1, Shards(id));
         if (IsGuard(id)) { if (CanPlaceGuard(id)) _guards.Add(id); }
-        else if (!_deck.Contains(id) && _deck.Count < DeckSize) _deck.Add(id);
+        else if (!Current.Contains(id) && Current.Count < DeckSize) Current.Add(id);
         Flush();
         return fresh;
     }
@@ -627,13 +648,14 @@ public class CardCollection : ISavable
     }
 
     // Kept as plain text so it reads back the same whatever the serializer makes of nested objects:
-    // "id:level:shards" joined by ';', and the deck's ids joined by ','.
+    // "id:level:shards" joined by ';', each deck's ids joined by ',' and the decks by '|'.
     public void Save(SaveBag bag)
     {
         bag.Set("coins", DogCoins);
         bag.Set("gems", Gems);
         bag.Set("owned", string.Join(";", _owned.Select(o => $"{o.Key}:{o.Value.level}:{o.Value.shards}")));
-        bag.Set("deck", string.Join(",", _deck));
+        bag.Set("decks", string.Join("|", _decks.Select(d => string.Join(",", d))));
+        bag.Set("activeDeck", _active);
         bag.Set("guards", string.Join(",", _guards));
         bag.Set("chests", string.Join(";", _chestFreeAt.Select(c => $"{c.Key}:{c.Value}")));
         bag.Set("stored", string.Join(",", _stored));
@@ -650,7 +672,7 @@ public class CardCollection : ISavable
     public void Load(SaveBag bag)
     {
         _owned.Clear();
-        _deck.Clear();
+        ResetDecks();
         _guards.Clear();
         _chestFreeAt.Clear();
         _stored.Clear();
@@ -683,7 +705,7 @@ public class CardCollection : ISavable
         string owned = bag.Get("owned", "");
         if (string.IsNullOrEmpty(owned))
         {
-            foreach (var id in _config.starterCards) { _owned[id] = (1, 0); _deck.Add(id); }
+            foreach (var id in _config.starterCards) { _owned[id] = (1, 0); Current.Add(id); }
             return;
         }
         DogCoins = bag.Get("coins", 0);
@@ -694,8 +716,12 @@ public class CardCollection : ISavable
             if (p.Length == 3 && int.TryParse(p[1], out int level) && int.TryParse(p[2], out int shards))
                 _owned[p[0]] = (level, shards);
         }
-        foreach (var id in bag.Get("deck", "").Split(','))
-            if (Owns(id) && !_deck.Contains(id) && !IsGuard(id) && _deck.Count < DeckSize) _deck.Add(id);
+        // A save from before there were several decks keeps its one deck as the first.
+        var saved = bag.Get("decks", bag.Get("deck", "")).Split('|');
+        for (int d = 0; d < saved.Length && d < _decks.Count; d++)
+            foreach (var id in saved[d].Split(','))
+                if (Owns(id) && !_decks[d].Contains(id) && !IsGuard(id) && _decks[d].Count < DeckSize) _decks[d].Add(id);
+        _active = Mathf.Clamp(bag.Get("activeDeck", 0), 0, _decks.Count - 1);
         foreach (var id in bag.Get("guards", "").Split(','))
             if (CanPlaceGuard(id)) _guards.Add(id);
     }

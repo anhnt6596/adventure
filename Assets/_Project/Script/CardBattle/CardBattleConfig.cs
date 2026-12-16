@@ -491,6 +491,8 @@ public class CardBattleConfig : ScriptableObject
     [Header("Collection")]
     [Tooltip("Cards a new player owns, at level 1, and starts with in the deck.")]
     public string[] starterCards = { "melee" };
+    [Tooltip("Decks the player keeps, to switch between quickly; one is taken into battle.")]
+    [Min(1)] public int deckPresets = 3;
     [Tooltip("Deck slots a new player has.")]
     [Min(1)] public int startDeckSlots = 3;
     [Tooltip("The deck slots after those, in order: each opened for Dog Coin once the player reaches its level.")]

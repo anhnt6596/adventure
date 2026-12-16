@@ -872,3 +872,29 @@
     font-size: 40px;
     color: rgb(255, 215, 80);
 }
+
+/* ---- quick deck switch ---- */
+.deck-tabs {
+    flex-direction: row;
+    justify-content: center;
+    margin: 4px 0 8px 0;
+}
+
+.deck-tab {
+    height: 38px;
+    margin: 0 4px;
+    padding: 0 16px;
+    font-size: 17px;
+    -unity-font-style: bold;
+    color: rgb(204, 220, 245);
+    background-color: rgba(0, 0, 0, 0.35);
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+}
+
+.deck-tab--active {
+    color: rgb(255, 255, 255);
+    background-color: rgb(56, 98, 165);
+    border-color: rgb(255, 204, 51);
+}

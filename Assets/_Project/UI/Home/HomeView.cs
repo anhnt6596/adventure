@@ -47,6 +47,7 @@ public class HomeView : UIView
     readonly ScrollView _cardsScroll;
     readonly Dictionary<string, VisualElement> _collectionFaces = new Dictionary<string, VisualElement>();
     readonly Dictionary<string, VisualElement> _deckFaces = new Dictionary<string, VisualElement>();
+    readonly VisualElement _deckTabsBattle, _deckTabsCards;
     HomeGuide _tutorial;
     readonly DeckDrag _drag;
 
@@ -75,6 +76,8 @@ public class HomeView : UIView
         _shopGrid = root.Q<VisualElement>("shop-grid");
         _guardCount = root.Q<Label>("guard-count");
         _collectionGrid = root.Q<VisualElement>("collection-grid");
+        _deckTabsBattle = root.Q<VisualElement>("deck-tabs-battle");
+        _deckTabsCards = root.Q<VisualElement>("deck-tabs-cards");
         var scroll = _cardsScroll = root.Q<ScrollView>("cards-scroll");
         var dragScroll = new DragScrollManipulator(scroll);
         scroll.contentViewport.AddManipulator(dragScroll);
@@ -165,6 +168,8 @@ public class HomeView : UIView
 
         BuildStage();
         BuildShop();
+        BuildDeckTabs(_deckTabsBattle);
+        BuildDeckTabs(_deckTabsCards);
 
         BuildGuards();
 
@@ -400,6 +405,21 @@ public class HomeView : UIView
         if (_cards.PlayerLevel <= _cards.LevelShown || _levelUp != null && _levelUp.panel != null) return;
         _levelUp = new LevelUpPopup(_cards, _config);
         _root.Add(_levelUp);
+    }
+
+    // The quick deck switch: a tab for each of the player's decks, the one in use lit, with how many cards each
+    // holds; a tap makes that deck the one edited and taken into battle.
+    void BuildDeckTabs(VisualElement row)
+    {
+        row.Clear();
+        for (int i = 0; i < _cards.DeckCount; i++)
+        {
+            int deck = i;
+            var tab = new Button(() => { _using = null; _cards.SelectDeck(deck); }) { text = $"Deck {i + 1}  ({_cards.DeckAt(i).Count})" };
+            tab.AddToClassList("deck-tab");
+            tab.EnableInClassList("deck-tab--active", i == _cards.ActiveDeck);
+            row.Add(tab);
+        }
     }
 
     // Chests won and not opened yet: shown as one chest with how many, gone when there are none.

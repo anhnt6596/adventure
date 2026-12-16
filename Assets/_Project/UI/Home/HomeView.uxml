@@ -44,6 +44,7 @@
             <ui:VisualElement name="level-path" class="level-path" />
             <ui:Label name="level-name" text="Level 1" class="level-name" />
             <ui:Label name="level-cards-title" text="Your cards" class="hint" />
+            <ui:VisualElement name="deck-tabs-battle" class="deck-tabs" />
             <ui:VisualElement name="battle-deck" class="deck-strip" />
             <ui:Label name="battle-empty" text="Your deck is empty: add cards in the Cards tab." class="hint" />
             <ui:Button name="battle-button" text="PLAY" class="battle-button" />
@@ -63,6 +64,7 @@
                         <ui:Label text="Battle Deck" class="section-title" />
                         <ui:Label name="deck-average" text="Average cost 0" class="section-note" />
                     </ui:VisualElement>
+                    <ui:VisualElement name="deck-tabs-cards" class="deck-tabs" />
                     <ui:VisualElement name="deck-grid" class="grid grid--deck" />
                 </ui:VisualElement>
                 <ui:VisualElement class="section">

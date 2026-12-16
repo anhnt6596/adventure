@@ -27,6 +27,7 @@ MonoBehaviour:
   mineGoldInterval: 1
   starterCards:
   - melee
+  deckPresets: 3
   startDeckSlots: 3
   deckSlots:
   - level: 5
