@@ -239,13 +239,27 @@ public static class Dog
     static readonly Color Blush = new Color(1f, 0.68f, 0.74f);
     static readonly Color Headset = new Color(0.95f, 0.95f, 0.97f);
     static readonly Color MicGrey = new Color(0.32f, 0.32f, 0.36f);
+    static readonly Color EarTip = new Color(0.78f, 0.52f, 0.42f);
+    static readonly Color BowDeep = new Color(0.88f, 0.36f, 0.55f);
+    static readonly Color Badge = new Color(1f, 0.82f, 0.3f);
+    static readonly Color OnAir = new Color(1f, 0.25f, 0.25f);
 
     // The Dog Kingdom's radio announcer, who talks the player through the game and never fights: a soft apricot
-    // girl dog in a lavender top, long lashes and pink cheeks, a pink bow at her left ear and a white headset over
-    // her head with its microphone curving round to her mouth from the right.
+    // girl dog in a lavender top with a pink scarf and a gold badge, long lashes, pink cheeks and a little smile, a
+    // pink bow at her left ear and a white headset over her head with its microphone curving round to her mouth
+    // from the right. Only ever shown as a still portrait, never in a battle, so she carries far more detail than a
+    // troop does.
     public static void BuildAnnouncer(BlockFigure f)
     {
-        f.Frame(legs: Apricot, feet: Cream, torso: Lavender, sleeves: Apricot, paws: Cream);
+        f.Frame(legs: Apricot, feet: Cream, torso: Lavender, sleeves: Lavender, paws: Cream);
+        f.Box(f.Torso, new Vector3(0f, 0.02f, 0f), new Vector3(0.37f, 0.04f, 0.27f), Headset);
+        f.Box(f.Torso, new Vector3(-0.08f, f.Neck * 0.5f, 0.135f), new Vector3(0.05f, 0.05f, 0.01f), Badge,
+            new Vector3(0f, 0f, 45f), shadow: false);
+        // The scarf round her neck, knotted at the front with one end hanging.
+        f.Box(f.Torso, new Vector3(0f, f.Neck - 0.03f, 0f), new Vector3(0.39f, 0.07f, 0.29f), BowPink);
+        f.Box(f.Torso, new Vector3(0.07f, f.Neck - 0.07f, 0.15f), new Vector3(0.08f, 0.07f, 0.04f), BowDeep);
+        f.Box(f.Torso, new Vector3(0.1f, f.Neck - 0.16f, 0.148f), new Vector3(0.06f, 0.13f, 0.025f), BowPink,
+            new Vector3(0f, 0f, 12f));
         f.Tail = f.Pivot("Tail", f.Torso, new Vector3(0f, 0.08f, -0.13f), new Vector3(40f, 0f, 0f));
         f.Box(f.Tail, new Vector3(0f, 0f, -0.09f), new Vector3(0.06f, 0.06f, 0.18f), Apricot);
         f.Box(f.Tail, new Vector3(0f, 0f, -0.19f), new Vector3(0.065f, 0.065f, 0.04f), Cream);
@@ -254,8 +268,17 @@ public static class Dog
         f.Box(head, new Vector3(0f, 0.18f, 0.01f), new Vector3(0.46f, 0.36f, 0.38f), Apricot);
         f.Box(head, new Vector3(0f, 0.09f, 0.25f), new Vector3(0.2f, 0.11f, 0.1f), Cream);
         f.Box(head, new Vector3(0f, 0.13f, 0.31f), new Vector3(0.07f, 0.045f, 0.03f), NoseBlack, shadow: false);
+        f.Box(head, new Vector3(-0.015f, 0.145f, 0.327f), new Vector3(0.02f, 0.012f, 0.006f), EyeShine, shadow: false);
+        // A little smile under the nose, the tip of her tongue showing.
+        f.Box(head, new Vector3(0f, 0.09f, 0.302f), new Vector3(0.012f, 0.04f, 0.006f), NoseBlack, shadow: false);
+        f.Box(head, new Vector3(0f, 0.055f, 0.303f), new Vector3(0.035f, 0.025f, 0.006f), Tongue, shadow: false);
+        // A cream blaze up the forehead, a darker patch round her left eye.
+        f.Box(head, new Vector3(0f, 0.32f, 0.201f), new Vector3(0.08f, 0.07f, 0.01f), Cream, shadow: false);
+        f.Box(head, new Vector3(-0.11f, 0.21f, 0.2025f), new Vector3(0.13f, 0.13f, 0.005f), ApricotEar, shadow: false);
         for (int side = -1; side <= 1; side += 2)
         {
+            f.Box(head, new Vector3(side * 0.03f, 0.065f, 0.302f), new Vector3(0.05f, 0.012f, 0.006f), NoseBlack,
+                new Vector3(0f, 0f, side * 20f), shadow: false);
             // Big eyes, a shine in each, lashes flicking up and out from the top; a blush under each.
             f.Box(head, new Vector3(side * 0.11f, 0.21f, 0.205f), new Vector3(0.08f, 0.09f, 0.02f), NoseBlack, shadow: false);
             f.Box(head, new Vector3(side * 0.11f - 0.017f, 0.228f, 0.216f), new Vector3(0.028f, 0.028f, 0.01f), EyeShine,
@@ -267,14 +290,21 @@ public static class Dog
 
             var ear = f.Pivot("Ear", head, new Vector3(side * 0.26f, 0.33f, 0f), new Vector3(0f, 0f, side * 12f));
             f.Box(ear, new Vector3(0f, -0.12f, 0f), new Vector3(0.06f, 0.24f, 0.16f), ApricotEar);
+            f.Box(ear, new Vector3(0f, -0.235f, 0f), new Vector3(0.065f, 0.03f, 0.165f), EarTip);
         }
 
         // The bow, at the root of her left ear.
         var bow = f.Pivot("Bow", head, new Vector3(-0.19f, 0.375f, 0.06f));
-        f.Box(bow, Vector3.zero, new Vector3(0.05f, 0.05f, 0.05f), BowPink);
+        f.Box(bow, Vector3.zero, new Vector3(0.05f, 0.05f, 0.05f), BowDeep);
         for (int side = -1; side <= 1; side += 2)
+        {
             f.Box(bow, new Vector3(side * 0.06f, 0f, 0f), new Vector3(0.08f, 0.08f, 0.035f), BowPink,
                 new Vector3(0f, 0f, side * 15f));
+            f.Box(bow, new Vector3(side * 0.06f, 0f, 0.02f), new Vector3(0.035f, 0.035f, 0.01f), BowDeep,
+                new Vector3(0f, 0f, side * 15f), shadow: false);
+            f.Box(bow, new Vector3(side * 0.025f, -0.05f, 0.01f), new Vector3(0.025f, 0.06f, 0.02f), BowPink,
+                new Vector3(0f, 0f, side * 20f));
+        }
 
         // The headset: a band over the top of the head behind the bow, a cup outside the right ear, the boom from it
         // to the microphone by her mouth.
@@ -283,6 +313,12 @@ public static class Dog
         f.Box(head, new Vector3(0.315f, 0.2f, 0f), new Vector3(0.05f, 0.11f, 0.11f), Headset);
         f.Box(head, new Vector3(0.23f, 0.145f, 0.15f), new Vector3(0.02f, 0.02f, 0.36f), MicGrey, new Vector3(18f, -28f, 0f));
         f.Box(head, new Vector3(0.14f, 0.09f, 0.3f), new Vector3(0.05f, 0.05f, 0.05f), MicGrey);
+        f.Box(head, new Vector3(0.14f, 0.09f, 0.3f), new Vector3(0.056f, 0.015f, 0.056f), Headset);
+        f.Box(head, new Vector3(-0.3f, 0.29f, -0.05f), new Vector3(0.03f, 0.17f, 0.06f), Headset);
+        f.Box(head, new Vector3(-0.315f, 0.2f, 0f), new Vector3(0.05f, 0.11f, 0.11f), Headset);
+        for (int side = -1; side <= 1; side += 2)
+            f.Box(head, new Vector3(side * 0.342f, 0.2f, 0f), new Vector3(0.006f, 0.06f, 0.06f), BowPink, shadow: false);
+        f.Box(head, new Vector3(0.342f, 0.24f, 0.04f), new Vector3(0.006f, 0.02f, 0.02f), OnAir, shadow: false);
     }
 
     static void Eyes(BlockFigure f, Transform head, float apart, float height, float face)
