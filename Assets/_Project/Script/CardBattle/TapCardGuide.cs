@@ -5,12 +5,15 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 // For a level's script: make the player play one card. The world stands still, everything dims but that card on
-// the hand bar, and a hint says to tap it; tapping it plays it as usual and lets the world run on. Finishes once it
-// has been played.
+// the hand bar, and a hint says to tap it; tapping it plays it as usual and lets the world run on. A card that is
+// placed on the map, once picked up, lifts the dimming and asks for a spot instead; put down again, it is back to
+// the card. Finishes once it has been played.
 public static class TapCardGuide
 {
+    const string PlaceHint = "Tap a free spot on the grid to build it";
+
     public static async UniTask Run(CardBattleMatch match, string cardId, System.Func<string, VisualElement> faceOf,
-                                    VisualElement root, CancellationToken ct)
+                                    VisualElement root, CancellationToken ct, string verb = "send it in")
     {
         await UniTask.WaitUntil(() => match.State == MatchState.Playing, cancellationToken: ct);
         int slot = -1;
@@ -27,7 +30,8 @@ public static class TapCardGuide
         dim.style.position = Position.Absolute;
         dim.style.left = dim.style.right = dim.style.top = dim.style.bottom = 0;
         dim.SetAlpha(0.6f);
-        var hint = new Label($"Tap the {match.Hand.Get(slot).displayName} card to send it in") { pickingMode = PickingMode.Ignore };
+        string tapHint = $"Tap the {match.Hand.Get(slot).displayName} card to {verb}";
+        var hint = new Label(tapHint) { pickingMode = PickingMode.Ignore };
         hint.style.position = Position.Absolute;
         hint.style.fontSize = 24;
         hint.style.unityFontStyleAndWeight = FontStyle.Bold;
@@ -52,6 +56,18 @@ public static class TapCardGuide
             // The card can move as the HUD lays out: keep the cut-out on it until it is tapped.
             while (!played)
             {
+                if (match.Selected == slot)
+                {
+                    // Picked up: the map must take taps now, so no dimming; the hint moves up to ask for a spot.
+                    dim.style.display = arrow.style.display = DisplayStyle.None;
+                    hint.text = PlaceHint;
+                    hint.style.left = Length.Percent(50);
+                    hint.style.top = Length.Percent(18);
+                    await UniTask.Yield(PlayerLoopTiming.Update, ct);
+                    continue;
+                }
+                dim.style.display = arrow.style.display = DisplayStyle.Flex;
+                hint.text = tapHint;
                 Rect r = face.worldBound;
                 Rect local = new Rect(root.WorldToLocal(r.position), r.size);
                 dim.SetCutout(new Rect(local.x - 6f, local.y - 6f, local.width + 12f, local.height + 12f), 12f);

@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 
 // A chest bought in the shop, opened: it sits shaking until tapped, the lid flies off, and its cards come out one
 // by one, each with the shards it got, NEW on one the player did not have; a tap turns over the next. After the
-// last, every card it gave in a row, and OK to close. A card not had yet shows NEW: its shards go toward unlocking it.
+// last, every card it gave in a row, and OK to close, or to open the next of the stored chests. A card not had yet shows NEW: its shards go toward unlocking it.
 //
 // UXML/USS live next to this file and MUST be named ChestPopup.* (the registry matches by file name). Fed with Bind
 // after Show: the chest and what it gave, already counted into the collection.
@@ -22,6 +22,7 @@ public class ChestPopup : BasePopup
     readonly Button _ok;
 
     ChestDef _chest;
+    bool _fromStore;
     List<CardCollection.ChestDrop> _drops;
     CardCollection _cards;
     CardBattleConfig _config;
@@ -37,14 +38,15 @@ public class ChestPopup : BasePopup
         _stage = root.Q<VisualElement>("stage");
         _summary = root.Q<VisualElement>("summary");
         _ok = root.Q<Button>("ok-button");
-        _ok.clicked += Close;
+        _ok.clicked += Ok;
         _dimmer.RegisterCallback<ClickEvent>(_ => Next());
     }
 
-    // straightToAll: skip the opening, show what it gave at once (the editor's chest cheat).
+    // fromStore: the chest came out of the stored ones, and OK opens the next of them while there are more.
     public void Bind(ChestDef chest, List<CardCollection.ChestDrop> drops, CardCollection cards, CardBattleConfig config,
-                     bool straightToAll = false)
+                     bool fromStore = false)
     {
+        _fromStore = fromStore;
         _chest = chest;
         _drops = drops;
         _cards = cards;
@@ -63,11 +65,6 @@ public class ChestPopup : BasePopup
         _caption.text = "Tap to open";
         _tick?.Pause();
         _tick = Root.schedule.Execute(Animate).Every(16);
-        if (straightToAll)
-        {
-            _name.text = $"{chest.displayName} opened!";
-            ShowAll();
-        }
     }
 
     public override void OnHide()
@@ -149,7 +146,15 @@ public class ChestPopup : BasePopup
             _summary.Add(slot);
         }
         _summary.style.display = DisplayStyle.Flex;
+        _ok.text = _fromStore && _cards.StoredChests > 0 ? $"Next chest ({_cards.StoredChests})" : "OK";
         _ok.style.display = DisplayStyle.Flex;
+    }
+
+    void Ok()
+    {
+        var next = _fromStore ? _cards.OpenStored() : null;
+        if (next == null) { Close(); return; }
+        Bind(next.Value.chest, next.Value.drops, _cards, _config, fromStore: true);
     }
 
     CardDef Def(string id)

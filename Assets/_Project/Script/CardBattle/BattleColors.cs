@@ -19,5 +19,5 @@ public static class BattleColors
     public static Color ForTeam(Color card, int team) =>
         team == Teams.Player ? card : new Color(card.b, card.g, card.r, card.a);
 
-    public static Color Of(ResourceKind kind) => new Color(1f, 0.8f, 0.2f);
+    public static Color Of(ResourceKind kind) => new Color(1f, 0.9f, 0.15f);
 }

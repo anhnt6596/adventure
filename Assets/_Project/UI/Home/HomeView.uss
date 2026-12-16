@@ -51,6 +51,32 @@
     margin-left: 10px;
 }
 
+/* Chests won and not opened yet: the chest with how many, a tap opens them one after another. */
+.stored {
+    width: 64px;
+    height: 52px;
+    margin: 0;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+}
+
+.stored__count {
+    position: absolute;
+    top: -2px;
+    right: 0;
+    min-width: 24px;
+    padding: 0 6px;
+    font-size: 16px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(255, 255, 255);
+    background-color: rgb(220, 60, 60);
+    border-radius: 12px;
+}
+
 .gem-icon {
     width: 22px;
     height: 22px;
@@ -336,18 +362,6 @@
     border-radius: 10px;
 }
 
-/* the card's grade, top right */
-.card__grade {
-    position: absolute;
-    top: 6px;
-    right: 8px;
-    font-size: 16px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-    -unity-text-outline-width: 1px;
-    -unity-text-outline-color: rgb(0, 0, 0);
-}
-
 /* ---- tab bar ---- */
 .tabbar {
     height: 78px;
@@ -408,8 +422,9 @@
 }
 
 .card--common { border-color: rgb(190, 200, 215); }
-.card--rare { border-color: rgb(255, 150, 40); }
+.card--rare { border-color: rgb(60, 150, 255); }
 .card--epic { border-color: rgb(190, 90, 240); }
+.card--legendary { border-color: rgb(255, 190, 40); }
 
 .card--locked {
     opacity: 0.35;
@@ -585,3 +600,9 @@
 .menu-button--use { background-color: rgb(255, 170, 30); border-color: rgb(200, 110, 0); }
 .menu-button--remove { background-color: rgb(190, 70, 70); border-color: rgb(140, 40, 40); }
 .menu-button--upgrade { background-color: rgb(70, 190, 80); border-color: rgb(40, 140, 50); }
+
+/* where a carried card would land */
+.drop-target {
+    background-color: rgba(255, 255, 255, 0.18);
+    border-radius: 12px;
+}

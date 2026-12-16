@@ -433,16 +433,17 @@ public class BattleWorld
 
     Vector3? _bridgeFarEnd;   // the enemy's end of the bridge
 
-    // An enemy troop pays a bounty when it falls: a share of its own part of what its card costs (the cost split
-    // over the troops the card puts out), so trading well in a fight pays and throwing troops away feeds nothing.
+    // Enemy troops standing, counted from spawn to fall: not by IsAlive, which a body only reads true from its first
+    // frame.
+    public int EnemiesStanding { get; private set; }
+
     public Troop SpawnTroop(string name, Vector3 at, TroopStats stats, int team, TroopRole role)
     {
         var troop = Troop.Spawn(name, at, stats, team, role, this, _root);
         if (team == EnemyTeam)
         {
-            int bounty = stats.bounty > 0 ? stats.bounty
-                : Mathf.CeilToInt(CostOf(stats) / (float)Mathf.Max(1, stats.count) * _config.killShare - 1e-4f);
-            if (bounty > 0) troop.GetComponent<Damageable>().Died += _ => MakeGold(troop.transform.position + Vector3.up * 0.4f, bounty);
+            EnemiesStanding++;
+            troop.GetComponent<Damageable>().Died += _ => EnemiesStanding--;
         }
         return troop;
     }
@@ -455,16 +456,8 @@ public class BattleWorld
 
     TroopStats Leveled(CardDef card, TroopStats stats) => LevelOf(card) <= 1 ? stats : stats.Scaled(Boost(card));
 
-    // What the card a troop's stats come from costs; 0 for troops no card makes.
-    int CostOf(TroopStats stats)
-    {
-        foreach (var c in _config.deck)
-            if (c != null && (c.troop == stats || c.camp.troop == stats)) return c.cost;
-        return 0;
-    }
-
-    // The wells making gold, and every sum of gold made, by a mine, a kill or a chest. Whoever listens counts it
-    // (the HUD, which also pops it up where it was made); with nobody listening it counts here.
+    // The wells making gold, and every sum of gold made, by a mine or a chest. Whoever listens counts it (the HUD,
+    // which also pops it up where it was made); with nobody listening it counts here.
     readonly List<GoldWell> _wells = new List<GoldWell>();
     public event System.Action<Vector3, int> GoldMade;
     public void AddWell(GoldWell well) => _wells.Add(well);
@@ -672,6 +665,7 @@ public class BattleWorld
             PedestalRangeBonus, Boost(card));
         s.Raised = true;
         _pedestalTowers[pedestal] = s;
+        Count(card, s);
     }
 
     // A tower card on the brick: a new tower on an empty cell.
@@ -689,6 +683,7 @@ public class BattleWorld
         NavBlockers.Add(at, new Vector2(TowerSize.x, TowerSize.z));
         s.Health.Died += _ => NavBlockers.Remove(at);
         Take(block, TowerSlots, s);
+        Count(card, s);
     }
 
     // Each kind of tower has its own body, so they tell apart at a glance.
@@ -751,10 +746,16 @@ public class BattleWorld
         return s;
     }
 
-    // Counted from built to fallen. Not by IsAlive: a body's health is only filled in on its first frame, so a mine
-    // just built would read as dead and drop out at once.
-    int _minesStanding;
-    public int MinesStanding => _minesStanding;
+    // Counted from built to fallen. Not by IsAlive: a body's health is only filled in on its first frame, so a
+    // building just put up would read as dead and drop out at once.
+    readonly Dictionary<string, int> _standing = new();
+    public int Standing(CardDef card) => _standing.TryGetValue(card.id, out int n) ? n : 0;
+
+    void Count(CardDef card, BattleStructure s)
+    {
+        _standing[card.id] = Standing(card) + 1;
+        s.Health.Died += _ => _standing[card.id]--;
+    }
 
     // A gold mine on the brick: a block of slots, making gold every so often for as long as it stands.
     public void BuildMine(CardDef card, Vector3 at)
@@ -764,8 +765,6 @@ public class BattleWorld
         var s = BuildPlayer(card.displayName, CardKind.Mine, at, _config.mine,
             body: (b, width) => GoldMine.Build(b, width, BattleColors.PlayerStructure).Height);
         Take(block, MineSlots, s);
-        _minesStanding++;
-        s.Health.Died += _ => _minesStanding--;
         GoldWell.Attach(s, this, _config.mineGoldInterval, _config.mineGold);
     }
 }

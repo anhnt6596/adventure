@@ -36,7 +36,7 @@ public class CardCheatWindow : EditorWindow
             if (card == null) continue;
             EditorGUILayout.BeginHorizontal();
             bool owned = cards.Owns(card.id);
-            EditorGUILayout.LabelField($"{card.displayName}  [{card.grade}]", GUILayout.Width(160));
+            EditorGUILayout.LabelField($"{card.displayName}  [{card.rarity}]", GUILayout.Width(160));
             EditorGUILayout.LabelField(owned ? $"Lv {cards.Level(card.id)}" : "locked", GUILayout.Width(55));
             EditorGUILayout.LabelField($"{cards.Shards(card.id)} shards", GUILayout.Width(75));
             using (new EditorGUI.DisabledScope(owned))

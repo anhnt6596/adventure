@@ -14,6 +14,10 @@ namespace Core.UI
         private Vector2 _startPointer;
         private Vector2 _startOffset;
 
+        public bool IsDragging => _isDragging;
+        // While set, moving the pointer does not scroll: something else inside has taken the drag.
+        public bool Suspended { get; set; }
+
         public DragScrollManipulator(ScrollView scrollView)
         {
             _scrollView = scrollView;
@@ -49,7 +53,7 @@ namespace Core.UI
 
         private void OnPointerMove(PointerMoveEvent evt)
         {
-            if (!_isTracking || evt.pointerId != _trackingPointerId) return;
+            if (!_isTracking || evt.pointerId != _trackingPointerId || Suspended) return;
 
             var delta = (Vector2)evt.position - _startPointer;
 

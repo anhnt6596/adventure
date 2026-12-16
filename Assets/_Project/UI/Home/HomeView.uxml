@@ -10,6 +10,10 @@
                 <ui:Button name="cheat-reset" text="Reset" class="cheat" />
             </ui:VisualElement>
             <ui:VisualElement class="wallet">
+                <ui:Button name="stored-chests" class="stored">
+                    <ui:VisualElement name="stored-icon" class="stored__icon" />
+                    <ui:Label name="stored-count" text="0" class="stored__count" />
+                </ui:Button>
                 <ui:VisualElement class="coins">
                     <ui:VisualElement class="gem-icon" />
                     <ui:Label name="gems" text="0" class="coin-count" />

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -63,6 +64,7 @@ public class CardBattleMatch : IStartable, ITickable
     public int LevelIndex { get; private set; } = -1;
     public bool UnlockedNext { get; private set; }
     public string GrantedCard { get; private set; }   // the card the win just gave, if any
+    public ChestDef GrantedChest { get; private set; }   // the chest the win just gave, if any
     public int DogCoinsWon { get; private set; }
 
     // A level's own cards when it names them, else the deck from the collection.
@@ -157,8 +159,9 @@ public class CardBattleMatch : IStartable, ITickable
         World.Tick();
         if (_focusRing != null && (Focused == null || !Focused.Health.IsAlive)) Focus(null);   // it fell
 
-        if (World.EnemyBase == null) End(MatchState.Won);
-        else if (World.PlayerBase == null) End(MatchState.Lost);
+        if (World.PlayerBase == null) End(MatchState.Lost);
+        else if (World.EnemyBase == null || World.Level.mode == LevelMode.Defend && World.Waves.Spent && World.EnemiesStanding == 0)
+            End(MatchState.Won);
         if (State != MatchState.Playing) return;
 
         ReadKeys();
@@ -168,10 +171,11 @@ public class CardBattleMatch : IStartable, ITickable
 
     // Only a card that can be paid for and is off cooldown can be picked up; tapping the selected card again, or
     // any unplayable one, drops the selection.
-    // What a card costs now: a gold mine costs more for each one already standing (its card's cost once, twice,
-    // three times...), so mines pay but cannot snowball.
+    // What a card costs now: a tower costs more for each one of its card already standing (its card's cost once,
+    // twice, three times...), so towers cannot be stacked without limit.
     public int CostOf(CardDef card) =>
-        card == null ? 0 : card.kind == CardKind.Mine && World != null ? card.cost * (World.MinesStanding + 1) : card.cost;
+        card == null ? 0 : card.kind == CardKind.Tower && World != null
+            ? card.cost * (World.Standing(card) + 1) : card.cost;
 
     public bool Playable(int slot)
     {
@@ -262,6 +266,9 @@ public class CardBattleMatch : IStartable, ITickable
         string gift = _config.levels[LevelIndex].unlockCard;
         GrantedCard = UnlockedNext && !string.IsNullOrEmpty(gift) ? gift : null;
         if (GrantedCard != null && !Collection.Grant(GrantedCard)) GrantedCard = null;
+        string chest = _config.levels[LevelIndex].rewardChest;
+        GrantedChest = UnlockedNext && !string.IsNullOrEmpty(chest) ? _config.chests.FirstOrDefault(c => c != null && c.id == chest) : null;
+        if (GrantedChest != null) Collection.StoreChest(GrantedChest.id);
         World.Playing = false;
         Select(-1);
         PickedPedestal = -1;

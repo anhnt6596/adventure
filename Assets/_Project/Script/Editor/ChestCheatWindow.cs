@@ -2,7 +2,7 @@ using UnityEditor;
 using UnityEngine;
 
 // Dev tool: a window with a button for each shop chest. In play, on the home menu, a press opens that chest at once,
-// whatever its timer or price, and the game shows the popup of what it gave.
+// whatever its timer or price, with the same opening as the shop.
 public class ChestCheatWindow : EditorWindow
 {
     CardBattleConfig _config;

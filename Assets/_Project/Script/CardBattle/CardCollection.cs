@@ -59,7 +59,20 @@ public class CardCollection : ISavable
     public int Shards(string id) => _owned.TryGetValue(id, out var c) ? c.shards : 0;
 
     // The top level a card can reach: a gold mine has none.
-    public int MaxLevel(CardDef card) => card.kind == CardKind.Mine ? 1 : _config.levelShards.Length + 1;
+    public int MaxLevel(CardDef card) => card.kind == CardKind.Mine ? 1 : LevelShards(card).Length + 1;
+
+    // The shards each level up costs a card, by its rarity, or by Common's when its rarity has none.
+    int[] LevelShards(CardDef card)
+    {
+        int[] common = null;
+        foreach (var r in _config.levelShards)
+        {
+            if (r.shards == null) continue;
+            if (r.rarity == card.rarity) return r.shards;
+            if (r.rarity == CardRarity.Common) common = r.shards;
+        }
+        return common ?? new int[0];
+    }
 
     // What the next level costs, or false at the top.
     public bool NextCost(CardDef card, out int shards, out int coins)
@@ -67,7 +80,7 @@ public class CardCollection : ISavable
         int level = Level(card.id);
         shards = coins = 0;
         if (card.kind == CardKind.Guard || level < 1 || level >= MaxLevel(card)) return false;
-        shards = _config.levelShards[level - 1];
+        shards = LevelShards(card)[level - 1];
         coins = _config.levelCoins[Mathf.Min(level - 1, _config.levelCoins.Length - 1)];
         return true;
     }
@@ -94,6 +107,20 @@ public class CardCollection : ISavable
         if (slot < _deck.Count) _deck[slot] = id;
         else if (_deck.Count < DeckSize) _deck.Add(id);
         else return;
+        Flush();
+    }
+
+    // A deck card moved to another slot: it trades places with the card there, or goes last when the slot is empty.
+    public void MoveInDeck(int from, int to)
+    {
+        if (from < 0 || from >= _deck.Count || to < 0 || to == from) return;
+        if (to >= _deck.Count)
+        {
+            var id = _deck[from];
+            _deck.RemoveAt(from);
+            _deck.Add(id);
+        }
+        else (_deck[from], _deck[to]) = (_deck[to], _deck[from]);
         Flush();
     }
 
@@ -194,19 +221,54 @@ public class CardCollection : ISavable
     public bool CanOpenChest(ChestDef chest) => ChestReady(chest) || chest != null && Gems >= chest.gemPrice;
 
     // Opened: free when its time has come (which starts the wait again), else for its gem price (the wait runs on).
-    // It gives so many cards, each one shard of a random card of a grade rolled from the chest's chances (B when the
-    // grade has none). Guard cards are not in chests. Null when it can be neither.
+    // It gives so many cards, each one shard of a random card of a rarity rolled from the chest's chances (Common when
+    // the rarity has none). Guard cards are not in chests. Null when it can be neither.
     public List<ChestDrop> OpenChest(ChestDef chest)
     {
         if (!CanOpenChest(chest)) return null;
         if (ChestReady(chest)) _chestFreeAt[chest.id] = System.DateTime.UtcNow.AddHours(chest.freeEveryHours).Ticks;
         else Gems -= chest.gemPrice;
+        var drops = Roll(chest);
+        Flush();
+        return drops;
+    }
+
+    // Chests won and not opened yet, by id, oldest first: kept until the player opens them, one at a time.
+    readonly List<string> _stored = new List<string>();
+    public int StoredChests => _stored.Count;
+
+    public void StoreChest(string id)
+    {
+        if (string.IsNullOrEmpty(id)) return;
+        _stored.Add(id);
+        Flush();
+    }
+
+    // The oldest stored chest, opened: what it is and what it gave; null when there is none.
+    public (ChestDef chest, List<ChestDrop> drops)? OpenStored()
+    {
+        while (_stored.Count > 0)
+        {
+            var chest = _config.chests.FirstOrDefault(c => c != null && c.id == _stored[0]);
+            _stored.RemoveAt(0);
+            if (chest == null) continue;
+            var drops = Roll(chest);
+            Flush();
+            return (chest, drops);
+        }
+        Flush();
+        return null;
+    }
+
+    // What a chest gives, counted into the collection.
+    List<ChestDrop> Roll(ChestDef chest)
+    {
         var drops = new List<ChestDrop>();
         for (int i = 0; i < chest.cards; i++)
         {
-            var grade = RollGrade(chest);
-            var pool = _config.deck.Where(c => c != null && c.kind != CardKind.Guard && c.grade == grade).ToList();
-            if (pool.Count == 0) pool = _config.deck.Where(c => c != null && c.kind != CardKind.Guard && c.grade == CardGrade.B).ToList();
+            var rarity = RollRarity(chest);
+            var pool = _config.deck.Where(c => c != null && c.kind != CardKind.Guard && c.rarity == rarity).ToList();
+            if (pool.Count == 0) pool = _config.deck.Where(c => c != null && c.kind != CardKind.Guard && c.rarity == CardRarity.Common).ToList();
             if (pool.Count == 0) continue;
             string id = pool[Random.Range(0, pool.Count)].id;
             int at = drops.FindIndex(d => d.id == id);
@@ -214,21 +276,20 @@ public class CardCollection : ISavable
             else drops.Add(new ChestDrop { id = id, shards = 1, fresh = !Owns(id) });
         }
         foreach (var d in drops) AddShards(d.id, d.shards);
-        Flush();
         return drops;
     }
 
-    static CardGrade RollGrade(ChestDef chest)
+    static CardRarity RollRarity(ChestDef chest)
     {
         float total = 0f;
-        foreach (var g in chest.grades) total += g.chance;
+        foreach (var r in chest.rarities) total += r.chance;
         float roll = Random.value * total;
-        foreach (var g in chest.grades)
+        foreach (var r in chest.rarities)
         {
-            if (roll < g.chance) return g.grade;
-            roll -= g.chance;
+            if (roll < r.chance) return r.rarity;
+            roll -= r.chance;
         }
-        return CardGrade.B;
+        return CardRarity.Common;
     }
 
     // A card not had yet, with enough of its shards saved: bought with them and Dog Coin, at level 1.
@@ -303,6 +364,7 @@ public class CardCollection : ISavable
         bag.Set("deck", string.Join(",", _deck));
         bag.Set("guards", string.Join(",", _guards));
         bag.Set("chests", string.Join(";", _chestFreeAt.Select(c => $"{c.Key}:{c.Value}")));
+        bag.Set("stored", string.Join(",", _stored));
         bag.Set("levels", OpenLevels);
     }
 
@@ -312,6 +374,9 @@ public class CardCollection : ISavable
         _deck.Clear();
         _guards.Clear();
         _chestFreeAt.Clear();
+        _stored.Clear();
+        foreach (var id in bag.Get("stored", "").Split(','))
+            if (!string.IsNullOrEmpty(id)) _stored.Add(id);
         foreach (var entry in bag.Get("chests", "").Split(';'))
         {
             var p = entry.Split(':');

@@ -22,15 +22,16 @@ MonoBehaviour:
   cameraMaxDistance: 30
   cameraLead: 6
   deployTime: 0
-  startGold: 15
+  startGold: 20
   mineGold: 1
-  mineGoldInterval: 4
-  killShare: 0.6
+  mineGoldInterval: 1
   starterCards:
   - melee
   deckSize: 8
-  levelShards: 02000000040000000a00000014000000
-  levelCoins: 320000009600000090010000e8030000
+  levelShards:
+  - rarity: 0
+    shards: 140000003200000064000000c80000009001000020030000dc050000b80b0000
+  levelCoins: c80000009001000020030000dc050000b80b00007017000010270000204e0000
   levelBoost: 0.1
   winDogCoins: 100
   firstWinDogCoins: 500
@@ -43,10 +44,10 @@ MonoBehaviour:
     freeEveryHours: 4
     gemPrice: 10
     cards: 2
-    grades:
-    - grade: 0
+    rarities:
+    - rarity: 0
       chance: 0.8
-    - grade: 1
+    - rarity: 1
       chance: 0.2
   unlockShards: 10
   unlockCoins: 100
@@ -55,7 +56,7 @@ MonoBehaviour:
   - id: melee
     displayName: Melee
     cost: 10
-    cooldown: 1
+    cooldown: 5
     kind: 0
     rarity: 0
     tower: 
@@ -98,7 +99,7 @@ MonoBehaviour:
       interval: 5
   - id: ranged
     displayName: Ranged
-    cost: 12
+    cost: 1
     cooldown: 1
     kind: 0
     rarity: 0
@@ -149,8 +150,8 @@ MonoBehaviour:
     tower: 
     troop:
       count: 1
-      hp: 400
-      damage: 28
+      hp: 500
+      damage: 35
       attackInterval: 1.5
       range: 0.125
       sight: 2
@@ -187,8 +188,8 @@ MonoBehaviour:
       interval: 5
   - id: goldmine
     displayName: Gold Mine
-    cost: 5
-    cooldown: 5
+    cost: 18
+    cooldown: 60
     kind: 1
     rarity: 0
     tower: 
@@ -272,7 +273,7 @@ MonoBehaviour:
       interval: 5
   - id: arrow
     displayName: Arrow
-    cost: 25
+    cost: 4
     cooldown: 1
     kind: 2
     rarity: 1
@@ -582,12 +583,14 @@ MonoBehaviour:
   levels:
   - name: Level 1
     mapId: CardBattle_L1
+    mode: 0
     enemyBaseGuards: 0
-    unlockCard: towerguard
+    unlockCard: goldmine
+    rewardChest: 
     enemyBaseHp: 500
-    chests: 1
-    chestGold: 5
-    chestSpot: 1
+    chests: 0
+    chestGold: -1
+    chestSpot: -1
     script: Level1Script
     waves:
       list:
@@ -619,53 +622,46 @@ MonoBehaviour:
       flyerEvery: 0
   - name: Level 2
     mapId: CardBattle_L1
+    mode: 0
     enemyBaseGuards: 0
     unlockCard: arrow
+    rewardChest: basic
     enemyBaseHp: 500
-    chests: 1
-    chestGold: 20
-    script: 
+    chests: 0
+    chestGold: -1
+    script: Level2Script
     waves:
       list:
-      - at: 29
+      - at: 5
+        big: 0
+        groups:
+        - after: 0
+          raiders: 1
+          brutes: 0
+          flyers: 0
+      - at: 15
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 0
+          flyers: 0
+      - at: 25
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 0
+          flyers: 0
+      - at: 35
         big: 1
         groups:
         - after: 0
           raiders: 0
           brutes: 1
           flyers: 0
-      - at: 53
-        big: 1
-        groups:
-        - after: 0
-          raiders: 0
-          brutes: 1
-          flyers: 0
-      - at: 69
-        big: 1
-        groups:
-        - after: 0
-          raiders: 0
-          brutes: 2
-          flyers: 0
-      - at: 93
-        big: 1
-        groups:
-        - after: 0
-          raiders: 0
-          brutes: 3
-          flyers: 0
-      freeWave:
-      - after: 0
-        raiders: 2
-        brutes: 0
-        flyers: 0
-      freeEvery: 10
-      trickle:
-      - after: 0
-        raiders: 2
-        brutes: 0
-        flyers: 0
+      loop: []
+      trickle: []
       trickleFrom: 5
       trickleEvery: 8
       quietBeforeBig: 4
@@ -683,11 +679,13 @@ MonoBehaviour:
       flyerEvery: 0
   - name: Level 3
     mapId: CardBattle_L1
+    mode: 1
     enemyBaseGuards: 0
     unlockCard: ranged
+    rewardChest: 
     enemyBaseHp: 1200
     chests: 1
-    chestGold: 20
+    chestGold: 3
     script: 
     waves:
       list:
@@ -733,12 +731,7 @@ MonoBehaviour:
           raiders: 0
           brutes: 2
           flyers: 2
-      freeWave:
-      - after: 0
-        raiders: 2
-        brutes: 0
-        flyers: 0
-      freeEvery: 8
+      loop: []
       trickle:
       - after: 0
         raiders: 2
@@ -761,11 +754,13 @@ MonoBehaviour:
       flyerEvery: 0
   - name: Level 4
     mapId: CardBattle_L1
+    mode: 1
     enemyBaseGuards: 0
-    unlockCard: goldmine
+    unlockCard: towerguard
+    rewardChest: 
     enemyBaseHp: 1400
     chests: 1
-    chestGold: 20
+    chestGold: 3
     script: 
     waves:
       list:
@@ -811,12 +806,7 @@ MonoBehaviour:
           raiders: 0
           brutes: 3
           flyers: 2
-      freeWave:
-      - after: 0
-        raiders: 3
-        brutes: 0
-        flyers: 1
-      freeEvery: 8
+      loop: []
       trickle:
       - after: 0
         raiders: 2
@@ -839,11 +829,13 @@ MonoBehaviour:
       flyerEvery: 0
   - name: Level 5
     mapId: CardBattle_L1
+    mode: 1
     enemyBaseGuards: 0
     unlockCard: guardian
+    rewardChest: 
     enemyBaseHp: 1600
     chests: 1
-    chestGold: 20
+    chestGold: 3
     script: 
     waves:
       list:
@@ -889,12 +881,7 @@ MonoBehaviour:
           raiders: 2
           brutes: 3
           flyers: 3
-      freeWave:
-      - after: 0
-        raiders: 3
-        brutes: 0
-        flyers: 1
-      freeEvery: 7
+      loop: []
       trickle:
       - after: 0
         raiders: 2
@@ -957,6 +944,5 @@ MonoBehaviour:
     flying: 1
     deathBlast: 0
     deathBlastRadius: 1
-    bounty: 3
   enemyTower: arrow
   baseGuard: keeper

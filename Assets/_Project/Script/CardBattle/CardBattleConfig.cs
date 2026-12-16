@@ -7,7 +7,7 @@ public enum CardKind { Troop, Mine, Tower, Camp, Roller, Guard }
 
 public enum TowerKind { Arrow, Mortar, Gatling }
 
-public enum CardRarity { Common, Rare, Epic }
+public enum CardRarity { Common, Rare, Epic, Legendary }
 
 // Which hostile a troop goes for when several are in sight. UnitsFirst takes the nearest, building or troop, as
 // Nearest does.
@@ -57,8 +57,6 @@ public class TroopStats
              "where it lands, the one it was aimed at included: in full over the inner half, falling off to half " +
              "at the rim. 0 for one target only.")]
     [Min(0f)] public float splash = 0f;
-    [Tooltip("Gold the player gets for killing one of these; 0 to pay the Kill Share of its card's cost instead.")]
-    [Min(0)] public int bounty = 0;
 
     // A copy with health and damage scaled, for a card raised above level 1.
     public TroopStats Scaled(float factor)
@@ -80,10 +78,8 @@ public class CardDef
     [Tooltip("Seconds before the card can be played again.")]
     [Min(0f)] public float cooldown = 1f;
     public CardKind kind = CardKind.Troop;
-    [Tooltip("How rare the card is: its frame's colour in the menus.")]
+    [Tooltip("How rare the card is: which chest rolls can give it, and its frame's colour in the menus.")]
     public CardRarity rarity = CardRarity.Common;
-    [Tooltip("Its grade: which chest rolls can give it.")]
-    public CardGrade grade = CardGrade.B;
     [Tooltip("Tower card: the tower it puts up, on a pedestal or the brick. " +
              "Guard card: the tower stats of the sentry it puts on a post of the keep.")]
     public string tower;
@@ -155,6 +151,8 @@ public class TowerDef
 }
 
 // One level of a stage: what the player has to fight with and how the enemy comes at them.
+public enum LevelMode { Siege, Defend }
+
 [Serializable]
 public class LevelDef
 {
@@ -166,6 +164,12 @@ public class LevelDef
     [Tooltip("A card given the first time this level is won, by id: owned from then on and put straight into the " +
              "deck. Empty for none.")]
     public string unlockCard;
+    [Tooltip("A chest given the first time this level is won, by chest id: stored on the home screen until opened. " +
+             "Empty for none.")]
+    public string rewardChest;
+    [Tooltip("Siege: won by bringing the enemy base down. Defend: won by outlasting the listed waves, every enemy " +
+             "of them dead, or still by bringing the enemy base down.")]
+    public LevelMode mode;
     [Tooltip("The enemy base's health in this level; 0 or less for the config's.")]
     public float enemyBaseHp;
     [Tooltip("Gold chests laid on the bridge at the start; below 0 for the config's Chest Count.")]
@@ -188,11 +192,10 @@ public class WaveSettings
     [Tooltip("When set, the waves are exactly these, each at its own time, and then no more; the timing and " +
              "rounds below are not used.")]
     public ScriptedWave[] list = new ScriptedWave[0];
-    [Tooltip("Once the list is spent, this wave comes again every Free Every seconds, for as long as the match " +
-             "lasts; empty for none, and the attack is over after the list.")]
-    public SpawnGroup[] freeWave = new SpawnGroup[0];
-    [Tooltip("Seconds between free waves, the first this long after the list's last wave.")]
-    [Min(1f)] public float freeEvery = 15f;
+    [Tooltip("Once the list is spent, these beats come in turn and over again for as long as the match lasts, each " +
+             "its After seconds behind the one before (the first behind the list's last wave); empty for none, and " +
+             "the attack is over after the list.")]
+    public SpawnGroup[] loop = new SpawnGroup[0];
     [Tooltip("Small groups that keep coming between the list's waves, every Trickle Every seconds from Trickle " +
              "From until the list is spent; empty for none.")]
     public SpawnGroup[] trickle = new SpawnGroup[0];
@@ -235,44 +238,37 @@ public struct ScriptedWave
     [Tooltip("A huge wave: flagged on the progress bar, and the trickle falls quiet before it.")]
     public bool big;
     public SpawnGroup[] groups;
-
-    public ScriptedWave(float at, params SpawnGroup[] groups) { this.at = at; this.groups = groups; big = false; }
-
-    public static ScriptedWave Big(float at, params SpawnGroup[] groups) => new ScriptedWave(at, groups) { big = true };
 }
 
 // Troops of a wave that come out together, side by side in a row, so long after the wave begins.
 [Serializable]
 public struct SpawnGroup
 {
-    [Tooltip("Seconds after the wave begins.")]
+    [Tooltip("Seconds after the wave begins; in the loop, after the beat before.")]
     [Min(0f)] public float after;
     [Min(0)] public int raiders;
     [Min(0)] public int brutes;
     [Min(0)] public int flyers;
-
-    public SpawnGroup(float after, int raiders, int brutes = 0, int flyers = 0)
-    {
-        this.after = after;
-        this.raiders = raiders;
-        this.brutes = brutes;
-        this.flyers = flyers;
-    }
 }
 
-// A card's grade: how hard it is to come by. Chests roll a grade first, then a card of it.
-public enum CardGrade { B, A }
-
-// One grade a chest can give, and the chance of it.
+// The shards each level up costs a card of one rarity.
 [Serializable]
-public struct GradeChance
+public struct RarityLevels
 {
-    public CardGrade grade;
+    public CardRarity rarity;
+    public int[] shards;
+}
+
+// One rarity a chest can give, and the chance of it.
+[Serializable]
+public struct RarityChance
+{
+    public CardRarity rarity;
     [Range(0f, 1f)] public float chance;
 }
 
-// A chest in the shop: free to open once every so many hours, or for gems meanwhile; it gives so many cards, each a shard of a card of a
-// grade rolled from its chances.
+// A chest in the shop: free to open once every so many hours, or for gems meanwhile; it gives so many cards, each a
+// shard of a card of a rarity rolled from its chances.
 [Serializable]
 public class ChestDef
 {
@@ -285,8 +281,8 @@ public class ChestDef
     [Min(0)] public int gemPrice = 10;
     [Tooltip("Cards it gives, each one shard of a random card.")]
     [Min(1)] public int cards = 2;
-    [Tooltip("The grades it can give, with their chances; a grade with no card falls back to B.")]
-    public GradeChance[] grades = { new GradeChance { grade = CardGrade.B, chance = 0.8f }, new GradeChance { grade = CardGrade.A, chance = 0.2f } };
+    [Tooltip("The rarities it can give, with their chances; a rarity with no card falls back to Common.")]
+    public RarityChance[] rarities = new RarityChance[0];
 }
 
 // Everything one card-battle match is tuned by. Plain data: behaviour lives in code.
@@ -314,22 +310,21 @@ public class CardBattleConfig : ScriptableObject
     [Min(0f)] public float deployTime = 0f;
 
     [Header("Gold")]
-    public float startGold = 15f;
+    public float startGold = 20f;
     [Tooltip("A gold mine makes this much gold every Mine Gold Interval seconds.")]
     [Min(1)] public int mineGold = 1;
-    [Min(0.1f)] public float mineGoldInterval = 4f;
-    [Tooltip("An enemy killed pays this share of what its card costs.")]
-    [Range(0f, 2f)] public float killShare = 0.6f;
+    [Min(0.1f)] public float mineGoldInterval = 1f;
 
     [Header("Collection")]
     [Tooltip("Cards a new player owns, at level 1, and starts with in the deck.")]
     public string[] starterCards = { "melee" };
     [Tooltip("Most cards a deck holds.")]
     [Min(1)] public int deckSize = 8;
-    [Tooltip("Card shards to raise a card from each level to the next; one more level than entries.")]
-    public int[] levelShards = { 2, 4, 10, 20 };
+    [Tooltip("Card shards to raise a card from each level to the next, by rarity; a rarity left out goes by " +
+             "Common's. A card's top level is one more than its rarity's entries.")]
+    public RarityLevels[] levelShards = new RarityLevels[0];
     [Tooltip("Coins to raise a card from each level to the next, alongside the shards.")]
-    public int[] levelCoins = { 50, 150, 400, 1000 };
+    public int[] levelCoins = new int[0];
     [Tooltip("Health and damage a card's troops, walls and wheels gain per level above 1, as a share of the base.")]
     [Min(0f)] public float levelBoost = 0.1f;
     [Tooltip("Dog Coin, the permanent currency, for winning a level again.")]
@@ -341,10 +336,7 @@ public class CardBattleConfig : ScriptableObject
     [Tooltip("Card shards handed out after a win, each to a card drawn at random from the whole deck list.")]
     public int winShards = 8;
     [Tooltip("What the shop holds, in the order it shows them.")]
-    public ChestDef[] chests =
-    {
-        new ChestDef { id = "basic", displayName = "Basic Chest", color = new Color(0.6f, 0.4f, 0.2f), freeEveryHours = 4f, cards = 2 },
-    };
+    public ChestDef[] chests = new ChestDef[0];
     [Tooltip("A card not had yet is unlocked with this many of its shards...")]
     [Min(1)] public int unlockShards = 10;
     [Tooltip("...and this much Dog Coin.")]
@@ -353,68 +345,10 @@ public class CardBattleConfig : ScriptableObject
 
     [Header("Deck")]
     [Tooltip("Up to 10 cards on the bar.")]
-    public CardDef[] deck =
-    {
-        new CardDef { id = "melee", displayName = "Melee", cost = 10, troop = new TroopStats
-        {
-            count = 2, hp = 100f, damage = 30f, attackInterval = 1f, range = 0.1f, sight = 1.5f, speed = 1f,
-            bodyRadius = 0.14f, priority = TargetPriority.UnitsFirst, color = new Color(0.3f, 0.6f, 1f),
-            playerFigure = TroopFigure.BoneDog, enemyFigure = TroopFigure.StickCat,
-        } },
-        new CardDef { id = "ranged", displayName = "Ranged", cost = 12, troop = new TroopStats
-        {
-            count = 2, hp = 50f, damage = 25f, attackInterval = 1.1f, range = 1.5f, sight = 2.5f, speed = 1f,
-            bodyRadius = 0.12f, priority = TargetPriority.Nearest, color = new Color(0.4f, 0.9f, 1f),
-            timing = new AttackTiming { windup = 0.45f, projectileSpeed = 12f },
-            playerFigure = TroopFigure.ThrowingDog, enemyFigure = TroopFigure.FishCat,
-        } },
-        new CardDef { id = "guardian", displayName = "Guardian", cost = 20, rarity = CardRarity.Epic, troop = new TroopStats
-        {
-            count = 1, hp = 400f, damage = 28f, attackInterval = 1.5f, splash = 0.35f, range = 0.125f, sight = 2f, speed = 1f,
-            bodyRadius = 0.2f, mass = 2.5f, priority = TargetPriority.UnitsFirst, color = new Color(0.2f, 0.35f, 0.9f),
-            timing = new AttackTiming { windup = 0.6f },
-            playerFigure = TroopFigure.GuardDog, enemyFigure = TroopFigure.FatCat,
-        } },
-        new CardDef { id = "goldmine", displayName = "Gold Mine", cost = 5, kind = CardKind.Mine, cooldown = 5f },
-        new CardDef { id = "mobcamp", displayName = "Mob Camp", cost = 50, rarity = CardRarity.Rare, kind = CardKind.Camp },
-        new CardDef { id = "arrow", displayName = "Arrow", cost = 25, rarity = CardRarity.Rare, kind = CardKind.Tower, tower = "arrow" },
-        new CardDef { id = "mortar", displayName = "Mortar", cost = 70, rarity = CardRarity.Epic, kind = CardKind.Tower, tower = "mortar" },
-        new CardDef { id = "gatling", displayName = "Gatling", cost = 20, rarity = CardRarity.Epic, kind = CardKind.Tower, tower = "gatling" },
-        new CardDef { id = "wheel", displayName = "Spike Wheel", cost = 30, rarity = CardRarity.Rare, kind = CardKind.Roller, cooldown = 3f },
-        new CardDef { id = "towerguard", displayName = "Tower Guard", cost = 0, rarity = CardRarity.Rare, kind = CardKind.Guard, tower = "towerguard" },
-    };
+    public CardDef[] deck = new CardDef[0];
 
     [Header("Towers")]
-    public TowerDef[] towers =
-    {
-        new TowerDef { id = "arrow", displayName = "Arrow", stats = new TowerStats
-        {
-            kind = TowerKind.Arrow, structure = new StructureStats { hp = 200f, radius = 0.4f },
-            range = 2.5f, damage = 28f, attackInterval = 1.3f,
-        } },
-        new TowerDef { id = "mortar", displayName = "Mortar", stats = new TowerStats
-        {
-            kind = TowerKind.Mortar, structure = new StructureStats { hp = 200f, radius = 0.4f },
-            range = 3.5f, damage = 24f, attackInterval = 2.5f, splash = 0.75f, flightTime = 0.6f,
-            timing = new AttackTiming { windup = 0.3f },
-        } },
-        new TowerDef { id = "gatling", displayName = "Gatling", stats = new TowerStats
-        {
-            kind = TowerKind.Gatling, structure = new StructureStats { hp = 200f, radius = 0.4f },
-            range = 2.5f, damage = 4f, attackInterval = 0.2f, timing = new AttackTiming { windup = 0.05f, projectileSpeed = 16f },
-        } },
-        new TowerDef { id = "keeper", displayName = "Keeper", stats = new TowerStats
-        {
-            kind = TowerKind.Arrow, structure = new StructureStats { hp = 1000f, radius = 1.8f },
-            range = 2.25f, damage = 25f, attackInterval = 1.2f,
-        } },
-        // The Tower Guard card's sentry: the keeper's, reaching a little further.
-        new TowerDef { id = "towerguard", displayName = "Tower Guard", stats = new TowerStats
-        {
-            kind = TowerKind.Arrow, structure = new StructureStats { hp = 1000f, radius = 1.8f },
-            range = 2.5f, damage = 25f, attackInterval = 1.2f,
-        } },
-    };
+    public TowerDef[] towers = new TowerDef[0];
 
     [Header("Structures")]
     public StructureStats playerBase = new StructureStats { hp = 500f, radius = 1.6f };   // just clear of the walls the model draws
@@ -430,106 +364,7 @@ public class CardBattleConfig : ScriptableObject
     [Header("Levels")]
     [Tooltip("Levels in a stage. This map is one stage: its levels are played in order, each won unlocking the next.")]
     [Min(1)] public int stageSize = 10;
-    public LevelDef[] levels =
-    {
-        new LevelDef
-        {
-            name = "Level 1", mapId = "CardBattle_L1", enemyBaseGuards = false, chests = 1, chestGold = 5, chestSpot = 1f, enemyBaseHp = 500f,
-            unlockCard = "towerguard",
-            script = nameof(Level1Script),
-            waves = new WaveSettings
-            {
-                // One raider, then two, and no more.
-                list = new[] { new ScriptedWave(0f, new SpawnGroup(0f, 1)), new ScriptedWave(13f, new SpawnGroup(0f, 2)) },
-                firstWaveAt = 5f, waveInterval = 13f, waveStartSize = 1, waveGrowth = 0, waveMaxSize = 1,
-                archerEvery = 0, bomberEvery = 0, flyerEvery = 0, bruteFromRound = 0,
-            },
-        },
-        new LevelDef
-        {
-            // Level 1 again, with a chest in the middle of the bridge: pairs of raiders trickling in, three huge waves
-            // of brutes, and after them the pairs again, as at the start, until the end.
-            name = "Level 2", mapId = "CardBattle_L1", enemyBaseGuards = false, chests = 1, chestGold = 20, enemyBaseHp = 500f,
-            unlockCard = "arrow",
-            waves = new WaveSettings
-            {
-                list = new[]
-                {
-                    ScriptedWave.Big(29f, new SpawnGroup(0f, 0, brutes: 1)),
-                    ScriptedWave.Big(53f, new SpawnGroup(0f, 0, brutes: 1)),
-                    ScriptedWave.Big(69f, new SpawnGroup(0f, 0, brutes: 2)),
-                    ScriptedWave.Big(93f, new SpawnGroup(0f, 0, brutes: 3)),
-                },
-                trickle = new[] { new SpawnGroup(0f, 2) }, trickleFrom = 5f, trickleEvery = 8f, quietBeforeBig = 4f,
-                freeWave = new[] { new SpawnGroup(0f, 2) }, freeEvery = 10f,
-                archerEvery = 0, bomberEvery = 0, flyerEvery = 0, bruteFromRound = 0,
-            },
-        },
-        new LevelDef
-        {
-            // Two minutes of attack. It opens as level 2 does, a brute, then two, then three; after the three, flyers
-            // join, a pair now and then and with the last huge wave; then raiders every so often until the end.
-            name = "Level 3", mapId = "CardBattle_L1", enemyBaseGuards = false, chests = 1, chestGold = 20, enemyBaseHp = 1200f,
-            unlockCard = "ranged",
-            waves = new WaveSettings
-            {
-                list = new[]
-                {
-                    ScriptedWave.Big(29f, new SpawnGroup(0f, 0, brutes: 1)),
-                    ScriptedWave.Big(53f, new SpawnGroup(0f, 0, brutes: 2)),
-                    ScriptedWave.Big(77f, new SpawnGroup(0f, 0, brutes: 3)),
-                    new ScriptedWave(89f, new SpawnGroup(0f, 0, flyers: 2)),
-                    new ScriptedWave(103f, new SpawnGroup(0f, 0, flyers: 2)),
-                    ScriptedWave.Big(117f, new SpawnGroup(0f, 0, brutes: 2, flyers: 2)),
-                },
-                trickle = new[] { new SpawnGroup(0f, 2) }, trickleFrom = 5f, trickleEvery = 8f, quietBeforeBig = 4f,
-                freeWave = new[] { new SpawnGroup(0f, 2) }, freeEvery = 8f,
-                archerEvery = 0, bomberEvery = 0, flyerEvery = 0, bruteFromRound = 0,
-            },
-        },
-        new LevelDef
-        {
-            // Level 3 with more behind it: the same opening, then raiders with the three brutes, more flyers, and three raiders and a flyer at a time to the end.
-            name = "Level 4", mapId = "CardBattle_L1", enemyBaseGuards = false, chests = 1, chestGold = 20, enemyBaseHp = 1400f,
-            unlockCard = "goldmine",
-            waves = new WaveSettings
-            {
-                list = new[]
-                {
-                    ScriptedWave.Big(29f, new SpawnGroup(0f, 0, brutes: 1)),
-                    ScriptedWave.Big(53f, new SpawnGroup(0f, 0, brutes: 2)),
-                    ScriptedWave.Big(77f, new SpawnGroup(0f, 2, brutes: 3)),
-                    new ScriptedWave(89f, new SpawnGroup(0f, 0, flyers: 2)),
-                    new ScriptedWave(103f, new SpawnGroup(0f, 0, flyers: 3)),
-                    ScriptedWave.Big(117f, new SpawnGroup(0f, 0, brutes: 3, flyers: 2)),
-                },
-                trickle = new[] { new SpawnGroup(0f, 2) }, trickleFrom = 5f, trickleEvery = 8f, quietBeforeBig = 4f,
-                freeWave = new[] { new SpawnGroup(0f, 3, flyers: 1) }, freeEvery = 8f,
-                archerEvery = 0, bomberEvery = 0, flyerEvery = 0, bruteFromRound = 0,
-            },
-        },
-        new LevelDef
-        {
-            // Level 4 pushed further: the same opening, then flyers in threes, a last huge wave of everything, and three raiders and a flyer, more often, to the end.
-            name = "Level 5", mapId = "CardBattle_L1", enemyBaseGuards = false, chests = 1, chestGold = 20, enemyBaseHp = 1600f,
-            unlockCard = "guardian",
-            waves = new WaveSettings
-            {
-                list = new[]
-                {
-                    ScriptedWave.Big(29f, new SpawnGroup(0f, 0, brutes: 1)),
-                    ScriptedWave.Big(53f, new SpawnGroup(0f, 0, brutes: 2)),
-                    ScriptedWave.Big(77f, new SpawnGroup(0f, 2, brutes: 3)),
-                    new ScriptedWave(89f, new SpawnGroup(0f, 0, flyers: 3)),
-                    new ScriptedWave(103f, new SpawnGroup(0f, 0, flyers: 3)),
-                    ScriptedWave.Big(117f, new SpawnGroup(0f, 2, brutes: 3, flyers: 3)),
-                },
-                trickle = new[] { new SpawnGroup(0f, 2) }, trickleFrom = 5f, trickleEvery = 8f, quietBeforeBig = 4f,
-                freeWave = new[] { new SpawnGroup(0f, 3, flyers: 1) }, freeEvery = 7f,
-                archerEvery = 0, bomberEvery = 0, flyerEvery = 0, bruteFromRound = 0,
-            },
-        },
-    };
+    public LevelDef[] levels = new LevelDef[0];
 
     [Header("Enemy")]
     // The enemy fields the same units as the player: each is a deck card's stats, by card id, so a card's numbers
@@ -538,19 +373,9 @@ public class CardBattleConfig : ScriptableObject
     public string bruteCard = "guardian";
     public string archerCard = "ranged";
     [Tooltip("The enemy's own: no card fields it. Goes off when it dies.")]
-    public TroopStats bomber = new TroopStats
-    {
-        hp = 60f, damage = 10f, attackInterval = 1f, range = 0.1f, sight = 2f, speed = 1f, bodyRadius = 0.14f,
-        priority = TargetPriority.StructuresFirst, color = new Color(0.3f, 0.3f, 0.35f),
-        enemyFigure = TroopFigure.BombCat, deathBlast = 60f, deathBlastRadius = 0.6f,
-    };
+    public TroopStats bomber = new TroopStats();
     [Tooltip("The enemy's own: a flying cat that throws fish bones. Only shots and the arrow and gatling towers reach it.")]
-    public TroopStats flyer = new TroopStats
-    {
-        hp = 40f, damage = 10f, attackInterval = 1.2f, range = 1.5f, sight = 2.5f, speed = 1f, bodyRadius = 0.12f,
-        priority = TargetPriority.Nearest, color = new Color(0.95f, 0.8f, 0.5f), flying = true, bounty = 3,
-        enemyFigure = TroopFigure.FlyingCat, timing = new AttackTiming { windup = 0.4f, projectileSpeed = 8f },
-    };
+    public TroopStats flyer = new TroopStats();
     [Tooltip("The enemy's towers, by tower id.")]
     public string enemyTower = "arrow";
     [Tooltip("How the enemy's base fights back, by tower id: the cats in the fort. The keep's dogs come from the " +

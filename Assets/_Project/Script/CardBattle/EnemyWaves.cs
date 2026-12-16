@@ -6,7 +6,7 @@ using System.Collections.Generic;
 // right-hand one); from a later round the other bridges join with a token troop or so per wave, and later still
 // every wave is shared evenly between them. A fallen barracks takes its share with it. From some round on, a
 // brute leads each big wave down the main bridge. A level may set its waves out one by one instead: those, and
-// then the attack is over, or a free wave comes again and again for as long as the match lasts. Between the
+// then the attack is over, or a loop of beats comes round and round for as long as the match lasts. Between the
 // listed waves small groups may trickle in, falling quiet a while before each big one.
 public class EnemyWaves
 {
@@ -20,8 +20,10 @@ public class EnemyWaves
     public bool Started { get; private set; }
     public void Start() => Started = true;
     bool Listed => _config.list != null && _config.list.Length > 0;
-    bool Free => _config.freeWave != null && _config.freeWave.Length > 0;
-    public bool Over => Listed && Next > _config.list.Length && !Free;
+    bool Looped => _config.loop != null && _config.loop.Length > 0;
+    public bool Over => Listed && Next > _config.list.Length && !Looped;
+    // Over, and every group of its waves let out.
+    public bool Spent => Over && _due.Count == 0;
     public bool NextIsBig => Listed ? Next <= _config.list.Length && _config.list[Next - 1].big : IsBig(Next);
     public float Clock => _clock;
     // The list's big waves, by the time they come, for the progress bar's flags; the bar runs to the last of the list.
@@ -113,12 +115,14 @@ public class EnemyWaves
 
     void Begin()
     {
-        if (Listed)
+        if (Listed && Next <= _config.list.Length)
         {
-            var groups = Next <= _config.list.Length ? _config.list[Next - 1].groups : _config.freeWave;
+            var groups = _config.list[Next - 1].groups;
             if (groups != null)
                 foreach (var g in groups) _due.Add((_nextAt + g.after, g));
         }
+        else if (Listed)
+            _due.Add((_nextAt, Beat(Next)));
         else
         {
             PlanNext(_plan);
@@ -128,9 +132,12 @@ public class EnemyWaves
         _lastAt = _nextAt;
         _nextAt = !Listed ? _nextAt + _config.waveInterval
             : Next < _config.list.Length ? _config.list[Next].at
-            : _nextAt + (Free ? _config.freeEvery : 0f);
+            : _nextAt + (Looped ? Beat(Next + 1).after : 0f);
         Next++;
     }
+
+    // The loop's beat that a wave past the list's end brings.
+    SpawnGroup Beat(int wave) => _config.loop[(wave - _config.list.Length - 1) % _config.loop.Length];
 
     // Between the list's waves, small groups keep coming, except in the lull before a big one.
     void Trickle()

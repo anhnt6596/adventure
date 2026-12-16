@@ -17,8 +17,15 @@ public class CardBattleHUD : MonoBehaviour
     VisualElement _root;
     readonly Label[] _cards = new Label[10];
     Label _rewards, _gold, _bases, _result, _bannerText, _ghost;
-    VisualElement _top, _waveBar, _waveFill;
-    bool _waveBarBuilt;
+    VisualElement _waveFill;
+    float _waveEnd;
+    readonly System.Collections.Generic.List<WaveFlag> _flags = new System.Collections.Generic.List<WaveFlag>();
+
+    class WaveFlag
+    {
+        public VisualElement body;
+        public float at, raised;
+    }
     VisualElement _endScreen, _banner;
 
     const float TagLift = 0.3f;     // just above the top of the structure, over its health bar
@@ -103,7 +110,13 @@ public class CardBattleHUD : MonoBehaviour
         var top = Panel(_root, Position.Absolute);
         top.style.top = 8; top.style.left = 8;
         _bases = AddLabel(top, 16);
-        _top = top;
+
+        var level = _config.levels[_match.LevelIndex];
+        if (level.mode == LevelMode.Defend)
+        {
+            BuildWaveTrack(level.waves);
+            return;
+        }
 
         // A versus strip across the top middle: the player's base on the left, the enemy's on the right.
         var strip = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -123,42 +136,83 @@ public class CardBattleHUD : MonoBehaviour
         SideName(strip, "CATS");
     }
 
-    // How far the level's run of waves has come, with a flag at each big wave; only for a level with big waves.
-    void BuildWaveBar(VisualElement parent, EnemyWaves waves)
-    {
-        if (waves.ListEnd <= 0f) return;
-        bool any = false;
-        foreach (var _ in waves.BigWavesAt) { any = true; break; }
-        if (!any) return;
+    const float WaveTrackWidth = 420f, FlagRaise = 12f, FlagRaiseTime = 0.35f;
 
-        _waveBar = new VisualElement { pickingMode = PickingMode.Ignore };
-        _waveBar.style.width = 200; _waveBar.style.height = 10;
-        _waveBar.style.marginTop = 16;
-        _waveBar.style.backgroundColor = new Color(0.15f, 0.15f, 0.15f, 0.9f);
-        parent.Add(_waveBar);
+    // A defend level's track across the top middle, in place of the bases' health: how far its waves have come, with
+    // a flag at each huge wave that is raised as the wave comes.
+    void BuildWaveTrack(WaveSettings waves)
+    {
+        if (waves.list == null || waves.list.Length == 0) return;
+        _waveEnd = Mathf.Max(1f, waves.list[waves.list.Length - 1].at);
+
+        var holder = new VisualElement { pickingMode = PickingMode.Ignore };
+        holder.style.position = Position.Absolute;
+        holder.style.top = 30; holder.style.left = 0; holder.style.right = 0;
+        holder.style.alignItems = Align.Center;
+        _root.Add(holder);
+
+        var track = new VisualElement { pickingMode = PickingMode.Ignore };
+        track.style.width = WaveTrackWidth;
+        track.style.height = 16;
+        track.style.backgroundColor = new Color(0f, 0f, 0f, 0.6f);
+        track.style.borderTopWidth = track.style.borderBottomWidth = track.style.borderLeftWidth =
+            track.style.borderRightWidth = 2;
+        track.style.borderTopColor = track.style.borderBottomColor = track.style.borderLeftColor =
+            track.style.borderRightColor = Color.white;
+        holder.Add(track);
+
         _waveFill = new VisualElement { pickingMode = PickingMode.Ignore };
         _waveFill.style.position = Position.Absolute;
         _waveFill.style.left = 0; _waveFill.style.top = 0; _waveFill.style.bottom = 0;
-        _waveFill.style.backgroundColor = new Color(0.85f, 0.3f, 0.25f);
-        _waveBar.Add(_waveFill);
-        foreach (float at in waves.BigWavesAt)
+        _waveFill.style.width = 0;
+        _waveFill.style.backgroundColor = BattleColors.EnemyStructure;
+        track.Add(_waveFill);
+
+        foreach (var w in waves.list)
         {
-            var flag = AddLabel(_waveBar, 14);
-            flag.text = "⚑";
-            flag.style.position = Position.Absolute;
-            flag.style.left = Length.Percent(100f * at / waves.ListEnd);
-            flag.style.bottom = 4;
-            flag.style.translate = new Translate(Length.Percent(-50), 0);
-            flag.style.color = new Color(1f, 0.85f, 0.3f);
+            if (!w.big) continue;
+            var flag = new WaveFlag { at = w.at, body = Flag() };
+            flag.body.style.left = Length.Percent(100f * w.at / _waveEnd);
+            track.Add(flag.body);
+            _flags.Add(flag);
         }
     }
 
-    void ShowWaveBar(EnemyWaves waves)
+    // A pole standing on the track with a red cloth at its top.
+    static VisualElement Flag()
     {
-        // Built once the world is up: the HUD comes before the map has loaded.
-        if (!_waveBarBuilt) { _waveBarBuilt = true; BuildWaveBar(_top, waves); }
-        if (_waveFill != null)
-            _waveFill.style.width = Length.Percent(100f * Mathf.Clamp01(waves.Clock / waves.ListEnd));
+        var flag = new VisualElement { pickingMode = PickingMode.Ignore };
+        flag.style.position = Position.Absolute;
+        flag.style.bottom = 2;
+        flag.style.width = 16; flag.style.height = 30;
+        flag.style.translate = new Translate(-1, 0);
+        var pole = new VisualElement { pickingMode = PickingMode.Ignore };
+        pole.style.position = Position.Absolute;
+        pole.style.left = 0; pole.style.bottom = 0;
+        pole.style.width = 3; pole.style.height = 30;
+        pole.style.backgroundColor = new Color(0.35f, 0.24f, 0.12f);
+        flag.Add(pole);
+        var cloth = new VisualElement { pickingMode = PickingMode.Ignore };
+        cloth.style.position = Position.Absolute;
+        cloth.style.left = 3; cloth.style.top = 0;
+        cloth.style.width = 14; cloth.style.height = 10;
+        cloth.style.backgroundColor = new Color(0.85f, 0.15f, 0.15f);
+        cloth.style.borderTopRightRadius = cloth.style.borderBottomRightRadius = 3;
+        flag.Add(cloth);
+        return flag;
+    }
+
+    void ShowWaveTrack(EnemyWaves waves)
+    {
+        if (_waveFill == null) return;
+        _waveFill.style.width = Length.Percent(100f * Mathf.Clamp01(waves.Clock / _waveEnd));
+        foreach (var flag in _flags)
+        {
+            if (waves.Clock < flag.at || flag.raised >= 1f) continue;
+            flag.raised = Mathf.Min(1f, flag.raised + Time.deltaTime / FlagRaiseTime);
+            float k = 1f - (1f - flag.raised) * (1f - flag.raised);
+            flag.body.style.translate = new Translate(-1, -FlagRaise * k);
+        }
     }
 
     static void SideName(VisualElement parent, string text)
@@ -396,9 +450,9 @@ public class CardBattleHUD : MonoBehaviour
             : $"{(world.Waves.NextIsBig ? "BIG wave" : "Wave")} {world.Waves.Next} in {world.Waves.TimeToNext:0}s";
         if (world != null)
         {
-            ShowWaveBar(world.Waves);
-            ShowBase(_playerBar, world.PlayerBase);
-            ShowBase(_enemyBar, world.EnemyBase);
+            ShowWaveTrack(world.Waves);
+            if (_playerBar != null) ShowBase(_playerBar, world.PlayerBase);
+            if (_enemyBar != null) ShowBase(_enemyBar, world.EnemyBase);
         }
 
         var bar = _match.Hand.BarSlots;
@@ -440,6 +494,7 @@ public class CardBattleHUD : MonoBehaviour
                 text.Append(_config.deck.FirstOrDefault(c => c != null && c.id == _match.GrantedCard)?.kind == CardKind.Guard
                     ? $"New card: {NameOf(_match.GrantedCard)}! (put in a guard slot of your base)\n"
                     : $"New card: {NameOf(_match.GrantedCard)}! (added to your deck)\n");
+            if (_match.GrantedChest != null) text.Append($"+1 {_match.GrantedChest.displayName}! (open it on the home screen)\n");
             if (_match.DogCoinsWon > 0) text.Append($"+{_match.DogCoinsWon} Dog Coin");
             if (_match.Rewards != null)
                 foreach (var (id, shards) in _match.Rewards) text.Append($"\n{NameOf(id)} +{shards}");
@@ -493,7 +548,7 @@ public class CardBattleHUD : MonoBehaviour
         }
     }
 
-    // Every sum of gold made, by a mine, a kill or a chest, counts at once and pops up where it was made as a
+    // Every sum of gold made, by a mine or a chest, counts at once and pops up where it was made as a
     // "+N" that hops up and fades out on the spot.
     const float PopTime = 0.9f, PopRise = 40f;
     BattleWorld _listening;
@@ -537,9 +592,9 @@ public class CardBattleHUD : MonoBehaviour
         pop.style.position = Position.Absolute;
         pop.style.translate = new Translate(Length.Percent(-50), Length.Percent(-100));
         pop.style.color = BattleColors.Of(ResourceKind.Gold);
-        pop.style.fontSize = 16;
+        pop.style.fontSize = 22;
         pop.style.unityFontStyleAndWeight = FontStyle.Bold;
-        pop.style.unityTextOutlineColor = new Color(0.2f, 0.12f, 0f);
+        pop.style.unityTextOutlineColor = new Color(0.25f, 0.18f, 0f);
         pop.style.unityTextOutlineWidth = 1f;
         _root.Add(pop);
         _pops.Add((pop, at, 0f));

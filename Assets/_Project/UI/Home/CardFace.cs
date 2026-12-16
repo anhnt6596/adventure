@@ -28,7 +28,6 @@ public static class CardFace
         }
         else art.Add(Text(string.IsNullOrEmpty(card.displayName) ? "?" : card.displayName.Substring(0, 1), "card__glyph"));
         face.Add(Text(KindName(card.kind), "card__kind"));
-        face.Add(Text(card.grade.ToString(), "card__grade"));
         bool guard = card.kind == CardKind.Guard;
         if (!guard) face.Add(Text(card.cost.ToString(), "card__cost"));
 
@@ -79,6 +78,7 @@ public static class CardFace
     {
         CardRarity.Rare => "card--rare",
         CardRarity.Epic => "card--epic",
+        CardRarity.Legendary => "card--legendary",
         _ => "card--common",
     };
 

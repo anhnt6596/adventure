@@ -2,8 +2,8 @@ using UnityEngine;
 
 public enum ResourceKind { Gold }
 
-// Gold buys everything and has no ceiling: it comes from gold mines, from enemies killed and from chests broken
-// open.
+// Gold buys everything and has no ceiling: the level hands some out at the start, and more comes from gold mines
+// and from chests broken open.
 public class MatchEconomy
 {
     public float Gold { get; private set; }

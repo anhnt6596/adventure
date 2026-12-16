@@ -29,7 +29,9 @@ public class HomeView : UIView
     readonly Label _coins, _battleEmpty, _deckAverage, _collectionCount, _levelName, _guardCount;
     readonly VisualElement _shopGrid;
     readonly VisualElement _battleDeck, _deckGrid, _guardGrid, _collectionGrid, _menu, _swapBanner, _levelPath;
-    readonly Button _battleButton;
+    readonly Button _battleButton, _stored;
+    readonly VisualElement _storedIcon;
+    readonly Label _storedCount;
     readonly Dictionary<Page, (Button tab, VisualElement page)> _pages = new Dictionary<Page, (Button, VisualElement)>();
 
     CardCollection _cards;
@@ -40,11 +42,16 @@ public class HomeView : UIView
     int _level = -1;      // the level picked on the stage
     CardDef _picked;      // the card whose menu is open
     CardDef _using;       // the card waiting for a deck slot to swap into
+    readonly DeckDrag _drag;
 
     public HomeView(VisualElement root) : base(root)
     {
         _root = root;
         _coins = root.Q<Label>("coins");
+        _stored = root.Q<Button>("stored-chests");
+        _storedIcon = root.Q<VisualElement>("stored-icon");
+        _storedCount = root.Q<Label>("stored-count");
+        _stored.clicked += OpenStored;
         _gems = root.Q<Label>("gems");
         _battleEmpty = root.Q<Label>("battle-empty");
         _deckAverage = root.Q<Label>("deck-average");
@@ -55,6 +62,10 @@ public class HomeView : UIView
         _shopGrid = root.Q<VisualElement>("shop-grid");
         _guardCount = root.Q<Label>("guard-count");
         _collectionGrid = root.Q<VisualElement>("collection-grid");
+        var scroll = root.Q<ScrollView>("cards-scroll");
+        var dragScroll = new DragScrollManipulator(scroll);
+        scroll.contentViewport.AddManipulator(dragScroll);
+        _drag = new DeckDrag(root, dragScroll);
         _menu = root.Q<VisualElement>("card-menu");
         _swapBanner = root.Q<VisualElement>("swap-banner");
         _levelPath = root.Q<VisualElement>("level-path");
@@ -126,6 +137,7 @@ public class HomeView : UIView
         if (_cards == null) return;
         _coins.text = $"{_cards.DogCoins} Dog Coin";
         _gems.text = $"{_cards.Gems} Gems";
+        BuildStored();
 
         BuildStage();
         BuildShop();
@@ -143,6 +155,7 @@ public class HomeView : UIView
                 var view = CardFace.Slot(card, _cards, out var face);
                 face.EnableInClassList("card--swap-target", _using != null);
                 view.RegisterCallback<ClickEvent>(e => { if (_using != null) SwapInto(slot); else OpenMenu(card, face); });
+                if (_using == null) Draggable(view, face, card, deckSlot: slot);
                 _deckGrid.Add(view);
             }
             else
@@ -184,6 +197,7 @@ public class HomeView : UIView
             var card = c;
             var view = CardFace.Slot(card, _cards, out var face);
             view.RegisterCallback<ClickEvent>(_ => OpenMenu(card, face));
+            if (_cards.Owns(card.id) && _using == null) Draggable(view, face, card);
             _collectionGrid.Add(view);
         }
         _collectionCount.text = $"Found {found}/{all}";
@@ -206,9 +220,9 @@ public class HomeView : UIView
             var name = new Label(chest.displayName);
             name.AddToClassList("offer__name");
             offer.Add(name);
-            var grades = new System.Text.StringBuilder();
-            foreach (var g in chest.grades) grades.Append(grades.Length > 0 ? " · " : "").Append($"{g.grade} {g.chance:P0}");
-            var inside = new Label($"{chest.cards} cards\n{grades}");
+            var rarities = new System.Text.StringBuilder();
+            foreach (var r in chest.rarities) rarities.Append(rarities.Length > 0 ? " · " : "").Append($"{r.rarity} {r.chance:P0}");
+            var inside = new Label($"{chest.cards} cards\n{rarities}");
             inside.AddToClassList("offer__inside");
             offer.Add(inside);
             var timer = new Label();
@@ -238,6 +252,27 @@ public class HomeView : UIView
         }
     }
 
+    // Chests won and not opened yet: shown as one chest with how many, gone when there are none.
+    void BuildStored()
+    {
+        int n = _cards.StoredChests;
+        _stored.style.display = n > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+        _storedCount.text = n.ToString();
+        if (n > 0 && _storedIcon.childCount == 0)
+        {
+            var color = _config.chests.Length > 0 && _config.chests[0] != null ? _config.chests[0].color : Color.gray;
+            _storedIcon.Add(ChestPopup.Chest(color, 0.45f));
+        }
+    }
+
+    // Opens the oldest; the popup's OK goes on to the next while there are more.
+    void OpenStored()
+    {
+        var opened = _cards?.OpenStored();
+        if (opened == null) return;
+        _ui?.Show<ChestPopup>()?.Bind(opened.Value.chest, opened.Value.drops, _cards, _config, fromStore: true);
+    }
+
     void Open(ChestDef chest)
     {
         var drops = _cards.OpenChest(chest);
@@ -245,7 +280,7 @@ public class HomeView : UIView
         _ui?.Show<ChestPopup>()?.Bind(chest, drops, _cards, _config);
     }
 
-    // Test cheat, from the editor's chest window: opens a chest whatever its timer and shows what it gave.
+    // Test cheat, from the editor's chest window: opens a chest whatever its timer, with the same opening as the shop.
     public static HomeView Current { get; private set; }
 
     public CardCollection Cards => _cards;   // for the editor's card cheats
@@ -254,7 +289,7 @@ public class HomeView : UIView
     {
         var drops = _cards?.DebugOpenChest(chest);
         if (drops == null) return;
-        _ui?.Show<ChestPopup>()?.Bind(chest, drops, _cards, _config, straightToAll: true);
+        _ui?.Show<ChestPopup>()?.Bind(chest, drops, _cards, _config);
     }
 
     // The base's guard slots, apart from the deck: the guard cards in them, then empty holes.
@@ -271,6 +306,7 @@ public class HomeView : UIView
                 if (card == null) continue;
                 var view = CardFace.Slot(card, _cards, out var face);
                 view.RegisterCallback<ClickEvent>(_ => OpenMenu(card, face, guardSlot: slot));
+                Draggable(view, face, card, guardSlot: slot);
                 _guardGrid.Add(view);
             }
             else
@@ -409,6 +445,57 @@ public class HomeView : UIView
         _using = null;
         if (card != null) _cards.Swap(slot, card.id);
         Rebuild();
+    }
+
+    // A card that can be carried: into a deck or guard slot to put it there, a deck card onto another slot to
+    // trade places, out of the deck or the guard slots to take it out.
+    void Draggable(VisualElement view, VisualElement face, CardDef card, int deckSlot = -1, int guardSlot = -1)
+    {
+        _drag.Add(view, face, () => CardFace.Card(card, _cards),
+            at =>
+            {
+                CloseMenu();
+                MarkDrop(at, card);
+            },
+            at =>
+            {
+                MarkDrop(null, card);
+                Dropped(card, deckSlot, guardSlot, at);
+            });
+    }
+
+    void Dropped(CardDef card, int fromDeck, int fromGuard, Vector2 at)
+    {
+        bool overGuards = _guardGrid.worldBound.Contains(at);
+        if (card.kind == CardKind.Guard)
+        {
+            if (overGuards) { if (fromGuard < 0) _cards.PlaceGuard(card.id); }
+            else if (fromGuard >= 0) _cards.RemoveGuard(fromGuard);
+            return;
+        }
+        int slot = SlotUnder(_deckGrid, at);
+        if (slot >= 0)
+        {
+            if (fromDeck >= 0) _cards.MoveInDeck(fromDeck, slot);
+            else _cards.Swap(slot, card.id);
+        }
+        else if (fromDeck >= 0 && !_deckGrid.worldBound.Contains(at)) _cards.ToggleDeck(card.id);
+    }
+
+    // The slot a carried card would land in lit up; none when at is null.
+    void MarkDrop(Vector2? at, CardDef card)
+    {
+        bool guard = card.kind == CardKind.Guard;
+        int slot = at.HasValue && !guard ? SlotUnder(_deckGrid, at.Value) : -1;
+        for (int i = 0; i < _deckGrid.childCount; i++) _deckGrid[i].EnableInClassList("drop-target", i == slot);
+        _guardGrid.EnableInClassList("drop-target", guard && at.HasValue && _guardGrid.worldBound.Contains(at.Value));
+    }
+
+    static int SlotUnder(VisualElement grid, Vector2 at)
+    {
+        for (int i = 0; i < grid.childCount; i++)
+            if (grid[i].worldBound.Contains(at)) return i;
+        return -1;
     }
 
     CardDef Def(string id)
