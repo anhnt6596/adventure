@@ -5,6 +5,7 @@ using UnityEngine;
 public class Hand
 {
     readonly CardDef[] _deck;
+    readonly System.Func<CardDef, float> _cooldownOf;
     readonly float[] _cooldown;   // seconds left per slot
     readonly float[] _span;       // the length of the cooldown now running, per slot
 
@@ -14,9 +15,11 @@ public class Hand
     // Deck slots shown on the hand bar, in deck order.
     public System.Collections.Generic.IReadOnlyList<int> BarSlots { get; }
 
-    public Hand(CardDef[] deck)
+    // cooldownOf: a card's cooldown as the player has it (its level can shorten it).
+    public Hand(CardDef[] deck, System.Func<CardDef, float> cooldownOf)
     {
         _deck = deck ?? new CardDef[0];
+        _cooldownOf = cooldownOf;
         _cooldown = new float[_deck.Length];
         _span = new float[_deck.Length];
         var bar = new System.Collections.Generic.List<int>();
@@ -46,7 +49,7 @@ public class Hand
     {
         var card = Get(slot);
         if (card == null) return;
-        _cooldown[slot] = _span[slot] = card.cooldown;
+        _cooldown[slot] = _span[slot] = _cooldownOf(card);
         Changed?.Invoke();
         Played?.Invoke(slot);
     }

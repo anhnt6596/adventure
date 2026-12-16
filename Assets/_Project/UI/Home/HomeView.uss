@@ -51,6 +51,51 @@
     margin-left: 10px;
 }
 
+/* The player's level, and the XP toward the next under it. */
+.player {
+    align-items: center;
+    margin-right: 16px;
+}
+
+.player__level {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+}
+
+.player__bar {
+    width: 90px;
+    height: 8px;
+    margin-top: 2px;
+    background-color: rgba(0, 0, 0, 0.5);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.player__fill {
+    height: 100%;
+    width: 0;
+    background-color: rgb(120, 220, 90);
+}
+
+/* The next deck slot to open: its level, or its price once the level is reached. */
+.slot-lock {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    font-size: 16px;
+    -unity-font-style: bold;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.slot-lock--ready {
+    color: rgb(255, 215, 80);
+}
+
 /* Chests won and not opened yet: the chest with how many, a tap opens them one after another. */
 .stored {
     width: 64px;
@@ -519,14 +564,6 @@
     font-size: 11px;
 }
 
-.card__name {
-    margin-top: 4px;
-    font-size: 15px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-    -unity-text-align: middle-center;
-}
-
 .shards {
     width: 150px;
     height: 20px;
@@ -605,4 +642,233 @@
 .drop-target {
     background-color: rgba(255, 255, 255, 0.18);
     border-radius: 12px;
+}
+
+/* ---- lucky wheel ---- */
+.wheel-open {
+    height: 44px;
+    margin: 0 8px 0 0;
+    padding: 0 16px;
+    background-color: rgb(230, 120, 40);
+    border-width: 0;
+    border-radius: 12px;
+}
+
+.wheel-open__text {
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+}
+
+.wheel-dimmer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(8, 12, 22, 0.92);
+}
+
+.wheel-panel {
+    width: 520px;
+    padding: 24px;
+    align-items: center;
+    background-color: rgb(36, 45, 69);
+    border-radius: 16px;
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.18);
+}
+
+.wheel-title {
+    font-size: 30px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    margin-bottom: 12px;
+}
+
+.wheel-stage {
+    width: 360px;
+    height: 380px;
+    padding-top: 20px;
+}
+
+.wheel-pointer {
+    position: absolute;
+    left: 162px;
+    top: 0;
+    width: 36px;
+    height: 40px;
+}
+
+.wheel-prize {
+    position: absolute;
+    translate: -50% -50%;
+    font-size: 16px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(255, 255, 255);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: rgb(0, 0, 0);
+}
+
+.wheel-result {
+    min-height: 32px;
+    margin-top: 10px;
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(255, 230, 140);
+}
+
+.wheel-button {
+    width: 320px;
+    height: 52px;
+    margin-top: 10px;
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    border-width: 0;
+    border-radius: 12px;
+}
+
+.wheel-button--free {
+    background-color: rgb(60, 160, 80);
+}
+
+.wheel-button--ad {
+    background-color: rgb(50, 120, 220);
+}
+
+.wheel-close {
+    width: 160px;
+    height: 44px;
+    margin-top: 12px;
+    font-size: 18px;
+    color: rgb(255, 255, 255);
+    background-color: rgba(255, 255, 255, 0.12);
+    border-width: 0;
+    border-radius: 10px;
+}
+
+/* ---- daily login ---- */
+.login-open {
+    background-color: rgb(60, 150, 90);
+}
+
+.login-panel {
+    width: 760px;
+}
+
+.login-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: 100%;
+}
+
+.login-day {
+    height: 84px;
+    padding: 4px;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(255, 255, 255, 0.06);
+    border-width: 2px;
+    border-color: rgb(36, 45, 69);
+    border-radius: 10px;
+}
+
+.login-day--claimed {
+    opacity: 0.45;
+}
+
+.login-day--today {
+    background-color: rgba(255, 215, 80, 0.25);
+    border-color: rgb(255, 215, 80);
+}
+
+.login-day__number {
+    font-size: 13px;
+    color: rgb(204, 220, 245);
+}
+
+.login-day__prize {
+    font-size: 15px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    color: rgb(255, 255, 255);
+}
+
+.login-day__tick {
+    position: absolute;
+    right: 6px;
+    top: 2px;
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: rgb(120, 220, 90);
+}
+
+.login-day--missed {
+    opacity: 0.35;
+    background-color: rgba(0, 0, 0, 0.3);
+}
+
+.login-day__tick--missed {
+    color: rgb(230, 80, 80);
+}
+
+.login-featured {
+    margin-bottom: 10px;
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: rgb(190, 90, 240);
+}
+
+/* ---- level-up popup ---- */
+.levelup-level {
+    margin-bottom: 12px;
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: rgb(120, 220, 90);
+}
+
+.levelup-line {
+    margin: 3px 0;
+    font-size: 20px;
+    color: rgb(255, 255, 255);
+}
+
+/* ---- notices: something to do here ---- */
+.card__notice,
+.tab__notice {
+    position: absolute;
+    width: 26px;
+    height: 26px;
+    font-size: 18px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(255, 255, 255);
+    background-color: rgb(230, 50, 50);
+    border-width: 2px;
+    border-color: rgb(255, 255, 255);
+    border-radius: 13px;
+}
+
+.card__notice {
+    top: 4px;
+    right: 4px;
+}
+
+.tab__notice {
+    top: 6px;
+    right: 40px;
+}
+
+/* ---- home tutorials: the arrow over what to tap ---- */
+
+.tutorial-arrow {
+    position: absolute;
+    translate: -50% 0;
+    font-size: 40px;
+    color: rgb(255, 215, 80);
 }

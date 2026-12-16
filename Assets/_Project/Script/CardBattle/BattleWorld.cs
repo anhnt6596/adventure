@@ -174,9 +174,11 @@ public class BattleWorld
                 case BattleMarkerKind.PlayerBase:
                     _playerBaseAt = m.Position;
                     DogKeep keep = null;
-                    PlayerBase = Track(BattleStructure.Build("PlayerBase", m.Position, _config.playerBase, Teams.Player, _root,
+                    var keepStats = _config.playerBase.WithHp(_config.playerBase.hp * (1f + BaseHealthBoost));
+                    PlayerBase = Track(BattleStructure.Build("PlayerBase", m.Position, keepStats, Teams.Player, _root,
                         b => (keep = DogKeep.Build(b, BaseSide, BattleColors.PlayerStructure, _enemyBaseAt - m.Position, GuardHeight)).Height, ""));
                     PlayerBase.MakeSquare(_config.playerBase.radius);
+                    WatchGarrison();
                     // The sentries on the keep's towers fight back, each a tower of its own picking its own target.
                     keep.ManGuards(PlayerBaseGuards.Count);
                     var posts = keep.Guards;
@@ -243,48 +245,67 @@ public class BattleWorld
     public void Tick()
     {
         if (Playing) Waves.Tick(UnityEngine.Time.deltaTime);
-        if (Playing) TickChests(UnityEngine.Time.deltaTime);
+        LayChests();
         _toEnemyBase.Tick();
         foreach (var r in _routes) r.field.Tick();
         _toPlayerBase.Tick();
     }
 
-    // Gold chests on the bridge, laid once at the start of the match and not replaced. The deck, clear of its ends,
+    // Gold chests on the bridge, laid once as the field comes up, before the countdown ends, and not replaced. The deck, clear of its ends,
     // is cut along its length into as many stretches as there are chests, one chest somewhere in each, so they lie
     // apart: with two, one on either half. Counted as the enemy's, so the enemy leaves them be and the player's
     // troops may break them open, as loot (see Loot).
     Bridge[] _bridges = new Bridge[0];
     bool _chestsLaid;
 
-    void TickChests(float dt)
+    void LayChests()
     {
         if (_chestsLaid || _bridges.Length == 0) return;
         _chestsLaid = true;
-        var bridge = _bridges[Random.Range(0, _bridges.Length)];
-        if (!(bridge.Shape is DeckRect deck)) return;
+        _chestBridge = _bridges[Random.Range(0, _bridges.Length)];
+        if (!(_chestBridge.Shape is DeckRect deck)) return;
         float halfL = Mathf.Max(0f, deck.length * 0.5f - BattleBridgeArt.BastionSize - 0.5f);
         int n = Level.chests >= 0 ? Level.chests : _config.chestCount;
+        int gold = Level.chestGold >= 0 ? Level.chestGold : _config.chestGold;
         if (n > 0 && Level.chestSpot >= 0f)
         {
-            // One chest at a set point along the deck, counted from the player's end.
-            Vector3 a = bridge.transform.TransformPoint(new Vector3(0f, 0f, -halfL));
-            Vector3 b = bridge.transform.TransformPoint(new Vector3(0f, 0f, halfL));
-            if ((a - _enemyBaseAt).sqrMagnitude < (b - _enemyBaseAt).sqrMagnitude) (a, b) = (b, a);
-            Vector3 spot = Vector3.Lerp(a, b, Mathf.Clamp01(Level.chestSpot));
-            spot.y = 0f;
-            SpawnChest(spot);
+            SpawnChest(OnBridge(Level.chestSpot), gold);
             return;
         }
+        var bridge = _chestBridge;
         // In the middle of each even stretch of the deck: one chest sits mid-bridge, two each on their own half.
         for (int i = 0; i < n; i++)
         {
             Vector3 at = bridge.transform.TransformPoint(new Vector3(0f, 0f, -halfL + 2f * halfL * (i + 0.5f) / n));
             at.y = 0f;
-            SpawnChest(at);
+            SpawnChest(at, gold);
         }
     }
 
-    void SpawnChest(Vector3 at)
+    Bridge _chestBridge;   // the bridge the chests lie on
+
+    // A point along the chests' bridge, from the player's end (0) to the enemy's (1), clear of its ends.
+    Vector3 OnBridge(float spot)
+    {
+        var bridge = _chestBridge;
+        var deck = (DeckRect)bridge.Shape;
+        float halfL = Mathf.Max(0f, deck.length * 0.5f - BattleBridgeArt.BastionSize - 0.5f);
+        Vector3 a = bridge.transform.TransformPoint(new Vector3(0f, 0f, -halfL));
+        Vector3 b = bridge.transform.TransformPoint(new Vector3(0f, 0f, halfL));
+        if ((a - _enemyBaseAt).sqrMagnitude < (b - _enemyBaseAt).sqrMagnitude) (a, b) = (b, a);
+        Vector3 at = Vector3.Lerp(a, b, Mathf.Clamp01(spot));
+        at.y = 0f;
+        return at;
+    }
+
+    // For a level's script: a gold chest dropped from the sky mid-match, holding gold, on a spot of the field.
+    public void DropChest(Vector3 at, int gold)
+    {
+        at.y = 0f;
+        SpawnChest(at, gold).gameObject.AddComponent<FallIn>();
+    }
+
+    BattleStructure SpawnChest(Vector3 at, int gold)
     {
         GoldChest box = null;
         var chest = Track(BattleStructure.Build("GoldChest", at, _config.goldChest, EnemyTeam, _root,
@@ -296,8 +317,9 @@ public class BattleWorld
         {
             NavBlockers.Remove(at);
             box.Shatter();
-            MakeGold(at + Vector3.up * 0.4f, Level.chestGold >= 0 ? Level.chestGold : _config.chestGold);
+            MakeGold(at + Vector3.up * 0.4f, gold);
         };
+        return chest;
     }
 
     // Shown while a troop card is picked: where it may not go.
@@ -426,7 +448,7 @@ public class BattleWorld
         Vector3 end = _bridgeFarEnd ?? EnemyBasePosition;
         float length = Mathf.Max(0.5f, Vector3.Dot(end - from, dir));
         var roller = card.roller;
-        if (LevelOf(card) > 1)
+        if (Boost(card) != 1f)
             roller = new RollerStats { damage = roller.damage * Boost(card), speed = roller.speed, width = roller.width };
         SpikeWheel.Launch(from, dir, length, roller, Teams.Player, _root);
     }
@@ -437,6 +459,10 @@ public class BattleWorld
     // frame.
     public int EnemiesStanding { get; private set; }
 
+    // Every enemy troop as it comes out, for a level's script to watch.
+    public event System.Action<Troop> EnemySpawned;
+    public bool IsBrute(Troop troop) => troop != null && troop.Stats == Card(_config.bruteCard).troop;
+
     public Troop SpawnTroop(string name, Vector3 at, TroopStats stats, int team, TroopRole role)
     {
         var troop = Troop.Spawn(name, at, stats, team, role, this, _root);
@@ -444,6 +470,7 @@ public class BattleWorld
         {
             EnemiesStanding++;
             troop.GetComponent<Damageable>().Died += _ => EnemiesStanding--;
+            EnemySpawned?.Invoke(troop);
         }
         return troop;
     }
@@ -451,10 +478,56 @@ public class BattleWorld
     // The player's card levels, from the collection outside the match: a card above level 1 puts out stronger
     // troops, walls and wheels, and its towers start on the matching upgrade. The enemy's cards stay at level 1.
     public System.Func<CardDef, int> LevelOf { get; set; } = _ => 1;
+    // Share of damage the player's thrown bones do on top, from passive cards; above 0 they also fly giant.
+    public float BoneBoost { get; set; }
+    // The player's arrows' poison, from passive cards: the share of full health a second takes, and for how long.
+    public float ArrowPoison { get; set; }
+    public float ArrowPoisonSeconds { get; set; }
 
-    float Boost(CardDef card) => 1f + _config.levelBoost * Mathf.Max(0, LevelOf(card) - 1);
+    // The player's garrison, from a passive card: troops of the card it names, at the player's level of that card,
+    // sent out of the base the first time its health falls below each of the card's thresholds. Plain troops of
+    // that card once out, the same as if it had been played.
+    public CardDef Garrison { get; set; }
+    // The player's base's extra health from passive cards, as a share of its own.
+    public float BaseHealthBoost { get; set; }
+    int _garrisonCalled;   // thresholds passed so far, highest first
 
-    TroopStats Leveled(CardDef card, TroopStats stats) => LevelOf(card) <= 1 ? stats : stats.Scaled(Boost(card));
+    void WatchGarrison()
+    {
+        if (Garrison == null || PlayerBase == null) return;
+        var health = PlayerBase.Health;
+        health.HealthChanged += () =>
+        {
+            if (!health.IsAlive || health.MaxHp <= 0f) return;
+            var at = Garrison.garrisonAt;
+            float share = health.Hp / health.MaxHp;
+            while (_garrisonCalled < at.Length && share < at[_garrisonCalled])
+            {
+                _garrisonCalled++;
+                CallGarrison();
+            }
+        };
+    }
+
+    void CallGarrison()
+    {
+        var card = Card(Garrison.garrison);
+        if (card == null) return;
+        int n = Garrison.GarrisonAt(LevelOf(Garrison));
+        Vector3 at = TroopSpawnPoint;
+        float spread = card.troop.bodyRadius * 3f;
+        for (int i = 0; i < n; i++)
+        {
+            Vector3 offset = n == 1 ? Vector3.zero : Quaternion.Euler(0f, 360f * i / n, 0f) * Vector3.forward * spread;
+            if (!CanDeployTroop(at + offset)) offset = Vector3.zero;
+            SpawnTroop(card.displayName, at + offset, Leveled(card, card.troop), Teams.Player, TroopRole.Offensive)
+                .BeginDeploy(_config.deployTime);
+        }
+    }
+
+    float Boost(CardDef card) => card.StatsAt(LevelOf(card));
+
+    TroopStats Leveled(CardDef card, TroopStats stats) => Boost(card) == 1f ? stats : stats.Scaled(Boost(card));
 
     // The wells making gold, and every sum of gold made, by a mine or a chest. Whoever listens counts it (the HUD,
     // which also pops it up where it was made); with nobody listening it counts here.
@@ -765,6 +838,8 @@ public class BattleWorld
         var s = BuildPlayer(card.displayName, CardKind.Mine, at, _config.mine,
             body: (b, width) => GoldMine.Build(b, width, BattleColors.PlayerStructure).Height);
         Take(block, MineSlots, s);
-        GoldWell.Attach(s, this, _config.mineGoldInterval, _config.mineGold);
+        int level = LevelOf(card);
+        GoldWell.Attach(s, this, _config.mineGoldInterval * (1f - card.Perk(level, PerkKind.Interval)), _config.mineGold,
+            card.Perk(level, PerkKind.DoubleYield));
     }
 }

@@ -51,7 +51,7 @@ public class GatlingShot : MonoBehaviour
             var hit = FirstAt(at);
             if (hit != null)
             {
-                hit.TakeDamage(_damage, _source);
+                Harm.Deal(hit, _damage, _source);
                 Destroy(gameObject);
                 return;
             }

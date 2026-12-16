@@ -2,6 +2,12 @@
     <Style src="project://database/Assets/_Project/UI/Home/HomeView.uss" />
     <ui:VisualElement name="home" class="home">
         <ui:VisualElement class="topbar">
+            <ui:VisualElement class="player">
+                <ui:Label name="player-level" text="Lv 1" class="player__level" />
+                <ui:VisualElement class="player__bar">
+                    <ui:VisualElement name="player-xp" class="player__fill" />
+                </ui:VisualElement>
+            </ui:VisualElement>
             <ui:VisualElement name="cheats" class="cheats">
                 <ui:Button name="cheat-coins" text="+1000 Dog Coin" class="cheat" />
                 <ui:Button name="cheat-gems" text="+100 Gems" class="cheat" />
@@ -10,6 +16,14 @@
                 <ui:Button name="cheat-reset" text="Reset" class="cheat" />
             </ui:VisualElement>
             <ui:VisualElement class="wallet">
+                <ui:Button name="daily-login" class="wheel-open login-open">
+                    <ui:Label text="Daily" class="wheel-open__text" />
+                    <ui:Label name="login-ready" text="!" class="stored__count" />
+                </ui:Button>
+                <ui:Button name="lucky-wheel" class="wheel-open">
+                    <ui:Label text="Spin" class="wheel-open__text" />
+                    <ui:Label name="wheel-spins" text="0" class="stored__count" />
+                </ui:Button>
                 <ui:Button name="stored-chests" class="stored">
                     <ui:VisualElement name="stored-icon" class="stored__icon" />
                     <ui:Label name="stored-count" text="0" class="stored__count" />
@@ -72,7 +86,9 @@
 
         <ui:VisualElement class="tabbar">
             <ui:Button name="tab-shop" text="Shop" class="tab" />
-            <ui:Button name="tab-cards" text="Cards" class="tab" />
+            <ui:Button name="tab-cards" text="Cards" class="tab">
+                <ui:Label name="cards-notice" text="!" class="tab__notice" />
+            </ui:Button>
             <ui:Button name="tab-battle" text="Battle" class="tab" />
         </ui:VisualElement>
 

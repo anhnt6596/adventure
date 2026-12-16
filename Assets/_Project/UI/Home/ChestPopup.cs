@@ -14,6 +14,8 @@ public class ChestPopup : BasePopup
     protected override bool CloseWhenClickBackground => false;
     public override bool CloseOnEscape => false;
 
+    // Off: once the lid is off, everything the chest gave shows at once instead of a card at a time.
+    const bool RevealOneByOne = false;
     const float ShakeDegrees = 5f;
     const float LidFlyTime = 0.35f;
 
@@ -43,8 +45,9 @@ public class ChestPopup : BasePopup
     }
 
     // fromStore: the chest came out of the stored ones, and OK opens the next of them while there are more.
+    // title: in place of the chest's name (a shop bundle's).
     public void Bind(ChestDef chest, List<CardCollection.ChestDrop> drops, CardCollection cards, CardBattleConfig config,
-                     bool fromStore = false)
+                     bool fromStore = false, string title = null)
     {
         _fromStore = fromStore;
         _chest = chest;
@@ -53,7 +56,7 @@ public class ChestPopup : BasePopup
         _config = config;
         _shown = -1;
         _opened = -1f;
-        _name.text = chest.displayName;
+        _name.text = title ?? chest.displayName;
         _summary.Clear();
         _summary.style.display = DisplayStyle.None;
         _ok.style.display = DisplayStyle.None;
@@ -65,6 +68,7 @@ public class ChestPopup : BasePopup
         _caption.text = "Tap to open";
         _tick?.Pause();
         _tick = Root.schedule.Execute(Animate).Every(16);
+
     }
 
     public override void OnHide()
@@ -98,7 +102,8 @@ public class ChestPopup : BasePopup
         {
             _opened = _clock;
             _shown = 0;
-            Root.schedule.Execute(() => Reveal(0)).StartingIn((long)(LidFlyTime * 1000f));
+            Root.schedule.Execute(() => { if (RevealOneByOne) Reveal(0); else ShowAll(); })
+                .StartingIn((long)(LidFlyTime * 1000f));
             _caption.text = "";
             return;
         }

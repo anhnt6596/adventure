@@ -29,21 +29,23 @@ public static class CardFace
         else art.Add(Text(string.IsNullOrEmpty(card.displayName) ? "?" : card.displayName.Substring(0, 1), "card__glyph"));
         face.Add(Text(KindName(card.kind), "card__kind"));
         bool guard = card.kind == CardKind.Guard;
-        if (!guard) face.Add(Text(card.cost.ToString(), "card__cost"));
+        if (!guard && card.kind != CardKind.Passive) face.Add(Text(card.CostAt(Mathf.Max(1, cards.Level(card.id))).ToString(), "card__cost"));
+
+        // A card the player can unlock or level up now says so in its corner.
+        if (!small && cards.Actionable(card)) face.Add(Text("!", "card__notice"));
 
         var ribbon = Add(face, "card__ribbon");
         ribbon.Add(Text(!owned ? "Locked" : guard ? "Guard" : $"Level {cards.Level(card.id)}", "card__level"));
         return face;
     }
 
-    // The card in a collection slot: the card, its name and its shard bar.
+    // The card in a collection slot: the card and its shard bar. No name: the player knows cards by their picture.
     public static VisualElement Slot(CardDef card, CardCollection cards, out VisualElement face)
     {
         var slot = new VisualElement();
         slot.AddToClassList("card-slot");
         face = Card(card, cards);
         slot.Add(face);
-        slot.Add(Text(card.displayName, "card__name"));
         if (card.kind == CardKind.Guard) return slot;
 
         // Owned: toward the next level. Not had yet: toward unlocking it.
@@ -98,6 +100,7 @@ public static class CardFace
         CardKind.Tower => "TOWER",
         CardKind.Roller => "SPELL",
         CardKind.Guard => "GUARD",
+        CardKind.Passive => "PASSIVE",
         _ => "ECONOMY",
     };
 }

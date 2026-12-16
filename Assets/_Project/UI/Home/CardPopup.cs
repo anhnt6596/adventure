@@ -93,7 +93,8 @@ public class CardPopup : BasePopup
     string Describe()
     {
         var card = _card;
-        float boost = 1f + _config.levelBoost * Mathf.Max(0, _cards.Level(card.id) - 1);
+        int level = Mathf.Max(1, _cards.Level(card.id));
+        float boost = card.StatsAt(level);
         switch (card.kind)
         {
             case CardKind.Troop:
@@ -105,7 +106,18 @@ public class CardPopup : BasePopup
             case CardKind.Tower:
                 return $"A tower\n{boost:0.##}x damage at this level";
             case CardKind.Mine:
-                return $"A gold mine on the brick\n{_config.mineGold} gold every {_config.mineGoldInterval:0.#}s\nEach one standing makes the next cost more";
+                float twice = card.Perk(level, PerkKind.DoubleYield);
+                return $"A gold mine on the brick\n{_config.mineGold} gold every " +
+                       $"{_config.mineGoldInterval * (1f - card.Perk(level, PerkKind.Interval)):0.##}s" +
+                       (twice > 0f ? $"\n{twice:P0} chance of twice that" : "");
+            case CardKind.Passive:
+                return "Passive: never played" +
+                       (card.startGold > 0 ? $"\n+{card.StartGoldAt(level)} gold at the start of a match" : "") +
+                       (card.boneDamage > 0f ? $"\nThrown bones fly giant, +{card.BoneDamageAt(level):P0} damage" : "") +
+                       (card.poison > 0f ? $"\nArrows poison troops for {card.poisonSeconds:0.#}s, {card.PoisonAt(level):0.##%} of full health a second" : "") +
+                       (card.GarrisonAt(level) > 0 ? $"\n{card.GarrisonAt(level)} troops come out of the base when it falls below " +
+                                                     string.Join(" and ", System.Array.ConvertAll(card.garrisonAt, a => a.ToString("P0"))) + " health" : "") +
+                       (card.BaseHealthAt(level) > 0f ? $"\nYour base +{card.BaseHealthAt(level):P0} health" : "");
             case CardKind.Guard:
                 return "Mans a post of your base, picked in the Base Guards slots";
             default:

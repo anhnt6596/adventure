@@ -8,7 +8,7 @@ public class BattleHealth : IDamageableConfig
 }
 
 // Anything in a battle that stands still and can be destroyed: bases, barracks, towers, gold mines.
-public class BattleStructure : Unit
+public class BattleStructure : Unit, IDefended
 {
     BattleHealth _health;
     BattleVisual _visual;
@@ -17,6 +17,8 @@ public class BattleStructure : Unit
     public override IDamageableConfig DamageableConfig => _health;
 
     public Damageable Health { get; private set; }
+    public float Armor { get; private set; }
+    public float MagicResist { get; private set; }
     public string Caption { get; private set; }
     public float Height { get; private set; }
     public bool Raised { get; set; }   // up on a pedestal: melee cannot reach it
@@ -57,6 +59,8 @@ public class BattleStructure : Unit
 
         var structure = go.AddComponent<BattleStructure>();
         structure._health = new BattleHealth(stats.hp, team);
+        structure.Armor = stats.armor;
+        structure.MagicResist = stats.magicResist;
         structure.Caption = caption ?? name;
 
         var body = go.AddComponent<CollisionBody>();

@@ -7,18 +7,22 @@ public class GoldWell : MonoBehaviour
     BattleWorld _world;
     float _interval, _timer, _height;
     int _amount;
+    float _doubleChance;
 
     public float Interval => _interval;
     public int Amount => _amount;
     public float Progress => Mathf.Clamp01(_timer / _interval);
     public event System.Action Made;   // a sum made, for a model to play its harvest on
 
-    public static GoldWell Attach(BattleStructure structure, BattleWorld world, float interval, int amount)
+    // doubleChance: how likely each making is to give twice the amount.
+    public static GoldWell Attach(BattleStructure structure, BattleWorld world, float interval, int amount,
+                                  float doubleChance = 0f)
     {
         var w = structure.gameObject.AddComponent<GoldWell>();
         w._world = world;
         w._interval = Mathf.Max(0.1f, interval);
         w._amount = Mathf.Max(1, amount);
+        w._doubleChance = doubleChance;
         w._height = structure.Height;
         world.AddWell(w);
         return w;
@@ -30,7 +34,7 @@ public class GoldWell : MonoBehaviour
         _timer += Time.deltaTime;
         if (_timer < _interval) return;
         _timer -= _interval;
-        _world.MakeGold(transform.position + Vector3.up * _height, _amount);
+        _world.MakeGold(transform.position + Vector3.up * _height, Random.value < _doubleChance ? _amount * 2 : _amount);
         Made?.Invoke();
     }
 

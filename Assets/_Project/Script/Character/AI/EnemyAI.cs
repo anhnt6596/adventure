@@ -233,7 +233,9 @@ public class EnemyAI : MonoBehaviour
     void OnDamaged(object source)
     {
         if (_s == null) return;   // no brain -> nothing to react with (Damaged fires regardless of Update's guard)
-        var attacker = (source as Component)?.GetComponentInParent<IDamageable>();
+        // Unity's own null test: a destroyed shooter must read as gone (?. would call into it and throw).
+        var from = source as Component;
+        var attacker = from != null ? from.GetComponentInParent<IDamageable>() : null;
         Acquire(attacker ?? _ctx.FindHostile(_s.retaliateRadius));
         if (_ctx.target != null) _ctx.committed = true;   // being hit makes it personal — even a rooted ambusher gives chase now
         if (_ctx.target != null && _state == State.Forget) _state = State.Idle;

@@ -93,8 +93,10 @@ public class ThrownProp : MonoBehaviour
 
         if (alive)
         {
-            _target.TakeDamage(_damage, _source);
+            // Gone first, then the hit: whatever the hit sets off, this one never lands twice.
             Destroy(gameObject);
+            enabled = false;
+            Harm.Deal(_target, _damage, _source);
             return;
         }
         _missed = 0f;

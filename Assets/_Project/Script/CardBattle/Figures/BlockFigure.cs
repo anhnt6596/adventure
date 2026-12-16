@@ -90,6 +90,8 @@ public class BlockFigure : MonoBehaviour, ISwingView
     // Set by a species that throws what it holds: builds the flying copy under the given root, in body heights.
     internal System.Action<Transform> Thrown;
     public bool Throws => Thrown != null;
+    public bool ThrowsBones { get; internal set; }
+    public float ThrowSize { get; set; } = 1f;   // what it throws, in flight, against the usual
 
     readonly List<Renderer> _renderers = new List<Renderer>();
     readonly List<Material> _paint = new List<Material>();
@@ -164,6 +166,8 @@ public class BlockFigure : MonoBehaviour, ISwingView
             case TroopFigure.FatCat: Cat.BuildGuardian(figure); break;
             case TroopFigure.Puppy: Dog.BuildPuppy(figure); break;
             case TroopFigure.BombCat: Cat.BuildBomber(figure); break;
+            case TroopFigure.BombDog: Dog.BuildBomber(figure); break;
+            case TroopFigure.AnnouncerDog: Dog.BuildAnnouncer(figure); break;
             case TroopFigure.FlyingCat: Cat.BuildFlyer(figure); break;
         }
     }
@@ -276,7 +280,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
     public void Throw(IDamageable target, float speed, float damage, object source)
     {
         // Sized in the world, so one standing inside a scaled building throws as big as a troop does.
-        ThrownProp.Launch(Grip.position, target, speed, damage, source, Thrown, transform.lossyScale.y, grow: ThrowGrow,
+        ThrownProp.Launch(Grip.position, target, speed, damage, source, Thrown, transform.lossyScale.y, grow: ThrowGrow * ThrowSize,
             trail: ThrowTrail);
         Grip.gameObject.SetActive(false);
         _reload = ReloadTime;

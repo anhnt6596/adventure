@@ -12,6 +12,7 @@ public class BattleShell : MonoBehaviour
 
     Vector3 _from, _to;
     float _time, _flight, _damage, _radius, _arc, _burst = -1f;
+    bool _hitsAir;   // the burst catches flyers too
     int _team;
     object _source;
     Transform _ball;
@@ -20,7 +21,7 @@ public class BattleShell : MonoBehaviour
 
     // look: dresses the shell and shows its burst in place of the plain ball and ring.
     public static void Launch(Vector3 from, Vector3 to, float flightTime, float damage, float radius, int team, Color color,
-                              object source, ILobberView look = null)
+                              object source, ILobberView look = null, bool hitsAir = false)
     {
         to.y = 0f;
         var go = new GameObject("Shell") { layer = BattleVisual.Layer };
@@ -31,6 +32,7 @@ public class BattleShell : MonoBehaviour
         s._flight = Mathf.Max(0.05f, flightTime);
         s._arc = 0.5f + distance * ArcPerDistance;
         s._damage = damage;
+        s._hitsAir = hitsAir;
         s._radius = radius;
         s._team = team;
         s._source = source;
@@ -83,6 +85,6 @@ public class BattleShell : MonoBehaviour
         CombatWorld.Instance.Rebuild();
         CombatWorld.Instance.Overlap(_to, _radius, _team, Buffer);
         foreach (var d in Buffer)
-            if (d != null && d.Team != Teams.Universal && !Troop.IsFlying(d)) d.TakeDamage(_damage, _source);
+            if (d != null && d.Team != Teams.Universal && (_hitsAir || !Troop.IsFlying(d))) Harm.Deal(d, _damage, _source);
     }
 }

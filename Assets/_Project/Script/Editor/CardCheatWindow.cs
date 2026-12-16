@@ -30,6 +30,14 @@ public class CardCheatWindow : EditorWindow
             return;
         }
 
+        EditorGUILayout.BeginHorizontal();
+        EditorGUILayout.LabelField($"Player Lv {cards.PlayerLevel}  ({cards.Xp}/{cards.XpToNext} XP)", GUILayout.Width(220));
+        if (GUILayout.Button("+50 XP", GUILayout.Width(70))) cards.DebugAddXp(50);
+        if (GUILayout.Button("Level up", GUILayout.Width(80))) cards.DebugAddXp(Mathf.Max(1, cards.XpToNext - cards.Xp));
+        if (GUILayout.Button("Replay tutorials", GUILayout.Width(120))) cards.DebugResetTutorials();
+        EditorGUILayout.EndHorizontal();
+        EditorGUILayout.Space();
+
         _scroll = EditorGUILayout.BeginScrollView(_scroll);
         foreach (var card in _config.deck)
         {

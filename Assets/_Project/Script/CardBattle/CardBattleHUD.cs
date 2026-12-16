@@ -80,7 +80,7 @@ public class CardBattleHUD : MonoBehaviour
 
         // Until the first level is won, the game opens straight into it; after that, on the menu.
         if (!_match.Collection.LevelOpen(1)) _match.Begin(0);
-        else _ui.Show<HomeView>()?.Bind(_match.Collection, _config, _ui, _match.Begin);
+        else _ui.Show<HomeView>()?.Bind(_match.Collection, _config, _ui, _match.Begin, _match.BeginTraining);
     }
 
     // Before the battle the menu (HomeView, on the UI system) is up; the battle HUD is built once the deck goes in.
@@ -93,12 +93,14 @@ public class CardBattleHUD : MonoBehaviour
         _battleBuilt = true;
         _ui.Hide<HomeView>();
         // The level's own script, if it has one: the HUD only lends it the hand bar's faces and its panel.
-        var level = new LevelContext(_match, _match.LevelIndex, _match.Collection.LevelOpen(_match.LevelIndex + 1), FaceOf, _root);
-        LevelScripts.Run(_config.levels[_match.LevelIndex].script, level, destroyCancellationToken).Forget();
+        var level = new LevelContext(_match, _match.LevelIndex,
+            !_match.Training && _match.Collection.LevelOpen(_match.LevelIndex + 1), FaceOf, _root);
+        LevelScripts.Run(_match.Level.script, level, destroyCancellationToken).Forget();
         BuildTop();
         BuildHand();
         BuildDebug();
         BuildPlacementBanner();
+        BuildCountdown();
         BuildPedestalPanel();
         BuildEndScreen();
 
@@ -111,7 +113,7 @@ public class CardBattleHUD : MonoBehaviour
         top.style.top = 8; top.style.left = 8;
         _bases = AddLabel(top, 16);
 
-        var level = _config.levels[_match.LevelIndex];
+        var level = _match.Level;
         if (level.mode == LevelMode.Defend)
         {
             BuildWaveTrack(level.waves);
@@ -371,7 +373,7 @@ public class CardBattleHUD : MonoBehaviour
         bool overField = pointer != null && !OverUi(pointer.position.ReadValue());
         _ghost.style.display = card != null && !overField ? DisplayStyle.Flex : DisplayStyle.None;
         if (card == null) return;
-        _ghost.text = $"{card.displayName}\n\n{_match.CostOf(card)}";
+        _ghost.text = Face(card);
         _ghost.style.left = panelPos.x - 48;
         _ghost.style.top = panelPos.y - 60;
     }
@@ -413,6 +415,47 @@ public class CardBattleHUD : MonoBehaviour
         AddButton(strip, "Restart", _match.Restart);
     }
 
+    // Big in the middle before the fight: Ready while it waits, then Go! for a moment once it is on.
+    const float StartShown = 0.8f;
+    Label _countdown;
+
+    void BuildCountdown()
+    {
+        _countdown = new Label { pickingMode = PickingMode.Ignore };
+        _countdown.style.position = Position.Absolute;
+        _countdown.style.left = _countdown.style.right = 0;
+        _countdown.style.top = Length.Percent(35);
+        _countdown.style.unityTextAlign = TextAnchor.MiddleCenter;
+        _countdown.style.fontSize = 110;
+        _countdown.style.unityFontStyleAndWeight = FontStyle.Bold;
+        _countdown.style.color = Color.white;
+        _countdown.style.unityTextOutlineWidth = 4f;
+        _countdown.style.unityTextOutlineColor = new Color(0.1f, 0.12f, 0.2f);
+        _root.Add(_countdown);
+    }
+
+    float _startedAt = -1f, _readyAt = -1f;
+
+    void ShowCountdown()
+    {
+        if (_countdown == null) return;
+        if (_match.State == MatchState.Starting)
+        {
+            if (_readyAt < 0f) _readyAt = Time.unscaledTime;
+            _countdown.text = "Ready";
+            _countdown.style.scale = new Scale(Vector3.one * Mathf.Lerp(1.4f, 1f, Mathf.Clamp01((Time.unscaledTime - _readyAt) * 4f)));
+            _countdown.style.display = DisplayStyle.Flex;
+            _startedAt = -1f;
+            return;
+        }
+        if (_match.State == MatchState.Playing && _startedAt < 0f) _startedAt = Time.unscaledTime;
+        bool start = _match.State == MatchState.Playing && Time.unscaledTime - _startedAt < StartShown;
+        _countdown.text = "Go!";
+        float since = Time.unscaledTime - _startedAt;
+        _countdown.style.scale = new Scale(Vector3.one * Mathf.Lerp(1.5f, 1f, Mathf.Clamp01(since * 5f)));
+        _countdown.style.display = start ? DisplayStyle.Flex : DisplayStyle.None;
+    }
+
     void BuildEndScreen()
     {
         _endScreen = new VisualElement();
@@ -444,8 +487,9 @@ public class CardBattleHUD : MonoBehaviour
         var world = _match.World;
         _gold.text = $"Gold {Mathf.FloorToInt(eco.Gold)}    +{(world != null ? world.GoldRate : 0f):0.#}/s";
         UpdateGoldPops(world);
+        ShowCountdown();
         _bases.text = world == null ? "Loading…"
-            : !world.Waves.Started ? "Play a card to begin"
+            : !world.Waves.Started ? "Get ready"
             : world.Waves.Over ? "Last wave sent"
             : $"{(world.Waves.NextIsBig ? "BIG wave" : "Wave")} {world.Waves.Next} in {world.Waves.TimeToNext:0}s";
         if (world != null)
@@ -461,8 +505,7 @@ public class CardBattleHUD : MonoBehaviour
             int i = bar[b];
             var card = _match.Hand.Get(i);
             var button = _cards[b];
-            button.text = card == null ? "—"
-                : CardPortrait.For(card) != null ? $"{card.displayName}\n{_match.CostOf(card)}" : $"{card.displayName}\n\n{_match.CostOf(card)}";
+            button.text = card == null ? "—" : Face(card);
             Pie(button).Fraction = _match.Hand.CooldownFraction(i);
             bool playable = card != null && _match.Hand.Ready(i) && eco.CanAfford(_match.CostOf(card));
             button.style.opacity = playable ? 1f : 0.45f;
@@ -494,10 +537,13 @@ public class CardBattleHUD : MonoBehaviour
                 text.Append(_config.deck.FirstOrDefault(c => c != null && c.id == _match.GrantedCard)?.kind == CardKind.Guard
                     ? $"New card: {NameOf(_match.GrantedCard)}! (put in a guard slot of your base)\n"
                     : $"New card: {NameOf(_match.GrantedCard)}! (added to your deck)\n");
+            foreach (var (prize, card) in _match.FirstWinPrizes) text.Append($"+ {PrizeText.Full(prize, _config, card)}\n");
             if (_match.GrantedChest != null) text.Append($"+1 {_match.GrantedChest.displayName}! (open it on the home screen)\n");
+            if (_match.PlayerLevelsGained > 0) text.Append($"Player level {_match.Collection.PlayerLevel}!\n");
+            foreach (var (prize, card) in _match.LevelRewards) text.Append($"+ {PrizeText.Full(prize, _config, card)}\n");
+            if (_match.XpWon > 0) text.Append($"+{_match.XpWon} XP\n");
+            if (_match.GemsWon > 0) text.Append($"+{_match.GemsWon} Gems\n");
             if (_match.DogCoinsWon > 0) text.Append($"+{_match.DogCoinsWon} Dog Coin");
-            if (_match.Rewards != null)
-                foreach (var (id, shards) in _match.Rewards) text.Append($"\n{NameOf(id)} +{shards}");
             _rewards.text = text.ToString();
         }
     }
@@ -542,7 +588,7 @@ public class CardBattleHUD : MonoBehaviour
         foreach (var (slot, face) in _pedestalCards)
         {
             var card = _match.Hand.Get(slot);
-            face.text = $"{card.displayName}\n\n{_match.CostOf(card)}";
+            face.text = Face(card);
             Pie(face).Fraction = _match.Hand.CooldownFraction(slot);
             face.style.opacity = _match.CanPlayOnPedestal(slot) ? 1f : 0.45f;
         }
@@ -599,6 +645,12 @@ public class CardBattleHUD : MonoBehaviour
         _root.Add(pop);
         _pops.Add((pop, at, 0f));
     }
+
+    // What a card shows on its face: the player knows cards by their picture, so only the cost under it; a card with
+    // no picture yet shows its initial where the picture goes.
+    string Face(CardDef card) => CardPortrait.For(card) != null
+        ? $"\n{_match.CostOf(card)}"
+        : $"{(string.IsNullOrEmpty(card.displayName) ? "?" : card.displayName.Substring(0, 1))}\n\n{_match.CostOf(card)}";
 
     bool OverUi(Vector2 screen)
     {

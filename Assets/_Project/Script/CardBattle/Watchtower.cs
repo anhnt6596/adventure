@@ -5,12 +5,20 @@ using UnityEngine;
 // and keeps it until it dies or leaves range. How it hurts depends on its kind: an arrow tower shoots one target; a mortar lobs a shell at where
 // the target stands, which bursts on landing and hurts everything round it; a gatling fires rounds fast and straight
 // at it, each hurting the first hostile it touches.
-public class Watchtower : MonoBehaviour
+public class Watchtower : MonoBehaviour, IDealsDamage
 {
     const float ShotHeight = 0.7f;
     static readonly List<IDamageable> Buffer = new List<IDamageable>();
 
     TowerStats _stats;
+    bool _poisons;   // one of the player's arrow shooters: its arrows carry the deck's poison, if any
+
+    // An arrow of this tower has hit: the deck's poison, if it has any, goes into the troop it hit.
+    public void Landed(IDamageable target)
+    {
+        if (_poisons && _world != null) Poison.Apply(target, _world.ArrowPoisonSeconds, _world.ArrowPoison);
+    }
+    public DamageKind DamageKind => _stats != null ? _stats.damageKind : DamageKind.Physical;
     Damageable _self;
     IDamageable _target;
     AttackRunner _attack;
@@ -55,6 +63,7 @@ public class Watchtower : MonoBehaviour
         tower._stats = stats;
         tower._self = structure.Health;
         bool mine = structure.Team == Teams.Player;
+        tower._poisons = mine && stats.kind == TowerKind.Arrow;
         tower._shot = mine ? BattleColors.PlayerStructure : BattleColors.EnemyStructure;
         tower.Apply(stats.range, stats.damage * damageScale, stats.attackInterval);
         return tower;
@@ -68,7 +77,7 @@ public class Watchtower : MonoBehaviour
         System.Action<IDamageable> fire = null;
         if (_stats.kind == TowerKind.Mortar)
             fire = t => BattleShell.Launch(Muzzle, t.Position, _stats.flightTime, _damage,
-                _stats.splash * BattleWorld.Tile, _self.Team, _shot, this, _look as ILobberView);
+                _stats.splash * BattleWorld.Tile, _self.Team, _shot, this, _look as ILobberView, _stats.hitsAir);
         else if (_stats.kind == TowerKind.Gatling)
             fire = t => GatlingShot.Launch(Muzzle, t.Position + Vector3.up * (0.3f + Troop.Lift(t)),
                 _stats.timing.projectileSpeed, _damage, _self.Team, this, _look as IGatlingView);

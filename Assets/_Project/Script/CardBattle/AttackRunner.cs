@@ -103,7 +103,7 @@ public class AttackRunner
             BattleShot.Launch(_muzzle(), target, _timing.projectileSpeed, _damage, _color, _source);
             return;
         }
-        target.TakeDamage(_damage, _source);
+        Harm.Deal(target, _damage, _source);
     }
 
     Vector3 Toward(IDamageable target)

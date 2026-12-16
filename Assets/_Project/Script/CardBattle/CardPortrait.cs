@@ -20,6 +20,16 @@ public static class CardPortrait
         return shot;
     }
 
+    // A figure's picture on its own, for whatever shows a character (a tutorial's speaker).
+    public static Texture2D Of(TroopFigure figure)
+    {
+        string key = "figure:" + figure;
+        if (Shots.TryGetValue(key, out var shot) && shot != null) return shot;
+        shot = Shoot(figure);
+        Shots[key] = shot;
+        return shot;
+    }
+
     static Texture2D Shoot(TroopFigure kind)
     {
         var stage = new GameObject("PortraitStudio");

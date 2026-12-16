@@ -25,9 +25,9 @@ public static class Cat
     static readonly Color GreenEye = new Color(0.55f, 0.9f, 0.3f);
     const float TomGirth = 1.35f;
     static readonly Color Black = new Color(0.16f, 0.16f, 0.19f);
-    static readonly Color BombBlack = new Color(0.03f, 0.03f, 0.035f);
+    internal static readonly Color BombBlack = new Color(0.03f, 0.03f, 0.035f);
     const float BombSize = 1.2f;       // the bomb against an ordinary cat's head
-    const float BomberStature = 0.75f; // short enough that with the big bomb on top it stands an ordinary cat's height
+    internal const float BomberStature = 0.75f; // short enough that with the big bomb on top it stands an ordinary cat's height
     static readonly Color BlueGrey = new Color(0.55f, 0.6f, 0.7f);
     static readonly Color Leather = new Color(0.5f, 0.32f, 0.18f);
     static readonly Color Lens = new Color(0.55f, 0.85f, 0.95f);
@@ -193,8 +193,20 @@ public static class Cat
         f.Box(f.Tail, new Vector3(0f, 0f, -0.08f), new Vector3(0.05f, 0.05f, 0.16f), Black);
         f.Box(f.Tail, new Vector3(0f, 0.1f, -0.15f), new Vector3(0.05f, 0.2f, 0.05f), Black);
 
-        // The bomb: three boxes crossed into a ball, cat's ears on top, big white eyes, a metal cap with the cord
-        // in it and the flame at the cord's end.
+        // Cat's ears on top of the bomb.
+        var bomb = BombHead(f);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            var ear = f.Pivot("Ear", bomb, new Vector3(side * 0.14f, 0.17f, -0.02f));
+            f.GlowBox(ear, new Vector3(0f, 0.04f, 0f), new Vector3(0.1f, 0.08f, 0.06f), BombBlack);
+            f.GlowBox(ear, new Vector3(0f, 0.1f, 0f), new Vector3(0.05f, 0.05f, 0.05f), BombBlack);
+        }
+    }
+
+    // A bomb for a head, shared by both sides' bombers: three boxes crossed into a ball, big white eyes at the given
+    // height, a metal cap with the cord in it and the flame at the cord's end. Returns the ball, in its own scale.
+    internal static Transform BombHead(BlockFigure f, float eyeHeight = 0.02f)
+    {
         var head = f.Head = f.Pivot("Head", f.Torso, new Vector3(0f, f.Neck, 0f));
         var bomb = f.Pivot("Bomb", head, new Vector3(0f, 0.21f * BombSize, 0f));
         bomb.localScale = Vector3.one * BombSize;
@@ -203,11 +215,8 @@ public static class Cat
         f.GlowBox(bomb, Vector3.zero, new Vector3(0.38f, 0.44f, 0.38f), BombBlack);
         for (int side = -1; side <= 1; side += 2)
         {
-            var ear = f.Pivot("Ear", bomb, new Vector3(side * 0.14f, 0.17f, -0.02f));
-            f.GlowBox(ear, new Vector3(0f, 0.04f, 0f), new Vector3(0.1f, 0.08f, 0.06f), BombBlack);
-            f.GlowBox(ear, new Vector3(0f, 0.1f, 0f), new Vector3(0.05f, 0.05f, 0.05f), BombBlack);
-            f.Box(bomb, new Vector3(side * 0.1f, 0.02f, 0.235f), new Vector3(0.09f, 0.1f, 0.02f), White, shadow: false);
-            f.Box(bomb, new Vector3(side * 0.09f, 0.01f, 0.245f), new Vector3(0.035f, 0.07f, 0.01f), Pupil, shadow: false);
+            f.Box(bomb, new Vector3(side * 0.1f, eyeHeight, 0.235f), new Vector3(0.09f, 0.1f, 0.02f), White, shadow: false);
+            f.Box(bomb, new Vector3(side * 0.09f, eyeHeight - 0.01f, 0.245f), new Vector3(0.035f, 0.07f, 0.01f), Pupil, shadow: false);
         }
         f.Box(bomb, new Vector3(0f, 0.235f, 0f), new Vector3(0.12f, 0.05f, 0.12f), FuseCap);
         var cord = f.Pivot("Fuse", bomb, new Vector3(0f, 0.25f, 0f), new Vector3(0f, 0f, -25f));
@@ -215,6 +224,7 @@ public static class Cat
         f.Flame = f.Pivot("Flame", cord, new Vector3(0f, 0.13f, 0f));
         f.Box(f.Flame, Vector3.zero, new Vector3(0.07f, 0.07f, 0.07f), FlameOuter, new Vector3(45f, 45f, 0f), shadow: false);
         f.Box(f.Flame, new Vector3(0f, 0.02f, 0f), new Vector3(0.035f, 0.11f, 0.035f), FlameInner, shadow: false);
+        return bomb;
     }
 
     // Eyes with slit pupils, white whiskers, a muzzle and a pink nose, on the head's front at z face.

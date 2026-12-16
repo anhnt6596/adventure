@@ -3,7 +3,7 @@ using UnityEngine;
 
 // A spiked roller: a wide drum set rolling in a straight line, hopping a little as it goes. Every hostile inside the
 // strip it sweeps takes its damage once. At the end of its run it gives one last bounce and drops into the ground.
-public class SpikeWheel : MonoBehaviour
+public class SpikeWheel : MonoBehaviour, IDealsDamage
 {
     const float Diameter = 0.5f, SpikeSize = 0.1f;
     const int SpikesRound = 8;
@@ -16,6 +16,7 @@ public class SpikeWheel : MonoBehaviour
     static readonly List<IDamageable> Buffer = new List<IDamageable>();
 
     RollerStats _stats;
+    public DamageKind DamageKind => _stats != null ? _stats.damageKind : DamageKind.Physical;
     Vector3 _dir;
     float _rolled, _length, _speed, _halfWidth, _sink = -1f;
     int _team;
@@ -95,7 +96,7 @@ public class SpikeWheel : MonoBehaviour
         foreach (var d in Buffer)
         {
             if (d == null || d.Team == Teams.Universal || Troop.IsFlying(d) || !_hit.Add(d)) continue;
-            d.TakeDamage(_stats.damage, this);
+            Harm.Deal(d, _stats.damage, this);
         }
 
         if (_rolled >= _length) _sink = 0f;

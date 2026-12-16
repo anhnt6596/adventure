@@ -53,8 +53,9 @@ public class BattleShot : MonoBehaviour
         Draw(1f);
         if ((_head - _lastSeen).sqrMagnitude > 1e-4f) return;
 
-        if (alive) _target.TakeDamage(_damage, _source);
         _fade = 0f;
+        // Fading from here on, before the hit: whatever the hit sets off, this one never lands twice.
+        if (alive) Harm.Deal(_target, _damage, _source);
     }
 
     void Draw(float alpha)

@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 // For a level's script: make the player play one card. The world stands still, everything dims but that card on
-// the hand bar, and a hint says to tap it; tapping it plays it as usual and lets the world run on. A card that is
+// the hand bar, and the guide dog says to tap it; tapping it plays it as usual and lets the world run on. A card that is
 // placed on the map, once picked up, lifts the dimming and asks for a spot instead; put down again, it is back to
 // the card. Finishes once it has been played.
 public static class TapCardGuide
@@ -31,14 +31,9 @@ public static class TapCardGuide
         dim.style.left = dim.style.right = dim.style.top = dim.style.bottom = 0;
         dim.SetAlpha(0.6f);
         string tapHint = $"Tap the {match.Hand.Get(slot).displayName} card to {verb}";
-        var hint = new Label(tapHint) { pickingMode = PickingMode.Ignore };
-        hint.style.position = Position.Absolute;
-        hint.style.fontSize = 24;
-        hint.style.unityFontStyleAndWeight = FontStyle.Bold;
-        hint.style.color = Color.white;
-        hint.style.unityTextOutlineWidth = 1.5f;
-        hint.style.unityTextOutlineColor = Color.black;
-        hint.style.translate = new Translate(Length.Percent(-50), Length.Percent(-100));
+        // The guide dog says it from the top of the screen, clear of the hand bar and of the field's build ground.
+        var hint = new GuideSpeaker { Text = tapHint };
+        hint.Place(top: true);
         var arrow = new Label("▼") { pickingMode = PickingMode.Ignore };
         arrow.style.position = Position.Absolute;
         arrow.style.fontSize = 40;
@@ -58,24 +53,20 @@ public static class TapCardGuide
             {
                 if (match.Selected == slot)
                 {
-                    // Picked up: the map must take taps now, so no dimming; the hint moves up to ask for a spot.
+                    // Picked up: the map must take taps now, so no dimming; the dog asks for a spot.
                     dim.style.display = arrow.style.display = DisplayStyle.None;
-                    hint.text = PlaceHint;
-                    hint.style.left = Length.Percent(50);
-                    hint.style.top = Length.Percent(18);
+                    hint.Text = PlaceHint;
                     await UniTask.Yield(PlayerLoopTiming.Update, ct);
                     continue;
                 }
                 dim.style.display = arrow.style.display = DisplayStyle.Flex;
-                hint.text = tapHint;
+                hint.Text = tapHint;
                 Rect r = face.worldBound;
                 Rect local = new Rect(root.WorldToLocal(r.position), r.size);
                 dim.SetCutout(new Rect(local.x - 6f, local.y - 6f, local.width + 12f, local.height + 12f), 12f);
                 float bob = Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f)) * 10f;
                 arrow.style.left = local.center.x;
                 arrow.style.top = local.y - 8f - bob;
-                hint.style.left = local.center.x;
-                hint.style.top = local.y - 64f;
                 await UniTask.Yield(PlayerLoopTiming.Update, ct);
             }
         }

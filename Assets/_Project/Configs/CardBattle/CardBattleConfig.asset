@@ -27,31 +27,373 @@ MonoBehaviour:
   mineGoldInterval: 1
   starterCards:
   - melee
-  deckSize: 8
+  startDeckSlots: 3
+  deckSlots:
+  - level: 5
+    coins: 100
+  - level: 10
+    coins: 200
+  - level: 20
+    coins: 400
+  - level: 30
+    coins: 700
+  - level: 40
+    coins: 1000
+  - level: 50
+    coins: 1500
+  - level: 60
+    coins: 2000
+  wheelFreePerDay: 1
+  wheelAdsPerDay: 5
+  wheel:
+  - prize:
+      kind: 0
+      amount: 50
+      chest: 
+      rarity: 0
+      card: 
+    weight: 22
+    color: {r: 0.95, g: 0.75, b: 0.2, a: 1}
+  - prize:
+      kind: 1
+      amount: 5
+      chest: 
+      rarity: 0
+      card: 
+    weight: 18
+    color: {r: 0.25, g: 0.7, b: 0.95, a: 1}
+  - prize:
+      kind: 2
+      amount: 1
+      chest: basic
+      rarity: 0
+      card: 
+    weight: 14
+    color: {r: 0.6, g: 0.4, b: 0.2, a: 1}
+  - prize:
+      kind: 0
+      amount: 150
+      chest: 
+      rarity: 0
+      card: 
+    weight: 14
+    color: {r: 0.85, g: 0.55, b: 0.1, a: 1}
+  - prize:
+      kind: 3
+      amount: 1
+      chest: 
+      rarity: 1
+      card: 
+    weight: 12
+    color: {r: 0.25, g: 0.45, b: 0.9, a: 1}
+  - prize:
+      kind: 1
+      amount: 20
+      chest: 
+      rarity: 0
+      card: 
+    weight: 8
+    color: {r: 0.15, g: 0.5, b: 0.8, a: 1}
+  - prize:
+      kind: 2
+      amount: 1
+      chest: great
+      rarity: 0
+      card: 
+    weight: 6
+    color: {r: 0.85, g: 0.65, b: 0.15, a: 1}
+  - prize:
+      kind: 3
+      amount: 1
+      chest: 
+      rarity: 2
+      card: 
+    weight: 6
+    color: {r: 0.6, g: 0.3, b: 0.85, a: 1}
+  loginDays:
+  - kind: 0
+    amount: 100
+    chest: 
+    rarity: 0
+    card: 
+  - kind: 1
+    amount: 5
+    chest: 
+    rarity: 0
+    card: 
+  - kind: 4
+    amount: 3
+    chest: 
+    rarity: 0
+    card: 
+  - kind: 0
+    amount: 150
+    chest: 
+    rarity: 0
+    card: 
+  - kind: 2
+    amount: 1
+    chest: basic
+    rarity: 0
+    card: 
+  - kind: 4
+    amount: 3
+    chest: 
+    rarity: 0
+    card: 
+  - kind: 1
+    amount: 10
+    chest: 
+    rarity: 0
+    card: 
+  - kind: 0
+    amount: 200
+    chest: 
+    rarity: 0
+    card: 
+  - kind: 4
+    amount: 3
+    chest: 
+    rarity: 0
+    card: 
+  - kind: 2
+    amount: 1
+    chest: basic
+    rarity: 0
+    card: 
+  - kind: 0
+    amount: 250
+    chest: 
+    rarity: 0
+    card: 
+  - kind: 4
+    amount: 3
+    chest: 
+    rarity: 0
+    card: 
+  - kind: 1
+    amount: 10
+    chest: 
+    rarity: 0
+    card: 
+  - kind: 2
+    amount: 1
+    chest: great
+    rarity: 0
+    card: 
+  - kind: 4
+    amount: 3
+    chest: 
+    rarity: 0
+    card: 
+  - kind: 0
+    amount: 300
+    chest: 
+    rarity: 0
+    card: 
+  - kind: 1
+    amount: 15
+    chest: 
+    rarity: 0
+    card: 
+  - kind: 4
+    amount: 3
+    chest: 
+    rarity: 0
+    card: 
+  - kind: 2
+    amount: 1
+    chest: basic
+    rarity: 0
+    card: 
+  - kind: 0
+    amount: 400
+    chest: 
+    rarity: 0
+    card: 
+  - kind: 4
+    amount: 3
+    chest: 
+    rarity: 0
+    card: 
+  - kind: 1
+    amount: 20
+    chest: 
+    rarity: 0
+    card: 
+  - kind: 2
+    amount: 1
+    chest: basic
+    rarity: 0
+    card: 
+  - kind: 4
+    amount: 3
+    chest: 
+    rarity: 0
+    card: 
+  - kind: 0
+    amount: 500
+    chest: 
+    rarity: 0
+    card: 
+  - kind: 1
+    amount: 25
+    chest: 
+    rarity: 0
+    card: 
+  - kind: 4
+    amount: 3
+    chest: 
+    rarity: 0
+    card: 
+  - kind: 2
+    amount: 1
+    chest: great
+    rarity: 0
+    card: 
+  - kind: 1
+    amount: 50
+    chest: 
+    rarity: 0
+    card: 
+  - kind: 4
+    amount: 3
+    chest: 
+    rarity: 0
+    card: 
+  loginFeatured:
+  - guardian
+  - gatling
+  - mortar
+  firstWinXp: 100
+  winXp: 20
+  lossXp: 30
+  playerLevelXp: 640000005a00000014000000c8000000fa0000002c0100005e01000090010000
+  playerLevelRewards:
+  - level: 2
+    prizes:
+      - kind: 4
+        amount: 5
+        chest: 
+        rarity: 0
+        card: goldmine
+      - kind: 4
+        amount: 3
+        chest: 
+        rarity: 0
+        card: ranged
+  - level: 3
+    prizes:
+      - kind: 4
+        amount: 2
+        chest: 
+        rarity: 0
+        card: ranged
+      - kind: 0
+        amount: 100
+        chest: 
+        rarity: 0
+        card: 
+  - level: 4
+    prizes:
+      - kind: 4
+        amount: 10
+        chest: 
+        rarity: 0
+        card: melee
+      - kind: 0
+        amount: 100
+        chest: 
+        rarity: 0
+        card: 
+  - level: 5
+    prizes:
+      - kind: 2
+        amount: 1
+        chest: great
+        rarity: 0
+        card: 
+      - kind: 1
+        amount: 20
+        chest: 
+        rarity: 0
+        card: 
   levelShards:
   - rarity: 0
-    shards: 140000003200000064000000c80000009001000020030000dc050000b80b0000
-  levelCoins: c80000009001000020030000dc050000b80b00007017000010270000204e0000
-  levelBoost: 0.1
+    shards: 0a000000140000001e0000002d0000003c00000050000000640000007d00000096000000
+  levelCoins: c80000009001000020030000dc050000b80b00007017000010270000204e0000b8880000
   winDogCoins: 100
   firstWinDogCoins: 500
-  lossDogCoins: 0
-  winShards: 8
+  firstWinGems: 30
+  lossDogCoins: 30
   chests:
   - id: basic
     displayName: Basic Chest
     color: {r: 0.6, g: 0.4, b: 0.2, a: 1}
+    inShop: 1
     freeEveryHours: 4
     gemPrice: 10
-    cards: 2
+    cards: 3
     rarities:
     - rarity: 0
       chance: 0.8
     - rarity: 1
       chance: 0.2
-  unlockShards: 10
+    commonPool: 1
+    include: []
+    exclude: []
+  - id: tower
+    displayName: Tower Chest
+    color: {r: 0.35, g: 0.45, b: 0.75, a: 1}
+    inShop: 1
+    shopAfterLevel: 5
+    freeEveryHours: 24
+    gemPrice: 20
+    cards: 5
+    rarities:
+    - rarity: 1
+      chance: 1
+    commonPool: 0
+    include:
+    - arrow
+    - gatling
+    - mortar
+    exclude: []
+  - id: great
+    displayName: Great Chest
+    color: {r: 0.85, g: 0.65, b: 0.15, a: 1}
+    inShop: 0
+    freeEveryHours: 0
+    gemPrice: 0
+    cards: 4
+    rarities:
+    - rarity: 0
+      chance: 0.5
+    - rarity: 1
+      chance: 0.4
+    - rarity: 2
+      chance: 0.1
+    commonPool: 1
+    include: []
+    exclude: []
+  bundles:
+  - id: basic10
+    displayName: 10 Basic Chests
+    chest: basic
+    count: 10
+    gemPrice: 90
+    guaranteedCount: 1
+    guaranteedRarity: 2
+  - id: tower10
+    displayName: 10 Tower Chests
+    chest: tower
+    count: 10
+    gemPrice: 180
+    guaranteedCount: 0
+    guaranteedRarity: 2
+    shopAfterLevel: 5
+  unlockShards: 5
   unlockCoins: 100
-  lossShards: 3
   deck:
   - id: melee
     displayName: Melee
@@ -59,6 +401,8 @@ MonoBehaviour:
     cooldown: 5
     kind: 0
     rarity: 0
+    inChests: 1
+    chestLevel: 1
     tower: 
     troop:
       count: 2
@@ -97,12 +441,42 @@ MonoBehaviour:
           windup: 0.25
           projectileSpeed: 0
       interval: 5
+    perks:
+    - level: 2
+      kind: 2
+      value: 0.4
+    - level: 3
+      kind: 2
+      value: 0.4
+    - level: 4
+      kind: 2
+      value: 0.4
+    - level: 5
+      kind: 2
+      value: 0.4
+    - level: 6
+      kind: 2
+      value: 0.4
+    - level: 7
+      kind: 2
+      value: 0.4
+    - level: 8
+      kind: 2
+      value: 0.4
+    - level: 9
+      kind: 2
+      value: 0.4
+    - level: 10
+      kind: 2
+      value: 0.4
   - id: ranged
     displayName: Ranged
-    cost: 1
-    cooldown: 1
+    cost: 12
+    cooldown: 6
     kind: 0
     rarity: 0
+    inChests: 1
+    chestLevel: 2
     tower: 
     troop:
       count: 2
@@ -141,12 +515,42 @@ MonoBehaviour:
           windup: 0.25
           projectileSpeed: 0
       interval: 5
+    perks:
+    - level: 2
+      kind: 2
+      value: 0.1
+    - level: 3
+      kind: 2
+      value: 0.1
+    - level: 4
+      kind: 2
+      value: 0.1
+    - level: 5
+      kind: 2
+      value: 0.1
+    - level: 6
+      kind: 2
+      value: 0.1
+    - level: 7
+      kind: 2
+      value: 0.1
+    - level: 8
+      kind: 2
+      value: 0.1
+    - level: 9
+      kind: 2
+      value: 0.1
+    - level: 10
+      kind: 2
+      value: 0.1
   - id: guardian
     displayName: Guardian
     cost: 20
     cooldown: 1
     kind: 0
     rarity: 2
+    inChests: 1
+    chestLevel: 1
     tower: 
     troop:
       count: 1
@@ -186,12 +590,119 @@ MonoBehaviour:
           windup: 0.25
           projectileSpeed: 0
       interval: 5
+    perks:
+    - level: 2
+      kind: 2
+      value: 0.1
+    - level: 3
+      kind: 2
+      value: 0.1
+    - level: 4
+      kind: 2
+      value: 0.1
+    - level: 5
+      kind: 2
+      value: 0.1
+    - level: 6
+      kind: 2
+      value: 0.1
+    - level: 7
+      kind: 2
+      value: 0.1
+    - level: 8
+      kind: 2
+      value: 0.1
+    - level: 9
+      kind: 2
+      value: 0.1
+    - level: 10
+      kind: 2
+      value: 0.1
+  - id: bomber
+    displayName: Bomber
+    cost: 10
+    cooldown: 5
+    kind: 0
+    rarity: 1
+    inChests: 1
+    chestLevel: 3
+    tower: 
+    troop:
+      count: 1
+      hp: 54
+      damage: 15
+      attackInterval: 1
+      range: 0.1
+      sight: 2
+      speed: 1.2
+      bodyRadius: 0.14
+      mass: 1
+      priority: 2
+      color: {r: 0.3, g: 0.6, b: 1, a: 1}
+      timing:
+        windup: 0.4
+        projectileSpeed: 0
+      playerFigure: 13
+      enemyFigure: 10
+      deathBlast: 90
+      deathBlastRadius: 0.6
+      hitsAir: 1
+    camp:
+      structure:
+        hp: 250
+        radius: 0.3
+      troop:
+        count: 1
+        hp: 30
+        damage: 10
+        attackInterval: 0.6
+        range: 0.1
+        sight: 2
+        speed: 1.5
+        bodyRadius: 0.1
+        mass: 1
+        priority: 1
+        color: {r: 0.5, g: 0.75, b: 1, a: 1}
+        timing:
+          windup: 0.25
+          projectileSpeed: 0
+      interval: 5
+    perks:
+    - level: 2
+      kind: 2
+      value: 0.1
+    - level: 3
+      kind: 2
+      value: 0.1
+    - level: 4
+      kind: 2
+      value: 0.1
+    - level: 5
+      kind: 2
+      value: 0.1
+    - level: 6
+      kind: 2
+      value: 0.1
+    - level: 7
+      kind: 2
+      value: 0.1
+    - level: 8
+      kind: 2
+      value: 0.1
+    - level: 9
+      kind: 2
+      value: 0.1
+    - level: 10
+      kind: 2
+      value: 0.1
   - id: goldmine
     displayName: Gold Mine
     cost: 18
     cooldown: 60
     kind: 1
     rarity: 0
+    inChests: 1
+    chestLevel: 1
     tower: 
     troop:
       count: 1
@@ -228,12 +739,170 @@ MonoBehaviour:
           windup: 0.25
           projectileSpeed: 0
       interval: 5
+    perks:
+    - level: 2
+      kind: 0
+      value: -1
+    - level: 3
+      kind: 3
+      value: 0.2
+    - level: 4
+      kind: 1
+      value: -10
+    - level: 5
+      kind: 0
+      value: -1
+    - level: 6
+      kind: 3
+      value: 0.1
+    - level: 7
+      kind: 1
+      value: -10
+    - level: 8
+      kind: 0
+      value: -1
+    - level: 9
+      kind: 3
+      value: 0.1
+    - level: 10
+      kind: 4
+      value: 0.2
+  - id: startgold
+    displayName: Start Gold
+    cost: 0
+    cooldown: 0
+    kind: 6
+    rarity: 0
+    inChests: 1
+    chestLevel: 1
+    tower: 
+    startGold: 3
+    perks:
+    - level: 2
+      kind: 5
+      value: 1
+    - level: 3
+      kind: 5
+      value: 1
+    - level: 4
+      kind: 5
+      value: 1
+    - level: 5
+      kind: 5
+      value: 1
+    - level: 6
+      kind: 5
+      value: 1
+    - level: 7
+      kind: 5
+      value: 1
+    - level: 8
+      kind: 5
+      value: 1
+    - level: 9
+      kind: 5
+      value: 1
+    - level: 10
+      kind: 5
+      value: 1
+  - id: giantbone
+    displayName: Giant Bone
+    cost: 0
+    cooldown: 0
+    kind: 6
+    rarity: 0
+    inChests: 1
+    chestLevel: 1
+    tower: 
+    boneDamage: 0.2
+    perks:
+    - level: 2
+      kind: 6
+      value: 0.05
+    - level: 3
+      kind: 6
+      value: 0.05
+    - level: 4
+      kind: 6
+      value: 0.05
+    - level: 5
+      kind: 6
+      value: 0.05
+    - level: 6
+      kind: 6
+      value: 0.05
+    - level: 7
+      kind: 6
+      value: 0.05
+    - level: 8
+      kind: 6
+      value: 0.05
+    - level: 9
+      kind: 6
+      value: 0.05
+    - level: 10
+      kind: 6
+      value: 0.05
+  - id: poisonarrow
+    displayName: Poison Arrow
+    cost: 0
+    cooldown: 0
+    kind: 6
+    rarity: 1
+    inChests: 1
+    chestLevel: -1
+    tower: 
+    poison: 0.02
+    poisonSeconds: 5
+    perks:
+    - level: 2
+      kind: 7
+      value: 0.0025
+    - level: 3
+      kind: 7
+      value: 0.0025
+    - level: 4
+      kind: 7
+      value: 0.0025
+    - level: 5
+      kind: 7
+      value: 0.0025
+    - level: 6
+      kind: 7
+      value: 0.0025
+    - level: 7
+      kind: 7
+      value: 0.0025
+    - level: 8
+      kind: 7
+      value: 0.0025
+    - level: 9
+      kind: 7
+      value: 0.0025
+    - level: 10
+      kind: 7
+      value: 0.0025
+  - id: garrison
+    displayName: Garrison
+    cost: 0
+    cooldown: 0
+    kind: 6
+    rarity: 1
+    inChests: 1
+    chestLevel: -1
+    tower: 
+    garrison: melee
+    garrisonCount: 2
+    garrisonAt: 3333333fcdcccc3e
+    perks: []
   - id: mobcamp
     displayName: Mob Camp
     cost: 50
     cooldown: 1
     kind: 3
     rarity: 1
+    inChests: 1
+    chestLevel: -1
     tower: 
     troop:
       count: 1
@@ -271,12 +940,42 @@ MonoBehaviour:
           projectileSpeed: 0
         playerFigure: 9
       interval: 5
+    perks:
+    - level: 2
+      kind: 2
+      value: 0.1
+    - level: 3
+      kind: 2
+      value: 0.1
+    - level: 4
+      kind: 2
+      value: 0.1
+    - level: 5
+      kind: 2
+      value: 0.1
+    - level: 6
+      kind: 2
+      value: 0.1
+    - level: 7
+      kind: 2
+      value: 0.1
+    - level: 8
+      kind: 2
+      value: 0.1
+    - level: 9
+      kind: 2
+      value: 0.1
+    - level: 10
+      kind: 2
+      value: 0.1
   - id: arrow
     displayName: Arrow
-    cost: 4
+    cost: 20
     cooldown: 1
     kind: 2
     rarity: 1
+    inChests: 0
+    chestLevel: 2
     tower: arrow
     troop:
       count: 1
@@ -313,12 +1012,42 @@ MonoBehaviour:
           windup: 0.25
           projectileSpeed: 0
       interval: 5
+    perks:
+    - level: 2
+      kind: 2
+      value: 0.1
+    - level: 3
+      kind: 2
+      value: 0.1
+    - level: 4
+      kind: 2
+      value: 0.1
+    - level: 5
+      kind: 2
+      value: 0.1
+    - level: 6
+      kind: 2
+      value: 0.1
+    - level: 7
+      kind: 2
+      value: 0.1
+    - level: 8
+      kind: 2
+      value: 0.1
+    - level: 9
+      kind: 2
+      value: 0.1
+    - level: 10
+      kind: 2
+      value: 0.1
   - id: mortar
     displayName: Mortar
     cost: 70
     cooldown: 1
     kind: 2
     rarity: 2
+    inChests: 1
+    chestLevel: -1
     tower: mortar
     troop:
       count: 1
@@ -355,12 +1084,42 @@ MonoBehaviour:
           windup: 0.25
           projectileSpeed: 0
       interval: 5
+    perks:
+    - level: 2
+      kind: 2
+      value: 0.1
+    - level: 3
+      kind: 2
+      value: 0.1
+    - level: 4
+      kind: 2
+      value: 0.1
+    - level: 5
+      kind: 2
+      value: 0.1
+    - level: 6
+      kind: 2
+      value: 0.1
+    - level: 7
+      kind: 2
+      value: 0.1
+    - level: 8
+      kind: 2
+      value: 0.1
+    - level: 9
+      kind: 2
+      value: 0.1
+    - level: 10
+      kind: 2
+      value: 0.1
   - id: gatling
     displayName: Gatling
     cost: 20
     cooldown: 1
     kind: 2
     rarity: 2
+    inChests: 1
+    chestLevel: -1
     tower: gatling
     troop:
       count: 1
@@ -397,12 +1156,42 @@ MonoBehaviour:
           windup: 0.25
           projectileSpeed: 0
       interval: 5
+    perks:
+    - level: 2
+      kind: 2
+      value: 0.1
+    - level: 3
+      kind: 2
+      value: 0.1
+    - level: 4
+      kind: 2
+      value: 0.1
+    - level: 5
+      kind: 2
+      value: 0.1
+    - level: 6
+      kind: 2
+      value: 0.1
+    - level: 7
+      kind: 2
+      value: 0.1
+    - level: 8
+      kind: 2
+      value: 0.1
+    - level: 9
+      kind: 2
+      value: 0.1
+    - level: 10
+      kind: 2
+      value: 0.1
   - id: wheel
     displayName: Spike Wheel
     cost: 30
     cooldown: 3
     kind: 4
     rarity: 1
+    inChests: 1
+    chestLevel: -1
     tower: 
     troop:
       count: 1
@@ -443,12 +1232,42 @@ MonoBehaviour:
       damage: 60
       speed: 2
       width: 2
+    perks:
+    - level: 2
+      kind: 2
+      value: 0.1
+    - level: 3
+      kind: 2
+      value: 0.1
+    - level: 4
+      kind: 2
+      value: 0.1
+    - level: 5
+      kind: 2
+      value: 0.1
+    - level: 6
+      kind: 2
+      value: 0.1
+    - level: 7
+      kind: 2
+      value: 0.1
+    - level: 8
+      kind: 2
+      value: 0.1
+    - level: 9
+      kind: 2
+      value: 0.1
+    - level: 10
+      kind: 2
+      value: 0.1
   - id: towerguard
     displayName: Tower Guard
     cost: 0
     cooldown: 1
     kind: 5
     rarity: 1
+    inChests: 0
+    chestLevel: -1
     tower: towerguard
     troop:
       count: 1
@@ -489,6 +1308,7 @@ MonoBehaviour:
       damage: 60
       speed: 2
       width: 2
+    perks: []
   towers:
   - id: arrow
     displayName: Arrow
@@ -585,8 +1405,9 @@ MonoBehaviour:
     mapId: CardBattle_L1
     mode: 0
     enemyBaseGuards: 0
-    unlockCard: goldmine
+    unlockCard: 
     rewardChest: 
+    firstWinPrizes: []
     enemyBaseHp: 500
     chests: 0
     chestGold: -1
@@ -624,8 +1445,9 @@ MonoBehaviour:
     mapId: CardBattle_L1
     mode: 0
     enemyBaseGuards: 0
-    unlockCard: arrow
+    unlockCard: 
     rewardChest: basic
+    firstWinPrizes: []
     enemyBaseHp: 500
     chests: 0
     chestGold: -1
@@ -679,22 +1501,52 @@ MonoBehaviour:
       flyerEvery: 0
   - name: Level 3
     mapId: CardBattle_L1
-    mode: 1
+    mode: 0
     enemyBaseGuards: 0
-    unlockCard: ranged
-    rewardChest: 
-    enemyBaseHp: 1200
+    unlockCard: 
+    rewardChest: basic
+    firstWinPrizes: []
+    enemyBaseHp: 2500
     chests: 1
-    chestGold: 3
-    script: 
+    chestGold: 10
+    chestSpot: 0.25
+    script: Level3Script
     waves:
       list:
-      - at: 29
-        big: 1
+      - at: 4
+        big: 0
+        groups:
+        - after: 0
+          raiders: 1
+          brutes: 0
+          flyers: 0
+      - at: 12
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 0
+          flyers: 0
+      - at: 20
+        big: 0
         groups:
         - after: 0
           raiders: 0
           brutes: 1
+          flyers: 0
+      - at: 28
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 0
+          flyers: 0
+      - at: 45
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 0
           flyers: 0
       - at: 53
         big: 1
@@ -703,40 +1555,40 @@ MonoBehaviour:
           raiders: 0
           brutes: 2
           flyers: 0
-      - at: 77
-        big: 1
+      - at: 63
+        big: 0
         groups:
         - after: 0
-          raiders: 0
-          brutes: 3
+          raiders: 3
+          brutes: 0
           flyers: 0
-      - at: 89
+      - at: 71
         big: 0
         groups:
         - after: 0
-          raiders: 0
+          raiders: 3
           brutes: 0
-          flyers: 2
-      - at: 103
+          flyers: 0
+      - at: 79
         big: 0
         groups:
         - after: 0
-          raiders: 0
+          raiders: 3
           brutes: 0
-          flyers: 2
-      - at: 117
+          flyers: 0
+      - at: 87
         big: 1
         groups:
         - after: 0
           raiders: 0
           brutes: 2
+          flyers: 0
+        - after: 2
+          raiders: 0
+          brutes: 0
           flyers: 2
       loop: []
-      trickle:
-      - after: 0
-        raiders: 2
-        brutes: 0
-        flyers: 0
+      trickle: []
       trickleFrom: 5
       trickleEvery: 8
       quietBeforeBig: 4
@@ -754,64 +1606,120 @@ MonoBehaviour:
       flyerEvery: 0
   - name: Level 4
     mapId: CardBattle_L1
-    mode: 1
+    mode: 0
     enemyBaseGuards: 0
-    unlockCard: towerguard
+    unlockCard: 
     rewardChest: 
-    enemyBaseHp: 1400
+    firstWinPrizes:
+    - kind: 4
+      amount: 3
+      chest: 
+      rarity: 0
+      card: towerguard
+    enemyBaseHp: 2500
     chests: 1
-    chestGold: 3
+    chestGold: 10
+    chestSpot: 0.25
     script: 
     waves:
       list:
-      - at: 29
-        big: 1
+      - at: 4
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 0
+          flyers: 0
+      - at: 9
+        big: 0
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 0
+          flyers: 2
+      - at: 17
+        big: 0
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 0
+          flyers: 0
+      - at: 25
+        big: 0
         groups:
         - after: 0
           raiders: 0
           brutes: 1
           flyers: 0
-      - at: 53
+      - at: 33
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 0
+          flyers: 0
+      - at: 40
+        big: 0
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 0
+          flyers: 2
+      - at: 48
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 0
+          flyers: 0
+      - at: 56
         big: 1
         groups:
         - after: 0
           raiders: 0
           brutes: 2
           flyers: 0
-      - at: 77
+      - at: 63
+        big: 0
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 0
+          flyers: 0
+      - at: 71
+        big: 0
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 0
+          flyers: 2
+      - at: 79
+        big: 0
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 0
+          flyers: 0
+      - at: 87
+        big: 0
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 0
+          flyers: 0
+      - at: 95
         big: 1
         groups:
         - after: 0
           raiders: 2
-          brutes: 3
+          brutes: 2
           flyers: 0
-      - at: 89
-        big: 0
-        groups:
-        - after: 0
+        - after: 2
           raiders: 0
           brutes: 0
-          flyers: 2
-      - at: 103
-        big: 0
-        groups:
-        - after: 0
-          raiders: 0
-          brutes: 0
-          flyers: 3
-      - at: 117
-        big: 1
-        groups:
-        - after: 0
-          raiders: 0
-          brutes: 3
           flyers: 2
       loop: []
-      trickle:
-      - after: 0
-        raiders: 2
-        brutes: 0
-        flyers: 0
+      trickle: []
       trickleFrom: 5
       trickleEvery: 8
       quietBeforeBig: 4
@@ -829,64 +1737,806 @@ MonoBehaviour:
       flyerEvery: 0
   - name: Level 5
     mapId: CardBattle_L1
-    mode: 1
+    mode: 0
     enemyBaseGuards: 0
-    unlockCard: guardian
+    unlockCard: 
     rewardChest: 
-    enemyBaseHp: 1600
+    firstWinPrizes:
+    - kind: 4
+      amount: 3
+      chest: 
+      rarity: 0
+      card: guardian
+    enemyBaseHp: 2800
     chests: 1
-    chestGold: 3
+    chestGold: 10
+    chestSpot: 0.25
     script: 
     waves:
       list:
-      - at: 29
-        big: 1
+      - at: 4
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 0
+          flyers: 0
+      - at: 9
+        big: 0
         groups:
         - after: 0
           raiders: 0
+          brutes: 0
+          flyers: 2
+      - at: 15
+        big: 0
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 0
+          flyers: 0
+      - at: 22
+        big: 0
+        groups:
+        - after: 0
+          raiders: 1
           brutes: 1
           flyers: 0
-      - at: 53
+      - at: 30
+        big: 0
+        groups:
+        - after: 0
+          raiders: 1
+          brutes: 0
+          flyers: 2
+      - at: 38
+        big: 0
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 0
+          flyers: 0
+      - at: 46
         big: 1
         groups:
         - after: 0
           raiders: 0
           brutes: 2
           flyers: 0
-      - at: 77
+      - at: 54
+        big: 0
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 0
+          flyers: 2
+      - at: 62
+        big: 0
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 0
+          flyers: 0
+      - at: 70
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 1
+          flyers: 0
+      - at: 78
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 0
+          flyers: 2
+      - at: 86
+        big: 0
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 0
+          flyers: 0
+      - at: 95
         big: 1
         groups:
         - after: 0
           raiders: 2
           brutes: 3
           flyers: 0
-      - at: 89
+        - after: 2
+          raiders: 0
+          brutes: 0
+          flyers: 3
+      loop: []
+      trickle: []
+      trickleFrom: 5
+      trickleEvery: 8
+      quietBeforeBig: 4
+      firstWaveAt: 0
+      wavesPerRound: 3
+      waveInterval: 16
+      waveStartSize: 1
+      waveGrowth: 0
+      waveMaxSize: 1
+      secondBridgeFromRound: 3
+      bothBridgesFromRound: 4
+      bruteFromRound: 0
+      archerEvery: 0
+      bomberEvery: 0
+      flyerEvery: 0
+  - name: Level 6
+    startGold: -1
+    mapId: CardBattle_L1
+    mode: 1
+    enemyBaseGuards: 0
+    unlockCard: 
+    rewardChest: 
+    firstWinPrizes:
+    - kind: 1
+      amount: 20
+      chest: 
+      rarity: 0
+      card: 
+    enemyBaseHp: 5000
+    chests: 0
+    chestGold: -1
+    chestSpot: -1
+    script: 
+    waves:
+      list:
+      - at: 5
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 0
+          flyers: 0
+      - at: 12
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 0
+          flyers: 0
+      - at: 19
         big: 0
         groups:
         - after: 0
           raiders: 0
           brutes: 0
-          flyers: 3
-      - at: 103
+          flyers: 2
+      - at: 26
         big: 0
         groups:
         - after: 0
-          raiders: 0
+          raiders: 3
           brutes: 0
-          flyers: 3
-      - at: 117
+          flyers: 0
+      - at: 33
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 1
+          flyers: 0
+      - at: 42
         big: 1
         groups:
         - after: 0
           raiders: 2
-          brutes: 3
+          brutes: 2
+          flyers: 0
+      - at: 52
+        big: 0
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 0
+          flyers: 0
+      - at: 59
+        big: 0
+        groups:
+        - after: 0
+          raiders: 1
+          brutes: 0
+          flyers: 2
+      - at: 66
+        big: 0
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 0
+          flyers: 0
+      - at: 73
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 1
+          flyers: 0
+      - at: 80
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 0
+          flyers: 2
+      - at: 90
+        big: 1
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 2
+          flyers: 0
+        - after: 2
+          raiders: 0
+          brutes: 0
+          flyers: 2
+      loop: []
+      trickle: []
+      trickleFrom: 5
+      trickleEvery: 8
+      quietBeforeBig: 4
+      firstWaveAt: 0
+      wavesPerRound: 3
+      waveInterval: 16
+      waveStartSize: 1
+      waveGrowth: 0
+      waveMaxSize: 1
+      secondBridgeFromRound: 3
+      bothBridgesFromRound: 4
+      bruteFromRound: 0
+      archerEvery: 0
+      bomberEvery: 0
+      flyerEvery: 0
+  - name: Level 7
+    startGold: -1
+    mapId: CardBattle_L1
+    mode: 1
+    enemyBaseGuards: 0
+    unlockCard: 
+    rewardChest: 
+    firstWinPrizes:
+    - kind: 1
+      amount: 20
+      chest: 
+      rarity: 0
+      card: 
+    enemyBaseHp: 5500
+    chests: 0
+    chestGold: -1
+    chestSpot: -1
+    script: 
+    waves:
+      list:
+      - at: 5
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 0
+          flyers: 0
+      - at: 12
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 0
+          flyers: 0
+      - at: 19
+        big: 0
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 0
+          flyers: 3
+      - at: 26
+        big: 0
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 0
+          flyers: 0
+      - at: 33
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 1
+          flyers: 0
+      - at: 42
+        big: 1
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 2
+          flyers: 0
+      - at: 52
+        big: 0
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 0
+          flyers: 0
+      - at: 59
+        big: 0
+        groups:
+        - after: 0
+          raiders: 1
+          brutes: 0
+          flyers: 3
+      - at: 66
+        big: 0
+        groups:
+        - after: 0
+          raiders: 4
+          brutes: 0
+          flyers: 0
+      - at: 73
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 1
+          flyers: 0
+      - at: 80
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 0
+          flyers: 3
+      - at: 90
+        big: 1
+        groups:
+        - after: 0
+          raiders: 4
+          brutes: 2
+          flyers: 0
+        - after: 2
+          raiders: 0
+          brutes: 0
           flyers: 3
       loop: []
-      trickle:
-      - after: 0
-        raiders: 2
-        brutes: 0
-        flyers: 0
+      trickle: []
+      trickleFrom: 5
+      trickleEvery: 8
+      quietBeforeBig: 4
+      firstWaveAt: 0
+      wavesPerRound: 3
+      waveInterval: 16
+      waveStartSize: 1
+      waveGrowth: 0
+      waveMaxSize: 1
+      secondBridgeFromRound: 3
+      bothBridgesFromRound: 4
+      bruteFromRound: 0
+      archerEvery: 0
+      bomberEvery: 0
+      flyerEvery: 0
+  - name: Level 8
+    startGold: -1
+    mapId: CardBattle_L1
+    mode: 1
+    enemyBaseGuards: 0
+    unlockCard: 
+    rewardChest: 
+    firstWinPrizes:
+    - kind: 1
+      amount: 20
+      chest: 
+      rarity: 0
+      card: 
+    enemyBaseHp: 6000
+    chests: 0
+    chestGold: -1
+    chestSpot: -1
+    script: 
+    waves:
+      list:
+      - at: 5
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 0
+          flyers: 0
+      - at: 12
+        big: 0
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 0
+          flyers: 0
+      - at: 19
+        big: 0
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 0
+          flyers: 3
+      - at: 26
+        big: 0
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 0
+          flyers: 0
+      - at: 33
+        big: 0
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 1
+          flyers: 0
+      - at: 42
+        big: 1
+        groups:
+        - after: 0
+          raiders: 4
+          brutes: 3
+          flyers: 0
+      - at: 52
+        big: 0
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 0
+          flyers: 0
+      - at: 59
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 0
+          flyers: 3
+      - at: 66
+        big: 0
+        groups:
+        - after: 0
+          raiders: 5
+          brutes: 0
+          flyers: 0
+      - at: 73
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 1
+          flyers: 0
+      - at: 80
+        big: 0
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 0
+          flyers: 3
+      - at: 90
+        big: 1
+        groups:
+        - after: 0
+          raiders: 5
+          brutes: 3
+          flyers: 0
+        - after: 2
+          raiders: 0
+          brutes: 0
+          flyers: 3
+      loop: []
+      trickle: []
+      trickleFrom: 5
+      trickleEvery: 8
+      quietBeforeBig: 4
+      firstWaveAt: 0
+      wavesPerRound: 3
+      waveInterval: 16
+      waveStartSize: 1
+      waveGrowth: 0
+      waveMaxSize: 1
+      secondBridgeFromRound: 3
+      bothBridgesFromRound: 4
+      bruteFromRound: 0
+      archerEvery: 0
+      bomberEvery: 0
+      flyerEvery: 0
+  - name: Level 9
+    startGold: -1
+    mapId: CardBattle_L1
+    mode: 1
+    enemyBaseGuards: 0
+    unlockCard: 
+    rewardChest: 
+    firstWinPrizes:
+    - kind: 1
+      amount: 20
+      chest: 
+      rarity: 0
+      card: 
+    enemyBaseHp: 6500
+    chests: 0
+    chestGold: -1
+    chestSpot: -1
+    script: 
+    waves:
+      list:
+      - at: 5
+        big: 0
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 0
+          flyers: 0
+      - at: 12
+        big: 0
+        groups:
+        - after: 0
+          raiders: 4
+          brutes: 0
+          flyers: 0
+      - at: 19
+        big: 0
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 0
+          flyers: 4
+      - at: 26
+        big: 0
+        groups:
+        - after: 0
+          raiders: 4
+          brutes: 0
+          flyers: 0
+      - at: 33
+        big: 0
+        groups:
+        - after: 0
+          raiders: 4
+          brutes: 1
+          flyers: 0
+      - at: 42
+        big: 1
+        groups:
+        - after: 0
+          raiders: 5
+          brutes: 3
+          flyers: 0
+      - at: 52
+        big: 0
+        groups:
+        - after: 0
+          raiders: 4
+          brutes: 0
+          flyers: 0
+      - at: 59
+        big: 0
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 0
+          flyers: 4
+      - at: 66
+        big: 0
+        groups:
+        - after: 0
+          raiders: 6
+          brutes: 0
+          flyers: 0
+      - at: 73
+        big: 0
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 1
+          flyers: 0
+      - at: 80
+        big: 0
+        groups:
+        - after: 0
+          raiders: 4
+          brutes: 0
+          flyers: 4
+      - at: 90
+        big: 1
+        groups:
+        - after: 0
+          raiders: 6
+          brutes: 3
+          flyers: 0
+        - after: 2
+          raiders: 0
+          brutes: 0
+          flyers: 4
+      loop: []
+      trickle: []
+      trickleFrom: 5
+      trickleEvery: 8
+      quietBeforeBig: 4
+      firstWaveAt: 0
+      wavesPerRound: 3
+      waveInterval: 16
+      waveStartSize: 1
+      waveGrowth: 0
+      waveMaxSize: 1
+      secondBridgeFromRound: 3
+      bothBridgesFromRound: 4
+      bruteFromRound: 0
+      archerEvery: 0
+      bomberEvery: 0
+      flyerEvery: 0
+  - name: Level 10
+    startGold: -1
+    mapId: CardBattle_L1
+    mode: 1
+    enemyBaseGuards: 0
+    unlockCard: 
+    rewardChest: 
+    firstWinPrizes:
+    - kind: 1
+      amount: 20
+      chest: 
+      rarity: 0
+      card: 
+    enemyBaseHp: 7000
+    chests: 0
+    chestGold: -1
+    chestSpot: -1
+    script: 
+    waves:
+      list:
+      - at: 5
+        big: 0
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 0
+          flyers: 0
+      - at: 12
+        big: 0
+        groups:
+        - after: 0
+          raiders: 4
+          brutes: 0
+          flyers: 0
+      - at: 19
+        big: 0
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 0
+          flyers: 4
+      - at: 26
+        big: 0
+        groups:
+        - after: 0
+          raiders: 4
+          brutes: 0
+          flyers: 0
+      - at: 33
+        big: 0
+        groups:
+        - after: 0
+          raiders: 4
+          brutes: 1
+          flyers: 0
+      - at: 42
+        big: 1
+        groups:
+        - after: 0
+          raiders: 6
+          brutes: 4
+          flyers: 0
+      - at: 52
+        big: 0
+        groups:
+        - after: 0
+          raiders: 4
+          brutes: 0
+          flyers: 0
+      - at: 59
+        big: 0
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 0
+          flyers: 4
+      - at: 66
+        big: 0
+        groups:
+        - after: 0
+          raiders: 7
+          brutes: 0
+          flyers: 0
+      - at: 73
+        big: 0
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 1
+          flyers: 0
+      - at: 80
+        big: 0
+        groups:
+        - after: 0
+          raiders: 4
+          brutes: 0
+          flyers: 4
+      - at: 90
+        big: 1
+        groups:
+        - after: 0
+          raiders: 7
+          brutes: 4
+          flyers: 0
+        - after: 2
+          raiders: 0
+          brutes: 0
+          flyers: 4
+      loop: []
+      trickle: []
+      trickleFrom: 5
+      trickleEvery: 8
+      quietBeforeBig: 4
+      firstWaveAt: 0
+      wavesPerRound: 3
+      waveInterval: 16
+      waveStartSize: 1
+      waveGrowth: 0
+      waveMaxSize: 1
+      secondBridgeFromRound: 3
+      bothBridgesFromRound: 4
+      bruteFromRound: 0
+      archerEvery: 0
+      bomberEvery: 0
+      flyerEvery: 0
+  training:
+    name: Training
+    startGold: 60
+    mapId: CardBattle_L1
+    mode: 1
+    enemyBaseGuards: 0
+    unlockCard: 
+    rewardChest: 
+    firstWinPrizes: []
+    enemyBaseHp: 5000
+    chests: 0
+    chestGold: -1
+    chestSpot: -1
+    script: TrainingScript
+    waves:
+      list:
+      - at: 5
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 0
+          flyers: 0
+      - at: 12
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 0
+          flyers: 0
+      - at: 19
+        big: 0
+        groups:
+        - after: 0
+          raiders: 1
+          brutes: 0
+          flyers: 2
+      - at: 28
+        big: 1
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 1
+          flyers: 0
+      loop: []
+      trickle: []
       trickleFrom: 5
       trickleEvery: 8
       quietBeforeBig: 4
@@ -907,12 +2557,12 @@ MonoBehaviour:
   archerCard: ranged
   bomber:
     count: 1
-    hp: 60
-    damage: 10
+    hp: 54
+    damage: 15
     attackInterval: 1
     range: 0.1
     sight: 2
-    speed: 1
+    speed: 1.2
     bodyRadius: 0.14
     mass: 1
     priority: 2
@@ -920,10 +2570,11 @@ MonoBehaviour:
     timing:
       windup: 0.4
       projectileSpeed: 0
-    playerFigure: 0
+    playerFigure: 13
     enemyFigure: 10
-    deathBlast: 60
+    deathBlast: 90
     deathBlastRadius: 0.6
+    hitsAir: 1
   flyer:
     count: 1
     hp: 40

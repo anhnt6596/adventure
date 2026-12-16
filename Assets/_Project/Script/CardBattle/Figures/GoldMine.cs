@@ -6,8 +6,9 @@ using UnityEngine;
 // gold they have broken off heaps up in a cart between them; when the gold is made a burst of nuggets jumps out of
 // the rock and the cart is empty again.
 //
-// Laid out for the battle camera's default view, from the front right: both miners side-on to the camera at the
-// rock's right, one working its back corner and one its front, the cart between them.
+// Laid out for the battle camera's default view, from the front right: the rock in the middle, a miner either side
+// of it across the screen, both side-on to the camera, so neither stands between the camera and the rock; the cart
+// low in front. Anyone nearer the camera than the rock would face away from it and hide it.
 //
 // Built in footprint widths (the ground is a square one wide) and scaled to the structure's footprint, so it
 // covers exactly the ground the mine blocks.
@@ -20,10 +21,10 @@ public class GoldMine : MonoBehaviour
     const float WindUpTime = 0.45f;
     const float HeapHigh = 0.1f;       // the cart's heap at its fullest
 
-    static readonly Vector3 RockAt = new Vector3(-0.15f, Ground, 0.1f);
+    static readonly Vector3 RockAt = new Vector3(0f, Ground, 0f);
     // Each miner and the spot on the rock (in the rock's frame) its pickaxe lands on.
-    static readonly Vector3[] MinerAt = { new Vector3(0.2f, Ground, 0.38f), new Vector3(0.15f, Ground, -0.25f) };
-    static readonly Vector3[] FaceAt = { new Vector3(0.17f, 0.22f, 0.13f), new Vector3(0.2f, 0.15f, -0.12f) };
+    static readonly Vector3[] MinerAt = { new Vector3(0.28f, Ground, 0.28f), new Vector3(-0.38f, Ground, -0.32f) };
+    static readonly Vector3[] FaceAt = { new Vector3(0.14f, 0.22f, 0.14f), new Vector3(-0.22f, 0.12f, -0.16f) };
 
     static readonly Color Earth = new Color(0.52f, 0.4f, 0.28f);
     static readonly Color Grass = new Color(0.45f, 0.68f, 0.32f);
@@ -114,10 +115,10 @@ public class GoldMine : MonoBehaviour
         for (int i = 0; i < _faces.Length; i++) _faces[i] = Pivot("Face", rock, FaceAt[i]);
     }
 
-    // A wooden cart between the miners, the heap of gold in it growing as the next payout comes.
+    // A wooden cart in front of the rock, between the miners, the heap of gold in it growing as the next payout comes.
     void Cart(Transform root)
     {
-        var cart = Pivot("Cart", root, new Vector3(0.35f, Ground, 0.03f), new Vector3(0f, 45f, 0f));
+        var cart = Pivot("Cart", root, new Vector3(0.3f, Ground, -0.3f), new Vector3(0f, 45f, 0f));
         Part(cart, new Vector3(0f, 0.09f, 0f), new Vector3(0.22f, 0.1f, 0.15f), Wood);
         Part(cart, new Vector3(0f, 0.145f, 0f), new Vector3(0.23f, 0.015f, 0.16f), WoodDark);
         for (int x = -1; x <= 1; x += 2)

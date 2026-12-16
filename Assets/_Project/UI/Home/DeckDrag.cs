@@ -5,18 +5,20 @@ using UnityEngine.UIElements;
 
 // Cards on the Cards page picked up and moved. A press held still for a moment lifts the card: a copy of it follows
 // the pointer, the card itself fades, and letting go drops it there, the page deciding what that means. A press that
-// moves first is the page's scrolling, and a quick tap is still a tap.
+// moves first is the page's scrolling, and a tap, quick or held, that never carries the card anywhere is still a tap.
 public sealed class DeckDrag
 {
     const long HoldMs = 200;
     const float GhostScale = 1.1f;
+    const float CarryDistance = 12f;   // how far a lifted card must go before letting it go is a drop, not a tap
 
     readonly VisualElement _root;
     readonly DragScrollManipulator _scroll;
     VisualElement _view, _face, _ghost;
     Action<Vector2> _moved, _dropped;
     int _pointer = -1, _pressed = -1;
-    bool _swallowClick;
+    bool _swallowClick, _carried;
+    Vector2 _liftedAt;
 
     public DeckDrag(VisualElement root, DragScrollManipulator scroll)
     {
@@ -48,7 +50,9 @@ public sealed class DeckDrag
             if (e.pointerId == _pressed) _pressed = -1;
             if (_view != view || e.pointerId != _pointer) return;
             var dropped = _dropped;
+            bool carried = _carried;
             Drop();
+            if (!carried) return;
             _swallowClick = true;
             dropped(e.position);
         });
@@ -56,6 +60,7 @@ public sealed class DeckDrag
         {
             if (_view != view || e.pointerId != _pointer) return;
             Place(e.position);
+            if (!_carried && ((Vector2)e.position - _liftedAt).magnitude >= CarryDistance) _carried = true;
             _moved(e.position);
         });
         view.RegisterCallback<PointerCaptureOutEvent>(_ => { if (_view == view) Drop(); });
@@ -77,6 +82,8 @@ public sealed class DeckDrag
         _dropped = dropped;
         _pointer = pointer;
         _swallowClick = false;
+        _carried = false;
+        _liftedAt = at;
         _scroll.Suspended = true;
         view.CapturePointer(pointer);
 

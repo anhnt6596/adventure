@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 // The enemy's attack clock, in rounds, one wave every interval. A round opens light right after the last big wave,
 // a stretch for the player to recover and rebuild, then builds up wave by wave to its own big wave, so pressure
@@ -16,7 +17,7 @@ public class EnemyWaves
     int _built;
 
     public int Next { get; private set; } = 1;   // the number of the wave still to come
-    // The enemy's clock stands still until the player makes the first move, playing a card.
+    // The enemy's clock stands still until the match's countdown is over.
     public bool Started { get; private set; }
     public void Start() => Started = true;
     bool Listed => _config.list != null && _config.list.Length > 0;
@@ -35,6 +36,8 @@ public class EnemyWaves
             foreach (var w in _config.list) if (w.big) yield return w.at;
         }
     }
+    // The share of the listed waves that have come, 0 to 1: how far into the level's challenge the player got.
+    public float ShareCome => Listed ? Mathf.Clamp01((Next - 1) / (float)_config.list.Length) : 0f;
     public float ListEnd => Listed ? _config.list[_config.list.Length - 1].at : 0f;
     public float TimeToNext => System.Math.Max(0f, _nextAt - _clock);
     public float Progress => _nextAt > _lastAt ? (_clock - _lastAt) / (_nextAt - _lastAt) : 0f;

@@ -3,8 +3,9 @@ using System.Linq;
 using Core.Save;
 using UnityEngine;
 
-// The player's cards outside a match, kept on disk: coins, each card's level and shards (level 0: not had yet, its
-// shards saved toward unlocking it), the deck taken into battle, and when each shop chest is next free. A card is
+// The player's cards outside a match, kept on disk: coins, the player's level and XP, each card's level and shards
+// (level 0: not had yet, its shards saved toward unlocking it), the deck taken into battle and the slots opened for
+// it, and when each shop chest is next free. A card is
 // unlocked with the config's Unlock Shards of it and Unlock Coins; raising a level spends the shards and coins the
 // config asks for that step.
 public class CardCollection : ISavable
@@ -20,7 +21,82 @@ public class CardCollection : ISavable
     public int DogCoins { get; private set; }   // the permanent currency, kept between matches
     public int Gems { get; private set; }       // the premium currency: chests outside their free time
     public IReadOnlyList<string> Deck => _deck;
-    public int DeckSize => Mathf.Min(_config.deckSize, MaxDeck);
+    public int DeckSize => Mathf.Min(_config.startDeckSlots + _slotsOpened, MaxDeck);
+
+    // Deck slots past the first ones, opened one at a time in order, each for Dog Coin once its level is reached.
+    int _slotsOpened;
+
+    public bool NextSlot(out DeckSlotDef slot)
+    {
+        slot = default;
+        if (DeckSize >= MaxDeck || _slotsOpened >= _config.deckSlots.Length) return false;
+        slot = _config.deckSlots[_slotsOpened];
+        return true;
+    }
+
+    public bool CanOpenSlot() => NextSlot(out var s) && PlayerLevel >= s.level && DogCoins >= s.coins;
+
+    public void OpenSlot()
+    {
+        if (!CanOpenSlot() || !NextSlot(out var s)) return;
+        DogCoins -= s.coins;
+        _slotsOpened++;
+        Flush();
+    }
+
+    // The player's level, from XP won in matches; XP counts within the current level.
+    public int PlayerLevel { get; private set; } = 1;
+    public int Xp { get; private set; }
+    // XP still to win for the next level; 0 at the top.
+    public int XpToNext => PlayerLevel - 1 < _config.playerLevelXp.Length ? _config.playerLevelXp[PlayerLevel - 1] : 0;
+
+    // Home-screen tutorials already played through, by id: each plays once.
+    readonly HashSet<string> _tutorials = new HashSet<string>();
+    public bool TutorialDone(string id) => _tutorials.Contains(id);
+
+    public void MarkTutorial(string id)
+    {
+        if (_tutorials.Add(id)) Flush();
+    }
+
+    // Test cheat, from the editor's card window: every home tutorial plays again when its time comes.
+    public void DebugResetTutorials()
+    {
+        _tutorials.Clear();
+        Flush();
+    }
+
+    // The highest player level whose level-up the player has been shown; the home screen shows those above it.
+    public int LevelShown { get; private set; } = 1;
+
+    public void MarkLevelShown()
+    {
+        if (LevelShown == PlayerLevel) return;
+        LevelShown = PlayerLevel;
+        Flush();
+    }
+
+    // XP won: levels gained as it fills, any left over counted toward the next, each level's prizes given (and
+    // listed into rewards, with the card a card prize gave). How many levels it gave.
+    public int AddXp(int xp, List<(Prize prize, string card)> rewards = null)
+    {
+        int gained = 0;
+        Xp += Mathf.Max(0, xp);
+        while (XpToNext > 0 && Xp >= XpToNext)
+        {
+            Xp -= XpToNext;
+            PlayerLevel++;
+            gained++;
+            foreach (var reward in _config.playerLevelRewards)
+            {
+                if (reward.level != PlayerLevel || reward.prizes == null) continue;
+                foreach (var prize in reward.prizes) rewards?.Add((prize, Give(prize)));
+            }
+        }
+        if (XpToNext == 0) Xp = 0;
+        Flush();
+        return gained;
+    }
 
     public CardCollection(CardBattleConfig config, SaveService save)
     {
@@ -58,8 +134,8 @@ public class CardCollection : ISavable
     public int Level(string id) => _owned.TryGetValue(id, out var c) ? c.level : 0;
     public int Shards(string id) => _owned.TryGetValue(id, out var c) ? c.shards : 0;
 
-    // The top level a card can reach: a gold mine has none.
-    public int MaxLevel(CardDef card) => card.kind == CardKind.Mine ? 1 : LevelShards(card).Length + 1;
+    // The top level a card can reach.
+    public int MaxLevel(CardDef card) => LevelShards(card).Length + 1;
 
     // The shards each level up costs a card, by its rarity, or by Common's when its rarity has none.
     int[] LevelShards(CardDef card)
@@ -84,6 +160,12 @@ public class CardCollection : ISavable
         coins = _config.levelCoins[Mathf.Min(level - 1, _config.levelCoins.Length - 1)];
         return true;
     }
+
+    // Something to do with the card now: unlock it, or raise its level.
+    public bool Actionable(CardDef card) => CanUnlock(card) || CanUpgrade(card);
+
+    // Any card in the game the player can unlock or level up right now.
+    public bool AnyActionable() => _config.deck.Any(c => c != null && Actionable(c));
 
     public bool CanUpgrade(CardDef card) =>
         NextCost(card, out int shards, out int coins) && Shards(card.id) >= shards && DogCoins >= coins;
@@ -130,7 +212,7 @@ public class CardCollection : ISavable
         float sum = 0f;
         foreach (var id in _deck)
             foreach (var c in config.deck)
-                if (c != null && c.id == id) sum += c.cost;
+                if (c != null && c.id == id) sum += c.CostAt(Mathf.Max(1, Level(id)));
         return sum / _deck.Count;
     }
 
@@ -142,23 +224,15 @@ public class CardCollection : ISavable
         Flush();
     }
 
-    // A match's reward: Dog Coin (far more for a level's first win), and shards scattered at random over every card
-    // in the game, so new cards turn up.
-    public List<(string id, int shards)> Reward(bool won, bool firstWin, out int dogCoins)
+    // A match's reward: Dog Coin, far more for a level's first win, which also gives Gems (how many: gems).
+    public int Reward(bool won, bool firstWin, out int gems)
     {
-        dogCoins = !won ? _config.lossDogCoins : firstWin ? _config.firstWinDogCoins : _config.winDogCoins;
+        int dogCoins = !won ? _config.lossDogCoins : firstWin ? _config.firstWinDogCoins : _config.winDogCoins;
         DogCoins += dogCoins;
-        var drops = new Dictionary<string, int>();
-        var pool = _config.deck.Where(c => c != null && c.kind != CardKind.Guard).Select(c => c.id).ToArray();
-        int count = won ? _config.winShards : _config.lossShards;
-        for (int i = 0; i < count && pool.Length > 0; i++)
-        {
-            string id = pool[Random.Range(0, pool.Length)];
-            drops[id] = drops.TryGetValue(id, out int n) ? n + 1 : 1;
-        }
-        foreach (var d in drops) AddShards(d.Key, d.Value);
+        gems = firstWin ? _config.firstWinGems : 0;
+        Gems += gems;
         Flush();
-        return drops.Select(d => (d.Key, d.Value)).ToList();
+        return dogCoins;
     }
 
     // Levels: how many are open, from the first; winning the last open one opens the next, up to the stage's end.
@@ -222,13 +296,203 @@ public class CardCollection : ISavable
 
     // Opened: free when its time has come (which starts the wait again), else for its gem price (the wait runs on).
     // It gives so many cards, each one shard of a random card of a rarity rolled from the chest's chances (Common when
-    // the rarity has none). Guard cards are not in chests. Null when it can be neither.
+    // the rarity has none), out of the cards that chest holds (ChestPool). Null when it can be neither.
     public List<ChestDrop> OpenChest(ChestDef chest)
     {
         if (!CanOpenChest(chest)) return null;
         if (ChestReady(chest)) _chestFreeAt[chest.id] = System.DateTime.UtcNow.AddHours(chest.freeEveryHours).Ticks;
         else Gems -= chest.gemPrice;
         var drops = Roll(chest);
+        Flush();
+        return drops;
+    }
+
+    // The lucky wheel: so many free spins a day, then so many for watching an ad; counts start over each local day.
+    int _wheelDay, _wheelFree, _wheelAds;
+
+    void WheelToday()
+    {
+        if (_wheelDay == Today) return;
+        _wheelDay = Today;
+        _wheelFree = _wheelAds = 0;
+    }
+
+    public int WheelFreeLeft { get { WheelToday(); return Mathf.Max(0, _config.wheelFreePerDay - _wheelFree); } }
+    public int WheelAdsLeft { get { WheelToday(); return Mathf.Max(0, _config.wheelAdsPerDay - _wheelAds); } }
+
+    // A spin, free while there is one left, else paid for by an ad already watched: the slice it stops on, its
+    // prize given, and for a card prize the card. Slice -1 when there is no spin of that kind left.
+    public (int slice, string card) SpinWheel(bool byAd)
+    {
+        if (_config.wheel.Length == 0 || (byAd ? WheelAdsLeft : WheelFreeLeft) <= 0) return (-1, null);
+        if (byAd) _wheelAds++; else _wheelFree++;
+        float total = 0f;
+        foreach (var w in _config.wheel) total += w.weight;
+        float roll = Random.value * total;
+        int slice = _config.wheel.Length - 1;
+        for (int i = 0; i < _config.wheel.Length; i++)
+        {
+            if (roll < _config.wheel[i].weight) { slice = i; break; }
+            roll -= _config.wheel[i].weight;
+        }
+        string card = Give(_config.wheel[slice].prize);
+        Flush();
+        return (slice, card);
+    }
+
+    // The daily login board: a cycle of the config's days, one to a calendar day from the local day it started. A
+    // day not come in on is lost. Past its last day a new cycle starts the next time the player comes in, with a new
+    // featured card.
+    long _loginStart;      // the local day the cycle started, as ticks; 0 before the first
+    int _loginClaimed;     // a bit for each day of the cycle claimed
+    string _loginCard;     // the cycle's featured card
+
+    void LoginCycle()
+    {
+        int days = _config.loginDays.Length;
+        if (days == 0) return;
+        int since = _loginStart == 0 ? -1 : (System.DateTime.Today - new System.DateTime(_loginStart)).Days;
+        if (since >= 0 && since < days) return;
+        _loginStart = System.DateTime.Today.Ticks;
+        _loginClaimed = 0;
+        _loginCard = RollFeatured(_loginCard);
+        // Kept at once, without a Changed: this runs while the screens read the board.
+        _save.Save(SaveKey);
+    }
+
+    string RollFeatured(string last)
+    {
+        var pool = _config.loginFeatured.Where(id => Def(id) != null && id != last).ToList();
+        if (pool.Count == 0) pool = _config.loginFeatured.Where(id => Def(id) != null).ToList();
+        return pool.Count > 0 ? pool[Random.Range(0, pool.Count)] : null;
+    }
+
+    // Today's day of the cycle, from 0.
+    public int LoginDay
+    {
+        get
+        {
+            LoginCycle();
+            return _loginStart == 0 ? 0 : (System.DateTime.Today - new System.DateTime(_loginStart)).Days;
+        }
+    }
+
+    public string LoginCard { get { LoginCycle(); return _loginCard; } }
+    public bool LoginClaimed(int day) => (_loginClaimed & (1 << day)) != 0;
+    public bool LoginReady => _config.loginDays.Length > 0 && !LoginClaimed(LoginDay);
+
+    // A day's prize, a card prize with no card naming the cycle's featured one.
+    public Prize LoginPrize(int day)
+    {
+        var prize = _config.loginDays[day];
+        if (prize.kind == PrizeKind.Card && string.IsNullOrEmpty(prize.card)) prize.card = LoginCard;
+        return prize;
+    }
+
+    // Test cheats, from the editor's daily window: the login cycle moved on so many days as if they had passed
+    // (unclaimed ones lost), a new cycle at once, and the wheel's spins for today back.
+    public void DebugLoginDays(int days)
+    {
+        LoginCycle();
+        _loginStart -= System.TimeSpan.FromDays(days).Ticks;
+        LoginCycle();
+        Flush();
+    }
+
+    public void DebugLoginNewCycle()
+    {
+        _loginStart = 0;
+        LoginCycle();
+        Flush();
+    }
+
+    // Test cheat, from the editor's card window: XP as if won.
+    public void DebugAddXp(int xp) => AddXp(xp);
+
+    public void DebugWheelReset()
+    {
+        _wheelDay = 0;
+        WheelToday();
+        Flush();
+    }
+
+    // Today's prize claimed and given. The card for a card prize.
+    public string ClaimLogin()
+    {
+        if (!LoginReady) return null;
+        int day = LoginDay;
+        string card = Give(LoginPrize(day));
+        _loginClaimed |= 1 << day;
+        Flush();
+        return card;
+    }
+
+    static int Today => System.DateTime.Now.Year * 10000 + System.DateTime.Now.Month * 100 + System.DateTime.Now.Day;
+
+    // A prize given from outside (a level's first win): counted in and kept. The card for a card prize.
+    public string GivePrize(Prize prize)
+    {
+        string card = Give(prize);
+        Flush();
+        return card;
+    }
+
+    // A prize counted in; for a card prize, the card it gave.
+    string Give(Prize prize)
+    {
+        switch (prize.kind)
+        {
+            case PrizeKind.DogCoin: DogCoins += prize.amount; return null;
+            case PrizeKind.Gems: Gems += prize.amount; return null;
+            case PrizeKind.Chest: for (int i = 0; i < prize.amount; i++) _stored.Add(prize.chest); return null;
+            case PrizeKind.Card:
+                if (Def(prize.card) == null) return null;
+                AddShards(prize.card, prize.amount);
+                return prize.card;
+            default:
+                var pool = CommonPool(prize.rarity);
+                if (pool.Count == 0) pool = CommonPool(CardRarity.Common);
+                if (pool.Count == 0) return null;
+                string card = pool[Random.Range(0, pool.Count)].id;
+                AddShards(card, prize.amount);
+                return card;
+        }
+    }
+
+    // The common pool's cards of one rarity the player's level lets out.
+    List<CardDef> CommonPool(CardRarity rarity) => _config.deck
+        .Where(c => c != null && c.inChests && c.rarity == rarity && c.RollableAt(PlayerLevel)).ToList();
+
+    public ChestDef BundleChest(ShopBundle bundle) => _config.chests.FirstOrDefault(c => c != null && c.id == bundle.chest);
+    public bool CanBuyBundle(ShopBundle bundle) => bundle != null && BundleChest(bundle) != null && Gems >= bundle.gemPrice;
+
+    // A shop bundle: its chests opened all at once for its gem price, and as many cards of its guaranteed rarity
+    // added as the rolls fell short of. Every card it gave, shards added up; null when it cannot be bought.
+    public List<ChestDrop> BuyBundle(ShopBundle bundle)
+    {
+        if (!CanBuyBundle(bundle)) return null;
+        var chest = BundleChest(bundle);
+        Gems -= bundle.gemPrice;
+        var drops = new List<ChestDrop>();
+        void Add(string id, int shards)
+        {
+            int at = drops.FindIndex(d => d.id == id);
+            if (at >= 0) { var d = drops[at]; d.shards += shards; drops[at] = d; }
+            else drops.Add(new ChestDrop { id = id, shards = shards, fresh = !Owns(id) });
+        }
+        for (int i = 0; i < bundle.count; i++)
+            foreach (var d in Roll(chest)) Add(d.id, d.shards);
+
+        int missing = bundle.guaranteedCount - drops.Where(d => Def(d.id)?.rarity == bundle.guaranteedRarity).Sum(d => d.shards);
+        var pool = ChestPool(chest, bundle.guaranteedRarity);
+        if (missing > 0 && pool.Count == 0)
+            Debug.LogError($"[CardCollection] bundle '{bundle.id}' guarantees {bundle.guaranteedRarity} but chest '{chest.id}' holds none at player level {PlayerLevel}.");
+        for (int i = 0; i < missing && pool.Count > 0; i++)
+        {
+            string id = pool[Random.Range(0, pool.Count)].id;
+            AddShards(id, 1);
+            Add(id, 1);
+        }
         Flush();
         return drops;
     }
@@ -267,8 +531,8 @@ public class CardCollection : ISavable
         for (int i = 0; i < chest.cards; i++)
         {
             var rarity = RollRarity(chest);
-            var pool = _config.deck.Where(c => c != null && c.kind != CardKind.Guard && c.rarity == rarity).ToList();
-            if (pool.Count == 0) pool = _config.deck.Where(c => c != null && c.kind != CardKind.Guard && c.rarity == CardRarity.Common).ToList();
+            var pool = ChestPool(chest, rarity);
+            if (pool.Count == 0) pool = ChestPool(chest, CardRarity.Common);
             if (pool.Count == 0) continue;
             string id = pool[Random.Range(0, pool.Count)].id;
             int at = drops.FindIndex(d => d.id == id);
@@ -278,6 +542,14 @@ public class CardCollection : ISavable
         foreach (var d in drops) AddShards(d.id, d.shards);
         return drops;
     }
+
+    // The cards a chest can give of one rarity: the common pool if it draws from it, and its own Include, less its
+    // Exclude, none above the player's level.
+    List<CardDef> ChestPool(ChestDef chest, CardRarity rarity) => _config.deck
+        .Where(c => c != null && c.rarity == rarity && c.RollableAt(PlayerLevel)
+                    && (chest.commonPool && c.inChests || System.Array.IndexOf(chest.include, c.id) >= 0)
+                    && System.Array.IndexOf(chest.exclude, c.id) < 0)
+        .ToList();
 
     static CardRarity RollRarity(ChestDef chest)
     {
@@ -366,6 +638,13 @@ public class CardCollection : ISavable
         bag.Set("chests", string.Join(";", _chestFreeAt.Select(c => $"{c.Key}:{c.Value}")));
         bag.Set("stored", string.Join(",", _stored));
         bag.Set("levels", OpenLevels);
+        bag.Set("player", PlayerLevel);
+        bag.Set("levelShown", LevelShown);
+        bag.Set("tutorials", string.Join(",", _tutorials));
+        bag.Set("xp", Xp);
+        bag.Set("slots", _slotsOpened);
+        bag.Set("wheel", $"{_wheelDay}:{_wheelFree}:{_wheelAds}");
+        bag.Set("login", $"{_loginStart}:{_loginClaimed}:{_loginCard}");
     }
 
     public void Load(SaveBag bag)
@@ -383,6 +662,24 @@ public class CardCollection : ISavable
             if (p.Length == 2 && long.TryParse(p[1], out long at)) _chestFreeAt[p[0]] = at;
         }
         OpenLevels = Mathf.Max(1, bag.Get("levels", 1));
+        PlayerLevel = Mathf.Max(1, bag.Get("player", 1));
+        LevelShown = Mathf.Clamp(bag.Get("levelShown", PlayerLevel), 1, PlayerLevel);
+        _tutorials.Clear();
+        foreach (var id in bag.Get("tutorials", "").Split(','))
+            if (!string.IsNullOrEmpty(id)) _tutorials.Add(id);
+        Xp = Mathf.Max(0, bag.Get("xp", 0));
+        _slotsOpened = Mathf.Clamp(bag.Get("slots", 0), 0, _config.deckSlots.Length);
+        var wheel = bag.Get("wheel", "").Split(':');
+        _wheelDay = _wheelFree = _wheelAds = 0;
+        if (wheel.Length == 3 && int.TryParse(wheel[0], out int day) && int.TryParse(wheel[1], out int free) &&
+            int.TryParse(wheel[2], out int ads))
+            (_wheelDay, _wheelFree, _wheelAds) = (day, free, ads);
+        var login = bag.Get("login", "").Split(':');
+        _loginStart = 0;
+        _loginClaimed = 0;
+        _loginCard = null;
+        if (login.Length == 3 && long.TryParse(login[0], out long start) && int.TryParse(login[1], out int claimed))
+            (_loginStart, _loginClaimed, _loginCard) = (start, claimed, login[2]);
         string owned = bag.Get("owned", "");
         if (string.IsNullOrEmpty(owned))
         {
@@ -398,7 +695,7 @@ public class CardCollection : ISavable
                 _owned[p[0]] = (level, shards);
         }
         foreach (var id in bag.Get("deck", "").Split(','))
-            if (Owns(id) && !_deck.Contains(id) && !IsGuard(id)) _deck.Add(id);
+            if (Owns(id) && !_deck.Contains(id) && !IsGuard(id) && _deck.Count < DeckSize) _deck.Add(id);
         foreach (var id in bag.Get("guards", "").Split(','))
             if (CanPlaceGuard(id)) _guards.Add(id);
     }

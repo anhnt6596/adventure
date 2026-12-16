@@ -9,12 +9,13 @@ public enum TroopRole
 
 // One fighting body in a card battle. Movement and collision come from DynamicUnit; this only decides
 // where to go and what to hit.
-public class Troop : DynamicUnit
+public class Troop : DynamicUnit, IDealsDamage, IDefended
 {
     const float RescanInterval = 0.25f;
     const float LeashFactor = 1.5f;   // a defender gives up a target this many sight-radii from its post
     const float ProvokedReach = 3f;   // sight multiple out to which an attacker it was hit by stays in its view
     const float MuzzleHeight = 0.5f;
+    const float GiantBone = 2f;       // a boosted bone in flight, against an ordinary one
 
     static readonly List<IDamageable> Buffer = new List<IDamageable>();
 
@@ -30,7 +31,8 @@ public class Troop : DynamicUnit
     float _deploying;
     BattleVisual _visual;
     BlockFigure _figure;
-    bool _locked;             // in reach and striking its target: keeps it
+    bool _locked;             // in reach and striking a troop: keeps it
+    bool _onBuilding;         // in reach and striking a building: a troop coming into view takes it off
     float _rescan;
     // Whoever hit it or its group from beyond its sight: counted as seen from then on, past its leash too.
     readonly List<IDamageable> _attackers = new List<IDamageable>();
@@ -60,6 +62,9 @@ public class Troop : DynamicUnit
     protected override float Mass => _stats != null ? _stats.mass : 1f;
     public override float Recovery => 0f;
     public override float AttackPower => _stats != null ? _stats.damage : 0f;
+    public DamageKind DamageKind => _stats != null ? _stats.damageKind : DamageKind.Physical;
+    public float Armor => _stats != null ? _stats.armor : 0f;
+    public float MagicResist => _stats != null ? _stats.magicResist : 0f;
 
     public TroopStats Stats => _stats;
     public bool Flying => _stats != null && _stats.flying;
@@ -105,7 +110,7 @@ public class Troop : DynamicUnit
             var visual = BattleVisual.Attach(go, PrimitiveType.Capsule, new Vector3(r * 2f, r * 1.6f, r * 2f), color);
             troop._self.Damaged += _ => visual.Flash();
             if (stats.deathBlast > 0f)
-                troop._self.Died += _ => DeathBlast.Go(troop.transform.position, stats.deathBlast,
+                troop._self.Died += _ => DeathBlast.Go(troop.transform.position, stats.deathBlast, stats.damageKind, stats.hitsAir,
                     stats.deathBlastRadius * BattleWorld.Tile, team);
             troop._visual = visual;
             swing = shoots ? null : visual;   // a capsule that shoots stands still; only melee leans and lunges
@@ -116,12 +121,18 @@ public class Troop : DynamicUnit
             troop._self.Damaged += _ => block.Flash();
             if (stats.deathBlast > 0f)
                 troop._self.Died += _ => block.Detonate(DeathBlast.FuseTime,
-                    at => DeathBlast.Go(at, stats.deathBlast, stats.deathBlastRadius * BattleWorld.Tile, team));
+                    at => DeathBlast.Go(at, stats.deathBlast, stats.damageKind, stats.hitsAir, stats.deathBlastRadius * BattleWorld.Tile, team));
             else troop._self.Died += _ => block.Fall();
             swing = block;
             troop._figure = block;
             if (shoots && block.Throws)
-                fire = t => block.Throw(t, stats.timing.projectileSpeed, stats.damage, troop);
+            {
+                // The player's bones, boosted by a passive card, fly giant and hit harder.
+                float boost = team == Teams.Player && block.ThrowsBones && world != null ? world.BoneBoost : 0f;
+                if (boost > 0f) block.ThrowSize = GiantBone;
+                float damage = stats.damage * (1f + boost);
+                fire = t => block.Throw(t, stats.timing.projectileSpeed, damage, troop);
+            }
         }
         if (!shoots && stats.splash > 0f)
             fire = t => troop.StartCoroutine(troop.Smash(stats.damage, stats.splash * BattleWorld.Tile));
@@ -164,13 +175,14 @@ public class Troop : DynamicUnit
         }
 
         // Until its first blow the troop keeps choosing again, flyers it can reach first, then the nearest, out of
-        // what it sees and whatever hit it from beyond its sight. Once it strikes, it keeps that target to the end:
-        // until the target is gone or out of view.
+        // what it sees and whatever hit it from beyond its sight. Once it strikes a troop, it keeps that troop to the
+        // end: until it is gone or out of view. Striking a building holds it only while no hostile troop is in view:
+        // one that is draws it off the building.
         _rescan -= dt;
         if (!Valid(_target) || (!_locked && _rescan <= 0f))
         {
-            var next = FindTarget();
-            if (next != _target) { _locked = false; _repath = 0f; }
+            var next = _onBuilding && Valid(_target) ? FindTarget(troopsOnly: true) ?? _target : FindTarget();
+            if (next != _target) { _locked = false; _onBuilding = false; _repath = 0f; }
             _target = next;
             _rescan = RescanInterval;
         }
@@ -183,7 +195,12 @@ public class Troop : DynamicUnit
             bool inReach = gap <= _stats.range * BattleWorld.Tile;
 
             _attack.Tick(_target, inReach, dt);
-            if (inReach) { _locked = true; Face(to); }
+            if (inReach)
+            {
+                _onBuilding = IsStructure(_target);
+                _locked = !_onBuilding;
+                Face(to);
+            }
             else
             {
                 Move(Chase(ApproachPoint(_target), dt));
@@ -238,11 +255,11 @@ public class Troop : DynamicUnit
         CombatWorld.Instance.Overlap(at, radius, Team, Struck);
         foreach (var d in Struck)
         {
-            if (d == null || !d.IsAlive || d.Team == Teams.Universal || IsFlying(d)) continue;
+            if (d == null || !d.IsAlive || d.Team == Teams.Universal || IsFlying(d) && !_stats.hitsAir) continue;
             Vector3 off = d.Position - at;
             off.y = 0f;
             float k = Mathf.InverseLerp(0.5f * radius, radius, off.magnitude - d.HitRadius);
-            d.TakeDamage(damage * Mathf.Lerp(1f, 0.5f, k), this);
+            Harm.Deal(d, damage * Mathf.Lerp(1f, 0.5f, k), this);
         }
         BlastMark.Show(at, radius, Dust);
     }
@@ -252,7 +269,11 @@ public class Troop : DynamicUnit
     {
         // A base's guards are part of the base, not something to go after: hit by one, the troop carries on.
         if (source is Watchtower w && w != null && _world.IsBase(w.gameObject)) return;
-        var attacker = (source as Component)?.GetComponent<Damageable>();
+        // Unity's own null test: a shot outlives the troop that fired it, and a destroyed one must read as gone
+        // (?. would call into it and throw).
+        var from = source as Component;
+        if (from == null) return;
+        var attacker = from.GetComponent<Damageable>();
         if (attacker == null || !attacker.IsAlive || attacker.Team == Team) return;
         if (_role == TroopRole.Defensive && !_attackers.Contains(attacker)) RouseGroup(attacker);
         else See(attacker);
@@ -408,7 +429,8 @@ public class Troop : DynamicUnit
     }
 
     // Out of what it sees and whatever hit it from beyond its sight: a flyer it can reach first, then the nearest.
-    IDamageable FindTarget()
+    // troopsOnly: buildings left out, for a troop striking one to look for a troop to turn to.
+    IDamageable FindTarget(bool troopsOnly = false)
     {
         CombatWorld.Instance.Rebuild();
         CombatWorld.Instance.Overlap(transform.position, Sight, Team, Buffer);
@@ -429,6 +451,7 @@ public class Troop : DynamicUnit
 
             float score = (d.Position - transform.position).sqrMagnitude;
             bool structure = IsStructure(d);
+            if (troopsOnly && structure) continue;
             if (_stats.priority == TargetPriority.StructuresFirst && !structure) score += 10000f;
             if (d is Component c && c.GetComponentInParent<BattleStructure>() is BattleStructure s && s.Loot) score += 100000f;   // loot comes last
             if (IsFlying(d)) score -= 100000f;   // few things can reach a flyer, so whatever can, does

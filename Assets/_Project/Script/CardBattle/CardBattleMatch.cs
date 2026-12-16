@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 using VContainer;
 using VContainer.Unity;
 
-public enum MatchState { Lobby, Preparing, Playing, Won, Lost }
+public enum MatchState { Lobby, Preparing, Starting, Playing, Won, Lost }
 
 // One card-battle match: loads the map, runs mana and the hand, turns clicks into deployments, and decides
 // the result when a base falls.
@@ -39,7 +39,6 @@ public class CardBattleMatch : IStartable, ITickable
     public MatchEconomy Economy { get; private set; }
     public Hand Hand { get; private set; }
     public CardCollection Collection { get; }
-    public System.Collections.Generic.List<(string id, int shards)> Rewards { get; private set; }
     public BattleWorld World { get; private set; }
     public MatchState State { get; private set; } = MatchState.Lobby;
     public int Selected { get; private set; } = -1;
@@ -62,30 +61,79 @@ public class CardBattleMatch : IStartable, ITickable
 
     // The level being played, by index into the config's levels; and whether winning it opened the next.
     public int LevelIndex { get; private set; } = -1;
+    // The level being played: a stage level, or the practice match (Training, LevelIndex -1).
+    public LevelDef Level { get; private set; }
+    public bool Training { get; private set; }
     public bool UnlockedNext { get; private set; }
     public string GrantedCard { get; private set; }   // the card the win just gave, if any
     public ChestDef GrantedChest { get; private set; }   // the chest the win just gave, if any
+    // The level's own first-win prizes the win just gave, with the card each card prize gave.
+    public System.Collections.Generic.List<(Prize prize, string card)> FirstWinPrizes { get; } =
+        new System.Collections.Generic.List<(Prize, string)>();
     public int DogCoinsWon { get; private set; }
+    public int GemsWon { get; private set; }
+    public int XpWon { get; private set; }
+    public int PlayerLevelsGained { get; private set; }
+    // The prizes the player levels just gained gave, with the card each card prize gave.
+    public System.Collections.Generic.List<(Prize prize, string card)> LevelRewards { get; } =
+        new System.Collections.Generic.List<(Prize, string)>();
 
     // A level's own cards when it names them, else the deck from the collection.
+    float _boneBoost, _poison, _poisonSeconds;
+    CardDef _garrison;   // the passive card whose garrison guards the base, if the deck has one
+    float _baseHealth;   // the player's base's extra health from passive cards, as a share of its own
+
     public void Begin(int level)
     {
         if (State != MatchState.Lobby || level < 0 || level >= _config.levels.Length || !Collection.LevelOpen(level)) return;
-        var def = _config.levels[level];
+        Begin(_config.levels[level], level);
+    }
+
+    // The practice match: played from the towers lesson, outside the stage.
+    public void BeginTraining()
+    {
+        if (State != MatchState.Lobby || _config.training == null) return;
+        Begin(_config.training, -1);
+    }
+
+    void Begin(LevelDef def, int level)
+    {
+        // Passive cards stay out of the hand: they give the match its start gold and the bones their boost.
         var deck = new System.Collections.Generic.List<CardDef>();
+        float gold = def.startGold >= 0 ? def.startGold : _config.startGold;
+        _boneBoost = 0f;
+        _poison = _poisonSeconds = 0f;
+        CardDef garrison = null;
+        float baseHealth = 0f;
         foreach (var c in _config.deck)
-            if (c != null && Collection.InDeck(c.id)) deck.Add(c);
+        {
+            if (c == null || !Collection.InDeck(c.id)) continue;
+            int cardLevel = Mathf.Max(1, Collection.Level(c.id));
+            if (c.kind != CardKind.Passive) { deck.Add(c); continue; }
+            gold += c.StartGoldAt(cardLevel);
+            _boneBoost += c.BoneDamageAt(cardLevel);
+            if (c.PoisonAt(cardLevel) > 0f)
+            {
+                _poison += c.PoisonAt(cardLevel);
+                _poisonSeconds = Mathf.Max(_poisonSeconds, c.poisonSeconds);
+            }
+            if (c.GarrisonAt(cardLevel) > 0) garrison = c;
+            baseHealth += c.BaseHealthAt(cardLevel);
+        }
         if (deck.Count == 0) return;
+        _garrison = garrison;
+        _baseHealth = baseHealth;
         LevelIndex = level;
-        Economy = new MatchEconomy(_config.startGold);
-        Hand = new Hand(deck.ToArray());
+        Level = def;
+        Training = level < 0;
+        Economy = new MatchEconomy(gold);
+        Hand = new Hand(deck.ToArray(), card => card.CooldownAt(Collection.Level(card.id)));
         State = MatchState.Preparing;
         Load().Forget();
     }
 
     // The level's own map, or the config's.
-    string MapId => LevelIndex >= 0 && !string.IsNullOrEmpty(_config.levels[LevelIndex].mapId)
-        ? _config.levels[LevelIndex].mapId : _config.mapId;
+    string MapId => Level != null && !string.IsNullOrEmpty(Level.mapId) ? Level.mapId : _config.mapId;
 
     async UniTaskVoid Load()
     {
@@ -109,14 +157,18 @@ public class CardBattleMatch : IStartable, ITickable
 
         _root = new GameObject("Battle").transform;
         World = new BattleWorld(_config, Economy, _root);
-        Hand.Played += _ => World?.Waves?.Start();
-        World.Level = _config.levels[LevelIndex];
+        World.Level = Level;
         var guards = new System.Collections.Generic.List<CardDef>();
         foreach (var id in Collection.Guards)
             foreach (var c in _config.deck)
                 if (c != null && c.id == id) guards.Add(c);
         World.PlayerBaseGuards = guards;
         World.LevelOf = card => Mathf.Max(1, Collection.Level(card.id));
+        World.BoneBoost = _boneBoost;
+        World.ArrowPoison = _poison;
+        World.ArrowPoisonSeconds = _poisonSeconds;
+        World.Garrison = _garrison;
+        World.BaseHealthBoost = _baseHealth;
         if (!World.Build(map, terrain)) return;
         if (terrain != null)
         {
@@ -147,12 +199,27 @@ public class CardBattleMatch : IStartable, ITickable
         _preview = BattleVisual.Disc(_root, 0.6f, BattleColors.Valid);
         _preview.SetActive(false);
 
-        World.Playing = true;
-        State = MatchState.Playing;
+        Countdown = StartCountdown;
+        State = MatchState.Starting;
     }
+
+    // Before the fight a short Ready: the field can be looked over, nothing moves, no card is played. Then Go, and
+    // everything starts at once: the enemy's waves, the towers, the cards' cooldowns.
+    const float StartCountdown = 2f;
+    public float Countdown { get; private set; }
 
     public void Tick()
     {
+        if (State == MatchState.Starting)
+        {
+            Countdown -= Time.deltaTime;
+            World.Tick();
+            Pan();
+            if (Countdown > 0f) return;
+            World.Playing = true;
+            World.Waves.Start();
+            State = MatchState.Playing;
+        }
         if (State != MatchState.Playing) return;
 
         Hand.Tick(Time.deltaTime);
@@ -175,7 +242,10 @@ public class CardBattleMatch : IStartable, ITickable
     // twice, three times...), so towers cannot be stacked without limit.
     public int CostOf(CardDef card) =>
         card == null ? 0 : card.kind == CardKind.Tower && World != null
-            ? card.cost * (World.Standing(card) + 1) : card.cost;
+            ? Base(card) * (World.Standing(card) + 1) : Base(card);
+
+    // A card's cost at the player's level of it, before a tower's climb.
+    int Base(CardDef card) => card.CostAt(Collection.Level(card.id));
 
     public bool Playable(int slot)
     {
@@ -258,17 +328,33 @@ public class CardBattleMatch : IStartable, ITickable
     {
         State = result;
         bool won = result == MatchState.Won;
-        bool firstWin = won && !Collection.LevelOpen(LevelIndex + 1);
-        Rewards = Collection.Reward(won, firstWin, out int dogCoins);
-        DogCoinsWon = dogCoins;
-        UnlockedNext = won && Collection.CompleteLevel(LevelIndex, _config.stageSize);
-        // The first win of a level that gives a card hands it over, into the deck.
-        string gift = _config.levels[LevelIndex].unlockCard;
-        GrantedCard = UnlockedNext && !string.IsNullOrEmpty(gift) ? gift : null;
-        if (GrantedCard != null && !Collection.Grant(GrantedCard)) GrantedCard = null;
-        string chest = _config.levels[LevelIndex].rewardChest;
-        GrantedChest = UnlockedNext && !string.IsNullOrEmpty(chest) ? _config.chests.FirstOrDefault(c => c != null && c.id == chest) : null;
-        if (GrantedChest != null) Collection.StoreChest(GrantedChest.id);
+        DogCoinsWon = GemsWon = XpWon = PlayerLevelsGained = 0;
+        LevelRewards.Clear();
+        FirstWinPrizes.Clear();
+        UnlockedNext = false;
+        GrantedCard = null;
+        GrantedChest = null;
+        // The practice match gives nothing and opens nothing.
+        if (!Training)
+        {
+            bool firstWin = won && !Collection.LevelOpen(LevelIndex + 1);
+            DogCoinsWon = Collection.Reward(won, firstWin, out int gems);
+            GemsWon = gems;
+            XpWon = won ? (firstWin ? _config.firstWinXp : _config.winXp)
+                : Mathf.RoundToInt(_config.lossXp * World.Waves.ShareCome);
+            PlayerLevelsGained = Collection.AddXp(XpWon, LevelRewards);
+            UnlockedNext = won && Collection.CompleteLevel(LevelIndex, _config.stageSize);
+            // The first win of a level that gives a card hands it over, into the deck.
+            string gift = Level.unlockCard;
+            GrantedCard = UnlockedNext && !string.IsNullOrEmpty(gift) ? gift : null;
+            if (GrantedCard != null && !Collection.Grant(GrantedCard)) GrantedCard = null;
+            string chest = Level.rewardChest;
+            GrantedChest = UnlockedNext && !string.IsNullOrEmpty(chest) ? _config.chests.FirstOrDefault(c => c != null && c.id == chest) : null;
+            if (GrantedChest != null) Collection.StoreChest(GrantedChest.id);
+            if (UnlockedNext)
+                foreach (var prize in Level.firstWinPrizes)
+                    FirstWinPrizes.Add((prize, Collection.GivePrize(prize)));
+        }
         World.Playing = false;
         Select(-1);
         PickedPedestal = -1;
