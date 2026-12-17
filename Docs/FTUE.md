@@ -11,7 +11,10 @@ Chỉ ghi những gì đã quyết. Tham khảo: đoạn đầu của Disney Her
   3. Tutorial dạy **thả Pháo** để bào máu 2 con đó.
   4. 2 con chó gọi từ đầu đánh nốt 2 con địch, rồi đập nổ nhà đối thủ.
 - Mỗi con địch chết sau khoảng **3-4 phát đánh**.
+- Khi tutorial hướng dẫn, thế giới trong trận **dừng lại** cho tới khi người chơi làm đúng thao tác.
 
 Câu hỏi mở: 2 con địch ở bước 2 là mèo hay chó.
 
 Hiện tại màn 1 (`Level1Script`) chỉ dạy gọi thẻ Melee. Thẻ Pháo đã có (`Artillery.cs`).
+Việc dừng thế giới đã có sẵn trong `TapCardGuide`: đặt `Time.timeScale = 0`, làm mờ mọi thứ trừ thẻ cần bấm. Với thẻ thả lên
+bản đồ như Pháo, nhấc thẻ lên thì bỏ lớp mờ và chuyển sang hỏi chỗ thả.
