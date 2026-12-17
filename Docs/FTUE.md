@@ -42,7 +42,7 @@ Màn chơi thứ hai người chơi gặp, và là **màn đầu tiên trên b�
 
 - Màn này **chưa có kinh tế**.
 - Tutorial chỉ hướng dẫn **gọi chó ném xương** (`ranged`).
-- Chó ném xương đi lên và **ném vỡ rương kim cương** đặt trên cây cầu, phía gần nhà mình.
+- Chó ném xương đi lên và **ném vỡ rương vàng** đặt trên cây cầu, phía gần nhà mình.
 - Mèo địch phải spawn sớm, sao cho tới nơi **đúng lúc rương vỡ**, rồi đánh nhau với chó ném xương. Chó ném xương
   thắng.
 - Sau đó chó ném xương gặp thêm **2 con mèo**.
