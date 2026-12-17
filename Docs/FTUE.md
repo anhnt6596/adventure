@@ -15,6 +15,11 @@ Màn chơi đầu tiên của game. Đây là một **màn giới thiệu riêng
 - Máu nhà chính đối thủ chỉnh sao cho mỗi con chó đập khoảng **3-4 phát** là nhà nổ.
 - Khi tutorial hướng dẫn, thế giới trong trận **dừng lại** cho tới khi người chơi làm đúng thao tác.
 
+## Sau màn giới thiệu
+
+- Xong màn giới thiệu thì về **lobby**.
+- Tutorial hướng dẫn **mở hộp free đầu tiên**.
+
 Câu hỏi mở: 2 con địch ở bước 2 là mèo hay chó.
 
 Hiện tại chưa có màn giới thiệu. Level 1 (`Level1Script`) đang dạy gọi thẻ Melee. Thẻ Pháo đã có (`Artillery.cs`).
