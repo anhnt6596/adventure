@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Kế hoạch làm UI</title>
+<style>
+  :root { --bg:#f6f3ec; --card:#fffdf8; --ink:#2a2620; --sub:#6d665a; --line:#e3ddd0;
+          --done:#3f9b4f; --now:#e08a1e; --todo:#b9b2a4; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 "Segoe UI",system-ui,sans-serif; }
+  main { max-width:980px; margin:0 auto; padding:40px 28px 64px; }
+  h1 { margin:0 0 4px; font-size:30px; }
+  .lead { color:var(--sub); margin:0 0 28px; }
+  h2 { font-size:19px; margin:36px 0 12px; }
+  .rules { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .rule { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .rule b { display:block; margin-bottom:4px; }
+  .rule span { color:var(--sub); font-size:14px; }
+  .done-list { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { background:#e4f1e3; color:#2c6b36; border-radius:999px; padding:4px 12px; font-size:14px; }
+  .phase { margin-top:22px; color:var(--sub); font-size:13px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; }
+  .session { display:grid; grid-template-columns:64px 1fr; gap:14px; background:var(--card); border:1px solid var(--line);
+             border-left:5px solid var(--todo); border-radius:10px; padding:14px 18px; margin-top:10px; }
+  .session.done { border-left-color:var(--done); opacity:.7; }
+  .session.now { border-left-color:var(--now); box-shadow:0 2px 10px rgba(120,80,20,.12); }
+  .num { font-size:26px; font-weight:700; color:var(--sub); line-height:1.1; }
+  .num small { display:block; font-size:11px; font-weight:600; letter-spacing:.05em; }
+  .session.now .num { color:var(--now); }
+  .title { font-weight:700; font-size:17px; }
+  .tag { display:inline-block; margin-left:8px; font-size:12px; font-weight:600; padding:1px 8px; border-radius:999px;
+         background:#fbe9cf; color:#8a5410; vertical-align:2px; }
+  ul.items { margin:6px 0 0; padding-left:18px; }
+  ul.items li { margin:2px 0; }
+  .note { color:var(--sub); font-size:14px; margin-top:6px; }
+  .open { background:var(--card); border:1px dashed #cfc6b4; border-radius:10px; padding:12px 16px; }
+  .open li { margin:4px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Kế hoạch làm UI</h1>
+  <p class="lead">Không bỏ sót màn nào, làm đều tay, không có ngày nào quá sức.</p>
+
+  <div class="rules">
+    <div class="rule"><b>Mỗi buổi một nhóm nhỏ</b><span>Xong sớm thì dừng, không kéo thêm nhóm sau.</span></div>
+    <div class="rule"><b>Chốt là ghi lại</b><span>Ghi vào UI_DESIGN.md / FTUE.md và đánh dấu xong ở trang này.</span></div>
+    <div class="rule"><b>Kẹt thì ghi câu hỏi</b><span>Chưa chốt được thì ghi lại rồi đi tiếp, không đứng chờ.</span></div>
+  </div>
+
+  <h2>Đã xong</h2>
+  <div class="done-list">
+    <span class="chip">✓ Font, màu chữ</span>
+    <span class="chip">✓ Thẻ ngoài sảnh</span>
+    <span class="chip">✓ Thẻ trên tay</span>
+    <span class="chip">✓ Tay bài 1920×1080</span>
+    <span class="chip">✓ Ô phần thưởng</span>
+    <span class="chip">✓ Popup phần thưởng, nút OK / X</span>
+    <span class="chip">✓ Lên cấp người chơi</span>
+    <span class="chip">✓ Kịch bản FTUE (FTUE.md)</span>
+  </div>
+
+  <h2>Lịch</h2>
+
+  <div class="phase">Nền móng</div>
+  <div class="session now">
+    <div class="num"><small>BUỔI</small>1</div>
+    <div><div class="title">Khung dùng chung <span class="tag">tiếp theo</span></div>
+      <ul class="items"><li>Mẫu trang full màn: nút back, tên trang, tiền tệ</li><li>Các loại nút, tab</li>
+      <li>Chấm than / badge, thanh tiến trình</li></ul></div>
+  </div>
+  <div class="session">
+    <div class="num"><small>BUỔI</small>2</div>
+    <div><div class="title">UI hướng dẫn (tutorial)</div>
+      <ul class="items"><li>Lớp làm mờ, chừa đúng chỗ cần bấm</li><li>Tay / mũi tên chỉ</li>
+      <li>Lời hướng dẫn</li><li>Chỉ chỗ thả thẻ lên bản đồ (Pháo)</li></ul>
+      <div class="note">Dùng cho cả trong trận lẫn lobby, nên làm sớm.</div></div>
+  </div>
+
+  <div class="phase">Luồng người chơi mới</div>
+  <div class="session">
+    <div class="num"><small>BUỔI</small>3</div>
+    <div><div class="title">Lobby</div>
+      <ul class="items"><li>Chốt đảo + HUD</li><li>Shop đặt đâu, object nào không cần nút HUD</li></ul></div>
+  </div>
+  <div class="session">
+    <div class="num"><small>BUỔI</small>4</div>
+    <div><div class="title">Rương</div>
+      <ul class="items"><li>Mở rương</li><li>Ăn mừng unlock thẻ mới</li><li>Rương đang cất ở lobby</li></ul></div>
+  </div>
+  <div class="session">
+    <div class="num"><small>BUỔI</small>5</div>
+    <div><div class="title">Bản đồ màn</div>
+      <ul class="items"><li>Bản đồ màn, mũi tên chỉ màn</li><li>Chọn màn có focus màn rơi item</li></ul></div>
+  </div>
+  <div class="session">
+    <div class="num"><small>BUỔI</small>6</div>
+    <div><div class="title">Trong trận</div>
+      <ul class="items"><li>HUD trận: vàng, máu nhà</li><li>Pause</li></ul></div>
+  </div>
+  <div class="session">
+    <div class="num"><small>BUỔI</small>7</div>
+    <div><div class="title">Kết thúc trận</div>
+      <ul class="items"><li>Thắng</li><li>Thua + combat tip</li><li>Skip</li></ul></div>
+  </div>
+
+  <div class="phase">Chiều sâu</div>
+  <div class="session">
+    <div class="num"><small>BUỔI</small>8</div>
+    <div><div class="title">Thẻ (1)</div>
+      <ul class="items"><li>Trang Thẻ: bộ sưu tập + deck</li><li>Đưa thẻ vào deck</li></ul></div>
+  </div>
+  <div class="session">
+    <div class="num"><small>BUỔI</small>9</div>
+    <div><div class="title">Thẻ (2)</div>
+      <ul class="items"><li>Chi tiết thẻ: lên level, lên sao</li></ul></div>
+  </div>
+  <div class="session">
+    <div class="num"><small>BUỔI</small>10</div>
+    <div><div class="title">Thẻ (3)</div>
+      <ul class="items"><li>Nâng màu, ghép item</li><li>Thiếu item → đi lấy</li>
+      <li>Mockup bấm được cả chuỗi, có back</li></ul></div>
+  </div>
+  <div class="session">
+    <div class="num"><small>BUỔI</small>11</div>
+    <div><div class="title">Quest</div></div>
+  </div>
+  <div class="session">
+    <div class="num"><small>BUỔI</small>12</div>
+    <div><div class="title">Achievement</div></div>
+  </div>
+  <div class="session">
+    <div class="num"><small>BUỔI</small>13</div>
+    <div><div class="title">Shop</div></div>
+  </div>
+  <div class="session">
+    <div class="num"><small>BUỔI</small>14</div>
+    <div><div class="title">Phụ</div>
+      <ul class="items"><li>Daily login</li><li>Vòng quay may mắn</li><li>Popup năng lượng</li><li>Gem quảng cáo</li></ul></div>
+  </div>
+
+  <p class="note">Buổi nào thấy nặng thì tách đôi, đẩy lịch lùi một buổi. Lịch này chỉnh thoải mái.</p>
+
+  <h2>Câu hỏi còn treo</h2>
+  <ul class="open">
+    <li>Màn nào là trang full màn, màn nào là popup.</li>
+    <li>Có load trận additive lên lobby không.</li>
+  </ul>
+</main>
+</body>
+</html>
