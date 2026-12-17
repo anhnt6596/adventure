@@ -19,7 +19,7 @@ Màn chơi đầu tiên của game. Đây là một **màn giới thiệu riêng
 
 1. Xong màn giới thiệu thì về **lobby**.
 2. Tutorial hướng dẫn **mở hộp free đầu tiên**.
-   - Lần mở này **chắc chắn tặng thẻ ném xương**, và thẻ được unlock luôn. Đây là logic riêng cho tutorial,
+   - Lần mở này **chắc chắn tặng thẻ chó ném xương (Ranged)**, và thẻ được unlock luôn. Đây là logic riêng cho tutorial,
      không theo tỉ lệ rơi thường.
    - Có một **UI riêng để ăn mừng** khi unlock thẻ mới.
 3. Thẻ mới được **thêm thẳng vào deck** nếu deck còn slot trống, để đoạn này không cần nhiều bước hướng dẫn.
@@ -31,7 +31,7 @@ Màn chơi đầu tiên của game. Đây là một **màn giới thiệu riêng
 Màn chơi thứ hai người chơi gặp, và là **màn đầu tiên trên bản đồ màn** (Level 1).
 
 - Màn này **chưa có kinh tế**.
-- Tutorial chỉ hướng dẫn **gọi chó ném xương**.
+- Tutorial chỉ hướng dẫn **gọi chó ném xương** (thẻ Ranged).
 - Chó ném xương đi lên và **ném vỡ rương kim cương** đặt ở cây cầu phía gần nhà mình.
 - Kẻ địch xuất hiện sau đó một chút. Nó phải spawn sớm hơn, sao cho tới nơi **đúng lúc** rương vỡ, rồi đánh nhau
   với chó ném xương. Chó ném xương thắng.
@@ -42,8 +42,6 @@ Màn chơi thứ hai người chơi gặp, và là **màn đầu tiên trên b�
 
 Câu hỏi mở:
 - 2 con địch ở bước 2 màn giới thiệu là mèo hay chó.
-- Thẻ ném xương: lần đầu ghi là "mèo ném xương", các lần sau ghi là "chó ném xương". Phe nào, và có phải thẻ
-  Ranged đang có không.
 
 Hiện tại chưa có màn giới thiệu. Level 1 (`Level1Script`) đang dạy gọi thẻ Melee, sẽ phải đổi theo thiết kế trên. Thẻ Pháo đã có (`Artillery.cs`).
 Việc dừng thế giới đã có sẵn trong `TapCardGuide`: đặt `Time.timeScale = 0`, làm mờ mọi thứ trừ thẻ cần bấm. Với thẻ thả lên
