@@ -8,10 +8,10 @@ Màn chơi đầu tiên của game. Đây là một **màn giới thiệu riêng
 
 - Người chơi có sẵn **2 thẻ: Chó (melee) và Pháo**.
 - Kịch bản:
-  1. Tutorial hướng dẫn gọi Chó. 2 con chó ra và đánh con địch đầu tiên.
-  2. Con địch đầu chết thì đối thủ ra **2 con**.
+  1. Tutorial hướng dẫn gọi Chó. 2 con chó ra và đánh con mèo đầu tiên.
+  2. Con mèo đầu chết thì đối thủ ra **2 con mèo**.
   3. Tutorial dạy **thả Pháo** để bào máu 2 con đó.
-  4. 2 con chó gọi từ đầu đánh nốt 2 con địch, rồi đập nổ nhà đối thủ.
+  4. 2 con chó gọi từ đầu đánh nốt 2 con mèo, rồi đập nổ nhà đối thủ.
 - Máu nhà chính đối thủ chỉnh sao cho mỗi con chó đập khoảng **3-4 phát** là nhà nổ.
 - Khi tutorial hướng dẫn, thế giới trong trận **dừng lại** cho tới khi người chơi làm đúng thao tác.
 
@@ -40,8 +40,6 @@ Màn chơi thứ hai người chơi gặp, và là **màn đầu tiên trên b�
   Nếu không thì thua.
 - Hướng dẫn dừng ở đó, không chỉ tiếp.
 
-Câu hỏi mở:
-- 2 con địch ở bước 2 màn giới thiệu là mèo hay chó.
 
 Hiện tại chưa có màn giới thiệu. Level 1 (`Level1Script`) đang dạy gọi thẻ Melee, sẽ phải đổi theo thiết kế trên. Thẻ Pháo đã có (`Artillery.cs`).
 Việc dừng thế giới đã có sẵn trong `TapCardGuide`: đặt `Time.timeScale = 0`, làm mờ mọi thứ trừ thẻ cần bấm. Với thẻ thả lên
