@@ -64,3 +64,7 @@ Chỗ nối vào code:
 - **Quest và Achievement mở luôn** từ lúc này. Không có tutorial cho hai tính năng này, chỉ có icon **chấm than** trên
   nút để kéo người chơi bấm vào.
 - Vài màn tiếp theo vẫn **chưa có kinh tế**. Tiền trong trận chỉ đến từ **mấy rương vàng trên cầu**.
+
+## Màn hình thua
+
+- Có thể có **combat tip**, hoặc gợi ý trang bị item, lên level thẻ,... để người chơi biết cách mạnh lên.
