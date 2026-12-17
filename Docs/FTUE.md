@@ -71,3 +71,6 @@ Chỗ nối vào code:
 - Combat tip phải đọc được tình trạng của người chơi để gợi ý đúng, ví dụ:
   - Thẻ đang có trong deck mà chưa lên level max.
   - Có sẵn mảnh trang bị mà chưa lắp.
+  - Đã lắp đủ trang bị mà chưa lên màu.
+  - Thừa thẻ mà chưa lên sao.
+- Các loại tip có độ ưu tiên riêng để chọn tip nào hiện. Thứ tự ưu tiên sẽ chốt khi làm thật.
