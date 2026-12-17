@@ -35,6 +35,7 @@ public class CardCheatWindow : EditorWindow
         if (GUILayout.Button("+50 XP", GUILayout.Width(70))) cards.DebugAddXp(50);
         if (GUILayout.Button("Level up", GUILayout.Width(80))) cards.DebugAddXp(Mathf.Max(1, cards.XpToNext - cards.Xp));
         if (GUILayout.Button("Replay tutorials", GUILayout.Width(120))) cards.DebugResetTutorials();
+        if (GUILayout.Button("Open all levels", GUILayout.Width(110))) cards.DebugOpenAllLevels();
         EditorGUILayout.EndHorizontal();
         EditorGUILayout.Space();
 

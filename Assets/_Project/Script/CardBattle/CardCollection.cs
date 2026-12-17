@@ -617,6 +617,12 @@ public class CardCollection : ISavable
         Flush();
     }
 
+    public void DebugOpenAllLevels()
+    {
+        OpenLevels = Mathf.Max(OpenLevels, _config.stageSize);
+        Flush();
+    }
+
     public void DebugUnlockAll()
     {
         foreach (var c in _config.deck) if (c != null && !Owns(c.id)) _owned[c.id] = (1, Shards(c.id));

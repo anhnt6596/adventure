@@ -100,8 +100,26 @@ public class BattleWorld
     // A tower card on the brick snaps to the nearest block of slots.
     public Vector3 SnapTower(Vector3 at) => BlockMiddle(BlockAt(at, TowerSlots), TowerSlots);
 
-    // Where a building card's ghost sits: a camp on its cell.
-    public Vector3 SnapBuilding(CardKind kind, Vector3 at) => SnapToCell(at);
+    // Where a building card's ghost sits: a camp on its cell; a shooter on its cell, or on a bridge at the nearest
+    // tile's step along the middle of the deck.
+    public Vector3 SnapBuilding(CardKind kind, Vector3 at)
+    {
+        if (kind == CardKind.Shooter && DeckUnder(at) is Bridge bridge)
+        {
+            Vector3 local = bridge.transform.InverseTransformPoint(at);
+            var snapped = bridge.transform.TransformPoint(new Vector3(0f, 0f, Mathf.Round(local.z / Tile) * Tile));
+            snapped.y = 0f;
+            return snapped;
+        }
+        return SnapToCell(at);
+    }
+
+    Bridge DeckUnder(Vector3 at)
+    {
+        foreach (var b in _bridges)
+            if (b != null && b.VolumeActive && b.Shape is DeckRect && b.Contains(at)) return b;
+        return null;
+    }
 
     Vector2Int CellBlock(Vector2Int cell) => cell * SlotsPerSide;
 
@@ -150,6 +168,7 @@ public class BattleWorld
     {
         NavBlockers.Clear();
         _slots.Clear();
+        _shooters.Clear();
         _heldMiddles.Clear();
         _pedestals.Clear();
         _pedestalTowers.Clear();
@@ -184,6 +203,16 @@ public class BattleWorld
                     var spots = keep.GuardSpots;
                     for (int i = 0; i < posts.Length; i++)
                         Watchtower.Attach(this, PlayerBase, Tower(PlayerBaseGuards[i].tower), 1f, posts[i], 1f, spots[i]);
+                    break;
+                case BattleMarkerKind.EnemyBase when Level.mode == LevelMode.Boss:
+                    _enemyBaseAt = m.Position;
+                    var bossStats = Level.enemyBaseHp > 0f ? _config.boss.body.WithHp(Level.enemyBaseHp) : _config.boss.body;
+                    BossCat boss = null;
+                    EnemyBase = Track(BattleStructure.Build("Boss", m.Position, bossStats, EnemyTeam, _root,
+                        b => (boss = BossCat.Build(b, this, _config.boss, Card(_config.raiderCard).troop, _playerBaseAt - m.Position)).Height, ""));
+                    Barracks.AttachToWaves(EnemyBase, this, Waves, Card(_config.raiderCard).troop, Card(_config.bruteCard).troop,
+                        Card(_config.archerCard).troop, Level.waves.archerEvery, _config.bomber, Level.waves.bomberEvery, _config.flyer, Level.waves.flyerEvery,
+                        bossStats.radius + GateStep, BridgeExit(bridges, m.Position), EnemyTeam);
                     break;
                 case BattleMarkerKind.EnemyBase:
                     _enemyBaseAt = m.Position;
@@ -250,6 +279,7 @@ public class BattleWorld
         }
         LayChests();
         BuildStartMine();
+        OpenBaseCamp();
         _toEnemyBase.Tick();
         foreach (var r in _routes) r.field.Tick();
         _toPlayerBase.Tick();
@@ -478,6 +508,29 @@ public class BattleWorld
 
     Vector3? _bridgeFarEnd;   // the enemy's end of the bridge
 
+    // Enemy troops standing, in the order they came out.
+    public IReadOnlyList<Troop> Enemies => _enemies;
+    readonly List<Troop> _enemies = new List<Troop>();
+
+    // A wind card: it blows from the player's base toward the enemy's for its seconds.
+    public void Blow(CardDef card)
+    {
+        var wind = card.wind;
+        if (Boost(card) != 1f) wind = new WindStats { seconds = wind.seconds, strength = wind.strength * Boost(card) };
+        Wind.Blow(this, wind, _root);
+    }
+
+    // The way the wind carries an enemy standing here: back along the way it walks to the player's base, or straight
+    // from base to base where that way cannot be read.
+    public Vector3 Downwind(Vector3 at)
+    {
+        Vector3 back = -_toPlayerBase.DirectionAt(at);
+        if (back.sqrMagnitude > 1e-6f) return back;
+        Vector3 toward = EnemyBasePosition - PlayerBasePosition;
+        toward.y = 0f;
+        return toward.sqrMagnitude > 1e-6f ? toward.normalized : Vector3.forward;
+    }
+
     // Enemy troops standing, counted from spawn to fall: not by IsAlive, which a body only reads true from its first
     // frame.
     public int EnemiesStanding { get; private set; }
@@ -492,7 +545,12 @@ public class BattleWorld
         if (team == EnemyTeam)
         {
             EnemiesStanding++;
-            troop.GetComponent<Damageable>().Died += _ => EnemiesStanding--;
+            _enemies.Add(troop);
+            troop.GetComponent<Damageable>().Died += _ =>
+            {
+                EnemiesStanding--;
+                _enemies.Remove(troop);
+            };
             EnemySpawned?.Invoke(troop);
         }
         return troop;
@@ -594,6 +652,7 @@ public class BattleWorld
     // A building card's spot: brick, with the slot it needs free.
     public bool CanBuild(CardKind kind, Vector3 at)
     {
+        if (kind == CardKind.Shooter) return CanPlant(at);
         if (!CellAt(at, out var cell)) return false;
         if (!OnBuildGround(at)) return false;
         switch (kind)
@@ -603,6 +662,28 @@ public class BattleWorld
             default:
                 return false;
         }
+    }
+
+    // Shooters go on the road, or on the player's half of a bridge, one to a tile.
+    const string ShooterGround = "Road";
+    readonly List<BattleStructure> _shooters = new List<BattleStructure>();
+
+    bool CanPlant(Vector3 at)
+    {
+        foreach (var s in _shooters)
+            if (Standing(s) && (s.transform.position - at).sqrMagnitude < Tile * Tile * 0.25f) return false;
+        if (DeckUnder(at) is Bridge bridge)
+        {
+            // The player's half: nearer the end away from the enemy's base.
+            Vector3 local = bridge.transform.InverseTransformPoint(at);
+            Vector3 end = bridge.transform.TransformPoint(new Vector3(0f, 0f, Mathf.Sign(local.z)));
+            Vector3 other = bridge.transform.TransformPoint(new Vector3(0f, 0f, -Mathf.Sign(local.z)));
+            return (end - _enemyBaseAt).sqrMagnitude > (other - _enemyBaseAt).sqrMagnitude;
+        }
+        if (!CanDeployTroop(at) || !CellAt(at, out var cell) || _heldMiddles.Contains(cell) || _terrain.Set == null)
+            return false;
+        byte id = _terrain.Map.Get(cell.x, cell.y);
+        return id < _terrain.Set.Count && _terrain.Set.layers[id].name == ShooterGround;
     }
 
     bool OnBuildGround(Vector3 at)
@@ -686,6 +767,7 @@ public class BattleWorld
             case CardKind.Tower: shape = PrimitiveType.Cylinder; size = TowerSize; return true;
             case CardKind.Mine: shape = PrimitiveType.Cube; size = new Vector3(0.9f, 0.3f, 0.9f); return true;   // the mine model's own size
             case CardKind.Camp: shape = PrimitiveType.Cube; size = new Vector3(0.5f, 0.3f, 0.5f); return true;
+            case CardKind.Shooter: shape = PrimitiveType.Cube; size = new Vector3(0.5f, 0.45f, 0.5f); return true;
             default: shape = default; size = default; return false;
         }
     }
@@ -851,6 +933,17 @@ public class BattleWorld
             Teams.Player);
     }
 
+    // A shooter card's dog, planted where it was dropped. It stands in the way rather than blocking the road: the
+    // enemy walk up to it and bite.
+    public void BuildShooter(CardDef card, Vector3 at)
+    {
+        var stats = Boost(card) == 1f ? card.shooter : card.shooter.Scaled(Boost(card));
+        Vector3 facing = EnemyBasePosition - at;
+        var s = BuildPlayer(card.displayName, CardKind.Shooter, at, stats.structure, blocks: false,
+            body: (b, width) => PeaDog.Attach(b, this, stats, width, facing).Height);
+        _shooters.Add(s);
+    }
+
     BattleStructure Track(BattleStructure s)
     {
         _structures.Add(s);
@@ -879,6 +972,24 @@ public class BattleWorld
             if (sq < bestSq && BlockFree(block, MineSlots)) { bestSq = sq; best = block; }
         }
         if (bestSq < float.MaxValue) BuildMine(StartMine, best);
+    }
+
+    // The passive card whose troop card's troop the player's base turns out on a timer, as a camp would; set up once both bases
+    // stand, so the troops come out of the gate facing the enemy.
+    public CardDef BaseCamp { get; set; }
+    bool _baseCampOpen;
+
+    void OpenBaseCamp()
+    {
+        if (_baseCampOpen || BaseCamp == null || PlayerBase == null || EnemyBase == null) return;
+        _baseCampOpen = true;
+        var troopCard = Card(BaseCamp.baseCamp);
+        if (troopCard == null) return;
+        Vector3 gate = TroopSpawnPoint - PlayerBasePosition;
+        gate.y = 0f;
+        float interval = BaseCamp.camp.interval * (1f - BaseCamp.Perk(LevelOf(BaseCamp), PerkKind.Interval));
+        Barracks.AttachTimed(PlayerBase, this, Leveled(troopCard, troopCard.troop), interval, gate.magnitude,
+            Teams.Player);
     }
 
     // A gold mine on the brick: a block of slots, making gold every so often for as long as it stands.

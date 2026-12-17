@@ -168,6 +168,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
             case TroopFigure.BombCat: Cat.BuildBomber(figure); break;
             case TroopFigure.BombDog: Dog.BuildBomber(figure); break;
             case TroopFigure.AnnouncerDog: Dog.BuildAnnouncer(figure); break;
+            case TroopFigure.PeaDog: Dog.BuildPeaDog(figure); break;
             case TroopFigure.FlyingCat: Cat.BuildFlyer(figure); break;
         }
     }

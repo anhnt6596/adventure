@@ -4,7 +4,7 @@ using UnityEngine;
 // Guard: never in the deck or the hand; picked apart, into the base's guard slots, each one there manning a post of
 // the keep for the whole match.
 // Passive: never played; it sits in the deck and does its part from the start of the match.
-public enum CardKind { Troop, Mine, Tower, Camp, Roller, Guard, Passive }
+public enum CardKind { Troop, Mine, Tower, Camp, Roller, Guard, Passive, Shooter, Wind }
 
 public enum TowerKind { Arrow, Mortar, Gatling }
 
@@ -15,7 +15,7 @@ public enum CardRarity { Common, Rare, Epic, Legendary }
 public enum TargetPriority { Nearest, UnitsFirst, StructuresFirst }
 
 // What a troop looks like. Capsule is the placeholder every troop falls back to.
-public enum TroopFigure { Capsule, StickCat, BoneDog, ThrowingDog, CrossbowDog, PlainDog, FishCat, GuardDog, FatCat, Puppy, BombCat, FlyingCat, CrossbowCat, BombDog, AnnouncerDog }
+public enum TroopFigure { Capsule, StickCat, BoneDog, ThrowingDog, CrossbowDog, PlainDog, FishCat, GuardDog, FatCat, Puppy, BombCat, FlyingCat, CrossbowCat, BombDog, AnnouncerDog, PeaDog }
 
 // The beats of one attack: how long the swing takes before the blow lands, and how fast its shot flies
 // (0 = a melee blow that lands at the end of the swing).
@@ -104,6 +104,8 @@ public class CardDef
     public TroopStats troop = new TroopStats();
     public CampStats camp = new CampStats();
     public RollerStats roller = new RollerStats();
+    public ShooterStats shooter = new ShooterStats();
+    public WindStats wind = new WindStats();
     [Tooltip("Passive card: gold added to the player's at the start of a match, at level 1.")]
     [Min(0)] public int startGold;
     [Tooltip("Passive card: chance each bone the player's troops throw flies giant, at level 1.")]
@@ -117,6 +119,9 @@ public class CardDef
     [Min(1f)] public float critDamage = 2f;
     [Tooltip("Passive card: the match starts with a gold mine of the player's already built by the base.")]
     public bool startMine;
+    [Tooltip("Passive card: the id of the troop card whose troop, at that card's level, the player's base turns out " +
+             "one at a time every Camp interval; empty for none.")]
+    public string baseCamp;
     [Tooltip("Passive card: a treasure chest falls on a random spot of a bridge every this many seconds of play, " +
              "at level 1.")]
     [Min(0f)] public float treasureEvery;
@@ -188,6 +193,44 @@ public struct LevelPerk
     [Min(2)] public int level;
     public PerkKind kind;
     public float value;
+}
+
+// A shooter planted on the road or the player's half of a bridge: it swells for Charge seconds, then spits one
+// shot at the nearest enemy on the ground in Range. The shot flies straight on and hits the first enemy on the
+// ground it meets, or is gone after Reach.
+[Serializable]
+public class ShooterStats
+{
+    public StructureStats structure = new StructureStats { hp = 150f, radius = 0.3f };
+    [Min(0f)] public float damage = 20f;
+    [Tooltip("Seconds it swells before each shot.")]
+    [Min(0.1f)] public float charge = 2f;
+    [Tooltip("Tiles: how near an enemy must be for it to shoot.")]
+    [Min(0.1f)] public float range = 3.5f;
+    [Tooltip("Tiles per second.")]
+    [Min(0.1f)] public float shotSpeed = 5f;
+    [Tooltip("Tiles a shot flies before it is gone.")]
+    [Min(0.1f)] public float reach = 5f;
+
+    // The same with health and damage this many times over.
+    public ShooterStats Scaled(float by)
+    {
+        var copy = (ShooterStats)MemberwiseClone();
+        copy.structure = structure.WithHp(structure.hp * by);
+        copy.damage = damage * by;
+        return copy;
+    }
+}
+
+
+// A wind blowing from the player's base toward the enemy's for a while: every enemy is pushed back along its way at
+// Strength over its mass, so a light one is blown back and a heavy one only held up. The player's own are spared.
+[Serializable]
+public class WindStats
+{
+    [Min(0.1f)] public float seconds = 5f;
+    [Tooltip("Tiles per second it pushes an enemy of mass 1; a heavier one is pushed this over its mass.")]
+    [Min(0f)] public float strength = 1.5f;
 }
 
 // A spiked roller let loose from the base: a wide drum that bounces down the road and over the bridge to its far
@@ -276,8 +319,46 @@ public class TowerDef
     public TowerStats stats = new TowerStats();
 }
 
-// One level of a stage: what the player has to fight with and how the enemy comes at them.
-public enum LevelMode { Siege, Defend }
+// One level of a stage: what the player has to fight with and how the enemy comes at them. Boss: the enemy base is
+// the boss (see BossCat), won by bringing it down.
+public enum LevelMode { Siege, Defend, Boss }
+
+// The boss that stands in for the enemy base in a boss level: the Persian cat on its flying carpet.
+[Serializable]
+public class BossDef
+{
+    [Tooltip("Its health and body; a boss level's Enemy Base Hp, when set, is its health instead.")]
+    public StructureStats body = new StructureStats { hp = 6000f, radius = 0.6f };
+    [Tooltip("Shares of its full health: falling through each, it calls the next wave out early.")]
+    public float[] hurryAt = { 0.7f, 0.4f };
+    [Tooltip("Tiles a second, flying to the player's base once the last wave is out.")]
+    [Min(0f)] public float flySpeed = 0.6f;
+    [Tooltip("In tiles: how far its hairballs reach, and how near the player's things must be for it to stop and fight.")]
+    [Min(0.5f)] public float range = 3f;
+    [Header("Hairball")]
+    [Min(0f)] public float hairballDamage = 40f;
+    [Min(0.1f)] public float hairballEvery = 2f;
+    [Tooltip("The burst where it lands, in tiles.")]
+    [Min(0f)] public float hairballSplash = 0.6f;
+    [Min(0.1f)] public float hairballFlight = 0.8f;
+    [Header("Gust")]
+    [Tooltip("Seconds between gusts off the front of the carpet, flying only; 0 for none.")]
+    [Min(0f)] public float gustEvery = 10f;
+    [Min(0f)] public float gustDamage = 20f;
+    [Tooltip("In tiles: how far in front it reaches, and how far it throws back what it hits.")]
+    [Min(0f)] public float gustReach = 1.5f;
+    [Min(0f)] public float gustPush = 1f;
+    [Tooltip("Seconds its mark shows on the ground before it blows.")]
+    [Min(0f)] public float gustWarning = 0.6f;
+    [Header("Servants")]
+    [Tooltip("Seconds between calls for servants (raiders) round it, flying only; 0 for none.")]
+    [Min(0f)] public float summonEvery = 15f;
+    [Min(0)] public int summonCount = 2;
+    [Header("Rage")]
+    [Tooltip("Share of its full health below which it rages: attacks and flies faster.")]
+    [Range(0f, 1f)] public float rageAt = 0.3f;
+    [Min(1f)] public float rageSpeed = 1.5f;
+}
 
 [Serializable]
 public class LevelDef
@@ -585,6 +666,7 @@ public class CardBattleConfig : ScriptableObject
     [Header("Structures")]
     public StructureStats playerBase = new StructureStats { hp = 500f, radius = 1.6f };   // just clear of the walls the model draws
     public StructureStats enemyBase = new StructureStats { hp = 1000f, radius = 1.6f };
+    public BossDef boss = new BossDef();
     public StructureStats mine = new StructureStats { hp = 200f, radius = 0.7f };
     [Tooltip("The gold chests laid on the bridge at the start: the enemy leaves them, the player's troops break them " +
              "open when nothing else is in sight, and towers never shoot them.")]

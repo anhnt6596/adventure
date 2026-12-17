@@ -476,6 +476,105 @@ MonoBehaviour:
     - level: 10
       kind: 2
       value: 0.4
+  - id: mob
+    displayName: Mob
+    cost: 10
+    cooldown: 5
+    kind: 0
+    rarity: 0
+    inChests: 1
+    chestLevel: 1
+    tower: 
+    troop:
+      count: 5
+      hp: 30
+      damage: 10
+      attackInterval: 0.6
+      range: 0.1
+      sight: 2
+      speed: 1.5
+      bodyRadius: 0.1
+      mass: 1
+      priority: 1
+      color: {r: 0.5, g: 0.75, b: 1, a: 1}
+      timing:
+        windup: 0.25
+        projectileSpeed: 0
+      playerFigure: 9
+    perks:
+    - level: 2
+      kind: 2
+      value: 0.4
+    - level: 3
+      kind: 2
+      value: 0.4
+    - level: 4
+      kind: 2
+      value: 0.4
+    - level: 5
+      kind: 2
+      value: 0.4
+    - level: 6
+      kind: 2
+      value: 0.4
+    - level: 7
+      kind: 2
+      value: 0.4
+    - level: 8
+      kind: 2
+      value: 0.4
+    - level: 9
+      kind: 2
+      value: 0.4
+    - level: 10
+      kind: 2
+      value: 0.4
+  - id: peadog
+    displayName: Pea Dog
+    cost: 10
+    cooldown: 5
+    kind: 7
+    rarity: 0
+    inChests: 1
+    chestLevel: 3
+    tower: 
+    shooter:
+      structure:
+        hp: 150
+        radius: 0.3
+      damage: 20
+      charge: 2
+      range: 3.5
+      shotSpeed: 5
+      reach: 5
+    perks:
+    - level: 2
+      kind: 2
+      value: 0.1
+    - level: 3
+      kind: 2
+      value: 0.1
+    - level: 4
+      kind: 2
+      value: 0.1
+    - level: 5
+      kind: 2
+      value: 0.1
+    - level: 6
+      kind: 2
+      value: 0.1
+    - level: 7
+      kind: 2
+      value: 0.1
+    - level: 8
+      kind: 2
+      value: 0.1
+    - level: 9
+      kind: 2
+      value: 0.1
+    - level: 10
+      kind: 2
+      value: 0.1
   - id: ranged
     displayName: Ranged
     cost: 12
@@ -946,13 +1045,14 @@ MonoBehaviour:
     perks: []
   - id: mobcamp
     displayName: Mob Camp
-    cost: 50
-    cooldown: 1
-    kind: 3
+    cost: 0
+    cooldown: 0
+    kind: 6
     rarity: 1
     inChests: 1
     chestLevel: -1
     tower: 
+    baseCamp: mob
     troop:
       count: 1
       hp: 100
@@ -972,51 +1072,35 @@ MonoBehaviour:
       structure:
         hp: 250
         radius: 0.3
-      troop:
-        count: 1
-        hp: 30
-        damage: 10
-        attackInterval: 0.6
-        range: 0.1
-        sight: 2
-        speed: 1.5
-        bodyRadius: 0.1
-        mass: 1
-        priority: 1
-        color: {r: 0.5, g: 0.75, b: 1, a: 1}
-        timing:
-          windup: 0.25
-          projectileSpeed: 0
-        playerFigure: 9
-      interval: 5
+      interval: 10
     perks:
     - level: 2
-      kind: 2
-      value: 0.1
+      kind: 4
+      value: 0.05
     - level: 3
-      kind: 2
-      value: 0.1
+      kind: 4
+      value: 0.05
     - level: 4
-      kind: 2
-      value: 0.1
+      kind: 4
+      value: 0.05
     - level: 5
-      kind: 2
-      value: 0.1
+      kind: 4
+      value: 0.05
     - level: 6
-      kind: 2
-      value: 0.1
+      kind: 4
+      value: 0.05
     - level: 7
-      kind: 2
-      value: 0.1
+      kind: 4
+      value: 0.05
     - level: 8
-      kind: 2
-      value: 0.1
+      kind: 4
+      value: 0.05
     - level: 9
-      kind: 2
-      value: 0.1
+      kind: 4
+      value: 0.05
     - level: 10
-      kind: 2
-      value: 0.1
+      kind: 4
+      value: 0.05
   - id: arrow
     displayName: Arrow
     cost: 20
@@ -1246,6 +1330,46 @@ MonoBehaviour:
     - level: 10
       kind: 2
       value: 0.1
+  - id: gust
+    displayName: Gust
+    cost: 10
+    cooldown: 15
+    kind: 8
+    rarity: 1
+    inChests: 1
+    chestLevel: 4
+    tower: 
+    wind:
+      seconds: 5
+      strength: 1.5
+    perks:
+    - level: 2
+      kind: 2
+      value: 0.05
+    - level: 3
+      kind: 2
+      value: 0.05
+    - level: 4
+      kind: 2
+      value: 0.05
+    - level: 5
+      kind: 2
+      value: 0.05
+    - level: 6
+      kind: 2
+      value: 0.05
+    - level: 7
+      kind: 2
+      value: 0.05
+    - level: 8
+      kind: 2
+      value: 0.05
+    - level: 9
+      kind: 2
+      value: 0.05
+    - level: 10
+      kind: 2
+      value: 0.05
   - id: wheel
     displayName: Spike Wheel
     cost: 30
@@ -2422,7 +2546,7 @@ MonoBehaviour:
   - name: Level 10
     startGold: -1
     mapId: CardBattle_L1
-    mode: 1
+    mode: 2
     enemyBaseGuards: 0
     unlockCard: 
     rewardChest: 
@@ -2432,7 +2556,7 @@ MonoBehaviour:
       chest: 
       rarity: 0
       card: 
-    enemyBaseHp: 7000
+    enemyBaseHp: 4000
     chests: 1
     chestGold: 10
     chestSpot: 0.25
@@ -2443,90 +2567,86 @@ MonoBehaviour:
         big: 0
         groups:
         - after: 0
-          raiders: 3
+          raiders: 2
           brutes: 0
           flyers: 0
-      - at: 12
+      - at: 13
         big: 0
         groups:
         - after: 0
-          raiders: 4
+          raiders: 2
           brutes: 0
           flyers: 0
-      - at: 19
+      - at: 21
         big: 0
         groups:
         - after: 0
           raiders: 0
           brutes: 0
-          flyers: 4
-      - at: 26
-        big: 0
-        groups:
-        - after: 0
-          raiders: 4
-          brutes: 0
-          flyers: 0
-      - at: 33
-        big: 0
-        groups:
-        - after: 0
-          raiders: 4
-          brutes: 1
-          flyers: 0
-      - at: 42
-        big: 1
-        groups:
-        - after: 0
-          raiders: 6
-          brutes: 4
-          flyers: 0
-      - at: 52
-        big: 0
-        groups:
-        - after: 0
-          raiders: 4
-          brutes: 0
-          flyers: 0
-      - at: 59
+          flyers: 2
+      - at: 29
         big: 0
         groups:
         - after: 0
           raiders: 3
           brutes: 0
-          flyers: 4
-      - at: 66
+          flyers: 0
+      - at: 37
         big: 0
         groups:
         - after: 0
-          raiders: 7
+          raiders: 0
+          brutes: 1
+          flyers: 0
+      - at: 49
+        big: 0
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 0
+          flyers: 0
+      - at: 57
+        big: 0
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 0
+          flyers: 2
+      - at: 65
+        big: 0
+        groups:
+        - after: 0
+          raiders: 3
           brutes: 0
           flyers: 0
       - at: 73
         big: 0
         groups:
         - after: 0
-          raiders: 3
+          raiders: 0
           brutes: 1
           flyers: 0
-      - at: 80
+      - at: 85
         big: 0
         groups:
         - after: 0
-          raiders: 4
+          raiders: 3
           brutes: 0
-          flyers: 4
-      - at: 90
+          flyers: 0
+      - at: 93
+        big: 0
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 0
+          flyers: 2
+      - at: 101
         big: 1
         groups:
         - after: 0
-          raiders: 7
-          brutes: 4
-          flyers: 0
-        - after: 2
           raiders: 0
-          brutes: 0
-          flyers: 4
+          brutes: 2
+          flyers: 0
       loop: []
       trickle: []
       trickleFrom: 5

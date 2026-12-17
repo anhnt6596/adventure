@@ -524,6 +524,7 @@ public class CardBattleHUD : MonoBehaviour
         if (picked != null)
             _bannerText.text = picked.kind == CardKind.Troop ? $"Place {picked.displayName} outside the red area"
                 : picked.kind == CardKind.Tower ? $"Place {picked.displayName} on a pedestal or the brick"
+                : picked.kind == CardKind.Shooter ? $"Place {picked.displayName} on the road or your half of a bridge"
                 : $"Place {picked.displayName} on the brick";
 
         UpdatePedestalPanel();

@@ -106,6 +106,12 @@ public class EnemyWaves
     readonly List<Share> _plan = new List<Share>();
     readonly List<(float at, SpawnGroup group)> _due = new List<(float, SpawnGroup)>();   // a listed wave's groups to come
 
+    // The next wave comes now rather than at its time; the ones after it keep theirs.
+    public void CallNext()
+    {
+        if (Started && !Over) _nextAt = System.Math.Min(_nextAt, _clock);
+    }
+
     public void Tick(float dt)
     {
         if (!Started) return;

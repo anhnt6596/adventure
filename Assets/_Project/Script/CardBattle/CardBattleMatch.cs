@@ -82,6 +82,7 @@ public class CardBattleMatch : IStartable, ITickable
     float _giantBone, _giantBoneDamage, _poison, _poisonSeconds;
     CardDef _treasure;   // the passive card that rains treasure chests, if the deck has one
     CardDef _startMine;  // the passive card that has a gold mine built at the start, if the deck has one
+    CardDef _baseCamp;   // the passive card whose troop the base turns out on a timer, if the deck has one
     CardDef _garrison;   // the passive card whose garrison guards the base, if the deck has one
     float _baseHealth;   // the player's base's extra health from passive cards, as a share of its own
 
@@ -106,7 +107,7 @@ public class CardBattleMatch : IStartable, ITickable
         _giantBone = 0f;
         _giantBoneDamage = 1f;
         _poison = _poisonSeconds = 0f;
-        CardDef garrison = null, treasure = null, startMine = null;
+        CardDef garrison = null, treasure = null, startMine = null, baseCamp = null;
         float baseHealth = 0f;
         foreach (var c in _config.deck)
         {
@@ -127,12 +128,14 @@ public class CardBattleMatch : IStartable, ITickable
             if (c.GarrisonAt(cardLevel) > 0) garrison = c;
             if (c.treasureEvery > 0f) treasure = c;
             if (c.startMine) startMine = c;
+            if (!string.IsNullOrEmpty(c.baseCamp)) baseCamp = c;
             baseHealth += c.BaseHealthAt(cardLevel);
         }
         if (deck.Count == 0) return;
         _garrison = garrison;
         _treasure = treasure;
         _startMine = startMine;
+        _baseCamp = baseCamp;
         _baseHealth = baseHealth;
         LevelIndex = level;
         Level = def;
@@ -178,6 +181,7 @@ public class CardBattleMatch : IStartable, ITickable
         World.GiantBone = _giantBone;
         World.GiantBoneDamage = _giantBoneDamage;
         World.StartMine = _startMine;
+        World.BaseCamp = _baseCamp;
         if (_treasure != null)
         {
             int lv = Mathf.Max(1, Collection.Level(_treasure.id)), more = _treasure.TreasureGoldAt(lv);
@@ -269,9 +273,10 @@ public class CardBattleMatch : IStartable, ITickable
     // The troops a troop card just put out, for whatever wants to watch them (a level's script).
     public event Action<CardDef, System.Collections.Generic.IReadOnlyList<Troop>> TroopsDeployed;
 
-    // A troop or spike wheel card is played the moment it is tapped: troops march out of the base, a wheel rolls
-    // out of it. Every other card is picked up and then placed on the map.
-    static bool PlayedOnTap(CardDef card) => card.kind == CardKind.Troop || card.kind == CardKind.Roller;
+    // A troop, spike wheel or wind card is played the moment it is tapped: troops march out of the base, a wheel
+    // rolls out of it, a wind blows from it. Every other card is picked up and then placed on the map.
+    static bool PlayedOnTap(CardDef card) =>
+        card.kind == CardKind.Troop || card.kind == CardKind.Roller || card.kind == CardKind.Wind;
 
     public void Select(int slot)
     {
@@ -285,6 +290,7 @@ public class CardBattleMatch : IStartable, ITickable
             if (State == MatchState.Playing && Playable(slot) && Economy.TrySpend(CostOf(tapped)))
             {
                 if (tapped.kind == CardKind.Roller) World.RollWheel(tapped);
+                else if (tapped.kind == CardKind.Wind) World.Blow(tapped);
                 else
                 {
                     var troops = World.DeployFromBase(tapped);
@@ -632,6 +638,7 @@ public class CardBattleMatch : IStartable, ITickable
                 else World.PlayTowerOnCell(card, at);
                 break;
             case CardKind.Camp: World.BuildCamp(card, at); break;
+            case CardKind.Shooter: World.BuildShooter(card, at); break;
             default: World.DeployTroops(card, at); break;
         }
 

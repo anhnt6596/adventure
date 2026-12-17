@@ -321,6 +321,46 @@ public static class Dog
         f.Box(head, new Vector3(0.342f, 0.24f, 0.04f), new Vector3(0.006f, 0.02f, 0.02f), OnAir, shadow: false);
     }
 
+    static readonly Color PotClay = new Color(0.78f, 0.42f, 0.26f);
+    static readonly Color PotRim = new Color(0.66f, 0.33f, 0.2f);
+    static readonly Color Soil = new Color(0.3f, 0.2f, 0.12f);
+    static readonly Color PodGreen = new Color(0.42f, 0.72f, 0.26f);
+    static readonly Color PodDark = new Color(0.27f, 0.52f, 0.17f);
+    static readonly Color Bore = new Color(0.1f, 0.16f, 0.06f);
+
+    // The pea shooter's dog: the ordinary dog sitting up in a clay pot, legs hidden in the soil and paws on the rim,
+    // a ruff of leaves round its neck, a sprout on its head and its snout grown into a green pod with a bore at the
+    // end. Muzzle is the mouth of the bore.
+    public static void BuildPeaDog(BlockFigure f)
+    {
+        MuttBody(f);
+        f.Box(f.Body, new Vector3(0f, 0.14f, 0f), new Vector3(0.5f, 0.28f, 0.44f), PotClay);
+        f.Box(f.Body, new Vector3(0f, 0.3f, 0f), new Vector3(0.58f, 0.07f, 0.52f), PotRim);
+        f.Box(f.Body, new Vector3(0f, 0.336f, 0f), new Vector3(0.5f, 0.01f, 0.44f), Soil, shadow: false);
+
+        for (int i = 0; i < 4; i++)
+        {
+            float yaw = 45f + 90f * i;
+            var leaf = f.Pivot("Leaf", f.Torso, new Vector3(0f, f.Neck - 0.02f, 0f), new Vector3(0f, yaw, 0f));
+            f.Box(leaf, new Vector3(0f, 0f, 0.2f), new Vector3(0.16f, 0.03f, 0.16f), PodGreen, new Vector3(-15f, 0f, 0f));
+        }
+
+        var head = f.Head = f.Pivot("Head", f.Torso, new Vector3(0f, f.Neck, 0f));
+        f.Box(head, new Vector3(0f, 0.18f, 0.01f), new Vector3(0.46f, 0.36f, 0.38f), BrownFur);
+        Eyes(f, head, 0.11f, 0.24f, 0.205f);
+        FloppyEars(f, head);
+
+        f.Box(head, new Vector3(0f, 0.12f, 0.28f), new Vector3(0.18f, 0.16f, 0.18f), PodGreen);
+        f.Box(head, new Vector3(0f, 0.12f, 0.39f), new Vector3(0.26f, 0.24f, 0.06f), PodDark);
+        f.Box(head, new Vector3(0f, 0.12f, 0.421f), new Vector3(0.14f, 0.14f, 0.01f), Bore, shadow: false);
+        f.Box(head, new Vector3(0f, 0.215f, 0.34f), new Vector3(0.07f, 0.04f, 0.04f), NoseBlack, shadow: false);
+        f.Muzzle = f.Pivot("Muzzle", head, new Vector3(0f, 0.12f, 0.43f));
+
+        var sprout = f.Pivot("Sprout", head, new Vector3(0f, 0.36f, -0.02f), new Vector3(-10f, 0f, 0f));
+        f.Box(sprout, new Vector3(0f, 0.05f, 0f), new Vector3(0.03f, 0.1f, 0.03f), PodDark);
+        f.Box(sprout, new Vector3(0.05f, 0.1f, 0f), new Vector3(0.1f, 0.02f, 0.06f), PodGreen, new Vector3(0f, 0f, 20f));
+    }
+
     static void Eyes(BlockFigure f, Transform head, float apart, float height, float face)
     {
         for (int side = -1; side <= 1; side += 2)
