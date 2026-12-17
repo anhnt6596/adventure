@@ -132,6 +132,64 @@ public static class Cat
         Ear(f, head, 1f, Ginger, 0.17f);
     }
 
+    // The melee cat in armor: a helmet with a crest, a breastplate and shoulder plates.
+    public static void BuildArmoredMelee(BlockFigure f)
+    {
+        BuildMelee(f);
+        f.Armor(1f, plateFront: 0.13f, headWidth: 0.46f, headTop: 0.36f, headDepth: 0.38f);
+    }
+
+    // The tom in armor, the breastplate standing out over his belly.
+    public static void BuildArmoredGuardian(BlockFigure f)
+    {
+        BuildGuardian(f);
+        f.Armor(TomGirth, plateFront: 0.13f * TomGirth + 0.1f, headWidth: 0.52f, headTop: 0.34f, headDepth: 0.4f);
+    }
+
+    static readonly Color Robe = new Color(0.3f, 0.2f, 0.5f);
+    static readonly Color BroomStick = new Color(0.45f, 0.3f, 0.16f);
+    static readonly Color Straw = new Color(0.9f, 0.75f, 0.4f);
+    static readonly Color StrawBand = new Color(0.55f, 0.2f, 0.2f);
+    const float BroomBob = 2.5f;       // radians a second
+
+    // The witch: a black cat in a purple robe, the wizard's hat and a wand.
+    public static void BuildWizard(BlockFigure f)
+    {
+        WitchCat(f);
+    }
+
+    // The witch on a broomstick: sitting astride it, legs forward, bobbing gently up and down.
+    public static void BuildBroomWizard(BlockFigure f)
+    {
+        WitchCat(f);
+        f.Box(f.Body, new Vector3(0f, 0.2f, 0.08f), new Vector3(0.05f, 0.05f, 0.95f), BroomStick);
+        f.Box(f.Body, new Vector3(0f, 0.2f, -0.43f), new Vector3(0.09f, 0.09f, 0.05f), StrawBand);
+        f.Box(f.Body, new Vector3(0f, 0.2f, -0.56f), new Vector3(0.18f, 0.16f, 0.22f), Straw);
+        float seed = Random.value * 10f;
+        f.Posing = fig =>
+        {
+            fig.Body.localPosition = Vector3.up * (Mathf.Sin((Time.time + seed) * BroomBob) * Hover);
+            fig.LegL.localRotation = Quaternion.Euler(-75f, 0f, -20f);
+            fig.LegR.localRotation = Quaternion.Euler(-75f, 0f, 20f);
+        };
+    }
+
+    static void WitchCat(BlockFigure f)
+    {
+        f.Frame(legs: Black, feet: Black, torso: Robe, sleeves: Robe, paws: Black);
+        f.Tail = f.Pivot("Tail", f.Torso, new Vector3(0f, 0.06f, -0.13f));
+        f.Box(f.Tail, new Vector3(0f, 0f, -0.08f), new Vector3(0.06f, 0.06f, 0.16f), Black);
+        f.Box(f.Tail, new Vector3(0f, 0.1f, -0.15f), new Vector3(0.06f, 0.2f, 0.06f), Black);
+
+        f.Head = f.Pivot("Head", f.Torso, new Vector3(0f, f.Neck, 0f));
+        f.Box(f.Head, new Vector3(0f, 0.18f, 0.01f), new Vector3(0.46f, 0.36f, 0.38f), Black);
+        Face(f, f.Head, GreenEye, Black);
+        Ear(f, f.Head, -1f, Black);
+        Ear(f, f.Head, 1f, Black);
+        f.WizardHat(headTop: 0.36f);
+        f.Wand();
+    }
+
     public static void BuildFlyer(BlockFigure f)
     {
         f.Frame(legs: BlueGrey, feet: White, torso: BlueGrey, sleeves: BlueGrey, paws: White);

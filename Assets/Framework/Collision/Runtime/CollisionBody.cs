@@ -42,6 +42,14 @@ public class CollisionBody : MonoBehaviour, ICollisionBody
 
     public void SetPassMask(int mask) => PassMask = mask;
 
+    public bool Airborne { get; private set; }
+    public void SetAirborne(bool airborne) => Airborne = airborne;
+
+    public int Faction { get; private set; }
+    public int Lets { get; private set; }
+    public void SetFaction(int faction) => Faction = faction;
+    public void SetLets(int faction) => Lets = faction;
+
     // Lets an owner drive mass from its stats/config instead of the serialized default.
     public void SetMass(float m) => mass = Mathf.Max(0f, m);
 

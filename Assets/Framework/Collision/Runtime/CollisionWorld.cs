@@ -63,7 +63,8 @@ public class CollisionWorld
     static void ResolvePair(ICollisionBody a, ICollisionBody b)
     {
         float invSum = a.InvMass + b.InvMass;
-        if (invSum <= 0f) return;
+        if (invSum <= 0f || a.Airborne != b.Airborne) return;
+        if (a.Lets != 0 && a.Lets == b.Faction || b.Lets != 0 && b.Lets == a.Faction) return;
 
         if (!Contact(a, b, out Vector3 normal, out float depth)) return;
 

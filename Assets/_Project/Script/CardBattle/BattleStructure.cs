@@ -23,6 +23,7 @@ public class BattleStructure : Unit, IDefended
     public float Height { get; private set; }
     public bool Raised { get; set; }   // up on a pedestal: melee cannot reach it
     public bool Loot { get; set; }     // a prize, not a foe: towers leave it, troops take it last
+    public bool Barrier { get; set; }  // a wall across the way: enemies go round it, and bite it only when held up
 
     public static BattleStructure Build(string name, Vector3 at, StructureStats stats, int team,
                                         PrimitiveType shape, Vector3 size, Color color, Transform parent,

@@ -169,6 +169,7 @@ public class BattleWorld
         NavBlockers.Clear();
         _slots.Clear();
         _shooters.Clear();
+        _barrierSlots.Clear();
         _heldMiddles.Clear();
         _pedestals.Clear();
         _pedestalTowers.Clear();
@@ -212,7 +213,7 @@ public class BattleWorld
                         b => (boss = BossCat.Build(b, this, _config.boss, Card(_config.raiderCard).troop, _playerBaseAt - m.Position)).Height, ""));
                     Barracks.AttachToWaves(EnemyBase, this, Waves, Card(_config.raiderCard).troop, Card(_config.bruteCard).troop,
                         Card(_config.archerCard).troop, Level.waves.archerEvery, _config.bomber, Level.waves.bomberEvery, _config.flyer, Level.waves.flyerEvery,
-                        bossStats.radius + GateStep, BridgeExit(bridges, m.Position), EnemyTeam);
+                        bossStats.radius + GateStep, BridgeExit(bridges, m.Position), EnemyTeam).Extras(ArmoredRaider, ArmoredBrute, Card(_config.wizardCard).troop, FlyingWizard);
                     break;
                 case BattleMarkerKind.EnemyBase:
                     _enemyBaseAt = m.Position;
@@ -231,7 +232,7 @@ public class BattleWorld
                     Barracks.AttachToWaves(EnemyBase, this, Waves, Card(_config.raiderCard).troop, Card(_config.bruteCard).troop,
                         Card(_config.archerCard).troop, Level.waves.archerEvery, _config.bomber, Level.waves.bomberEvery, _config.flyer, Level.waves.flyerEvery,
                         _config.enemyBase.radius + GateStep, BridgeExit(bridges, m.Position),
-                        EnemyTeam);
+                        EnemyTeam).Extras(ArmoredRaider, ArmoredBrute, Card(_config.wizardCard).troop, FlyingWizard);
                     break;
                 case BattleMarkerKind.EnemyTower:
                     BuildTower(Tower(_config.enemyTower), m.Position, EnemyTeam);
@@ -259,6 +260,7 @@ public class BattleWorld
             _forbidden.SetActive(false);
         }
 
+        _toEnemyBase.Walker = Teams.Player;
         _toEnemyBase.Bind(terrain, () => EnemyBase != null ? EnemyBase.transform.position : (Vector3?)null);
         _toPlayerBase.Bind(terrain, () => PlayerBase != null ? PlayerBase.transform.position : (Vector3?)null);
         foreach (var r in _routes)
@@ -537,6 +539,31 @@ public class BattleWorld
 
     // Every enemy troop as it comes out, for a level's script to watch.
     public event System.Action<Troop> EnemySpawned;
+    // The raider and the brute in armor: the same but for the armor, a little slower, and dressed for it.
+    TroopStats ArmoredRaider => Armored(Card(_config.raiderCard).troop);
+    TroopStats ArmoredBrute => Armored(Card(_config.bruteCard).troop);
+
+    // The witch on a broomstick: the witch's own troop, up in the air.
+    TroopStats FlyingWizard
+    {
+        get
+        {
+            var flying = Card(_config.wizardCard).troop.Copy();
+            flying.flying = true;
+            flying.enemyFigure = TroopFigure.FlyingWizardCat;
+            return flying;
+        }
+    }
+
+    TroopStats Armored(TroopStats plain)
+    {
+        var armored = plain.Copy();
+        armored.armor = _config.armoredArmor;
+        armored.speed = plain.speed * _config.armoredSpeed;
+        armored.enemyFigure = BlockFigure.ArmoredLook(plain.enemyFigure);
+        return armored;
+    }
+
     public bool IsBrute(Troop troop) => troop != null && troop.Stats == Card(_config.bruteCard).troop;
 
     public Troop SpawnTroop(string name, Vector3 at, TroopStats stats, int team, TroopRole role)
@@ -610,7 +637,19 @@ public class BattleWorld
 
     float Boost(CardDef card) => card.StatsAt(LevelOf(card));
 
-    TroopStats Leveled(CardDef card, TroopStats stats) => Boost(card) == 1f ? stats : stats.Scaled(Boost(card));
+    // A card's troops as they go out: scaled to its level, and armored by a passive card that dresses them.
+    TroopStats Leveled(CardDef card, TroopStats stats)
+    {
+        var leveled = Boost(card) == 1f ? stats : stats.Scaled(Boost(card));
+        if (!ArmorUp.TryGetValue(card.id, out float armor) || armor <= 0f) return leveled;
+        leveled = leveled == stats ? stats.Copy() : leveled;
+        leveled.armor += armor;
+        leveled.playerFigure = BlockFigure.ArmoredLook(leveled.playerFigure);
+        return leveled;
+    }
+
+    // Armor the passive cards add to troop cards' troops, by card id.
+    public IReadOnlyDictionary<string, float> ArmorUp { get; set; } = new Dictionary<string, float>();
 
     // The wells making gold, and every sum of gold made, by a mine or a chest. Whoever listens counts it (the HUD,
     // which also pops it up where it was made); with nobody listening it counts here.
@@ -664,14 +703,47 @@ public class BattleWorld
         }
     }
 
-    // Shooters go on the road, or on the player's half of a bridge, one to a tile.
+    // Shooters and barriers go on the road, or on the player's half of a bridge: a shooter one to a tile, clear of
+    // barriers; a barrier on build slots clear of shooters, putting fresh pieces in place of any it is laid over.
     const string ShooterGround = "Road";
+    const float ShooterClearance = 0.3f;   // world units between a shooter and a barrier's edge
     readonly List<BattleStructure> _shooters = new List<BattleStructure>();
+    readonly Dictionary<Vector2Int, BattleStructure> _barrierSlots = new Dictionary<Vector2Int, BattleStructure>();
 
     bool CanPlant(Vector3 at)
     {
         foreach (var s in _shooters)
             if (Standing(s) && (s.transform.position - at).sqrMagnitude < Tile * Tile * 0.25f) return false;
+        float clear = SlotSize * 0.5f + ShooterClearance;
+        foreach (var piece in _barrierSlots.Values)
+            if (Standing(piece) && (piece.transform.position - at).sqrMagnitude < clear * clear) return false;
+        return OnRoadSide(at);
+    }
+
+    // A barrier may go where every piece of it is on the way and clear of shooters.
+    public bool CanBarrier(BarrierStats stats, Vector3 at)
+    {
+        float clear = SlotSize * 0.5f + ShooterClearance;
+        foreach (var p in BarrierPieces(stats, at))
+        {
+            if (!OnRoadSide(p)) return false;
+            foreach (var s in _shooters)
+                if (Standing(s) && (s.transform.position - p).sqrMagnitude < clear * clear) return false;
+        }
+        return true;
+    }
+
+    Vector2Int SlotOf(Vector3 at)
+    {
+        Vector3 local = (at - SlotOrigin) / SlotSize;
+        return new Vector2Int(Mathf.FloorToInt(local.x), Mathf.FloorToInt(local.z));
+    }
+
+    static Rect Grown(Rect r, float by) => new Rect(r.xMin - by, r.yMin - by, r.width + by * 2f, r.height + by * 2f);
+
+    // The road, or the player's half of a bridge.
+    bool OnRoadSide(Vector3 at)
+    {
         if (DeckUnder(at) is Bridge bridge)
         {
             // The player's half: nearer the end away from the enemy's base.
@@ -768,6 +840,7 @@ public class BattleWorld
             case CardKind.Mine: shape = PrimitiveType.Cube; size = new Vector3(0.9f, 0.3f, 0.9f); return true;   // the mine model's own size
             case CardKind.Camp: shape = PrimitiveType.Cube; size = new Vector3(0.5f, 0.3f, 0.5f); return true;
             case CardKind.Shooter: shape = PrimitiveType.Cube; size = new Vector3(0.5f, 0.45f, 0.5f); return true;
+            case CardKind.Barrier: shape = PrimitiveType.Cube; size = new Vector3(1f, 0.25f, 1f); return true;   // resized to the spot as it is placed
             default: shape = default; size = default; return false;
         }
     }
@@ -932,6 +1005,135 @@ public class BattleWorld
         Barracks.AttachTimed(s, this, Leveled(card, card.camp.troop), card.camp.interval, card.camp.structure.radius + 0.4f,
             Teams.Player);
     }
+
+    // A barrier stands across the way the enemies walk there, on the build slots: one row of them along the way.
+    // Half as tall as a melee troop: low enough that one climbing over, or standing on top to fight, stays near the
+    // ground.
+    public float BarrierHeight => Troop.FigureHeight(Card(_config.raiderCard).troop.bodyRadius) * 0.5f;
+
+    // The way at a spot: its middle, the way along it (one fixed grid axis for the whole field: the nearer one to the
+    // line from the player's base to the enemy's), and how wide it is. On a bridge, the deck; on land, the road.
+    void Passage(Vector3 at, out Vector3 middle, out Vector3 along, out float width)
+    {
+        if (DeckUnder(at) is Bridge bridge)
+        {
+            middle = bridge.transform.position;
+            along = BaseAxis;
+            width = ((DeckRect)bridge.Shape).width;
+        }
+        else
+        {
+            middle = SnapToCell(at);
+            along = BaseAxis;
+            width = Tile;
+            // Across the road: the run of road tiles either side of this one.
+            if (CellAt(at, out var cell))
+            {
+                var side = Across(along) == Vector3.right ? Vector2Int.right : Vector2Int.up;
+                int lo = 0, hi = 0;
+                while (lo < RoadSearch && IsRoad(cell - side * (lo + 1))) lo++;
+                while (hi < RoadSearch && IsRoad(cell + side * (hi + 1))) hi++;
+                var from = cell - side * lo;
+                var to = cell + side * hi;
+                middle = (_terrain.CellToWorld(from.x, from.y) + _terrain.CellToWorld(to.x, to.y)) * 0.5f;
+                width = (lo + hi + 1) * Tile;
+            }
+        }
+        middle.y = 0f;
+    }
+
+    const int RoadSearch = 4;   // tiles either side looked at for the road's edge
+
+    bool IsRoad(Vector2Int cell)
+    {
+        if (_terrain == null || _terrain.Set == null || cell.x < 0 || cell.y < 0 || cell.x >= _terrain.Width
+            || cell.y >= _terrain.Height) return false;
+        byte id = _terrain.Map.Get(cell.x, cell.y);
+        return id < _terrain.Set.Count && _terrain.Set.layers[id].name == ShooterGround;
+    }
+
+    static Vector3 Axis(Vector3 v) => Mathf.Abs(v.x) >= Mathf.Abs(v.z) ? Vector3.right : Vector3.forward;
+    Vector3 BaseAxis => Axis(EnemyBasePosition - PlayerBasePosition);
+    static Vector3 Across(Vector3 along) => along == Vector3.right ? Vector3.forward : Vector3.right;
+
+    // On whole build slots: along the way, the row it was dropped in; across, the slots centred nearest where it was
+    // dropped, kept within the way's edges.
+    public Vector3 SnapBarrier(BarrierStats stats, Vector3 at)
+    {
+        Passage(at, out var middle, out var along, out float width);
+        var across = Across(along);
+        float slot = SlotSize;
+        Vector3 origin = SlotOrigin;
+        float a = (Mathf.Floor(Vector3.Dot(at - origin, along) / slot) + 0.5f) * slot;
+        float length = stats.length * slot;
+        float edge = Vector3.Dot(middle - origin, across) - width * 0.5f;
+        float lo = Mathf.Ceil(edge / slot - 0.01f) * slot, hi = Mathf.Floor((edge + width) / slot + 0.01f) * slot - length;
+        float start = Mathf.Round((Vector3.Dot(at - origin, across) - length * 0.5f) / slot) * slot;
+        start = Mathf.Clamp(start, lo, Mathf.Max(lo, hi));
+        Vector3 snapped = origin + along * a + across * (start + length * 0.5f);
+        snapped.y = 0f;
+        return snapped;
+    }
+
+    // The slots a barrier covers where it stands, world units across x and z: one row along the way.
+    public Vector2 BarrierSize(BarrierStats stats, Vector3 at)
+    {
+        Passage(at, out _, out var along, out _);
+        float length = stats.length * SlotSize;
+        return along == Vector3.right ? new Vector2(SlotSize, length) : new Vector2(length, SlotSize);
+    }
+
+    // The middles of a barrier's pieces, one to a slot, in a row across the way.
+    List<Vector3> BarrierPieces(BarrierStats stats, Vector3 at)
+    {
+        Passage(at, out _, out var along, out _);
+        var across = Across(along);
+        var pieces = new List<Vector3>(stats.length);
+        for (int i = 0; i < stats.length; i++)
+            pieces.Add(at + across * ((i - (stats.length - 1) * 0.5f) * SlotSize));
+        return pieces;
+    }
+
+    // A barrier goes up as pieces, a slot each, each with health of its own; one laid over a standing piece puts it
+    // back to full health. Each piece is a thin wall across the middle of its slot that stops the enemy only:
+    // the player's troops climb over it, and fight across it.
+    public void BuildBarrier(CardDef card, Vector3 at)
+    {
+        var stats = Boost(card) == 1f ? card.barrier.structure : card.barrier.structure.WithHp(card.barrier.structure.hp * Boost(card));
+        Passage(at, out _, out var along, out _);
+        var across = Across(along);
+        float thin = card.barrier.wall * SlotSize;
+        var size = along == Vector3.right ? new Vector2(thin, SlotSize) : new Vector2(SlotSize, thin);
+        foreach (var p in BarrierPieces(card.barrier, at))
+        {
+            var slot = SlotOf(p);
+            // A piece already standing there is made whole again rather than pulled down: whatever is biting it
+            // keeps a live target.
+            if (_barrierSlots.TryGetValue(slot, out var old) && Standing(old))
+            {
+                old.Health.Heal(old.Health.MaxHp);
+                continue;
+            }
+            Vector3 home = along * Mathf.Sign(Vector3.Dot(PlayerBasePosition - p, along));
+            var piece = Track(BattleStructure.Build(card.displayName, p, stats, Teams.Player, _root,
+                b => Palisade.Build(b.transform, across, home, SlotSize, BarrierHeight), ""));
+            piece.Barrier = true;
+            var wall = piece.GetComponent<CollisionBody>();
+            wall.SetRect(size);
+            wall.SetLets(Teams.Player);
+            piece.Health.SetHitRadius(SlotSize * 0.5f);
+            _barrierSlots[slot] = piece;
+            NavBlockers.Add(p, size, BarrierInflate, Teams.Player);
+            piece.Health.Died += _ =>
+            {
+                NavBlockers.Remove(p);
+                if (_barrierSlots.TryGetValue(slot, out var now) && now == piece) _barrierSlots.Remove(slot);
+            };
+        }
+    }
+
+    // Barely grown for the paths: a gap between barriers that a slim troop fits through reads as open.
+    const float BarrierInflate = 0.05f;
 
     // A shooter card's dog, planted where it was dropped. It stands in the way rather than blocking the road: the
     // enemy walk up to it and bite.

@@ -52,6 +52,20 @@ public static class Dog
 
     public static void BuildPlain(BlockFigure f) => Mutt(f);
 
+    // The melee dog in armor.
+    public static void BuildArmoredMelee(BlockFigure f)
+    {
+        BuildMelee(f);
+        f.Armor(1f, plateFront: 0.13f, headWidth: 0.46f, headTop: 0.36f, headDepth: 0.38f);
+    }
+
+    // The bulldog in armor, the breastplate standing out over his belly.
+    public static void BuildArmoredGuardian(BlockFigure f)
+    {
+        BuildGuardian(f);
+        f.Armor(BulldogGirth, plateFront: 0.13f * BulldogGirth + 0.1f, headWidth: 0.54f, headTop: 0.32f, headDepth: 0.4f);
+    }
+
     static readonly Color PupWhite = new Color(0.97f, 0.97f, 0.95f);
     static readonly Color PupSpot = new Color(0.12f, 0.12f, 0.12f);
 
@@ -319,6 +333,15 @@ public static class Dog
         for (int side = -1; side <= 1; side += 2)
             f.Box(head, new Vector3(side * 0.342f, 0.2f, 0f), new Vector3(0.006f, 0.06f, 0.06f), BowPink, shadow: false);
         f.Box(head, new Vector3(0.342f, 0.24f, 0.04f), new Vector3(0.006f, 0.02f, 0.02f), OnAir, shadow: false);
+    }
+
+    // The wizard: the ordinary dog in a tall pointed hat, gold-banded with a star on the front, its tip flopping
+    // back, and a wand in the right paw, swung like a club to cast. Muzzle is the wand's glowing tip.
+    public static void BuildWizard(BlockFigure f)
+    {
+        Mutt(f);
+        f.WizardHat(headTop: 0.36f);
+        f.Wand();
     }
 
     static readonly Color PotClay = new Color(0.78f, 0.42f, 0.26f);

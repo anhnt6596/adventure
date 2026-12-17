@@ -9,7 +9,7 @@ public class Barracks : MonoBehaviour
 
     BattleWorld _world;
     EnemyWaves _waves;
-    TroopStats _troop, _brute, _archer, _bomber, _flyer;
+    TroopStats _troop, _brute, _archer, _bomber, _flyer, _armoredRaider, _armoredBrute, _wizard, _flyingWizard;
     float _interval, _timer, _gap, _spawnOffset;
     int _team, _pending, _archerEvery, _bomberEvery, _flyerEvery, _sent;
     bool _pendingBrute;
@@ -67,17 +67,38 @@ public class Barracks : MonoBehaviour
         _pendingBrute |= brute && _brute != null;
     }
 
-    // A group of a wave all out at once, side by side across the way out: brutes in the middle, raiders either side
-    // of them, flyers on the outside.
-    public void SendGroup(int raiders, int brutes, int flyers)
+    // The armored raider and brute, and the witch on foot and on a broomstick, it can let out as well.
+    public void Extras(TroopStats armoredRaider, TroopStats armoredBrute, TroopStats wizard, TroopStats flyingWizard)
+    {
+        _armoredRaider = armoredRaider;
+        _armoredBrute = armoredBrute;
+        _wizard = wizard;
+        _flyingWizard = flyingWizard;
+    }
+
+    // A group of a wave all out at once, side by side across the way out: brutes in the middle, armored before
+    // plain, raiders either side of them, the armored nearer the middle, then witches, flyers on the outside.
+    public void SendGroup(int raiders, int brutes, int flyers, int armoredRaiders = 0, int armoredBrutes = 0,
+                          int wizards = 0, int flyingWizards = 0)
     {
         if (_brute == null) brutes = 0;
         if (_flyer == null) flyers = 0;
+        if (_armoredRaider == null) armoredRaiders = 0;
+        if (_armoredBrute == null) armoredBrutes = 0;
+        if (_wizard == null) wizards = 0;
+        if (_flyingWizard == null) flyingWizards = 0;
         var row = new System.Collections.Generic.List<(TroopStats stats, string name)>();
         for (int i = 0; i < flyers / 2; i++) row.Add((_flyer, "Flyer"));
+        for (int i = 0; i < flyingWizards / 2; i++) row.Add((_flyingWizard, "Flying Witch"));
+        for (int i = 0; i < wizards / 2; i++) row.Add((_wizard, "Witch"));
         for (int i = 0; i < raiders / 2; i++) row.Add((_troop, "Raider"));
+        for (int i = 0; i < armoredRaiders / 2; i++) row.Add((_armoredRaider, "Armored Raider"));
+        for (int i = 0; i < armoredBrutes; i++) row.Add((_armoredBrute, "Armored Brute"));
         for (int i = 0; i < brutes; i++) row.Add((_brute, "Brute"));
+        for (int i = armoredRaiders / 2; i < armoredRaiders; i++) row.Add((_armoredRaider, "Armored Raider"));
         for (int i = raiders / 2; i < raiders; i++) row.Add((_troop, "Raider"));
+        for (int i = wizards / 2; i < wizards; i++) row.Add((_wizard, "Witch"));
+        for (int i = flyingWizards / 2; i < flyingWizards; i++) row.Add((_flyingWizard, "Flying Witch"));
         for (int i = flyers / 2; i < flyers; i++) row.Add((_flyer, "Flyer"));
         for (int i = 0; i < row.Count; i++)
             Spawn(row[i].stats, row[i].name, (i - (row.Count - 1) * 0.5f) * BattleWorld.AbreastGap);

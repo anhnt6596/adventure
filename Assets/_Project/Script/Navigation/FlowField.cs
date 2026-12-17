@@ -68,6 +68,9 @@ public class FlowField : ITickable
 
     public bool Ready => _grid != null && _query != null && _dist != null;
 
+    // The side that walks this field: it goes through the walls that let its side pass. 0 for none.
+    public int Walker { get; set; }
+
     // Bound by ArenaRunner when a run opens, unbound when it closes. Not resolved from the scene: the field
     // must stop existing the moment the map it describes does, and "the runner says so" is a clearer rule than
     // "it noticed the terrain changed".
@@ -245,7 +248,7 @@ public class FlowField : ITickable
     bool Walkable(int x, int y)
     {
         Vector3 p = ToWorld(x, y);
-        return _query.IsWalkable(p) && !NavBlockers.Contains(p);
+        return _query.IsWalkable(p) && !NavBlockers.Contains(p, Walker);
     }
 
     Vector3 ToWorld(int x, int y) => _origin + _stepX * x + _stepZ * y;
@@ -267,5 +270,5 @@ public class FlowField : ITickable
     // This is what keeps a hunter from looking like it is on rails. In an open arena the answer is yes almost
     // always and it walks straight at you; the field only takes over when something is genuinely in the way.
     public bool CanWalkStraight(Vector3 from, Vector3 to, float radius)
-        => _query != null && _query.CanMove(from, to, radius) && !NavBlockers.Crosses(from, to, radius);
+        => _query != null && _query.CanMove(from, to, radius) && !NavBlockers.Crosses(from, to, radius, Walker);
 }

@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// A wind card's gust: for its seconds every enemy troop is carried back along its way, Strength over its mass tiles
-// a second, against its own walking. A light one goes backwards, a heavy one only slows. Streaks of air run with it.
+// A wind card's gust: for its seconds every enemy troop is carried back along its way at Strength over its mass,
+// against its own walking. A light one goes backwards, a heavy one only slows. Streaks of air run with it.
 public class Wind : MonoBehaviour
 {
     const float StreakEvery = 0.03f;
@@ -33,7 +33,7 @@ public class Wind : MonoBehaviour
         _left -= dt;
         if (_left <= 0f) { Destroy(gameObject); return; }
 
-        float push = _stats.strength * BattleWorld.Tile;
+        float push = _stats.strength;
         foreach (var troop in _world.Enemies)
         {
             if (troop == null) continue;

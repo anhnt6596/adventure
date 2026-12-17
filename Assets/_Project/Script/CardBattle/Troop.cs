@@ -12,6 +12,10 @@ public enum TroopRole
 public class Troop : DynamicUnit, IDealsDamage, IDefended
 {
     const float RescanInterval = 0.25f;
+    // Held up: walking yet covering under this share of its pace, for this long. Only then does a barrier in the way
+    // become worth biting.
+    const float StallPace = 0.25f;
+    const float StuckAfter = 0.6f;
     const float LeashFactor = 1.5f;   // a defender gives up a target this many sight-radii from its post
     const float ProvokedReach = 3f;   // sight multiple out to which an attacker it was hit by stays in its view
     const float MuzzleHeight = 0.5f;
@@ -95,6 +99,8 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
 
         var body = go.AddComponent<CollisionBody>();
         body.SetRadius(stats.bodyRadius);
+        body.SetAirborne(stats.flying);
+        body.SetFaction(team);
 
         troop._self = go.AddComponent<Damageable>();
         troop._self.SetHitRadius(stats.bodyRadius);
@@ -136,6 +142,8 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
                     block.Throw(t, stats.timing.projectileSpeed, big ? stats.damage * world.GiantBoneDamage : stats.damage, troop);
                 };
             }
+            else if (shoots && block.Casts)
+                fire = t => MagicOrb.Launch(block.Muzzle.position, t, stats.timing.projectileSpeed, stats.damage, troop);
         }
         if (!shoots && stats.splash > 0f)
             fire = t => troop.StartCoroutine(troop.Smash(stats.damage, stats.splash * BattleWorld.Tile));
@@ -158,12 +166,45 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
         if (_stats != null && _self != null && _self.IsAlive && _world != null && _world.Playing)
             Think();
         base.Update();
+        Climb();
     }
+
+    // Over a wall of its own side's it climbs: its figure goes up and over in an arc, to the wall's top, as its body
+    // walks through. Only while climbing is the figure moved, and never once it has fallen: then it moves itself.
+    bool _climbing;
+
+    void Climb()
+    {
+        if (_figure == null || _stats == null || _stats.flying || _world == null || !_self.IsAlive) return;
+        float t = NavBlockers.Crossing(transform.position, BodyRadius, Team);
+        if (t < 0f)
+        {
+            if (_climbing) _figure.transform.localPosition = Vector3.zero;
+            _climbing = false;
+            return;
+        }
+        _climbing = true;
+        _figure.transform.localPosition = Vector3.up * (Mathf.Sin(t * Mathf.PI) * _world.BarrierHeight);
+    }
+
+    float _stalled;    // seconds it has walked without getting anywhere
+    bool _walked;      // it was walking last frame
+    Vector3 _lastAt;
+    bool Stuck => _stalled >= StuckAfter;
 
     void Think()
     {
         float dt = Time.deltaTime;
         if (_deploying > 0f) { _deploying -= dt; return; }
+
+        if (_walked)
+        {
+            Vector3 moved = transform.position - _lastAt;
+            moved.y = 0f;
+            _stalled = moved.magnitude < MoveSpeed * dt * StallPace ? _stalled + dt : 0f;
+        }
+        _walked = false;
+        _lastAt = transform.position;
 
         // Mid-swing it stands its ground and finishes the blow, to the end of the animation, not just the hit.
         if (_attack.Swinging)
@@ -207,6 +248,7 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
             else
             {
                 Move(Chase(ApproachPoint(_target), dt));
+                _walked = true;
             }
             return;
         }
@@ -223,6 +265,7 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
             Move(_waypoint.HasValue
                 ? _world.RouteDirection(_waypoint.Value, transform.position, BodyRadius)
                 : _world.AdvanceDirection(Team, transform.position, BodyRadius));
+            _walked = true;
         }
         else
         {
@@ -398,7 +441,7 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
     {
         var path = GridPath.Instance;
         Vector3 from = transform.position;
-        if (path == null || path.CanWalkStraight(from, goal, BodyRadius)) { _repath = 0f; return Flat(goal - from); }
+        if (path == null || path.CanWalkStraight(from, goal, BodyRadius, Team)) { _repath = 0f; return Flat(goal - from); }
 
         _repath -= dt;
         if (_repath <= 0f)
@@ -419,6 +462,9 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
     bool Valid(IDamageable t)
     {
         if (t == null || !t.IsAlive || !Reachable(t)) return false;
+        // A barrier is gone round, through the gap it leaves; only one held up by it bites it.
+        if (!Stuck && t is Component w && w.GetComponentInParent<BattleStructure>() is BattleStructure wall && wall.Barrier)
+            return false;
         bool attacker = _attackers.Contains(t);
         // Measured to its edge, as it is seen: a square base's walls, a round body's rim.
         float keep = Sight * (attacker ? ProvokedReach : 1.2f);

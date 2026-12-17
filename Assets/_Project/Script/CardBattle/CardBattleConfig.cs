@@ -4,7 +4,7 @@ using UnityEngine;
 // Guard: never in the deck or the hand; picked apart, into the base's guard slots, each one there manning a post of
 // the keep for the whole match.
 // Passive: never played; it sits in the deck and does its part from the start of the match.
-public enum CardKind { Troop, Mine, Tower, Camp, Roller, Guard, Passive, Shooter, Wind }
+public enum CardKind { Troop, Mine, Tower, Camp, Roller, Guard, Passive, Shooter, Wind, Barrier }
 
 public enum TowerKind { Arrow, Mortar, Gatling }
 
@@ -15,7 +15,7 @@ public enum CardRarity { Common, Rare, Epic, Legendary }
 public enum TargetPriority { Nearest, UnitsFirst, StructuresFirst }
 
 // What a troop looks like. Capsule is the placeholder every troop falls back to.
-public enum TroopFigure { Capsule, StickCat, BoneDog, ThrowingDog, CrossbowDog, PlainDog, FishCat, GuardDog, FatCat, Puppy, BombCat, FlyingCat, CrossbowCat, BombDog, AnnouncerDog, PeaDog }
+public enum TroopFigure { Capsule, StickCat, BoneDog, ThrowingDog, CrossbowDog, PlainDog, FishCat, GuardDog, FatCat, Puppy, BombCat, FlyingCat, CrossbowCat, BombDog, AnnouncerDog, PeaDog, ArmoredCat, ArmoredFatCat, WizardDog, ArmoredBoneDog, ArmoredGuardDog, WizardCat, FlyingWizardCat }
 
 // The beats of one attack: how long the swing takes before the blow lands, and how fast its shot flies
 // (0 = a melee blow that lands at the end of the swing).
@@ -67,6 +67,8 @@ public class TroopStats
     [Tooltip("Its splash and its death blast reach up to what is in the air (flyers) as well as the ground.")]
     public bool hitsAir;
 
+    public TroopStats Copy() => (TroopStats)MemberwiseClone();
+
     // A copy with health and damage scaled, for a card raised above level 1.
     public TroopStats Scaled(float factor)
     {
@@ -106,6 +108,7 @@ public class CardDef
     public RollerStats roller = new RollerStats();
     public ShooterStats shooter = new ShooterStats();
     public WindStats wind = new WindStats();
+    public BarrierStats barrier = new BarrierStats();
     [Tooltip("Passive card: gold added to the player's at the start of a match, at level 1.")]
     [Min(0)] public int startGold;
     [Tooltip("Passive card: chance each bone the player's troops throw flies giant, at level 1.")]
@@ -122,6 +125,10 @@ public class CardDef
     [Tooltip("Passive card: the id of the troop card whose troop, at that card's level, the player's base turns out " +
              "one at a time every Camp interval; empty for none.")]
     public string baseCamp;
+    [Tooltip("Passive card: the troop cards, by id, whose troops go out armored, with Armor Up more armor than " +
+             "their own at level 1.")]
+    public string[] armorFor = new string[0];
+    [Min(0f)] public float armorUp;
     [Tooltip("Passive card: a treasure chest falls on a random spot of a bridge every this many seconds of play, " +
              "at level 1.")]
     [Min(0f)] public float treasureEvery;
@@ -169,6 +176,7 @@ public class CardDef
     public float GiantBoneDamageAt(int level) => giantBoneDamage + Perk(level, PerkKind.GiantBoneDamage);
     public float CritEveryAt(int level) => Mathf.Max(0f, critEvery + Perk(level, PerkKind.CritEvery));
     public float RangeAt(int level) => 1f + Perk(level, PerkKind.Range);
+    public float ArmorUpAt(int level) => armorFor.Length > 0 ? armorUp + Perk(level, PerkKind.Armor) : 0f;
     public float TreasureEveryAt(int level) => treasureEvery * Mathf.Max(0.1f, 1f - Perk(level, PerkKind.Interval));
     public int TreasureGoldAt(int level) => Mathf.RoundToInt(Perk(level, PerkKind.TreasureGold));
     public float PoisonAt(int level) => poison > 0f ? Mathf.Max(0f, poison + Perk(level, PerkKind.Poison)) : 0f;
@@ -185,7 +193,7 @@ public class CardDef
 // GiantBoneDamage: added to the times an ordinary bone's damage a giant one does. Interval also cuts the time
 // between treasure chests. TreasureGold: gold added to both ends of a treasure chest's range. CritEvery: seconds
 // added to a tower's charge before a sure crit (from none, it brings crits in). Range: share added to a tower's reach.
-public enum PerkKind { Cost, Cooldown, Stats, DoubleYield, Interval, StartGold, GiantBone, Poison, Garrison, BaseHealth, GiantBoneDamage, TreasureGold, CritEvery, Range }
+public enum PerkKind { Cost, Cooldown, Stats, DoubleYield, Interval, StartGold, GiantBone, Poison, Garrison, BaseHealth, GiantBoneDamage, TreasureGold, CritEvery, Range, Armor }
 
 [Serializable]
 public struct LevelPerk
@@ -223,13 +231,28 @@ public class ShooterStats
 }
 
 
+// A wall set across the road or the player's half of a bridge, one row of build slots, in pieces a slot each with
+// health of their own. It stops the enemy only: an enemy goes round it when it can and bites it only when held up
+// by it; the player's troops climb over it, and fight across it. Flyers pass over.
+[Serializable]
+public class BarrierStats
+{
+    [Tooltip("Each piece's.")]
+    public StructureStats structure = new StructureStats { hp = 350f, radius = 0.3f };
+    [Tooltip("Build slots across the way: its pieces.")]
+    [Min(1)] public int length = 3;
+    [Tooltip("How much of its slot, along the way, the wall itself takes.")]
+    [Range(0.05f, 1f)] public float wall = 0.3f;
+}
+
 // A wind blowing from the player's base toward the enemy's for a while: every enemy is pushed back along its way at
 // Strength over its mass, so a light one is blown back and a heavy one only held up. The player's own are spared.
 [Serializable]
 public class WindStats
 {
     [Min(0.1f)] public float seconds = 5f;
-    [Tooltip("Tiles per second it pushes an enemy of mass 1; a heavier one is pushed this over its mass.")]
+    [Tooltip("How fast it pushes an enemy of mass 1, in the units of a troop's speed; a heavier one is pushed this " +
+             "over its mass.")]
     [Min(0f)] public float strength = 1.5f;
 }
 
@@ -460,6 +483,10 @@ public struct SpawnGroup
     [Min(0)] public int raiders;
     [Min(0)] public int brutes;
     [Min(0)] public int flyers;
+    [Min(0)] public int armoredRaiders;
+    [Min(0)] public int armoredBrutes;
+    [Min(0)] public int wizards;
+    [Min(0)] public int flyingWizards;
 }
 
 // A prize handed out outside a match (the lucky wheel, the daily login): Dog Coin, Gems, chests put in the store,
@@ -688,6 +715,12 @@ public class CardBattleConfig : ScriptableObject
     public string raiderCard = "melee";
     public string bruteCard = "guardian";
     public string archerCard = "ranged";
+    [Tooltip("The witch, on foot and on a broomstick: this card's troop either way.")]
+    public string wizardCard = "wizard";
+    [Tooltip("The armored raider and brute: the raider and the brute in armor, with this much of it and this share " +
+             "of their speed.")]
+    [Min(0f)] public float armoredArmor = 100f;
+    [Range(0.1f, 1f)] public float armoredSpeed = 0.85f;
     [Tooltip("The enemy's own: no card fields it. Goes off when it dies.")]
     public TroopStats bomber = new TroopStats();
     [Tooltip("The enemy's own: a flying cat that throws fish bones. Only shots and the arrow and gatling towers reach it.")]

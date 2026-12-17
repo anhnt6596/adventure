@@ -21,4 +21,11 @@ public interface ICollisionBody
     // Bit per terrain id this body may enter. A buff opens water by setting its bit; nothing about
     // the terrain changes.
     int PassMask { get; }
+
+    // Up in the air: it meets only other bodies in the air, never those on the ground.
+    bool Airborne { get; }
+
+    // The side it is on, 0 for none; and the side it lets pass through it, 0 for none (a wall only its own cross).
+    int Faction { get; }
+    int Lets { get; }
 }

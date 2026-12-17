@@ -83,6 +83,7 @@ public class CardBattleMatch : IStartable, ITickable
     CardDef _treasure;   // the passive card that rains treasure chests, if the deck has one
     CardDef _startMine;  // the passive card that has a gold mine built at the start, if the deck has one
     CardDef _baseCamp;   // the passive card whose troop the base turns out on a timer, if the deck has one
+    readonly System.Collections.Generic.Dictionary<string, float> _armorUp = new System.Collections.Generic.Dictionary<string, float>();
     CardDef _garrison;   // the passive card whose garrison guards the base, if the deck has one
     float _baseHealth;   // the player's base's extra health from passive cards, as a share of its own
 
@@ -109,6 +110,7 @@ public class CardBattleMatch : IStartable, ITickable
         _poison = _poisonSeconds = 0f;
         CardDef garrison = null, treasure = null, startMine = null, baseCamp = null;
         float baseHealth = 0f;
+        _armorUp.Clear();
         foreach (var c in _config.deck)
         {
             if (c == null || !Collection.InDeck(c.id)) continue;
@@ -129,6 +131,8 @@ public class CardBattleMatch : IStartable, ITickable
             if (c.treasureEvery > 0f) treasure = c;
             if (c.startMine) startMine = c;
             if (!string.IsNullOrEmpty(c.baseCamp)) baseCamp = c;
+            foreach (var id in c.armorFor)
+                _armorUp[id] = (_armorUp.TryGetValue(id, out float had) ? had : 0f) + c.ArmorUpAt(cardLevel);
             baseHealth += c.BaseHealthAt(cardLevel);
         }
         if (deck.Count == 0) return;
@@ -182,6 +186,7 @@ public class CardBattleMatch : IStartable, ITickable
         World.GiantBoneDamage = _giantBoneDamage;
         World.StartMine = _startMine;
         World.BaseCamp = _baseCamp;
+        World.ArmorUp = _armorUp;
         if (_treasure != null)
         {
             int lv = Mathf.Max(1, Collection.Level(_treasure.id)), more = _treasure.TreasureGoldAt(lv);
@@ -581,6 +586,11 @@ public class CardBattleMatch : IStartable, ITickable
 
         active.transform.position = at + (active == _preview ? Vector3.up * 0.03f : Vector3.zero);
         if (card.kind == CardKind.Tower) ShowRange(card, at);
+        if (card.kind == CardKind.Barrier && active != _preview)
+        {
+            var size = World.BarrierSize(card.barrier, at);
+            active.transform.GetChild(0).localScale = new Vector3(size.x, World.BarrierHeight, size.y);
+        }
         Color tint = ok ? BattleColors.Valid : BattleColors.Invalid;
         if (active == _preview) BattleVisual.Recolor(_preview, tint);
         else foreach (var part in active.GetComponentsInChildren<Renderer>()) BattleVisual.Recolor(part.gameObject, tint);
@@ -639,6 +649,7 @@ public class CardBattleMatch : IStartable, ITickable
                 break;
             case CardKind.Camp: World.BuildCamp(card, at); break;
             case CardKind.Shooter: World.BuildShooter(card, at); break;
+            case CardKind.Barrier: World.BuildBarrier(card, at); break;
             default: World.DeployTroops(card, at); break;
         }
 
@@ -667,6 +678,7 @@ public class CardBattleMatch : IStartable, ITickable
             return true;
         }
         legal = card.kind == CardKind.Troop ? World.CanDeployTroop(at)
+            : card.kind == CardKind.Barrier ? World.CanBarrier(card.barrier, at = World.SnapBarrier(card.barrier, at))
             : World.CanBuild(card.kind, at = World.SnapBuilding(card.kind, at));
         return true;
     }

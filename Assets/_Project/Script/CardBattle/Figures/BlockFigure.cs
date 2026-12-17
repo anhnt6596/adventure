@@ -91,6 +91,8 @@ public class BlockFigure : MonoBehaviour, ISwingView
     internal System.Action<Transform> Thrown;
     public bool Throws => Thrown != null;
     public bool ThrowsBones { get; internal set; }
+    // Set by a species with a wand: its shots are spells, cast from Muzzle.
+    public bool Casts { get; internal set; }
     public float ThrowSize { get; set; } = 1f;   // what it throws, in flight, against the usual
 
     readonly List<Renderer> _renderers = new List<Renderer>();
@@ -164,11 +166,18 @@ public class BlockFigure : MonoBehaviour, ISwingView
             case TroopFigure.PlainDog: Dog.BuildPlain(figure); break;
             case TroopFigure.GuardDog: Dog.BuildGuardian(figure); break;
             case TroopFigure.FatCat: Cat.BuildGuardian(figure); break;
+            case TroopFigure.ArmoredCat: Cat.BuildArmoredMelee(figure); break;
+            case TroopFigure.ArmoredFatCat: Cat.BuildArmoredGuardian(figure); break;
             case TroopFigure.Puppy: Dog.BuildPuppy(figure); break;
             case TroopFigure.BombCat: Cat.BuildBomber(figure); break;
             case TroopFigure.BombDog: Dog.BuildBomber(figure); break;
             case TroopFigure.AnnouncerDog: Dog.BuildAnnouncer(figure); break;
             case TroopFigure.PeaDog: Dog.BuildPeaDog(figure); break;
+            case TroopFigure.WizardDog: Dog.BuildWizard(figure); break;
+            case TroopFigure.ArmoredBoneDog: Dog.BuildArmoredMelee(figure); break;
+            case TroopFigure.ArmoredGuardDog: Dog.BuildArmoredGuardian(figure); break;
+            case TroopFigure.WizardCat: Cat.BuildWizard(figure); break;
+            case TroopFigure.FlyingWizardCat: Cat.BuildBroomWizard(figure); break;
             case TroopFigure.FlyingCat: Cat.BuildFlyer(figure); break;
         }
     }
@@ -208,6 +217,60 @@ public class BlockFigure : MonoBehaviour, ISwingView
         }
 
         Grip = Pivot("Grip", ArmR, new Vector3(0f, -sleeve - 0.04f, 0f), new Vector3(-50f, 0f, 0f));
+    }
+
+    // The same kind dressed in armor, for those that have an armored look; any other as it is.
+    public static TroopFigure ArmoredLook(TroopFigure kind) => kind switch
+    {
+        TroopFigure.StickCat => TroopFigure.ArmoredCat,
+        TroopFigure.FatCat => TroopFigure.ArmoredFatCat,
+        TroopFigure.BoneDog => TroopFigure.ArmoredBoneDog,
+        TroopFigure.GuardDog => TroopFigure.ArmoredGuardDog,
+        _ => kind,
+    };
+
+    static readonly Color Steel = new Color(0.66f, 0.7f, 0.76f);
+    static readonly Color SteelDark = new Color(0.42f, 0.46f, 0.52f);
+
+    // Steel over a built figure: the top of the head capped, a crest along it, a plate on the chest, a plate on
+    // each shoulder. Head sizes as the species' head box, its top at headTop above the neck; plateFront how far
+    // in front of the torso's middle its chest stands.
+    internal void Armor(float girth, float plateFront, float headWidth, float headTop, float headDepth)
+    {
+        Box(Head, new Vector3(0f, headTop - 0.05f, 0f), new Vector3(headWidth + 0.04f, 0.14f, headDepth + 0.04f), Steel);
+        Box(Head, new Vector3(0f, headTop + 0.06f, -0.02f), new Vector3(0.05f, 0.08f, headDepth * 0.8f), SteelDark);
+        Box(Torso, new Vector3(0f, Neck * 0.55f, plateFront + 0.015f), new Vector3(0.3f * girth, Neck * 0.75f, 0.03f), Steel);
+        foreach (var arm in new[] { ArmL, ArmR })
+            Box(arm, new Vector3(0f, 0.01f, 0f), new Vector3(0.15f * girth, 0.07f, 0.18f * girth), SteelDark);
+    }
+
+    static readonly Color HatPurple = new Color(0.36f, 0.22f, 0.62f);
+    static readonly Color HatBand = new Color(0.98f, 0.82f, 0.25f);
+    static readonly Color WandWood = new Color(0.3f, 0.18f, 0.1f);
+    static readonly Color WandTip = new Color(0.95f, 0.75f, 1f);
+
+    // A tall pointed wizard's hat on the head, gold-banded with a star on the front, its tip flopping back; the
+    // brim sits on the head's top, headTop above the neck.
+    internal void WizardHat(float headTop)
+    {
+        Box(Head, new Vector3(0f, headTop + 0.02f, 0f), new Vector3(0.58f, 0.04f, 0.5f), HatPurple);
+        Box(Head, new Vector3(0f, headTop + 0.06f, 0f), new Vector3(0.37f, 0.04f, 0.35f), HatBand);
+        var hat = Pivot("Hat", Head, new Vector3(0f, headTop + 0.08f, 0f), new Vector3(-8f, 0f, 0f));
+        Box(hat, new Vector3(0f, 0.06f, 0f), new Vector3(0.34f, 0.14f, 0.32f), HatPurple);
+        Box(hat, new Vector3(0f, 0.06f, 0.161f), new Vector3(0.07f, 0.07f, 0.01f), HatBand, new Vector3(0f, 0f, 45f), shadow: false);
+        var upper = Pivot("HatTop", hat, new Vector3(0f, 0.13f, 0f), new Vector3(-15f, 0f, 0f));
+        Box(upper, new Vector3(0f, 0.06f, 0f), new Vector3(0.24f, 0.12f, 0.22f), HatPurple);
+        Box(upper, new Vector3(0f, 0.16f, -0.02f), new Vector3(0.14f, 0.1f, 0.13f), HatPurple, new Vector3(-20f, 0f, 0f));
+        Box(upper, new Vector3(0f, 0.23f, -0.06f), new Vector3(0.07f, 0.07f, 0.07f), HatPurple, new Vector3(-35f, 0f, 0f));
+    }
+
+    // A wand in the right paw, swung like a club to cast: its shots are spells from the glowing tip (Muzzle).
+    internal void Wand()
+    {
+        Casts = true;
+        Box(Grip, new Vector3(0f, -0.12f, 0f), new Vector3(0.035f, 0.26f, 0.035f), WandWood);
+        Box(Grip, new Vector3(0f, -0.27f, 0f), new Vector3(0.07f, 0.07f, 0.07f), WandTip, shadow: false);
+        Muzzle = Pivot("Muzzle", Grip, new Vector3(0f, -0.29f, 0f));
     }
 
     // A joint the boxes hang from, placed in its parent's frame.

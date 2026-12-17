@@ -12,14 +12,18 @@ public static class NavBlockers
     const float Inflate = 0.2f;   // grows each rect so a gap a body cannot fit through also reads as shut
 
     static readonly List<Rect> Rects = new List<Rect>();
+    static readonly List<int> Lets = new List<int>();   // the side each lets through, 0 for none
     static int _budgetFrame = -1;
 
     public static int Version { get; private set; }
 
-    public static int Add(Vector3 centre, Vector2 size)
+    // inflate: how much the rect grows each way; by default enough that a gap no body fits through reads as shut.
+    // lets: the side that walks through it as if it were not there, 0 for none.
+    public static int Add(Vector3 centre, Vector2 size, float inflate = Inflate, int lets = 0)
     {
-        Vector2 half = size * 0.5f + Vector2.one * Inflate;
+        Vector2 half = size * 0.5f + Vector2.one * inflate;
         Rects.Add(new Rect(centre.x - half.x, centre.z - half.y, half.x * 2f, half.y * 2f));
+        Lets.Add(lets);
         Version++;
         return Rects.Count - 1;
     }
@@ -27,20 +31,44 @@ public static class NavBlockers
     public static void Remove(Vector3 centre)
     {
         for (int i = 0; i < Rects.Count; i++)
-            if (Rects[i].center == new Vector2(centre.x, centre.z)) { Rects.RemoveAt(i); Version++; return; }
+            if (Rects[i].center == new Vector2(centre.x, centre.z)) { Rects.RemoveAt(i); Lets.RemoveAt(i); Version++; return; }
     }
 
     public static void Clear()
     {
         Rects.Clear();
+        Lets.Clear();
         Version++;
     }
 
-    public static bool Contains(Vector3 world)
+    // walker: the side asking, which walks through what lets it; 0 is stopped by every rect.
+    public static bool Contains(Vector3 world, int walker = 0)
     {
         var p = new Vector2(world.x, world.z);
-        foreach (var r in Rects) if (r.Contains(p)) return true;
+        for (int i = 0; i < Rects.Count; i++)
+            if (!LetsThrough(i, walker) && Rects[i].Contains(p)) return true;
         return false;
+    }
+
+    static bool LetsThrough(int i, int walker) => walker != 0 && Lets[i] == walker;
+
+    // How far a body of this radius standing here is through a rect that lets its side pass, from 0 stepping on to
+    // 1 stepping off, across the rect's thin way; below 0 when it is in none.
+    public static float Crossing(Vector3 world, float radius, int walker)
+    {
+        var p = new Vector2(world.x, world.z);
+        for (int i = 0; i < Rects.Count; i++)
+        {
+            if (!LetsThrough(i, walker)) continue;
+            var r = Rects[i];
+            bool thinX = r.width < r.height;
+            float lo = (thinX ? r.xMin : r.yMin) - radius, hi = (thinX ? r.xMax : r.yMax) + radius;
+            float along = thinX ? p.x : p.y, side = thinX ? p.y : p.x;
+            float sideLo = thinX ? r.yMin : r.xMin, sideHi = thinX ? r.yMax : r.xMax;
+            if (along < lo || along > hi || side < sideLo || side > sideHi) continue;
+            return (along - lo) / (hi - lo);
+        }
+        return -1f;
     }
 
     // The rect a point stands in, if any: a building is walked up to, so the one holding a goal is not in the way.
@@ -53,13 +81,15 @@ public static class NavBlockers
     }
 
     // Does a body of this radius, walking straight from a to b, touch any rect other than one b stands in?
-    public static bool Crosses(Vector3 a, Vector3 b, float radius)
+    public static bool Crosses(Vector3 a, Vector3 b, float radius, int walker = 0)
     {
         if (Rects.Count == 0) return false;
         var p0 = new Vector2(a.x, a.z);
         var p1 = new Vector2(b.x, b.z);
-        foreach (var r in Rects)
+        for (int i = 0; i < Rects.Count; i++)
         {
+            if (LetsThrough(i, walker)) continue;
+            var r = Rects[i];
             if (r.Contains(p1)) continue;
             var grown = new Rect(r.xMin - radius, r.yMin - radius, r.width + radius * 2f, r.height + radius * 2f);
             if (SegmentHitsRect(p0, p1, grown)) return true;

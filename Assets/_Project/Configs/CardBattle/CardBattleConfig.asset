@@ -649,6 +649,61 @@ MonoBehaviour:
     - level: 10
       kind: 2
       value: 0.1
+  - id: wizard
+    displayName: Wizard
+    cost: 15
+    cooldown: 8
+    kind: 0
+    rarity: 1
+    inChests: 1
+    chestLevel: 5
+    tower: 
+    troop:
+      count: 2
+      hp: 50
+      damage: 45
+      damageKind: 1
+      attackInterval: 1.8
+      range: 1.5
+      sight: 2.5
+      speed: 1
+      bodyRadius: 0.12
+      mass: 1
+      priority: 0
+      color: {r: 0.72, g: 0.4, b: 1, a: 1}
+      timing:
+        windup: 0.5
+        projectileSpeed: 8
+      playerFigure: 18
+      enemyFigure: 21
+    perks:
+    - level: 2
+      kind: 2
+      value: 0.1
+    - level: 3
+      kind: 2
+      value: 0.1
+    - level: 4
+      kind: 2
+      value: 0.1
+    - level: 5
+      kind: 2
+      value: 0.1
+    - level: 6
+      kind: 2
+      value: 0.1
+    - level: 7
+      kind: 2
+      value: 0.1
+    - level: 8
+      kind: 2
+      value: 0.1
+    - level: 9
+      kind: 2
+      value: 0.1
+    - level: 10
+      kind: 2
+      value: 0.1
   - id: guardian
     displayName: Guardian
     cost: 20
@@ -991,6 +1046,47 @@ MonoBehaviour:
     - level: 10
       kind: 4
       value: 0.1
+  - id: armorup
+    displayName: Armor Up
+    cost: 0
+    cooldown: 0
+    kind: 6
+    rarity: 1
+    inChests: 1
+    chestLevel: 6
+    tower: 
+    armorFor:
+    - melee
+    - guardian
+    armorUp: 50
+    perks:
+    - level: 2
+      kind: 14
+      value: 10
+    - level: 3
+      kind: 14
+      value: 10
+    - level: 4
+      kind: 14
+      value: 10
+    - level: 5
+      kind: 14
+      value: 10
+    - level: 6
+      kind: 14
+      value: 10
+    - level: 7
+      kind: 14
+      value: 10
+    - level: 8
+      kind: 14
+      value: 10
+    - level: 9
+      kind: 14
+      value: 10
+    - level: 10
+      kind: 14
+      value: 10
   - id: poisonarrow
     displayName: Poison Arrow
     cost: 0
@@ -1370,6 +1466,49 @@ MonoBehaviour:
     - level: 10
       kind: 2
       value: 0.05
+  - id: barrier
+    displayName: Barrier
+    cost: 5
+    cooldown: 8
+    kind: 9
+    rarity: 0
+    inChests: 1
+    chestLevel: 3
+    tower: 
+    barrier:
+      structure:
+        hp: 350
+        radius: 0.3
+      length: 3
+      wall: 0.15
+    perks:
+    - level: 2
+      kind: 2
+      value: 0.1
+    - level: 3
+      kind: 2
+      value: 0.1
+    - level: 4
+      kind: 2
+      value: 0.1
+    - level: 5
+      kind: 2
+      value: 0.1
+    - level: 6
+      kind: 2
+      value: 0.1
+    - level: 7
+      kind: 2
+      value: 0.1
+    - level: 8
+      kind: 2
+      value: 0.1
+    - level: 9
+      kind: 2
+      value: 0.1
+    - level: 10
+      kind: 2
+      value: 0.1
   - id: wheel
     displayName: Spike Wheel
     cost: 30
@@ -2728,6 +2867,9 @@ MonoBehaviour:
   raiderCard: melee
   bruteCard: guardian
   archerCard: ranged
+  wizardCard: wizard
+  armoredArmor: 100
+  armoredSpeed: 0.85
   bomber:
     count: 1
     hp: 54

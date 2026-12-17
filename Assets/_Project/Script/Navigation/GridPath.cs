@@ -51,8 +51,9 @@ public class GridPath
         Instance = p;
     }
 
-    public bool CanWalkStraight(Vector3 from, Vector3 to, float radius)
-        => _query.CanMove(from, to, radius) && !NavBlockers.Crosses(from, to, radius);
+    // walker: the side walking, which goes through the walls that let it.
+    public bool CanWalkStraight(Vector3 from, Vector3 to, float radius, int walker = 0)
+        => _query.CanMove(from, to, radius) && !NavBlockers.Crosses(from, to, radius, walker);
 
     // Where to head next to reach the target: the target itself when the way is clear, otherwise the furthest
     // point along the path that can be walked to straight. False when there is no way there at all.
