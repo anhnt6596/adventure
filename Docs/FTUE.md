@@ -61,4 +61,6 @@ Chỗ nối vào code:
 - Mũi tên biến mất khi **hoàn thành Level 2**. Người chơi không bắt buộc phải bấm. Mũi tên chỉ dựa vào tiến trình
   level (Level 1 xong, Level 2 chưa xong), không cần lưu thêm trạng thái nào.
 - Từ đây **thả tự do** để người chơi tự khám phá game một chút.
+- **Quest và Achievement mở luôn** từ lúc này. Không có tutorial cho hai tính năng này, chỉ có icon **chấm than** trên
+  nút để kéo người chơi bấm vào.
 - Vài màn tiếp theo vẫn **chưa có kinh tế**. Tiền trong trận chỉ đến từ **mấy rương vàng trên cầu**.
