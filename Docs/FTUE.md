@@ -10,7 +10,7 @@ Chỉ ghi những gì đã quyết. Tham khảo: đoạn đầu của Disney Her
   2. Con địch đầu chết thì đối thủ ra **2 con**.
   3. Tutorial dạy **thả Pháo** để bào máu 2 con đó.
   4. 2 con chó gọi từ đầu đánh nốt 2 con địch, rồi đập nổ nhà đối thủ.
-- Mỗi con địch chết sau khoảng **3-4 phát đánh**.
+- Máu nhà chính đối thủ chỉnh sao cho mỗi con chó đập khoảng **3-4 phát** là nhà nổ.
 - Khi tutorial hướng dẫn, thế giới trong trận **dừng lại** cho tới khi người chơi làm đúng thao tác.
 
 Câu hỏi mở: 2 con địch ở bước 2 là mèo hay chó.
