@@ -50,6 +50,16 @@ MonoBehaviour:
     coins: 4000
   - level: 90
     coins: 5000
+  energyMax: 60
+  energyMaxPerLevel: 1
+  energySeconds: 300
+  levelEnergy: 6
+  bossLevelEnergy: 10
+  energyRefillGems: 0a0000003200000064000000
+  energyAdsPerDay: 2
+  twoStarBaseHealth: 0.5
+  adGems: 10
+  adGemsPerDay: 5
   wheelFreePerDay: 1
   wheelAdsPerDay: 5
   wheel:

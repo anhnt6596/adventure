@@ -107,6 +107,9 @@ public class CardCollection : ISavable
             Xp -= XpToNext;
             PlayerLevel++;
             gained++;
+            // Each level up hands over a full top of energy, on top of whatever is held, past the top if need be.
+            _energy = Energy + EnergyMax;
+            _energyAt = System.DateTime.UtcNow.Ticks;
             foreach (var reward in _config.playerLevelRewards)
             {
                 if (reward.level != PlayerLevel || reward.prizes == null) continue;
@@ -122,6 +125,7 @@ public class CardCollection : ISavable
     {
         _config = config;
         _save = save;
+        CardPortrait.Towers = id => System.Array.Find(config.towers, t => t != null && t.id == id);
         ResetDecks();
         save.Register(this);
     }
@@ -437,6 +441,181 @@ public class CardCollection : ISavable
         Flush();
     }
 
+    // Energy: what winning a level costs. It comes back one at a time while under the top; a level up, a refill
+    // bought or one for an ad gives it, a level up even past the top.
+    int _energy = -1;     // as last counted, at _energyAt; below 0 before the first count (a fresh save: full)
+    long _energyAt;       // UTC ticks
+
+    public int EnergyMax => _config.energyMax + _config.energyMaxPerLevel * Mathf.Max(0, PlayerLevel - 1);
+
+    public int Energy
+    {
+        get
+        {
+            long now = System.DateTime.UtcNow.Ticks;
+            if (_energy < 0) { _energy = EnergyMax; _energyAt = now; }
+            if (_energy >= EnergyMax) { _energyAt = now; return _energy; }
+            long step = System.TimeSpan.FromSeconds(_config.energySeconds).Ticks;
+            long back = (now - _energyAt) / step;
+            if (back > 0)
+            {
+                _energy = (int)Mathf.Min(EnergyMax, _energy + back);
+                _energyAt = _energy >= EnergyMax ? now : _energyAt + back * step;
+            }
+            return _energy;
+        }
+    }
+
+    // Seconds until the next energy comes back; 0 at the top.
+    public float NextEnergyIn
+    {
+        get
+        {
+            if (Energy >= EnergyMax) return 0f;
+            float since = (float)System.TimeSpan.FromTicks(System.DateTime.UtcNow.Ticks - _energyAt).TotalSeconds;
+            return Mathf.Max(0f, _config.energySeconds - since);
+        }
+    }
+
+    public int EnergyCost(int level) =>
+        level >= 0 && level < _config.levels.Length && _config.levels[level].mode == LevelMode.Boss
+            ? _config.bossLevelEnergy : _config.levelEnergy;
+
+    public bool CanAffordLevel(int level) => Energy >= EnergyCost(level);
+
+    public void SpendEnergy(int amount)
+    {
+        bool wasFull = Energy >= EnergyMax;
+        _energy = Mathf.Max(0, Energy - amount);
+        if (wasFull && _energy < EnergyMax) _energyAt = System.DateTime.UtcNow.Ticks;
+        Flush();
+    }
+
+    void FillEnergy()
+    {
+        _energy = Mathf.Max(Energy, EnergyMax);
+        _energyAt = System.DateTime.UtcNow.Ticks;
+    }
+
+    // Refills to the top: bought with gems, dearer each time in a day, or for an ad, so many a day.
+    int _refillDay, _refillsBought, _refillAds;
+
+    void RefillsToday()
+    {
+        if (_refillDay == Today) return;
+        _refillDay = Today;
+        _refillsBought = _refillAds = 0;
+    }
+
+    public int RefillGems
+    {
+        get
+        {
+            RefillsToday();
+            var prices = _config.energyRefillGems;
+            return prices.Length == 0 ? 0 : prices[Mathf.Min(_refillsBought, prices.Length - 1)];
+        }
+    }
+
+    public int RefillAdsLeft { get { RefillsToday(); return Mathf.Max(0, _config.energyAdsPerDay - _refillAds); } }
+
+    public bool BuyRefill()
+    {
+        int price = RefillGems;
+        if (Gems < price) return false;
+        Gems -= price;
+        _refillsBought++;
+        FillEnergy();
+        Flush();
+        return true;
+    }
+
+    // An ad watched to the end: a refill, counted against today's.
+    public bool AdRefill()
+    {
+        if (RefillAdsLeft <= 0) return false;
+        _refillAds++;
+        FillEnergy();
+        Flush();
+        return true;
+    }
+
+    // Stars: the best a level has been won with, by how much of its health the base kept.
+    readonly Dictionary<int, int> _stars = new Dictionary<int, int>();
+
+    public int Stars(int level) => _stars.TryGetValue(level, out int s) ? s : 0;
+
+    public int StarsFor(float baseHealth) =>
+        baseHealth >= 0.999f ? 3 : baseHealth >= _config.twoStarBaseHealth ? 2 : 1;
+
+    public void RecordStars(int level, int stars)
+    {
+        if (stars <= Stars(level)) return;
+        _stars[level] = stars;
+        Flush();
+    }
+
+    // A level won with three stars may be skipped: its energy paid and a win's reward given at once, no match.
+    public bool CanSkip(int level) => Stars(level) >= 3 && CanAffordLevel(level);
+
+    public (int dogCoins, int xp, int levels) Skip(int level, List<(Prize prize, string card)> rewards)
+    {
+        if (!CanSkip(level)) return default;
+        SpendEnergy(EnergyCost(level));
+        int coins = Reward(true, false, out _);
+        int levels = AddXp(_config.winXp, rewards);
+        return (coins, _config.winXp, levels);
+    }
+
+    public void DebugEnergy(int add)
+    {
+        _energy = Mathf.Max(0, Energy + add);
+        _energyAt = System.DateTime.UtcNow.Ticks;
+        Flush();
+    }
+
+    public void DebugRefillsReset()
+    {
+        _refillDay = 0;
+        RefillsToday();
+        Flush();
+    }
+
+    public void DebugThreeStars()
+    {
+        for (int i = 0; i < OpenLevels - 1; i++) _stars[i] = 3;
+        Flush();
+    }
+
+    // Gems for watching ads: so many ads a day pay, the count starting over each local day.
+    int _adGemsDay, _adGemsWatched;
+
+    void AdGemsToday()
+    {
+        if (_adGemsDay == Today) return;
+        _adGemsDay = Today;
+        _adGemsWatched = 0;
+    }
+
+    public int AdGemsLeft { get { AdGemsToday(); return Mathf.Max(0, _config.adGemsPerDay - _adGemsWatched); } }
+
+    // An ad watched to the end: its gems given, counted against today's. 0 when none are left today.
+    public int ClaimAdGems()
+    {
+        if (AdGemsLeft <= 0) return 0;
+        _adGemsWatched++;
+        Gems += _config.adGems;
+        Flush();
+        return _config.adGems;
+    }
+
+    public void DebugAdGemsReset()
+    {
+        _adGemsDay = 0;
+        AdGemsToday();
+        Flush();
+    }
+
     // Today's prize claimed and given. The card for a card prize.
     public string ClaimLogin()
     {
@@ -672,6 +851,10 @@ public class CardCollection : ISavable
         bag.Set("xp", Xp);
         bag.Set("slots", _slotsOpened);
         bag.Set("wheel", $"{_wheelDay}:{_wheelFree}:{_wheelAds}");
+        bag.Set("adGems", $"{_adGemsDay}:{_adGemsWatched}");
+        bag.Set("energy", $"{_energy}:{_energyAt}");
+        bag.Set("refills", $"{_refillDay}:{_refillsBought}:{_refillAds}");
+        bag.Set("stars", string.Join(";", _stars.Select(s => $"{s.Key}:{s.Value}")));
         bag.Set("login", $"{_loginStart}:{_loginClaimed}:{_loginCard}");
     }
 
@@ -702,6 +885,26 @@ public class CardCollection : ISavable
         if (wheel.Length == 3 && int.TryParse(wheel[0], out int day) && int.TryParse(wheel[1], out int free) &&
             int.TryParse(wheel[2], out int ads))
             (_wheelDay, _wheelFree, _wheelAds) = (day, free, ads);
+        var adGems = bag.Get("adGems", "").Split(':');
+        _adGemsDay = _adGemsWatched = 0;
+        if (adGems.Length == 2 && int.TryParse(adGems[0], out int adDay) && int.TryParse(adGems[1], out int watched))
+            (_adGemsDay, _adGemsWatched) = (adDay, watched);
+        var energy = bag.Get("energy", "").Split(':');
+        _energy = -1;
+        _energyAt = 0;
+        if (energy.Length == 2 && int.TryParse(energy[0], out int held) && long.TryParse(energy[1], out long at2))
+            (_energy, _energyAt) = (held, at2);
+        var refills = bag.Get("refills", "").Split(':');
+        _refillDay = _refillsBought = _refillAds = 0;
+        if (refills.Length == 3 && int.TryParse(refills[0], out int rDay) && int.TryParse(refills[1], out int bought)
+            && int.TryParse(refills[2], out int rAds))
+            (_refillDay, _refillsBought, _refillAds) = (rDay, bought, rAds);
+        _stars.Clear();
+        foreach (var entry in bag.Get("stars", "").Split(';'))
+        {
+            var p = entry.Split(':');
+            if (p.Length == 2 && int.TryParse(p[0], out int lv) && int.TryParse(p[1], out int st)) _stars[lv] = st;
+        }
         var login = bag.Get("login", "").Split(':');
         _loginStart = 0;
         _loginClaimed = 0;

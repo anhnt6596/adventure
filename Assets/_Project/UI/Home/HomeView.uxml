@@ -16,6 +16,10 @@
                 <ui:Button name="cheat-reset" text="Reset" class="cheat" />
             </ui:VisualElement>
             <ui:VisualElement class="wallet">
+                <ui:Button name="ad-gems" class="wheel-open ad-gems-open">
+                    <ui:Label text="Free Gems" class="wheel-open__text" />
+                    <ui:Label name="ad-gems-left" text="0" class="stored__count" />
+                </ui:Button>
                 <ui:Button name="daily-login" class="wheel-open login-open">
                     <ui:Label text="Daily" class="wheel-open__text" />
                     <ui:Label name="login-ready" text="!" class="stored__count" />
@@ -27,6 +31,11 @@
                 <ui:Button name="stored-chests" class="stored">
                     <ui:VisualElement name="stored-icon" class="stored__icon" />
                     <ui:Label name="stored-count" text="0" class="stored__count" />
+                </ui:Button>
+                <ui:Button name="energy" class="coins energy">
+                    <ui:VisualElement class="energy-icon" />
+                    <ui:Label name="energy-count" text="0/0" class="coin-count" />
+                    <ui:Label name="energy-next" text="" class="energy-next" />
                 </ui:Button>
                 <ui:VisualElement class="coins">
                     <ui:VisualElement class="gem-icon" />
@@ -47,7 +56,10 @@
             <ui:VisualElement name="deck-tabs-battle" class="deck-tabs" />
             <ui:VisualElement name="battle-deck" class="deck-strip" />
             <ui:Label name="battle-empty" text="Your deck is empty: add cards in the Cards tab." class="hint" />
-            <ui:Button name="battle-button" text="PLAY" class="battle-button" />
+            <ui:VisualElement class="battle-row">
+                <ui:Button name="battle-button" text="PLAY" class="battle-button" />
+                <ui:Button name="skip-button" text="SKIP" class="skip-button" />
+            </ui:VisualElement>
         </ui:VisualElement>
 
         <ui:VisualElement name="page-cards" class="page">

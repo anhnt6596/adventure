@@ -179,6 +179,13 @@ public class BlockFigure : MonoBehaviour, ISwingView
             case TroopFigure.WizardCat: Cat.BuildWizard(figure); break;
             case TroopFigure.FlyingWizardCat: Cat.BuildBroomWizard(figure); break;
             case TroopFigure.FlyingCat: Cat.BuildFlyer(figure); break;
+            case TroopFigure.PersianCat: Cat.BuildPersian(figure); break;
+            case TroopFigure.BeggarCat: BeggarChiefCat.Build(figure); break;
+            case TroopFigure.MonkCat: MonkCat.Build(figure); break;
+            case TroopFigure.ZitherCat: ZitherCat.Build(figure); break;
+            case TroopFigure.LionCat: LionKingCat.Build(figure); break;
+            case TroopFigure.NinjaCat: NinjaCat.Build(figure); break;
+            case TroopFigure.SamuraiCat: SamuraiCat.Build(figure); break;
         }
     }
 

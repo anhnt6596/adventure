@@ -15,7 +15,7 @@ public enum CardRarity { Common, Rare, Epic, Legendary }
 public enum TargetPriority { Nearest, UnitsFirst, StructuresFirst }
 
 // What a troop looks like. Capsule is the placeholder every troop falls back to.
-public enum TroopFigure { Capsule, StickCat, BoneDog, ThrowingDog, CrossbowDog, PlainDog, FishCat, GuardDog, FatCat, Puppy, BombCat, FlyingCat, CrossbowCat, BombDog, AnnouncerDog, PeaDog, ArmoredCat, ArmoredFatCat, WizardDog, ArmoredBoneDog, ArmoredGuardDog, WizardCat, FlyingWizardCat }
+public enum TroopFigure { Capsule, StickCat, BoneDog, ThrowingDog, CrossbowDog, PlainDog, FishCat, GuardDog, FatCat, Puppy, BombCat, FlyingCat, CrossbowCat, BombDog, AnnouncerDog, PeaDog, ArmoredCat, ArmoredFatCat, WizardDog, ArmoredBoneDog, ArmoredGuardDog, WizardCat, FlyingWizardCat, PersianCat, BeggarCat, MonkCat, ZitherCat, LionCat, NinjaCat, SamuraiCat }
 
 // The beats of one attack: how long the swing takes before the blow lands, and how fast its shot flies
 // (0 = a melee blow that lands at the end of the swing).
@@ -634,6 +634,29 @@ public class CardBattleConfig : ScriptableObject
     [Min(1)] public int startDeckSlots = 3;
     [Tooltip("The deck slots after those, in order: each opened for Dog Coin once the player reaches its level.")]
     public DeckSlotDef[] deckSlots = new DeckSlotDef[0];
+
+    [Header("Energy")]
+    [Tooltip("Energy the player tops out at by waiting, at player level 1.")]
+    [Min(1)] public int energyMax = 60;
+    [Tooltip("More top for each player level past the first.")]
+    [Min(0)] public int energyMaxPerLevel = 1;
+    [Tooltip("Seconds to win back one energy, while under the top.")]
+    [Min(1f)] public float energySeconds = 300f;
+    [Tooltip("Energy a level costs to win; a boss level costs Boss Level Energy. Losing costs nothing.")]
+    [Min(0)] public int levelEnergy = 6;
+    [Min(0)] public int bossLevelEnergy = 10;
+    [Tooltip("Gems for each refill to the top bought in a day, in order; past the last, the last again.")]
+    public int[] energyRefillGems = { 10, 50, 100 };
+    [Tooltip("Refills to the top a day for watching an ad.")]
+    [Min(0)] public int energyAdsPerDay = 2;
+    [Tooltip("A level won with the base still at this share of its health or more gets two stars; untouched, three.")]
+    [Range(0f, 1f)] public float twoStarBaseHealth = 0.5f;
+
+    [Header("Gems for ads")]
+    [Tooltip("Gems for each ad watched to the end.")]
+    [Min(0)] public int adGems = 10;
+    [Tooltip("Ads a day that pay gems.")]
+    [Min(0)] public int adGemsPerDay = 5;
 
     [Header("Lucky wheel")]
     [Tooltip("Free spins a day.")]

@@ -17,6 +17,7 @@ public class CardBattleHUD : MonoBehaviour
     VisualElement _root;
     readonly Label[] _cards = new Label[CardCollection.MaxDeck];
     Label _rewards, _gold, _bases, _result, _bannerText, _ghost;
+    StarRow _endStars;
     VisualElement _waveFill;
     float _waveEnd;
     readonly System.Collections.Generic.List<WaveFlag> _flags = new System.Collections.Generic.List<WaveFlag>();
@@ -470,6 +471,9 @@ public class CardBattleHUD : MonoBehaviour
         _endScreen.style.justifyContent = Justify.Center;
         _endScreen.style.display = DisplayStyle.None;
         _result = AddLabel(_endScreen, 48);
+        _endStars = new StarRow(40f);
+        _endStars.style.marginBottom = 8;
+        _endScreen.Add(_endStars);
         _rewards = AddLabel(_endScreen, 18);
         _rewards.style.whiteSpace = WhiteSpace.Normal;
         _rewards.style.unityTextAlign = TextAnchor.MiddleCenter;
@@ -537,6 +541,8 @@ public class CardBattleHUD : MonoBehaviour
         {
             bool won = _match.State == MatchState.Won;
             _result.text = won ? "Victory" : "Defeat";
+            _endStars.Show(_match.StarsWon);
+            _endStars.style.display = won && !_match.Training ? DisplayStyle.Flex : DisplayStyle.None;
             var text = new System.Text.StringBuilder();
             if (_match.UnlockedNext) text.Append($"Level {_match.LevelIndex + 2} unlocked!\n");
             if (_match.GrantedCard != null)

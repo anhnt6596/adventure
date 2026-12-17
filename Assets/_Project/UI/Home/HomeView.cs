@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Core.UI;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -31,7 +32,11 @@ public class HomeView : UIView
     readonly VisualElement _battleDeck, _deckGrid, _guardGrid, _collectionGrid, _menu, _swapBanner, _levelPath;
     readonly Button _battleButton, _stored;
     readonly VisualElement _storedIcon, _playerXp;
-    readonly Label _playerLevel, _wheelSpins, _loginReady, _cardsNotice;
+    readonly Label _playerLevel, _wheelSpins, _loginReady, _cardsNotice, _adGemsLeft, _energyCount, _energyNext;
+    readonly Button _skipButton;
+    readonly Label _battleCost;
+    readonly Button _adGems;
+    bool _adPlaying;   // an ad for gems is showing: the button waits for it
     readonly Label _storedCount;
     readonly Dictionary<Page, (Button tab, VisualElement page)> _pages = new Dictionary<Page, (Button, VisualElement)>();
 
@@ -64,6 +69,9 @@ public class HomeView : UIView
         _stored.clicked += OpenStored;
         _wheelSpins = root.Q<Label>("wheel-spins");
         _loginReady = root.Q<Label>("login-ready");
+        _adGemsLeft = root.Q<Label>("ad-gems-left");
+        _adGems = root.Q<Button>("ad-gems");
+        _adGems.clicked += () => WatchAdForGems().Forget();
         root.Q<Button>("daily-login").clicked += () => { if (_cards != null) _root.Add(new DailyLogin(_cards, _config)); };
         root.Q<Button>("lucky-wheel").clicked += () => { if (_cards != null) _root.Add(new LuckyWheel(_cards, _config)); };
         _gems = root.Q<Label>("gems");
@@ -87,7 +95,22 @@ public class HomeView : UIView
         _levelPath = root.Q<VisualElement>("level-path");
         _levelName = root.Q<Label>("level-name");
         _battleButton = root.Q<Button>("battle-button");
-        _battleButton.clicked += () => { if (_level >= 0) _battle?.Invoke(_level); };
+        // A level is played only with its energy in hand; short of it, the refills open instead.
+        _battleButton.clicked += () =>
+        {
+            if (_level < 0 || _cards == null) return;
+            if (_cards.CanAffordLevel(_level)) _battle?.Invoke(_level);
+            else _root.Add(new EnergyPopup(_cards));
+        };
+        _battleCost = new Label { pickingMode = PickingMode.Ignore };
+        _battleCost.AddToClassList("battle-cost");
+        _battleButton.Add(_battleCost);
+        _skipButton = root.Q<Button>("skip-button");
+        _skipButton.clicked += Skip;
+        _energyCount = root.Q<Label>("energy-count");
+        _energyNext = root.Q<Label>("energy-next");
+        root.Q<Button>("energy").clicked += () => { if (_cards != null) _root.Add(new EnergyPopup(_cards)); };
+        root.schedule.Execute(ShowEnergy).Every(1000);
         root.Q<Button>("swap-cancel").clicked += () => { _using = null; Rebuild(); };
 
         _pages[Page.Battle] = (root.Q<Button>("tab-battle"), root.Q<VisualElement>("page-battle"));
@@ -165,6 +188,10 @@ public class HomeView : UIView
         _wheelSpins.text = spins.ToString();
         _wheelSpins.style.display = spins > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         _loginReady.style.display = _cards.LoginReady ? DisplayStyle.Flex : DisplayStyle.None;
+        int adsLeft = _cards.AdGemsLeft;
+        _adGemsLeft.text = adsLeft.ToString();
+        _adGemsLeft.style.display = adsLeft > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+        _adGems.SetEnabled(adsLeft > 0 && !_adPlaying);
 
         BuildStage();
         BuildShop();
@@ -313,6 +340,35 @@ public class HomeView : UIView
             _shopGrid.Add(offer);
         }
         RefreshOffers();
+    }
+
+    void ShowEnergy()
+    {
+        if (_cards == null) return;
+        _energyCount.text = $"{_cards.Energy}/{_cards.EnergyMax}";
+        float next = _cards.NextEnergyIn;
+        _energyNext.text = next > 0f ? $"{(int)next / 60}:{(int)next % 60:00}" : "";
+    }
+
+    // A level won with three stars, skipped: its energy paid and a win's reward given at once.
+    void Skip()
+    {
+        if (_cards == null || _level < 0 || !_cards.CanSkip(_level)) return;
+        var rewards = new List<(Prize prize, string card)>();
+        var (coins, xp, _) = _cards.Skip(_level, rewards);
+        _root.Add(new SkipPopup(_level, coins, xp, rewards, _config));
+    }
+
+    // Gems for an ad watched to the end, so many times a day.
+    async UniTaskVoid WatchAdForGems()
+    {
+        if (_cards == null || _adPlaying || _cards.AdGemsLeft <= 0) return;
+        _adPlaying = true;
+        _adGems.SetEnabled(false);
+        bool watched = await AdService.ShowRewarded();
+        _adPlaying = false;
+        if (watched) _cards.ClaimAdGems();
+        else Rebuild();
     }
 
     void RefreshOffers()
@@ -520,6 +576,13 @@ public class HomeView : UIView
             node.EnableInClassList("level-node--locked", !playable);
             node.EnableInClassList("level-node--picked", i == _level);
             node.SetEnabled(playable);
+            if (playable && _cards.Stars(i) > 0)
+            {
+                var stars = new StarRow(14f);
+                stars.AddToClassList("level-stars");
+                stars.Show(_cards.Stars(i));
+                node.Add(stars);
+            }
             _levelPath.Add(node);
         }
 
@@ -538,6 +601,12 @@ public class HomeView : UIView
         }
         _battleEmpty.style.display = count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
         _battleButton.SetEnabled(def != null && count > 0);
+        int cost = _cards.EnergyCost(_level);
+        _battleCost.text = $"{cost} energy";
+        bool skippable = def != null && _cards.Stars(_level) >= 3;
+        _skipButton.style.display = skippable ? DisplayStyle.Flex : DisplayStyle.None;
+        _skipButton.SetEnabled(skippable && _cards.CanSkip(_level));
+        ShowEnergy();
     }
 
     // The menu under a tapped card: what the card can do from here.

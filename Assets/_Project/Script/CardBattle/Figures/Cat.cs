@@ -285,8 +285,101 @@ public static class Cat
         return bomb;
     }
 
+    static readonly Color Silk = new Color(0.97f, 0.95f, 0.91f);
+    static readonly Color SilkShade = new Color(0.88f, 0.84f, 0.79f);
+    static readonly Color Copper = new Color(1f, 0.58f, 0.15f);
+    static readonly Color Brow = new Color(0.45f, 0.42f, 0.42f);
+    static readonly Color CrownGold = new Color(1f, 0.8f, 0.2f);
+    static readonly Color Ruby = new Color(0.9f, 0.1f, 0.2f);
+    static readonly Color Sapphire = new Color(0.2f, 0.4f, 0.95f);
+    static readonly Color Velvet = new Color(0.45f, 0.16f, 0.55f);
+    static readonly Color Ermine = new Color(0.98f, 0.98f, 0.96f);
+    const float PersianGirth = 1.5f;
+    const float PersianStature = 0.85f;
+
+    // The boss: a Persian, all long cream fluff and round as a cushion, with a flat face, heavy-lidded copper eyes
+    // under a scowl, and a small gold crown on its head; a purple velvet cape trimmed in ermine down its back. It sits
+    // with its legs out in front, too grand to stand.
+    public static void BuildPersian(BlockFigure f)
+    {
+        f.Frame(legs: Silk, feet: Silk, torso: Silk, sleeves: Silk, paws: Silk, girth: PersianGirth, stature: PersianStature);
+        f.Holding = BlockFigure.Hold.Slap;
+        float hip = 0.26f * PersianStature;
+        f.Posing = figure =>
+        {
+            figure.Body.localPosition = Vector3.down * (hip - 0.065f);
+            figure.LegL.localRotation = Quaternion.Euler(-85f, -8f, 0f);
+            figure.LegR.localRotation = Quaternion.Euler(-85f, 8f, 0f);
+        };
+        Dog.Belly(f, PersianGirth, Ermine);
+        float back = -0.13f * PersianGirth;
+
+        // The ruff: fluff standing out all round the neck and down the chest.
+        f.Box(f.Torso, new Vector3(0f, f.Neck - 0.02f, 0.02f), new Vector3(0.64f, 0.15f, 0.47f), Silk);
+        f.Box(f.Torso, new Vector3(0f, f.Neck - 0.1f, 0.22f), new Vector3(0.44f, 0.14f, 0.08f), SilkShade);
+        foreach (var arm in new[] { f.ArmL, f.ArmR })
+            f.Box(arm, new Vector3(0f, -0.04f, 0f), new Vector3(0.2f, 0.1f, 0.22f), Silk);
+
+        // The cape down the back, the ermine along its foot.
+        f.Box(f.Torso, new Vector3(0f, f.Neck * 0.5f, back - 0.03f), new Vector3(0.6f, f.Neck * 0.95f, 0.04f), Velvet);
+        f.Box(f.Torso, new Vector3(0f, 0.03f, back - 0.04f), new Vector3(0.62f, 0.07f, 0.06f), Ermine);
+        for (int i = -2; i <= 2; i++)
+            f.Box(f.Torso, new Vector3(i * 0.12f, 0.03f, back - 0.072f), new Vector3(0.025f, 0.04f, 0.01f), Pupil, shadow: false);
+
+        // A great plume of a tail, curled up behind.
+        f.Tail = f.Pivot("Tail", f.Torso, new Vector3(0f, 0.06f, back), new Vector3(-30f, 0f, 0f));
+        f.Box(f.Tail, new Vector3(0f, 0f, -0.12f), new Vector3(0.16f, 0.16f, 0.26f), Silk);
+        f.Box(f.Tail, new Vector3(0f, 0.04f, -0.28f), new Vector3(0.2f, 0.2f, 0.16f), SilkShade);
+        f.Box(f.Tail, new Vector3(0f, 0.1f, -0.38f), new Vector3(0.14f, 0.14f, 0.1f), Silk);
+
+        // A round head, crossed boxes for the roundness, the cheeks fluffed out either side.
+        var head = f.Head = f.Pivot("Head", f.Torso, new Vector3(0f, f.Neck, 0f));
+        f.Box(head, new Vector3(0f, 0.19f, 0f), new Vector3(0.56f, 0.4f, 0.44f), Silk);
+        f.Box(head, new Vector3(0f, 0.17f, 0f), new Vector3(0.64f, 0.28f, 0.4f), Silk);
+        f.Box(head, new Vector3(0f, 0.21f, 0f), new Vector3(0.48f, 0.46f, 0.38f), Silk);
+        const float face = 0.22f;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            f.Box(head, new Vector3(side * 0.33f, 0.09f, 0.04f), new Vector3(0.1f, 0.16f, 0.26f), SilkShade);
+            f.Box(head, new Vector3(side * 0.37f, 0.05f, 0.06f), new Vector3(0.06f, 0.08f, 0.14f), Silk);
+
+            // Copper eyes half hidden under heavy lids, a scowling brow over each.
+            f.Box(head, new Vector3(side * 0.12f, 0.2f, face + 0.005f), new Vector3(0.11f, 0.09f, 0.02f), Copper, shadow: false);
+            f.Box(head, new Vector3(side * 0.12f, 0.19f, face + 0.015f), new Vector3(0.03f, 0.06f, 0.01f), Pupil, shadow: false);
+            f.Box(head, new Vector3(side * 0.12f, 0.232f, face + 0.02f), new Vector3(0.12f, 0.045f, 0.02f), SilkShade, shadow: false);
+            f.Box(head, new Vector3(side * 0.12f, 0.27f, face + 0.025f), new Vector3(0.12f, 0.022f, 0.012f), Brow,
+                new Vector3(0f, 0f, side * 15f), shadow: false);
+
+            // Small ears, set low and wide, half lost in the fluff.
+            var ear = f.Pivot("Ear", head, new Vector3(side * 0.2f, 0.4f, -0.04f), new Vector3(0f, 0f, side * -25f));
+            f.Box(ear, new Vector3(0f, 0.03f, 0f), new Vector3(0.1f, 0.06f, 0.06f), Silk);
+            f.Box(ear, new Vector3(0f, 0.07f, 0f), new Vector3(0.05f, 0.04f, 0.05f), Silk);
+            f.Box(ear, new Vector3(0f, 0.035f, 0.031f), new Vector3(0.05f, 0.04f, 0.005f), EarPink, shadow: false);
+
+            // A sulky mouth turned down at both corners, whiskers drooping.
+            f.Box(head, new Vector3(side * 0.03f, 0.068f, face + 0.012f), new Vector3(0.045f, 0.012f, 0.006f), Pupil,
+                new Vector3(0f, 0f, side * -20f), shadow: false);
+            f.Box(head, new Vector3(side * 0.2f, 0.1f, face + 0.015f), new Vector3(0.16f, 0.01f, 0.01f), White,
+                new Vector3(0f, 0f, side * -10f), shadow: false);
+        }
+        // A face so flat the nose sits right on it.
+        f.Box(head, new Vector3(0f, 0.105f, face + 0.005f), new Vector3(0.16f, 0.07f, 0.02f), SilkShade, shadow: false);
+        f.Box(head, new Vector3(0f, 0.13f, face + 0.017f), new Vector3(0.05f, 0.03f, 0.01f), Nose, shadow: false);
+
+        // The crown, a little askew: a band, five points, a ruby in front and sapphires either side.
+        var crown = f.Pivot("Crown", head, new Vector3(0.04f, 0.43f, 0f), new Vector3(0f, 0f, -8f));
+        f.Box(crown, Vector3.zero, new Vector3(0.28f, 0.07f, 0.24f), CrownGold);
+        for (int i = -2; i <= 2; i++)
+            f.Box(crown, new Vector3(i * 0.065f, 0.06f, 0.11f), new Vector3(0.04f, i == 0 ? 0.08f : 0.06f, 0.025f), CrownGold);
+        for (int side = -1; side <= 1; side += 2)
+            f.Box(crown, new Vector3(side * 0.13f, 0.055f, 0f), new Vector3(0.025f, 0.05f, 0.2f), CrownGold);
+        f.Box(crown, new Vector3(0f, 0f, 0.122f), new Vector3(0.045f, 0.04f, 0.01f), Ruby, shadow: false);
+        for (int side = -1; side <= 1; side += 2)
+            f.Box(crown, new Vector3(side * 0.141f, 0f, 0f), new Vector3(0.01f, 0.035f, 0.035f), Sapphire, shadow: false);
+    }
+
     // Eyes with slit pupils, white whiskers, a muzzle and a pink nose, on the head's front at z face.
-    static void Face(BlockFigure f, Transform head, Color eye, Color muzzle, float apart = 0.11f, float face = 0.2f)
+    internal static void Face(BlockFigure f, Transform head, Color eye, Color muzzle, float apart = 0.11f, float face = 0.2f)
     {
         for (int side = -1; side <= 1; side += 2)
         {
@@ -302,7 +395,7 @@ public static class Cat
     }
 
     // A stepped point standing on the top of the head, sunk into it a little. side: -1 left, 1 right.
-    static void Ear(BlockFigure f, Transform head, float side, Color fur, float apart = 0.14f)
+    internal static void Ear(BlockFigure f, Transform head, float side, Color fur, float apart = 0.14f)
     {
         var ear = f.Pivot("Ear", head, new Vector3(side * apart, 0.35f, -0.02f));
         f.Box(ear, new Vector3(0f, 0.045f, 0f), new Vector3(0.12f, 0.09f, 0.07f), fur);

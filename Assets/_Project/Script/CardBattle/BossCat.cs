@@ -20,6 +20,8 @@ public class BossCat : MonoBehaviour, IDealsDamage
     const float ServantSpread = 0.8f;  // servants come out this far either side of it, world units
     static readonly Color Carpet = new Color(0.7f, 0.12f, 0.16f);
     static readonly Color Trim = new Color(0.95f, 0.75f, 0.25f);
+    static readonly Color Field = new Color(0.14f, 0.18f, 0.42f);
+    static readonly Color Cushion = new Color(0.45f, 0.16f, 0.55f);
     static readonly Color Hairball = new Color(0.85f, 0.8f, 0.72f);
     static readonly Color GustMark = new Color(0.8f, 0.95f, 1f, 0.6f);
     static readonly List<IDamageable> Buffer = new List<IDamageable>();
@@ -61,19 +63,39 @@ public class BossCat : MonoBehaviour, IDealsDamage
         root.localScale = Vector3.one * boss._width;
         boss._carpet = root;
 
-        // The carpet, a gold border round it and tassels at its corners, and the cat sitting in the middle.
+        // The carpet: a dark field inside a gold border, a medallion in the middle and gold at its corners, a fringe
+        // of tassels along both ends and a big tassel hanging from each corner; a velvet cushion on it, and the cat
+        // sitting on that.
         BlockFigure.Cube(root, new Vector3(0f, Hover, 0f), new Vector3(1.1f, 0.05f, 1.4f), Carpet);
+        BlockFigure.Cube(root, new Vector3(0f, Hover + 0.003f, 0f), new Vector3(0.8f, 0.05f, 1.1f), Field, shadow: false);
+        BlockFigure.Cube(root, new Vector3(0f, Hover + 0.006f, 0f), new Vector3(0.32f, 0.05f, 0.32f), Trim,
+            new Vector3(0f, 45f, 0f), shadow: false);
+        BlockFigure.Cube(root, new Vector3(0f, Hover + 0.009f, 0f), new Vector3(0.16f, 0.05f, 0.16f), Carpet,
+            new Vector3(0f, 45f, 0f), shadow: false);
         for (int s = -1; s <= 1; s += 2)
         {
             BlockFigure.Cube(root, new Vector3(s * 0.55f, Hover + 0.01f, 0f), new Vector3(0.06f, 0.05f, 1.4f), Trim);
             BlockFigure.Cube(root, new Vector3(0f, Hover + 0.01f, s * 0.7f), new Vector3(1.1f, 0.05f, 0.06f), Trim);
             for (int t = -1; t <= 1; t += 2)
-                BlockFigure.Cube(root, new Vector3(s * 0.58f, Hover - 0.04f, t * 0.73f), new Vector3(0.06f, 0.08f, 0.06f), Trim);
+            {
+                BlockFigure.Cube(root, new Vector3(s * 0.33f, Hover + 0.009f, t * 0.48f), new Vector3(0.1f, 0.05f, 0.1f), Trim,
+                    new Vector3(0f, 45f, 0f), shadow: false);
+                BlockFigure.Cube(root, new Vector3(s * 0.58f, Hover - 0.05f, t * 0.73f), new Vector3(0.07f, 0.1f, 0.07f), Trim);
+                BlockFigure.Cube(root, new Vector3(s * 0.58f, Hover - 0.11f, t * 0.73f), new Vector3(0.04f, 0.05f, 0.04f), Carpet);
+            }
+            for (int i = -4; i <= 4; i++)
+                BlockFigure.Cube(root, new Vector3(i * 0.11f, Hover - 0.02f, s * 0.74f), new Vector3(0.035f, 0.07f, 0.04f), Trim);
         }
+        BlockFigure.Cube(root, new Vector3(0f, Hover + 0.08f, 0f), new Vector3(0.72f, 0.12f, 0.72f), Cushion);
+        BlockFigure.Cube(root, new Vector3(0f, Hover + 0.08f, 0f), new Vector3(0.74f, 0.03f, 0.74f), Trim);
+        for (int s = -1; s <= 1; s += 2)
+            for (int t = -1; t <= 1; t += 2)
+                BlockFigure.Cube(root, new Vector3(s * 0.37f, Hover + 0.08f, t * 0.37f), new Vector3(0.06f, 0.06f, 0.06f), Trim,
+                    new Vector3(0f, 45f, 0f));
         var seat = new GameObject("Seat") { layer = root.gameObject.layer }.transform;
         seat.SetParent(root, false);
-        seat.localPosition = new Vector3(0f, Hover + 0.03f, 0f);
-        boss._cat = BlockFigure.Create(TroopFigure.FatCat, seat, CatHeight);
+        seat.localPosition = new Vector3(0f, Hover + 0.14f, 0f);
+        boss._cat = BlockFigure.Create(TroopFigure.PersianCat, seat, CatHeight);
         boss._cat.Aim(facing);
         structure.Health.Damaged += _ => boss._cat.Flash();
 

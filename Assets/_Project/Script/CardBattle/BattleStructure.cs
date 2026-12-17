@@ -51,6 +51,16 @@ public class BattleStructure : Unit, IDefended
         return structure;
     }
 
+    // A bare one for a body to be built on and pictured (a card's portrait): no health, no collision, no bar.
+    public static BattleStructure Stand(Transform parent)
+    {
+        var go = new GameObject("Stand");
+        go.transform.SetParent(parent, false);
+        var structure = go.AddComponent<BattleStructure>();
+        structure.Health = go.AddComponent<Damageable>();
+        return structure;
+    }
+
     static BattleStructure Raise(string name, Vector3 at, StructureStats stats, int team, Transform parent,
                                  string caption)
     {

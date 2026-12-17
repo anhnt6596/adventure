@@ -71,6 +71,7 @@ public class CardBattleMatch : IStartable, ITickable
     public System.Collections.Generic.List<(Prize prize, string card)> FirstWinPrizes { get; } =
         new System.Collections.Generic.List<(Prize, string)>();
     public int DogCoinsWon { get; private set; }
+    public int StarsWon { get; private set; }   // the stars a win earned, 0 for a loss
     public int GemsWon { get; private set; }
     public int XpWon { get; private set; }
     public int PlayerLevelsGained { get; private set; }
@@ -358,9 +359,18 @@ public class CardBattleMatch : IStartable, ITickable
         UnlockedNext = false;
         GrantedCard = null;
         GrantedChest = null;
+        StarsWon = 0;
         // The practice match gives nothing and opens nothing.
         if (!Training)
         {
+            // Winning costs the level's energy and is starred by how much of its health the base kept.
+            if (won)
+            {
+                Collection.SpendEnergy(Collection.EnergyCost(LevelIndex));
+                var keep = World.PlayerBase != null ? World.PlayerBase.Health : null;
+                StarsWon = Collection.StarsFor(keep != null && keep.MaxHp > 0f ? keep.Hp / keep.MaxHp : 0f);
+                Collection.RecordStars(LevelIndex, StarsWon);
+            }
             bool firstWin = won && !Collection.LevelOpen(LevelIndex + 1);
             DogCoinsWon = Collection.Reward(won, firstWin, out int gems);
             GemsWon = gems;

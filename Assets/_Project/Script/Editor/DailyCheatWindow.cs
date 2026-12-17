@@ -33,6 +33,21 @@ public class DailyCheatWindow : EditorWindow
         EditorGUILayout.LabelField("Lucky wheel", EditorStyles.boldLabel);
         EditorGUILayout.LabelField($"{cards.WheelFreeLeft} free, {cards.WheelAdsLeft} ad spins left today");
         if (GUILayout.Button("Spins back", GUILayout.Height(28))) cards.DebugWheelReset();
+
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField("Gems for ads", EditorStyles.boldLabel);
+        EditorGUILayout.LabelField($"{cards.AdGemsLeft} ads left today");
+        if (GUILayout.Button("Ads back", GUILayout.Height(28))) cards.DebugAdGemsReset();
+
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField("Energy", EditorStyles.boldLabel);
+        EditorGUILayout.LabelField($"{cards.Energy}/{cards.EnergyMax}, refill {cards.RefillGems} Gems, {cards.RefillAdsLeft} ad refills left");
+        EditorGUILayout.BeginHorizontal();
+        if (GUILayout.Button("+30", GUILayout.Height(28))) cards.DebugEnergy(30);
+        if (GUILayout.Button("Empty", GUILayout.Height(28))) cards.DebugEnergy(-cards.Energy);
+        if (GUILayout.Button("Refills back", GUILayout.Height(28))) cards.DebugRefillsReset();
+        EditorGUILayout.EndHorizontal();
+        if (GUILayout.Button("3 stars on every won level", GUILayout.Height(28))) cards.DebugThreeStars();
     }
 
     void OnInspectorUpdate() => Repaint();
