@@ -2,11 +2,10 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 
-// Level 2, until it has been won once: the economy lesson. The world waits for the player to build a Gold Mine;
-// then the camera stays on the mine until it makes its first gold, and gives the field back.
+// Level 2, until it has been won once: the economy lesson. Once the match is on, the camera goes to the gold mine
+// the passive card had built and stays on it until it makes its first gold, then gives the field back.
 public class Level2Script : ILevelScript
 {
-    const string Card = "goldmine";
     const float FollowDistance = 15f;
     const float LingerAfterGold = 1f;
 
@@ -16,8 +15,7 @@ public class Level2Script : ILevelScript
         var match = level.Match;
         await UniTask.WaitUntil(() => match.State == MatchState.Playing, cancellationToken: ct);
 
-        await TapCardGuide.Run(match, Card, level.CardFace, level.Overlay, ct, "build it");
-        var well = NewestWell(match.World);
+        var well = FirstWell(match.World);
         if (well == null) return;
 
         bool made = false;
@@ -36,13 +34,12 @@ public class Level2Script : ILevelScript
         }
     }
 
-    // The mine just built: the last structure put up that makes gold.
-    static GoldWell NewestWell(BattleWorld world)
+    // The mine the match started with: the first structure that makes gold.
+    static GoldWell FirstWell(BattleWorld world)
     {
-        var structures = world.Structures;
-        for (int i = structures.Count - 1; i >= 0; i--)
+        foreach (var s in world.Structures)
         {
-            var well = structures[i] != null ? structures[i].GetComponent<GoldWell>() : null;
+            var well = s != null ? s.GetComponent<GoldWell>() : null;
             if (well != null) return well;
         }
         return null;

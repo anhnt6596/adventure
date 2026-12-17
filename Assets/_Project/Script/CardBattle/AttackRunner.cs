@@ -33,6 +33,9 @@ public interface IGatlingView : ISwingView
 // interval. Damage lands at the end of the swing for a melee blow, or when the shot arrives for a ranged one, so
 // what is on screen and what happens to the health bar agree.
 //
+// A volley (burst above 1) fires its shots back to back, each following one wound up for only the burst gap, and
+// only then waits out the interval.
+//
 // A swing, once started, always finishes against the target it started on, even if the attacker would rather
 // look elsewhere by then; a fresh target restarts the lock.
 public class AttackRunner
@@ -45,6 +48,9 @@ public class AttackRunner
     readonly Func<Vector3> _muzzle;
     readonly ISwingView _visual;
     readonly Action<IDamageable> _fire;
+    readonly int _burst;
+    readonly float _burstGap;
+    int _shot;   // shots of the volley under way already started
 
     IDamageable _swingTarget;
     Vector3 _swingDir;   // where the blow was aimed, so it still comes down that way if the target goes first
@@ -53,8 +59,11 @@ public class AttackRunner
     public bool Swinging { get; private set; }
 
     public AttackRunner(AttackTiming timing, float damage, float interval, Color color, object source,
-                        Transform owner, Func<Vector3> muzzle, ISwingView visual = null, Action<IDamageable> fire = null)
+                        Transform owner, Func<Vector3> muzzle, ISwingView visual = null, Action<IDamageable> fire = null,
+                        int burst = 1, float burstGap = 0f)
     {
+        _burst = Mathf.Max(1, burst);
+        _burstGap = burstGap;
         _fire = fire;   // in place of the plain shot or blow, e.g. a lobbed shell
         _timing = timing;
         _damage = damage;
@@ -78,13 +87,19 @@ public class AttackRunner
             return;
         }
 
-        if (target == null || !inReach || _cooldown > 0f) return;
+        if (target == null || !inReach)
+        {
+            _shot = 0;
+            return;
+        }
+        if (_cooldown > 0f) return;
 
         Swinging = true;
         _swingTarget = target;
         _swingDir = Toward(target);
-        _windup = _timing.windup;
-        _cooldown = _interval;
+        _windup = _shot > 0 ? Mathf.Min(_timing.windup, _burstGap) : _timing.windup;
+        _shot = (_shot + 1) % _burst;
+        _cooldown = _shot > 0 ? 0f : _interval;
         if (_visual != null) _visual.WindUp(Toward(target), _timing.windup);
     }
 

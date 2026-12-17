@@ -106,8 +106,22 @@ public class CardDef
     public RollerStats roller = new RollerStats();
     [Tooltip("Passive card: gold added to the player's at the start of a match, at level 1.")]
     [Min(0)] public int startGold;
-    [Tooltip("Passive card: the player's thrown bones fly giant and do this share more damage, at level 1.")]
-    [Min(0f)] public float boneDamage;
+    [Tooltip("Passive card: chance each bone the player's troops throw flies giant, at level 1.")]
+    [Range(0f, 1f)] public float giantBone;
+    [Tooltip("Times an ordinary bone's damage a giant bone does, at level 1.")]
+    [Min(1f)] public float giantBoneDamage = 2f;
+    [Tooltip("Tower card: seconds its tower charges before its next shot is a sure crit, at level 1; 0 for none " +
+             "(a Crit Every perk can bring it in at a later level).")]
+    [Min(0f)] public float critEvery;
+    [Tooltip("Times a shot's damage a crit does.")]
+    [Min(1f)] public float critDamage = 2f;
+    [Tooltip("Passive card: the match starts with a gold mine of the player's already built by the base.")]
+    public bool startMine;
+    [Tooltip("Passive card: a treasure chest falls on a random spot of a bridge every this many seconds of play, " +
+             "at level 1.")]
+    [Min(0f)] public float treasureEvery;
+    [Tooltip("Gold in each treasure chest, picked between these, at level 1.")]
+    [Min(0)] public int treasureGoldMin, treasureGoldMax;
     [Tooltip("Passive card: the player's arrows poison the troops they hit for Poison Seconds, each second taking " +
              "this share of the troop's full health, at level 1.")]
     [Min(0f)] public float poison;
@@ -146,7 +160,12 @@ public class CardDef
     public int CostAt(int level) => Mathf.Max(0, cost + Mathf.RoundToInt(Perk(level, PerkKind.Cost)));
     public float CooldownAt(int level) => Mathf.Max(0f, cooldown + Perk(level, PerkKind.Cooldown));
     public int StartGoldAt(int level) => Mathf.Max(0, startGold + Mathf.RoundToInt(Perk(level, PerkKind.StartGold)));
-    public float BoneDamageAt(int level) => Mathf.Max(0f, boneDamage + Perk(level, PerkKind.BoneDamage));
+    public float GiantBoneAt(int level) => Mathf.Clamp01(giantBone + Perk(level, PerkKind.GiantBone));
+    public float GiantBoneDamageAt(int level) => giantBoneDamage + Perk(level, PerkKind.GiantBoneDamage);
+    public float CritEveryAt(int level) => Mathf.Max(0f, critEvery + Perk(level, PerkKind.CritEvery));
+    public float RangeAt(int level) => 1f + Perk(level, PerkKind.Range);
+    public float TreasureEveryAt(int level) => treasureEvery * Mathf.Max(0.1f, 1f - Perk(level, PerkKind.Interval));
+    public int TreasureGoldAt(int level) => Mathf.RoundToInt(Perk(level, PerkKind.TreasureGold));
     public float PoisonAt(int level) => poison > 0f ? Mathf.Max(0f, poison + Perk(level, PerkKind.Poison)) : 0f;
     // A passive card's extra health for the player's base, as a share of its own.
     public float BaseHealthAt(int level) => Perk(level, PerkKind.BaseHealth);
@@ -157,8 +176,11 @@ public class CardDef
 // What a card's level brings. Cost: gold added (negative is cheaper). Cooldown: seconds added. Stats: health and
 // damage of what it fields, a share more than the level before (compounding). DoubleYield: chance a gold making
 // gives twice. Interval: share cut off the time between gold makings. StartGold: gold added to what a passive card
-// gives at the start. BoneDamage: share added to a passive card's boost to thrown bones.
-public enum PerkKind { Cost, Cooldown, Stats, DoubleYield, Interval, StartGold, BoneDamage, Poison, Garrison, BaseHealth }
+// gives at the start. GiantBone: chance added to a passive card's giant bones.
+// GiantBoneDamage: added to the times an ordinary bone's damage a giant one does. Interval also cuts the time
+// between treasure chests. TreasureGold: gold added to both ends of a treasure chest's range. CritEvery: seconds
+// added to a tower's charge before a sure crit (from none, it brings crits in). Range: share added to a tower's reach.
+public enum PerkKind { Cost, Cooldown, Stats, DoubleYield, Interval, StartGold, GiantBone, Poison, Garrison, BaseHealth, GiantBoneDamage, TreasureGold, CritEvery, Range }
 
 [Serializable]
 public struct LevelPerk
@@ -228,7 +250,12 @@ public class TowerStats
     [Tooltip("Per shot; per second for a beam.")]
     [Min(0f)] public float damage = 56f;
     public DamageKind damageKind = DamageKind.Physical;
+    [Tooltip("Seconds from the start of one volley's last shot to the next volley.")]
     [Min(0.05f)] public float attackInterval = 1f;
+    [Tooltip("Shots in a volley, fired one right after another before the interval.")]
+    [Min(1)] public int burst = 1;
+    [Tooltip("Seconds between the shots of a volley.")]
+    [Min(0.05f)] public float burstGap = 0.15f;
     [Tooltip("Mortar: the burst's radius, in tiles.")]
     [Min(0f)] public float splash = 0f;
     [Tooltip("Mortar: its burst reaches up to what is in the air (flyers) as well as the ground.")]
@@ -236,6 +263,8 @@ public class TowerStats
     [Tooltip("Mortar: seconds a shell is in the air, the same however far it goes.")]
     [Min(0.05f)] public float flightTime = 0.6f;
     public AttackTiming timing = new AttackTiming { windup = 0.45f, projectileSpeed = 12f };
+
+    public TowerStats Copy() => (TowerStats)MemberwiseClone();
 }
 
 // A tower, put up on a pedestal by its card.

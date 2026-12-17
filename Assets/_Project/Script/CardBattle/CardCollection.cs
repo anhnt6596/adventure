@@ -10,7 +10,7 @@ using UnityEngine;
 // config asks for that step.
 public class CardCollection : ISavable
 {
-    public const int MaxDeck = 10;   // the hand bar's slots
+    public const int MaxDeck = 16;   // the hand bar's slots
 
     readonly CardBattleConfig _config;
     readonly SaveService _save;

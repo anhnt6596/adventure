@@ -15,6 +15,7 @@ public class ArcherHut : MonoBehaviour, IShooterView
     const float StiltTop = 1f;        // the stilts stand up past the rail at the corners
     const float Corner = 0.38f;       // stilts stand this far out from the middle, both ways
     const float BoltGrow = 2.5f;      // a bolt swells to this many times its size in the crossbow as it flies off
+    const float BigBoltSize = 2f;     // a crit's bolt, against an ordinary one
     static readonly Color Trail = new Color(1f, 1f, 1f, 0.6f);
     const float DogSpacing = 0.2f;    // either side of the middle
 
@@ -33,6 +34,9 @@ public class ArcherHut : MonoBehaviour, IShooterView
     BlockFigure _shooter;
     int _turn;
     float _flash;
+
+    // The next bolt is a crit's, drawn bigger.
+    public bool BigBolt { get; set; }
 
     // Top of the dogs' heads, in world units above the structure's foot.
     public float Height { get; private set; }
@@ -121,7 +125,7 @@ public class ArcherHut : MonoBehaviour, IShooterView
     {
         var dog = _shooter != null ? _shooter : _dogs[0];
         ThrownProp.Launch(dog.Muzzle.position, target, speed, damage, source, Bolt, dog.transform.lossyScale.x,
-            tumble: false, grow: BoltGrow, trail: Trail);
+            tumble: false, grow: BoltGrow * (BigBolt ? BigBoltSize : 1f), trail: Trail);
     }
 
     // Point along +z, in the dog's body heights: a shaft, a metal head and a cross of white flights.

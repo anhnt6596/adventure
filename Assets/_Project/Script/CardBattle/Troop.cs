@@ -15,7 +15,7 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
     const float LeashFactor = 1.5f;   // a defender gives up a target this many sight-radii from its post
     const float ProvokedReach = 3f;   // sight multiple out to which an attacker it was hit by stays in its view
     const float MuzzleHeight = 0.5f;
-    const float GiantBone = 2f;       // a boosted bone in flight, against an ordinary one
+    const float GiantBone = 2f;       // a giant bone in flight, against an ordinary one
 
     static readonly List<IDamageable> Buffer = new List<IDamageable>();
 
@@ -127,11 +127,14 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
             troop._figure = block;
             if (shoots && block.Throws)
             {
-                // The player's bones, boosted by a passive card, fly giant and hit harder.
-                float boost = team == Teams.Player && block.ThrowsBones && world != null ? world.BoneBoost : 0f;
-                if (boost > 0f) block.ThrowSize = GiantBone;
-                float damage = stats.damage * (1f + boost);
-                fire = t => block.Throw(t, stats.timing.projectileSpeed, damage, troop);
+                // A passive card gives the player's bones a chance to fly giant and hit harder.
+                float giant = team == Teams.Player && block.ThrowsBones && world != null ? world.GiantBone : 0f;
+                fire = t =>
+                {
+                    bool big = giant > 0f && Random.value < giant;
+                    block.ThrowSize = big ? GiantBone : 1f;
+                    block.Throw(t, stats.timing.projectileSpeed, big ? stats.damage * world.GiantBoneDamage : stats.damage, troop);
+                };
             }
         }
         if (!shoots && stats.splash > 0f)

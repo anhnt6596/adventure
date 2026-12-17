@@ -100,9 +100,8 @@ public class BattleWorld
     // A tower card on the brick snaps to the nearest block of slots.
     public Vector3 SnapTower(Vector3 at) => BlockMiddle(BlockAt(at, TowerSlots), TowerSlots);
 
-    // Where a building card's ghost sits: a gold mine on its block of slots, a camp on its cell.
-    public Vector3 SnapBuilding(CardKind kind, Vector3 at) =>
-        kind == CardKind.Mine ? BlockMiddle(BlockAt(at, MineSlots), MineSlots) : SnapToCell(at);
+    // Where a building card's ghost sits: a camp on its cell.
+    public Vector3 SnapBuilding(CardKind kind, Vector3 at) => SnapToCell(at);
 
     Vector2Int CellBlock(Vector2Int cell) => cell * SlotsPerSide;
 
@@ -244,8 +243,13 @@ public class BattleWorld
 
     public void Tick()
     {
-        if (Playing) Waves.Tick(UnityEngine.Time.deltaTime);
+        if (Playing)
+        {
+            Waves.Tick(UnityEngine.Time.deltaTime);
+            RainTreasure(UnityEngine.Time.deltaTime);
+        }
         LayChests();
+        BuildStartMine();
         _toEnemyBase.Tick();
         foreach (var r in _routes) r.field.Tick();
         _toPlayerBase.Tick();
@@ -285,9 +289,10 @@ public class BattleWorld
     Bridge _chestBridge;   // the bridge the chests lie on
 
     // A point along the chests' bridge, from the player's end (0) to the enemy's (1), clear of its ends.
-    Vector3 OnBridge(float spot)
+    Vector3 OnBridge(float spot) => OnBridge(_chestBridge, spot);
+
+    Vector3 OnBridge(Bridge bridge, float spot)
     {
-        var bridge = _chestBridge;
         var deck = (DeckRect)bridge.Shape;
         float halfL = Mathf.Max(0f, deck.length * 0.5f - BattleBridgeArt.BastionSize - 0.5f);
         Vector3 a = bridge.transform.TransformPoint(new Vector3(0f, 0f, -halfL));
@@ -296,6 +301,24 @@ public class BattleWorld
         Vector3 at = Vector3.Lerp(a, b, Mathf.Clamp01(spot));
         at.y = 0f;
         return at;
+    }
+
+    // Treasure chests from a passive card: one falls on a random spot of a random bridge every TreasureEvery
+    // seconds of play, holding gold between TreasureGold's bounds.
+    public float TreasureEvery { get; set; }
+    public Vector2Int TreasureGold { get; set; }
+    float _treasureIn = -1f;
+
+    void RainTreasure(float dt)
+    {
+        if (TreasureEvery <= 0f || _bridges.Length == 0) return;
+        if (_treasureIn < 0f) _treasureIn = TreasureEvery;
+        _treasureIn -= dt;
+        if (_treasureIn > 0f) return;
+        _treasureIn += TreasureEvery;
+        var bridge = _bridges[Random.Range(0, _bridges.Length)];
+        if (bridge.Shape is DeckRect)
+            DropChest(OnBridge(bridge, Random.Range(0.15f, 0.85f)), Random.Range(TreasureGold.x, TreasureGold.y + 1));
     }
 
     // For a level's script: a gold chest dropped from the sky mid-match, holding gold, on a spot of the field.
@@ -478,8 +501,10 @@ public class BattleWorld
     // The player's card levels, from the collection outside the match: a card above level 1 puts out stronger
     // troops, walls and wheels, and its towers start on the matching upgrade. The enemy's cards stay at level 1.
     public System.Func<CardDef, int> LevelOf { get; set; } = _ => 1;
-    // Share of damage the player's thrown bones do on top, from passive cards; above 0 they also fly giant.
-    public float BoneBoost { get; set; }
+    // Chance each bone the player's troops throw flies giant, and the times an ordinary bone's damage it does,
+    // from passive cards.
+    public float GiantBone { get; set; }
+    public float GiantBoneDamage { get; set; } = 1f;
     // The player's arrows' poison, from passive cards: the share of full health a second takes, and for how long.
     public float ArrowPoison { get; set; }
     public float ArrowPoisonSeconds { get; set; }
@@ -575,8 +600,6 @@ public class BattleWorld
         {
             case CardKind.Camp:
                 return BlockFree(CellBlock(cell), SlotsPerSide);
-            case CardKind.Mine:
-                return BlockFree(BlockAt(at, MineSlots), MineSlots);
             default:
                 return false;
         }
@@ -735,10 +758,9 @@ public class BattleWorld
     {
         if (!CanPlayTower(card, pedestal)) return;
         var s = BuildTower(Tower(card.tower), _pedestals[pedestal] + Vector3.up * PedestalHeight, Teams.Player,
-            PedestalRangeBonus, Boost(card));
+            PedestalRangeBonus, card);
         s.Raised = true;
         _pedestalTowers[pedestal] = s;
-        Count(card, s);
     }
 
     // A tower card on the brick: a new tower on an empty cell.
@@ -752,15 +774,31 @@ public class BattleWorld
         if (!CanPlayTowerOnCell(card, at)) return;
         var block = BlockAt(at, TowerSlots);
         at = BlockMiddle(block, TowerSlots);
-        var s = BuildTower(Tower(card.tower), at, Teams.Player, 1f, Boost(card));
+        var s = BuildTower(Tower(card.tower), at, Teams.Player, 1f, card);
         NavBlockers.Add(at, new Vector2(TowerSize.x, TowerSize.z));
         s.Health.Died += _ => NavBlockers.Remove(at);
         Take(block, TowerSlots, s);
-        Count(card, s);
     }
 
-    // Each kind of tower has its own body, so they tell apart at a glance.
-    BattleStructure BuildTower(TowerDef def, Vector3 at, int team, float rangeScale = 1f, float damageScale = 1f)
+    // Each kind of tower has its own body, so they tell apart at a glance. card: the player's card that put it up,
+    // whose level raises its health and damage, may lengthen its reach and gives it its sure crits.
+    BattleStructure BuildTower(TowerDef def, Vector3 at, int team, float rangeScale = 1f, CardDef card = null)
+    {
+        float damageScale = 1f;
+        if (card != null)
+        {
+            damageScale = Boost(card);
+            rangeScale *= card.RangeAt(LevelOf(card));
+            var stats = def.stats.Copy();
+            stats.structure = stats.structure.WithHp(stats.structure.hp * damageScale);
+            def = new TowerDef { id = def.id, displayName = def.displayName, stats = stats };
+        }
+        var tower = BuildTowerBody(def, at, team, rangeScale, damageScale);
+        if (card != null) tower.GetComponent<Watchtower>().Crits(card.CritEveryAt(LevelOf(card)), card.critDamage);
+        return tower;
+    }
+
+    BattleStructure BuildTowerBody(TowerDef def, Vector3 at, int team, float rangeScale, float damageScale)
     {
         if (def.stats.kind == TowerKind.Arrow)
         {
@@ -819,22 +857,34 @@ public class BattleWorld
         return s;
     }
 
-    // Counted from built to fallen. Not by IsAlive: a body's health is only filled in on its first frame, so a
-    // building just put up would read as dead and drop out at once.
-    readonly Dictionary<string, int> _standing = new();
-    public int Standing(CardDef card) => _standing.TryGetValue(card.id, out int n) ? n : 0;
+    // The gold mine a passive card has built at the start: on the free block of brick nearest the player's base, put
+    // up once as the field comes up, like the chests.
+    public CardDef StartMine { get; set; }
+    bool _startMineBuilt;
+    const int MineSearch = 30;   // slots either way of the base looked through for a free block
 
-    void Count(CardDef card, BattleStructure s)
+    void BuildStartMine()
     {
-        _standing[card.id] = Standing(card) + 1;
-        s.Health.Died += _ => _standing[card.id]--;
+        if (_startMineBuilt || StartMine == null || PlayerBase == null || _terrain == null) return;
+        _startMineBuilt = true;
+        Vector3 home = PlayerBasePosition;
+        var around = BlockAt(home, MineSlots);
+        Vector2Int best = default;
+        float bestSq = float.MaxValue;
+        for (int y = -MineSearch; y <= MineSearch; y++)
+        for (int x = -MineSearch; x <= MineSearch; x++)
+        {
+            var block = around + new Vector2Int(x, y);
+            float sq = (BlockMiddle(block, MineSlots) - home).sqrMagnitude;
+            if (sq < bestSq && BlockFree(block, MineSlots)) { bestSq = sq; best = block; }
+        }
+        if (bestSq < float.MaxValue) BuildMine(StartMine, best);
     }
 
     // A gold mine on the brick: a block of slots, making gold every so often for as long as it stands.
-    public void BuildMine(CardDef card, Vector3 at)
+    void BuildMine(CardDef card, Vector2Int block)
     {
-        var block = BlockAt(at, MineSlots);
-        at = BlockMiddle(block, MineSlots);
+        var at = BlockMiddle(block, MineSlots);
         var s = BuildPlayer(card.displayName, CardKind.Mine, at, _config.mine,
             body: (b, width) => GoldMine.Build(b, width, BattleColors.PlayerStructure).Height);
         Take(block, MineSlots, s);

@@ -28,7 +28,7 @@ MonoBehaviour:
   starterCards:
   - melee
   deckPresets: 3
-  startDeckSlots: 3
+  startDeckSlots: 6
   deckSlots:
   - level: 5
     coins: 100
@@ -44,6 +44,12 @@ MonoBehaviour:
     coins: 1500
   - level: 60
     coins: 2000
+  - level: 70
+    coins: 3000
+  - level: 80
+    coins: 4000
+  - level: 90
+    coins: 5000
   wheelFreePerDay: 1
   wheelAdsPerDay: 5
   wheel:
@@ -621,7 +627,7 @@ MonoBehaviour:
       value: 0.1
   - id: bomber
     displayName: Bomber
-    cost: 10
+    cost: 4
     cooldown: 5
     kind: 0
     rarity: 1
@@ -646,7 +652,7 @@ MonoBehaviour:
       playerFigure: 13
       enemyFigure: 10
       deathBlast: 90
-      deathBlastRadius: 0.6
+      deathBlastRadius: 1
       hitsAir: 1
     camp:
       structure:
@@ -698,13 +704,14 @@ MonoBehaviour:
       value: 0.1
   - id: goldmine
     displayName: Gold Mine
-    cost: 18
-    cooldown: 60
-    kind: 1
+    cost: 0
+    cooldown: 0
+    kind: 6
     rarity: 0
     inChests: 1
     chestLevel: 1
     tower: 
+    startMine: 1
     troop:
       count: 1
       hp: 100
@@ -742,26 +749,26 @@ MonoBehaviour:
       interval: 5
     perks:
     - level: 2
-      kind: 0
-      value: -1
+      kind: 4
+      value: 0.05
     - level: 3
       kind: 3
       value: 0.2
     - level: 4
-      kind: 1
-      value: -10
+      kind: 4
+      value: 0.05
     - level: 5
-      kind: 0
-      value: -1
+      kind: 4
+      value: 0.05
     - level: 6
       kind: 3
       value: 0.1
     - level: 7
-      kind: 1
-      value: -10
+      kind: 4
+      value: 0.05
     - level: 8
-      kind: 0
-      value: -1
+      kind: 4
+      value: 0.05
     - level: 9
       kind: 3
       value: 0.1
@@ -815,35 +822,76 @@ MonoBehaviour:
     inChests: 1
     chestLevel: 1
     tower: 
-    boneDamage: 0.2
+    giantBone: 0.3
+    giantBoneDamage: 2
     perks:
     - level: 2
       kind: 6
-      value: 0.05
+      value: 0.08
     - level: 3
       kind: 6
-      value: 0.05
+      value: 0.08
     - level: 4
-      kind: 6
-      value: 0.05
+      kind: 10
+      value: 0.25
     - level: 5
       kind: 6
-      value: 0.05
+      value: 0.08
     - level: 6
       kind: 6
-      value: 0.05
+      value: 0.08
     - level: 7
-      kind: 6
-      value: 0.05
+      kind: 10
+      value: 0.25
     - level: 8
       kind: 6
-      value: 0.05
+      value: 0.08
     - level: 9
       kind: 6
-      value: 0.05
+      value: 0.08
     - level: 10
-      kind: 6
-      value: 0.05
+      kind: 10
+      value: 0.25
+  - id: treasurerain
+    displayName: Treasure Rain
+    cost: 0
+    cooldown: 0
+    kind: 6
+    rarity: 1
+    inChests: 1
+    chestLevel: -1
+    tower: 
+    treasureEvery: 20
+    treasureGoldMin: 5
+    treasureGoldMax: 10
+    perks:
+    - level: 2
+      kind: 11
+      value: 1
+    - level: 3
+      kind: 11
+      value: 1
+    - level: 4
+      kind: 4
+      value: 0.1
+    - level: 5
+      kind: 11
+      value: 1
+    - level: 6
+      kind: 11
+      value: 1
+    - level: 7
+      kind: 4
+      value: 0.1
+    - level: 8
+      kind: 11
+      value: 1
+    - level: 9
+      kind: 11
+      value: 1
+    - level: 10
+      kind: 4
+      value: 0.1
   - id: poisonarrow
     displayName: Poison Arrow
     cost: 0
@@ -972,12 +1020,13 @@ MonoBehaviour:
   - id: arrow
     displayName: Arrow
     cost: 20
-    cooldown: 1
+    cooldown: 30
     kind: 2
     rarity: 1
     inChests: 0
     chestLevel: 2
     tower: arrow
+    critDamage: 2.5
     troop:
       count: 1
       hp: 100
@@ -1020,6 +1069,9 @@ MonoBehaviour:
     - level: 3
       kind: 2
       value: 0.1
+    - level: 3
+      kind: 12
+      value: 8
     - level: 4
       kind: 2
       value: 0.1
@@ -1029,22 +1081,31 @@ MonoBehaviour:
     - level: 6
       kind: 2
       value: 0.1
+    - level: 6
+      kind: 12
+      value: -2
     - level: 7
       kind: 2
       value: 0.1
     - level: 8
       kind: 2
       value: 0.1
+    - level: 8
+      kind: 13
+      value: 0.1
     - level: 9
       kind: 2
       value: 0.1
+    - level: 9
+      kind: 12
+      value: -2
     - level: 10
       kind: 2
       value: 0.1
   - id: mortar
     displayName: Mortar
     cost: 70
-    cooldown: 1
+    cooldown: 30
     kind: 2
     rarity: 2
     inChests: 1
@@ -1116,7 +1177,7 @@ MonoBehaviour:
   - id: gatling
     displayName: Gatling
     cost: 20
-    cooldown: 1
+    cooldown: 30
     kind: 2
     rarity: 2
     inChests: 1
@@ -1320,7 +1381,9 @@ MonoBehaviour:
         radius: 0.4
       range: 2.5
       damage: 28
-      attackInterval: 1.3
+      attackInterval: 1.35
+      burst: 2
+      burstGap: 0.15
       splash: 0
       flightTime: 0.6
       timing:
@@ -1673,46 +1736,46 @@ MonoBehaviour:
           raiders: 2
           brutes: 0
           flyers: 0
-      - at: 56
+      - at: 58
         big: 1
         groups:
         - after: 0
           raiders: 0
           brutes: 2
           flyers: 0
-      - at: 63
+      - at: 70
         big: 0
         groups:
         - after: 0
           raiders: 3
           brutes: 0
           flyers: 0
-      - at: 71
+      - at: 78
         big: 0
         groups:
         - after: 0
           raiders: 0
           brutes: 0
           flyers: 2
-      - at: 79
+      - at: 86
         big: 0
         groups:
         - after: 0
           raiders: 3
           brutes: 0
           flyers: 0
-      - at: 87
+      - at: 94
         big: 0
         groups:
         - after: 0
           raiders: 3
           brutes: 0
           flyers: 0
-      - at: 95
+      - at: 102
         big: 1
         groups:
         - after: 0
-          raiders: 2
+          raiders: 0
           brutes: 2
           flyers: 0
         - after: 2
@@ -1881,9 +1944,9 @@ MonoBehaviour:
       rarity: 0
       card: 
     enemyBaseHp: 5000
-    chests: 0
-    chestGold: -1
-    chestSpot: -1
+    chests: 1
+    chestGold: 10
+    chestSpot: 0.25
     script: 
     waves:
       list:
@@ -1894,56 +1957,49 @@ MonoBehaviour:
           raiders: 2
           brutes: 0
           flyers: 0
-      - at: 12
+      - at: 13
         big: 0
         groups:
         - after: 0
           raiders: 2
           brutes: 0
           flyers: 0
-      - at: 19
+      - at: 21
         big: 0
         groups:
         - after: 0
           raiders: 0
           brutes: 0
           flyers: 2
-      - at: 26
+      - at: 29
         big: 0
         groups:
         - after: 0
           raiders: 3
           brutes: 0
           flyers: 0
-      - at: 33
+      - at: 37
         big: 0
         groups:
         - after: 0
-          raiders: 2
+          raiders: 0
           brutes: 1
           flyers: 0
-      - at: 42
-        big: 1
+      - at: 49
+        big: 0
         groups:
         - after: 0
           raiders: 2
-          brutes: 2
-          flyers: 0
-      - at: 52
-        big: 0
-        groups:
-        - after: 0
-          raiders: 3
           brutes: 0
           flyers: 0
-      - at: 59
+      - at: 57
         big: 0
         groups:
         - after: 0
-          raiders: 1
+          raiders: 0
           brutes: 0
           flyers: 2
-      - at: 66
+      - at: 65
         big: 0
         groups:
         - after: 0
@@ -1954,27 +2010,23 @@ MonoBehaviour:
         big: 0
         groups:
         - after: 0
-          raiders: 2
+          raiders: 0
           brutes: 1
           flyers: 0
-      - at: 80
+      - at: 85
         big: 0
         groups:
         - after: 0
-          raiders: 2
+          raiders: 3
           brutes: 0
-          flyers: 2
-      - at: 90
+          flyers: 0
+      - at: 93
         big: 1
         groups:
         - after: 0
-          raiders: 3
+          raiders: 0
           brutes: 2
           flyers: 0
-        - after: 2
-          raiders: 0
-          brutes: 0
-          flyers: 2
       loop: []
       trickle: []
       trickleFrom: 5
@@ -2006,9 +2058,9 @@ MonoBehaviour:
       rarity: 0
       card: 
     enemyBaseHp: 5500
-    chests: 0
-    chestGold: -1
-    chestSpot: -1
+    chests: 1
+    chestGold: 10
+    chestSpot: 0.25
     script: 
     waves:
       list:
@@ -2131,9 +2183,9 @@ MonoBehaviour:
       rarity: 0
       card: 
     enemyBaseHp: 6000
-    chests: 0
-    chestGold: -1
-    chestSpot: -1
+    chests: 1
+    chestGold: 10
+    chestSpot: 0.25
     script: 
     waves:
       list:
@@ -2256,9 +2308,9 @@ MonoBehaviour:
       rarity: 0
       card: 
     enemyBaseHp: 6500
-    chests: 0
-    chestGold: -1
-    chestSpot: -1
+    chests: 1
+    chestGold: 10
+    chestSpot: 0.25
     script: 
     waves:
       list:
@@ -2381,9 +2433,9 @@ MonoBehaviour:
       rarity: 0
       card: 
     enemyBaseHp: 7000
-    chests: 0
-    chestGold: -1
-    chestSpot: -1
+    chests: 1
+    chestGold: 10
+    chestSpot: 0.25
     script: 
     waves:
       list:
@@ -2574,7 +2626,7 @@ MonoBehaviour:
     playerFigure: 13
     enemyFigure: 10
     deathBlast: 90
-    deathBlastRadius: 0.6
+    deathBlastRadius: 1
     hitsAir: 1
   flyer:
     count: 1

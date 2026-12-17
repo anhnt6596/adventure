@@ -24,6 +24,7 @@ public class Watchtower : MonoBehaviour, IDealsDamage
     AttackRunner _attack;
     Color _shot;
     float _reach, _damage, _interval, _rangeScale;
+    float _critEvery, _critDamage, _charge;   // a sure crit after every so many seconds of charge, from its card
     ISwingView _look;
 
     public TowerDef Def { get; private set; }
@@ -69,6 +70,24 @@ public class Watchtower : MonoBehaviour, IDealsDamage
         return tower;
     }
 
+    // From its card's level: every so many seconds (0 for never) its next shot is a crit, doing this many times
+    // the damage.
+    public void Crits(float every, float damage)
+    {
+        _critEvery = every;
+        _critDamage = damage;
+        _charge = 0f;
+    }
+
+    // The damage of the shot going now: a crit if the charge is full, which empties it.
+    float ShotDamage(out bool crit)
+    {
+        crit = _critEvery > 0f && _charge >= _critEvery;
+        if (!crit) return _damage;
+        _charge = 0f;
+        return _damage * _critDamage;
+    }
+
     void Apply(float range, float damage, float interval)
     {
         _reach = range * _rangeScale * BattleWorld.Tile;
@@ -76,21 +95,27 @@ public class Watchtower : MonoBehaviour, IDealsDamage
         _interval = interval;
         System.Action<IDamageable> fire = null;
         if (_stats.kind == TowerKind.Mortar)
-            fire = t => BattleShell.Launch(Muzzle, t.Position, _stats.flightTime, _damage,
+            fire = t => BattleShell.Launch(Muzzle, t.Position, _stats.flightTime, ShotDamage(out _),
                 _stats.splash * BattleWorld.Tile, _self.Team, _shot, this, _look as ILobberView, _stats.hitsAir);
         else if (_stats.kind == TowerKind.Gatling)
             fire = t => GatlingShot.Launch(Muzzle, t.Position + Vector3.up * (0.3f + Troop.Lift(t)),
-                _stats.timing.projectileSpeed, _damage, _self.Team, this, _look as IGatlingView);
+                _stats.timing.projectileSpeed, ShotDamage(out _), _self.Team, this, _look as IGatlingView);
         else if (_look is IShooterView shooter)
-            fire = t => shooter.Shoot(t, _stats.timing.projectileSpeed, _damage, this);
+            fire = t =>
+            {
+                float damage = ShotDamage(out bool crit);
+                if (_look is ArcherHut hut) hut.BigBolt = crit;
+                shooter.Shoot(t, _stats.timing.projectileSpeed, damage, this);
+            };
         _attack = new AttackRunner(_stats.timing, _damage, _interval, _shot, this, transform, () => Muzzle,
-            _look, fire);
+            _look, fire, _stats.burst, _stats.burstGap);
     }
 
     void Update()
     {
         // Once the match is won or lost, the towers hold their fire like everything else.
         if (_stats == null || _self == null || !_self.IsAlive || _world == null || !_world.Playing) return;
+        if (_critEvery > 0f) _charge = Mathf.Min(_critEvery, _charge + Time.deltaTime);
 
         if (!_attack.Swinging && !InRange(_target)) _target = Nearest();
         _attack.Tick(_target, InRange(_target), Time.deltaTime);

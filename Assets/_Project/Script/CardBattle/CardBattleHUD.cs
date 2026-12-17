@@ -15,7 +15,7 @@ public class CardBattleHUD : MonoBehaviour
     const float DragThreshold = 12f;   // panel pixels a press must travel before it counts as a drag
 
     VisualElement _root;
-    readonly Label[] _cards = new Label[10];
+    readonly Label[] _cards = new Label[CardCollection.MaxDeck];
     Label _rewards, _gold, _bases, _result, _bannerText, _ghost;
     VisualElement _waveFill;
     float _waveEnd;
@@ -280,8 +280,12 @@ public class CardBattleHUD : MonoBehaviour
         _gold.style.color = BattleColors.Of(ResourceKind.Gold);
         bar.Add(_gold);
 
+        // A big deck wraps onto a second row of eight.
         var row = new VisualElement();
         row.style.flexDirection = FlexDirection.Row;
+        row.style.flexWrap = Wrap.Wrap;
+        row.style.justifyContent = Justify.Center;
+        row.style.maxWidth = 8 * (96 + 8);
         bar.Add(row);
 
         var barSlots = _match.Hand.BarSlots;

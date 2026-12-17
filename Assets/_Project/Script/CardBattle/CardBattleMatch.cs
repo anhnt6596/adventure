@@ -79,7 +79,9 @@ public class CardBattleMatch : IStartable, ITickable
         new System.Collections.Generic.List<(Prize, string)>();
 
     // A level's own cards when it names them, else the deck from the collection.
-    float _boneBoost, _poison, _poisonSeconds;
+    float _giantBone, _giantBoneDamage, _poison, _poisonSeconds;
+    CardDef _treasure;   // the passive card that rains treasure chests, if the deck has one
+    CardDef _startMine;  // the passive card that has a gold mine built at the start, if the deck has one
     CardDef _garrison;   // the passive card whose garrison guards the base, if the deck has one
     float _baseHealth;   // the player's base's extra health from passive cards, as a share of its own
 
@@ -98,12 +100,13 @@ public class CardBattleMatch : IStartable, ITickable
 
     void Begin(LevelDef def, int level)
     {
-        // Passive cards stay out of the hand: they give the match its start gold and the bones their boost.
+        // Passive cards stay out of the hand: they give the match its start gold and the bones their giant throws.
         var deck = new System.Collections.Generic.List<CardDef>();
         float gold = def.startGold >= 0 ? def.startGold : _config.startGold;
-        _boneBoost = 0f;
+        _giantBone = 0f;
+        _giantBoneDamage = 1f;
         _poison = _poisonSeconds = 0f;
-        CardDef garrison = null;
+        CardDef garrison = null, treasure = null, startMine = null;
         float baseHealth = 0f;
         foreach (var c in _config.deck)
         {
@@ -111,17 +114,25 @@ public class CardBattleMatch : IStartable, ITickable
             int cardLevel = Mathf.Max(1, Collection.Level(c.id));
             if (c.kind != CardKind.Passive) { deck.Add(c); continue; }
             gold += c.StartGoldAt(cardLevel);
-            _boneBoost += c.BoneDamageAt(cardLevel);
+            if (c.giantBone > 0f)
+            {
+                _giantBone = 1f - (1f - _giantBone) * (1f - c.GiantBoneAt(cardLevel));
+                _giantBoneDamage = Mathf.Max(_giantBoneDamage, c.GiantBoneDamageAt(cardLevel));
+            }
             if (c.PoisonAt(cardLevel) > 0f)
             {
                 _poison += c.PoisonAt(cardLevel);
                 _poisonSeconds = Mathf.Max(_poisonSeconds, c.poisonSeconds);
             }
             if (c.GarrisonAt(cardLevel) > 0) garrison = c;
+            if (c.treasureEvery > 0f) treasure = c;
+            if (c.startMine) startMine = c;
             baseHealth += c.BaseHealthAt(cardLevel);
         }
         if (deck.Count == 0) return;
         _garrison = garrison;
+        _treasure = treasure;
+        _startMine = startMine;
         _baseHealth = baseHealth;
         LevelIndex = level;
         Level = def;
@@ -164,7 +175,15 @@ public class CardBattleMatch : IStartable, ITickable
                 if (c != null && c.id == id) guards.Add(c);
         World.PlayerBaseGuards = guards;
         World.LevelOf = card => Mathf.Max(1, Collection.Level(card.id));
-        World.BoneBoost = _boneBoost;
+        World.GiantBone = _giantBone;
+        World.GiantBoneDamage = _giantBoneDamage;
+        World.StartMine = _startMine;
+        if (_treasure != null)
+        {
+            int lv = Mathf.Max(1, Collection.Level(_treasure.id)), more = _treasure.TreasureGoldAt(lv);
+            World.TreasureEvery = _treasure.TreasureEveryAt(lv);
+            World.TreasureGold = new Vector2Int(_treasure.treasureGoldMin + more, _treasure.treasureGoldMax + more);
+        }
         World.ArrowPoison = _poison;
         World.ArrowPoisonSeconds = _poisonSeconds;
         World.Garrison = _garrison;
@@ -238,14 +257,8 @@ public class CardBattleMatch : IStartable, ITickable
 
     // Only a card that can be paid for and is off cooldown can be picked up; tapping the selected card again, or
     // any unplayable one, drops the selection.
-    // What a card costs now: a tower costs more for each one of its card already standing (its card's cost once,
-    // twice, three times...), so towers cannot be stacked without limit.
-    public int CostOf(CardDef card) =>
-        card == null ? 0 : card.kind == CardKind.Tower && World != null
-            ? Base(card) * (World.Standing(card) + 1) : Base(card);
-
-    // A card's cost at the player's level of it, before a tower's climb.
-    int Base(CardDef card) => card.CostAt(Collection.Level(card.id));
+    // What a card costs: its cost at the player's level of it.
+    public int CostOf(CardDef card) => card == null ? 0 : card.CostAt(Collection.Level(card.id));
 
     public bool Playable(int slot)
     {
@@ -286,7 +299,7 @@ public class CardBattleMatch : IStartable, ITickable
         var card = Hand?.Get(Selected);
         if (card != null) PickedPedestal = -1;
         World?.ShowForbidden(card != null && card.kind == CardKind.Troop);
-        World?.ShowBuildGrid(card != null && (card.kind == CardKind.Tower || card.kind == CardKind.Camp || card.kind == CardKind.Mine));
+        World?.ShowBuildGrid(card != null && (card.kind == CardKind.Tower || card.kind == CardKind.Camp));
     }
 
     // A tapped pedestal opens a panel of the tower cards brought to the match: one played there puts its tower up,
@@ -619,7 +632,6 @@ public class CardBattleMatch : IStartable, ITickable
                 else World.PlayTowerOnCell(card, at);
                 break;
             case CardKind.Camp: World.BuildCamp(card, at); break;
-            case CardKind.Mine: World.BuildMine(card, at); break;
             default: World.DeployTroops(card, at); break;
         }
 

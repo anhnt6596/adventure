@@ -104,16 +104,23 @@ public class CardPopup : BasePopup
             case CardKind.Roller:
                 return $"Rolls from the base over the bridge\n{card.roller.damage * boost:0} damage to each foe";
             case CardKind.Tower:
-                return $"A tower\n{boost:0.##}x damage at this level";
-            case CardKind.Mine:
-                float twice = card.Perk(level, PerkKind.DoubleYield);
-                return $"A gold mine on the brick\n{_config.mineGold} gold every " +
-                       $"{_config.mineGoldInterval * (1f - card.Perk(level, PerkKind.Interval)):0.##}s" +
-                       (twice > 0f ? $"\n{twice:P0} chance of twice that" : "");
+                var tower = System.Array.Find(_config.towers, t => t != null && t.id == card.tower)?.stats;
+                if (tower == null) return "A tower";
+                float critEvery = card.CritEveryAt(level), reach = card.RangeAt(level);
+                return $"A tower\n{tower.structure.hp * boost:0} health\n{tower.damage * boost:0} damage" +
+                       (tower.burst > 1 ? $" x{tower.burst} a volley" : "") +
+                       (reach != 1f ? $"\n+{reach - 1f:P0} range" : "") +
+                       (critEvery > 0f ? $"\nEvery {critEvery:0.#}s a sure crit, {card.critDamage:0.#}x damage" : "");
             case CardKind.Passive:
+                float twice = card.Perk(level, PerkKind.DoubleYield);
                 return "Passive: never played" +
+                       (card.startMine ? $"\nA gold mine stands by your base from the start: {_config.mineGold} gold every " +
+                                         $"{_config.mineGoldInterval * (1f - card.Perk(level, PerkKind.Interval)):0.##}s" +
+                                         (twice > 0f ? $", {twice:P0} chance of twice that" : "") : "") +
                        (card.startGold > 0 ? $"\n+{card.StartGoldAt(level)} gold at the start of a match" : "") +
-                       (card.boneDamage > 0f ? $"\nThrown bones fly giant, +{card.BoneDamageAt(level):P0} damage" : "") +
+                       (card.giantBone > 0f ? $"\n{card.GiantBoneAt(level):P0} of thrown bones fly giant, {card.GiantBoneDamageAt(level):0.##}x damage" : "") +
+                       (card.treasureEvery > 0f ? $"\nA treasure chest falls on a bridge every {card.TreasureEveryAt(level):0.#}s, " +
+                                                  $"{card.treasureGoldMin + card.TreasureGoldAt(level)}-{card.treasureGoldMax + card.TreasureGoldAt(level)} gold" : "") +
                        (card.poison > 0f ? $"\nArrows poison troops for {card.poisonSeconds:0.#}s, {card.PoisonAt(level):0.##%} of full health a second" : "") +
                        (card.GarrisonAt(level) > 0 ? $"\n{card.GarrisonAt(level)} troops come out of the base when it falls below " +
                                                      string.Join(" and ", System.Array.ConvertAll(card.garrisonAt, a => a.ToString("P0"))) + " health" : "") +
