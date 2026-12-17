@@ -68,3 +68,6 @@ Chỗ nối vào code:
 ## Màn hình thua
 
 - Có thể có **combat tip**, hoặc hướng dẫn trang bị item, lên level,...
+- Combat tip phải đọc được tình trạng của người chơi để gợi ý đúng, ví dụ:
+  - Thẻ đang có trong deck mà chưa lên level max.
+  - Có sẵn mảnh trang bị mà chưa lắp.
