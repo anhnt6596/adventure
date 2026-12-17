@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>battle-hand-1080</title>
+<style>
+  body { margin:0; padding:24px 32px; background:#1d1d1f; color:#e8e8ea; font-family:"Segoe UI",system-ui,sans-serif; }
+  h2 { margin:0 0 6px; font-size:22px; } h3 { font-size:15px; margin:18px 0 8px; }
+  .subtitle { color:#a9a9b3; margin:0 0 18px; max-width:1000px; line-height:1.45; }
+  .section { margin-bottom:24px; }
+</style>
+<script>function toggleSelect(){}</script>
+</head><body>
+<style>
+  .kit { display:flex; gap:16px; align-items:flex-end; justify-content:center; padding:20px 14px; background:#8fd16a; border-radius:6px; flex-wrap:wrap; }
+  .kit * { box-sizing:border-box; font-family:"Arial Black","Segoe UI Black",Impact,sans-serif; }
+  .lab { text-align:center; font-size:11px; color:#1b1b2a; margin-top:8px; }
+
+  .g0 { --fr:#eeeeee; --dk:#a8a8a8; }
+  .g1 { --fr:#5fd35a; --dk:#2f9a2c; }
+  .g2 { --fr:#4a9cff; --dk:#2a62c0; }
+  .g3 { --fr:#b36bff; --dk:#7a3cc8; }
+  .g4 { --fr:#ff9a2e; --dk:#c86a10; }
+
+  .tc { width:112px; height:140px; position:relative; background:var(--fr); border:3px solid #1b1b2a; border-radius:3px; padding:4px 4px 5px; box-shadow:inset 0 -3px 0 var(--dk); }
+  .art { position:relative; height:100%; border:2px solid #1b1b2a; overflow:hidden; background:var(--sky); }
+  .ground { position:absolute; left:0; right:0; bottom:0; height:30px; background:var(--top); box-shadow:inset 0 -13px 0 var(--side); }
+  .fig { position:absolute; left:0; right:0; bottom:16px; text-align:center; font-size:58px; line-height:1; }
+  .w-grass { --sky:#a8e4ff; --top:#7fd35a; --side:#c08a4a; }
+  .w-snow  { --sky:#cfe3ff; --top:#ffffff; --side:#8fb0d8; }
+  .w-sand  { --sky:#ffe3a8; --top:#f2d07a; --side:#c9934a; }
+  .w-night { --sky:#3a4a8a; --top:#5a8a4a; --side:#6a4a2a; }
+
+  /* rank dots: top, centered, only the ones earned (up to 6) */
+  .dots { position:absolute; top:5px; left:0; right:0; display:flex; justify-content:center; gap:3px; }
+  .dot { width:10px; height:10px; border-radius:50%; background:#ffd23a; border:2px solid #1b1b2a; }
+  /* level number: bottom-left, no "Lv" */
+  .lv { position:absolute; bottom:0; left:0; min-width:24px; height:22px; padding:0 5px; background:#1b1b2a; color:#fff; font-size:14px; display:flex; align-items:center; justify-content:center; border-top-right-radius:3px; }
+  /* color code: bottom-right, in the frame's color */
+  .grade { position:absolute; bottom:0; right:0; width:22px; height:22px; background:var(--fr); border-top:2px solid #1b1b2a; border-left:2px solid #1b1b2a; border-top-left-radius:3px; color:#1b1b2a; font-size:13px; display:flex; align-items:center; justify-content:center; }
+
+  .locked .tc { --fr:#9a9aa4; --dk:#6a6a74; }
+  .locked .art { filter:grayscale(1) brightness(.75); }
+  .lock { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:30px; }
+
+.D .lv { background:rgba(27,27,42,.45); color:#fff; }
+.E .lv { background:var(--dk); color:#fff; border-top:2px solid #1b1b2a; border-right:2px solid #1b1b2a; }
+.F .lv { background:#6b7894; color:#fff; border-top:2px solid #1b1b2a; border-right:2px solid #1b1b2a; }
+
+  /* color tab: part of the frame. It covers the picture's corner border, so the frame color runs straight into it */
+  .grade { position:absolute; right:4px; bottom:5px; width:17px; height:17px; z-index:2; background:var(--fr); border:none; border-top:2px solid #1b1b2a; border-left:2px solid #1b1b2a; border-top-left-radius:4px; color:#1b1b2a; font-size:11px; line-height:1; display:flex; align-items:center; justify-content:center; padding:2px 0 0 2px; }
+
+  /* rank dots: across the frame's top edge, half on the frame and half on the picture; bigger, packed tight */
+  .dots { top:-2px; gap:1px; z-index:3; }
+  .dot { width:14px; height:14px; border-width:2px; }
+
+  /* the frame dips down under the dots: a frame-colored pocket hanging from the top edge, hugging the row */
+  .dots { top:4px; left:50%; right:auto; transform:translateX(-50%); gap:1px; z-index:3; background:var(--fr); border:2px solid #1b1b2a; border-top:none; border-radius:0 0 6px 6px; padding:0 2px 1px; align-items:flex-start; }
+  .dot { margin-top:-4px; position:relative; top:-0.5px; }
+  .locked .dots { display:none; }
+  .dot { width:10px; height:10px; border-width:2px; }
+  .grade { width:auto; min-width:17px; padding:2px 3px 0 4px; letter-spacing:-.5px; }
+  /* level slot: a regular-weight number; its edge a shade darker than its own fill instead of black */
+  .kit .lv { height:19px; padding:0 3px; min-width:20px; font-family:"Segoe UI",Arial,sans-serif; font-weight:600; font-size:14px; border-top:2px solid color-mix(in srgb, var(--dk) 78%, #000); border-right:2px solid color-mix(in srgb, var(--dk) 78%, #000); }
+  /* the top edge arches up a little over the dots: a frame-colored hump, its outline continuing the card's */
+  .dots::before { content:""; box-sizing:border-box; position:absolute; z-index:-1; left:-3px; right:-3px; top:-8px; height:4px; background:var(--fr); border:3px solid #1b1b2a; border-bottom:none; border-radius:8px 8px 0 0 / 4px 4px 0 0; }
+
+  .cost { position:absolute; z-index:4; color:#fff; font-size:15px; display:flex; align-items:center; justify-content:center; background:#e83fb8; }
+  /* X: magenta tab tucked into the top-left corner, joined to the frame like the color code tab */
+  .X .cost { top:4px; left:4px; width:24px; height:24px; border-right:2px solid #1b1b2a; border-bottom:2px solid #1b1b2a; border-bottom-right-radius:5px; padding:0 1px 1px 0; }
+  /* Y: magenta pocket hanging from the bottom-centre... rising from the bottom edge, mirror of the dots' pocket */
+  .Y .cost { bottom:5px; left:50%; transform:translateX(-50%); min-width:30px; height:20px; padding:2px 7px 0; border:3px solid #1b1b2a; border-bottom:none; border-radius:7px 7px 0 0; }
+  /* Z: a round gem sitting across the top-left corner of the picture, inside the outline */
+  .Z .cost { top:-8px; left:-8px; width:28px; height:28px; border:3px solid #1b1b2a; border-radius:50%; box-shadow:inset 0 -3px 0 #a8248a; }
+  /* rank dots, flush right: no hump on top; a pocket hanging from the top-right corner, joined to the frame on its right like the color tab */
+  .dots::before { display:none; }
+  .dots { left:auto !important; right:4px !important; transform:none !important; top:4px; border-right:none !important; border-radius:0 0 0 7px !important; padding:0 0 1.5px 2px !important; }
+  .dot { margin-top:-2.5px !important; position:relative; top:0 !important; left:1px; }
+
+  /* gold cost: a rounded rectangle over the top-left corner, just covering it */
+  .G .cost { top:-4px; left:-4px; width:auto; min-width:30px; padding-left:5px; padding-right:5px; height:24px; border-radius:9px; border:2px solid #1b1b2a; background:#ffc93a; box-shadow:inset 0 -2px 0 #d79a10; font-size:14px; padding-bottom:1px; }
+  .G1 .cost { color:#8a5a0c; }
+  .G2 .cost { color:#fff; -webkit-text-stroke:1.2px #1b1b2a; paint-order:stroke fill; text-shadow:0 1px 0 #1b1b2a; font-size:15px; }
+
+  /* P1: close-up portrait. No ground strip; soft light behind; the face large and centred, cropped a little at the bottom */
+  .P1 .ground { display:none; }
+  .P1 .art { background:radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--sky) 55%, #fff) 0 28%, var(--sky) 62%, color-mix(in srgb, var(--sky) 70%, #000) 100%); }
+  .P1 .fig { bottom:auto; top:50%; transform:translateY(-46%); font-size:74px; filter:drop-shadow(0 3px 0 rgba(0,0,0,.18)); }
+  /* P2: the figure stands on a small voxel block floating in the middle of the picture */
+  .P2 .ground { left:50%; right:auto; bottom:30px; width:58px; height:16px; transform:translateX(-50%); box-shadow:inset 0 -8px 0 var(--side); border:2px solid rgba(27,27,42,.55); border-radius:2px; }
+  .P2 .art { background:linear-gradient(var(--sky), color-mix(in srgb, var(--sky) 75%, #fff)); }
+  .P2 .fig { bottom:40px; font-size:54px; }
+  .P2 .art::after { content:""; position:absolute; left:50%; bottom:22px; width:54px; height:6px; transform:translateX(-50%); background:rgba(0,0,0,.15); border-radius:50%; }
+
+  .screen-wrap { width:960px; height:540px; overflow:hidden; border-radius:6px; border:1px solid #444; }
+  .screen { width:1920px; height:1080px; transform:scale(.5); transform-origin:0 0; position:relative; overflow:hidden;
+    background:linear-gradient(#9fdcff 0 18%, #7fd35a 18% 100%); font-family:"Arial Black",sans-serif; }
+  .lane { position:absolute; left:0; right:0; height:120px; background:#c9a46a; box-shadow:inset 0 -10px 0 #a8834a; }
+  .tile { position:absolute; width:120px; height:120px; background:rgba(0,0,0,.05); }
+  .base { position:absolute; width:180px; height:220px; background:#c86a4a; border:4px solid #1b1b2a; box-shadow:inset 0 -14px 0 #8a4430; }
+  .hand { position:absolute; left:50%; bottom:22px; transform:translateX(-50%); display:flex; gap:22px; align-items:flex-end;
+    padding:26px 30px 18px; }
+  /* in-game card size: 1.4x the mockup card, about 157x196 px on a 1920x1080 screen */
+  .hand .kit { background:none; padding:0; gap:22px; }
+  .hand .tc { zoom:1.4; }
+  .hand .kit > div { display:flex; justify-content:center; }
+  .gold { position:absolute; left:40px; bottom:60px; display:flex; align-items:center; gap:12px; background:rgba(27,27,42,.55); border-radius:12px; padding:10px 20px; color:#ffd23a; font-size:40px; }
+  .gold i { width:40px; height:40px; border-radius:50%; background:#ffc93a; border:3px solid #1b1b2a; display:block; }
+</style>
+
+<h2>5 thẻ trên màn hình ngang 1920×1080</h2>
+<p class="subtitle">Khung dưới là màn 1920×1080 thu nhỏ còn một nửa để vừa trang. Thẻ trong tay cao khoảng 196px (18% chiều cao màn), xếp giữa đáy màn hình, không có nền phía sau. Sân đấu chỉ là khối tạm để thấy tỉ lệ.</p>
+<div class="screen-wrap"><div class="screen">
+  <div class="lane" style="top:330px"></div><div class="lane" style="top:560px"></div>
+  <div class="base" style="left:60px;top:300px"></div><div class="base" style="right:60px;top:300px;background:#6a8ac8;box-shadow:inset 0 -14px 0 #3a5a98"></div>
+  <div class="gold"><i></i>7</div>
+  <div class="hand"><div class="kit E G G1 P1"><div><div class="tc g0"><div class="cost">2</div><div class="art w-grass"><div class="ground"></div><div class="fig">🐱</div><div class="lv">1</div></div><div class="dots"><div class="dot"></div></div><div class="grade">W</div></div></div><div><div class="tc g1"><div class="cost">3</div><div class="art w-sand"><div class="ground"></div><div class="fig">🐶</div><div class="lv">4</div></div><div class="dots"><div class="dot"></div><div class="dot"></div></div><div class="grade">G1</div></div></div><div><div class="tc g2"><div class="cost">4</div><div class="art w-snow"><div class="ground"></div><div class="fig">🐱</div><div class="lv">7</div></div><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><div class="grade">B2</div></div></div><div><div class="tc g3"><div class="cost">10</div><div class="art w-night"><div class="ground"></div><div class="fig">🧙</div><div class="lv">10</div></div><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><div class="grade">P</div></div></div><div><div class="tc g4"><div class="cost">12</div><div class="art w-grass"><div class="ground"></div><div class="fig">🦁</div><div class="lv">100</div></div><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><div class="grade">O1</div></div></div></div></div>
+</div></div>
+
+</body></html>

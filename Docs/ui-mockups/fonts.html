@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>fonts</title>
+<style>
+  body { margin:0; padding:24px 32px; background:#1d1d1f; color:#e8e8ea; font-family:"Segoe UI",system-ui,sans-serif; }
+  h2 { margin:0 0 6px; font-size:22px; } h3 { font-size:15px; margin:18px 0 8px; }
+  .subtitle { color:#a9a9b3; margin:0 0 18px; max-width:1000px; line-height:1.45; }
+  .section { margin-bottom:24px; }
+</style>
+<script>function toggleSelect(){}</script>
+</head><body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Bungee&family=Chakra+Petch:wght@700&family=Lilita+One&family=Lexend:wght@700;800&family=Paytone+One&family=Titan+One&display=swap" rel="stylesheet">
+<style>
+  .fgrid { display:grid; grid-template-columns:repeat(2, 1fr); gap:16px; }
+  .fcard { background:#8fd16a; border-radius:6px; padding:16px; cursor:pointer; }
+  .fname { font-family:"Segoe UI",sans-serif; font-weight:700; font-size:13px; color:#1b1b2a; margin-bottom:8px; }
+  .fname small { font-weight:600; opacity:.7; }
+  .demo { display:flex; align-items:center; gap:14px; }
+  .title { background:#ffb347; border:3px solid #1b1b2a; border-radius:4px; color:#1b1b2a; font-size:20px; padding:4px 14px 6px; text-transform:uppercase; letter-spacing:1px; }
+  .num { color:#fff; font-size:26px; -webkit-text-stroke:4px #1b1b2a; paint-order:stroke fill; }
+  .btn { background:#3fc94a; border:3px solid #1b1b2a; border-radius:4px; box-shadow:inset 0 -2px 0 #238a2c; color:#fff; font-size:18px; padding:2px 16px 5px; }
+  .lv { background:#2f9a2c; color:#fff; font-size:15px; padding:1px 5px; border:2px solid #1f6a1d; }
+  .cost { background:#ffc93a; border:2px solid #1b1b2a; border-radius:9px; box-shadow:inset 0 -2px 0 #d79a10; color:#8a5a0c; font-size:16px; padding:1px 8px 3px; }
+  .line2 { margin-top:10px; font-size:15px; color:#1b1b2a; }
+</style>
+
+<h2>Font cho UI</h2>
+<p class="subtitle">Mockup tới giờ dùng Arial Black tạm. Đây là vài font dày, khối, hợp kiểu hộp của game. Mỗi font hiện tiêu đề popup, số lượng quà, nút, số cấp, cost và một dòng tiếng Việt có dấu. Bấm để chọn (chọn được nhiều).</p>
+
+<div class="fgrid" data-multiselect>
+  <div class="fcard" data-choice="bungee" onclick="toggleSelect(this)" style="font-family:'Bungee'">
+    <div class="fname">Bungee <small>· vuông vức nhất, có tiếng Việt</small></div>
+    <div class="demo"><span class="title">Phần thưởng</span><span class="num">x120</span><span class="btn">OK</span><span class="lv">100</span><span class="cost">12</span></div>
+    <div class="line2">Nâng cấp thẻ · Mở rương · Đấu ngay</div>
+  </div>
+  <div class="fcard" data-choice="chakra" onclick="toggleSelect(this)" style="font-family:'Chakra Petch';font-weight:700">
+    <div class="fname">Chakra Petch <small>· góc vát, có tiếng Việt</small></div>
+    <div class="demo"><span class="title">Phần thưởng</span><span class="num">x120</span><span class="btn">OK</span><span class="lv">100</span><span class="cost">12</span></div>
+    <div class="line2">Nâng cấp thẻ · Mở rương · Đấu ngay</div>
+  </div>
+  <div class="fcard" data-choice="baloo" onclick="toggleSelect(this)" style="font-family:'Baloo 2';font-weight:800">
+    <div class="fname">Baloo 2 <small>· tròn mập, vui, có tiếng Việt</small></div>
+    <div class="demo"><span class="title">Phần thưởng</span><span class="num">x120</span><span class="btn">OK</span><span class="lv">100</span><span class="cost">12</span></div>
+    <div class="line2">Nâng cấp thẻ · Mở rương · Đấu ngay</div>
+  </div>
+  <div class="fcard" data-choice="lexend" onclick="toggleSelect(this)" style="font-family:'Lexend';font-weight:800">
+    <div class="fname">Lexend ExtraBold <small>· gọn, dễ đọc, có tiếng Việt</small></div>
+    <div class="demo"><span class="title">Phần thưởng</span><span class="num">x120</span><span class="btn">OK</span><span class="lv">100</span><span class="cost">12</span></div>
+    <div class="line2">Nâng cấp thẻ · Mở rương · Đấu ngay</div>
+  </div>
+  <div class="fcard" data-choice="paytone" onclick="toggleSelect(this)" style="font-family:'Paytone One'">
+    <div class="fname">Paytone One <small>· dày, hơi tròn, có tiếng Việt</small></div>
+    <div class="demo"><span class="title">Phần thưởng</span><span class="num">x120</span><span class="btn">OK</span><span class="lv">100</span><span class="cost">12</span></div>
+    <div class="line2">Nâng cấp thẻ · Mở rương · Đấu ngay</div>
+  </div>
+  <div class="fcard" data-choice="lilita" onclick="toggleSelect(this)" style="font-family:'Lilita One'">
+    <div class="fname">Lilita One <small>· kiểu game mobile, KHÔNG có dấu tiếng Việt</small></div>
+    <div class="demo"><span class="title">Phần thưởng</span><span class="num">x120</span><span class="btn">OK</span><span class="lv">100</span><span class="cost">12</span></div>
+    <div class="line2">Nâng cấp thẻ · Mở rương · Đấu ngay</div>
+  </div>
+  <div class="fcard" data-choice="titan" onclick="toggleSelect(this)" style="font-family:'Titan One'">
+    <div class="fname">Titan One <small>· rất dày, cartoon, KHÔNG có dấu tiếng Việt</small></div>
+    <div class="demo"><span class="title">Phần thưởng</span><span class="num">x120</span><span class="btn">OK</span><span class="lv">100</span><span class="cost">12</span></div>
+    <div class="line2">Nâng cấp thẻ · Mở rương · Đấu ngay</div>
+  </div>
+  <div class="fcard" data-choice="arialblack" onclick="toggleSelect(this)" style="font-family:'Arial Black'">
+    <div class="fname">Arial Black <small>· font tạm đang dùng</small></div>
+    <div class="demo"><span class="title">Phần thưởng</span><span class="num">x120</span><span class="btn">OK</span><span class="lv">100</span><span class="cost">12</span></div>
+    <div class="line2">Nâng cấp thẻ · Mở rương · Đấu ngay</div>
+  </div>
+</div>
+
+</body></html>

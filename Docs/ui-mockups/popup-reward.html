@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>popup-reward</title>
+<style>
+  body { margin:0; padding:24px 32px; background:#1d1d1f; color:#e8e8ea; font-family:"Segoe UI",system-ui,sans-serif; }
+  h2 { margin:0 0 6px; font-size:22px; } h3 { font-size:15px; margin:18px 0 8px; }
+  .subtitle { color:#a9a9b3; margin:0 0 18px; max-width:1000px; line-height:1.45; }
+  .section { margin-bottom:24px; }
+</style>
+<script>function toggleSelect(){}</script>
+</head><body>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&display=swap" rel="stylesheet">
+<style>
+      
+  /* frame colors: neutral for currencies and chests, the grade colors for cards and gear */
+  .n  { --fr:#e9dcbc; --dk:#bfae8a; --sky:#fff3d6; }
+  .g0 { --fr:#eeeeee; --dk:#a8a8a8; --sky:#a8e4ff; }
+  .g1 { --fr:#5fd35a; --dk:#2f9a2c; --sky:#ffe3a8; }
+  .g2 { --fr:#4a9cff; --dk:#2a62c0; --sky:#cfe3ff; }
+  .g3 { --fr:#b36bff; --dk:#7a3cc8; --sky:#3a4a8a; }
+
+  /* the slot: the card's frame language, square */
+  .rs { position:relative; width:84px; height:84px; background:var(--fr); border:3px solid #1b1b2a; border-radius:3px; padding:4px 4px 5px; box-shadow:inset 0 -3px 0 var(--dk); }
+  .pic { position:relative; height:100%; border:2px solid #1b1b2a; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:40px;
+    background:radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--sky) 55%, #fff) 0 28%, var(--sky) 62%, color-mix(in srgb, var(--sky) 75%, #000) 100%); }
+
+  /* A: count in a tab joined to the frame at the bottom-right, like the card's color code */
+    /* B: count as outlined white text over the picture's bottom-right, no box */
+  .n-tab { position:absolute; right:3px; bottom:2px; font-variant-numeric:proportional-nums; font-feature-settings:"pnum" 1; z-index:2; color:#fff8ea; font-size:17px; line-height:1; -webkit-text-stroke:3px #34343c; paint-order:stroke fill; }
+  /* C: count in a strip across the bottom of the slot, inside the frame */
+    
+  .gem { width:30px; height:30px; background:#43d6ff; border:3px solid #1b1b2a; transform:rotate(45deg); box-shadow:inset -5px -5px 0 #1fa6d6; }
+
+  .stage { position:relative; width:960px; height:540px; border-radius:6px; overflow:hidden; background:linear-gradient(#9fdcff 0 18%, #7fd35a 18% 100%); display:flex; align-items:center; justify-content:center; }
+  .stage * { box-sizing:border-box; font-family:"Bungee",sans-serif; }
+  .pop { position:relative; width:420px; background:var(--pf); border:3px solid #1b1b2a; border-radius:4px; padding:5px 5px 8px; box-shadow:inset 0 -3px 0 var(--pd); --pf:#ffb347; --pd:#d0811a; }
+  .inner { background:#fff6e0; border:2px solid #1b1b2a; padding:36px 14px 22px; position:relative; display:flex; flex-direction:column; min-height:218px; }
+  .A .titlebar { color:#36220e; text-align:center; text-transform:uppercase; letter-spacing:1px; font-size:23px; line-height:1; padding:12px 0 9px; }
+  .B .pocket { position:absolute; top:5px; left:50%; transform:translateX(-50%); z-index:2; background:var(--pf); border:2px solid #1b1b2a; border-top:none; border-radius:0 0 8px 8px; padding:1px 20px 5px; color:#1b1b2a; text-transform:uppercase; letter-spacing:1px; font-size:17px; white-space:nowrap; }
+  .B .inner { padding-top:34px; }
+  .x { position:absolute; top:5px; right:5px; z-index:3; width:28px; height:28px; background:var(--pf); border-left:2px solid #1b1b2a; border-bottom:2px solid #1b1b2a; border-bottom-left-radius:5px; color:#36220e; font-size:15px; display:flex; align-items:center; justify-content:center; padding:1px 0 0 1px; }
+  .rewards { display:flex; justify-content:center; gap:12px; margin-bottom:0; }
+  .rewards .rs { width:76px; height:76px; }
+  .rewards .pic { font-size:34px; }
+  .btns { display:flex; justify-content:center; margin-top:auto; padding-top:43px; }
+  .btn { min-width:110px; height:41px; line-height:1; display:flex; align-items:center; justify-content:center; padding:0 14px 2px; border:3px solid #1b1b2a; border-radius:4px; color:#f3fdea; font-size:21px; box-shadow:inset 0 -2px 0 #238a2c; background:#3fc94a; }
+  .xbtn { position:absolute; top:8px; right:8px; z-index:3; width:32px; height:32px; background:#f0473c; border:2px solid #1b1b2a; border-radius:4px; box-shadow:inset 0 -2px 0 #b52a22; color:#fff3f0; font-size:17px; line-height:1; display:flex; align-items:center; justify-content:center; padding:0 0 2px; }
+  .dim { position:absolute; inset:0; background:rgba(22,24,44,.86); }
+  .stage .pop { z-index:1; }
+
+  .bg { position:absolute; inset:0; overflow:hidden; background:linear-gradient(#8fd6ff, #c9ecff 30%); }
+  .bg .hill { position:absolute; bottom:300px; background:#9fd889; border:2px solid #4f8a46; border-bottom:none; }
+  .bg .ground { position:absolute; left:0; right:0; top:200px; bottom:0; background:#7fd35a; }
+  .bg .stripe { position:absolute; left:0; right:0; height:22px; background:#74c752; }
+  .bg .lane { position:absolute; left:110px; right:110px; height:46px; background:#e8cf93; border-top:3px solid #c9ad6c; border-bottom:3px solid #c9ad6c; }
+  .bg .tree { position:absolute; width:26px; height:26px; background:#3fae4a; border:2px solid #2a6e33; box-shadow:inset -5px -5px 0 #2f9139; }
+  .bg .tree::after { content:""; position:absolute; left:8px; top:24px; width:7px; height:10px; background:#9a6b3c; border:2px solid #5c3d1f; border-top:none; }
+  .bg .base { position:absolute; top:205px; width:86px; height:120px; border:3px solid #2a2a36; border-radius:3px; }
+  .bg .base.dog { left:18px; background:#4a9cff; box-shadow:inset -10px -10px 0 #2a62c0; }
+  .bg .base.cat { right:18px; background:#ff6a5a; box-shadow:inset -10px -10px 0 #c8403a; }
+  .bg .base::before { content:""; position:absolute; left:-6px; right:-6px; top:-16px; height:16px; background:inherit; border:3px solid #2a2a36; border-bottom:none; }
+  .bg .troop { position:absolute; width:28px; height:28px; border:2px solid #2a2a36; border-radius:3px; font-size:18px; display:flex; align-items:center; justify-content:center; }
+  .bg .troop.d { background:#cfe3ff; } .bg .troop.c { background:#ffd6cf; }
+  .bg .hp { position:absolute; top:182px; width:86px; height:12px; background:#3a3a46; border:2px solid #2a2a36; border-radius:3px; overflow:hidden; }
+  .bg .hp i { display:block; height:100%; }
+  .hud { position:absolute; font-family:"Bungee",sans-serif; color:#2e2416; }
+  .pill { position:absolute; top:10px; height:30px; background:#fff1d0; border:2px solid #2a2a36; border-radius:4px; box-shadow:inset 0 -2px 0 #d8c296; display:flex; align-items:center; gap:6px; padding:0 10px 2px 6px; font-size:14px; color:#2e2416; }
+  .pill .ic { font-size:17px; }
+  .pill .plus { width:18px; height:18px; background:#3fc94a; border:2px solid #2a2a36; border-radius:3px; color:#f3fdea; font-size:12px; display:flex; align-items:center; justify-content:center; margin-left:2px; }
+  .lvl { left:10px; background:#ffb347; box-shadow:inset 0 -2px 0 #d0811a; }
+  .pause { position:absolute; top:10px; left:122px; width:30px; height:30px; background:#4a9cff; border:2px solid #2a2a36; border-radius:4px; box-shadow:inset 0 -2px 0 #2a62c0; color:#f2f7ff; font-size:12px; display:flex; align-items:center; justify-content:center; font-family:"Bungee",sans-serif; }
+  .hand { position:absolute; left:50%; bottom:8px; transform:translateX(-50%); display:flex; gap:8px; }
+  .mc { position:relative; width:62px; height:78px; border:2px solid #2a2a36; border-radius:3px; padding:3px; background:var(--fr); box-shadow:inset 0 -3px 0 var(--dk); }
+  .mc .pic { height:100%; border:2px solid #2a2a36; background:radial-gradient(circle at 50% 42%, #fff6dd 0 30%, var(--sky) 70%); display:flex; align-items:center; justify-content:center; font-size:28px; }
+  .mc .cst { position:absolute; left:-3px; top:-3px; min-width:20px; height:18px; background:#ffc93a; border:2px solid #2a2a36; border-radius:6px; box-shadow:inset 0 -2px 0 #d79a10; color:#8a5a0c; font-family:"Bungee",sans-serif; font-size:11px; display:flex; align-items:center; justify-content:center; padding:0 3px 1px; }
+  .goldpk { position:absolute; left:10px; bottom:10px; height:34px; background:#ffc93a; border:2px solid #2a2a36; border-radius:4px; box-shadow:inset 0 -3px 0 #d79a10; display:flex; align-items:center; gap:6px; padding:0 12px 3px 8px; font-family:"Bungee",sans-serif; font-size:17px; color:#5e3d08; }
+</style>
+<h2>Popup phần thưởng · font Bungee</h2>
+<p class="subtitle">Dimmer 86%, màu xanh đen tối.</p>
+<div class="section" data-choice="A" onclick="toggleSelect(this)" style="cursor:pointer"><h3 style="margin:0 0 10px">1 hàng quà</h3><div class="stage"><div class="bg">
+  <div class="hill" style="left:150px;width:120px;height:46px"></div>
+  <div class="hill" style="left:250px;width:80px;height:70px"></div>
+  <div class="hill" style="left:560px;width:140px;height:54px"></div>
+  <div class="hill" style="left:680px;width:90px;height:34px"></div>
+  <div class="ground"></div>
+  <div class="stripe" style="top:228px"></div><div class="stripe" style="top:330px"></div><div class="stripe" style="top:420px"></div>
+  <div class="lane" style="top:250px"></div><div class="lane" style="top:340px"></div>
+  <div class="tree" style="left:140px;top:210px"></div><div class="tree" style="left:420px;top:302px"></div><div class="tree" style="left:780px;top:212px"></div><div class="tree" style="left:600px;top:398px"></div><div class="tree" style="left:250px;top:400px"></div>
+  <div class="base dog"></div><div class="base cat"></div>
+  <div class="hp" style="left:18px"><i style="width:72%;background:#5fd35a"></i></div>
+  <div class="hp" style="right:18px"><i style="width:40%;background:#ff7a5a"></i></div>
+  <div class="troop d" style="left:180px;top:256px">🐶</div><div class="troop d" style="left:230px;top:262px">🐶</div><div class="troop d" style="left:300px;top:346px">🐕</div><div class="troop d" style="left:400px;top:256px">🐶</div>
+  <div class="troop c" style="left:520px;top:258px">🐱</div><div class="troop c" style="left:610px;top:348px">🐈</div><div class="troop c" style="left:690px;top:256px">🐱</div><div class="troop c" style="left:740px;top:350px">🐱</div>
+  <div class="pill lvl">⭐ Màn 12</div>
+  <div class="pause">II</div>
+  <div class="pill" style="right:250px"><span class="ic">🪙</span>1.250<span class="plus">+</span></div>
+  <div class="pill" style="right:140px"><span class="ic">💎</span>85<span class="plus">+</span></div>
+  <div class="pill" style="right:10px"><span class="ic">⚡</span>20/30<span class="plus">+</span></div>
+  <div class="goldpk">🪙 34</div>
+  <div class="hand">
+    <div class="mc" style="--fr:#eeeeee;--dk:#a8a8a8;--sky:#a8e4ff"><div class="pic">🐶</div><div class="cst">2</div></div>
+    <div class="mc" style="--fr:#5fd35a;--dk:#2f9a2c;--sky:#ffe3a8"><div class="pic">🐕</div><div class="cst">3</div></div>
+    <div class="mc" style="--fr:#4a9cff;--dk:#2a62c0;--sky:#cfe3ff"><div class="pic">🏹</div><div class="cst">4</div></div>
+    <div class="mc" style="--fr:#b36bff;--dk:#7a3cc8;--sky:#3a4a8a"><div class="pic">🧙</div><div class="cst">10</div></div>
+    <div class="mc" style="--fr:#ff9a2e;--dk:#c86a10;--sky:#ffe3a8"><div class="pic">💣</div><div class="cst">12</div></div>
+  </div>
+</div><div class="dim"></div><div class="pop A"><div class="xbtn">X</div><div class="titlebar">Phần thưởng</div><div class="inner">
+  <div class="rewards">
+    <div class="rs n"><div class="pic">🪙</div><div class="n-tab">x120</div></div>
+    <div class="rs n"><div class="pic"><div class="gem"></div></div><div class="n-tab">x10</div></div>
+    <div class="rs g1"><div class="pic">🐶</div><div class="n-tab">x3</div></div>
+    <div class="rs g2"><div class="pic">🦴</div><div class="n-tab">x1</div></div>
+  </div>
+  <div class="btns"><div class="btn">OK</div></div></div></div></div></div><h3 style="margin:24px 0 10px">2 hàng quà</h3><div class="stage"><div class="bg">
+  <div class="hill" style="left:150px;width:120px;height:46px"></div>
+  <div class="hill" style="left:250px;width:80px;height:70px"></div>
+  <div class="hill" style="left:560px;width:140px;height:54px"></div>
+  <div class="hill" style="left:680px;width:90px;height:34px"></div>
+  <div class="ground"></div>
+  <div class="stripe" style="top:228px"></div><div class="stripe" style="top:330px"></div><div class="stripe" style="top:420px"></div>
+  <div class="lane" style="top:250px"></div><div class="lane" style="top:340px"></div>
+  <div class="tree" style="left:140px;top:210px"></div><div class="tree" style="left:420px;top:302px"></div><div class="tree" style="left:780px;top:212px"></div><div class="tree" style="left:600px;top:398px"></div><div class="tree" style="left:250px;top:400px"></div>
+  <div class="base dog"></div><div class="base cat"></div>
+  <div class="hp" style="left:18px"><i style="width:72%;background:#5fd35a"></i></div>
+  <div class="hp" style="right:18px"><i style="width:40%;background:#ff7a5a"></i></div>
+  <div class="troop d" style="left:180px;top:256px">🐶</div><div class="troop d" style="left:230px;top:262px">🐶</div><div class="troop d" style="left:300px;top:346px">🐕</div><div class="troop d" style="left:400px;top:256px">🐶</div>
+  <div class="troop c" style="left:520px;top:258px">🐱</div><div class="troop c" style="left:610px;top:348px">🐈</div><div class="troop c" style="left:690px;top:256px">🐱</div><div class="troop c" style="left:740px;top:350px">🐱</div>
+  <div class="pill lvl">⭐ Màn 12</div>
+  <div class="pause">II</div>
+  <div class="pill" style="right:250px"><span class="ic">🪙</span>1.250<span class="plus">+</span></div>
+  <div class="pill" style="right:140px"><span class="ic">💎</span>85<span class="plus">+</span></div>
+  <div class="pill" style="right:10px"><span class="ic">⚡</span>20/30<span class="plus">+</span></div>
+  <div class="goldpk">🪙 34</div>
+  <div class="hand">
+    <div class="mc" style="--fr:#eeeeee;--dk:#a8a8a8;--sky:#a8e4ff"><div class="pic">🐶</div><div class="cst">2</div></div>
+    <div class="mc" style="--fr:#5fd35a;--dk:#2f9a2c;--sky:#ffe3a8"><div class="pic">🐕</div><div class="cst">3</div></div>
+    <div class="mc" style="--fr:#4a9cff;--dk:#2a62c0;--sky:#cfe3ff"><div class="pic">🏹</div><div class="cst">4</div></div>
+    <div class="mc" style="--fr:#b36bff;--dk:#7a3cc8;--sky:#3a4a8a"><div class="pic">🧙</div><div class="cst">10</div></div>
+    <div class="mc" style="--fr:#ff9a2e;--dk:#c86a10;--sky:#ffe3a8"><div class="pic">💣</div><div class="cst">12</div></div>
+  </div>
+</div><div class="dim"></div><div class="pop A"><div class="titlebar">Phần thưởng</div><div class="inner">
+  <div class="rewards">
+    <div class="rs n"><div class="pic">🪙</div><div class="n-tab">x120</div></div>
+    <div class="rs n"><div class="pic"><div class="gem"></div></div><div class="n-tab">x10</div></div>
+    <div class="rs g1"><div class="pic">🐶</div><div class="n-tab">x3</div></div>
+    <div class="rs g2"><div class="pic">🦴</div><div class="n-tab">x1</div></div>
+  </div>
+  <div class="rewards" style="margin-top:12px">
+    <div class="rs n"><div class="pic">🎁</div><div class="n-tab">x1</div></div>
+    <div class="rs n"><div class="pic">⚡</div><div class="n-tab">x5</div></div>
+    <div class="rs g3"><div class="pic">🐱</div><div class="n-tab">x2</div></div>
+    <div class="rs g1"><div class="pic">🛡️</div><div class="n-tab">x1</div></div>
+  </div>
+  <div class="btns"><div class="btn">OK</div></div></div></div></div></div>
+
+</body></html>
