@@ -1,0 +1,17 @@
+# Lần chơi đầu (FTUE)
+
+Chỉ ghi những gì đã quyết. Tham khảo: đoạn đầu của Disney Heroes rất mượt.
+
+## Màn đầu
+
+- Người chơi có sẵn **2 thẻ: Chó (melee) và Pháo**.
+- Kịch bản:
+  1. Tutorial hướng dẫn gọi Chó. 2 con chó ra và đánh con địch đầu tiên.
+  2. Con địch đầu chết thì đối thủ ra **2 con**.
+  3. Tutorial dạy **thả Pháo** để bào máu 2 con đó.
+  4. 2 con chó gọi từ đầu đánh nốt 2 con địch, rồi đập nổ nhà đối thủ.
+- Mỗi con địch chết sau khoảng **3-4 phát đánh**.
+
+Câu hỏi mở: 2 con địch ở bước 2 là mèo hay chó.
+
+Hiện tại màn 1 (`Level1Script`) chỉ dạy gọi thẻ Melee. Thẻ Pháo đã có (`Artillery.cs`).
