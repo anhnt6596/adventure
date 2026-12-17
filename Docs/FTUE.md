@@ -54,3 +54,10 @@ Chỗ nối vào code:
 - `Level1Script` hiện dạy gọi `melee`. Phải viết lại theo thiết kế trên.
 - Rương trên cầu đã có sẵn (`GoldChest`, đặt trong `BattleWorld`). Chỉnh trong `LevelDef`: số rương (`chests`), tiền
   mỗi rương (`chestGold`), vị trí dọc cầu (`chestSpot`, 0 là đầu phía nhà mình).
+
+## 4. Sau Level 1
+
+- Thắng Level 1 thì về màn hình bản đồ màn. Một mũi tên chỉ vào **Level 2**.
+- Bấm vào Level 2 thì mũi tên biến mất. Người chơi không bắt buộc phải bấm.
+- Từ đây **thả tự do** để người chơi tự khám phá game một chút.
+- Vài màn tiếp theo vẫn **chưa có kinh tế**. Tiền trong trận chỉ đến từ **mấy rương vàng trên cầu**.
