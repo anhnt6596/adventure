@@ -1,10 +1,10 @@
 using System;
 using UnityEngine;
 
-// Guard: never in the deck or the hand; picked apart, into the base's guard slots, each one there manning a post of
-// the keep for the whole match.
+// Guard: never played, like a passive card; it sits in the deck (two at most, one to each post of the keep) and mans
+// a post of the keep for the whole match.
 // Passive: never played; it sits in the deck and does its part from the start of the match.
-public enum CardKind { Troop, Mine, Tower, Camp, Roller, Guard, Passive, Shooter, Wind, Barrier }
+public enum CardKind { Troop, Mine, Tower, Camp, Roller, Guard, Passive, Shooter, Wind, Barrier, Artillery }
 
 public enum TowerKind { Arrow, Mortar, Gatling }
 
@@ -66,6 +66,8 @@ public class TroopStats
     [Min(0f)] public float splash = 0f;
     [Tooltip("Its splash and its death blast reach up to what is in the air (flyers) as well as the ground.")]
     public bool hitsAir;
+    [Tooltip("Times its damage it does to buildings.")]
+    [Min(0f)] public float structureDamage = 1f;
 
     public TroopStats Copy() => (TroopStats)MemberwiseClone();
 
@@ -109,6 +111,7 @@ public class CardDef
     public ShooterStats shooter = new ShooterStats();
     public WindStats wind = new WindStats();
     public BarrierStats barrier = new BarrierStats();
+    public ArtilleryStats artillery = new ArtilleryStats();
     [Tooltip("Passive card: gold added to the player's at the start of a match, at level 1.")]
     [Min(0)] public int startGold;
     [Tooltip("Passive card: chance each bone the player's troops throw flies giant, at level 1.")]
@@ -146,6 +149,20 @@ public class CardDef
     public float[] garrisonAt = new float[0];
     [Tooltip("What each level above 1 brings, each from its level on, adding up.")]
     public LevelPerk[] perks = new LevelPerk[0];
+    [Tooltip("Its colors past white, in order: the four items slotted to reach each, and what reaching it brings. " +
+             "Empty for a card with no colors.")]
+    public ColorStep[] colors = new ColorStep[0];
+
+    // The sum of one kind of perk the colors reached so far bring (color 0 is white: nothing yet).
+    public float ColorPerk(int color, PerkKind kind)
+    {
+        float sum = 0f;
+        for (int c = 0; c < color && c < colors.Length; c++)
+            if (colors[c].perks != null)
+                foreach (var p in colors[c].perks)
+                    if (p.kind == kind) sum += p.value;
+        return sum;
+    }
 
     // The sum of one kind of perk the card has at a level.
     public float Perk(int level, PerkKind kind)
@@ -186,6 +203,54 @@ public class CardDef
         : Mathf.Max(0, garrisonCount + Mathf.RoundToInt(Perk(level, PerkKind.Garrison)));
 }
 
+// One color up: the items to slot, one to each of a card's slots, and what reaching the color brings. Armor: armor
+// added to its troops. StructureDamage: share more damage its troops do to buildings. Cost and Cooldown: added to
+// the card's, as a level's are. Shrapnel: pieces an artillery shell throws off to burst again. Smoke: seconds of
+// smoke an artillery shell leaves on its spot.
+[Serializable]
+public class ColorStep
+{
+    public string[] items = new string[0];
+    public ColorPerk[] perks = new ColorPerk[0];
+}
+
+[Serializable]
+public struct ColorPerk
+{
+    public PerkKind kind;
+    public float value;
+}
+
+// An item a card's slot takes on the way to its next color. Slotted, it makes the card's troops a little stronger;
+// one of a higher tier is crafted out of lower ones and some Dog Coin, or found as a level's drop.
+[Serializable]
+public class ItemDef
+{
+    public string id;
+    public string displayName;
+    [Tooltip("1 green, 2 blue, 3 purple, 4 orange: the color it leads to.")]
+    [Range(1, 5)] public int tier = 1;
+    [Tooltip("Health and damage its card's troops gain while it is slotted, as a share.")]
+    [Min(0f)] public float stats = 0.02f;
+    [Tooltip("What crafting one takes; empty when it cannot be crafted.")]
+    public ItemPart[] recipe = new ItemPart[0];
+    [Min(0)] public int recipeCoins;
+}
+
+[Serializable]
+public struct ItemDrop
+{
+    public string item;
+    [Range(0f, 1f)] public float chance;
+}
+
+[Serializable]
+public struct ItemPart
+{
+    public string item;
+    [Min(1)] public int count;
+}
+
 // What a card's level brings. Cost: gold added (negative is cheaper). Cooldown: seconds added. Stats: health and
 // damage of what it fields, a share more than the level before (compounding). DoubleYield: chance a gold making
 // gives twice. Interval: share cut off the time between gold makings. StartGold: gold added to what a passive card
@@ -193,7 +258,7 @@ public class CardDef
 // GiantBoneDamage: added to the times an ordinary bone's damage a giant one does. Interval also cuts the time
 // between treasure chests. TreasureGold: gold added to both ends of a treasure chest's range. CritEvery: seconds
 // added to a tower's charge before a sure crit (from none, it brings crits in). Range: share added to a tower's reach.
-public enum PerkKind { Cost, Cooldown, Stats, DoubleYield, Interval, StartGold, GiantBone, Poison, Garrison, BaseHealth, GiantBoneDamage, TreasureGold, CritEvery, Range, Armor }
+public enum PerkKind { Cost, Cooldown, Stats, DoubleYield, Interval, StartGold, GiantBone, Poison, Garrison, BaseHealth, GiantBoneDamage, TreasureGold, CritEvery, Range, Armor, StructureDamage, Shrapnel, Smoke }
 
 [Serializable]
 public struct LevelPerk
@@ -230,6 +295,24 @@ public class ShooterStats
     }
 }
 
+
+// A shell called down out of the sky onto any spot: it bursts there, flyers caught too.
+[Serializable]
+public class ArtilleryStats
+{
+    [Min(0f)] public float damage = 45f;
+    [Tooltip("Tiles.")]
+    [Min(0.1f)] public float radius = 0.8f;
+    [Tooltip("Seconds from the call to the burst, the ring on the ground showing where.")]
+    [Min(0.1f)] public float fallTime = 0.8f;
+    [Tooltip("Each piece of shrapnel's burst, when its colors add some.")]
+    [Min(0f)] public float shrapnelDamage = 15f;
+    [Tooltip("Tiles.")]
+    [Min(0.05f)] public float shrapnelRadius = 0.4f;
+    [Min(0.05f)] public float shrapnelFlight = 0.5f;
+    [Tooltip("Damage a second to whatever stands in the smoke, when its colors leave some.")]
+    [Min(0f)] public float smokeDps = 8f;
+}
 
 // A wall set across the road or the player's half of a bridge, one row of build slots, in pieces a slot each with
 // health of their own. It stops the enemy only: an enemy goes round it when it can and bites it only when held up
@@ -393,6 +476,8 @@ public class LevelDef
     public string mapId;
     [Tooltip("Whether the guards on the enemy base's towers fight.")]
     public bool enemyBaseGuards = true;
+    [Tooltip("Items a win of this level may give: each rolls its own chance on every win, twice on the first.")]
+    public ItemDrop[] itemDrops = new ItemDrop[0];
     [Tooltip("A card given the first time this level is won, by id: owned from then on and put straight into the " +
              "deck. Empty for none.")]
     public string unlockCard;
@@ -634,6 +719,12 @@ public class CardBattleConfig : ScriptableObject
     [Min(1)] public int startDeckSlots = 3;
     [Tooltip("The deck slots after those, in order: each opened for Dog Coin once the player reaches its level.")]
     public DeckSlotDef[] deckSlots = new DeckSlotDef[0];
+
+    [Header("Colors")]
+    [Tooltip("Every item a card's slot can take.")]
+    public ItemDef[] items = new ItemDef[0];
+    [Tooltip("Health and damage a card's troops gain for each color reached, as a share.")]
+    [Min(0f)] public float colorStats = 0.05f;
 
     [Header("Energy")]
     [Tooltip("Energy the player tops out at by waiting, at player level 1.")]

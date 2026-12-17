@@ -635,18 +635,28 @@ public class BattleWorld
         }
     }
 
-    float Boost(CardDef card) => card.StatsAt(LevelOf(card));
+    // How much stronger what a card fields is: its level's, times its gear's (the items slotted and the colors reached).
+    float Boost(CardDef card) => card.StatsAt(LevelOf(card)) * (1f + (Gear != null ? Gear(card).stats : 0f));
 
-    // A card's troops as they go out: scaled to its level, and armored by a passive card that dresses them.
+    // A card's troops as they go out: scaled to its level and its gear, and armored by its colors or a passive card
+    // that dresses them, wrecking buildings harder for its colors.
     TroopStats Leveled(CardDef card, TroopStats stats)
     {
-        var leveled = Boost(card) == 1f ? stats : stats.Scaled(Boost(card));
-        if (!ArmorUp.TryGetValue(card.id, out float armor) || armor <= 0f) return leveled;
-        leveled = leveled == stats ? stats.Copy() : leveled;
-        leveled.armor += armor;
-        leveled.playerFigure = BlockFigure.ArmoredLook(leveled.playerFigure);
+        int color = Gear != null ? Gear(card).color : 0;
+        float boost = Boost(card);
+        var leveled = boost == 1f ? stats.Copy() : stats.Scaled(boost);
+        float armor = card.ColorPerk(color, PerkKind.Armor) + (ArmorUp.TryGetValue(card.id, out float up) ? up : 0f);
+        if (armor > 0f)
+        {
+            leveled.armor += armor;
+            leveled.playerFigure = BlockFigure.ArmoredLook(leveled.playerFigure);
+        }
+        leveled.structureDamage *= 1f + card.ColorPerk(color, PerkKind.StructureDamage);
         return leveled;
     }
+
+    // A card's gear: how much stronger its slotted items and colors make its troops, as a share, and its color.
+    public System.Func<CardDef, (float stats, int color)> Gear { get; set; }
 
     // Armor the passive cards add to troop cards' troops, by card id.
     public IReadOnlyDictionary<string, float> ArmorUp { get; set; } = new Dictionary<string, float>();
@@ -1134,6 +1144,16 @@ public class BattleWorld
 
     // Barely grown for the paths: a gap between barriers that a slim troop fits through reads as open.
     const float BarrierInflate = 0.05f;
+
+    // An artillery card: a shell called down on any spot of the field, its colors adding shrapnel and smoke.
+    public bool CanStrike(Vector3 at) => CellAt(at, out _);
+
+    public void Strike(CardDef card, Vector3 at)
+    {
+        int color = Gear != null ? Gear(card).color : 0;
+        Artillery.Fire(at, card.artillery, Boost(card), Mathf.RoundToInt(card.ColorPerk(color, PerkKind.Shrapnel)),
+            card.ColorPerk(color, PerkKind.Smoke), Teams.Player, _root);
+    }
 
     // A shooter card's dog, planted where it was dropped. It stands in the way rather than blocking the road: the
     // enemy walk up to it and bite.

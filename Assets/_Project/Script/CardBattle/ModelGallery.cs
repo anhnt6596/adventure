@@ -15,7 +15,7 @@ public class ModelGallery : MonoBehaviour
         TroopFigure.PersianCat, TroopFigure.BeggarCat, TroopFigure.MonkCat, TroopFigure.ZitherCat,
         TroopFigure.LionCat, TroopFigure.NinjaCat, TroopFigure.SamuraiCat,
     };
-    static readonly string[] Tabs = { "Troops", "Bosses", "Cards", "Emblems" };
+    static readonly string[] Tabs = { "Troops", "Bosses", "Cards", "Emblems", "Items" };
 
     readonly struct Entry
     {
@@ -24,7 +24,7 @@ public class ModelGallery : MonoBehaviour
         public Entry(string label, System.Func<Transform, Bounds?> build) { Label = label; Build = build; }
     }
 
-    readonly List<Entry>[] _lists = { new List<Entry>(), new List<Entry>(), new List<Entry>(), new List<Entry>() };
+    readonly List<Entry>[] _lists = { new List<Entry>(), new List<Entry>(), new List<Entry>(), new List<Entry>(), new List<Entry>() };
     int _tab, _picked = -1;
     Vector2 _scroll;
     Transform _stage;
@@ -79,6 +79,14 @@ public class ModelGallery : MonoBehaviour
                 var c = card;
                 _lists[c.kind == CardKind.Passive ? 3 : 2].Add(new Entry($"{c.displayName} ({c.id})",
                     parent => CardPortrait.Build(c, parent, out var b) ? b : (Bounds?)null));
+            }
+        if (config != null)
+            foreach (var item in config.items)
+            {
+                if (item == null) continue;
+                var id = item.id;
+                _lists[4].Add(new Entry($"{item.displayName} ({id})",
+                    parent => CardPortrait.BuildItem(id, parent, out var b) ? b : (Bounds?)null));
             }
         Pick(0);
     }
@@ -135,7 +143,7 @@ public class ModelGallery : MonoBehaviour
     void OnGUI()
     {
         GUILayout.BeginArea(new Rect(0f, 0f, PanelWidth, Screen.height), GUI.skin.box);
-        int tab = GUILayout.SelectionGrid(_tab, Tabs, 2);
+        int tab = GUILayout.SelectionGrid(_tab, Tabs, 3);
         if (tab != _tab)
         {
             _tab = tab;

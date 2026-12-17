@@ -24,6 +24,10 @@ public static class Harm
         float defence = 0f;
         if (target is Component c && c.TryGetComponent(out IDefended defended))
             defence = kind == DamageKind.Physical ? defended.Armor : defended.MagicResist;
+        // A troop that wrecks buildings hits them harder.
+        if (source is Troop troop && troop != null && troop.Stats != null && troop.Stats.structureDamage != 1f
+            && target is Component t && t.GetComponentInParent<BattleStructure>() != null)
+            amount *= troop.Stats.structureDamage;
         target.TakeDamage(amount * Taken(defence), source);
         if (source is Watchtower tower && tower != null) tower.Landed(target);
     }

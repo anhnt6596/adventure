@@ -68,3 +68,98 @@
 .btn--red { background-color: rgb(140, 77, 77); }
 .btn--green { background-color: rgb(77, 179, 89); }
 .btn--grey { background-color: rgb(77, 82, 102); }
+
+/* ---- gear: the card's color and the slots toward the next ---- */
+.gear {
+    margin: 8px 0 4px 0;
+    padding: 10px;
+    background-color: rgba(0, 0, 0, 0.25);
+    border-radius: 12px;
+}
+
+.gear__title {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    margin-bottom: 8px;
+}
+
+.gear__title--green { color: rgb(110, 220, 110); }
+.gear__title--blue { color: rgb(110, 170, 255); }
+.gear__title--purple { color: rgb(200, 130, 255); }
+.gear__title--orange { color: rgb(255, 170, 70); }
+.gear__title--red { color: rgb(255, 90, 90); }
+
+.gear__slots {
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.gear__slot {
+    width: 23%;
+    height: 110px;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 4px;
+    margin: 0;
+    font-size: 14px;
+    white-space: normal;
+    color: rgb(255, 255, 255);
+    background-color: rgb(60, 66, 80);
+    border-width: 2px;
+    border-color: rgb(90, 96, 112);
+    border-radius: 10px;
+}
+
+.gear__slot--ready {
+    border-color: rgb(255, 210, 60);
+}
+
+.gear__slot--in {
+    background-color: rgb(50, 130, 70);
+    border-color: rgb(110, 220, 110);
+}
+
+.gear__actions {
+    flex-direction: row;
+    justify-content: center;
+    margin-top: 8px;
+}
+
+.gear__note {
+    margin-top: 6px;
+    font-size: 14px;
+    white-space: normal;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.gear__icon {
+    position: absolute;
+    top: 4px;
+    width: 56px;
+    height: 56px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.gear__finder {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8px;
+}
+
+.gear__find {
+    margin: 0;
+    padding: 0 18px;
+    height: 36px;
+}
+
+.gear__level {
+    height: 36px;
+    margin: 4px 0 0 0;
+    font-size: 16px;
+    color: rgb(255, 255, 255);
+    background-color: rgb(70, 160, 95);
+    border-width: 0;
+    border-radius: 8px;
+}

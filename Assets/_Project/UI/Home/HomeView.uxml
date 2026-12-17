@@ -66,13 +66,6 @@
             <ui:ScrollView name="cards-scroll" class="cards-scroll">
                 <ui:VisualElement class="section">
                     <ui:VisualElement class="section-head">
-                        <ui:Label text="Base Guards" class="section-title" />
-                        <ui:Label name="guard-count" text="0/2" class="section-note" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="guard-grid" class="grid grid--deck" />
-                </ui:VisualElement>
-                <ui:VisualElement class="section">
-                    <ui:VisualElement class="section-head">
                         <ui:Label text="Battle Deck" class="section-title" />
                         <ui:Label name="deck-average" text="Average cost 0" class="section-note" />
                     </ui:VisualElement>

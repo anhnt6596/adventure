@@ -11,6 +11,7 @@
                     <ui:Label name="card-text" text="" class="text" />
                 </ui:VisualElement>
             </ui:VisualElement>
+            <ui:VisualElement name="gear" class="gear" />
             <ui:Button name="deck-button" text="Add to deck" class="btn btn--blue" />
             <ui:Button name="upgrade-button" text="Upgrade" class="btn btn--green" />
             <ui:Button name="close-button" text="Close" class="btn btn--grey" />

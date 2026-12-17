@@ -28,7 +28,7 @@ MonoBehaviour:
   starterCards:
   - melee
   deckPresets: 3
-  startDeckSlots: 6
+  startDeckSlots: 4
   deckSlots:
   - level: 5
     coins: 100
@@ -50,6 +50,280 @@ MonoBehaviour:
     coins: 4000
   - level: 90
     coins: 5000
+  items:
+  - id: bone
+    displayName: Chew Bone
+    tier: 1
+    stats: 0.02
+    recipe: []
+    recipeCoins: 0
+  - id: ball
+    displayName: Tennis Ball
+    tier: 1
+    stats: 0.02
+    recipe: []
+    recipeCoins: 0
+  - id: slipper
+    displayName: Chewed Slipper
+    tier: 1
+    stats: 0.02
+    recipe: []
+    recipeCoins: 0
+  - id: bowl
+    displayName: Food Bowl
+    tier: 1
+    stats: 0.02
+    recipe: []
+    recipeCoins: 0
+  - id: biscuit
+    displayName: Bone Biscuit
+    tier: 1
+    stats: 0.02
+    recipe: []
+    recipeCoins: 0
+  - id: bell
+    displayName: Little Bell
+    tier: 1
+    stats: 0.02
+    recipe: []
+    recipeCoins: 0
+  - id: leash
+    displayName: Leash
+    tier: 1
+    stats: 0.02
+    recipe: []
+    recipeCoins: 0
+  - id: stick
+    displayName: Stick
+    tier: 1
+    stats: 0.02
+    recipe: []
+    recipeCoins: 0
+  - id: frisbee
+    displayName: Frisbee
+    tier: 2
+    stats: 0.04
+    recipe:
+    - item: bone
+      count: 2
+    - item: ball
+      count: 1
+    recipeCoins: 100
+  - id: goggles
+    displayName: Swim Goggles
+    tier: 2
+    stats: 0.04
+    recipe: []
+    recipeCoins: 0
+  - id: boots
+    displayName: Rain Boots
+    tier: 2
+    stats: 0.04
+    recipe:
+    - item: slipper
+      count: 2
+    - item: bowl
+      count: 1
+    recipeCoins: 100
+  - id: whistle
+    displayName: Whistle
+    tier: 2
+    stats: 0.04
+    recipe:
+    - item: bowl
+      count: 2
+    - item: biscuit
+      count: 1
+    recipeCoins: 100
+  - id: torch
+    displayName: Flashlight
+    tier: 2
+    stats: 0.04
+    recipe: []
+    recipeCoins: 0
+  - id: compass
+    displayName: Compass
+    tier: 2
+    stats: 0.04
+    recipe:
+    - item: bell
+      count: 2
+    - item: leash
+      count: 1
+    recipeCoins: 100
+  - id: sausage
+    displayName: Sausage
+    tier: 2
+    stats: 0.04
+    recipe:
+    - item: leash
+      count: 2
+    - item: stick
+      count: 1
+    recipeCoins: 100
+  - id: cap
+    displayName: Baseball Cap
+    tier: 2
+    stats: 0.04
+    recipe:
+    - item: stick
+      count: 2
+    - item: bone
+      count: 1
+    recipeCoins: 100
+  - id: shield
+    displayName: Wooden Shield
+    tier: 3
+    stats: 0.06
+    recipe:
+    - item: frisbee
+      count: 2
+    - item: goggles
+      count: 1
+    recipeCoins: 300
+  - id: helmet
+    displayName: Iron Helmet
+    tier: 3
+    stats: 0.06
+    recipe: []
+    recipeCoins: 0
+  - id: gloves
+    displayName: Leather Gloves
+    tier: 3
+    stats: 0.06
+    recipe:
+    - item: boots
+      count: 2
+    - item: whistle
+      count: 1
+    recipeCoins: 300
+  - id: sword
+    displayName: Wooden Sword
+    tier: 3
+    stats: 0.06
+    recipe:
+    - item: whistle
+      count: 2
+    - item: torch
+      count: 1
+    recipeCoins: 300
+  - id: potion
+    displayName: Potion
+    tier: 3
+    stats: 0.06
+    recipe:
+    - item: torch
+      count: 2
+    - item: compass
+      count: 1
+    recipeCoins: 300
+  - id: map
+    displayName: Treasure Map
+    tier: 3
+    stats: 0.06
+    recipe: []
+    recipeCoins: 0
+  - id: key
+    displayName: Bronze Key
+    tier: 3
+    stats: 0.06
+    recipe:
+    - item: sausage
+      count: 2
+    - item: cap
+      count: 1
+    recipeCoins: 300
+  - id: horn
+    displayName: Horn
+    tier: 3
+    stats: 0.06
+    recipe:
+    - item: cap
+      count: 2
+    - item: frisbee
+      count: 1
+    recipeCoins: 300
+  - id: goldbone
+    displayName: Golden Bone
+    tier: 4
+    stats: 0.08
+    recipe:
+    - item: shield
+      count: 2
+    - item: helmet
+      count: 1
+    recipeCoins: 800
+  - id: crown
+    displayName: Crown
+    tier: 4
+    stats: 0.08
+    recipe:
+    - item: helmet
+      count: 2
+    - item: gloves
+      count: 1
+    recipeCoins: 800
+  - id: cup
+    displayName: Golden Cup
+    tier: 4
+    stats: 0.08
+    recipe:
+    - item: gloves
+      count: 2
+    - item: sword
+      count: 1
+    recipeCoins: 800
+  - id: medal
+    displayName: Medal
+    tier: 4
+    stats: 0.08
+    recipe:
+    - item: sword
+      count: 2
+    - item: potion
+      count: 1
+    recipeCoins: 800
+  - id: dragonshield
+    displayName: Dragon Shield
+    tier: 4
+    stats: 0.08
+    recipe:
+    - item: potion
+      count: 2
+    - item: map
+      count: 1
+    recipeCoins: 800
+  - id: gem
+    displayName: Spirit Gem
+    tier: 4
+    stats: 0.08
+    recipe:
+    - item: map
+      count: 2
+    - item: key
+      count: 1
+    recipeCoins: 800
+  - id: silversword
+    displayName: Silver Sword
+    tier: 4
+    stats: 0.08
+    recipe:
+    - item: key
+      count: 2
+    - item: horn
+      count: 1
+    recipeCoins: 800
+  - id: spellbook
+    displayName: Spell Book
+    tier: 4
+    stats: 0.08
+    recipe:
+    - item: horn
+      count: 2
+    - item: shield
+      count: 1
+    recipeCoins: 800
+  colorStats: 0.05
   energyMax: 60
   energyMaxPerLevel: 1
   energySeconds: 300
@@ -458,6 +732,37 @@ MonoBehaviour:
           windup: 0.25
           projectileSpeed: 0
       interval: 5
+    colors:
+    - items:
+      - bone
+      - ball
+      - slipper
+      - bowl
+      perks:
+      - kind: 14
+        value: 20
+    - items:
+      - frisbee
+      - goggles
+      - boots
+      - whistle
+      perks:
+      - kind: 14
+        value: 20
+    - items:
+      - shield
+      - helmet
+      - gloves
+      - sword
+      perks:
+      - kind: 15
+        value: 0.35
+    - items:
+      - goldbone
+      - crown
+      - cup
+      - medal
+      perks: []
     perks:
     - level: 2
       kind: 2
@@ -795,8 +1100,8 @@ MonoBehaviour:
     cooldown: 5
     kind: 0
     rarity: 1
-    inChests: 1
-    chestLevel: 3
+    inChests: 0
+    chestLevel: -1
     tower: 
     troop:
       count: 1
@@ -1519,6 +1824,84 @@ MonoBehaviour:
     - level: 10
       kind: 2
       value: 0.1
+  - id: artillery
+    displayName: Artillery
+    cost: 2
+    cooldown: 20
+    kind: 10
+    rarity: 1
+    inChests: 1
+    chestLevel: 4
+    tower: 
+    artillery:
+      damage: 45
+      radius: 0.8
+      fallTime: 0.8
+      shrapnelDamage: 15
+      shrapnelRadius: 0.4
+      shrapnelFlight: 0.5
+      smokeDps: 8
+    colors:
+    - items:
+      - biscuit
+      - bell
+      - leash
+      - stick
+      perks:
+      - kind: 0
+        value: -1
+    - items:
+      - torch
+      - compass
+      - sausage
+      - cap
+      perks:
+      - kind: 16
+        value: 3
+    - items:
+      - potion
+      - map
+      - key
+      - horn
+      perks:
+      - kind: 1
+        value: -6
+    - items:
+      - dragonshield
+      - gem
+      - silversword
+      - spellbook
+      perks:
+      - kind: 17
+        value: 5
+    perks:
+    - level: 2
+      kind: 2
+      value: 0.1
+    - level: 3
+      kind: 2
+      value: 0.1
+    - level: 4
+      kind: 2
+      value: 0.1
+    - level: 5
+      kind: 2
+      value: 0.1
+    - level: 6
+      kind: 2
+      value: 0.1
+    - level: 7
+      kind: 2
+      value: 0.1
+    - level: 8
+      kind: 2
+      value: 0.1
+    - level: 9
+      kind: 2
+      value: 0.1
+    - level: 10
+      kind: 2
+      value: 0.1
   - id: wheel
     displayName: Spike Wheel
     cost: 30
@@ -1739,6 +2122,11 @@ MonoBehaviour:
   stageSize: 10
   levels:
   - name: Level 1
+    itemDrops:
+    - item: bone
+      chance: 0.6
+    - item: ball
+      chance: 0.6
     mapId: CardBattle_L1
     mode: 0
     enemyBaseGuards: 0
@@ -1779,6 +2167,11 @@ MonoBehaviour:
       bomberEvery: 0
       flyerEvery: 0
   - name: Level 2
+    itemDrops:
+    - item: slipper
+      chance: 0.6
+    - item: bowl
+      chance: 0.6
     mapId: CardBattle_L1
     mode: 0
     enemyBaseGuards: 0
@@ -1837,6 +2230,11 @@ MonoBehaviour:
       bomberEvery: 0
       flyerEvery: 0
   - name: Level 3
+    itemDrops:
+    - item: biscuit
+      chance: 0.6
+    - item: leash
+      chance: 0.6
     mapId: CardBattle_L1
     mode: 0
     enemyBaseGuards: 0
@@ -1942,6 +2340,13 @@ MonoBehaviour:
       bomberEvery: 0
       flyerEvery: 0
   - name: Level 4
+    itemDrops:
+    - item: bone
+      chance: 0.5
+    - item: slipper
+      chance: 0.5
+    - item: ball
+      chance: 0.3
     mapId: CardBattle_L1
     mode: 0
     enemyBaseGuards: 0
@@ -2073,6 +2478,13 @@ MonoBehaviour:
       bomberEvery: 0
       flyerEvery: 0
   - name: Level 5
+    itemDrops:
+    - item: bowl
+      chance: 0.5
+    - item: biscuit
+      chance: 0.5
+    - item: frisbee
+      chance: 0.15
     mapId: CardBattle_L1
     mode: 0
     enemyBaseGuards: 0
@@ -2204,6 +2616,15 @@ MonoBehaviour:
       bomberEvery: 0
       flyerEvery: 0
   - name: Level 6
+    itemDrops:
+    - item: leash
+      chance: 0.5
+    - item: ball
+      chance: 0.5
+    - item: boots
+      chance: 0.15
+    - item: goggles
+      chance: 0.1
     startGold: -1
     mapId: CardBattle_L1
     mode: 1
@@ -2318,6 +2739,13 @@ MonoBehaviour:
       bomberEvery: 0
       flyerEvery: 0
   - name: Level 7
+    itemDrops:
+    - item: bell
+      chance: 0.4
+    - item: slipper
+      chance: 0.4
+    - item: whistle
+      chance: 0.15
     startGold: -1
     mapId: CardBattle_L1
     mode: 1
@@ -2443,6 +2871,15 @@ MonoBehaviour:
       bomberEvery: 0
       flyerEvery: 0
   - name: Level 8
+    itemDrops:
+    - item: bell
+      chance: 0.4
+    - item: biscuit
+      chance: 0.4
+    - item: torch
+      chance: 0.1
+    - item: goggles
+      chance: 0.1
     startGold: -1
     mapId: CardBattle_L1
     mode: 1
@@ -2568,6 +3005,15 @@ MonoBehaviour:
       bomberEvery: 0
       flyerEvery: 0
   - name: Level 9
+    itemDrops:
+    - item: frisbee
+      chance: 0.3
+    - item: boots
+      chance: 0.3
+    - item: shield
+      chance: 0.08
+    - item: helmet
+      chance: 0.06
     startGold: -1
     mapId: CardBattle_L1
     mode: 1
@@ -2693,6 +3139,15 @@ MonoBehaviour:
       bomberEvery: 0
       flyerEvery: 0
   - name: Level 10
+    itemDrops:
+    - item: stick
+      chance: 0.4
+    - item: whistle
+      chance: 0.3
+    - item: gloves
+      chance: 0.08
+    - item: map
+      chance: 0.06
     startGold: -1
     mapId: CardBattle_L1
     mode: 2

@@ -68,6 +68,36 @@ public static class CardPortrait
         return shot;
     }
 
+    // A gear item's icon, by its id; null for an id with no model.
+    public static Texture2D ItemIcon(string id)
+    {
+        if (string.IsNullOrEmpty(id)) return null;
+        string key = "item:" + id;
+        if (Shots.TryGetValue(key, out var shot) && shot != null) return shot;
+        var setup = Item(id);
+        if (setup == null) return null;
+        shot = Shot(setup.Value);
+        Shots[key] = shot;
+        return shot;
+    }
+
+    // A gear item's model built under parent, for the gallery; false for an id with no model.
+    public static bool BuildItem(string id, Transform parent, out Bounds bounds)
+    {
+        var setup = Item(id);
+        bounds = default;
+        if (setup == null) return false;
+        bounds = setup.Value.Set(parent);
+        return true;
+    }
+
+    static Setup? Item(string id)
+    {
+        var build = ItemModel.For(id);
+        if (build == null) return null;
+        return new Setup(s => { build(s); return All(s); }, 0f, 15f, 1.05f);
+    }
+
     static Setup? Stage(CardDef card)
     {
         Color side = BattleColors.PlayerStructure;
@@ -119,6 +149,8 @@ public static class CardPortrait
                     }
                     return All(s);
                 }, 25f, 15f);
+            case CardKind.Artillery:
+                return new Setup(s => { CardEmblem.Shell(s); return All(s); }, 0f, 25f);
             case CardKind.Passive:
                 return Passive(card, side);
             default:

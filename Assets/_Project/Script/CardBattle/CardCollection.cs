@@ -132,26 +132,19 @@ public class CardCollection : ISavable
 
     public bool Owns(string id) => _owned.TryGetValue(id, out var c) && c.level >= 1;
 
-    // The base's guard slots, picked apart from the deck: any two different guard cards the player owns, each
-    // manning a post of the keep.
-    public const int GuardSlots = 2;
-    readonly List<string> _guards = new List<string>();
-    public IReadOnlyList<string> Guards => _guards;
-    public bool InGuards(string id) => _guards.Contains(id);
-    public bool CanPlaceGuard(string id) => IsGuard(id) && Owns(id) && _guards.Count < GuardSlots && !InGuards(id);
+    // Guard cards go in the deck like passive cards, never into the hand: each mans a post of the keep, in deck
+    // order. A deck holds no more of them than the keep has posts.
+    public const int GuardPosts = 2;
+    public IReadOnlyList<string> Guards => Current.Where(IsGuard).ToList();
 
-    public void PlaceGuard(string id)
+    // Whether a deck can take this card as far as guards go: any card but a guard, or a guard while a post is free
+    // (counting the slot it would replace as freed).
+    bool GuardRoom(List<string> deck, string id, int replacing = -1)
     {
-        if (!CanPlaceGuard(id)) return;
-        _guards.Add(id);
-        Flush();
-    }
-
-    public void RemoveGuard(int slot)
-    {
-        if (slot < 0 || slot >= _guards.Count) return;
-        _guards.RemoveAt(slot);
-        Flush();
+        if (!IsGuard(id)) return true;
+        int guards = 0;
+        for (int i = 0; i < deck.Count; i++) if (i != replacing && IsGuard(deck[i])) guards++;
+        return guards < GuardPosts;
     }
 
     CardDef Def(string id) => _config.deck.FirstOrDefault(c => c != null && c.id == id);
@@ -210,7 +203,7 @@ public class CardCollection : ISavable
     // Put a card into the deck in place of the one in a slot; the one it replaces goes back to the collection.
     public void Swap(int slot, string id)
     {
-        if (!Owns(id) || InDeck(id) || slot < 0 || IsGuard(id)) return;
+        if (!Owns(id) || InDeck(id) || slot < 0 || !GuardRoom(Current, id, slot)) return;
         if (slot < Current.Count) Current[slot] = id;
         else if (Current.Count < DeckSize) Current.Add(id);
         else return;
@@ -244,7 +237,7 @@ public class CardCollection : ISavable
     public void ToggleDeck(string id)
     {
         if (Current.Remove(id)) { Flush(); return; }
-        if (!Owns(id) || Current.Count >= DeckSize || IsGuard(id)) return;
+        if (!Owns(id) || Current.Count >= DeckSize || !GuardRoom(Current, id)) return;
         Current.Add(id);
         Flush();
     }
@@ -272,14 +265,13 @@ public class CardCollection : ISavable
         return true;
     }
 
-    // A card given outright: owned from now on, and into the deck when there is room, a guard card into a free
-    // guard slot instead. False when it was owned already.
+    // A card given outright: owned from now on, and into the deck when there is room. False when it was owned
+    // already.
     public bool Grant(string id)
     {
         bool fresh = !Owns(id);
         if (fresh) _owned[id] = (1, Shards(id));
-        if (IsGuard(id)) { if (CanPlaceGuard(id)) _guards.Add(id); }
-        else if (!Current.Contains(id) && Current.Count < DeckSize) Current.Add(id);
+        if (!Current.Contains(id) && Current.Count < DeckSize && GuardRoom(Current, id)) Current.Add(id);
         Flush();
         return fresh;
     }
@@ -441,6 +433,125 @@ public class CardCollection : ISavable
         Flush();
     }
 
+    // Items, and each card's color: how many of each item are held, and for each card the color it has reached and
+    // which of the slots toward the next are filled (a bit each).
+    readonly Dictionary<string, int> _items = new Dictionary<string, int>();
+    readonly Dictionary<string, (int color, int slots)> _gear = new Dictionary<string, (int, int)>();
+
+    public static readonly string[] ColorNames = { "White", "Green", "Blue", "Purple", "Orange", "Red" };
+
+    public ItemDef Item(string id) => System.Array.Find(_config.items, i => i != null && i.id == id);
+    public int Items(string id) => _items.TryGetValue(id, out int n) ? n : 0;
+    public int Color(string card) => _gear.TryGetValue(card, out var g) ? g.color : 0;
+    public bool Slotted(string card, int slot) => _gear.TryGetValue(card, out var g) && (g.slots & (1 << slot)) != 0;
+
+    // The step toward a card's next color, or null at its last.
+    public ColorStep NextColor(CardDef card)
+    {
+        int color = Color(card.id);
+        return card.colors != null && color < card.colors.Length ? card.colors[color] : null;
+    }
+
+    public void AddItem(string id, int count = 1)
+    {
+        if (Item(id) == null || count <= 0) return;
+        _items[id] = Items(id) + count;
+    }
+
+    public bool CanSlot(CardDef card, int slot)
+    {
+        var step = NextColor(card);
+        return Owns(card.id) && step != null && slot < step.items.Length && !Slotted(card.id, slot)
+               && Items(step.items[slot]) > 0;
+    }
+
+    public void Slot(CardDef card, int slot)
+    {
+        if (!CanSlot(card, slot)) return;
+        var step = NextColor(card);
+        _items[step.items[slot]] = Items(step.items[slot]) - 1;
+        var g = _gear.TryGetValue(card.id, out var had) ? had : (0, 0);
+        _gear[card.id] = (g.Item1, g.Item2 | 1 << slot);
+        Flush();
+    }
+
+    // Every slot of every owned card that can take an item now gets one.
+    public void SlotAll(CardDef card)
+    {
+        var step = NextColor(card);
+        if (step == null) return;
+        for (int s = 0; s < step.items.Length; s++)
+            if (CanSlot(card, s)) Slot(card, s);
+    }
+
+    public bool CanPromote(CardDef card)
+    {
+        var step = NextColor(card);
+        if (step == null || step.items.Length == 0) return false;
+        for (int s = 0; s < step.items.Length; s++) if (!Slotted(card.id, s)) return false;
+        return true;
+    }
+
+    // All its slots full: up a color, the slots emptied for the next.
+    public void Promote(CardDef card)
+    {
+        if (!CanPromote(card)) return;
+        _gear[card.id] = (Color(card.id) + 1, 0);
+        Flush();
+    }
+
+    public bool CanCraft(string id)
+    {
+        var item = Item(id);
+        if (item == null || item.recipe == null || item.recipe.Length == 0 || DogCoins < item.recipeCoins) return false;
+        foreach (var part in item.recipe) if (Items(part.item) < part.count) return false;
+        return true;
+    }
+
+    public void Craft(string id)
+    {
+        if (!CanCraft(id)) return;
+        var item = Item(id);
+        foreach (var part in item.recipe) _items[part.item] = Items(part.item) - part.count;
+        DogCoins -= item.recipeCoins;
+        AddItem(id);
+        Flush();
+    }
+
+    // How much stronger a card's troops are for its colors and the items slotted toward the next, as a share.
+    public float GearStats(CardDef card)
+    {
+        int color = Color(card.id);
+        float share = color * _config.colorStats;
+        var step = NextColor(card);
+        if (step != null)
+            for (int s = 0; s < step.items.Length; s++)
+                if (Slotted(card.id, s)) share += Item(step.items[s])?.stats ?? 0f;
+        return share;
+    }
+
+    // A win's items: each of the level's drops rolls its chance, every one twice on the level's first win.
+    public List<string> DropItems(LevelDef level, bool firstWin)
+    {
+        var got = new List<string>();
+        if (level?.itemDrops == null || level.itemDrops.Length == 0) return got;
+        for (int roll = 0; roll < (firstWin ? 2 : 1); roll++)
+            foreach (var drop in level.itemDrops)
+            {
+                if (Item(drop.item) == null || Random.value >= drop.chance) continue;
+                AddItem(drop.item);
+                got.Add(drop.item);
+            }
+        Flush();
+        return got;
+    }
+
+    public void DebugAllItems(int count)
+    {
+        foreach (var item in _config.items) if (item != null) AddItem(item.id, count);
+        Flush();
+    }
+
     // Energy: what winning a level costs. It comes back one at a time while under the top; a level up, a refill
     // bought or one for an ad gives it, a level up even past the top.
     int _energy = -1;     // as last counted, at _energyAt; below 0 before the first count (a fresh save: full)
@@ -558,12 +669,13 @@ public class CardCollection : ISavable
     // A level won with three stars may be skipped: its energy paid and a win's reward given at once, no match.
     public bool CanSkip(int level) => Stars(level) >= 3 && CanAffordLevel(level);
 
-    public (int dogCoins, int xp, int levels) Skip(int level, List<(Prize prize, string card)> rewards)
+    public (int dogCoins, int xp, int levels) Skip(int level, List<(Prize prize, string card)> rewards, List<string> items)
     {
         if (!CanSkip(level)) return default;
         SpendEnergy(EnergyCost(level));
         int coins = Reward(true, false, out _);
         int levels = AddXp(_config.winXp, rewards);
+        items.AddRange(DropItems(_config.levels[level], false));
         return (coins, _config.winXp, levels);
     }
 
@@ -841,7 +953,6 @@ public class CardCollection : ISavable
         bag.Set("owned", string.Join(";", _owned.Select(o => $"{o.Key}:{o.Value.level}:{o.Value.shards}")));
         bag.Set("decks", string.Join("|", _decks.Select(d => string.Join(",", d))));
         bag.Set("activeDeck", _active);
-        bag.Set("guards", string.Join(",", _guards));
         bag.Set("chests", string.Join(";", _chestFreeAt.Select(c => $"{c.Key}:{c.Value}")));
         bag.Set("stored", string.Join(",", _stored));
         bag.Set("levels", OpenLevels);
@@ -853,6 +964,8 @@ public class CardCollection : ISavable
         bag.Set("wheel", $"{_wheelDay}:{_wheelFree}:{_wheelAds}");
         bag.Set("adGems", $"{_adGemsDay}:{_adGemsWatched}");
         bag.Set("energy", $"{_energy}:{_energyAt}");
+        bag.Set("items", string.Join(";", _items.Select(i => $"{i.Key}:{i.Value}")));
+        bag.Set("gear", string.Join(";", _gear.Select(g => $"{g.Key}:{g.Value.color}:{g.Value.slots}")));
         bag.Set("refills", $"{_refillDay}:{_refillsBought}:{_refillAds}");
         bag.Set("stars", string.Join(";", _stars.Select(s => $"{s.Key}:{s.Value}")));
         bag.Set("login", $"{_loginStart}:{_loginClaimed}:{_loginCard}");
@@ -862,7 +975,6 @@ public class CardCollection : ISavable
     {
         _owned.Clear();
         ResetDecks();
-        _guards.Clear();
         _chestFreeAt.Clear();
         _stored.Clear();
         foreach (var id in bag.Get("stored", "").Split(','))
@@ -889,6 +1001,18 @@ public class CardCollection : ISavable
         _adGemsDay = _adGemsWatched = 0;
         if (adGems.Length == 2 && int.TryParse(adGems[0], out int adDay) && int.TryParse(adGems[1], out int watched))
             (_adGemsDay, _adGemsWatched) = (adDay, watched);
+        _items.Clear();
+        foreach (var entry in bag.Get("items", "").Split(';'))
+        {
+            var p = entry.Split(':');
+            if (p.Length == 2 && int.TryParse(p[1], out int n) && n > 0) _items[p[0]] = n;
+        }
+        _gear.Clear();
+        foreach (var entry in bag.Get("gear", "").Split(';'))
+        {
+            var p = entry.Split(':');
+            if (p.Length == 3 && int.TryParse(p[1], out int c) && int.TryParse(p[2], out int sl)) _gear[p[0]] = (c, sl);
+        }
         var energy = bag.Get("energy", "").Split(':');
         _energy = -1;
         _energyAt = 0;
@@ -929,9 +1053,11 @@ public class CardCollection : ISavable
         var saved = bag.Get("decks", bag.Get("deck", "")).Split('|');
         for (int d = 0; d < saved.Length && d < _decks.Count; d++)
             foreach (var id in saved[d].Split(','))
-                if (Owns(id) && !_decks[d].Contains(id) && !IsGuard(id) && _decks[d].Count < DeckSize) _decks[d].Add(id);
+                if (Owns(id) && !_decks[d].Contains(id) && _decks[d].Count < DeckSize && GuardRoom(_decks[d], id))
+                    _decks[d].Add(id);
         _active = Mathf.Clamp(bag.Get("activeDeck", 0), 0, _decks.Count - 1);
+        // A save from before guards went in the deck: its guard slots' cards join the active deck where there is room.
         foreach (var id in bag.Get("guards", "").Split(','))
-            if (CanPlaceGuard(id)) _guards.Add(id);
+            if (Owns(id) && !Current.Contains(id) && Current.Count < DeckSize && GuardRoom(Current, id)) Current.Add(id);
     }
 }

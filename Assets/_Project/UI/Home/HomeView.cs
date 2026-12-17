@@ -27,9 +27,9 @@ public class HomeView : UIView
 
     readonly VisualElement _root;
     readonly Label _gems;
-    readonly Label _coins, _battleEmpty, _deckAverage, _collectionCount, _levelName, _guardCount;
+    readonly Label _coins, _battleEmpty, _deckAverage, _collectionCount, _levelName;
     readonly VisualElement _shopGrid;
-    readonly VisualElement _battleDeck, _deckGrid, _guardGrid, _collectionGrid, _menu, _swapBanner, _levelPath;
+    readonly VisualElement _battleDeck, _deckGrid, _collectionGrid, _menu, _swapBanner, _levelPath;
     readonly Button _battleButton, _stored;
     readonly VisualElement _storedIcon, _playerXp;
     readonly Label _playerLevel, _wheelSpins, _loginReady, _cardsNotice, _adGemsLeft, _energyCount, _energyNext;
@@ -80,9 +80,7 @@ public class HomeView : UIView
         _collectionCount = root.Q<Label>("collection-count");
         _battleDeck = root.Q<VisualElement>("battle-deck");
         _deckGrid = root.Q<VisualElement>("deck-grid");
-        _guardGrid = root.Q<VisualElement>("guard-grid");
         _shopGrid = root.Q<VisualElement>("shop-grid");
-        _guardCount = root.Q<Label>("guard-count");
         _collectionGrid = root.Q<VisualElement>("collection-grid");
         _deckTabsBattle = root.Q<VisualElement>("deck-tabs-battle");
         _deckTabsCards = root.Q<VisualElement>("deck-tabs-cards");
@@ -160,6 +158,14 @@ public class HomeView : UIView
         base.OnHide();
     }
 
+    // A level picked from elsewhere (where an item drops): on the stage, ready to play, when it is open.
+    void GoToLevel(int level)
+    {
+        if (_cards == null || !_cards.LevelOpen(level) || level >= _config.levels.Length) return;
+        _level = level;
+        Show(Page.Battle);
+    }
+
     void Show(Page page)
     {
         _page = page;
@@ -197,8 +203,6 @@ public class HomeView : UIView
         BuildShop();
         BuildDeckTabs(_deckTabsBattle);
         BuildDeckTabs(_deckTabsCards);
-
-        BuildGuards();
 
         _deckAverage.text = $"{_cards.Deck.Count}/{_cards.DeckSize}  ·  Average cost {_cards.AverageCost(_config):0.#}";
         _deckGrid.Clear();
@@ -262,7 +266,7 @@ public class HomeView : UIView
             all++;
             bool owned = _cards.Owns(c.id);
             if (owned) found++;
-            if (_cards.InDeck(c.id) || _cards.InGuards(c.id)) continue;
+            if (_cards.InDeck(c.id)) continue;
             if (owned || _cards.Shards(c.id) > 0) shown.Add(c);
         }
         shown.Sort((a, b) =>
@@ -355,8 +359,9 @@ public class HomeView : UIView
     {
         if (_cards == null || _level < 0 || !_cards.CanSkip(_level)) return;
         var rewards = new List<(Prize prize, string card)>();
-        var (coins, xp, _) = _cards.Skip(_level, rewards);
-        _root.Add(new SkipPopup(_level, coins, xp, rewards, _config));
+        var items = new List<string>();
+        var (coins, xp, _) = _cards.Skip(_level, rewards, items);
+        _root.Add(new SkipPopup(_level, coins, xp, rewards, items, _cards, _config));
     }
 
     // Gems for an ad watched to the end, so many times a day.
@@ -518,38 +523,6 @@ public class HomeView : UIView
         _ui?.Show<ChestPopup>()?.Bind(chest, drops, _cards, _config);
     }
 
-    // The base's guard slots, apart from the deck: the guard cards in them, then empty holes.
-    void BuildGuards()
-    {
-        _guardCount.text = $"{_cards.Guards.Count}/{CardCollection.GuardSlots}";
-        _guardGrid.Clear();
-        for (int i = 0; i < CardCollection.GuardSlots; i++)
-        {
-            int slot = i;
-            if (i < _cards.Guards.Count)
-            {
-                var card = Def(_cards.Guards[i]);
-                if (card == null) continue;
-                var view = CardFace.Slot(card, _cards, out var face);
-                view.RegisterCallback<ClickEvent>(_ => OpenMenu(card, face, guardSlot: slot));
-                Draggable(view, face, card, guardSlot: slot);
-                _guardGrid.Add(view);
-            }
-            else
-            {
-                var empty = new VisualElement();
-                empty.AddToClassList("card-slot");
-                var hole = new VisualElement();
-                hole.AddToClassList("card");
-                hole.style.backgroundColor = new Color(1f, 1f, 1f, 0.06f);
-                hole.style.borderTopColor = hole.style.borderBottomColor = hole.style.borderLeftColor =
-                    hole.style.borderRightColor = new Color(1f, 1f, 1f, 0.12f);
-                empty.Add(hole);
-                _guardGrid.Add(empty);
-            }
-        }
-    }
-
     // The stage: a stop per level, the open ones tappable, the furthest open one picked unless another is. Under it,
     // the picked level's name and the cards it is played with, its own or the deck.
     void BuildStage()
@@ -610,7 +583,7 @@ public class HomeView : UIView
     }
 
     // The menu under a tapped card: what the card can do from here.
-    void OpenMenu(CardDef card, VisualElement face, int guardSlot = -1)
+    void OpenMenu(CardDef card, VisualElement face)
     {
         CloseMenu();
         _picked = card;
@@ -620,19 +593,11 @@ public class HomeView : UIView
         MenuButton("Info", "menu-button--info", true, () =>
         {
             CloseMenu();
-            _ui?.Show<CardPopup>()?.Bind(card, _cards, _config);
+            _ui?.Show<CardPopup>()?.Bind(card, _cards, _config, GoToLevel);
         });
         if (!_cards.Owns(card.id))
             MenuButton($"Unlock  {_cards.Shards(card.id)}/{_config.unlockShards}  ·  {_config.unlockCoins}", "menu-button--upgrade",
                 _cards.CanUnlock(card), () => { CloseMenu(); _cards.Unlock(card); });
-        else if (card.kind == CardKind.Guard)
-        {
-            if (guardSlot >= 0)
-                MenuButton("Remove", "menu-button--remove", true, () => { CloseMenu(); _cards.RemoveGuard(guardSlot); });
-            else
-                MenuButton("Use", "menu-button--use", _cards.CanPlaceGuard(card.id),
-                    () => { CloseMenu(); _cards.PlaceGuard(card.id); });
-        }
         else if (_cards.Owns(card.id))
         {
             if (_cards.InDeck(card.id))
@@ -686,9 +651,9 @@ public class HomeView : UIView
         Rebuild();
     }
 
-    // A card that can be carried: into a deck or guard slot to put it there, a deck card onto another slot to
-    // trade places, out of the deck or the guard slots to take it out.
-    void Draggable(VisualElement view, VisualElement face, CardDef card, int deckSlot = -1, int guardSlot = -1)
+    // A card that can be carried: into a deck slot to put it there, a deck card onto another slot to trade places,
+    // out of the deck to take it out.
+    void Draggable(VisualElement view, VisualElement face, CardDef card, int deckSlot = -1)
     {
         _drag.Add(view, face, () => CardFace.Card(card, _cards),
             at =>
@@ -699,19 +664,12 @@ public class HomeView : UIView
             at =>
             {
                 MarkDrop(null, card);
-                Dropped(card, deckSlot, guardSlot, at);
+                Dropped(card, deckSlot, at);
             });
     }
 
-    void Dropped(CardDef card, int fromDeck, int fromGuard, Vector2 at)
+    void Dropped(CardDef card, int fromDeck, Vector2 at)
     {
-        bool overGuards = _guardGrid.worldBound.Contains(at);
-        if (card.kind == CardKind.Guard)
-        {
-            if (overGuards) { if (fromGuard < 0) _cards.PlaceGuard(card.id); }
-            else if (fromGuard >= 0) _cards.RemoveGuard(fromGuard);
-            return;
-        }
         int slot = SlotUnder(_deckGrid, at);
         if (slot >= _cards.DeckSize) slot = -1;
         if (slot >= 0)
@@ -725,11 +683,9 @@ public class HomeView : UIView
     // The slot a carried card would land in lit up; none when at is null.
     void MarkDrop(Vector2? at, CardDef card)
     {
-        bool guard = card.kind == CardKind.Guard;
-        int slot = at.HasValue && !guard ? SlotUnder(_deckGrid, at.Value) : -1;
+        int slot = at.HasValue ? SlotUnder(_deckGrid, at.Value) : -1;
         if (slot >= _cards.DeckSize) slot = -1;
         for (int i = 0; i < _deckGrid.childCount; i++) _deckGrid[i].EnableInClassList("drop-target", i == slot);
-        _guardGrid.EnableInClassList("drop-target", guard && at.HasValue && _guardGrid.worldBound.Contains(at.Value));
     }
 
     static int SlotUnder(VisualElement grid, Vector2 at)

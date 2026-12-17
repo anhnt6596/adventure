@@ -528,6 +528,7 @@ public class CardBattleHUD : MonoBehaviour
         if (picked != null)
             _bannerText.text = picked.kind == CardKind.Troop ? $"Place {picked.displayName} outside the red area"
                 : picked.kind == CardKind.Tower ? $"Place {picked.displayName} on a pedestal or the brick"
+                : picked.kind == CardKind.Artillery ? $"Drop {picked.displayName} anywhere on the field"
                 : picked.kind == CardKind.Shooter || picked.kind == CardKind.Barrier
                     ? $"Place {picked.displayName} on the road or your half of a bridge"
                 : $"Place {picked.displayName} on the brick";
@@ -546,15 +547,14 @@ public class CardBattleHUD : MonoBehaviour
             var text = new System.Text.StringBuilder();
             if (_match.UnlockedNext) text.Append($"Level {_match.LevelIndex + 2} unlocked!\n");
             if (_match.GrantedCard != null)
-                text.Append(_config.deck.FirstOrDefault(c => c != null && c.id == _match.GrantedCard)?.kind == CardKind.Guard
-                    ? $"New card: {NameOf(_match.GrantedCard)}! (put in a guard slot of your base)\n"
-                    : $"New card: {NameOf(_match.GrantedCard)}! (added to your deck)\n");
+                text.Append($"New card: {NameOf(_match.GrantedCard)}! (added to your deck)\n");
             foreach (var (prize, card) in _match.FirstWinPrizes) text.Append($"+ {PrizeText.Full(prize, _config, card)}\n");
             if (_match.GrantedChest != null) text.Append($"+1 {_match.GrantedChest.displayName}! (open it on the home screen)\n");
             if (_match.PlayerLevelsGained > 0) text.Append($"Player level {_match.Collection.PlayerLevel}!\n");
             foreach (var (prize, card) in _match.LevelRewards) text.Append($"+ {PrizeText.Full(prize, _config, card)}\n");
             if (_match.XpWon > 0) text.Append($"+{_match.XpWon} XP\n");
             if (_match.GemsWon > 0) text.Append($"+{_match.GemsWon} Gems\n");
+            foreach (var id in _match.ItemsWon) text.Append($"+1 {_match.Collection.Item(id)?.displayName ?? id}\n");
             if (_match.DogCoinsWon > 0) text.Append($"+{_match.DogCoinsWon} Dog Coin");
             _rewards.text = text.ToString();
         }

@@ -24,6 +24,7 @@ public static class CardEmblem
     static readonly Color Wind = new Color(0.9f, 0.97f, 1f);
     static readonly Color WindBlue = new Color(0.62f, 0.85f, 0.98f);
     static readonly Color Leaf = new Color(0.45f, 0.75f, 0.3f);
+    static readonly Color Target = new Color(0.9f, 0.15f, 0.12f);
 
     // Stacks of gold coins, the tallest in the middle, one more coin stood on its edge in front.
     public static void Coins(Transform stage)
@@ -126,6 +127,33 @@ public static class CardEmblem
                 new Vector3(0f, 0f, side * 10f));
             Box(stage, new Vector3(side * 0.33f, 0.5f, -0.02f), new Vector3(0.12f, 0.1f, 0.14f), Cream);
         }
+    }
+
+    // A black shell dropping nose first onto a red ring on the ground, streaks above it where it fell through.
+    public static void Shell(Transform stage)
+    {
+        const int Count = 16;
+        for (int i = 0; i < Count; i++)
+        {
+            float a = i * Mathf.PI * 2f / Count;
+            Box(stage, new Vector3(Mathf.Cos(a) * 0.42f, 0.01f, Mathf.Sin(a) * 0.42f), new Vector3(0.09f, 0.02f, 0.18f),
+                Target, new Vector3(0f, -a * Mathf.Rad2Deg, 0f));
+        }
+        Box(stage, new Vector3(0f, 0.01f, 0f), new Vector3(0.14f, 0.02f, 0.14f), Target);
+        for (int i = 0; i < 2; i++)
+            Box(stage, new Vector3(0f, 0.01f, 0f), new Vector3(0.6f, 0.015f, 0.04f), Target, new Vector3(0f, i * 90f, 0f));
+
+        var shell = Pivot(stage, new Vector3(0f, 0.75f, 0f), new Vector3(0f, 0f, 8f));
+        Box(shell, Vector3.zero, new Vector3(0.24f, 0.36f, 0.24f), Black);
+        Box(shell, new Vector3(0f, -0.22f, 0f), new Vector3(0.18f, 0.1f, 0.18f), Black);
+        Box(shell, new Vector3(0f, -0.3f, 0f), new Vector3(0.1f, 0.07f, 0.1f), Black);
+        Box(shell, new Vector3(0f, 0.1f, 0f), new Vector3(0.25f, 0.04f, 0.25f), SteelDark);
+        Box(shell, new Vector3(-0.06f, -0.02f, -0.121f), new Vector3(0.04f, 0.2f, 0.01f), SteelDark);
+        for (int i = 0; i < 2; i++)
+            Box(shell, new Vector3(0f, 0.26f, 0f), new Vector3(0.34f, 0.14f, 0.03f), SteelDark, new Vector3(0f, 45f + i * 90f, 0f));
+        for (int i = -1; i <= 1; i++)
+            Box(stage, new Vector3(i * 0.12f + 0.06f, 1.25f + Mathf.Abs(i) * 0.08f, 0f), new Vector3(0.03f, 0.3f - Mathf.Abs(i) * 0.1f, 0.03f),
+                Wind, new Vector3(0f, 0f, 8f));
     }
 
     // Gusts of wind curling round, a leaf caught in them.

@@ -72,6 +72,7 @@ public class CardBattleMatch : IStartable, ITickable
         new System.Collections.Generic.List<(Prize, string)>();
     public int DogCoinsWon { get; private set; }
     public int StarsWon { get; private set; }   // the stars a win earned, 0 for a loss
+    public readonly System.Collections.Generic.List<string> ItemsWon = new System.Collections.Generic.List<string>();
     public int GemsWon { get; private set; }
     public int XpWon { get; private set; }
     public int PlayerLevelsGained { get; private set; }
@@ -116,6 +117,7 @@ public class CardBattleMatch : IStartable, ITickable
         {
             if (c == null || !Collection.InDeck(c.id)) continue;
             int cardLevel = Mathf.Max(1, Collection.Level(c.id));
+            if (c.kind == CardKind.Guard) continue;   // mans a post of the keep (World.PlayerBaseGuards), not in the hand
             if (c.kind != CardKind.Passive) { deck.Add(c); continue; }
             gold += c.StartGoldAt(cardLevel);
             if (c.giantBone > 0f)
@@ -146,7 +148,7 @@ public class CardBattleMatch : IStartable, ITickable
         Level = def;
         Training = level < 0;
         Economy = new MatchEconomy(gold);
-        Hand = new Hand(deck.ToArray(), card => card.CooldownAt(Collection.Level(card.id)));
+        Hand = new Hand(deck.ToArray(), CooldownOf);
         State = MatchState.Preparing;
         Load().Forget();
     }
@@ -183,6 +185,7 @@ public class CardBattleMatch : IStartable, ITickable
                 if (c != null && c.id == id) guards.Add(c);
         World.PlayerBaseGuards = guards;
         World.LevelOf = card => Mathf.Max(1, Collection.Level(card.id));
+        World.Gear = card => (Collection.GearStats(card), Collection.Color(card.id));
         World.GiantBone = _giantBone;
         World.GiantBoneDamage = _giantBoneDamage;
         World.StartMine = _startMine;
@@ -268,7 +271,12 @@ public class CardBattleMatch : IStartable, ITickable
     // Only a card that can be paid for and is off cooldown can be picked up; tapping the selected card again, or
     // any unplayable one, drops the selection.
     // What a card costs: its cost at the player's level of it.
-    public int CostOf(CardDef card) => card == null ? 0 : card.CostAt(Collection.Level(card.id));
+    // A card's cost and cooldown at its level, after what its colors take off.
+    public int CostOf(CardDef card) => card == null ? 0
+        : Mathf.Max(0, card.CostAt(Collection.Level(card.id)) + Mathf.RoundToInt(card.ColorPerk(Collection.Color(card.id), PerkKind.Cost)));
+
+    float CooldownOf(CardDef card) =>
+        Mathf.Max(0f, card.CooldownAt(Collection.Level(card.id)) + card.ColorPerk(Collection.Color(card.id), PerkKind.Cooldown));
 
     public bool Playable(int slot)
     {
@@ -360,6 +368,7 @@ public class CardBattleMatch : IStartable, ITickable
         GrantedCard = null;
         GrantedChest = null;
         StarsWon = 0;
+        ItemsWon.Clear();
         // The practice match gives nothing and opens nothing.
         if (!Training)
         {
@@ -385,6 +394,7 @@ public class CardBattleMatch : IStartable, ITickable
             string chest = Level.rewardChest;
             GrantedChest = UnlockedNext && !string.IsNullOrEmpty(chest) ? _config.chests.FirstOrDefault(c => c != null && c.id == chest) : null;
             if (GrantedChest != null) Collection.StoreChest(GrantedChest.id);
+            if (won) ItemsWon.AddRange(Collection.DropItems(Level, firstWin));
             if (UnlockedNext)
                 foreach (var prize in Level.firstWinPrizes)
                     FirstWinPrizes.Add((prize, Collection.GivePrize(prize)));
@@ -591,11 +601,13 @@ public class CardBattleMatch : IStartable, ITickable
 
         _preview.SetActive(active == _preview);
         foreach (var g in _ghosts.Values) g.SetActive(g == active);
-        if (_rangeRing != null) _rangeRing.SetActive(active != null && card.kind == CardKind.Tower);
+        if (_rangeRing != null)
+            _rangeRing.SetActive(active != null && (card.kind == CardKind.Tower || card.kind == CardKind.Artillery));
         if (active == null) return;
 
         active.transform.position = at + (active == _preview ? Vector3.up * 0.03f : Vector3.zero);
         if (card.kind == CardKind.Tower) ShowRange(card, at);
+        if (card.kind == CardKind.Artillery) ShowRing(card.artillery.radius * BattleWorld.Tile, at);
         if (card.kind == CardKind.Barrier && active != _preview)
         {
             var size = World.BarrierSize(card.barrier, at);
@@ -606,14 +618,19 @@ public class CardBattleMatch : IStartable, ITickable
         else foreach (var part in active.GetComponentsInChildren<Renderer>()) BattleVisual.Recolor(part.gameObject, tint);
     }
 
-    // A tower's reach shows only while it is being placed: a ring round the ghost, wider on a pedestal.
+    // A tower's reach shows only while it is being placed: a ring round the ghost, wider on a pedestal. An artillery
+    // shell's blast shows the same way, round where it would fall.
     GameObject _rangeRing;
     float _rangeShown = -1f;
 
     void ShowRange(CardDef card, Vector3 at)
     {
         bool raised = at.y > 0.01f;   // a pedestal spot comes back lifted onto its plinth
-        float reach = World.Tower(card.tower).stats.range * BattleWorld.Tile * (raised ? BattleWorld.PedestalRangeBonus : 1f);
+        ShowRing(World.Tower(card.tower).stats.range * BattleWorld.Tile * (raised ? BattleWorld.PedestalRangeBonus : 1f), at);
+    }
+
+    void ShowRing(float reach, Vector3 at)
+    {
         if (_rangeRing == null || !Mathf.Approximately(reach, _rangeShown))
         {
             if (_rangeRing != null) UnityEngine.Object.Destroy(_rangeRing);
@@ -660,6 +677,7 @@ public class CardBattleMatch : IStartable, ITickable
             case CardKind.Camp: World.BuildCamp(card, at); break;
             case CardKind.Shooter: World.BuildShooter(card, at); break;
             case CardKind.Barrier: World.BuildBarrier(card, at); break;
+            case CardKind.Artillery: World.Strike(card, at); break;
             default: World.DeployTroops(card, at); break;
         }
 
@@ -689,6 +707,7 @@ public class CardBattleMatch : IStartable, ITickable
         }
         legal = card.kind == CardKind.Troop ? World.CanDeployTroop(at)
             : card.kind == CardKind.Barrier ? World.CanBarrier(card.barrier, at = World.SnapBarrier(card.barrier, at))
+            : card.kind == CardKind.Artillery ? World.CanStrike(at)
             : World.CanBuild(card.kind, at = World.SnapBuilding(card.kind, at));
         return true;
     }
