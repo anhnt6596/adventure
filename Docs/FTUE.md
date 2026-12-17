@@ -67,4 +67,4 @@ Chỗ nối vào code:
 
 ## Màn hình thua
 
-- Có thể có **combat tip**, hoặc gợi ý trang bị item, lên level thẻ,... để người chơi biết cách mạnh lên.
+- Có thể có **combat tip**, hoặc hướng dẫn trang bị item, lên level,...
