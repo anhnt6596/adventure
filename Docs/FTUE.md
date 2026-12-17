@@ -1,46 +1,56 @@
 # Lần chơi đầu (FTUE)
 
-Chỉ ghi những gì đã quyết. Tham khảo: đoạn đầu của Disney Heroes rất mượt.
+Thiết kế đã chốt cho đoạn đầu game. Tham khảo: đoạn đầu của Disney Heroes rất mượt.
+Mỗi phần có ghi chỗ nối vào code hiện có, để người làm biết dùng lại cái gì và phải thêm cái gì.
 
-## Màn giới thiệu
+Quy ước chung: khi tutorial chỉ một thao tác, thế giới trong trận **dừng lại** cho tới khi người chơi làm đúng.
+Cơ chế này đã có trong `TapCardGuide`: nó đặt `Time.timeScale = 0` và làm mờ mọi thứ trừ thẻ cần bấm. Với thẻ thả
+lên bản đồ như Pháo, nhấc thẻ lên thì bỏ lớp mờ và chuyển sang hỏi chỗ thả; đặt thẻ lại thì quay về bước bấm thẻ.
 
-Màn chơi đầu tiên của game. Đây là một **màn giới thiệu riêng**, không phải Level 1 và không nằm trong dãy level.
+## 1. Màn giới thiệu
 
-- Người chơi có sẵn **2 thẻ: Chó (melee) và Pháo**.
+Màn chơi đầu tiên của game. Đây là **màn riêng**, không phải Level 1 và không nằm trên bản đồ màn.
+
+- Tay bài có sẵn **2 thẻ: Chó (`melee`) và Pháo (`artillery`)**.
 - Kịch bản:
-  1. Tutorial hướng dẫn gọi Chó. 2 con chó ra và đánh con mèo đầu tiên.
+  1. Tutorial chỉ gọi Chó. 2 con chó ra và đánh con mèo đầu tiên.
   2. Con mèo đầu chết thì đối thủ ra **2 con mèo**.
-  3. Tutorial dạy **thả Pháo** để bào máu 2 con đó.
-  4. 2 con chó gọi từ đầu đánh nốt 2 con mèo, rồi đập nổ nhà đối thủ.
-- Máu nhà chính đối thủ chỉnh sao cho mỗi con chó đập khoảng **3-4 phát** là nhà nổ.
-- Khi tutorial hướng dẫn, thế giới trong trận **dừng lại** cho tới khi người chơi làm đúng thao tác.
+  3. Tutorial dạy **thả Pháo** vào 2 con mèo đó để bào máu.
+  4. 2 con chó gọi từ đầu đánh nốt 2 con mèo, rồi đập nổ nhà chính đối thủ.
+- Máu nhà chính đối thủ chỉnh sao cho mỗi con chó đập khoảng **3-4 phát** là nhà nổ (`LevelDef.enemyBaseHp`).
 
-## Sau màn giới thiệu
+Chỗ nối vào code:
+- Kịch bản viết thành một `ILevelScript` mới, gán qua `LevelDef.script` (như `Level1Script`, `Level2Script`).
+- Hiện tại, chừng nào Level 1 chưa mở thì game vào thẳng level 0 (`CardBattleHUD.Start`). Màn giới thiệu chiếm
+  lượt chơi đầu tiên này, nhưng không hiện trên bản đồ màn.
+- Thẻ khởi đầu hiện chỉ có `melee` (`CardBattleConfig.starterCards`). Màn giới thiệu cần có cả `artillery`.
+
+## 2. Về lobby, mở hộp free đầu tiên
 
 1. Xong màn giới thiệu thì về **lobby**.
 2. Tutorial hướng dẫn **mở hộp free đầu tiên**.
-   - Lần mở này **chắc chắn tặng thẻ chó ném xương (Ranged)**, và thẻ được unlock luôn. Đây là logic riêng cho tutorial,
-     không theo tỉ lệ rơi thường.
-   - Có một **UI riêng để ăn mừng** khi unlock thẻ mới.
-3. Thẻ mới được **thêm thẳng vào deck** nếu deck còn slot trống, để đoạn này không cần nhiều bước hướng dẫn.
-   (UI đưa thẻ vào deck sẽ nghiên cứu riêng.)
+   - Lần mở này **chắc chắn ra thẻ chó ném xương (`ranged`)**, và thẻ được unlock luôn. Đây là logic riêng cho
+     tutorial, không theo tỉ lệ rơi thường của hộp (`ChestDef`).
+   - Có một **UI riêng để ăn mừng** khi unlock thẻ mới. UI này chưa có, cần làm mới.
+3. Thẻ mới được **thêm thẳng vào deck** nếu deck còn slot trống, để đoạn này không cần nhiều bước hướng dẫn. UI đưa
+   thẻ vào deck sẽ nghiên cứu riêng.
 4. Tutorial hướng dẫn **vào Level 1**.
 
-## Level 1
+## 3. Level 1
 
-Màn chơi thứ hai người chơi gặp, và là **màn đầu tiên trên bản đồ màn** (Level 1).
+Màn chơi thứ hai người chơi gặp, và là **màn đầu tiên trên bản đồ màn**.
 
 - Màn này **chưa có kinh tế**.
-- Tutorial chỉ hướng dẫn **gọi chó ném xương** (thẻ Ranged).
-- Chó ném xương đi lên và **ném vỡ rương kim cương** đặt ở cây cầu phía gần nhà mình.
-- Kẻ địch xuất hiện sau đó một chút. Nó phải spawn sớm hơn, sao cho tới nơi **đúng lúc** rương vỡ, rồi đánh nhau
-  với chó ném xương. Chó ném xương thắng.
-- Sau đó chó ném xương gặp thêm **2 con địch**.
-- Lúc này người chơi có tiền từ rương vừa phá. Nếu biết dùng tiền đó để thả Pháo hoặc gọi thêm Chó thì thắng.
-  Nếu không thì thua.
-- Hướng dẫn dừng ở đó, không chỉ tiếp.
+- Tutorial chỉ hướng dẫn **gọi chó ném xương** (`ranged`).
+- Chó ném xương đi lên và **ném vỡ rương kim cương** đặt trên cây cầu, phía gần nhà mình.
+- Mèo địch phải spawn sớm, sao cho tới nơi **đúng lúc rương vỡ**, rồi đánh nhau với chó ném xương. Chó ném xương
+  thắng.
+- Sau đó chó ném xương gặp thêm **2 con mèo**.
+- Lúc này người chơi có tiền từ rương vừa phá. Biết dùng tiền đó để thả Pháo hoặc gọi thêm Chó thì thắng, không thì
+  thua.
+- Hướng dẫn **dừng ở đó**, không chỉ tiếp.
 
-
-Hiện tại chưa có màn giới thiệu. Level 1 (`Level1Script`) đang dạy gọi thẻ Melee, sẽ phải đổi theo thiết kế trên. Thẻ Pháo đã có (`Artillery.cs`).
-Việc dừng thế giới đã có sẵn trong `TapCardGuide`: đặt `Time.timeScale = 0`, làm mờ mọi thứ trừ thẻ cần bấm. Với thẻ thả lên
-bản đồ như Pháo, nhấc thẻ lên thì bỏ lớp mờ và chuyển sang hỏi chỗ thả.
+Chỗ nối vào code:
+- `Level1Script` hiện dạy gọi `melee`. Phải viết lại theo thiết kế trên.
+- Rương trên cầu đã có sẵn (`GoldChest`, đặt trong `BattleWorld`). Chỉnh trong `LevelDef`: số rương (`chests`), tiền
+  mỗi rương (`chestGold`), vị trí dọc cầu (`chestSpot`, 0 là đầu phía nhà mình).
