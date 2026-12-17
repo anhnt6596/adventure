@@ -2,7 +2,9 @@
 
 Chỉ ghi những gì đã quyết. Tham khảo: đoạn đầu của Disney Heroes rất mượt.
 
-## Màn đầu
+## Màn giới thiệu
+
+Màn chơi đầu tiên của game. Đây là một **màn giới thiệu riêng**, không phải Level 1 và không nằm trong dãy level.
 
 - Người chơi có sẵn **2 thẻ: Chó (melee) và Pháo**.
 - Kịch bản:
@@ -15,6 +17,6 @@ Chỉ ghi những gì đã quyết. Tham khảo: đoạn đầu của Disney Her
 
 Câu hỏi mở: 2 con địch ở bước 2 là mèo hay chó.
 
-Hiện tại màn 1 (`Level1Script`) chỉ dạy gọi thẻ Melee. Thẻ Pháo đã có (`Artillery.cs`).
+Hiện tại chưa có màn giới thiệu. Level 1 (`Level1Script`) đang dạy gọi thẻ Melee. Thẻ Pháo đã có (`Artillery.cs`).
 Việc dừng thế giới đã có sẵn trong `TapCardGuide`: đặt `Time.timeScale = 0`, làm mờ mọi thứ trừ thẻ cần bấm. Với thẻ thả lên
 bản đồ như Pháo, nhấc thẻ lên thì bỏ lớp mờ và chuyển sang hỏi chỗ thả.
