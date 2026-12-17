@@ -21,15 +21,45 @@ public static class CardPortrait
     // Tower definitions by id, for a tower card to know which tower it shows; set by whoever holds the config.
     public static System.Func<string, TowerDef> Towers { get; set; }
 
+    // Pictures exported from the gallery (Export portraits) live here, under Resources, by these names. One that is
+    // there is used as it is; one that is not is shot at run time, as before there were any.
+    public const string BakedFolder = "CardPortraits";
+    public static string CardFile(CardDef card) => "card_" + Safe(card.id);
+    public static string FigureFile(TroopFigure figure) => "figure_" + figure;
+    public static string ItemFile(string id) => "item_" + Safe(id);
+
     public static Texture2D For(CardDef card)
     {
         if (card == null) return null;
         if (Shots.TryGetValue(card.id, out var shot) && shot != null) return shot;
-        var setup = Stage(card);
-        if (setup == null) return null;
-        shot = Shot(setup.Value);
-        Shots[card.id] = shot;
+        shot = Baked(CardFile(card)) ?? Fresh(card);
+        if (shot != null) Shots[card.id] = shot;
         return shot;
+    }
+
+    // A card's picture shot now from its model, never the exported one: what the export writes.
+    public static Texture2D Fresh(CardDef card)
+    {
+        var setup = card != null ? Stage(card) : null;
+        return setup == null ? null : Shot(setup.Value);
+    }
+
+    public static Texture2D FreshFigure(TroopFigure figure) => Shot(Figure(figure));
+
+    public static Texture2D FreshItem(string id)
+    {
+        var setup = string.IsNullOrEmpty(id) ? null : Item(id);
+        return setup == null ? null : Shot(setup.Value);
+    }
+
+    static Texture2D Baked(string file) => Resources.Load<Texture2D>(BakedFolder + "/" + file);
+
+    static string Safe(string id)
+    {
+        var chars = (id ?? "").ToCharArray();
+        for (int i = 0; i < chars.Length; i++)
+            if (!char.IsLetterOrDigit(chars[i]) && chars[i] != '-' && chars[i] != '_') chars[i] = '_';
+        return new string(chars);
     }
 
     // What a card's portrait shows, built under parent for whatever else shows it (the model gallery); false when it
@@ -63,7 +93,7 @@ public static class CardPortrait
     {
         string key = "figure:" + figure;
         if (Shots.TryGetValue(key, out var shot) && shot != null) return shot;
-        shot = Shot(Figure(figure));
+        shot = Baked(FigureFile(figure)) ?? FreshFigure(figure);
         Shots[key] = shot;
         return shot;
     }
@@ -74,9 +104,8 @@ public static class CardPortrait
         if (string.IsNullOrEmpty(id)) return null;
         string key = "item:" + id;
         if (Shots.TryGetValue(key, out var shot) && shot != null) return shot;
-        var setup = Item(id);
-        if (setup == null) return null;
-        shot = Shot(setup.Value);
+        shot = Baked(ItemFile(id)) ?? FreshItem(id);
+        if (shot == null) return null;
         Shots[key] = shot;
         return shot;
     }

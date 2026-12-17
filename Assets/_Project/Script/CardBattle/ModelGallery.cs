@@ -164,6 +164,9 @@ public class ModelGallery : MonoBehaviour
         GUILayout.BeginArea(new Rect(Screen.width - PanelWidth, 0f, PanelWidth, Screen.height), GUI.skin.box);
         if (_picked >= 0 && _picked < list.Count) GUILayout.Label(_boss != null ? $"{_boss.Title}\n{list[_picked].Label}" : list[_picked].Label);
         if (GUILayout.Button("Rebuild")) Pick(_picked);
+#if UNITY_EDITOR
+        if (GUILayout.Button("Export portraits")) ExportPortraits();
+#endif
         if (_figure != null)
         {
             GUILayout.Space(8f);
@@ -189,6 +192,46 @@ public class ModelGallery : MonoBehaviour
         GUILayout.Label("Drag: turn   Wheel: zoom");
         GUILayout.EndArea();
     }
+
+#if UNITY_EDITOR
+    // Shoots every card, figure and item picture afresh and writes each as a PNG under Resources, where CardPortrait
+    // takes it in place of shooting at run time. Run it again after a model changes, or the game keeps the old picture.
+    void ExportPortraits()
+    {
+        string folder = "Assets/_Project/Resources/" + CardPortrait.BakedFolder;
+        System.IO.Directory.CreateDirectory(folder);
+        var written = new List<string>();
+        void Write(string file, Texture2D shot)
+        {
+            if (shot == null) return;
+            string path = $"{folder}/{file}.png";
+            System.IO.File.WriteAllBytes(path, shot.EncodeToPNG());
+            Destroy(shot);
+            written.Add(path);
+        }
+        if (config != null)
+        {
+            foreach (var card in config.deck)
+                if (card != null) Write(CardPortrait.CardFile(card), CardPortrait.Fresh(card));
+            foreach (var item in config.items)
+                if (item != null) Write(CardPortrait.ItemFile(item.id), CardPortrait.FreshItem(item.id));
+        }
+        foreach (TroopFigure kind in System.Enum.GetValues(typeof(TroopFigure)))
+            if (kind != TroopFigure.Capsule) Write(CardPortrait.FigureFile(kind), CardPortrait.FreshFigure(kind));
+
+        UnityEditor.AssetDatabase.Refresh();
+        foreach (var path in written)
+            if (UnityEditor.AssetImporter.GetAtPath(path) is UnityEditor.TextureImporter importer)
+            {
+                importer.textureType = UnityEditor.TextureImporterType.Default;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.SaveAndReimport();
+            }
+        Debug.Log($"[Gallery] exported {written.Count} portraits to {folder}");
+    }
+#endif
 
     static System.Collections.IEnumerator Attack(BlockFigure figure, Vector3 ahead)
     {
