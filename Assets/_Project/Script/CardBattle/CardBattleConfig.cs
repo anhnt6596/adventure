@@ -268,6 +268,8 @@ public class ItemDef
 {
     public string id;
     public string displayName;
+    [Tooltip("Its 2D icon; empty shows a placeholder.")]
+    public Sprite icon;
     [Tooltip("1 green, 2 blue, 3 purple, 4 orange: the color it leads to.")]
     [Range(1, 5)] public int tier = 1;
     [Tooltip("Health and damage its card's troops gain while it is slotted, as a share.")]

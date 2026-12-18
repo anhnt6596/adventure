@@ -4,6 +4,8 @@ Every battle and lobby figure is a Blender model, exported as FBX. There is no a
 scripts are the source and the AI writes them. The code-built figures (`Figures/*.cs` built from `BlockFigure.Cube`)
 are replaced one by one.
 
+Items have no 3D model: an item is a 2D icon (`ItemDef.icon`); until it has a picture, its name shows in its place.
+
 ## Pipeline
 
 - Scripts: `Tools/Blender/`. Shared helpers in `lib.py`, one script per figure.
@@ -24,12 +26,13 @@ are replaced one by one.
   - alpha 1 keeps the vertex colour;
   - alpha 0 takes the side colour Unity passes in, multiplied by the vertex rgb: (1,1,1,0) is the plain side
     colour, (0.66,0.66,0.66,0) a darker band of it.
-  - Colours are sRGB, exported with colors_type SRGB; `Game/Figure` converts them for the Linear project.
+  - Colours are the mockups' numbers, exported as they are (colors_type SRGB keeps them unchanged); `Game/Figure`
+    uses them as linear albedo, as three.js does in the mockups (Docs/RENDER.md, Số màu).
   So one model serves both sides and every team tint.
 - **Shadow receiving** (Docs/RENDER.md, "Nhận bóng"): only the ground and static structures receive shadows; troops,
-  figures, items, projectiles and effects only cast. On a structure, large surfaces receive (floors, roofs, walls,
+  figures, projectiles and effects only cast. On a structure, large surfaces receive (floors, roofs, walls,
   stairs, hatches, flush decals on walls) and small parts don't (rails, masts, sails, lamps, furniture, barrels,
-  rigging). A troop or item model uses base `FigureNoShadows`; a structure or scenery piece uses base `Figure`, or
+  rigging). A troop model uses base `FigureNoShadows`; a structure or scenery piece uses base `Figure`, or
   base `FigureNoShadows` with its large faces marked `takes`. Never decide it by name or at runtime.
 - **Moving parts**: separate objects, named exactly as the code looks them up (`Ramp`, `Sail`, `Mast`...), with the
   origin on the pivot the part turns about. A part under another part is exported on the root as `<part><<parent>`
@@ -43,8 +46,15 @@ are replaced one by one.
   figure's units on every face that shows, or sits inside it; check what the base already has there (the plain dog's
   cream belly patch fronts the torso at z 0.14). Two boxes meeting edge to edge make one a hair smaller (0.002).
   Applies to code-built figures (`BlockFigure.Box`/`Cube`) and to the ship's mockup blocks alike.
+  Check the ship with `Tools/Blender/zfight_ship.js` (Unity's ZFightCheck covers only the code-built figures):
+  dump it (`chrome --headless=new --virtual-time-budget=20000 --dump-dom file:///<repo>/Tools/Blender/ship_dump.html
+  > dom.html`), then `node Tools/Blender/zfight_ship.js dom.html`. It lists every pair of block faces facing the same
+  way in the same plane (within 1e-4) that overlap, leaving out pairs of the same colour.
 - **Shape**: the same blocks as the code-built look, no bevel. The ship is built block for block from its
   mockup (`Docs/ui-mockups/ship-model.js`, dumped by `Tools/Blender/ship_dump.html` in headless Chrome).
+
+The ship: `blender -b -P Tools/Blender/build.py -- DogShip` rebuilds `DogShip.fbx`. Its ramp is 6 planks with gaps
+on 2 beams, still sliding in and out.
 
 ## Figures dumped from their code
 
@@ -67,6 +77,19 @@ size), palisades, item and card emblems.
 `Tools/Blender/nature.py` builds the battle map's trees and rocks, one FBX each: TreeOak, TreePine, TreePoplar
 (about 2.5 to 3 units tall), RockSmall, RockMid, RockBig (0.3 to 1.2 units). Unity units, pivot at the foot, no side
 colour, no moving parts. `build.py -- TreeOak` (or any of them) rebuilds one.
+
+## The cat island
+
+Built in code from its mockup (`Docs/ui-mockups/cat-island.html` → `Script/CardBattle/CatIsland.cs`), not in
+Blender. What is never seen is never built, and what is seen keeps its detail; the full rules are the
+`cut-unseen-geometry` skill (`.claude/skills/cut-unseen-geometry/SKILL.md`):
+
+- Nobody sees the island from below or from behind; the battle camera turns, so its left and right sides are seen.
+- Behind the island is decided by each island's shape, not a fixed z. In its back half: no sand, no rocks, no earth
+  walls down to the sea; the terrace walls between its own cells stay. Past its back coast: no seabed.
+- Earth is walls only where a column stands above its neighbour or the sea; boxes drop their bottom and back faces.
+- The seabed and the water: detail only near the surface and along the shore, big 2-triangle squares far out.
+- The water stays clear everywhere.
 
 ## Unity side
 

@@ -6,6 +6,19 @@
 // (RenderSettings), reflections, and Unity's fog.
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+#include "Assets/Framework/World/Runtime/Shaders/MapEdgeFog.hlsl"
+
+// Colour numbers are authored as the mockups render them (three.js, Docs/ui-mockups): the numbers are the linear
+// albedo itself. A vertex colour reaches the shader as authored and is used as it is. A material Color arrives
+// converted from sRGB to linear by Unity, so it is turned back to its authored numbers here.
+half3 GameAuthoredColor(half3 materialColor)
+{
+#ifdef UNITY_COLORSPACE_GAMMA
+    return materialColor;
+#else
+    return LinearToSRGB(materialColor);
+#endif
+}
 
 // For a shader with no smoothness or metallic of its own.
 #define GAME_DEFAULT_SMOOTHNESS 0.2
@@ -39,9 +52,23 @@ half3 GameShade(half3 albedo, half3 normalWS, float3 positionWS, float4 position
     return UniversalFragmentPBR(input, surface).rgb;
 }
 
+// 0: URP's linear fog as it is; 1: the linear fog's amount squared, clearer near and as thick far (set globally; the
+// Gallery's cat island uses it, as its mockup does).
+float _GameFogCurve;
+
+// The distance fog, then the fog over the map's border (MapEdgeFog.hlsl; none when no map has set it).
 half3 GameFog(half3 color, float3 positionWS)
 {
-    return MixFog(color, ComputeFogFactor(TransformWorldToHClip(positionWS).z));
+    half visible = ComputeFogFactor(TransformWorldToHClip(positionWS).z);
+#if defined(FOG_LINEAR_KEYWORD_DECLARED)
+    if (FOG_LINEAR)
+    {
+        half amount = 1.0h - visible;
+        visible = lerp(visible, 1.0h - amount * amount, (half)_GameFogCurve);
+    }
+#endif
+    color = MixFog(color, visible);
+    return lerp(color, unity_FogColor.rgb, MapEdgeFog(positionWS));
 }
 
 // Below 1 dissolves the surface in an ordered dither: still opaque, so overlapping parts never sort against each

@@ -241,6 +241,15 @@ public class DogShip : MonoBehaviour
         return ship;
     }
 
+    // Ends the landing or the putting to sea at once, as if it had played out: landed with the helmsman indoors, or at
+    // sea with him at the wheel.
+    public void Settle()
+    {
+        _ready = _target;
+        _helmAt = _target > 0.5f ? _helmLength : 0f;
+        _helmSpeed = 0f;
+    }
+
     // The bare model under parent, for anything that only shows it (the lobby, the gallery): at sea, sails set.
     public static DogShip Create(Transform parent, float width, Color side, Vector3 facing)
     {

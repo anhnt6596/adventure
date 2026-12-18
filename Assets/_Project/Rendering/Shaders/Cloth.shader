@@ -39,7 +39,7 @@ Shader "Game/Cloth"
         };
 
         // The shared passes' colour, for the shadow and depth passes only: the lit pass reads the picture per pixel.
-        half3 Albedo(Attributes input) { return _BaseColor.rgb; }
+        half3 Albedo(Attributes input) { return GameAuthoredColor(_BaseColor.rgb); }
 
         #define GAME_SMOOTHNESS _Smoothness
         #define GAME_METALLIC _Metallic
@@ -73,7 +73,7 @@ Shader "Game/Cloth"
             UNITY_SETUP_INSTANCE_ID(input);
             GameDither(input.positionCS, _Fade);
             half4 picture = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
-            half3 albedo = lerp(_BaseColor.rgb, picture.rgb, picture.a);
+            half3 albedo = lerp(GameAuthoredColor(_BaseColor.rgb), picture.rgb, picture.a);
             half3 color = GameShade(albedo, normalize(input.normalWS), input.positionWS, input.positionCS, _Smoothness, _Metallic);
             return half4(GameFog(color, input.positionWS), 1.0);
         }

@@ -26,8 +26,6 @@ public static class CardPortrait
     public const string BakedFolder = "CardPortraits";
     public static string CardFile(CardDef card) => "card_" + Safe(card.id);
     public static string FigureFile(TroopFigure figure) => "figure_" + figure;
-    public static string ItemFile(string id) => "item_" + Safe(id);
-
     public static Texture2D For(CardDef card)
     {
         if (card == null) return null;
@@ -45,12 +43,6 @@ public static class CardPortrait
     }
 
     public static Texture2D FreshFigure(TroopFigure figure) => Shot(Figure(figure));
-
-    public static Texture2D FreshItem(string id)
-    {
-        var setup = string.IsNullOrEmpty(id) ? null : Item(id);
-        return setup == null ? null : Shot(setup.Value);
-    }
 
     static Texture2D Baked(string file) => Resources.Load<Texture2D>(BakedFolder + "/" + file);
 
@@ -96,35 +88,6 @@ public static class CardPortrait
         shot = Baked(FigureFile(figure)) ?? FreshFigure(figure);
         Shots[key] = shot;
         return shot;
-    }
-
-    // A gear item's icon, by its id; null for an id with no model.
-    public static Texture2D ItemIcon(string id)
-    {
-        if (string.IsNullOrEmpty(id)) return null;
-        string key = "item:" + id;
-        if (Shots.TryGetValue(key, out var shot) && shot != null) return shot;
-        shot = Baked(ItemFile(id)) ?? FreshItem(id);
-        if (shot == null) return null;
-        Shots[key] = shot;
-        return shot;
-    }
-
-    // A gear item's model built under parent, for the gallery; false for an id with no model.
-    public static bool BuildItem(string id, Transform parent, out Bounds bounds)
-    {
-        var setup = Item(id);
-        bounds = default;
-        if (setup == null) return false;
-        bounds = setup.Value.Set(parent);
-        return true;
-    }
-
-    static Setup? Item(string id)
-    {
-        var build = ItemModel.For(id);
-        if (build == null) return null;
-        return new Setup(s => { build(s); return All(s); }, 0f, 15f, 1.05f);
     }
 
     static Setup? Stage(CardDef card)

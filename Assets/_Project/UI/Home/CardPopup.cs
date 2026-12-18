@@ -277,7 +277,7 @@ public class CardPopup : BasePopup
             view.AddToClassList("gear-slot");
             view.EnableInClassList("gear-slot--in", slotted);
             if (slotted) Add(view, "gear-slot__strip");
-            var icon = CardPortrait.ItemIcon(id);
+            var icon = _cards.Item(id)?.icon;
             if (icon != null) Add(view, "gear-slot__icon").style.backgroundImage = new StyleBackground(icon);
             else
             {

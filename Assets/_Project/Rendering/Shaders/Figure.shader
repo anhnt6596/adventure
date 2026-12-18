@@ -1,7 +1,8 @@
 // Blender figures, lit as URP Lit (GameLit.hlsl). The colour comes from the vertex colour, so a whole figure is one
 // mesh with one material. A vertex whose colour alpha is 0 takes _SideColor instead, the dog or cat colour, shaded
 // by its rgb (white for the plain side colour, grey for a darker band), so one model serves both sides. Vertex
-// colours are authored in sRGB. _Flash whitens the figure when it is hit; _Fade dithers it away, its shadow with it.
+// colours are the mockups' numbers, used as linear albedo (GameAuthoredColor). _Flash whitens the figure when it is
+// hit; _Fade dithers it away, its shadow with it.
 Shader "Game/Figure"
 {
     Properties
@@ -39,10 +40,7 @@ Shader "Game/Figure"
         half3 Albedo(Attributes input)
         {
             half3 own = input.color.rgb;
-            #ifndef UNITY_COLORSPACE_GAMMA
-            own = SRGBToLinear(own);
-            #endif
-            half3 color = lerp(_SideColor.rgb * own, own, step(0.5, input.color.a));
+            half3 color = lerp(GameAuthoredColor(_SideColor.rgb) * own, own, step(0.5, input.color.a));
             return lerp(color, half3(1, 1, 1), _Flash);
         }
 

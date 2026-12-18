@@ -10,11 +10,16 @@
 </style></head><body>
 <div id="ui">
   <h2>Đảo mèo số 1 (màn 1–20) — xem trước 3D</h2>
-  <p>Mặt đảo khớp đúng lưới map L1 (40×40 ô, 1 ô = 2 đơn vị): cỏ, gạch (ô xây), đường, nhà chính mèo 2×2, cầu 2 ô. Mọi thứ trang trí nằm ngoài ô đi được: vách đá, bãi cát, cây, đồ mèo. Phía chó là biển, tàu cập ở chân cầu.<br>Kéo trái: xoay · kéo phải: dời · cuộn: zoom.</p>
+  <p>Khu combat là dải phẳng từ chân cầu tới nhà chính mèo: đường đá nối cầu vào nhà, nền gạch quanh nhà (ô xây). Phần còn lại của đảo là trang trí: đồi bậc thang, làng mèo, ngọn hải đăng, cầu tàu cá. Phía chó là biển, tàu cập ở chân cầu.<br>Kéo trái: xoay · kéo phải: dời · cuộn: zoom.</p>
+  <button id="arrive">Tàu tới cập bến</button>
+  <button id="shot">Cảnh cập bến (camera)</button>
   <button id="land">Tàu cập / ra khơi</button>
-  <button id="grid" class="alt">Lưới ô</button>
-  <button id="flat" class="alt">Chỉ mặt phẳng 2D</button>
+  <button id="flat" class="alt">Chỉ khu combat</button>
   <button id="cam" class="alt">Góc camera trận</button>
+  <button id="fogBtn" class="alt">Ẩn sương</button>
+  <button id="waterBtn" class="alt">Ẩn nước</button>
+  <button id="trisBtn" class="alt">Hiện tris</button>
+  <span id="trisCount" style="display:none; color:#123a52; font-weight:700"></span>
 </div>
 <script src="cloths.js"></script>
 <script src="ship-model.js"></script>
@@ -25,42 +30,105 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-// Unity world units throughout (1 tile = 2), mirrored on z once at the root.
+// Fog as the game has it (Docs/RENDER.md, Day Light.asset at the battle's 11h): linear by view depth, 40 to 100,
+// colour #9fd3ee, which is also the background. On top, the map-edge fog (MapEdgeFog.hlsl): it thickens over the
+// last edgeFogCells (1.2) cells and is full at the border of the 40x40-cell map. The scene is mirrored on z, so the
+// map's z 0..80 is -80..0 here.
+// The distance fog eases in (squared), so the near ground is crisper and the far fog is as before. The edge fog sits
+// SeaMargin beyond the map's border, so the sea round the island (and its islets) is not cut off at the map's edge.
+// The sea reaches SeaMargin past the map before the edge fog closes it off, fading over EdgeBand: no new triangles, the
+// water and seabed already reach that far.
+const FogColor = 0x9fd3ee, FogStart = 40, FogEnd = 100, MapSize = 80, SeaMargin = 30, EdgeBand = 10;
+THREE.ShaderChunk.fog_pars_vertex += '\n#ifdef USE_FOG\nvarying vec3 vFogWorld;\n#endif\n';
+THREE.ShaderChunk.fog_vertex += '\n#ifdef USE_FOG\nvFogWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif\n';
+THREE.ShaderChunk.fog_pars_fragment += '\n#ifdef USE_FOG\nvarying vec3 vFogWorld;\n#endif\n';
+THREE.ShaderChunk.fog_fragment = `
+#ifdef USE_FOG
+  float fogFactor = clamp((vFogDepth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
+  fogFactor *= fogFactor;
+  vec2 local = vec2(vFogWorld.x, -vFogWorld.z) + vec2(${SeaMargin.toFixed(1)});
+  vec2 toEdge = min(local, vec2(${(MapSize + 2 * SeaMargin).toFixed(1)}) - local);
+  float edge = smoothstep(0.0, 1.0, clamp(1.0 - min(toEdge.x, toEdge.y) / ${EdgeBand.toFixed(2)}, 0.0, 1.0));
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, max(fogFactor, edge));
+#endif
+`;
+
+// Unity world units throughout (1 tile = 2), mirrored on z once at the root. Cell (x, y) covers
+// x*2..x*2+2 by y*2..y*2+2.
 const Tile = 2;
-// CardBattle_L1, cells x 12..28 by y 11..28 (outside: water). The dog side (y 11..18) is the ship's now, so only the
-// cat island and the bridge are land here; its rows are kept to show where the old island lay.
-const Rows = {
-  28: '~~~~~~gggg~~~~~~~',
-  27: '~~~~ggggggggg~~~~',
-  26: '~~~~gBBBBBBggg~~~',
-  25: '~~~~gBBCCBBggg~~~',
-  24: '~~gggBBCCBBgggg~~',
-  23: '~~gggBBRRBBgggg~~',
-  22: '~~ggggggggggggg~~',
-  21: '~~~~~~~==~~~~~~~~',
-  20: '~~~~~~~==~~~~~~~~',
-  19: '~~~~~~~==~~~~~~~~',
-};
-const X0 = 12;
-const cell = (x, y) => (Rows[y] && Rows[y][x - X0]) || '~';
-const land = (x, y) => 'gBRC'.includes(cell(x, y));
 const WaterY = -0.72;     // the ship's waterline (0.2 hold widths below its deck)
+// Behind the island, which no camera ever sees (it turns, but never round to the back): its back half, past the
+// middle of its land (backLine), and anything past its back coast; each island's own shape decides where that is.
+// No beach, no rocks and no walls down to the sea there.
+let backRows = null, backLine = 0;
+// pastCoast only: just what lies past the back coast, column by column (the seabed: its sides show from the front).
+function behind(x, z, pastCoast = false) {
+  if (!backRows) {
+    backRows = new Map();
+    let sum = 0, n = 0;
+    for (const k of landSet) {
+      const [cx, cy] = k.split(',').map(Number);
+      backRows.set(cx, Math.max(backRows.get(cx) ?? -Infinity, cy));
+      sum += (cy + 0.5) * Tile; n++;
+    }
+    backLine = sum / n;
+  }
+  if (!pastCoast && z > backLine) return true;
+  // Overlapping the land's edges (its back, and the steps between columns): no strip of seabed left along them.
+  for (const dx of [0, -0.7, 0.7]) {
+    const row = backRows.get(Math.floor((x + dx) / Tile));
+    if (row !== undefined && z >= (row + 1) * Tile - 0.7) return true;
+  }
+  return false;
+}
+const BackDepth = 4.4;   // behind the island the seabed drops to the open depth right at the land: no sand shows
+const BackDepthLeft = 3;  // ...but less on its -x side
+const TierH = 0.9;        // one terrace step of the decorative land
+
+// ---------- the combat strip: CardBattle_L1's cells from the bridge's foot to the cat base, flat at y = 0 ----------
+// Rows 23..26 of the map, x 17..22; row 22 is the landing at the bridge's foot. B brick (build cells), C the base's
+// 2x2, R the road from the bridge to the base's door, g grass.
+const CombatRows = {
+  26: 'BBBBBB',
+  25: 'BBCCBB',
+  24: 'BBCCBB',
+  23: 'BBRRBB',
+  22: 'ggRRgg',
+};
+const CX0 = 17, CX1 = 22, CY0 = 22, CY1 = 26;
+const inCombat = (x, y) => x >= CX0 && x <= CX1 && y >= CY0 && y <= CY1;
+const combatCell = (x, y) => CombatRows[y][x - CX0];
+// The bridge: cells x 19..20, rows 19..21, over the strait.
+const isBridge = (x, y) => x >= 19 && x <= 20 && y >= 19 && y <= 21;
 
 // ---------- scene ----------
-const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fd3ee);
-scene.fog = new THREE.Fog(0x9fd3ee, 60, 140);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(FogColor);
+scene.fog = new THREE.Fog(FogColor, FogStart, FogEnd);
 const renderer = new THREE.WebGLRenderer({ antialias:true });
 renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true;
 document.body.appendChild(renderer.domElement);
-const camera = new THREE.PerspectiveCamera(35, innerWidth/innerHeight, 0.5, 300);
+const camera = new THREE.PerspectiveCamera(20, innerWidth/innerHeight, 0.5, 400);
 const controls = new OrbitControls(camera, renderer.domElement);
-function battleView() { camera.position.set(40, 30, -12); controls.target.set(40, 0, -40); }
+// The battle camera, as CardBattleConfig sets it: pitch 30, yaw -45, vertical FOV 20, 30 units out. Centred on the
+// middle of the bridge (Unity z 38..44). Unity's z is mirrored here, so the eye's z offset flips sign.
+const BattleCam = { pitch: 30, yaw: -45, fov: 20, distance: 30, target: [40, 0, 41] };
+function battlePose() {
+  const p = BattleCam.pitch * Math.PI / 180, y = BattleCam.yaw * Math.PI / 180, [tx, ty, tz] = BattleCam.target;
+  const fwd = [Math.cos(p) * Math.sin(y), -Math.sin(p), Math.cos(p) * Math.cos(y)];
+  const eye = [tx - fwd[0] * BattleCam.distance, ty - fwd[1] * BattleCam.distance, tz - fwd[2] * BattleCam.distance];
+  return { eye: new THREE.Vector3(eye[0], eye[1], -eye[2]), target: new THREE.Vector3(tx, ty, -tz) };
+}
+function battleView() {
+  const { eye, target } = battlePose();
+  camera.fov = BattleCam.fov; camera.updateProjectionMatrix();
+  camera.position.copy(eye); controls.target.copy(target);
+}
 battleView();
 scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa77, 1.1));
-const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(20, 40, -10); sun.castShadow = true;
-sun.target.position.set(40, 0, -44); scene.add(sun.target);
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(20, 50, -26); sun.castShadow = true;
+sun.target.position.set(40, 0, -56); scene.add(sun.target);
 sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05;
-Object.assign(sun.shadow.camera, { left:-30, right:30, top:30, bottom:-30, near:1, far:120 }); scene.add(sun);
+Object.assign(sun.shadow.camera, { left:-42, right:42, top:42, bottom:-42, near:1, far:160 }); scene.add(sun);
 addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 const world = new THREE.Group(); world.scale.set(1, 1, -1); scene.add(world);
 
@@ -69,8 +137,21 @@ const { box, mat, D } = M;
 function pivot(parent, at=[0,0,0], euler=[0,0,0]) {
   const g = new THREE.Group(); g.position.set(...at); g.rotation.set(euler[0]*D, euler[1]*D, euler[2]*D, 'YXZ'); parent.add(g); return g;
 }
-function part(parent, center, size, col, euler=[0,0,0]) {
-  const m = new THREE.Mesh(box, mat(col)); m.position.set(...center); m.scale.set(...size);
+// The island's still boxes, as the game builds them: no face the cameras can ever see. The camera turns, but never
+// round to the island's back nor under it, so no camera ever sees a face toward +z (the island's back) or down: those
+// are dropped. Only for boxes near enough upright and
+// square to the map (yaw within 30 degrees), so the dropped faces really face down and back.
+const openBox = (() => {
+  const g = box.clone(), src = g.index.array, keep = [];
+  for (const grp of g.groups) if (![3, 4].includes(grp.materialIndex))   // 3: -y (bottom), 4: +z (back)
+    for (let i = 0; i < grp.count; i++) keep.push(src[grp.start + i]);
+  g.setIndex(keep); g.clearGroups(); return g;
+})();
+function part(parent, center, size, col, euler=[0,0,0], glow=false) {
+  const still = (parent === top || parent === dressing) && Math.abs(euler[0]) < 10 && Math.abs(euler[2]) < 10 && Math.abs(euler[1]) < 30;
+  const m = new THREE.Mesh(still ? openBox : box, mat(col, glow)); m.position.set(...center); m.scale.set(...size);
+  // An open box still casts its full shadow.
+  if (still) m.material.shadowSide = THREE.DoubleSide;
   m.rotation.set(euler[0]*D, euler[1]*D, euler[2]*D, 'YXZ'); m.castShadow = m.receiveShadow = true; parent.add(m); return m;
 }
 // Repeatable dressing: the same island every load.
@@ -78,82 +159,487 @@ let seed = 7;
 const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = seed; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const range = (a, b) => a + (b - a) * rnd();
 const tint = (c, k) => c.map(v => Math.min(1, v * k));
+function hash(a, b) {
+  let t = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0;
+  t = Math.imul(t ^ (t >>> 13), 1274126177); t ^= t >>> 16; return (t >>> 0) / 4294967296;
+}
+const smooth = f => f * f * (3 - 2 * f);
+function noise1(k, s) { const i = Math.floor(k), f = smooth(k - i); return hash(i, s) * (1 - f) + hash(i + 1, s) * f; }
+function noise2(x, y, s) {
+  const i = Math.floor(x), j = Math.floor(y), fx = smooth(x - i), fy = smooth(y - j);
+  const a = hash(i * 31 + s, j), b = hash((i + 1) * 31 + s, j), c = hash(i * 31 + s, j + 1), d = hash((i + 1) * 31 + s, j + 1);
+  return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+}
 
-const Grass=[0.49,0.76,0.35], GrassDark=[0.4,0.66,0.3], Brick=[0.78,0.5,0.38], BrickDark=[0.66,0.4,0.3], Road=[0.72,0.7,0.66],
-      Dirt=[0.55,0.38,0.24], Rock=[0.58,0.56,0.54], RockDark=[0.44,0.43,0.43], Sand=[0.93,0.84,0.6], SandWet=[0.82,0.72,0.5],
+const Grass=[0.49,0.76,0.35], Brick=[0.78,0.5,0.38], Road=[0.72,0.7,0.66], Path=[0.8,0.68,0.48],
+      Dirt=[0.55,0.38,0.24], Cliff=[0.62,0.5,0.38], Rock=[0.58,0.56,0.54], RockDark=[0.44,0.43,0.43], Sand=[0.93,0.84,0.6], SandWet=[0.82,0.72,0.5],
       Trunk=[0.55,0.4,0.25], Leaf=[0.3,0.65,0.28], LeafDark=[0.22,0.52,0.22], Wood=[0.52,0.34,0.2], WoodDark=[0.32,0.2,0.12],
       CatRed=[0.86,0.27,0.24], CatDark=[0.6,0.16,0.15], Stone=[0.82,0.79,0.73], StoneDark=[0.6,0.58,0.55], Fish=[0.7,0.78,0.86],
+      Wall=[0.95,0.88,0.74], White=[0.97,0.95,0.9], Glass=[0.6,0.82,0.95], Lamp=[1,0.88,0.45],
       Yarn=[[0.93,0.4,0.55],[0.45,0.6,0.95],[0.98,0.78,0.3]], Gold=[1,0.8,0.2];
 
 const flags = [];
-const top = new THREE.Group(), dressing = new THREE.Group(), gridLines = new THREE.Group();
-world.add(top); world.add(dressing); world.add(gridLines);
+const top = new THREE.Group(), dressing = new THREE.Group();
+world.add(top); world.add(dressing);
 
-// ---------- the walkable top: exactly the map's cells, flat at y = 0 ----------
-for (let y = 19; y <= 28; y++) for (let x = X0; x < X0 + 17; x++) {
-  const c = cell(x, y); if (!land(x, y)) continue;
-  const odd = (x + y) % 2;
-  const col = c === 'g' ? (odd ? Grass : GrassDark) : c === 'B' ? (odd ? Brick : BrickDark) : c === 'R' ? Road : Brick;
-  part(top, [x * Tile + 1, -0.05, y * Tile + 1], [Tile, 0.1, Tile], col);
-  // Earth under the turf, down past the water.
-  part(dressing, [x * Tile + 1, -0.1 - 0.9, y * Tile + 1], [Tile, 1.8, Tile], Dirt);
+// ---------- the island's shape: wider than the combat strip, ragged at the coast ----------
+// u: across, from the base's centre line; v: rows back from the bridge's foot.
+const landSet = new Set(), key = (x, y) => x + ',' + y;
+for (let y = CY0; y <= 44; y++) for (let x = 0; x <= 40; x++) {
+  const u = x + 0.5 - 20, v = y - CY0;
+  const half = v <= 6 ? 7 + v * 0.8 : 11.8 - (v - 6) * 0.45;
+  const side = u < 0 ? -u - (noise1(v / 2.5, 11) - 0.5) * 3 : u - (noise1(v / 2.5, 12) - 0.5) * 3;
+  const back = 13 + (noise1((u + 30) / 3, 7) - 0.5) * 4 - Math.pow(Math.abs(u) / 12, 2) * 5;
+  if (inCombat(x, y) || (side <= half && v <= back)) landSet.add(key(x, y));
 }
-// The white cell grid over the land, as the battle shows it.
-const gridMat = new THREE.LineBasicMaterial({ color:0xffffff, transparent:true, opacity:0.45 });
-for (let y = 19; y <= 28; y++) for (let x = X0; x < X0 + 17; x++) {
-  if (!land(x, y) && cell(x, y) !== '=') continue;
-  const g = new THREE.BufferGeometry().setFromPoints([[0,0],[1,0],[1,1],[0,1],[0,0]].map(([a,b]) => new THREE.Vector3((x+a)*Tile, 0.03, (y+b)*Tile)));
-  gridLines.add(new THREE.Line(g, gridMat));
-}
-gridLines.visible = false;
-
-// ---------- below the outline: cliffs, the beach shelf, rocks ----------
+const land = (x, y) => landSet.has(key(x, y));
 const sides = [[1,0],[-1,0],[0,1],[0,-1]];
-for (let y = 19; y <= 28; y++) for (let x = X0; x < X0 + 17; x++) {
-  if (!land(x, y)) continue;
+
+// Terraces: flat round the combat strip and along the front shore, climbing toward the sides and the back so the
+// strip sits in a bowl the battle camera looks into.
+const tierMap = new Map();
+function tier(x, y) {
+  if (!land(x, y)) return -1;
+  const k = key(x, y); if (tierMap.has(k)) return tierMap.get(k);
+  const d = Math.max(CX0 - x, 0, x - CX1, CY0 - y, y - CY1);
+  let h = 0;
+  if (d > 1 && y - CY0 > 1) {
+    const score = (d - 1) * 0.45 + Math.max(0, y - CY1) * 0.25 + (noise2(x / 3.5, y / 3.5, 5) - 0.5) * 1.6;
+    h = Math.max(0, Math.min(3, Math.floor(score)));
+  }
+  tierMap.set(k, h); return h;
+}
+const topY = (x, y) => tier(x, y) * TierH;
+
+// Paths out of the strip: left to the village, right down to the fishing jetty, back up to the lighthouse.
+function walk(x, y, dx, dy) { const cells = []; while (land(x, y)) { cells.push([x, y]); x += dx; y += dy; } return cells; }
+const pathLeft = walk(CX0 - 1, 24, -1, 0), pathRight = walk(CX1 + 1, 24, 1, 0), pathBack = walk(20, CY1 + 1, 0, 1);
+const paths = [pathLeft, pathRight, pathBack];
+const onPath = new Set(paths.flat().map(([x, y]) => key(x, y)));
+
+// ---------- the land: combat cells in `top`, everything else is dressing ----------
+// Neighbouring cells of the same kind are merged into one box (largest rectangles first), so the ground shows no
+// seams between cells.
+function merged(cells, emit) {
+  const groups = new Map();
+  for (const c of cells) { if (!groups.has(c.kind)) groups.set(c.kind, new Map()); groups.get(c.kind).set(key(c.x, c.y), c); }
+  for (const g of groups.values()) {
+    const done = new Set();
+    const free = (x, y) => g.has(key(x, y)) && !done.has(key(x, y));
+    const sorted = [...g.values()].sort((a, b) => a.y - b.y || a.x - b.x);
+    for (const c of sorted) {
+      if (!free(c.x, c.y)) continue;
+      let w = 1; while (free(c.x + w, c.y)) w++;
+      let h = 1;
+      for (;;) { let ok = true; for (let i = 0; i < w; i++) if (!free(c.x + i, c.y + h)) { ok = false; break; } if (!ok) break; h++; }
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) done.add(key(c.x + i, c.y + j));
+      emit(c, w, h);
+    }
+  }
+}
+const groundCells = [], earthCells = [];
+for (const k of landSet) {
+  const [x, y] = k.split(',').map(Number);
+  if (inCombat(x, y)) {
+    const c = combatCell(x, y);
+    // The road's cells are grass: the path from the bridge to the gate is laid over them (gatePath).
+    groundCells.push({ x, y, kind: 'top|0|' + (c === 'B' || c === 'C' ? 'brick' : 'grass') });
+    earthCells.push({ x, y, kind: '0' });
+    continue;
+  }
+  const t = tier(x, y);
+  groundCells.push({ x, y, kind: 'dress|' + t + '|' + (onPath.has(k) ? 'path' : 'grass') });
+  earthCells.push({ x, y, kind: String(t) });
+}
+// The courtyard's cells (B, C) are mortar: the brick pavers are laid on them (courtyard).
+const Mortar = [0.52, 0.36, 0.3];
+const Ground = { road: Road, grass: Grass, brick: Mortar, path: Path };
+merged(groundCells, (c, w, h) => {
+  const [group, t, col] = c.kind.split('|'), y = t * TierH;
+  part(group === 'top' ? top : dressing, [(c.x + w / 2) * Tile, y - 0.05, (c.y + h / 2) * Tile], [w * Tile, 0.1, h * Tile], Ground[col]);
+});
+// The earth under the ground: only the walls that can be seen. A cell's wall on a side goes up from its neighbour's
+// top (or the sea's floor where there is none) to its own; none where the neighbour stands as high, none facing +z
+// (no camera ever sees those, see openBox), no tops (the ground covers them) and no bottoms.
+{
+  const Bottom = WaterY - 5.6,   // below the deepest seabed, so no gap opens under the cliffs
+   earthTop = (x, y) => land(x, y) ? (inCombat(x, y) ? 0 : tier(x, y)) * TierH - 0.1 : Bottom;
+  const walls = { cliff: [], dirt: [] };
+  const quad = (list, p0, p1, p2, p3) => list.push(...p0, ...p1, ...p2, ...p0, ...p2, ...p3);
+  // The island's back half (past the middle of its land, so each island's own shape decides it): no wall down to the
+  // sea there, as no camera goes round the back; the terrace walls between its own cells stay.
+  behind(0, 0);   // sets backLine
+  for (const c of earthCells) {
+    const { x, y } = c, t = Number(c.kind), top = t * TierH - 0.1, list = t > 0 ? walls.cliff : walls.dirt;
+    const x0 = x * Tile, x1 = x0 + Tile, z0 = y * Tile, z1 = z0 + Tile;
+    const back = (y + 0.5) * Tile > backLine;
+    let lo = earthTop(x + 1, y);   // +x
+    if (lo < top && !(back && !land(x + 1, y))) quad(list, [x1, lo, z0], [x1, lo, z1], [x1, top, z1], [x1, top, z0]);
+    lo = earthTop(x - 1, y);       // -x (seen when the camera turns)
+    if (lo < top && !(back && !land(x - 1, y))) quad(list, [x0, lo, z1], [x0, lo, z0], [x0, top, z0], [x0, top, z1]);
+    lo = earthTop(x, y - 1);       // -z (the front)
+    if (lo < top && !(back && !land(x, y - 1))) quad(list, [x0, lo, z0], [x1, lo, z0], [x1, top, z0], [x0, top, z0]);
+  }
+  for (const [k, col] of [['cliff', Cliff], ['dirt', Dirt]]) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(walls[k], 3));
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat(col)); m.material.shadowSide = THREE.DoubleSide;
+    m.castShadow = m.receiveShadow = true; dressing.add(m);
+  }
+}
+
+// Steps: n boxes from the low side's floor up toward the high side's top, against the high side's face, disjoint
+// so no two share a face that shows.
+function stairs(face, dir, lowY, highY, width) {
+  const rise = highY - lowY, n = Math.max(2, Math.round(rise / 0.3)), depth = Math.min(0.4, 1.8 / n);
+  for (let i = 0; i < n; i++) {
+    const h = rise * (n - i) / (n + 1), along = (i + 0.5) * depth;
+    const c = [face[0] + dir[0] * along, lowY + h / 2, face[1] + dir[1] * along];
+    part(dressing, c, [dir[0] ? depth : width, h, dir[1] ? depth : width], Stone);
+  }
+}
+for (const p of paths) {
+  // The first cell of each path steps off the strip's flat ring, so start from the strip's edge.
+  for (let i = 1; i < p.length; i++) {
+    const [ax, ay] = p[i - 1], [bx, by] = p[i];
+    const ha = topY(ax, ay), hb = topY(bx, by);
+    if (ha === hb) continue;
+    const [lx, ly, hx, hy] = ha < hb ? [ax, ay, bx, by] : [bx, by, ax, ay];
+    const dir = [lx - hx, ly - hy];
+    const face = [(lx + hx) / 2 * Tile + 1, (ly + hy) / 2 * Tile + 1];
+    stairs(face, dir, Math.min(ha, hb), Math.max(ha, hb), 1.4);
+  }
+}
+
+// ---------- below the outline: a rocky lip under each water-facing edge, the beach shelf ----------
+// Behind the island (see behind), which is never seen, the game needs no beach and no rocks.
+for (const k of landSet) {
+  const [x, y] = k.split(',').map(Number);
   for (const [dx, dy] of sides) {
-    if (land(x + dx, y + dy) || cell(x + dx, y + dy) === '=') continue;
-    // A rocky lip under each water-facing edge: lumps standing a little proud of the face, their tops well under the
-    // turf so nothing rises over the walkable cell.
+    if (land(x + dx, y + dy) || isBridge(x + dx, y + dy)) continue;
+    // None under the jetty's landing.
+    const je = pathRight[pathRight.length - 1];
+    if (dx === 1 && x === je[0] && y === je[1]) continue;
     for (let i = 0; i < 3; i++) {
       const along = (i + 0.5) / 3 * Tile - 1 + range(-0.2, 0.2);
       const out = range(0.15, 0.55), h = range(0.6, 1.2), w = range(0.5, 0.9);
       const cx = x * Tile + 1 + dx * (1 + out / 2 - 0.1) + (dy ? along : 0);
       const cz = y * Tile + 1 + dy * (1 + out / 2 - 0.1) + (dx ? along : 0);
       const ty = range(-0.16, -0.3);
-      part(dressing, [cx, ty - h / 2, cz], [dx ? out : w, h, dy ? out : w], rnd() < 0.5 ? Rock : RockDark, [0, range(-12, 12), 0]);
+      const col = rnd() < 0.5 ? Rock : RockDark, yaw = range(-12, 12);
+      if (!behind(cx, cz)) part(dressing, [cx, ty - h / 2, cz], [dx ? out : w, h, dy ? out : w], col, [0, yaw, 0]);
     }
   }
 }
-// The beach: a shelf of sand just above the water round the island, one to two tiles out, ragged at its edge.
 const beach = [];
-for (let y = 16; y <= 31; y++) for (let x = X0 - 2; x < X0 + 19; x++) {
-  if (land(x, y) || cell(x, y) === '=') continue;
+for (let y = CY0 - 3; y <= 47; y++) for (let x = -3; x <= 43; x++) {
+  if (land(x, y) || isBridge(x, y)) continue;
   let near = 9;
   for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (land(x + i, y + j)) near = Math.min(near, Math.max(Math.abs(i), Math.abs(j)));
   if (near > 2 || (near === 2 && rnd() < 0.45)) continue;
-  // None on the bridge's water: the ship comes in there.
-  if (x >= 18 && x <= 21 && y <= 21) continue;
+  // None on the strait: the ship comes in there.
+  if (x >= 17 && x <= 22 && y <= CY0 - 1) continue;
   const h = near === 1 ? 0.18 : 0.08;
-  part(dressing, [x * Tile + 1, WaterY + h / 2 - 0.3, y * Tile + 1], [Tile + 0.02, h + 0.6, Tile + 0.02], near === 1 ? Sand : SandWet);
   beach.push({ x, y, near });
 }
 
-// ---------- the bridge: stone deck two tiles wide over the strait, piers in the water ----------
+// ---------- the seabed: the beach round the island, shallow by the shore, deep out at sea ----------
+// How deep the water is everywhere (below 0: dry sand above it), from how far a point is from the land or an islet,
+// so the sand meets the water along a free, ragged line rather than the cells: a field of samples
+// every half unit, the distance by a two-pass chamfer. The ship's channel, from the open sea to the bridge's foot, is
+// kept deep enough for its hull. The seabed mesh, the water's colour and foam, and whatever stands in the sea all read it.
+const Islets = [[2, 56, 4], [80, 72, 3]];
+const SeaArea = { x0: -160, z0: -150, size: 400, step: 0.5 }, SeaN = SeaArea.size / SeaArea.step;
+// At the land's foot the sand stands BeachTop over the water, sloping under it within BeachWidth; then the shelf.
+const ChannelDepth = 2.4, BeachTop = 0.3, BeachWidth = 4, OpenDepth = 4.4, ShelfWidth = 14;
+const seaDepth = new Float32Array(SeaN * SeaN);
+{
+  const N = SeaN, st = SeaArea.step, dist = new Float32Array(N * N).fill(1e9);
+  const mark = (x0, z0, x1, z1) => {
+    const i0 = Math.max(0, Math.ceil((x0 - SeaArea.x0) / st - 0.5)), i1 = Math.min(N - 1, Math.floor((x1 - SeaArea.x0) / st - 0.5));
+    const j0 = Math.max(0, Math.ceil((z0 - SeaArea.z0) / st - 0.5)), j1 = Math.min(N - 1, Math.floor((z1 - SeaArea.z0) / st - 0.5));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) dist[j * N + i] = 0;
+  };
+  for (const k of landSet) { const [x, y] = k.split(',').map(Number); mark(x * Tile, y * Tile, x * Tile + Tile, y * Tile + Tile); }
+  for (const [x, z, s] of Islets) mark(x - s, z - s * 0.8, x + s, z + s * 0.8);
+  const a = st, d2 = st * Math.SQRT2, at = (i, j) => (i < 0 || j < 0 || i >= N || j >= N) ? 1e9 : dist[j * N + i];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++)
+    dist[j * N + i] = Math.min(dist[j * N + i], at(i - 1, j) + a, at(i, j - 1) + a, at(i - 1, j - 1) + d2, at(i + 1, j - 1) + d2);
+  for (let j = N - 1; j >= 0; j--) for (let i = N - 1; i >= 0; i--)
+    dist[j * N + i] = Math.min(dist[j * N + i], at(i + 1, j) + a, at(i, j + 1) + a, at(i + 1, j + 1) + d2, at(i - 1, j + 1) + d2);
+  const sm = v => v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v);
+  // How far behind the island each point is, 0..1: the behind() field, blurred over a few units so the beach fades
+  // out round the back corners instead of stopping dead.
+  const backness = new Float32Array(N * N);
+  {
+    const R = Math.round(4 / st), tmp = new Float32Array(N * N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++)
+      backness[j * N + i] = behind(SeaArea.x0 + (i + 0.5) * st, SeaArea.z0 + (j + 0.5) * st) ? 1 : 0;
+    for (const [src, dst, di, dj] of [[backness, tmp, 1, 0], [tmp, backness, 0, 1]])
+      for (let j = 0; j < N; j++) {
+        let sum = 0, cnt = 0;
+        const get = k => (di ? src[j * N + k] : src[k * N + j]);
+        for (let k = -R; k <= R; k++) if (k >= 0 && k < N) { sum += get(k); cnt++; }
+        for (let k = 0; k < N; k++) {
+          if (di) dst[j * N + k] = sum / cnt; else dst[k * N + j] = sum / cnt;
+          const out = k - R, inn = k + R + 1;
+          if (out >= 0) { sum -= get(out); cnt--; }
+          if (inn < N) { sum += get(inn); cnt++; }
+        }
+      }
+  }
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const d = dist[j * N + i];
+    const x = SeaArea.x0 + (i + 0.5) * st, z = SeaArea.z0 + (j + 0.5) * st;
+    // No sand behind the island: the land meets the water there.
+    const bt = BeachTop * (1 - backness[j * N + i]);
+    // Behind the island the seabed stays under the water right to the land's foot, so no sand shows there (its noise
+    // would push it up through the surface); the islets keep their beaches.
+    let islet = Infinity;
+    for (const [ix, iz, isz] of Islets) islet = Math.min(islet, Math.hypot(x - ix, z - iz) - isz * 1.5);
+    const back = (1 - bt / BeachTop) * sm(islet / 8);
+    // Shallower along the island's -x side (the left islet's side), so the seabed there stands a little higher.
+    const flatDepth = BackDepth - (BackDepth - BackDepthLeft) * sm((24 - x) / 10);
+    if (d === 0) { seaDepth[j * N + i] = Math.max(-bt, back * flatDepth); continue; }
+    // The shelf only starts past the beach, so the sand runs out a few units before it dips under the water.
+    let depth = -bt + (bt + 0.25) * sm(d / BeachWidth) + OpenDepth * sm((d - BeachWidth * 0.6) / ShelfWidth)
+      + (noise2(x * 0.15, z * 0.15, 5) - 0.5) * 0.8 * sm(d / 5)
+      + (noise2(x * 0.3, z * 0.3, 9) - 0.5) * 0.5 * (1 - sm(d / 6));   // a ragged waterline
+    depth = Math.max(depth, back * flatDepth) * (1 - back) + flatDepth * back;   // flat behind the island
+    const channel = (1 - sm((Math.abs(x - 40) - 9) / 5)) * (1 - sm((z - (CY0 * Tile - 1.5)) / 1.5));
+    seaDepth[j * N + i] = Math.max(depth, ChannelDepth * channel);
+  }
+}
+// Water depth at a point (bilinear); the open depth outside the field.
+function depthAt(x, z) {
+  const N = SeaN, fi = (x - SeaArea.x0) / SeaArea.step - 0.5, fj = (z - SeaArea.z0) / SeaArea.step - 0.5;
+  if (fi < 0 || fj < 0 || fi >= N - 1 || fj >= N - 1) return OpenDepth;
+  const i = Math.floor(fi), j = Math.floor(fj), u = fi - i, v = fj - j, g = (a, b) => seaDepth[b * N + a];
+  return (g(i, j) * (1 - u) + g(i + 1, j) * u) * (1 - v) + (g(i, j + 1) * (1 - u) + g(i + 1, j + 1) * u) * v;
+}
+const seabedAt = (x, z) => WaterY - depthAt(x, z);
+// Water and seabed nobody can see: under the island's land. A grid's triangles
+// with all three corners there are dropped.
+const underLand = (x, z) => [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]
+  .every(([dx, dz]) => land(Math.floor((x + dx) / Tile), Math.floor((z + dz) / Tile)));
+const unseen = (x, z) => underLand(x, z);
+function dropUnseen(geo) {
+  const pos = geo.attributes.position, idx = geo.index.array, keep = [];
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i], b = idx[i + 1], c = idx[i + 2];
+    if (unseen(pos.getX(a), pos.getZ(a)) && unseen(pos.getX(b), pos.getZ(b)) && unseen(pos.getX(c), pos.getZ(c))) continue;
+    keep.push(a, b, c);
+  }
+  geo.setIndex(keep);
+}
+// The seabed: dry sand above the water, wet sand at its edge, weed green further out, dark at depth; light rippling over it where it is
+// shallow (caustics).
+const seaTime = { value: 0 };
+{
+  // The seabed by what each part needs, as few triangles as it can be. One quadtree over a 512-unit square round the
+  // island (as the water's). Full detail (0.5 units) only where it comes near the surface: the beaches, the waterline,
+  // the shallows. 1 unit where it still shows through the clear water (down to BedSeen). Everywhere else, deep under
+  // the water, the squares stay as big as they can: a plain square is 2 triangles, so the far seabed is a handful of
+  // big rectangles. None under the land or behind the island. A square with a neighbour's corners on its sides is a
+  // fan through them, so no crack opens between sizes. Past the square, to the horizon, a few huge triangles.
+  const Size = 512, Fine = 0.5, N = Size / Fine, W = N + 1, X0 = 40 - Size / 2, Z0 = 50 - Size / 2;
+  const Near = [-0.4, 1.5], BedSeen = 3;
+  const bedDep = new Float32Array(W * W);
+  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) bedDep[j * W + i] = depthAt(X0 + i * Fine, Z0 + j * Fine);
+  const nearSum = new Int32Array(W * W), seenSum = new Int32Array(W * W), goneSum = new Int32Array(W * W);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const d0 = bedDep[j * W + i], d1 = bedDep[j * W + i + 1], d2 = bedDep[(j + 1) * W + i], d3 = bedDep[(j + 1) * W + i + 1];
+    const lo = Math.min(d0, d1, d2, d3), hi = Math.max(d0, d1, d2, d3), cx = X0 + (i + 0.5) * Fine, cz = Z0 + (j + 0.5) * Fine;
+    const near = hi > Near[0] && lo < Near[1] ? 1 : 0, seen = hi > Near[0] && lo < BedSeen ? 1 : 0;
+    const gone = behind(cx, cz, true) || land(Math.floor(cx / Tile), Math.floor(cz / Tile)) ? 1 : 0;
+    const k = (j + 1) * W + i + 1, l = (j + 1) * W + i, u = j * W + i + 1, ul = j * W + i;
+    nearSum[k] = near + nearSum[l] + nearSum[u] - nearSum[ul];
+    seenSum[k] = seen + seenSum[l] + seenSum[u] - seenSum[ul];
+    goneSum[k] = gone + goneSum[l] + goneSum[u] - goneSum[ul];
+  }
+  const sum = (S, i, j, n) => S[(j + n) * W + i + n] - S[j * W + i + n] - S[(j + n) * W + i] + S[j * W + i];
+  const leaves = [];
+  const split = (i, j, n) => {
+    const gone = sum(goneSum, i, j, n);
+    if (gone === n * n) return;   // wholly under the land or behind the island
+    // Split where it comes near the surface, where it shows through the water, and where it is part gone (down to
+    // 8 units: the cut need not be fine, as nobody sees it).
+    if ((n > 1 && sum(nearSum, i, j, n)) || (n > 2 && sum(seenSum, i, j, n)) || (n > 16 && gone)) {
+      const h = n / 2; split(i, j, h); split(i + h, j, h); split(i, j + h, h); split(i + h, j + h, h); return;
+    }
+    if (gone * 2 > n * n) return;   // mostly gone
+    leaves.push([X0 + i * Fine, Z0 + j * Fine, n * Fine]);
+  };
+  split(0, 0, N);
+  const key = (x, z) => Math.round(x / Fine) + ',' + Math.round(z / Fine);
+  const corners = new Set();
+  for (const [x, z, sz] of leaves) for (const [cx, cz] of [[x, z], [x + sz, z], [x, z + sz], [x + sz, z + sz]]) corners.add(key(cx, cz));
+  const P = [], I = [], at = new Map();
+  const vert = (x, z) => { const k = key(x, z); if (!at.has(k)) { at.set(k, P.length / 3); P.push(x, 0, z); } return at.get(k); };
+  const tri = (a, b, c) => {   // wound to face up
+    const ux = P[b * 3] - P[a * 3], uz = P[b * 3 + 2] - P[a * 3 + 2], vx = P[c * 3] - P[a * 3], vz = P[c * 3 + 2] - P[a * 3 + 2];
+    if (uz * vx - ux * vz > 0) I.push(a, b, c); else I.push(a, c, b);
+  };
+  for (const [x, z, sz] of leaves) {
+    const ring = [];
+    const side = (x0, z0, dx, dz) => {
+      ring.push(vert(x0, z0));
+      for (let t = Fine; t < sz; t += Fine) if (corners.has(key(x0 + dx * t, z0 + dz * t))) ring.push(vert(x0 + dx * t, z0 + dz * t));
+    };
+    side(x, z, 1, 0); side(x + sz, z, 0, 1); side(x + sz, z + sz, -1, 0); side(x, z + sz, 0, -1);
+    if (ring.length === 4) { tri(ring[0], ring[1], ring[2]); tri(ring[0], ring[2], ring[3]); continue; }   // a plain square: 2
+    const c = P.length / 3; P.push(x + sz / 2, 0, z + sz / 2);
+    for (let i = 0; i < ring.length; i++) tri(c, ring[i], ring[(i + 1) % ring.length]);
+  }
+  // To the horizon: each side a fan from the far corners to the square's edge points (none behind the island).
+  {
+    const Far = 2000, X1 = X0 + Size, Z1 = Z0 + Size;
+    const edge = (onEdge, along) => [...at.keys()].map(k => k.split(',').map(v => v * Fine)).filter(onEdge)
+      .sort((p, q) => along(p) - along(q)).map(([x, z]) => vert(x, z));
+    const far = (x, z) => { P.push(x, 0, z); return P.length / 3 - 1; };
+    for (const [pts, o0, o1] of [
+      [edge(([x, z]) => z === Z0, ([x]) => x), far(X0 - Far, Z0 - Far), far(X1 + Far, Z0 - Far)],
+      [edge(([x, z]) => x === X1, ([, z]) => z), far(X1 + Far, Z0 - Far), far(X1 + Far, Z1 + Far)],
+      [edge(([x, z]) => x === X0, ([, z]) => -z), far(X0 - Far, Z1 + Far), far(X0 - Far, Z0 - Far)],
+    ]) {
+      if (pts.length < 2) continue;
+      const mid = Math.floor((pts.length - 1) / 2);
+      for (let i = 0; i < pts.length - 1; i++) tri(i < mid ? o0 : o1, pts[i], pts[i + 1]);
+      tri(o0, o1, pts[mid]);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  geo.setIndex(I);
+  const pos = geo.attributes.position, n = pos.count, col = new Float32Array(n * 3), dep = new Float32Array(n);
+  const DryC = Sand, SandC = [0.86, 0.78, 0.55], WeedC = [0.42, 0.55, 0.42], DeepC = [0.16, 0.3, 0.4];
+  for (let v = 0; v < n; v++) {
+    const x = pos.getX(v), z = pos.getZ(v), d = depthAt(x, z);
+    pos.setY(v, WaterY - d);
+    const k0 = Math.min(1, Math.max(0, (d + 0.1) / 0.2)), k1 = Math.min(1, Math.max(0, d / 2)), k2 = Math.min(1, Math.max(0, (d - 2) / 2.5));
+    for (let c = 0; c < 3; c++) {
+      const wet = SandC[c] * (1 - k1) + WeedC[c] * k1;
+      col[v * 3 + c] = (DryC[c] * (1 - k0) + wet * k0) * (1 - k2) + DeepC[c] * k2;
+    }
+    dep[v] = d;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('aDepth', new THREE.BufferAttribute(dep, 1));
+  geo.computeVertexNormals();
+  dropUnseen(geo);
+  const bedMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  bedMat.onBeforeCompile = sh => {
+    sh.uniforms.uTime = seaTime;
+    sh.vertexShader = 'attribute float aDepth;\nvarying float vDepth;\nvarying vec2 vXZ;\n' +
+      sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvDepth = aDepth; vXZ = position.xz;');
+    sh.fragmentShader = 'uniform float uTime;\nvarying float vDepth;\nvarying vec2 vXZ;\n' +
+      'float caustic(vec2 p, float t) {\n' +
+      '  float v = sin(p.x * 1.3 + t * 1.1 + sin(p.y * 1.7 + t)) + sin(p.y * 1.1 - t * 0.9 + sin(p.x * 1.5 - t * 0.7));\n' +
+      '  float w = sin((p.x + p.y) * 0.9 + t * 0.8 + sin(p.x * 0.7 - t * 0.6));\n' +
+      '  return pow(1.0 - clamp(abs(v) * 0.5, 0.0, 1.0), 6.0) + 0.5 * pow(1.0 - clamp(abs(w), 0.0, 1.0), 8.0);\n}\n' +
+      sh.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' +
+        'gl_FragColor.rgb += vec3(0.85, 1.0, 0.95) * caustic(vXZ * 0.9, uTime) * 0.3 * (1.0 - smoothstep(0.3, 3.0, vDepth));');
+  };
+  const bed = new THREE.Mesh(geo, bedMat); bed.receiveShadow = true; world.add(bed);
+}
+
+// ---------- the bridge: stone deck two tiles wide from the ship's ramp to the island's edge ----------
 (function bridge() {
-  const z0 = 19 * Tile, z1 = 22 * Tile + 0.6, x = 20 * Tile;
-  part(top, [x, -0.06, (z0 + z1) / 2], [4, 0.12, z1 - z0], Stone);
-  for (let z = z0 + 0.25; z < z1; z += 0.5) part(top, [x, 0.003, z], [3.9, 0.006, 0.04], StoneDark);
+  const z0 = 19 * Tile, z1 = CY0 * Tile, x = 20 * Tile, L = z1 - z0;
+  // The deck is the mortar; flagstones on it in staggered rows, two or three across, each a slightly different
+  // stone, a thin gap between them. Its own hash, not rnd().
+  part(top, [x, -0.06, (z0 + z1) / 2], [4, 0.12, L], StoneDark);
+  const Flags = [Stone, tint(Stone, 0.95), tint(Stone, 1.03), tint(Stone, 0.9)], Gap = 0.05, Half = 1.85;
+  for (let z = z0 + Gap / 2, r = 0; z < z1 - 0.1; r++) {
+    const len = Math.min(0.85 + hash(r, 91) * 0.4, z1 - Gap / 2 - z);
+    const n = 2 + (hash(r, 92) < 0.5 ? 1 : 0);
+    // Joints across the row, kept off the previous row's by a random shift.
+    const cuts = [-Half];
+    for (let k = 1; k < n; k++) cuts.push(-Half + (2 * Half) * (k + (hash(r * 5 + k, 93) - 0.5) * 0.5) / n);
+    cuts.push(Half);
+    for (let k = 0; k < n; k++) {
+      const a = cuts[k] + Gap / 2, b = cuts[k + 1] - Gap / 2;
+      part(top, [x + (a + b) / 2, 0.006, z + len / 2], [b - a, 0.012, len], Flags[Math.floor(hash(r * 5 + k, 94) * Flags.length)]);
+    }
+    z += len + Gap;
+  }
+  // Rails with evenly spaced post caps.
+  const caps = Math.round(L / 1.2) + 1;
   for (const s of [-1, 1]) {
-    part(dressing, [x + s * 2.1, 0.12, (z0 + z1) / 2], [0.2, 0.36, z1 - z0], StoneDark);
-    for (let z = z0; z <= z1; z += 1.2) part(dressing, [x + s * 2.1, 0.34, z], [0.3, 0.1, 0.3], Stone);
+    part(dressing, [x + s * 2.1, 0.12, (z0 + z1) / 2], [0.2, 0.36, L], StoneDark);
+    for (let i = 0; i < caps; i++) part(dressing, [x + s * 2.1, 0.34, z0 + 0.15 + i * (L - 0.3) / (caps - 1)], [0.3, 0.1, 0.3], Stone);
   }
-  for (const z of [z0 + 1, z0 + 3.5]) {
-    part(dressing, [x, -0.5, z], [3.6, 0.6, 0.9], StoneDark);
-    for (const s of [-1, 1]) part(dressing, [x + s * 1.4, -1.6, z], [0.8, 2.4, 0.8], StoneDark);
+  // Piers spread evenly over the whole span, one under each end: the ship's end too, the island's end against the
+  // shore.
+  const PierD = 0.9, MaxSpan = 3, piers = Math.max(2, Math.ceil(L / MaxSpan) + 1);
+  for (let i = 0; i < piers; i++) {
+    const z = z0 + PierD / 2 + i * (L - PierD) / (piers - 1);
+    part(dressing, [x, -0.43, z], [3.6, 0.6, PierD], StoneDark);
+    // Legs from under the cap down into the seabed.
+    for (const s of [-1, 1]) {
+      const foot = seabedAt(x + s * 1.4, z) - 0.3, cap = -0.73;
+      part(dressing, [x + s * 1.4, (cap + foot) / 2, z], [0.8, cap - foot, 0.8], StoneDark);
+    }
   }
-  // Cat banners at the bridge's head on the island.
-  for (const s of [-1, 1]) flag(dressing, [x + s * 2.6, 0, z1 + 0.6], 2.2);
+  // Cat banners on the rails at the island's end.
+  for (const s of [-1, 1]) flag(dressing, [x + s * 2.1, 0.39, z1 - 0.15], 2.0);
+})();
+
+// ---------- the path from the bridge's end to the base's gate ----------
+// Worn into the grass rather than a flat slab: a band of trodden earth with a ragged edge, cobbles of mixed sizes and
+// greys set in it, a few missing, barely proud of it so troops' feet stay on top, the band wavering and narrowing from the bridge's
+// width to the gate's. Only looks: the cells stay flat at 0 for the battle. Its own hash, not rnd(), so the rest of
+// the island's dressing is unchanged.
+(function gatePath() {
+  const z0 = CY0 * Tile + 0.05, z1 = 48.2 - 0.05, Wide = 3.7, Narrow = 2.0, Step = 0.48;
+  const Cobbles = [Stone, StoneDark, Road, tint(Road, 0.9), tint(Stone, 0.94)];
+  const centre = z => 40 + Math.sin(z * 0.9 + 1.3) * 0.18;
+  const width = z => Wide + (Narrow - Wide) * smooth(Math.min(1, Math.max(0, (z - z0) / (z1 - z0))));
+  // Trodden earth: overlapping patches along the band, a little wider than the cobbles, at one height.
+  for (let z = z0 + 0.3, k = 0; z < z1; z += 0.55, k++) {
+    const w = width(z) + 0.5 + (hash(k, 71) - 0.5) * 0.5;
+    part(top, [centre(z) + (hash(k, 72) - 0.5) * 0.3, 0.004, z], [w, 0.008, 0.8 + hash(k, 73) * 0.3], Path, [0, (hash(k, 74) - 0.5) * 16, 0]);
+  }
+  // Cobbles in loose rows; fewer toward the ragged edges.
+  for (let z = z0 + Step / 2, j = 0; z < z1 - 0.1; z += Step, j++) {
+    const w = width(z), n = Math.max(3, Math.round(w / Step)), off = (j % 2) * 0.5;
+    for (let i = 0; i < n; i++) {
+      const u = (i + 0.5 + off) / n - 0.5, edge = Math.abs(u) * 2;
+      if (hash(i * 13 + j, 81) < 0.08 + 0.35 * Math.max(0, edge - 0.6)) continue;
+      const sx = Step * (0.7 + hash(i, j * 7 + 82) * 0.35), sz = Step * (0.7 + hash(i, j * 7 + 83) * 0.35);
+      // Barely proud of the earth (0.008), so troops walking at 0 do not sink into them.
+      const h = 0.016 + hash(i, j * 7 + 84) * 0.01;
+      const x = centre(z) + u * w + (hash(i, j * 7 + 85) - 0.5) * 0.12, zz = z + (hash(i, j * 7 + 86) - 0.5) * 0.12;
+      part(top, [x, h / 2, zz], [sx, h, sz], Cobbles[Math.floor(hash(i, j * 7 + 87) * Cobbles.length)],
+        [(hash(i, j * 7 + 88) - 0.5) * 2, (hash(i, j * 7 + 89) - 0.5) * 30, (hash(i, j * 7 + 90) - 0.5) * 2]);
+    }
+  }
+})();
+
+// ---------- the courtyard round the base: brick pavers ----------
+// Small bricks in running bond on the mortar, in four tones, a thin joint between them. Rows run along x, seven to a
+// cell, each row's bricks within the stretches of courtyard cells it crosses, so the edge is clean on the cells'
+// edges and no row hangs over the grass. Only looks; its own hash, not rnd().
+(function courtyard() {
+  const paved = (x, y) => inCombat(x, y) && 'BC'.includes(combatCell(x, y));
+  const Rows = 7, Pitch = Tile / Rows, Long = Tile / 4, Joint = 0.04, H = 0.012;
+  const Tones = [Brick, tint(Brick, 0.9), tint(Brick, 1.06), [0.72, 0.42, 0.33]];
+  for (let cy = CY0; cy <= CY1; cy++) for (let r = 0; r < Rows; r++) {
+    const z = cy * Tile + (r + 0.5) * Pitch, row = cy * Rows + r;
+    // The stretches of paved cells along this row.
+    for (let cx = CX0; cx <= CX1; cx++) {
+      if (!paved(cx, cy) || paved(cx - 1, cy)) continue;
+      let end = cx; while (paved(end + 1, cy)) end++;
+      const a = cx * Tile, b = (end + 1) * Tile;
+      let x = a - (row % 2) * Long / 2, k = 0;
+      for (; x < b; x += Long, k++) {
+        const x0 = Math.max(a, x) + Joint / 2, x1 = Math.min(b, x + Long) - Joint / 2;
+        if (x1 - x0 < 0.08) continue;
+        part(top, [(x0 + x1) / 2, H / 2, z], [x1 - x0, H, Pitch - Joint], Tones[Math.floor(hash(row * 17 + k, 95) * Tones.length)]);
+      }
+    }
+  }
 })();
 
 // ---------- the cat base (stand-in for CatFort: 1.8 tiles, on its 2x2 cells) ----------
@@ -174,7 +660,7 @@ for (let y = 16; y <= 31; y++) for (let x = X0 - 2; x < X0 + 19; x++) {
   flag(b, [0, 2.4, 0.3], 1.6);
 })();
 
-// ---------- dressing on the beach: palms, rocks, the cats' things ----------
+// ---------- dressing pieces ----------
 function flag(parent, at, h) {
   const p = pivot(parent, at);
   part(p, [0, h / 2, 0], [0.08, h, 0.08], WoodDark);
@@ -200,6 +686,12 @@ function palm(at) {
   }
   for (let k = 0; k < 3; k++) part(p, [x + range(-0.12, 0.12), y - 0.15, range(-0.12, 0.12)], [0.18, 0.18, 0.18], [0.45, 0.32, 0.18]);
 }
+function tree(at) {
+  const p = pivot(dressing, at, [0, range(0, 90), 0]), s = range(0.85, 1.2);
+  part(p, [0, 0.45 * s, 0], [0.25 * s, 0.9 * s, 0.25 * s], Trunk);
+  part(p, [0, 1.2 * s, 0], [1.1 * s, 0.9 * s, 1.1 * s], rnd() < 0.5 ? Leaf : LeafDark);
+  part(p, [0, 1.85 * s, 0], [0.7 * s, 0.5 * s, 0.7 * s], Leaf, [0, 45, 0]);
+}
 function rock(at, s) {
   part(dressing, [at[0], at[1] + s * 0.35, at[2]], [s, s * 0.7, s * 0.85], Rock, [range(-8, 8), range(0, 90), range(-8, 8)]);
   part(dressing, [at[0] + s * 0.3, at[1] + s * 0.2, at[2] + s * 0.2], [s * 0.55, s * 0.4, s * 0.5], RockDark, [0, range(0, 90), 0]);
@@ -221,35 +713,313 @@ function yarn(at, col, s) {
   part(dressing, [at[0] + s * 0.5, at[1] + 0.03, at[2] + s * 0.3], [s * 0.9, 0.04, 0.04], col, [0, 30, 0]);
 }
 function crate(at, s) {
-  part(dressing, [at[0], at[1] + s / 2, at[2]], [s, s, s], Wood, [0, range(0, 40), 0]);
-  part(dressing, [at[0], at[1] + s / 2, at[2]], [s + 0.02, s * 0.15, s + 0.02], WoodDark, [0, range(0, 40), 0]);
+  const yaw = range(0, 40);
+  part(dressing, [at[0], at[1] + s / 2, at[2]], [s, s, s], Wood, [0, yaw, 0]);
+  part(dressing, [at[0], at[1] + s / 2, at[2]], [s + 0.02, s * 0.15, s + 0.02], WoodDark, [0, yaw, 0]);
 }
+// A cat's cottage: cream walls, a red gable roof with two ears on the ridge.
+function house(at, yaw) {
+  const p = pivot(dressing, at, [0, yaw, 0]);
+  part(p, [0, 0.525, 0], [1.5, 1.05, 1.2], Wall);
+  part(p, [0, 1.18, 0], [1.4, 0.28, 0.4], Wall);
+  for (const s of [-1, 1]) part(p, [0, 1.3, s * 0.35], [1.7, 0.1, 0.85], CatRed, [s * 35, 0, 0]);
+  part(p, [0, 1.57, 0], [1.72, 0.08, 0.14], CatDark);
+  for (const s of [-1, 1]) part(p, [s * 0.55, 1.72, 0], [0.16, 0.22, 0.12], CatDark, [0, 0, s * 15]);
+  part(p, [-0.45, 1.45, 0.3], [0.18, 0.4, 0.18], StoneDark);
+  part(p, [-0.2, 0.3, -0.618], [0.36, 0.6, 0.02], WoodDark);
+  part(p, [0.35, 0.6, -0.618], [0.3, 0.3, 0.02], Glass);
+  return p;
+}
+// The lighthouse: red and white bands, a gallery, a lamp with a turning shade.
+let lampShade = null;
+function lighthouse(at) {
+  const p = pivot(dressing, at);
+  part(p, [0, 0.25, 0], [1.6, 0.5, 1.6], StoneDark);
+  let y = 0.5, w = 1.1;
+  for (let i = 0; i < 5; i++) { part(p, [0, y + 0.35, 0], [w, 0.7, w], i % 2 ? White : CatRed); y += 0.7; w -= 0.06; }
+  part(p, [0, y + 0.06, 0], [1.3, 0.12, 1.3], StoneDark);
+  for (const [dx, dz] of sides) part(p, [dx * 0.62, y + 0.3, dz * 0.62], [dx ? 0.04 : 1.24, 0.36, dz ? 0.04 : 1.24], WoodDark);
+  part(p, [0, y + 0.42, 0], [0.5, 0.6, 0.5], Lamp, [0, 0, 0], true);
+  lampShade = pivot(p, [0, y + 0.42, 0]);
+  for (const s of [-1, 1]) part(lampShade, [s * 0.3, 0, 0], [0.04, 0.64, 0.4], StoneDark);
+  part(p, [0, y + 0.85, 0], [0.8, 0.25, 0.8], CatRed);
+  part(p, [0, y + 1.08, 0], [0.4, 0.25, 0.4], CatRed);
+  for (const s of [-1, 1]) part(p, [s * 0.14, y + 1.3, 0], [0.1, 0.2, 0.08], CatDark, [0, 0, s * 15]);
+}
+// A small fishing boat with a cat sail, bobbing.
+let boat = null;
+function fishingBoat(at, yaw) {
+  boat = pivot(dressing, at, [0, yaw, 0]);
+  part(boat, [0, 0.12, 0], [2.4, 0.5, 1.0], Wood);
+  part(boat, [1.25, 0.18, 0], [0.5, 0.38, 0.7], Wood, [0, 45, 0]);
+  part(boat, [0, 0.39, 0], [2.42, 0.06, 1.02], WoodDark);
+  for (const bx of [-0.6, 0.5]) part(boat, [bx, 0.45, 0], [0.25, 0.06, 0.9], WoodDark);
+  part(boat, [0, 1.3, 0], [0.08, 1.9, 0.08], WoodDark);
+  part(boat, [0.45, 1.4, 0], [0.8, 1.1, 0.03], White);
+  for (const s of [-1, 1]) part(boat, [0.45 + s * 0.15, 1.6, 0.021], [0.12, 0.14, 0.01], CatRed);
+  crate([-0.8, 0.42, 0.15], 0.3);
+}
+
+// ---------- placing the dressing ----------
+const used = new Set();
+const isRing = (x, y) => Math.max(CX0 - x, 0, x - CX1, CY0 - y, y - CY1) <= 1;
+const coastal = (x, y) => sides.some(([dx, dy]) => !land(x + dx, y + dy));
+const cellAt = (x, y, dy = 0) => [x * Tile + 1, topY(x, y) + dy, y * Tile + 1];
+
+// Lighthouse: the highest cell beside the back path, as far back as it goes.
+{
+  let best = null;
+  for (const [px, py] of pathBack) for (const x of [px - 1, px + 1]) {
+    if (!land(x, py) || onPath.has(key(x, py))) continue;
+    const s = tier(x, py) * 100 + py;
+    if (!best || s > best.s) best = { x, y: py, s };
+  }
+  lighthouse(cellAt(best.x, best.y));
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) used.add(key(best.x + i, best.y + j));
+}
+// Village: cottages on the terraces, most along the left path, two cells apart, doors toward the path.
+{
+  const cand = [];
+  for (const k of landSet) {
+    const [x, y] = k.split(',').map(Number);
+    if (tier(x, y) < 1 || onPath.has(k) || isRing(x, y) || coastal(x, y) || used.has(k)) continue;
+    const toLeft = Math.abs(y - 24) + (x < 20 ? 0 : 6);
+    cand.push({ x, y, s: toLeft + hash(x, y) * 4 });
+  }
+  cand.sort((a, b) => a.s - b.s);
+  const houses = [];
+  for (const c of cand) {
+    if (houses.length >= 8) break;
+    if (houses.some(h => Math.max(Math.abs(h.x - c.x), Math.abs(h.y - c.y)) < 2)) continue;
+    houses.push(c);
+    // Face the door (local -z) toward row 24, where the side paths run.
+    house(cellAt(c.x, c.y), c.y > 24 ? 0 : 180);
+    used.add(key(c.x, c.y));
+  }
+}
+// Jetty: off the end of the right path, posts evenly along it, the boat moored at its end.
+{
+  const [ex, ey] = pathRight[pathRight.length - 1];
+  const x0 = (ex + 1) * Tile, zc = ey * Tile + 1, Len = 8, deckY = -0.35;
+  part(dressing, [x0 + Len / 2, deckY - 0.06, zc], [Len, 0.12, 1.6], Wood);
+  for (let i = 0; i < Len / 0.5; i++) part(dressing, [x0 + 0.25 + i * 0.5, deckY + 0.003, zc], [0.03, 0.006, 1.58], WoodDark);
+  const posts = Math.max(2, Math.ceil(Len / 2) + 1);
+  for (let i = 0; i < posts; i++) {
+    const px = x0 + 0.15 + i * (Len - 0.3) / (posts - 1);
+    for (const s of [-1, 1]) {
+      const foot = Math.min(seabedAt(px, zc + s * 0.85) - 0.2, deckY - 1.2);
+      part(dressing, [px, (deckY + 0.2 + foot) / 2, zc + s * 0.85], [0.18, deckY + 0.2 - foot, 0.18], WoodDark);
+    }
+  }
+  if (topY(ex, ey) > deckY) stairs([x0, zc], [1, 0], deckY, topY(ex, ey), 1.4);
+  fishingBoat([x0 + Len - 1.4, WaterY, zc + 1.6], 0);
+  fishRack([x0 + Len * 0.55, deckY, zc - 0.45], 0);
+  crate([x0 + Len - 0.5, deckY, zc - 0.3], 0.45);
+  crate([x0 + Len - 0.9, deckY, zc + 0.35], 0.35);
+  // Keep the beach's dressing off the jetty and the boat.
+  for (let i = 1; i <= 5; i++) for (let j = -1; j <= 2; j++) used.add(key(ex + i, ey + j));
+}
+// Trees on the terraces, palms on the coast; the ring round the combat strip stays clear.
+for (const k of landSet) {
+  const [x, y] = k.split(',').map(Number);
+  if (inCombat(x, y) || isRing(x, y) || onPath.has(k) || used.has(k)) continue;
+  const r = rnd(), at = cellAt(x, y);
+  at[0] += range(-0.35, 0.35); at[2] += range(-0.35, 0.35);
+  if (coastal(x, y) && tier(x, y) <= 1) { if (r < 0.35) palm(at); else if (r < 0.45) rock(at, range(0.4, 0.8)); }
+  else if (r < 0.4) tree(at);
+  else if (r < 0.48) rock(at, range(0.4, 0.8));
+  else if (r < 0.52) yarn(at, Yarn[Math.floor(rnd() * 3)], range(0.3, 0.45));
+}
+// The beach: palms, rocks, the cats' things.
 const shore = WaterY + 0.18;
 for (const b of beach) {
+  if (used.has(key(b.x, b.y))) continue;
   const at = [b.x * Tile + 1 + range(-0.5, 0.5), shore, b.y * Tile + 1 + range(-0.5, 0.5)];
   const r = rnd();
-  if (b.near === 1 && r < 0.22) palm(at);
-  else if (r < 0.32) rock(at, range(0.4, 0.9));
-  else if (b.near === 1 && r < 0.38) fishRack(at, range(0, 180));
-  else if (b.near === 1 && r < 0.43) yarn(at, Yarn[Math.floor(rnd() * 3)], range(0.3, 0.45));
-  else if (b.near === 1 && r < 0.48) crate(at, range(0.4, 0.6));
+  at[1] = seabedAt(at[0], at[2]);
+  if (at[1] < WaterY + 0.05) continue;
+  if (b.near === 1 && r < 0.16) palm(at);
+  else if (r < 0.28) rock(at, range(0.4, 0.9));
+  else if (b.near === 1 && r < 0.34) fishRack(at, range(0, 180));
+  else if (b.near === 1 && r < 0.38) yarn(at, Yarn[Math.floor(rnd() * 3)], range(0.3, 0.45));
+  else if (b.near === 1 && r < 0.43) crate(at, range(0.4, 0.6));
 }
-// Rocks standing in the sea, and two small islets off the coast.
-for (let i = 0; i < 14; i++) {
-  const a = rnd() * Math.PI * 2, r = range(17, 26);
-  const x = 40 + Math.cos(a) * r, z = 50 + Math.sin(a) * r * 0.8;
-  if (z < 44 && Math.abs(x - 40) < 8) continue;     // keep the strait clear
-  rock([x, WaterY - 0.3, z], range(0.6, 1.6));
+// Rocks standing in the sea, clear of the strait and the jetty, and two small islets.
+for (let n = 0, tries = 0; n < 16 && tries < 400; tries++) {
+  const x = range(-6, 46), y = range(CY0 - 4, 50), cx = Math.floor(x), cy = Math.floor(y);
+  if (x > 14 && x < 26 && y < CY0 + 1) continue;
+  if (Math.abs(y - 24.5) < 3 && x > pathRight[pathRight.length - 1][0]) continue;
+  let near = 9;
+  for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) if (land(cx + i, cy + j)) near = Math.min(near, Math.max(Math.abs(i), Math.abs(j)));
+  if (near < 3 || near > 6) continue;
+  const size = range(0.6, 1.6), base = WaterY - 0.3, foot = seabedAt(x * Tile, y * Tile) - 0.2;
+  if (behind(x * Tile, y * Tile)) { n++; continue; }   // none behind the island
+  rock([x * Tile, base, y * Tile], size);
+  // Its foot, down to the seabed.
+  if (foot < base) part(dressing, [x * Tile, (base + foot) / 2 + 0.05, y * Tile], [size * 0.85, base - foot + 0.1, size * 0.7], RockDark, [0, range(0, 90), 0]);
+  n++;
 }
-for (const [x, z, s] of [[14, 62, 4], [68, 47, 3]]) {
-  part(dressing, [x, WaterY - 0.2, z], [s * 2, 0.6, s * 1.6], Sand);
+for (const [x, z, s] of Islets) {
   part(dressing, [x, WaterY + 0.25, z], [s * 1.4, 0.5, s * 1.1], Grass);
   palm([x + 0.5, WaterY + 0.5, z]); rock([x - s * 0.6, WaterY, z + 0.5], 0.9);
 }
 
 // ---------- water, the ship at the bridge's foot ----------
-const waterMat = new THREE.MeshLambertMaterial({ color:0x3f9bd0, transparent:true, opacity:0.85, side:THREE.DoubleSide, depthWrite:false });
-const water = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), waterMat); water.rotation.x = -Math.PI/2; water.position.set(40, WaterY, 40);
+// Clear and turquoise in the shallows so the seabed shows, deep blue further out; foam where it meets the shore
+// and lines of it rolling in; small waves, ripples catching the sun, the sky in it at a grazing look.
+const depthTex = new THREE.DataTexture(new Uint8Array(seaDepth.length), SeaN, SeaN, THREE.RedFormat, THREE.UnsignedByteType);
+for (let i = 0; i < seaDepth.length; i++) depthTex.image.data[i] = Math.min(255, Math.max(0, Math.round(seaDepth[i] / 6 * 255)));
+depthTex.magFilter = depthTex.minFilter = THREE.LinearFilter; depthTex.needsUpdate = true;
+const sunLocal = new THREE.Vector3(20, 40, 10).normalize();
+const waterMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true,
+  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
+    uTime: { value: 0 }, uDepth: { value: null },
+    uArea: { value: new THREE.Vector4(SeaArea.x0, SeaArea.z0, SeaArea.size, SeaArea.size) },
+    uSun: { value: sunLocal },
+    uShallow: { value: new THREE.Color(0x5fe3d6) }, uMid: { value: new THREE.Color(0x24a6d6) },
+    uDeep: { value: new THREE.Color(0x14609e) }, uSky: { value: new THREE.Color(0xbfe6f7) },
+  }]),
+  vertexShader: `
+    uniform float uTime;
+    varying vec3 vPos;
+    varying vec3 vWorldPos;
+    #include <fog_pars_vertex>
+    void main() {
+      vec3 transformed = position;
+      transformed.y += sin(position.x * 0.35 + uTime * 1.1) * 0.035 + sin(position.z * 0.5 - uTime * 0.9) * 0.03;
+      vPos = transformed;
+      vWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+      vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0);
+      gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>
+    }`,
+  fragmentShader: `
+    uniform float uTime;
+    uniform sampler2D uDepth;
+    uniform vec4 uArea;
+    uniform vec3 uSun, uShallow, uMid, uDeep, uSky;
+    varying vec3 vPos;
+    varying vec3 vWorldPos;
+    #include <fog_pars_fragment>
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float noise(vec2 p) {
+      vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y);
+    }
+    float ripples(vec2 p, float t) {
+      return noise(p * 0.6 + vec2(t * 0.30, t * 0.20)) + 0.5 * noise(p * 1.3 - vec2(t * 0.45, -t * 0.1))
+           + 0.25 * noise(p * 2.9 + vec2(-t * 0.2, t * 0.5));
+    }
+    void main() {
+      vec2 uv = (vPos.xz - uArea.xy) / uArea.zw;
+      bool inside = all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)));
+      float depth = inside ? texture2D(uDepth, uv).r * 6.0 : 6.0;
+      float t = uTime, e = 0.08;
+      float r0 = ripples(vPos.xz, t);
+      vec3 n = normalize(vec3(-(ripples(vPos.xz + vec2(e, 0.0), t) - r0) / e * 0.07, 1.0,
+                              -(ripples(vPos.xz + vec2(0.0, e), t) - r0) / e * 0.07));
+      // The world group is mirrored on z: local directions to world ones.
+      vec3 N = normalize(vec3(n.x, n.y, -n.z));
+      vec3 V = normalize(cameraPosition - vWorldPos);
+      vec3 L = normalize(vec3(uSun.x, uSun.y, -uSun.z));
+
+      // Clear enough to see the sand a couple of units down (the harbour by the bridge); only open sea is opaque.
+      vec3 col = mix(uShallow, uMid, smoothstep(0.4, 2.8, depth));
+      col = mix(col, uDeep, smoothstep(2.8, 5.5, depth));
+      float alpha = mix(0.08, 0.88, smoothstep(0.3, 5.0, depth));
+      float fres = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0);
+      col = mix(col, uSky, fres * 0.55);
+      alpha = max(alpha, fres * 0.8);
+      float spec = pow(max(dot(N, normalize(L + V)), 0.0), 260.0) * 0.9;
+      col += vec3(1.0, 0.97, 0.9) * spec;
+      alpha = max(alpha, min(spec, 1.0));
+
+      float wob = noise(vPos.xz * 0.8 + t * 0.2);
+      float shore = 1.0 - smoothstep(0.05, 0.3 + 0.08 * sin(t * 1.6 + wob * 6.0), depth);
+      float roll = smoothstep(0.94, 1.0, fract(depth * 2.2 - t * 0.35 + wob * 0.4)) * (1.0 - smoothstep(0.25, 0.7, depth));
+      float foam = clamp(shore + roll * 0.7, 0.0, 1.0) * (0.55 + 0.45 * noise(vPos.xz * 3.0 + t));
+      col = mix(col, vec3(0.97, 0.99, 1.0), foam);
+      alpha = max(alpha, foam * 0.95);
+
+      gl_FragColor = vec4(col, alpha);
+      #include <colorspace_fragment>
+      #include <fog_fragment>
+    }`,
+});
+waterMat.uniforms.uDepth.value = depthTex;
+// The water's surface, as few triangles as it can be. One quadtree over a 512-unit square round the island: squares
+// stay as big as they can, and only along the shore, where the water laps onto the terrain just round its level
+// (Shore), do they go down to 0.5 units, so the edge it draws on the sand and rocks is smooth. Out at sea a square
+// is hundreds of units across: the long low waves need nothing more, and the colour, the clear shallows and the
+// foam come from the depth texture, per pixel. None under the land or under dry sand. Each square a fan through its
+// neighbours' corners, so no crack opens between sizes. Past the square, to the horizon, a few huge triangles.
+const waterGeo = (() => {
+  const Size = 512, Fine = 0.5, N = Size / Fine, X0 = 40 - Size / 2, Z0 = 50 - Size / 2, Shore = [-0.4, 0.8];
+  // Depth at every grid point, then per cell: does the shore cross it, and can any of it be seen.
+  const dep = new Float32Array((N + 1) * (N + 1));
+  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) dep[j * (N + 1) + i] = depthAt(X0 + i * Fine, Z0 + j * Fine);
+  const fineSum = new Int32Array((N + 1) * (N + 1)), seenSum = new Int32Array((N + 1) * (N + 1));   // prefix sums
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const d = [dep[j * (N + 1) + i], dep[j * (N + 1) + i + 1], dep[(j + 1) * (N + 1) + i], dep[(j + 1) * (N + 1) + i + 1]];
+    const lo = Math.min(...d), hi = Math.max(...d), cx = X0 + (i + 0.5) * Fine, cz = Z0 + (j + 0.5) * Fine;
+    const fine = hi > Shore[0] && lo < Shore[1] ? 1 : 0;
+    const seen = hi >= -0.15 && !land(Math.floor(cx / Tile), Math.floor(cz / Tile)) ? 1 : 0;
+    const k = (j + 1) * (N + 1) + i + 1, l = (j + 1) * (N + 1) + i, u = j * (N + 1) + i + 1, ul = j * (N + 1) + i;
+    fineSum[k] = fine + fineSum[l] + fineSum[u] - fineSum[ul];
+    seenSum[k] = seen + seenSum[l] + seenSum[u] - seenSum[ul];
+  }
+  const sum = (S, i, j, n) => S[(j + n) * (N + 1) + i + n] - S[j * (N + 1) + i + n] - S[(j + n) * (N + 1) + i] + S[j * (N + 1) + i];
+  const leaves = [];
+  const split = (i, j, n) => {
+    if (!sum(seenSum, i, j, n)) return;
+    if (n > 1 && sum(fineSum, i, j, n)) { const h = n / 2; split(i, j, h); split(i + h, j, h); split(i, j + h, h); split(i + h, j + h, h); return; }
+    leaves.push([X0 + i * Fine, Z0 + j * Fine, n * Fine]);
+  };
+  split(0, 0, N);
+  const key = (x, z) => Math.round(x / Fine) + ',' + Math.round(z / Fine);
+  const corners = new Set();
+  for (const [x, z, sz] of leaves) for (const [cx, cz] of [[x, z], [x + sz, z], [x, z + sz], [x + sz, z + sz]]) corners.add(key(cx, cz));
+  const P = [], I = [], at = new Map();
+  const vert = (x, z) => { const k = key(x, z); if (!at.has(k)) { at.set(k, P.length / 3); P.push(x, WaterY, z); } return at.get(k); };
+  const tri = (a, b, c) => {   // wound to face up
+    const ux = P[b * 3] - P[a * 3], uz = P[b * 3 + 2] - P[a * 3 + 2], vx = P[c * 3] - P[a * 3], vz = P[c * 3 + 2] - P[a * 3 + 2];
+    if (uz * vx - ux * vz > 0) I.push(a, b, c); else I.push(a, c, b);
+  };
+  for (const [x, z, sz] of leaves) {
+    const ring = [];
+    // A square's corners, plus any neighbour's corners along its sides (walked on corner points, not every 0.5).
+    const side = (x0, z0, dx, dz) => {
+      ring.push(vert(x0, z0));
+      for (let t = Fine; t < sz; t += Fine) if (corners.has(key(x0 + dx * t, z0 + dz * t))) ring.push(vert(x0 + dx * t, z0 + dz * t));
+    };
+    side(x, z, 1, 0); side(x + sz, z, 0, 1); side(x + sz, z + sz, -1, 0); side(x, z + sz, 0, -1);
+    if (ring.length === 4) { tri(ring[0], ring[1], ring[2]); tri(ring[0], ring[2], ring[3]); continue; }   // a plain square: 2
+    const c = P.length / 3; P.push(x + sz / 2, WaterY, z + sz / 2);
+    for (let i = 0; i < ring.length; i++) tri(c, ring[i], ring[(i + 1) % ring.length]);
+  }
+  // To the horizon: each side a fan from the far corners to the square's edge points.
+  const Far = 2000, X1 = X0 + Size, Z1 = Z0 + Size;
+  const edge = (onEdge, along) => [...at.keys()].map(k => k.split(',').map(v => v * Fine)).filter(onEdge)
+    .sort((a, b) => along(a) - along(b)).map(([x, z]) => vert(x, z));
+  const far = (x, z) => { P.push(x, WaterY, z); return P.length / 3 - 1; };
+  for (const [pts, o0, o1] of [
+    [edge(([x, z]) => z === Z0, ([x]) => x), far(X0 - Far, Z0 - Far), far(X1 + Far, Z0 - Far)],
+    [edge(([x, z]) => x === X1, ([, z]) => z), far(X1 + Far, Z0 - Far), far(X1 + Far, Z1 + Far)],
+    [edge(([x, z]) => z === Z1, ([x]) => -x), far(X1 + Far, Z1 + Far), far(X0 - Far, Z1 + Far)],
+    [edge(([x, z]) => x === X0, ([, z]) => -z), far(X0 - Far, Z1 + Far), far(X0 - Far, Z0 - Far)],
+  ]) {
+    const mid = Math.floor((pts.length - 1) / 2);
+    for (let i = 0; i < pts.length - 1; i++) tri(i < mid ? o0 : o1, pts[i], pts[i + 1]);
+    tri(o0, o1, pts[mid]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(P.length).map((_, i) => i % 3 === 1 ? 1 : 0), 3));
+  g.setIndex(I);
+  return g;
+})();
+const water = new THREE.Mesh(waterGeo, waterMat);
 world.add(water);
 // Facing the island (+z); its ramp's end meets the bridge's end at the strait's near edge, its deck level with the
 // bridge.
@@ -257,18 +1027,180 @@ const shipAt = pivot(world, [40, -M.Deck * M.Width, 19 * Tile - (M.RampLength - 
 shipAt.add(M.ship);
 M.ship.position.set(0, 0, 0);
 
+// Arrival: the ship comes out of the fog at the map's edge (z 0) and sails in on a curve, slowing as it comes. It
+// still has a little way on at the bridge: it runs on a touch past its mark and drifts back, pitching and rolling. As
+// soon as it is back on its mark it lands (sails furl, masts go down, the ramp slides out of the bow onto the bridge),
+// the rocking still dying away under it.
+const Dock = { x: shipAt.position.x, z: shipAt.position.z };
+const ArriveFrom = [Dock.x + 18, -36], ArriveVia = [Dock.x, (Dock.z - 8) / 2], ArriveTime = 7;
+const Coast = 0.7;               // how much of the run in is eased to a stop; the rest is the way it still has on at the bridge
+const SurgeDecay = 0.45;         // seconds for the run past its mark to drop to a third
+const SettleDecay = 0.9;         // seconds for the swaying to drop to a third
+const LandAfter = 0.9;           // seconds from reaching its mark to the order to land (it is back on its mark by then)
+const SwayTime = 5;              // seconds after which the sway is too small to matter
+const SurgeRate = 2.2, PitchRate = 2.6, RollRate = 1.9;      // radians a second of the dying sway
+const PitchKick = 0.03, RollKick = 0.035, HeaveKick = 0.06;  // how hard the stop sets it pitching, rolling, bobbing
+const IdleRoll = 0.012, IdleHeave = 0.03;                    // the gentle rocking at sea
+let arrival = -1, settle = -1, idleSway = M.landed ? 0 : 1;
+const along = (() => { const x = Dock.x - ArriveVia[0], z = Dock.z - ArriveVia[1], l = Math.hypot(x, z); return [x / l, z / l]; })();
+const pathLength = (() => {
+  let l = 0, p = ArriveFrom;
+  for (let i = 1; i <= 64; i++) { const s = i / 64, a = 1 - s, q = [a * a * ArriveFrom[0] + 2 * a * s * ArriveVia[0] + s * s * Dock.x, a * a * ArriveFrom[1] + 2 * a * s * ArriveVia[1] + s * s * Dock.z]; l += Math.hypot(q[0] - p[0], q[1] - p[1]); p = q; }
+  return l;
+})();
+const arriveSpeed = (1 - Coast) * pathLength / ArriveTime;   // units a second, as it reaches its mark
+function placeShip(s) {
+  const a = 1 - s, b = 2 * a * s, c = s * s, d = a * a;
+  const x = d * ArriveFrom[0] + b * ArriveVia[0] + c * Dock.x, z = d * ArriveFrom[1] + b * ArriveVia[1] + c * Dock.z;
+  // Heading along the curve's tangent; the ship's bow is its local -z.
+  const tx = 2 * a * (ArriveVia[0] - ArriveFrom[0]) + 2 * s * (Dock.x - ArriveVia[0]);
+  const tz = 2 * a * (ArriveVia[1] - ArriveFrom[1]) + 2 * s * (Dock.z - ArriveVia[1]);
+  shipAt.position.x = x; shipAt.position.z = z; shipAt.rotation.y = Math.atan2(-tx, -tz);
+}
+function arrive() { M.landed = false; M.snap(); arrival = 0; settle = -1; idleSway = 1; placeShip(0); }
+function stopArrival() { if (arrival < 0 && settle < 0) return; arrival = -1; settle = -1; placeShip(1); }
+// Moves the ship along its arrival, arrival seconds in; fades its rocking at sea in and out.
+function updateArrival(dt) {
+  if (arrival >= 0) {
+    arrival += dt;
+    if (arrival < ArriveTime) {
+      const u = arrival / ArriveTime;
+      placeShip(Coast * (1 - Math.pow(1 - u, 2)) + (1 - Coast) * u);
+    } else { settle = arrival - ArriveTime; arrival = -1; }
+  } else if (settle >= 0) settle += dt;
+  if (settle >= 0) {
+    // Past its mark and back: starts at the speed it came in with, dying away; the sway goes on dying under the landing.
+    const surge = arriveSpeed / SurgeRate * Math.exp(-settle / SurgeDecay) * Math.sin(SurgeRate * settle);
+    placeShip(1);
+    shipAt.position.x += along[0] * surge; shipAt.position.z += along[1] * surge;
+    if (settle >= LandAfter && !M.landed) M.landed = true;
+    if (settle >= SwayTime) { settle = -1; placeShip(1); }
+  }
+  // The rocking at sea fades out as it comes in to stop, and back in when it puts to sea.
+  const idleTarget = M.landed || settle >= 0 || arrival >= ArriveTime * 0.7 ? 0 : 1;
+  idleSway += (idleTarget - idleSway) * Math.min(1, dt / 1.2);
+}
+// After M.update, which zeroes the model's own rocking when it is told not to rock.
+function swayShip(t) {
+  let pitch = 0, roll = Math.sin(t * 0.9) * IdleRoll * idleSway, heave = Math.sin(t * 1.3) * IdleHeave * idleSway;
+  if (settle >= 0) {
+    const k = settle, fade = Math.exp(-k / SettleDecay);
+    pitch = PitchKick * fade * Math.sin(PitchRate * k);         // the bow dips as it stops, then rocks back
+    roll += RollKick * fade * Math.sin(RollRate * k);
+    heave -= HeaveKick * fade * Math.sin(PitchRate * k);
+  }
+  M.ship.rotation.x = pitch; M.ship.rotation.z = roll; M.ship.position.y = heave;
+}
+
+// The docking shot, played over arrive(), in one sweep with no stops: from just behind and above the helmsman,
+// looking over the bow and riding with the ship; drawing back and up into the air behind it, toward the cat base;
+// round into the battle camera's angle but aimed at the ship as it comes in, rocks and lands; drifting in on the
+// admiral's hatch as his chair comes up out of the roof; then, the angle kept, over to the battle camera's centre. Each pose follows the ship as it moves; the camera runs through them on one
+// smooth curve in time (Catmull-Rom), easing in only at the start and out only at the end.
+// Seconds: helm, air, on the ship, on the admiral (his chair is up 2 s after the order to land), the battle camera.
+const ShotKeys = [0, 3.5, 6.5, ArriveTime + LandAfter + 2.4, ArriveTime + LandAfter + 5];
+const ShotFov = [55, 38, BattleCam.fov, BattleCam.fov, BattleCam.fov];
+const AdmiralAt = [0, 0.45, 0.215], AdmiralNear = 0.8;          // ship-local: over his hatch; how much closer than the battle camera
+// Ship-local hold widths: over the helmsman's left shoulder (he stands at [0, 0.52, 0.98]), ahead of the ensign's staff.
+const HelmEye = [-0.2, 0.86, 1.1], HelmLook = [0, 0.4, -1.6];
+const AirBack = 13, AirUp = 9;                                // world units behind (astern of) and above the ship
+const CatBase = new THREE.Vector3(40, 0, -50);                // Unity (40, 0, 50)
+const ShipFocusUp = 1.2;                                      // the point watched on the ship, above its deck
+let shot = -1;
+const _v = new THREE.Vector3();
+function playShot() { arrive(); shot = 0; controls.enabled = false; updateShot(0); }
+// Cubic Hermite through values at times, tangents Catmull-Rom (none at the ends): continuous speed through every key.
+function sweep(keys, vals, t, sub, scale, add) {
+  let i = 0; while (i < keys.length - 2 && t > keys[i + 1]) i++;
+  const t0 = keys[i], t1 = keys[i + 1], h = t1 - t0, u = Math.min(1, Math.max(0, (t - t0) / h));
+  const tangent = j => (j === 0 || j === keys.length - 1) ? null : scale(sub(vals[j + 1], vals[j - 1]), 1 / (keys[j + 1] - keys[j - 1]));
+  const m0 = tangent(i), m1 = tangent(i + 1);
+  const h00 = 2 * u * u * u - 3 * u * u + 1, h10 = u * u * u - 2 * u * u + u, h01 = -2 * u * u * u + 3 * u * u, h11 = u * u * u - u * u;
+  let r = add(scale(vals[i], h00), scale(vals[i + 1], h01));
+  if (m0) r = add(r, scale(m0, h10 * h));
+  if (m1) r = add(r, scale(m1, h11 * h));
+  return r;
+}
+const V = { sub: (a, b) => a.clone().sub(b), scale: (a, k) => a.clone().multiplyScalar(k), add: (a, b) => a.clone().add(b) };
+const N1 = { sub: (a, b) => a - b, scale: (a, k) => a * k, add: (a, b) => a + b };
+function updateShot(dt) {
+  if (shot < 0) return false;
+  shot += dt;
+  const end = ShotKeys[ShotKeys.length - 1];
+  if (shot >= end) {
+    shot = -1; battleView(); controls.enabled = true; controls.update();
+    return true;
+  }
+  shipAt.updateWorldMatrix(true, true);
+  const helmEye = M.ship.localToWorld(new THREE.Vector3(...HelmEye)), helmLook = M.ship.localToWorld(new THREE.Vector3(...HelmLook));
+  const shipPos = shipAt.getWorldPosition(new THREE.Vector3());
+  const astern = M.ship.localToWorld(_v.set(0, 0, 1)).sub(M.ship.getWorldPosition(new THREE.Vector3())).setY(0).normalize();
+  const airEye = shipPos.clone().addScaledVector(astern, AirBack).setY(AirUp);
+  const bat = battlePose();
+  // The battle camera's angle and distance, aimed at the ship.
+  const shipFocus = shipPos.clone().setY(ShipFocusUp), shipEye = shipFocus.clone().add(bat.eye.clone().sub(bat.target));
+  const admiral = M.ship.localToWorld(new THREE.Vector3(...AdmiralAt));
+  const admiralEye = admiral.clone().add(bat.eye.clone().sub(bat.target).multiplyScalar(AdmiralNear));
+  const eye = sweep(ShotKeys, [helmEye, airEye, shipEye, admiralEye, bat.eye], shot, V.sub, V.scale, V.add);
+  const look = sweep(ShotKeys, [helmLook, CatBase, shipFocus, admiral, bat.target], shot, V.sub, V.scale, V.add);
+  camera.fov = sweep(ShotKeys, ShotFov, shot, N1.sub, N1.scale, N1.add);
+  camera.updateProjectionMatrix();
+  camera.position.copy(eye); camera.lookAt(look);
+  return true;
+}
+
 // ---------- controls ----------
-document.getElementById('land').onclick = () => M.landed = !M.landed;
-document.getElementById('grid').onclick = () => gridLines.visible = !gridLines.visible;
+document.getElementById('land').onclick = () => { stopArrival(); M.landed = !M.landed; };
+document.getElementById('arrive').onclick = arrive;
+document.getElementById('shot').onclick = playShot;
 document.getElementById('flat').onclick = () => { dressing.visible = !dressing.visible; };
 document.getElementById('cam').onclick = battleView;
+// Views for checking the build: without the fog, without the water (to see the seabed), and the triangles.
+{
+  const fog = scene.fog, btn = id => document.getElementById(id);
+  const recompile = () => scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); });
+  btn('fogBtn').onclick = () => {
+    scene.fog = scene.fog ? null : fog;
+    btn('fogBtn').textContent = scene.fog ? 'Ẩn sương' : 'Hiện sương';
+    recompile();
+  };
+  btn('waterBtn').onclick = () => {
+    water.visible = !water.visible;
+    btn('waterBtn').textContent = water.visible ? 'Ẩn nước' : 'Hiện nước';
+  };
+  let wire = false;
+  btn('trisBtn').onclick = () => {
+    wire = !wire;
+    let total = 0, bed = 0;
+    scene.traverse(o => {
+      if (!o.isMesh) return;
+      [].concat(o.material).forEach(m => { m.wireframe = wire; });
+      let shown = o.visible;
+      for (let p = o.parent; p && shown; p = p.parent) shown = p.visible;
+      if (!shown) return;
+      const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3;
+      total += n;
+      if (g.getAttribute('aDepth')) bed += n;
+    });
+    const wn = (waterGeo.index ? waterGeo.index.count : waterGeo.attributes.position.count) / 3;
+    btn('trisBtn').textContent = wire ? 'Ẩn tris' : 'Hiện tris';
+    const c = btn('trisCount');
+    c.style.display = wire ? 'inline' : 'none';
+    c.textContent = `Tổng ${total.toLocaleString()} tris · đáy biển ${bed.toLocaleString()} · mặt nước ${wn.toLocaleString()}`;
+  };
+}
 
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = clock.getDelta(), t = clock.elapsedTime;
-  M.update(dt, t, !M.landed);
+  updateArrival(dt);
+  waterMat.uniforms.uTime.value = t; seaTime.value = t;
+  M.update(dt, t, false);
+  swayShip(t);
   for (let i = 0; i < flags.length; i++) flags[i].rotation.y = Math.sin(t * 3 + i) * 0.25;
-  controls.update();
+  if (lampShade) lampShade.rotation.y = t * 1.2;
+  if (boat) { boat.rotation.x = Math.sin(t * 1.3) * 0.04; boat.position.y = WaterY + Math.sin(t * 1.7) * 0.04; }
+  if (!updateShot(dt)) controls.update();
   renderer.render(scene, camera);
 });
 </script>

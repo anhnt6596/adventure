@@ -56,8 +56,16 @@ public class CatFort : MonoBehaviour
 
     public static CatFort Build(BattleStructure structure, float width, Color side, Vector3 facing, float guardHeight)
     {
+        var fort = Create(structure.transform, width, side, facing, guardHeight);
+        structure.Health.Damaged += _ => fort.Flash();
+        return fort;
+    }
+
+    // The bare fort under parent, for anything that only shows it (the gallery's island): nothing hits it.
+    public static CatFort Create(Transform parent, float width, Color side, Vector3 facing, float guardHeight)
+    {
         var root = new GameObject("CatFort") { layer = BattleVisual.Layer }.transform;
-        root.SetParent(structure.transform, false);
+        root.SetParent(parent, false);
         root.localScale = Vector3.one * width;
         // The model's front is -z.
         float yaw = Mathf.Round(Mathf.Atan2(-facing.x, -facing.z) * Mathf.Rad2Deg / 90f) * 90f;
@@ -74,7 +82,6 @@ public class CatFort : MonoBehaviour
         fort.Post(root, side);
         fort.Height = 0.62f * width;
         fort._model = BlockBake.End();
-        structure.Health.Damaged += _ => fort.Flash();
         return fort;
     }
 

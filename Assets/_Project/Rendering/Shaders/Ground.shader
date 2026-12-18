@@ -62,7 +62,7 @@ Shader "Game/Ground"
         half4 Frag(Varyings input) : SV_Target
         {
             UNITY_SETUP_INSTANCE_ID(input);
-            half4 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv) * _BaseColor;
+            half4 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv) * half4(GameAuthoredColor(_BaseColor.rgb), _BaseColor.a);
             half3 color = GameShade(albedo.rgb, normalize(input.normalWS), input.positionWS, input.positionCS,
                 _Smoothness, _Metallic);
             return half4(GameFog(color, input.positionWS), albedo.a);

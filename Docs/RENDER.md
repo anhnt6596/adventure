@@ -18,11 +18,17 @@ Khu đánh nhau vẫn phẳng ở mức 0, lưới ô giữ nguyên. 3D chỉ l�
 - **Trận** vẫn chạy hệ chuyển tiếp (`Battle/FigureLit`, `Battle/BandedLit`, `Battle/GroundLit`, `BattleLit.hlsl`,
   `DayNightLighting`). Đảo 3D thay map dần từng phần; mỗi phần thay thì chuyển sang `Game/*`. Không đổi cả trận
   một lần. Khi trận hết dùng thì xoá các shader `Battle/*` đó.
+- Thử nghiệm hình ảnh (ánh sáng, shader, model mới) chỉ áp vào Gallery cho tới khi user duyệt. Hệ cũ (fog 2D...) không
+  xoá, chỉ ngừng dùng.
 
 ## Ánh sáng (Gallery)
 
+- Ánh sáng, ambient và sương lấy theo mockup web (`ui-mockups/cat-island.html`): đèn trắng 1.6 và hemisphere 1.1 (trời
+  trắng, đất `#88aa77`) của three.js, chia π ra đơn vị Unity: đèn 0.509; ambient trời 0.35, đất 0.35 × `#88aa77`
+  (tuyến tính); sương `#9fd3ee`, 40–100, cũng là màu nền camera.
 - Một Directional Light trong scene là mặt trời. Hướng đặt trong scene là vị trí lúc cao nhất trong ngày (hiện
-  `(50, 270, 0)`); thanh giờ cho mặt trời đi cung từ đông sang tây, đêm thì hạ cường độ đèn và ambient.
+  `(64.3, 68.3, 0)`, để lúc mở Gallery 10h nắng chiếu đúng hướng mockup); thanh giờ cho mặt trời đi cung từ đông
+  sang tây, đêm thì hạ cường độ đèn và ambient.
 - Ambient kiểu Trilight (trời, chân trời, đất) của Lighting settings; shader đọc qua `SampleSH`.
 - Fog linear của URP.
 - Mở Gallery là 10h (`ModelGallery.startHour`).
@@ -35,7 +41,10 @@ Mọi bề mặt tính sáng như URP Lit: `GameLit.hlsl` gọi `UniversalFragme
 định), ambient `SampleSH`, bóng thật, fog. Không có shader nào tự chế cách sáng riêng: cần thêm loại bề mặt thì
 viết shader mới trên `GameLit.hlsl` + `GameLitPasses.hlsl`, không sửa cách tính sáng cho riêng nó.
 
-- `Game/Figure`: model Blender, màu vertex (sRGB), alpha 0 lấy `_SideColor`; `_Flash`, `_Fade`.
+- **Số màu**: như mockup web (three.js), con số màu chính là albedo tuyến tính, không qua chuyển sRGB. Màu vertex
+  dùng nguyên; màu của material (`_BaseColor`, `_SideColor`) được Unity đổi sRGB→tuyến tính nên shader đổi ngược
+  lại (`GameAuthoredColor`). Ảnh (texture) vẫn là sRGB như thường.
+- `Game/Figure`: model Blender, màu vertex, alpha 0 lấy `_SideColor`; `_Flash`, `_Fade`.
 - `Game/Block`: khối code dựng, `_BaseColor`.
 - `Game/Cloth`: vải có hình (buồm, cờ): `_BaseMap` dán lên `_BaseColor`.
 - `Game/Ground`: nền và mặt biển (alpha blend).
@@ -86,6 +95,9 @@ Chỉ để nhìn. Sương có logic gameplay là chuyện khác, làm sau, khô
 - Sương theo khoảng cách của URP (linear, `MixFog`), tính từng pixel trong shader. Mặc định bắt đầu 40, hết 100:
   khu đánh nhau rõ, chỉ cảnh xa nhạt đi.
 - Sương viền map: dày dần trong `edgeFogCells` ô cuối, kín ở mép map (`MapEdgeFog.hlsl`), thay cho tấm `BorderFog`.
+  Shader `Game/*` áp qua `GameFog`.
+- Đảo mèo: sương viền kín ở cách mép map 30 (`SeaMargin`), dày dần trong dải 10 (`_MapEdgeBand`), nên biển quanh đảo
+  rộng và mờ dần mà không thêm tam giác. Tàu xuất phát từ trong vùng sương kín (z −36).
 - Màu nền camera = màu sương, nên cảnh tan vào nền.
 - Chưa làm: sương theo độ cao sát mặt nước, tấm mù trôi ngoài rìa.
 
@@ -115,6 +127,10 @@ Shader nước hiện có vẽ phẳng, viền bờ tính sẵn theo lưới ô 
 - Vệt phản chiếu mặt trời hoặc mặt trăng.
 - Giữ caustic của shader cũ.
 - Vệt sóng sau đuôi tàu khi chạy vào; gợn mưa khi mưa.
+
+Đã làm cho đảo mèo (`Water.shader`, `CatIsland`): màu, độ trong và bọt đọc từ texture độ sâu (`_DepthTex`, 0.5 đơn
+vị một texel) theo từng pixel; nước trong ở mọi chỗ, không làm đục để che đáy. Mesh mặt nước ít tam giác nhất có thể:
+chỉ dải ven bờ chia nhỏ, biển xa là tam giác lớn (skill `cut-unseen-geometry`).
 
 ## Hậu kỳ
 

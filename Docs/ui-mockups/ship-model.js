@@ -293,8 +293,12 @@ for (const s of [-1, 1]) {
 (function ramp() {
   // Stored under the front deck; it slides straight out through the bow, its top level with the deck.
   rampPivot = pivot(ship, [0, Deck - 0.012, Bow + RampLength]); rampPivot.name = 'Ramp';
-  takes(part(rampPivot, [0, -0.015, -RampLength / 2], [RampWidth - 0.02, 0.03, RampLength], Plank));
-  for (let i = 0; i < 5; i++) takes(part(rampPivot, [0, 0.002, -0.06 - i * 0.12], [RampWidth - 0.08, 0.006, 0.02], WoodDark));
+  // Boards laid across it with a thin gap between, in three wood tones, on two dark runners underneath that show
+  // through the gaps; all within the old slab's depth (0 down to -0.03) so it still stows in the bow.
+  const Boards = 6, Pitch = RampLength / Boards, Tones = [Plank, PlankLight, [0.74, 0.57, 0.37]];
+  for (let i = 0; i < Boards; i++)
+    takes(part(rampPivot, [0, -0.009, -(i + 0.5) * Pitch], [RampWidth - 0.08, 0.018, Pitch - 0.012], Tones[(i * 2 + (i >> 1)) % 3]));
+  for (const s of [-1, 1]) takes(part(rampPivot, [s * 0.3, -0.024, -RampLength / 2], [0.08, 0.012, RampLength - 0.02], WoodDark));
   for (const s of [-1, 1]) takes(part(rampPivot, [s * (RampWidth / 2 - 0.01), -0.019, -RampLength / 2], [0.03, 0.03, RampLength + 0.012], Gold));
   // Gold dog heads on the bow posts either side of the ramp, looking ahead.
   for (const s of [-1, 1]) {
@@ -366,7 +370,8 @@ for (const s of [-1, 1]) {
     const chair = seat.up; chair.scale.setScalar(ThroneSize);
     part(chair, [0, 0.044, 0], [ChairHatch[0] - 0.02, 0.012, ChairHatch[1] - 0.02], Red);
     // The seat a little short at the front, so the admiral sits back against the back with his shins over its edge.
-    for (const lx of [-1, 1]) for (const lz of [-0.045, 0.08]) part(chair, [lx * 0.12, 0.06, lz], [0.03, 0.08, 0.03], Gold);
+    // The front legs stand a hair back from its front, not flush: their faces in its plane would fight.
+    for (const lx of [-1, 1]) for (const lz of [-0.04, 0.08]) part(chair, [lx * 0.12, 0.06, lz], [0.03, 0.08, 0.03], Gold);
     part(chair, [0, 0.11, 0.0225], [0.3, 0.035, 0.165], Red);
     // The back only up to the admiral's shoulders, so his head shows from behind.
     part(chair, [0, 0.19, 0.09], [0.296, 0.16, 0.03], Gold, [-10, 0, 0]);   // a hair narrower than the seat: no shared side

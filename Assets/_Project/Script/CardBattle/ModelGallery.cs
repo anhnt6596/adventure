@@ -28,7 +28,7 @@ public class ModelGallery : MonoBehaviour
         TroopFigure.PersianCat, TroopFigure.BeggarCat, TroopFigure.MonkCat, TroopFigure.ZitherCat,
         TroopFigure.LionCat, TroopFigure.NinjaCat, TroopFigure.SamuraiCat,
     };
-    static readonly string[] Tabs = { "Troops", "Bosses", "Cards", "Emblems", "Items", "Bases" };
+    static readonly string[] Tabs = { "Troops", "Bosses", "Cards", "Emblems", "Bases" };
 
     readonly struct Entry
     {
@@ -37,7 +37,7 @@ public class ModelGallery : MonoBehaviour
         public Entry(string label, System.Func<Transform, Bounds?> build) { Label = label; Build = build; }
     }
 
-    readonly List<Entry>[] _lists = { new List<Entry>(), new List<Entry>(), new List<Entry>(), new List<Entry>(), new List<Entry>(), new List<Entry>() };
+    readonly List<Entry>[] _lists = { new List<Entry>(), new List<Entry>(), new List<Entry>(), new List<Entry>(), new List<Entry>() };
     int _tab, _picked = -1;
     Vector2 _scroll, _lightScroll;
     bool _lighting;
@@ -45,6 +45,7 @@ public class ModelGallery : MonoBehaviour
     BlockFigure _figure;
     IBossSkills _boss;
     DogShip _ship;
+    CatIsland _island;
     GameObject _floor;
     Camera _cam;
     float _hour = 12f, _litHour = -1f;
@@ -96,21 +97,19 @@ public class ModelGallery : MonoBehaviour
                 _lists[c.kind == CardKind.Passive ? 3 : 2].Add(new Entry($"{c.displayName} ({c.id})",
                     parent => CardPortrait.Build(c, parent, out var b) ? b : (Bounds?)null));
             }
-        if (config != null)
-            foreach (var item in config.items)
-            {
-                if (item == null) continue;
-                var id = item.id;
-                _lists[4].Add(new Entry($"{item.displayName} ({id})",
-                    parent => CardPortrait.BuildItem(id, parent, out var b) ? b : (Bounds?)null));
-            }
         // The dogs' ship at the base's battle size (1.8 tiles of 2 units), at sea.
-        _lists[5].Add(new Entry("DogShip", parent =>
+        _lists[4].Add(new Entry("DogShip", parent =>
         {
             // Its bow toward the gallery's opening view.
             var ship = DogShip.Create(parent, 3.6f, BattleColors.PlayerStructure, Vector3.forward);
             Sea(parent, DogShip.WaterY * 3.6f);
             return Bounds(ship.transform);
+        }));
+        // The cats' first island as its mockup builds it (Docs/ui-mockups/cat-island.html), the ship at its bridge.
+        _lists[4].Add(new Entry("Cat island 1", parent =>
+        {
+            CatIsland.Create(parent, GuardHeight());
+            return new Bounds(CatIsland.BridgeMiddle, Vector3.one);
         }));
         Pick(0);
     }
@@ -131,10 +130,53 @@ public class ModelGallery : MonoBehaviour
         _figure = _stage.GetComponentInChildren<BlockFigure>();
         _boss = _stage.GetComponentInChildren<IBossSkills>();
         _ship = _stage.GetComponentInChildren<DogShip>();
+        _island = _stage.GetComponentInChildren<CatIsland>();
         // The ship floats on its own sea, not on the floor.
         _floor.SetActive(_ship == null);
         _focus = bounds.center;
         _distance = Mathf.Max(1.5f, bounds.extents.magnitude * 3f);
+        _cam.fieldOfView = GalleryFov;
+        if (_island != null)
+        {
+            BattleView();
+            EdgeFog(true);
+            _island.ShotDone += BattleView;
+        }
+    }
+
+    // The battle camera on the island (CardBattleConfig: pitch 30, yaw -45, FOV 20, 30 out), on the middle of the bridge.
+    void BattleView()
+    {
+        _focus = CatIsland.BridgeMiddle;
+        _pitch = config != null ? config.cameraPitch : 30f;
+        _yaw = config != null ? config.cameraYaw : -45f;
+        _distance = config != null ? config.cameraDistance : 30f;
+        _cam.fieldOfView = config != null ? config.cameraFov : 20f;
+    }
+
+    // The island's fog, as its mockup has it; off for everything else. The fog over the map's border (MapEdgeFog.hlsl)
+    // lies SeaMargin out past the 40x40-cell map, so the islets are not cut off, thickening over 1.2 cells; the
+    // distance fog's amount squared (clearer near, as thick far). Past the fog's end there is only its colour, so the
+    // camera draws no further; the small details stop at DetailCullDistance, deep in the fog.
+    void EdgeFog(bool on)
+    {
+        float m = CatIsland.SeaMargin;
+        Shader.SetGlobalVector("_MapEdgeRect", new Vector4(-m, -m, CatIsland.MapSize + 2f * m, CatIsland.MapSize + 2f * m));
+        Shader.SetGlobalVector("_MapEdgeAxis", new Vector4(1f, 0f, 0f, 1f));
+        Shader.SetGlobalFloat("_MapEdgeBand", on ? 10f : 0f);   // a long band, so the sea fades out
+        Shader.SetGlobalFloat("_GameFogCurve", on ? 1f : 0f);
+        var cull = new float[32];
+        if (on) cull[CatIsland.DetailLayer] = CatIsland.DetailCullDistance;
+        _cam.layerCullDistances = cull;
+    }
+
+    // The sentries on the cat fort stand as tall as an archer on the field, as BattleWorld has them.
+    float GuardHeight()
+    {
+        if (config != null)
+            foreach (var card in config.deck)
+                if (card != null && card.id == config.archerCard && card.troop != null) return Troop.FigureHeight(card.troop.bodyRadius);
+        return Troop.FigureHeight(0.28f);
     }
 
     void Clear()
@@ -143,14 +185,21 @@ public class ModelGallery : MonoBehaviour
         _figure = null;
         _boss = null;
         _ship = null;
+        _island = null;
+        EdgeFog(false);
         _floor.SetActive(true);
     }
 
+    const float GalleryFov = 35f;
+
+    // Cleared to the fog's colour (set every frame, as the fog can be tuned), so the world fades into it.
     static Camera GalleryCamera()
     {
         var cam = new GameObject("GalleryCamera").AddComponent<Camera>();
         cam.tag = "MainCamera";
-        cam.fieldOfView = 35f;
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = RenderSettings.fogColor;
+        cam.fieldOfView = GalleryFov;
         cam.nearClipPlane = 0.05f;
         return cam;
     }
@@ -239,7 +288,8 @@ public class ModelGallery : MonoBehaviour
         if (mouse != null)
         {
             Vector2 at = mouse.position.ReadValue();
-            bool overPanel = at.x < PanelWidth || at.x > Screen.width - PanelWidth * (_lighting ? 2f : 1f);
+            float panel = PanelWidth * UiScale;
+            bool overPanel = at.x < panel || at.x > Screen.width - panel * (_lighting ? 2f : 1f);
             if (!overPanel && (mouse.leftButton.isPressed || mouse.rightButton.isPressed))
             {
                 Vector2 d = mouse.delta.ReadValue();
@@ -249,15 +299,49 @@ public class ModelGallery : MonoBehaviour
             float wheel = mouse.scroll.ReadValue().y;
             if (!overPanel && Mathf.Abs(wheel) > 0.01f) _distance = Mathf.Clamp(_distance * (wheel > 0f ? 0.9f : 1.1f), 0.5f, 60f);
         }
+        _cam.backgroundColor = RenderSettings.fogColor;
+        if (_island != null && _island.Shooting) return;   // the docking shot has the camera
         _cam.transform.rotation = Quaternion.Euler(_pitch, _yaw, 0f);
         _cam.transform.position = _focus - _cam.transform.forward * _distance;
-        _cam.farClipPlane = _distance * 10f + 50f;
+        _cam.farClipPlane = _island != null ? RenderSettings.fogEndDistance + 10f : _distance * 10f + 50f;
         if (_figure != null) _target.Position = _figure.transform.position + _figure.transform.forward * 3f + Vector3.up * 0.4f;
+    }
+
+    // The panels are laid out on a virtual screen at least 800 by 600 and stretched to the real one, so they keep the
+    // same size against the view whatever its resolution, and on a large one are not left tiny.
+    const float RefWidth = 800f, RefHeight = 600f;
+    GUISkin _skin;
+
+    float UiScale => Mathf.Max(1f, Mathf.Min(Screen.width / RefWidth, Screen.height / RefHeight));
+    float ViewWidth => Screen.width / UiScale;
+    float ViewHeight => Screen.height / UiScale;
+
+    // A copy of the default skin with bigger text and taller buttons, easier to read and to hit.
+    GUISkin Skin()
+    {
+        if (_skin != null) return _skin;
+        _skin = Instantiate(GUI.skin);
+        foreach (var s in new[] { _skin.label, _skin.button, _skin.box, _skin.toggle }) s.fontSize = 15;
+        _skin.button.padding = new RectOffset(8, 8, 9, 9);
+        _skin.button.margin = new RectOffset(4, 4, 3, 3);
+        _skin.horizontalSlider.fixedHeight = 18f;
+        _skin.horizontalSlider.margin = new RectOffset(4, 4, 6, 10);
+        _skin.horizontalSliderThumb.fixedHeight = 18f;
+        _skin.horizontalSliderThumb.fixedWidth = 18f;
+        return _skin;
+    }
+
+    void OnDestroy()
+    {
+        if (_skin != null) Destroy(_skin);
     }
 
     void OnGUI()
     {
-        GUILayout.BeginArea(new Rect(0f, 0f, PanelWidth, Screen.height), GUI.skin.box);
+        GUI.skin = Skin();
+        GUI.matrix = Matrix4x4.Scale(new Vector3(UiScale, UiScale, 1f));
+        float w = ViewWidth, h = ViewHeight;
+        GUILayout.BeginArea(new Rect(0f, 0f, PanelWidth, h), GUI.skin.box);
         int tab = GUILayout.SelectionGrid(_tab, Tabs, 3);
         if (tab != _tab)
         {
@@ -276,7 +360,7 @@ public class ModelGallery : MonoBehaviour
         GUILayout.EndScrollView();
         GUILayout.EndArea();
 
-        GUILayout.BeginArea(new Rect(Screen.width - PanelWidth, 0f, PanelWidth, Screen.height), GUI.skin.box);
+        GUILayout.BeginArea(new Rect(w - PanelWidth, 0f, PanelWidth, h), GUI.skin.box);
         if (_picked >= 0 && _picked < list.Count) GUILayout.Label(_boss != null ? $"{_boss.Title}\n{list[_picked].Label}" : list[_picked].Label);
         if (GUILayout.Button("Rebuild")) Pick(_picked);
 #if UNITY_EDITOR
@@ -300,7 +384,15 @@ public class ModelGallery : MonoBehaviour
         {
             GUILayout.Space(8f);
             GUILayout.Label("Ship");
-            if (GUILayout.Button(_ship.Landed ? "Put to sea" : "Land (battle)")) _ship.Landed = !_ship.Landed;
+            if (_island != null && GUILayout.Button("Ship arrives")) _island.Arrive();
+            if (_island != null && GUILayout.Button("Docking shot (camera)"))
+                _island.PlayShot(_cam, config != null ? config.cameraPitch : 30f, config != null ? config.cameraYaw : -45f,
+                    config != null ? config.cameraDistance : 30f, config != null ? config.cameraFov : 20f);
+            if (GUILayout.Button(_ship.Landed ? "Put to sea" : "Land (battle)"))
+            {
+                if (_island != null) _island.StopArrival();
+                _ship.Landed = !_ship.Landed;
+            }
             if (GUILayout.Button($"Admirals: {_ship.Admirals}")) _ship.Admirals = _ship.Admirals % 3 + 1;
             if (GUILayout.Button("Flash")) _ship.Flash();
             if (GUILayout.Button($"Fisher: {(_ship.Fisher ? "on" : "off")}")) _ship.Fisher = !_ship.Fisher;
@@ -308,6 +400,13 @@ public class ModelGallery : MonoBehaviour
             var sea = _stage.Find("Sea");
             if (sea != null && GUILayout.Button(sea.gameObject.activeSelf ? "Hide sea (see hull)" : "Show sea"))
                 sea.gameObject.SetActive(!sea.gameObject.activeSelf);
+        }
+        if (_island != null)
+        {
+            GUILayout.Space(8f);
+            GUILayout.Label("Island");
+            if (GUILayout.Button("Battle camera")) BattleView();
+            if (GUILayout.Button(_island.CombatOnly ? "Show dressing" : "Combat strip only")) _island.CombatOnly = !_island.CombatOnly;
         }
         if (_boss != null)
         {
@@ -329,7 +428,7 @@ public class ModelGallery : MonoBehaviour
     // hour is applied again on every change, and Log prints the values to copy into the scene.
     void LightingPanel()
     {
-        GUILayout.BeginArea(new Rect(Screen.width - 2f * PanelWidth, 0f, PanelWidth, Screen.height), GUI.skin.box);
+        GUILayout.BeginArea(new Rect(ViewWidth - 2f * PanelWidth, 0f, PanelWidth, ViewHeight), GUI.skin.box);
         _lightScroll = GUILayout.BeginScrollView(_lightScroll);
         Retune(() =>
         {
@@ -409,8 +508,6 @@ public class ModelGallery : MonoBehaviour
         {
             foreach (var card in config.deck)
                 if (card != null) Write(CardPortrait.CardFile(card), CardPortrait.Fresh(card));
-            foreach (var item in config.items)
-                if (item != null) Write(CardPortrait.ItemFile(item.id), CardPortrait.FreshItem(item.id));
         }
         foreach (TroopFigure kind in System.Enum.GetValues(typeof(TroopFigure)))
             if (kind != TroopFigure.Capsule) Write(CardPortrait.FigureFile(kind), CardPortrait.FreshFigure(kind));

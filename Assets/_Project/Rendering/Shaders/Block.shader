@@ -33,7 +33,7 @@ Shader "Game/Block"
 
         half3 Albedo(Attributes input)
         {
-            return _BaseColor.rgb;
+            return GameAuthoredColor(_BaseColor.rgb);
         }
 
         #define GAME_SMOOTHNESS _Smoothness
