@@ -85,8 +85,10 @@ Blender. What is never seen is never built, and what is seen keeps its detail; t
 `cut-unseen-geometry` skill (`.claude/skills/cut-unseen-geometry/SKILL.md`):
 
 - Nobody sees the island from below or from behind; the battle camera turns, so its left and right sides are seen.
-- Behind the island is decided by each island's shape, not a fixed z. In its back half: no sand, no rocks, no earth
-  walls down to the sea; the terrace walls between its own cells stay. Past its back coast: no seabed.
+- Behind the island is decided by each island's shape, not a fixed z. In its back half: no sand, no rocks, the seabed
+  flat (not cut out). A wall down to the sea goes only where land stands in front of that sea (a cove behind the
+  island); one open to the front stays, as it is seen from the front left and right. Walls facing the back are never
+  built.
 - Earth is walls only where a column stands above its neighbour or the sea; boxes drop their bottom and back faces.
 - The seabed and the water: detail only near the surface and along the shore, big 2-triangle squares far out.
 - The water stays clear everywhere.

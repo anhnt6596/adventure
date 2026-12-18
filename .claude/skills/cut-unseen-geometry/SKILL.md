@@ -27,13 +27,15 @@ Derive the rules from that, by yourself. The user expects it without being told 
 - **Anything inside the island**: walls between neighbouring earth columns, the tops of earth under the ground, the
   water and seabed under the land. Earth is built as walls only where a column stands higher than its neighbour (or
   the sea), not as boxes.
-- **Behind the island**, decided by the island's own shape, never a fixed z. Two lines:
-  - **Its back half**: past the middle of its land (the mean z of its land cells). There: no rocks, no beach sand, no
-    earth walls down to the sea (on any side). The terrace walls between its own cells stay, because they are seen
-    from the front. The seabed at the sides of the back half stays, because it is seen from the front, but it is
-    flat and sandless. The user may ask for it shallower in places.
-  - **Past its back coast**: column by column, from just inside the land's last row, and overlapping the steps
-    between columns by about 0.7, so no strip is left along the edge. There: no seabed at all.
+- **Behind the island**: its back half, past the middle of its land (the mean z of its land cells), so each
+  island's own shape decides it, never a fixed z. There: no rocks, no beach sand, and the seabed lies flat.
+  - A wall down to the sea goes only where that sea has land in front of it (toward -z) in its column: a cove
+    behind the island, which nothing sees. Where the sea beside it is open to the front, the wall is seen from the
+    front left or right and stays. Terrace walls stay. Walls facing the back (+z) are never built, anywhere.
+  - The flat seabed is not cut out: once it is low-poly, a flat stretch is a few big 2-triangle squares, cheaper
+    than the cut edge. Only the seabed under the land goes.
+  - The user may ask for it shallower in places; keep such a change near the island, fading back to the open depth,
+    so no shallow corner reaches the edge of the depth field.
 - Parts sunk below the seabed (earth, piles, rock feet): stop at the seabed.
 
 ## What stays
@@ -56,7 +58,7 @@ Derive the rules from that, by yourself. The user expects it without being told 
     over dry sand.
   - A square with a neighbour's corners on its sides is a fan from its centre through all of them, so no crack opens
     between sizes.
-  - Cut whole squares (behind the island, under the land), never single triangles: triangles cut one by one leave a
+  - Cut whole squares (under the land), never single triangles: triangles cut one by one leave a
     diagonal saw edge. Do not refine along the cut either: nobody sees it.
 
   The seabed's real terrain stays: never replace the front seabed with a flat plane. A plane at a fixed depth

@@ -393,7 +393,7 @@ public class DogShip : MonoBehaviour
     {
         for (int i = 0; ; i++)
         {
-            if (Part("Throne" + i) == null) break;
+            if (_model.Part("Throne" + i) == null) break;   // past the last chair: not an error, so not Part()
             var throne = new Throne { Chair = LiftOf("Throne" + i), Table = LiftOf("Table" + i) };
             _thrones.Add(throne);
             Admiral(Part("Admiral" + i), throne.Chair.Up);
@@ -405,7 +405,7 @@ public class DogShip : MonoBehaviour
     {
         for (int i = 0; ; i++)
         {
-            var p = Part("Helm" + i);
+            var p = _model.Part("Helm" + i);   // past the path's last point: not an error, so not Part()
             if (p == null) break;
             _helmPath.Add(_root.InverseTransformPoint(p.position));
         }

@@ -17,7 +17,8 @@ public class CatIsland : MonoBehaviour
     const float TierH = 0.9f;           // one terrace step
     const float ShipWidth = 3.6f;       // the dogs' base, 1.8 tiles
     public const float MapSize = 80f;   // 40 cells
-    public const float SeaMargin = 30f; // the map's edge fog is thick this far out past the map: a wide sea, fading out
+    public const float SeaMargin = 48f; // how far past the map the depth field reaches (past it the sea is open depth)
+    public const float EdgeFogMargin = 0f;   // the map's edge fog lies right on the map's border
     public static readonly Vector3 BridgeMiddle = new Vector3(40f, 0f, 41f);   // the battle camera looks here
 
     // CardBattle_L1's cells from the bridge's foot to the base, rows 22..26, x 17..22: B brick (build cells), C the
@@ -55,7 +56,7 @@ public class CatIsland : MonoBehaviour
     uint _seed = 7;
 
     // The seabed's depth field: samples every half unit over the sea round the island, only as far as the map's edge
-    // fog (SeaMargin past the map): beyond it there is only the fog's colour, the camera's background.
+    // field (SeaMargin past the map): beyond it the sea is at its open depth.
     const float SeaX0 = -SeaMargin - 0.5f, SeaZ0 = -SeaMargin - 0.5f, SeaSize = MapSize + 2f * SeaMargin + 1f, SeaStep = 0.5f;
     const int SeaN = (int)(SeaSize / SeaStep);
     // At the land's foot the sand stands BeachTop over the water, sloping under it within BeachWidth; then the shelf.
@@ -286,7 +287,8 @@ public class CatIsland : MonoBehaviour
                 if (facing.y < -0.9f || facing.z > 0.86f) continue;
                 // Corners wound so the face looks out along n (Unity: front faces clockwise, normal = (b-a) x (c-a)).
                 Vector3 u = u0, w = v0;
-                if (Vector3.Dot(Vector3.Cross(u, w), n) < 0f) { var s = u; u = w; w = s; }
+                // The corners below run a, a + w, a + u + w, so the face's normal is w x u: make that n.
+                if (Vector3.Dot(Vector3.Cross(w, u), n) < 0f) { var s = u; u = w; w = s; }
                 Vector3 c = n * 0.5f;
                 Vector3 normal = nm.MultiplyVector(n).normalized;
                 verts[v] = m.MultiplyPoint3x4(c - u * 0.5f - w * 0.5f);
@@ -445,27 +447,30 @@ public class CatIsland : MonoBehaviour
     {
         float EarthTop(int x, int z) => (InCombat(x, z) ? 0 : Tier(x, z)) * TierH - 0.1f;
         var walls = new[] { (new List<Vector3>(), new List<Vector3>(), Cliff, "Cliff"), (new List<Vector3>(), new List<Vector3>(), Dirt, "Dirt") };
-        // The island's back half (past the middle of its land, so each island's own shape decides it): no wall down to
-        // the sea there, as no camera goes round the back; the terrace walls between its own cells stay.
+        // In the island's back half (past the middle of its land), a wall down to the sea is left out only where that
+        // sea has land in front of it, toward -z, in its column (a cove behind the island): nothing sees it there. Where
+        // that sea is open to the front, the wall shows from the front and stays. Terrace walls between cells stay.
         Behind(0f, 0f);   // sets _backLine
         float backLine = _backLine;
+        bool Hidden(int sx, int sz) { for (int j = sz - 1; j >= sz - 60; j--) if (Land(sx, j)) return true; return false; }
         foreach (var c in _land)
         {
             float top = EarthTop(c.x, c.y);
             var (verts, normals, _, _) = walls[top > 0f ? 0 : 1];
             bool back = (c.y + 0.5f) * Tile > backLine;
+            bool Skip(int nx, int nz) => back && !Land(nx, nz) && Hidden(nx, nz);
             float x0 = c.x * Tile, x1 = x0 + Tile, z0 = c.y * Tile, z1 = z0 + Tile;
             // +x side
             float low = Land(c.x + 1, c.y) ? EarthTop(c.x + 1, c.y) : BedUnder(x1, z0, x1 + 0.5f, z1) - 0.2f;
-            if (low < top - 1e-3f && !(back && !Land(c.x + 1, c.y)))
+            if (low < top - 1e-3f && !Skip(c.x + 1, c.y))
                 Quad(verts, normals, Vector3.right, new Vector3(x1, low, z0), new Vector3(x1, low, z1), new Vector3(x1, top, z1), new Vector3(x1, top, z0));
             // -x side (seen when the camera turns)
             low = Land(c.x - 1, c.y) ? EarthTop(c.x - 1, c.y) : BedUnder(x0 - 0.5f, z0, x0, z1) - 0.2f;
-            if (low < top - 1e-3f && !(back && !Land(c.x - 1, c.y)))
+            if (low < top - 1e-3f && !Skip(c.x - 1, c.y))
                 Quad(verts, normals, Vector3.left, new Vector3(x0, low, z1), new Vector3(x0, low, z0), new Vector3(x0, top, z0), new Vector3(x0, top, z1));
             // -z side
             low = Land(c.x, c.y - 1) ? EarthTop(c.x, c.y - 1) : BedUnder(x0, z0 - 0.5f, x1, z0) - 0.2f;
-            if (low < top - 1e-3f && !(back && !Land(c.x, c.y - 1)))
+            if (low < top - 1e-3f && !Skip(c.x, c.y - 1))
                 Quad(verts, normals, Vector3.back, new Vector3(x0, low, z0), new Vector3(x1, low, z0), new Vector3(x1, top, z0), new Vector3(x0, top, z0));
         }
         var mat = Resources.Load<Material>("Look/Figure");
@@ -645,7 +650,9 @@ public class CatIsland : MonoBehaviour
                 foreach (var (ix, iz, isz) in Islets) islet = Mathf.Min(islet, new Vector2(x - ix, z - iz).magnitude - isz * 1.5f);
                 float back = (1f - bt / BeachTop) * Sm(islet / 8f);
                 // Shallower along the island's -x side (the left islet's side), so the seabed there stands a little higher.
-                float flatDepth = BackDepth - (BackDepth - BackDepthLeft) * Sm((24f - x) / 10f);
+                // Raised on its -x side, near the island only: out from it, back to the open depth, so no shallow corner
+                // reaches the edge of the depth field.
+                float flatDepth = BackDepth - (BackDepth - BackDepthLeft) * Sm((24f - x) / 10f) * (1f - Sm((d - 8f) / 12f));
                 if (d == 0f) { _seaDepth[j * n + i] = Mathf.Max(-bt, back * flatDepth); continue; }
                 // The shelf only starts past the beach, so the sand runs out a few units before it dips under the water.
                 float depth = -bt + (bt + 0.25f) * Sm(d / BeachWidth) + OpenDepth * Sm((d - BeachWidth * 0.6f) / ShelfWidth)
@@ -660,8 +667,8 @@ public class CatIsland : MonoBehaviour
         // triangles as it can be (as the mockup's): one quadtree over a 512-unit square round the island. Full detail
         // (0.5 units) only where it comes near the surface: the beaches, the waterline, the shallows. 1 unit where it
         // still shows through the clear water (down to BedSeen). Everywhere else the squares stay as big as they can: a
-        // plain square is 2 triangles, so the far seabed is a handful of big rectangles. None under the land or behind
-        // the island, cut by whole squares so the cut runs straight. A square with a neighbour's corners on its sides is
+        // plain square is 2 triangles, so the far seabed is a handful of big rectangles. Behind the island, where it lies
+        // flat, too. None under the land, cut by whole squares so the cut runs straight. A square with a neighbour's corners on its sides is
         // a fan through them, so no crack opens between sizes. Past the square, to the horizon, a few huge triangles.
         Color sandC = C(0.86f, 0.78f, 0.55f), weedC = C(0.42f, 0.55f, 0.42f), deepC = C(0.16f, 0.3f, 0.4f);
         Color Tint(float d)
@@ -671,9 +678,9 @@ public class CatIsland : MonoBehaviour
             col.a = 1f;
             return col;
         }
-        const float Size = 512f, Fine = 0.5f, NearLo = -0.4f, NearHi = 1.5f, BedSeen = 3f, Far = 2000f;
+        const float Size = 176f, Root = 16f, Fine = 0.5f, NearLo = -0.4f, NearHi = 1.5f, BedSeen = 3f, Far = 2600f;   // x -48..128, z -24..152 the size the user marked; past it, huge triangles to the horizon
         const int N = (int)(Size / Fine), W = N + 1;
-        float X0 = 40f - Size / 2f, Z0 = 50f - Size / 2f;
+        float X0 = -48f, Z0 = -24f;
         var dep = new float[W * W];
         for (int j = 0; j <= N; j++)
             for (int i = 0; i <= N; i++) dep[j * W + i] = DepthAt(X0 + i * Fine, Z0 + j * Fine);
@@ -687,7 +694,7 @@ public class CatIsland : MonoBehaviour
                 float lo = Mathf.Min(Mathf.Min(e0, e1), Mathf.Min(e2, e3)), hi = Mathf.Max(Mathf.Max(e0, e1), Mathf.Max(e2, e3));
                 float cx = X0 + (i + 0.5f) * Fine, cz = Z0 + (j + 0.5f) * Fine;
                 int near = hi > NearLo && lo < NearHi ? 1 : 0, seen = hi > NearLo && lo < BedSeen ? 1 : 0;
-                int gone = Behind(cx, cz, true) || Land(Mathf.FloorToInt(cx / Tile), Mathf.FloorToInt(cz / Tile)) ? 1 : 0;
+                int gone = Land(Mathf.FloorToInt(cx / Tile), Mathf.FloorToInt(cz / Tile)) ? 1 : 0;
                 int k = (j + 1) * W + i + 1, l = (j + 1) * W + i, u = j * W + i + 1, ul = j * W + i;
                 nearSum[k] = near + nearSum[l] + nearSum[u] - nearSum[ul];
                 seenSum[k] = seen + seenSum[l] + seenSum[u] - seenSum[ul];
@@ -698,7 +705,7 @@ public class CatIsland : MonoBehaviour
         void Split(int i, int j, int n)
         {
             int gone = Sum(goneSum, i, j, n);
-            if (gone == n * n) return;   // wholly under the land or behind the island
+            if (gone == n * n) return;   // wholly under the land
             // Split where it comes near the surface, where it shows through the water, and where it is part gone (down
             // to 8 units: the cut need not be fine, as nobody sees it).
             if ((n > 1 && Sum(nearSum, i, j, n) > 0) || (n > 2 && Sum(seenSum, i, j, n) > 0) || (n > 16 && gone > 0))
@@ -710,7 +717,8 @@ public class CatIsland : MonoBehaviour
             if (gone * 2 > n * n) return;   // mostly gone
             leaves.Add((X0 + i * Fine, Z0 + j * Fine, n * Fine));
         }
-        Split(0, 0, N);
+        const int RootN = (int)(Root / Fine);
+        for (int j = 0; j < N; j += RootN) for (int i = 0; i < N; i += RootN) Split(i, j, RootN);
         (int, int) Key(float x, float z) => (Mathf.RoundToInt(x / Fine), Mathf.RoundToInt(z / Fine));
         var corners = new HashSet<(int, int)>();
         foreach (var (x, z, sz) in leaves)
@@ -755,7 +763,7 @@ public class CatIsland : MonoBehaviour
             int c = Extra(x + sz / 2f, z + sz / 2f);
             for (int i = 0; i < ring.Count; i++) Tri(c, ring[i], ring[(i + 1) % ring.Count]);
         }
-        // To the horizon: each side a fan from the far corners to the square's edge points (none behind the island).
+        // To the horizon: each side a fan from the far corners to the square's edge points.
         {
             float X1 = X0 + Size, Z1 = Z0 + Size;
             List<int> Edge(System.Func<Vector2, bool> onEdge, System.Func<Vector2, float> along)
@@ -776,9 +784,10 @@ public class CatIsland : MonoBehaviour
             {
                 (Edge(p => Near(p.y, Z0), p => p.x), Extra(X0 - Far, Z0 - Far), Extra(X1 + Far, Z0 - Far)),
                 (Edge(p => Near(p.x, X1), p => p.y), Extra(X1 + Far, Z0 - Far), Extra(X1 + Far, Z1 + Far)),
+                (Edge(p => Near(p.y, Z1), p => -p.x), Extra(X1 + Far, Z1 + Far), Extra(X0 - Far, Z1 + Far)),
                 (Edge(p => Near(p.x, X0), p => -p.y), Extra(X0 - Far, Z1 + Far), Extra(X0 - Far, Z0 - Far)),
             };
-            foreach (var (pts, o0, o1) in sides)
+            if (Far > 0f) foreach (var (pts, o0, o1) in sides)
             {
                 if (pts.Count < 2) continue;
                 int mid = (pts.Count - 1) / 2;
@@ -1272,9 +1281,9 @@ public class CatIsland : MonoBehaviour
     // one is 2 triangles. Past the square, to the horizon, a few huge triangles.
     Mesh SeaSurface()
     {
-        const float Size = 512f, Fine = 0.5f, ShoreLo = -0.4f, ShoreHi = 0.8f, Far = 2000f;
+        const float Size = 176f, Root = 16f, Fine = 0.5f, ShoreLo = -0.4f, ShoreHi = 0.8f, Far = 2600f;   // x -48..128, z -24..152 the size the user marked; past it, huge triangles to the horizon
         const int N = (int)(Size / Fine), W = N + 1;
-        float X0 = 40f - Size / 2f, Z0 = 50f - Size / 2f;
+        float X0 = -48f, Z0 = -24f;
         // Depth at every grid point, then per cell: does the shore cross it, and can any of it be seen (prefix sums).
         var dep = new float[W * W];
         for (int j = 0; j <= N; j++)
@@ -1306,7 +1315,8 @@ public class CatIsland : MonoBehaviour
             }
             leaves.Add((X0 + i * Fine, Z0 + j * Fine, n * Fine));
         }
-        Split(0, 0, N);
+        const int RootN = (int)(Root / Fine);
+        for (int j = 0; j < N; j += RootN) for (int i = 0; i < N; i += RootN) Split(i, j, RootN);
         (int, int) Key(float x, float z) => (Mathf.RoundToInt(x / Fine), Mathf.RoundToInt(z / Fine));
         var corners = new HashSet<(int, int)>();
         foreach (var (x, z, sz) in leaves)
@@ -1368,7 +1378,7 @@ public class CatIsland : MonoBehaviour
             (Edge(p => Near(p.y, Z1), p => -p.x), Extra(X1 + Far, Z1 + Far), Extra(X0 - Far, Z1 + Far)),
             (Edge(p => Near(p.x, X0), p => -p.y), Extra(X0 - Far, Z1 + Far), Extra(X0 - Far, Z0 - Far)),
         };
-        foreach (var (pts, o0, o1) in sides)
+        if (Far > 0f) foreach (var (pts, o0, o1) in sides)
         {
             if (pts.Count < 2) continue;
             int mid = (pts.Count - 1) / 2;
@@ -1412,8 +1422,8 @@ public class CatIsland : MonoBehaviour
         _dock = new Vector3(40f, -Deck * ShipWidth, 19 * Tile - (RampLength - Bow) * ShipWidth);
         Ship.Landed = true;
         Ship.Settle();
-        // Out of the fog past the map's edge (it lies SeaMargin out), on a curve, to the dock.
-        _arriveFrom = new Vector3(_dock.x + 18f, _dock.y, -36f);   // out in the thick fog
+        // Out of the distance fog (thick 100 from the battle camera), on a curve, to the dock.
+        _arriveFrom = new Vector3(_dock.x + 18f, _dock.y, -8f);   // out in the fog at the map's edge
         _arriveVia = new Vector3(_dock.x, _dock.y, (_dock.z - 8f) / 2f);
         _along = (_dock - _arriveVia).normalized;
         float length = 0f;

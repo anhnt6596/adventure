@@ -34,11 +34,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 // colour #9fd3ee, which is also the background. On top, the map-edge fog (MapEdgeFog.hlsl): it thickens over the
 // last edgeFogCells (1.2) cells and is full at the border of the 40x40-cell map. The scene is mirrored on z, so the
 // map's z 0..80 is -80..0 here.
-// The distance fog eases in (squared), so the near ground is crisper and the far fog is as before. The edge fog sits
-// SeaMargin beyond the map's border, so the sea round the island (and its islets) is not cut off at the map's edge.
-// The sea reaches SeaMargin past the map before the edge fog closes it off, fading over EdgeBand: no new triangles, the
-// water and seabed already reach that far.
-const FogColor = 0x9fd3ee, FogStart = 40, FogEnd = 100, MapSize = 80, SeaMargin = 30, EdgeBand = 10;
+// The fog is by distance from the camera only, eased in (squared) so the near ground is crisper and the far fog is
+// as before. No fog at the map's edge (the old game's MapEdgeFog, which painted fog on fixed ground): the world fades
+// with distance wherever the camera is.
+const FogColor = 0x9fd3ee, FogStart = 40, FogEnd = 100, MapSize = 80;
 THREE.ShaderChunk.fog_pars_vertex += '\n#ifdef USE_FOG\nvarying vec3 vFogWorld;\n#endif\n';
 THREE.ShaderChunk.fog_vertex += '\n#ifdef USE_FOG\nvFogWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif\n';
 THREE.ShaderChunk.fog_pars_fragment += '\n#ifdef USE_FOG\nvarying vec3 vFogWorld;\n#endif\n';
@@ -46,10 +45,7 @@ THREE.ShaderChunk.fog_fragment = `
 #ifdef USE_FOG
   float fogFactor = clamp((vFogDepth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
   fogFactor *= fogFactor;
-  vec2 local = vec2(vFogWorld.x, -vFogWorld.z) + vec2(${SeaMargin.toFixed(1)});
-  vec2 toEdge = min(local, vec2(${(MapSize + 2 * SeaMargin).toFixed(1)}) - local);
-  float edge = smoothstep(0.0, 1.0, clamp(1.0 - min(toEdge.x, toEdge.y) / ${EdgeBand.toFixed(2)}, 0.0, 1.0));
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, max(fogFactor, edge));
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
 #endif
 `;
 
@@ -267,18 +263,21 @@ merged(groundCells, (c, w, h) => {
   const walls = { cliff: [], dirt: [] };
   const quad = (list, p0, p1, p2, p3) => list.push(...p0, ...p1, ...p2, ...p0, ...p2, ...p3);
   // The island's back half (past the middle of its land, so each island's own shape decides it): no wall down to the
-  // sea there, as no camera goes round the back; the terrace walls between its own cells stay.
+  // sea, as no camera goes round the back. But only where the sea beside the wall has land in front of it in its own
+  // column (a cove behind the island): where that sea is open to the front, the wall shows from the front and stays
+  // (dropping it left a hole the user saw). Terrace walls between its own cells stay.
   behind(0, 0);   // sets backLine
+  const hidden = (sx, sy) => { for (let j = sy - 1; j >= sy - 60; j--) if (land(sx, j)) return true; return false; };
   for (const c of earthCells) {
     const { x, y } = c, t = Number(c.kind), top = t * TierH - 0.1, list = t > 0 ? walls.cliff : walls.dirt;
     const x0 = x * Tile, x1 = x0 + Tile, z0 = y * Tile, z1 = z0 + Tile;
     const back = (y + 0.5) * Tile > backLine;
     let lo = earthTop(x + 1, y);   // +x
-    if (lo < top && !(back && !land(x + 1, y))) quad(list, [x1, lo, z0], [x1, lo, z1], [x1, top, z1], [x1, top, z0]);
+    if (lo < top && !(back && !land(x + 1, y) && hidden(x + 1, y))) quad(list, [x1, lo, z0], [x1, lo, z1], [x1, top, z1], [x1, top, z0]);
     lo = earthTop(x - 1, y);       // -x (seen when the camera turns)
-    if (lo < top && !(back && !land(x - 1, y))) quad(list, [x0, lo, z1], [x0, lo, z0], [x0, top, z0], [x0, top, z1]);
+    if (lo < top && !(back && !land(x - 1, y) && hidden(x - 1, y))) quad(list, [x0, lo, z1], [x0, lo, z0], [x0, top, z0], [x0, top, z1]);
     lo = earthTop(x, y - 1);       // -z (the front)
-    if (lo < top && !(back && !land(x, y - 1))) quad(list, [x0, lo, z0], [x1, lo, z0], [x1, top, z0], [x0, top, z0]);
+    if (lo < top && !(back && !land(x, y - 1) && hidden(x, y - 1))) quad(list, [x0, lo, z0], [x1, lo, z0], [x1, top, z0], [x0, top, z0]);
   }
   for (const [k, col] of [['cliff', Cliff], ['dirt', Dirt]]) {
     const g = new THREE.BufferGeometry();
@@ -350,7 +349,7 @@ for (let y = CY0 - 3; y <= 47; y++) for (let x = -3; x <= 43; x++) {
 // every half unit, the distance by a two-pass chamfer. The ship's channel, from the open sea to the bridge's foot, is
 // kept deep enough for its hull. The seabed mesh, the water's colour and foam, and whatever stands in the sea all read it.
 const Islets = [[2, 56, 4], [80, 72, 3]];
-const SeaArea = { x0: -160, z0: -150, size: 400, step: 0.5 }, SeaN = SeaArea.size / SeaArea.step;
+const SeaArea = { x0: -48, z0: -24, size: 176, step: 0.5 }, SeaN = SeaArea.size / SeaArea.step;
 // At the land's foot the sand stands BeachTop over the water, sloping under it within BeachWidth; then the shelf.
 const ChannelDepth = 2.4, BeachTop = 0.3, BeachWidth = 4, OpenDepth = 4.4, ShelfWidth = 14;
 const seaDepth = new Float32Array(SeaN * SeaN);
@@ -400,7 +399,9 @@ const seaDepth = new Float32Array(SeaN * SeaN);
     for (const [ix, iz, isz] of Islets) islet = Math.min(islet, Math.hypot(x - ix, z - iz) - isz * 1.5);
     const back = (1 - bt / BeachTop) * sm(islet / 8);
     // Shallower along the island's -x side (the left islet's side), so the seabed there stands a little higher.
-    const flatDepth = BackDepth - (BackDepth - BackDepthLeft) * sm((24 - x) / 10);
+    // Raised on its -x side, near the island only: out from it, back to the open depth, so no shallow corner reaches
+    // the edge of the depth field.
+    const flatDepth = BackDepth - (BackDepth - BackDepthLeft) * sm((24 - x) / 10) * (1 - sm((d - 8) / 12));
     if (d === 0) { seaDepth[j * N + i] = Math.max(-bt, back * flatDepth); continue; }
     // The shelf only starts past the beach, so the sand runs out a few units before it dips under the water.
     let depth = -bt + (bt + 0.25) * sm(d / BeachWidth) + OpenDepth * sm((d - BeachWidth * 0.6) / ShelfWidth)
@@ -441,9 +442,11 @@ const seaTime = { value: 0 };
   // island (as the water's). Full detail (0.5 units) only where it comes near the surface: the beaches, the waterline,
   // the shallows. 1 unit where it still shows through the clear water (down to BedSeen). Everywhere else, deep under
   // the water, the squares stay as big as they can: a plain square is 2 triangles, so the far seabed is a handful of
-  // big rectangles. None under the land or behind the island. A square with a neighbour's corners on its sides is a
+  // big rectangles; behind the island, where it lies flat, too. None under the land. A square with a neighbour's corners on its sides is a
   // fan through them, so no crack opens between sizes. Past the square, to the horizon, a few huge triangles.
-  const Size = 512, Fine = 0.5, N = Size / Fine, W = N + 1, X0 = 40 - Size / 2, Z0 = 50 - Size / 2;
+  // The sea: a square 176 across round the island (x -48..128, z -24..152), the size the user marked: 11 root
+  // squares of 16 halving down to 0.5. Past it, to the horizon, only a few huge triangles.
+  const Size = 176, Root = 16, Fine = 0.5, N = Size / Fine, RootN = Root / Fine, W = N + 1, X0 = -48, Z0 = -24;
   const Near = [-0.4, 1.5], BedSeen = 3;
   const bedDep = new Float32Array(W * W);
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) bedDep[j * W + i] = depthAt(X0 + i * Fine, Z0 + j * Fine);
@@ -452,7 +455,7 @@ const seaTime = { value: 0 };
     const d0 = bedDep[j * W + i], d1 = bedDep[j * W + i + 1], d2 = bedDep[(j + 1) * W + i], d3 = bedDep[(j + 1) * W + i + 1];
     const lo = Math.min(d0, d1, d2, d3), hi = Math.max(d0, d1, d2, d3), cx = X0 + (i + 0.5) * Fine, cz = Z0 + (j + 0.5) * Fine;
     const near = hi > Near[0] && lo < Near[1] ? 1 : 0, seen = hi > Near[0] && lo < BedSeen ? 1 : 0;
-    const gone = behind(cx, cz, true) || land(Math.floor(cx / Tile), Math.floor(cz / Tile)) ? 1 : 0;
+    const gone = land(Math.floor(cx / Tile), Math.floor(cz / Tile)) ? 1 : 0;
     const k = (j + 1) * W + i + 1, l = (j + 1) * W + i, u = j * W + i + 1, ul = j * W + i;
     nearSum[k] = near + nearSum[l] + nearSum[u] - nearSum[ul];
     seenSum[k] = seen + seenSum[l] + seenSum[u] - seenSum[ul];
@@ -462,7 +465,7 @@ const seaTime = { value: 0 };
   const leaves = [];
   const split = (i, j, n) => {
     const gone = sum(goneSum, i, j, n);
-    if (gone === n * n) return;   // wholly under the land or behind the island
+    if (gone === n * n) return;   // wholly under the land
     // Split where it comes near the surface, where it shows through the water, and where it is part gone (down to
     // 8 units: the cut need not be fine, as nobody sees it).
     if ((n > 1 && sum(nearSum, i, j, n)) || (n > 2 && sum(seenSum, i, j, n)) || (n > 16 && gone)) {
@@ -471,7 +474,7 @@ const seaTime = { value: 0 };
     if (gone * 2 > n * n) return;   // mostly gone
     leaves.push([X0 + i * Fine, Z0 + j * Fine, n * Fine]);
   };
-  split(0, 0, N);
+  for (let j = 0; j < N; j += RootN) for (let i = 0; i < N; i += RootN) split(i, j, RootN);
   const key = (x, z) => Math.round(x / Fine) + ',' + Math.round(z / Fine);
   const corners = new Set();
   for (const [x, z, sz] of leaves) for (const [cx, cz] of [[x, z], [x + sz, z], [x, z + sz], [x + sz, z + sz]]) corners.add(key(cx, cz));
@@ -492,15 +495,16 @@ const seaTime = { value: 0 };
     const c = P.length / 3; P.push(x + sz / 2, 0, z + sz / 2);
     for (let i = 0; i < ring.length; i++) tri(c, ring[i], ring[(i + 1) % ring.length]);
   }
-  // To the horizon: each side a fan from the far corners to the square's edge points (none behind the island).
+  // To the horizon: each side a fan from the far corners to the square's edge points.
   {
-    const Far = 2000, X1 = X0 + Size, Z1 = Z0 + Size;
+    const Far = 2600, X1 = X0 + Size, Z1 = Z0 + Size;
     const edge = (onEdge, along) => [...at.keys()].map(k => k.split(',').map(v => v * Fine)).filter(onEdge)
       .sort((p, q) => along(p) - along(q)).map(([x, z]) => vert(x, z));
     const far = (x, z) => { P.push(x, 0, z); return P.length / 3 - 1; };
-    for (const [pts, o0, o1] of [
+    if (Far > 0) for (const [pts, o0, o1] of [
       [edge(([x, z]) => z === Z0, ([x]) => x), far(X0 - Far, Z0 - Far), far(X1 + Far, Z0 - Far)],
       [edge(([x, z]) => x === X1, ([, z]) => z), far(X1 + Far, Z0 - Far), far(X1 + Far, Z1 + Far)],
+      [edge(([x, z]) => z === Z1, ([x]) => -x), far(X1 + Far, Z1 + Far), far(X0 - Far, Z1 + Far)],
       [edge(([x, z]) => x === X0, ([, z]) => -z), far(X0 - Far, Z1 + Far), far(X0 - Far, Z0 - Far)],
     ]) {
       if (pts.length < 2) continue;
@@ -914,7 +918,7 @@ const waterMat = new THREE.ShaderMaterial({
     void main() {
       vec2 uv = (vPos.xz - uArea.xy) / uArea.zw;
       bool inside = all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)));
-      float depth = inside ? texture2D(uDepth, uv).r * 6.0 : 6.0;
+      float depth = inside ? texture2D(uDepth, uv).r * 6.0 : 4.4;   // outside the field: the open depth, as the seabed there
       float t = uTime, e = 0.08;
       float r0 = ripples(vPos.xz, t);
       vec3 n = normalize(vec3(-(ripples(vPos.xz + vec2(e, 0.0), t) - r0) / e * 0.07, 1.0,
@@ -955,7 +959,9 @@ waterMat.uniforms.uDepth.value = depthTex;
 // foam come from the depth texture, per pixel. None under the land or under dry sand. Each square a fan through its
 // neighbours' corners, so no crack opens between sizes. Past the square, to the horizon, a few huge triangles.
 const waterGeo = (() => {
-  const Size = 512, Fine = 0.5, N = Size / Fine, X0 = 40 - Size / 2, Z0 = 50 - Size / 2, Shore = [-0.4, 0.8];
+  // The sea: a square 176 across round the island (x -48..128, z -24..152), the size the user marked: 11 root
+  // squares of 16 halving down to 0.5. Past it, to the horizon, only a few huge triangles.
+  const Size = 176, Root = 16, Fine = 0.5, N = Size / Fine, RootN = Root / Fine, X0 = -48, Z0 = -24, Shore = [-0.4, 0.8];
   // Depth at every grid point, then per cell: does the shore cross it, and can any of it be seen.
   const dep = new Float32Array((N + 1) * (N + 1));
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) dep[j * (N + 1) + i] = depthAt(X0 + i * Fine, Z0 + j * Fine);
@@ -976,7 +982,7 @@ const waterGeo = (() => {
     if (n > 1 && sum(fineSum, i, j, n)) { const h = n / 2; split(i, j, h); split(i + h, j, h); split(i, j + h, h); split(i + h, j + h, h); return; }
     leaves.push([X0 + i * Fine, Z0 + j * Fine, n * Fine]);
   };
-  split(0, 0, N);
+  for (let j = 0; j < N; j += RootN) for (let i = 0; i < N; i += RootN) split(i, j, RootN);
   const key = (x, z) => Math.round(x / Fine) + ',' + Math.round(z / Fine);
   const corners = new Set();
   for (const [x, z, sz] of leaves) for (const [cx, cz] of [[x, z], [x + sz, z], [x, z + sz], [x + sz, z + sz]]) corners.add(key(cx, cz));
@@ -999,11 +1005,11 @@ const waterGeo = (() => {
     for (let i = 0; i < ring.length; i++) tri(c, ring[i], ring[(i + 1) % ring.length]);
   }
   // To the horizon: each side a fan from the far corners to the square's edge points.
-  const Far = 2000, X1 = X0 + Size, Z1 = Z0 + Size;
+  const Far = 2600, X1 = X0 + Size, Z1 = Z0 + Size;
   const edge = (onEdge, along) => [...at.keys()].map(k => k.split(',').map(v => v * Fine)).filter(onEdge)
     .sort((a, b) => along(a) - along(b)).map(([x, z]) => vert(x, z));
   const far = (x, z) => { P.push(x, WaterY, z); return P.length / 3 - 1; };
-  for (const [pts, o0, o1] of [
+  if (Far > 0) for (const [pts, o0, o1] of [
     [edge(([x, z]) => z === Z0, ([x]) => x), far(X0 - Far, Z0 - Far), far(X1 + Far, Z0 - Far)],
     [edge(([x, z]) => x === X1, ([, z]) => z), far(X1 + Far, Z0 - Far), far(X1 + Far, Z1 + Far)],
     [edge(([x, z]) => z === Z1, ([x]) => -x), far(X1 + Far, Z1 + Far), far(X0 - Far, Z1 + Far)],
@@ -1032,7 +1038,7 @@ M.ship.position.set(0, 0, 0);
 // soon as it is back on its mark it lands (sails furl, masts go down, the ramp slides out of the bow onto the bridge),
 // the rocking still dying away under it.
 const Dock = { x: shipAt.position.x, z: shipAt.position.z };
-const ArriveFrom = [Dock.x + 18, -36], ArriveVia = [Dock.x, (Dock.z - 8) / 2], ArriveTime = 7;
+const ArriveFrom = [Dock.x + 18, -8], ArriveVia = [Dock.x, (Dock.z - 8) / 2], ArriveTime = 7;
 const Coast = 0.7;               // how much of the run in is eased to a stop; the rest is the way it still has on at the bridge
 const SurgeDecay = 0.45;         // seconds for the run past its mark to drop to a third
 const SettleDecay = 0.9;         // seconds for the swaying to drop to a third

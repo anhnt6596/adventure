@@ -89,7 +89,7 @@ Shader "Game/Water"
                 float2 xz = input.positionOS.xz;
                 float2 uv = (xz - _Area.xy) / _Area.zw;
                 bool inside = all(uv >= 0.0) && all(uv <= 1.0);
-                float depth = inside ? SAMPLE_TEXTURE2D(_DepthTex, sampler_DepthTex, uv).r * 6.0 : 6.0;
+                float depth = inside ? SAMPLE_TEXTURE2D(_DepthTex, sampler_DepthTex, uv).r * 6.0 : 4.4;   // outside the field: the open depth, as the seabed there
 
                 float e = 0.08;
                 float r0 = Ripples(xz, t);

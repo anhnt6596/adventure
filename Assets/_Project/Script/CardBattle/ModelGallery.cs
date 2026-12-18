@@ -131,6 +131,7 @@ public class ModelGallery : MonoBehaviour
         _boss = _stage.GetComponentInChildren<IBossSkills>();
         _ship = _stage.GetComponentInChildren<DogShip>();
         _island = _stage.GetComponentInChildren<CatIsland>();
+        if (_ship == null && _island != null) _ship = _island.Ship;   // the island's ship: its arrival, docking shot and landing
         // The ship floats on its own sea, not on the floor.
         _floor.SetActive(_ship == null);
         _focus = bounds.center;
@@ -144,6 +145,9 @@ public class ModelGallery : MonoBehaviour
         }
     }
 
+    void PlayShot() => _island.PlayShot(_cam, config != null ? config.cameraPitch : 30f, config != null ? config.cameraYaw : -45f,
+        config != null ? config.cameraDistance : 30f, config != null ? config.cameraFov : 20f);
+
     // The battle camera on the island (CardBattleConfig: pitch 30, yaw -45, FOV 20, 30 out), on the middle of the bridge.
     void BattleView()
     {
@@ -155,15 +159,15 @@ public class ModelGallery : MonoBehaviour
     }
 
     // The island's fog, as its mockup has it; off for everything else. The fog over the map's border (MapEdgeFog.hlsl)
-    // lies SeaMargin out past the 40x40-cell map, so the islets are not cut off, thickening over 1.2 cells; the
+    // is off: the island fogs by distance from the camera only (the old MapEdgeFog stays in the game, unused here); the
     // distance fog's amount squared (clearer near, as thick far). Past the fog's end there is only its colour, so the
     // camera draws no further; the small details stop at DetailCullDistance, deep in the fog.
     void EdgeFog(bool on)
     {
-        float m = CatIsland.SeaMargin;
+        float m = CatIsland.EdgeFogMargin;
         Shader.SetGlobalVector("_MapEdgeRect", new Vector4(-m, -m, CatIsland.MapSize + 2f * m, CatIsland.MapSize + 2f * m));
         Shader.SetGlobalVector("_MapEdgeAxis", new Vector4(1f, 0f, 0f, 1f));
-        Shader.SetGlobalFloat("_MapEdgeBand", on ? 10f : 0f);   // a long band, so the sea fades out
+        Shader.SetGlobalFloat("_MapEdgeBand", 0f);   // no fog at the map's edge: the island fogs by distance from the camera only
         Shader.SetGlobalFloat("_GameFogCurve", on ? 1f : 0f);
         var cull = new float[32];
         if (on) cull[CatIsland.DetailLayer] = CatIsland.DetailCullDistance;
@@ -384,10 +388,6 @@ public class ModelGallery : MonoBehaviour
         {
             GUILayout.Space(8f);
             GUILayout.Label("Ship");
-            if (_island != null && GUILayout.Button("Ship arrives")) _island.Arrive();
-            if (_island != null && GUILayout.Button("Docking shot (camera)"))
-                _island.PlayShot(_cam, config != null ? config.cameraPitch : 30f, config != null ? config.cameraYaw : -45f,
-                    config != null ? config.cameraDistance : 30f, config != null ? config.cameraFov : 20f);
             if (GUILayout.Button(_ship.Landed ? "Put to sea" : "Land (battle)"))
             {
                 if (_island != null) _island.StopArrival();
@@ -405,6 +405,8 @@ public class ModelGallery : MonoBehaviour
         {
             GUILayout.Space(8f);
             GUILayout.Label("Island");
+            if (GUILayout.Button("Docking shot (camera)")) PlayShot();
+            if (GUILayout.Button("Ship arrives")) _island.Arrive();
             if (GUILayout.Button("Battle camera")) BattleView();
             if (GUILayout.Button(_island.CombatOnly ? "Show dressing" : "Combat strip only")) _island.CombatOnly = !_island.CombatOnly;
         }

@@ -96,8 +96,8 @@ Chỉ để nhìn. Sương có logic gameplay là chuyện khác, làm sau, khô
   khu đánh nhau rõ, chỉ cảnh xa nhạt đi.
 - Sương viền map: dày dần trong `edgeFogCells` ô cuối, kín ở mép map (`MapEdgeFog.hlsl`), thay cho tấm `BorderFog`.
   Shader `Game/*` áp qua `GameFog`.
-- Đảo mèo: sương viền kín ở cách mép map 30 (`SeaMargin`), dày dần trong dải 10 (`_MapEdgeBand`), nên biển quanh đảo
-  rộng và mờ dần mà không thêm tam giác. Tàu xuất phát từ trong vùng sương kín (z −36).
+- Đảo mèo: sương làm mới, chỉ theo độ xa so với camera (xa cam thì mờ), lượng sương tăng theo bình phương (gần rõ hơn,
+  xa vẫn dày như cũ). Không dùng sương viền map của game cũ (`MapEdgeFog` vẫn giữ, chỉ không dùng cho đảo).
 - Màu nền camera = màu sương, nên cảnh tan vào nền.
 - Chưa làm: sương theo độ cao sát mặt nước, tấm mù trôi ngoài rìa.
 
