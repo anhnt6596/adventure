@@ -42,6 +42,30 @@ Các luật đi kèm: không draw/shuffle, không điều khiển lính, giữ c
 - Có cả thẻ sản xuất quân định kỳ lẫn thẻ spawn ngay.
 - Action tiêu mana, có thể có cooldown riêng.
 
+### Gọi quân
+
+- Mỗi lần bấm gọi chỉ ra 1 quân.
+- Bấm thẻ: quân đi ra từ nhà, ở một vị trí ngẫu nhiên quanh cửa (40% ra ở chính giữa).
+- Kéo thẻ vào phần thềm tàu trước cửa (không tới ván): quân spawn ngay chỗ thả.
+- Lúc spawn có particle khói nhẹ.
+
+### Quân thủ thành trên chòi
+
+- Quân tay dài (trừ quân bay) có thể kéo lên chòi. Quân đó biến ngay thành quân thủ thành.
+- Quân thủ thành tăng 50% tầm đánh, chỉ đứng trên chòi đánh xuống.
+- Mỗi chòi có tối đa 2 con đứng.
+- Quân trên chòi vẫn có thể bị quân tay dài khác đánh.
+- Các thẻ xây tháp sẽ tìm chức năng khác thay thế sau.
+
+### Câu cá
+
+- Thẻ câu cá có thể xây, vào slot xây cố định của riêng nó: dãy bên phải tàu là dãy câu cá, có 4 slot câu.
+- Càng nhiều người câu, sản lượng cá câu được càng giảm.
+- Dãy câu cá dọn hết đồ linh tinh, để sẵn 4 cái ghế và 4 cái xô.
+- Lúc xây, các slot đặt được sáng lên; thả thẻ vào slot thì có particle khói (dùng chung với khói spawn quân).
+
+Các phần trên sẽ cân bằng lại sau.
+
 ## 4. Đảo-tàu và Build Island
 
 - Đảo của người chơi là một con tàu: layout và đội hình được giữ giữa các màn.
