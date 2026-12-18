@@ -48,7 +48,7 @@ public class DogShip : MonoBehaviour
     const float HelmDoorTime = 0.25f;
     const float HelmLookAhead = 0.08f; // he faces a point this far ahead on his way, so he turns before a corner
     const float PennantFlap = 12f;
-    const float LandTime = 2.3f;       // the whole landing (or putting to sea), sails to ramp
+    public const float LandTime = 2.3f;       // the whole landing (or putting to sea), sails to ramp
     const float ModelWidth = 3.6f;     // the width the model is built at, in its own units
     const float ThroneDrop = 0.5f;     // how far down the admiral's chair is stowed, in hold widths
 
@@ -63,7 +63,7 @@ public class DogShip : MonoBehaviour
     const float SternStart = 0.7f;
     const float BowHalf = 0.64f;
     const float SternHalf = 0.5f;
-    const float KeepTop = Deck + 0.4f;
+    const float KeepTop = Deck + 0.3f;
     // How deep a mast sinks and how short it telescopes to: down there the hull, rounding in, is still wide enough at
     // the masts to hold them, and the stowed mast's top is under the deck.
     const float MastSink = 0.34f;
@@ -165,6 +165,12 @@ public class DogShip : MonoBehaviour
         set => _target = value ? 1f : 0f;
     }
 
+    // Just over the fisher's head as he sits, for his catch's countdown; null while he is not on deck.
+    public Vector3? FisherTop => _fisherOn && _fisher != null ? _fisher.transform.position + Vector3.up * FisherHeight : (Vector3?)null;
+
+    // The landing (or the putting to sea) has played out.
+    public bool Settled => Mathf.Approximately(_ready, _target);
+
     // The fishing dog sitting on the port deck amidships, his rod out over the rail and a bucket beside him: there only
     // with the Fishing Dog card in the deck.
     public bool Fisher
@@ -239,6 +245,59 @@ public class DogShip : MonoBehaviour
         ship._helmAt = ship._helmLength;   // indoors already
         structure.Health.Damaged += _ => ship.Flash();
         return ship;
+    }
+
+    // As the battle's base on the island (BattleIsland): the island's own ship, which sails in and docks. It flashes when
+    // the structure is hurt; its bow turrets' tops (Guard0-1) are manned by the base's sentries, as the keep's front
+    // towers were; the Fishing Dog card's fisher sits on its deck once the card's Fisher comes to the base. Answers the
+    // structure's height.
+    public float Defend(BattleStructure structure, float guardHeight)
+    {
+        _base = structure;
+        structure.Health.Damaged += _ => Flash();
+        if (_model != null)
+            for (int i = 0; i < 2; i++)
+            {
+                var post = Part("Guard" + i);
+                if (post == null) continue;
+                var dog = Dog(post, Vector3.back, guardHeight, TroopFigure.ThrowingDog);
+                _guards.Add(dog.AsShooter());
+                _guardBodies.Add(dog);
+            }
+        return Height;
+    }
+
+    public IShooterView[] Guards => _guards.ToArray();
+    // Where each guard stands, in the same order: a guard's reach is measured from it, not from the base.
+    public Transform[] GuardSpots => _guardBodies.ConvertAll(g => g.transform).ToArray();
+
+    // Only so many posts are manned; the dogs on the others are not there at all.
+    public void ManGuards(int count)
+    {
+        for (int i = _guardBodies.Count - 1; i >= Mathf.Max(0, count); i--)
+        {
+            if (_guardBodies[i] != null) _guardBodies[i].gameObject.SetActive(false);
+            _guardBodies.RemoveAt(i);
+            _guards.RemoveAt(i);
+        }
+    }
+
+    readonly List<IShooterView> _guards = new List<IShooterView>();
+    readonly List<BlockFigure> _guardBodies = new List<BlockFigure>();
+    BattleStructure _base;
+    Fisher _baseFisher;
+
+    // The Fishing Dog's fisher comes to the base after the body is built, if the deck has the card at all.
+    void WatchFisher()
+    {
+        if (_base == null || _baseFisher != null || (_baseFisher = _base.GetComponent<Fisher>()) == null) return;
+        Fisher = true;
+        _baseFisher.Caught += Catch;
+    }
+
+    void OnDestroy()
+    {
+        if (_baseFisher != null) _baseFisher.Caught -= Catch;
     }
 
     // Ends the landing or the putting to sea at once, as if it had played out: landed with the helmsman indoors, or at
@@ -761,6 +820,7 @@ public class DogShip : MonoBehaviour
     void Update()
     {
         float dt = Time.deltaTime;
+        WatchFisher();
         if (_flash > 0f && (_flash -= dt) <= 0f) Paint(false);
         _ready = Mathf.MoveTowards(_ready, _target, dt / LandTime);
         if (_model != null)

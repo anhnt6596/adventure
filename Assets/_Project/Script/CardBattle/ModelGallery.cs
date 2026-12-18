@@ -141,17 +141,19 @@ public class ModelGallery : MonoBehaviour
         {
             BattleView();
             EdgeFog(true);
+            if (_sun != null) _sun.shadowStrength = CatIsland.ShadowStrength;
             _island.ShotDone += BattleView;
         }
     }
 
     void PlayShot() => _island.PlayShot(_cam, config != null ? config.cameraPitch : 30f, config != null ? config.cameraYaw : -45f,
-        config != null ? config.cameraDistance : 30f, config != null ? config.cameraFov : 20f);
+        config != null ? config.cameraDistance : 30f, config != null ? config.cameraFov : 20f, _island.transform.TransformPoint(CatIsland.BattleFocus));
 
-    // The battle camera on the island (CardBattleConfig: pitch 30, yaw -45, FOV 20, 30 out), on the middle of the bridge.
+    // The battle camera on the island (CardBattleConfig: pitch 30, yaw -45, FOV 20, 30 out), on the battle's focus, back
+    // from the bridge's middle toward the ship.
     void BattleView()
     {
-        _focus = CatIsland.BridgeMiddle;
+        _focus = _island != null ? _island.transform.TransformPoint(CatIsland.BattleFocus) : CatIsland.BattleFocus;
         _pitch = config != null ? config.cameraPitch : 30f;
         _yaw = config != null ? config.cameraYaw : -45f;
         _distance = config != null ? config.cameraDistance : 30f;

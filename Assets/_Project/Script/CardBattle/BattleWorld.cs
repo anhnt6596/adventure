@@ -140,6 +140,10 @@ public class BattleWorld
     // Each base fills 2x2 cells, centred on the road that runs out of it: a little short of two tiles a side.
     float BaseSide => Tile * 1.8f;
 
+    // The island's ship, standing in for the player's keep on the island (BattleIsland); null on the flat maps. Set
+    // before Build.
+    public DogShip Ship { get; set; }
+
     // The level being played: its enemy waves. Set before Build.
     public LevelDef Level { get; set; } = new LevelDef();
     public bool IsBase(GameObject go) =>
@@ -191,16 +195,33 @@ public class BattleWorld
             {
                 case BattleMarkerKind.PlayerBase:
                     _playerBaseAt = m.Position;
-                    DogKeep keep = null;
                     var keepStats = _config.playerBase.WithHp(_config.playerBase.hp * (1f + BaseHealthBoost));
-                    PlayerBase = Track(BattleStructure.Build("PlayerBase", m.Position, keepStats, Teams.Player, _root,
-                        b => (keep = DogKeep.Build(b, BaseSide, BattleColors.PlayerStructure, _enemyBaseAt - m.Position, GuardHeight)).Height, ""));
-                    PlayerBase.MakeSquare(_config.playerBase.radius);
-                    WatchGarrison();
-                    // The sentries on the keep's towers fight back, each a tower of its own picking its own target.
-                    keep.ManGuards(PlayerBaseGuards.Count);
-                    var posts = keep.Guards;
-                    var spots = keep.GuardSpots;
+                    IShooterView[] posts;
+                    Transform[] spots;
+                    if (Ship != null)
+                    {
+                        // On the island the base is the dogs' ship docked at the bridge's foot (BattleIsland).
+                        var ship = Ship;
+                        PlayerBase = Track(BattleStructure.Build("PlayerBase", m.Position, keepStats, Teams.Player, _root,
+                            b => ship.Defend(b, GuardHeight), ""));
+                        PlayerBase.MakeSquare(_config.playerBase.radius);
+                        WatchGarrison();
+                        ship.ManGuards(PlayerBaseGuards.Count);
+                        posts = ship.Guards;
+                        spots = ship.GuardSpots;
+                    }
+                    else
+                    {
+                        DogKeep keep = null;
+                        PlayerBase = Track(BattleStructure.Build("PlayerBase", m.Position, keepStats, Teams.Player, _root,
+                            b => (keep = DogKeep.Build(b, BaseSide, BattleColors.PlayerStructure, _enemyBaseAt - m.Position, GuardHeight)).Height, ""));
+                        PlayerBase.MakeSquare(_config.playerBase.radius);
+                        WatchGarrison();
+                        keep.ManGuards(PlayerBaseGuards.Count);
+                        posts = keep.Guards;
+                        spots = keep.GuardSpots;
+                    }
+                    // The sentries on the base fight back, each a tower of its own picking its own target.
                     for (int i = 0; i < posts.Length; i++)
                         Watchtower.Attach(this, PlayerBase, Tower(PlayerBaseGuards[i].tower), 1f, posts[i], 1f, spots[i]);
                     break;
@@ -268,6 +289,8 @@ public class BattleWorld
             r.field.Bind(terrain, () => exit);
         }
         GridPath.Bind(terrain);
+        // The Fishing Dog is at his post from the start, before the Ready; he only counts once the match is on.
+        StartFishing();
         return ok;
     }
 
@@ -473,7 +496,7 @@ public class BattleWorld
     public float DeployTime => _config.deployTime;
 
     // The sentries on both bases stand as tall as an archer on the field.
-    float GuardHeight => Troop.FigureHeight(Card(_config.archerCard).troop.bodyRadius);
+    public float GuardHeight => Troop.FigureHeight(Card(_config.archerCard).troop.bodyRadius);
 
     // A deck card by id; the enemy's units are drawn from these too.
     CardDef Card(string id)

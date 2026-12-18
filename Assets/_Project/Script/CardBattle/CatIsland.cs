@@ -18,8 +18,16 @@ public class CatIsland : MonoBehaviour
     const float ShipWidth = 3.6f;       // the dogs' base, 1.8 tiles
     public const float MapSize = 80f;   // 40 cells
     public const float SeaMargin = 48f; // how far past the map the depth field reaches (past it the sea is open depth)
+    public const float ShadowStrength = 0.4f;   // how dark the sun's shadows are on the island (1: the full ambient-only dark)
     public const float EdgeFogMargin = 0f;   // the map's edge fog lies right on the map's border
-    public static readonly Vector3 BridgeMiddle = new Vector3(40f, 0f, 41f);   // the battle camera looks here
+    public static readonly Vector3 BridgeMiddle = new Vector3(40f, 0f, 41f);
+    // Where the battle camera looks: back from the bridge's middle toward the ship (the battle's player base plus its
+    // camera lead, as the match works it out).
+    public static readonly Vector3 BattleFocus = new Vector3(40f, 0f, 38f);
+    // How far inside the map's border the battle camera's view is kept on the island, per side: left (-x), right (+x),
+    // behind the ship's stern (-z), toward the cats' house (+z). The camera then pans about 6 either way and back from
+    // BattleFocus, as far as before toward the cats.
+    public const float CameraInsetLeft = 14f, CameraInsetRight = 23f, CameraInsetStern = 21f, CameraInsetCats = 8f;
 
     // CardBattle_L1's cells from the bridge's foot to the base, rows 22..26, x 17..22: B brick (build cells), C the
     // base's 2x2, R the road from the bridge to the base's gate, g grass.
@@ -265,9 +273,9 @@ public class CatIsland : MonoBehaviour
     };
 
     // The boxes as one mesh: each a unit cube through its matrix, flat-shaded, in its own colour (Game/Figure takes a
-    // vertex colour with alpha 1 as the colour itself). Left out, as nothing ever sees them: a face looking (near
-    // enough) straight down, as the camera never looks up from under the island; a face looking toward the island's
-    // back (+z), within 30 degrees: the camera turns, but never round to the back. A box turned further keeps them all.
+    // vertex colour with alpha 1 as the colour itself). Left out, as nothing ever sees it: a face looking (near enough)
+    // straight down, as the camera never looks up from under the island. Every other face stays, the back (+z) ones
+    // too: a tree, a house or a rock shows its back as the camera turns.
     static Mesh Boxes(List<(Matrix4x4 m, Color color)> boxes)
     {
         int count = boxes.Count;
@@ -284,7 +292,7 @@ public class CatIsland : MonoBehaviour
             foreach (var (n, u0, v0) in Faces)
             {
                 Vector3 facing = nm.MultiplyVector(n).normalized;
-                if (facing.y < -0.9f || facing.z > 0.86f) continue;
+                if (facing.y < -0.9f) continue;
                 // Corners wound so the face looks out along n (Unity: front faces clockwise, normal = (b-a) x (c-a)).
                 Vector3 u = u0, w = v0;
                 // The corners below run a, a + w, a + u + w, so the face's normal is w x u: make that n.
@@ -1520,8 +1528,8 @@ public class CatIsland : MonoBehaviour
     // start and out only at the end.
     static readonly float[] ShotKeys = { 0f, 3.5f, 6.5f, ArriveTime + LandAfter + 2.4f, ArriveTime + LandAfter + 5f };   // helm, air, ship, admiral, battle
     // Ship-local hold widths: over the helmsman's left shoulder, ahead of the ensign's staff; ahead over the bow.
-    static readonly Vector3 HelmEye = new Vector3(-0.2f, 0.86f, 1.1f), HelmLook = new Vector3(0f, 0.4f, -1.6f);
-    static readonly Vector3 AdmiralAt = new Vector3(0f, 0.45f, 0.215f);   // over the first admiral's hatch
+    static readonly Vector3 HelmEye = new Vector3(-0.2f, 0.66f, 1.1f), HelmLook = new Vector3(0f, 0.3f, -1.6f);   // lowered with the sterncastle and the keep
+    static readonly Vector3 AdmiralAt = new Vector3(0f, 0.35f, 0.215f);   // over the first admiral's hatch
     const float AirBack = 13f, AirUp = 9f;   // units behind (astern of) and above the ship
     const float ShipFocusUp = 1.2f;          // the point watched on the ship, above its deck
     const float AdmiralNear = 0.8f;          // how much closer than the battle camera on the admiral
@@ -1531,18 +1539,27 @@ public class CatIsland : MonoBehaviour
     Camera _shotCam;
     Vector3 _battleOffset;
     float _battleFov, _shot = -1f;
+    Vector3? _focus;
+    float _hold;   // seconds left before the shot and the ship start: both stand at their start
 
     public bool Shooting => _shot >= 0f;
+    // How long the shot runs, start to the battle camera.
+    public static float ShotLength => ShotKeys[ShotKeys.Length - 1];
     // Called when the shot ends on the battle camera.
     public event System.Action ShotDone;
 
-    // Runs the arrival with the camera on it; ends on the battle camera (pitch, yaw, distance, fov), on the bridge's middle.
-    public void PlayShot(Camera cam, float pitch, float yaw, float distance, float fov)
+    // Runs the arrival with the camera on it; ends on the battle camera (pitch, yaw, distance, fov), looking at focus
+    // (a world point), or at the bridge's middle when none is given. For the first hold seconds the camera and the
+    // ship stand still at their start, then both set off (ShotLength does not count the hold).
+    public void PlayShot(Camera cam, float pitch, float yaw, float distance, float fov, Vector3? focus = null, float hold = 0f)
     {
+        _focus = focus;
         _shotCam = cam;
         _battleOffset = -(Quaternion.Euler(pitch, yaw, 0f) * Vector3.forward) * distance;
         _battleFov = fov;
         Arrive();
+        _hold = Mathf.Max(0f, hold);
+        if (_hold > 0f) _arrival = -1f;   // at its start, not yet under way
         _shot = 0f;
         _shotCam.farClipPlane = RenderSettings.fogEndDistance + 10f;   // past the fog's end there is only its colour
     }
@@ -1551,6 +1568,7 @@ public class CatIsland : MonoBehaviour
     {
         if (_shot < 0f) return;
         _shot = -1f;
+        _hold = 0f;
         ShotDone?.Invoke();
     }
 
@@ -1570,6 +1588,12 @@ public class CatIsland : MonoBehaviour
     void Shot(float dt)
     {
         if (_shot < 0f || _shotCam == null) return;
+        if (_hold > 0f)
+        {
+            _hold -= dt;
+            if (_hold > 0f) dt = 0f;
+            else { dt = -_hold; _hold = 0f; _arrival = dt; }   // under way now, the hold's overshoot counted
+        }
         _shot += dt;
         if (_shot >= ShotKeys[ShotKeys.Length - 1]) { StopShot(); return; }
         Transform ship = Ship.transform;
@@ -1579,7 +1603,7 @@ public class CatIsland : MonoBehaviour
         airEye.y = AirUp;
         Vector3 shipFocus = new Vector3(shipPos.x, ShipFocusUp, shipPos.z), shipEye = shipFocus + _battleOffset;
         Vector3 admiral = ship.TransformPoint(AdmiralAt), admiralEye = admiral + _battleOffset * AdmiralNear;
-        Vector3 middle = transform.TransformPoint(BridgeMiddle), battleEye = middle + _battleOffset;
+        Vector3 middle = _focus ?? transform.TransformPoint(BridgeMiddle), battleEye = middle + _battleOffset;
         Vector4 eye = Sweep(new[] { V(helmEye, HelmFov), V(airEye, AirFov), V(shipEye, _battleFov), V(admiralEye, _battleFov), V(battleEye, _battleFov) }, _shot);
         Vector3 look = Sweep(new[] { V(helmLook, 0f), V(transform.TransformPoint(CatBase), 0f), V(shipFocus, 0f), V(admiral, 0f), V(middle, 0f) }, _shot);
         _shotCam.transform.position = eye;

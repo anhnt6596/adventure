@@ -423,7 +423,7 @@ public class CardBattleHUD : MonoBehaviour
     }
 
     // Big in the middle before the fight: Ready while it waits, then Go! for a moment once it is on.
-    const float StartShown = 0.8f;
+    const float StartShown = CardBattleMatch.GoShown;
     Label _countdown;
 
     void BuildCountdown()
@@ -456,7 +456,8 @@ public class CardBattleHUD : MonoBehaviour
             return;
         }
         if (_match.State == MatchState.Playing && _startedAt < 0f) _startedAt = Time.unscaledTime;
-        bool start = _match.State == MatchState.Playing && Time.unscaledTime - _startedAt < StartShown;
+        // The tutorial match starts with no Ready or Go.
+        bool start = !_match.Intro && _match.State == MatchState.Playing && Time.unscaledTime - _startedAt < StartShown;
         _countdown.text = "Go!";
         float since = Time.unscaledTime - _startedAt;
         _countdown.style.scale = new Scale(Vector3.one * Mathf.Lerp(1.5f, 1f, Mathf.Clamp01(since * 5f)));
@@ -537,6 +538,7 @@ public class CardBattleHUD : MonoBehaviour
 
         UpdatePedestalPanel();
         UpdateStructureTags(world);
+        UpdateCatchCountdown(world);
 
         bool over = _match.State == MatchState.Won || _match.State == MatchState.Lost;
         _endScreen.style.display = over ? DisplayStyle.Flex : DisplayStyle.None;
@@ -716,6 +718,44 @@ public class CardBattleHUD : MonoBehaviour
             }
         }
         foreach (var s in _gone) _tags.Remove(s);
+    }
+
+    // Over the fishing dog's head on the ship: the time to his next catch, a bar that runs down to empty as the catch
+    // comes, in the camp timer's look.
+    VisualElement _catchBar, _catchFill;
+
+    void UpdateCatchCountdown(BattleWorld world)
+    {
+        if (_view == null) _view = Camera.main;   // set lazily elsewhere only on the first gold pop
+        var ship = world != null ? world.Ship : null;
+        var fisher = world != null && world.PlayerBase != null ? world.PlayerBase.GetComponent<Fisher>() : null;
+        // Only once the match is on (after the Go): before it the fisher sits there but nothing counts down.
+        Vector3? top = ship != null && fisher != null && world.Playing ? ship.FisherTop : null;
+        bool visible = top.HasValue && _view != null && _view.WorldToViewportPoint(top.Value).z > 0f;
+        if (!visible)
+        {
+            if (_catchBar != null) _catchBar.style.display = DisplayStyle.None;
+            return;
+        }
+        if (_catchBar == null)
+        {
+            _catchBar = new VisualElement { pickingMode = PickingMode.Ignore };
+            _catchBar.style.position = Position.Absolute;
+            _catchBar.style.width = TagBarWidth;
+            _catchBar.style.height = 5;
+            _catchBar.style.translate = new Translate(Length.Percent(-50), Length.Percent(-100));
+            _catchBar.style.backgroundColor = new Color(0f, 0f, 0f, 0.6f);
+            _catchFill = new VisualElement { pickingMode = PickingMode.Ignore };
+            _catchFill.style.height = Length.Percent(100);
+            _catchFill.style.backgroundColor = new Color(1f, 0.75f, 0.2f);
+            _catchBar.Add(_catchFill);
+            _root.Insert(0, _catchBar);
+        }
+        _catchBar.style.display = DisplayStyle.Flex;
+        Vector2 at = RuntimePanelUtils.CameraTransformWorldToPanel(_root.panel, top.Value, _view);
+        _catchBar.style.left = at.x;
+        _catchBar.style.top = at.y;
+        _catchFill.style.width = Length.Percent(100f * (1f - fisher.Progress));
     }
 
     StructureTag MakeTag(BattleStructure s)

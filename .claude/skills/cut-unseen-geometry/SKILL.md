@@ -22,8 +22,9 @@ Derive the rules from that, by yourself. The user expects it without being told 
 
 ## What goes
 
-- **Faces toward +z (the island's back) and downward faces** of every still box: never built. Boxes tilted or turned
-  far enough that those faces no longer point back or down keep all their faces.
+- **Downward faces** of every still box: never built. Its other faces all stay, the back (+z) included: trees and
+  houses are not cut (the user never asked for it). Boxes tilted or turned far enough that the bottom no longer
+  points down keep all their faces.
 - **Anything inside the island**: walls between neighbouring earth columns, the tops of earth under the ground, the
   water and seabed under the land. Earth is built as walls only where a column stands higher than its neighbour (or
   the sea), not as boxes.

@@ -5,6 +5,12 @@
 // shader: the main and additional lights with their shadow maps, the environment ambient of the Lighting window
 // (RenderSettings), reflections, and Unity's fog.
 
+// Matte, as the mockups' Lambert materials are: URP Lit's own switches turn off the specular highlight and the
+// reflection of the sky (which greyed the colours, most on faces seen at a slant, as the battle camera sees them).
+// The diffuse light, the ambient, the shadows and the fog are URP Lit's as before.
+#define _SPECULARHIGHLIGHTS_OFF
+#define _ENVIRONMENTREFLECTIONS_OFF
+
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "Assets/Framework/World/Runtime/Shaders/MapEdgeFog.hlsl"
 

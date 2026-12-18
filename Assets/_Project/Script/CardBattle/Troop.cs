@@ -96,6 +96,8 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
         troop._role = role;
         troop._post = at;
         troop._world = world;
+        // It comes in facing the other side's base, not the unit's default (+x), so it does not turn on the spot.
+        if (world != null) troop.Face((team == Teams.Player ? world.EnemyBasePosition : world.PlayerBasePosition) - at);
 
         var body = go.AddComponent<CollisionBody>();
         body.SetRadius(stats.bodyRadius);

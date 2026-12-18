@@ -108,8 +108,8 @@ public class CardBattleMatch : IStartable, ITickable
     public void BeginIntro()
     {
         if (State != MatchState.Lobby || _config.intro == null) return;
+        Intro = true;   // before the map loads: it decides how the ship comes in
         Begin(_config.intro, -1);
-        Intro = true;
     }
 
     void Begin(LevelDef def, int level)
@@ -218,21 +218,41 @@ public class CardBattleMatch : IStartable, ITickable
         World.ArrowPoisonSeconds = _poisonSeconds;
         World.Garrison = _garrison;
         World.BaseHealthBoost = _baseHealth;
+        // The cats' first island in the new 3D look, its ship the player's base (BattleIsland).
+        CatIsland island = BattleIsland.For(MapId) ? BattleIsland.Build(map, World.GuardHeight) : null;
+        World.Ship = island != null ? island.Ship : null;
         if (!World.Build(map, terrain)) return;
         if (terrain != null)
         {
             var tf = terrain.transform;
             _bounds = new Bounds(tf.position, Vector3.zero);
             _bounds.Encapsulate(tf.TransformPoint(new Vector3(terrain.Width * terrain.CellSize, 0f, terrain.Height * terrain.CellSize)));
+            // The view is kept this far inside the map's border, so the camera sees less round it.
+            float inset = _config != null ? _config.cameraBorderInset : 0f;
+            _bounds.Expand(new Vector3(-2f * inset, 0f, -2f * inset));
+            // On the island, its own per side: more behind the ship's stern and to the left and right.
+            if (island != null)
+            {
+                Vector3 min = _bounds.min, max = _bounds.max;
+                min.x += CatIsland.CameraInsetLeft - inset; max.x -= CatIsland.CameraInsetRight - inset;
+                min.z += CatIsland.CameraInsetStern - inset; max.z -= CatIsland.CameraInsetCats - inset;
+                _bounds.SetMinMax(min, max);
+            }
         }
 
         _pivot = new GameObject("CameraPivot").transform;
-        _pivot.position = World.PlayerBasePosition + Vector3.forward * _config.cameraLead;
+        // The camera opens a little ahead of the player's base, toward the enemy; on the island at the Gallery's own
+        // battle focus, the same point (the ship's base + cameraLead).
+        _pivot.position = island != null ? island.transform.TransformPoint(CatIsland.BattleFocus)
+            : World.PlayerBasePosition + Vector3.forward * _config.cameraLead;
         if (_camera != null)
         {
             _camera.Pitch = _config.cameraPitch;
             _camera.Yaw = Mathf.Repeat(_config.cameraYaw, 360f);
             _camera.Distance = _config.cameraDistance;
+            // On the island the camera looks at the ground itself, as the Gallery's battle view and the arrival shot's
+            // end do: no lift on the pivot, so the shot hands over without a jump.
+            if (island != null) _camera.PivotOffset = Vector3.zero;
             var view = _camera.GetComponent<Camera>();
             if (view != null)
             {
@@ -248,26 +268,89 @@ public class CardBattleMatch : IStartable, ITickable
         _preview = BattleVisual.Disc(_root, 0.6f, BattleColors.Valid);
         _preview.SetActive(false);
 
+        var cam = _camera != null ? _camera.GetComponent<Camera>() : null;
+        if (island != null)
+        {
+            BattleIsland.Light(cam);
+            // Every match but the game's first: the ship lies at the dock, sails set, and lands (sails in, anchors
+            // down, ramp out) under the battle camera; the Ready comes at a set time, as its sails come in.
+            if (!Intro)
+            {
+                _landing = island.Ship;
+                _landing.Landed = false;
+                _landing.Settle();
+                _landIn = ShipHold;
+                _readyIn = ReadyAt;
+                return;
+            }
+            // The game's first match (the tutorial): the ship sails in with the camera riding it, ending on the battle
+            // camera; the match is on as it ends, with no Ready or Go.
+            if (cam != null)
+            {
+                _camera.enabled = false;
+                island.ShotDone += () =>
+                {
+                    // Take over from right where the shot left the camera, so nothing moves.
+                    var eye = cam.transform;
+                    Vector3 at = eye.position + eye.forward * _camera.Distance;
+                    _pivot.position = new Vector3(at.x, 0f, at.z);
+                    _camera.enabled = true;
+                    _camera.SnapToTarget();
+                    if (State == MatchState.Preparing) BeginPlay();
+                };
+                island.PlayShot(cam, _config.cameraPitch, _config.cameraYaw, _config.cameraDistance, _config.cameraFov, _pivot.position);
+                return;
+            }
+        }
         Countdown = StartCountdown;
         State = MatchState.Starting;
     }
 
     // Before the fight a short Ready: the field can be looked over, nothing moves, no card is played. Then Go, and
     // everything starts at once: the enemy's waves, the towers, the cards' cooldowns.
-    const float StartCountdown = 2f;
+    const float StartCountdown = 1.5f;
     public float Countdown { get; private set; }
+
+    // Every match but the first: on coming into the scene, how long the ship stays still before it lands, and when
+    // the Ready comes (when the sails start coming in). Two plain times, not tied to each other.
+    const float ShipHold = 0.5f;
+    const float ReadyAt = 0.5f;
+
+    // How long the Go stays up once the match is on (CardBattleHUD).
+    public const float GoShown = 0.8f;
+
+    DogShip _landing;          // the island's ship, to land during the Ready (every match but the first)
+    float _landIn;             // seconds until it lands
+    float _readyIn = -1f;      // seconds until the Ready; -1: none
+
+    // The match is on: the enemy's waves, the towers, the cards' cooldowns.
+    void BeginPlay()
+    {
+        World.Playing = true;
+        World.Waves.Start();
+        State = MatchState.Playing;
+    }
 
     public void Tick()
     {
+        if (_landing != null && (_landIn -= Time.deltaTime) <= 0f)
+        {
+            _landing.Landed = true;
+            _landing = null;
+        }
+        if (State == MatchState.Preparing && _readyIn >= 0f && (_readyIn -= Time.deltaTime) <= 0f)
+        {
+            _readyIn = -1f;
+            Countdown = StartCountdown;
+            State = MatchState.Starting;
+        }
         if (State == MatchState.Starting)
         {
             Countdown -= Time.deltaTime;
             World.Tick();
             Pan();
             if (Countdown > 0f) return;
-            World.Playing = true;
-            World.Waves.Start();
-            State = MatchState.Playing;
+            BeginPlay();
         }
         if (State != MatchState.Playing) return;
 

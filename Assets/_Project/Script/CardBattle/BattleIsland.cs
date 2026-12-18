@@ -1,0 +1,89 @@
+using UnityEngine;
+
+// The battle on the cats' first island in the new 3D look, exactly as the Gallery shows it (Docs/RENDER.md): the
+// island, its sea and the dogs' ship (CatIsland) in place of the map's flat art; the Gallery's light, ambient and fog
+// at its opening hour; the battle camera's angle on the bridge's middle; and, before the Ready, the ship sailing in
+// with the camera riding it (CatIsland.PlayShot). The map prefab still gives the grid, the bridge and the markers: only
+// its own art is hidden. The old day-night lighting stays in the scene, switched off here.
+public static class BattleIsland
+{
+    // The maps the island stands in for: CatIsland is laid out on CardBattle_L1's cells.
+    public static bool For(string mapId) => mapId == "CardBattle_L1";
+
+    public static CatIsland Build(GameObject map, float guardHeight)
+    {
+        // The map's own art is deleted from the loaded copy, so it costs nothing: every renderer and its mesh, and the
+        // grass, which draws itself with no renderer. What the battle reads from the map (the grid, the bridges, the
+        // markers, the pedestals) has no art of its own and stays; the prefab itself is left as it is.
+        foreach (var r in map.GetComponentsInChildren<Renderer>(true)) Object.Destroy(r);
+        foreach (var f in map.GetComponentsInChildren<MeshFilter>(true)) Object.Destroy(f);
+        foreach (var g in map.GetComponentsInChildren<GrassField>(true)) Object.Destroy(g);
+        var holder = new GameObject("Island") { layer = BattleVisual.Layer }.transform;
+        var island = CatIsland.Create(holder, guardHeight);
+        // The cat fort is the enemy base's own: BattleWorld builds the same model on the same cells.
+        var fort = island.GetComponentInChildren<CatFort>(true);
+        if (fort != null) Object.Destroy(fort.gameObject);
+        return island;
+    }
+
+    // The Gallery's scene (DogvsCat/Gallery) at its opening hour, 10h: its sun, ambient and fog, as ModelGallery
+    // reads and dims them; the island's fog curve and detail culling as ModelGallery.EdgeFog sets them.
+    const float NoonPitch = 64.3f, NoonYaw = 68.3f, Sunrise = 6f, Sunset = 19f, Hour = 10f, HorizonPitch = 8f;
+    const float SunIntensity = 0.509f, ShadowBias = 0.05f, ShadowNormalBias = 0.4f;
+    static readonly Color AmbientSky = new Color(0.6263f, 0.6263f, 0.6263f);
+    static readonly Color AmbientEquator = new Color(0.5045f, 0.5325f, 0.4928f);
+    static readonly Color AmbientGround = new Color(0.325f, 0.411f, 0.282f);
+    static readonly Color FogColor = new Color(0.6235f, 0.8275f, 0.9333f);
+    const float FogStart = 40f, FogEnd = 100f;
+
+    public static void Light(Camera cam)
+    {
+        var dayNight = Object.FindFirstObjectByType<DayNightLighting>();
+        if (dayNight != null) dayNight.enabled = false;
+
+        var sun = RenderSettings.sun;
+        if (sun == null)
+            foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+                if (l.type == LightType.Directional) { sun = l; break; }
+        if (sun == null)
+        {
+            sun = new GameObject("Sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+        }
+        RenderSettings.sun = sun;
+        float t = (Hour - Sunrise) / (Sunset - Sunrise);
+        sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(HorizonPitch, NoonPitch, Mathf.Sin(t * Mathf.PI)), NoonYaw - 90f + 180f * t, 0f);
+        sun.color = Color.white;
+        sun.intensity = SunIntensity;
+        sun.shadows = LightShadows.Soft;
+        sun.shadowStrength = CatIsland.ShadowStrength;   // the same as the Gallery's island
+        sun.shadowBias = ShadowBias;
+        sun.shadowNormalBias = ShadowNormalBias;
+
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+        RenderSettings.ambientIntensity = 1f;
+        RenderSettings.ambientSkyColor = AmbientSky;
+        RenderSettings.ambientEquatorColor = AmbientEquator;
+        RenderSettings.ambientGroundColor = AmbientGround;
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.Linear;
+        RenderSettings.fogColor = FogColor;
+        RenderSettings.fogStartDistance = FogStart;
+        RenderSettings.fogEndDistance = FogEnd;
+
+        // Fog by distance from the camera only, squared; none at the map's edge (the old MapEdgeFog, unused here).
+        Shader.SetGlobalFloat("_MapEdgeBand", 0f);
+        Shader.SetGlobalFloat("_GameFogCurve", 1f);
+        // What still draws with the old Battle shaders (markers, rings) is lit by the same sky and ground.
+        Shader.SetGlobalVector("_BattleSkyColor", AmbientSky.linear);
+        Shader.SetGlobalVector("_BattleGroundColor", AmbientGround.linear);
+
+        if (cam == null) return;
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = FogColor;
+        cam.farClipPlane = FogEnd + 10f;   // past the fog's end there is only its colour
+        var cull = new float[32];
+        cull[CatIsland.DetailLayer] = CatIsland.DetailCullDistance;
+        cam.layerCullDistances = cull;
+    }
+}

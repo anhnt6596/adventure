@@ -89,7 +89,7 @@ Blender. What is never seen is never built, and what is seen keeps its detail; t
   flat (not cut out). A wall down to the sea goes only where land stands in front of that sea (a cove behind the
   island); one open to the front stays, as it is seen from the front left and right. Walls facing the back are never
   built.
-- Earth is walls only where a column stands above its neighbour or the sea; boxes drop their bottom and back faces.
+- Earth is walls only where a column stands above its neighbour or the sea; boxes drop only their bottom faces (their backs stay: trees and houses are not cut).
 - The seabed and the water: detail only near the surface and along the shore, big 2-triangle squares far out.
 - The water stays clear everywhere.
 

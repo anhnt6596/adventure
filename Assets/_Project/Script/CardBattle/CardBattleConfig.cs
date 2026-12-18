@@ -773,6 +773,8 @@ public class CardBattleConfig : ScriptableObject
     public float cameraMaxDistance = 30f;
     [Tooltip("How far up-map from the player base the camera centres at the start.")]
     public float cameraLead = 6f;
+    [Tooltip("World units the camera's view is kept inside the map's border on every side: more, and it sees less round the map.")]
+    [Min(0f)] public float cameraBorderInset = 8f;
 
     [Tooltip("Seconds a placed or produced troop stands still before it moves or attacks.")]
     [Min(0f)] public float deployTime = 0f;

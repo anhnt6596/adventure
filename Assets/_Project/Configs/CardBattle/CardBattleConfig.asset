@@ -1094,7 +1094,7 @@ MonoBehaviour:
       range: 0.1
       sight: 1.5
       speed: 1
-      bodyRadius: 0.14
+      bodyRadius: 0.2
       mass: 1
       priority: 1
       color: {r: 0.3, g: 0.6, b: 1, a: 1}
@@ -1115,7 +1115,7 @@ MonoBehaviour:
         range: 0.1
         sight: 2
         speed: 1.5
-        bodyRadius: 0.1
+        bodyRadius: 0.143
         mass: 1
         priority: 1
         color: {r: 0.5, g: 0.75, b: 1, a: 1}
@@ -1280,7 +1280,7 @@ MonoBehaviour:
       range: 0.1
       sight: 2
       speed: 1.5
-      bodyRadius: 0.1
+      bodyRadius: 0.143
       mass: 1
       priority: 1
       color: {r: 0.5, g: 0.75, b: 1, a: 1}
@@ -1379,7 +1379,7 @@ MonoBehaviour:
       range: 1.5
       sight: 2.5
       speed: 1
-      bodyRadius: 0.12
+      bodyRadius: 0.171
       mass: 1
       priority: 0
       color: {r: 0.4, g: 0.9, b: 1, a: 1}
@@ -1400,7 +1400,7 @@ MonoBehaviour:
         range: 0.1
         sight: 2
         speed: 1.5
-        bodyRadius: 0.1
+        bodyRadius: 0.143
         mass: 1
         priority: 1
         color: {r: 0.5, g: 0.75, b: 1, a: 1}
@@ -1454,7 +1454,7 @@ MonoBehaviour:
       range: 1.5
       sight: 2.5
       speed: 1
-      bodyRadius: 0.12
+      bodyRadius: 0.171
       mass: 1
       priority: 0
       color: {r: 0.72, g: 0.4, b: 1, a: 1}
@@ -1508,7 +1508,7 @@ MonoBehaviour:
       range: 0.125
       sight: 2
       speed: 1
-      bodyRadius: 0.2
+      bodyRadius: 0.286
       mass: 2.5
       priority: 1
       color: {r: 0.2, g: 0.35, b: 0.9, a: 1}
@@ -1530,7 +1530,7 @@ MonoBehaviour:
         range: 0.1
         sight: 2
         speed: 1.5
-        bodyRadius: 0.1
+        bodyRadius: 0.143
         mass: 1
         priority: 1
         color: {r: 0.5, g: 0.75, b: 1, a: 1}
@@ -1583,7 +1583,7 @@ MonoBehaviour:
       range: 0.1
       sight: 2
       speed: 1.2
-      bodyRadius: 0.14
+      bodyRadius: 0.2
       mass: 1
       priority: 2
       color: {r: 0.3, g: 0.6, b: 1, a: 1}
@@ -1607,7 +1607,7 @@ MonoBehaviour:
         range: 0.1
         sight: 2
         speed: 1.5
-        bodyRadius: 0.1
+        bodyRadius: 0.143
         mass: 1
         priority: 1
         color: {r: 0.5, g: 0.75, b: 1, a: 1}
@@ -1661,7 +1661,7 @@ MonoBehaviour:
       range: 0.25
       sight: 2
       speed: 1
-      bodyRadius: 0.28
+      bodyRadius: 0.4
       mass: 1
       priority: 0
       color: {r: 1, g: 1, b: 1, a: 1}
@@ -1680,7 +1680,7 @@ MonoBehaviour:
         range: 0.1
         sight: 2
         speed: 1.5
-        bodyRadius: 0.1
+        bodyRadius: 0.143
         mass: 1
         priority: 1
         color: {r: 0.5, g: 0.75, b: 1, a: 1}
@@ -1944,7 +1944,7 @@ MonoBehaviour:
       range: 0.25
       sight: 2
       speed: 1
-      bodyRadius: 0.28
+      bodyRadius: 0.4
       mass: 1
       priority: 0
       color: {r: 1, g: 1, b: 1, a: 1}
@@ -2002,7 +2002,7 @@ MonoBehaviour:
       range: 0.25
       sight: 2
       speed: 1
-      bodyRadius: 0.28
+      bodyRadius: 0.4
       mass: 1
       priority: 0
       color: {r: 1, g: 1, b: 1, a: 1}
@@ -2021,7 +2021,7 @@ MonoBehaviour:
         range: 0.1
         sight: 2
         speed: 1.5
-        bodyRadius: 0.1
+        bodyRadius: 0.143
         mass: 1
         priority: 1
         color: {r: 0.5, g: 0.75, b: 1, a: 1}
@@ -2086,7 +2086,7 @@ MonoBehaviour:
       range: 0.25
       sight: 2
       speed: 1
-      bodyRadius: 0.28
+      bodyRadius: 0.4
       mass: 1
       priority: 0
       color: {r: 1, g: 1, b: 1, a: 1}
@@ -2105,7 +2105,7 @@ MonoBehaviour:
         range: 0.1
         sight: 2
         speed: 1.5
-        bodyRadius: 0.1
+        bodyRadius: 0.143
         mass: 1
         priority: 1
         color: {r: 0.5, g: 0.75, b: 1, a: 1}
@@ -2158,7 +2158,7 @@ MonoBehaviour:
       range: 0.25
       sight: 2
       speed: 1
-      bodyRadius: 0.28
+      bodyRadius: 0.4
       mass: 1
       priority: 0
       color: {r: 1, g: 1, b: 1, a: 1}
@@ -2177,7 +2177,7 @@ MonoBehaviour:
         range: 0.1
         sight: 2
         speed: 1.5
-        bodyRadius: 0.1
+        bodyRadius: 0.143
         mass: 1
         priority: 1
         color: {r: 0.5, g: 0.75, b: 1, a: 1}
@@ -2519,7 +2519,7 @@ MonoBehaviour:
       range: 0.25
       sight: 2
       speed: 1
-      bodyRadius: 0.28
+      bodyRadius: 0.4
       mass: 1
       priority: 0
       color: {r: 1, g: 1, b: 1, a: 1}
@@ -2538,7 +2538,7 @@ MonoBehaviour:
         range: 0.1
         sight: 2
         speed: 1.5
-        bodyRadius: 0.1
+        bodyRadius: 0.143
         mass: 1
         priority: 1
         color: {r: 0.5, g: 0.75, b: 1, a: 1}
@@ -2595,7 +2595,7 @@ MonoBehaviour:
       range: 0.25
       sight: 2
       speed: 1
-      bodyRadius: 0.28
+      bodyRadius: 0.4
       mass: 1
       priority: 0
       color: {r: 1, g: 1, b: 1, a: 1}
@@ -2614,7 +2614,7 @@ MonoBehaviour:
         range: 0.1
         sight: 2
         speed: 1.5
-        bodyRadius: 0.1
+        bodyRadius: 0.143
         mass: 1
         priority: 1
         color: {r: 0.5, g: 0.75, b: 1, a: 1}
@@ -3985,7 +3985,7 @@ MonoBehaviour:
     range: 0.1
     sight: 2
     speed: 1.2
-    bodyRadius: 0.14
+    bodyRadius: 0.2
     mass: 1
     priority: 2
     color: {r: 0.3, g: 0.3, b: 0.35, a: 1}
@@ -4005,7 +4005,7 @@ MonoBehaviour:
     range: 1.5
     sight: 2.5
     speed: 1
-    bodyRadius: 0.12
+    bodyRadius: 0.171
     mass: 1
     priority: 0
     color: {r: 0.95, g: 0.8, b: 0.5, a: 1}

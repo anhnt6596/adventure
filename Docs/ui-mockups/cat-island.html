@@ -133,13 +133,12 @@ const { box, mat, D } = M;
 function pivot(parent, at=[0,0,0], euler=[0,0,0]) {
   const g = new THREE.Group(); g.position.set(...at); g.rotation.set(euler[0]*D, euler[1]*D, euler[2]*D, 'YXZ'); parent.add(g); return g;
 }
-// The island's still boxes, as the game builds them: no face the cameras can ever see. The camera turns, but never
-// round to the island's back nor under it, so no camera ever sees a face toward +z (the island's back) or down: those
-// are dropped. Only for boxes near enough upright and
-// square to the map (yaw within 30 degrees), so the dropped faces really face down and back.
+// The island's still boxes, as the game builds them: no camera looks up from under the island, so the bottom face is
+// dropped. Every other face stays, the back (+z) ones too: a tree, a house or a rock shows its back as the camera
+// turns. Only for boxes near enough upright, so the dropped face really faces down.
 const openBox = (() => {
   const g = box.clone(), src = g.index.array, keep = [];
-  for (const grp of g.groups) if (![3, 4].includes(grp.materialIndex))   // 3: -y (bottom), 4: +z (back)
+  for (const grp of g.groups) if (grp.materialIndex !== 3)   // 3: -y (bottom)
     for (let i = 0; i < grp.count; i++) keep.push(src[grp.start + i]);
   g.setIndex(keep); g.clearGroups(); return g;
 })();
@@ -1106,9 +1105,9 @@ function swayShip(t) {
 // Seconds: helm, air, on the ship, on the admiral (his chair is up 2 s after the order to land), the battle camera.
 const ShotKeys = [0, 3.5, 6.5, ArriveTime + LandAfter + 2.4, ArriveTime + LandAfter + 5];
 const ShotFov = [55, 38, BattleCam.fov, BattleCam.fov, BattleCam.fov];
-const AdmiralAt = [0, 0.45, 0.215], AdmiralNear = 0.8;          // ship-local: over his hatch; how much closer than the battle camera
+const AdmiralAt = [0, 0.35, 0.215], AdmiralNear = 0.8;          // ship-local: over his hatch; how much closer than the battle camera
 // Ship-local hold widths: over the helmsman's left shoulder (he stands at [0, 0.52, 0.98]), ahead of the ensign's staff.
-const HelmEye = [-0.2, 0.86, 1.1], HelmLook = [0, 0.4, -1.6];
+const HelmEye = [-0.2, 0.66, 1.1], HelmLook = [0, 0.3, -1.6];   // lowered with the sterncastle (one storey) and the keep
 const AirBack = 13, AirUp = 9;                                // world units behind (astern of) and above the ship
 const CatBase = new THREE.Vector3(40, 0, -50);                // Unity (40, 0, 50)
 const ShipFocusUp = 1.2;                                      // the point watched on the ship, above its deck

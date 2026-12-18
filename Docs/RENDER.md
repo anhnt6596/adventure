@@ -15,9 +15,9 @@ Khu đánh nhau vẫn phẳng ở mức 0, lưới ô giữ nguyên. 3D chỉ l�
 
 - **Gallery** (`Gallery.unity`, `ModelGallery`) là nơi duyệt model dưới ánh sáng thật: nền phẳng, không map. Dùng hệ
   mới bên dưới (`Game/*`).
-- **Trận** vẫn chạy hệ chuyển tiếp (`Battle/FigureLit`, `Battle/BandedLit`, `Battle/GroundLit`, `BattleLit.hlsl`,
-  `DayNightLighting`). Đảo 3D thay map dần từng phần; mỗi phần thay thì chuyển sang `Game/*`. Không đổi cả trận
-  một lần. Khi trận hết dùng thì xoá các shader `Battle/*` đó.
+- **Trận** trên đảo mèo 1 dựng lại giống hệt Gallery: đảo, biển và tàu chó của Gallery thay cho hình của map; ánh
+  sáng, ambient, sương, góc camera và mức zoom như Gallery. Vào trận là cảnh tàu chạy tới với camera bám theo, cập bến
+  xong mới Ready rồi Start. Hệ chuyển tiếp cũ (`Battle/*`, `DayNightLighting`) để nguyên, đảo không dùng.
 - Thử nghiệm hình ảnh (ánh sáng, shader, model mới) chỉ áp vào Gallery cho tới khi user duyệt. Hệ cũ (fog 2D...) không
   xoá, chỉ ngừng dùng.
 

@@ -9,6 +9,9 @@ const RampWidth = 1.12, RampLength = 0.6;
 const BowStart = -0.4, SternStart = 0.7;      // where the hull starts narrowing toward each end
 const BowHalf = 0.64, SternHalf = 0.5;        // half-beam at the very bow (just wider than the ramp) and stern
 const Width = 3.6, AdmiralHeight = 0.95, HelmsmanHeight = 0.68;
+// The keep's height to its roof (it was 0.4: it hid the fighting), and the sterncastle's wall: one storey above the
+// rail (it was two, raised to clear the keep's old roof).
+const KeepHeight = 0.3, CastleHeight = 0.28;
 const Wood=[0.45,0.27,0.14], WoodMid=[0.52,0.32,0.17], WoodDark=[0.3,0.18,0.1], Plank=[0.8,0.62,0.4], PlankLight=[0.88,0.73,0.5],
       Copper=[0.68,0.3,0.2], CopperDark=[0.52,0.22,0.15], Cream=[0.95,0.92,0.82], Iron=[0.24,0.25,0.28], Sail=[0.97,0.94,0.86],
       SailShade=[0.88,0.84,0.74], Glass=[1,0.82,0.38], Rope=[0.82,0.72,0.5], Gold=[1,0.8,0.2], GoldDark=[0.8,0.56,0.12],
@@ -315,28 +318,28 @@ for (const s of [-1, 1]) {
 // doorway in its front (gold frame, banners either side) that they come out of; corner pillars, lit windows, a gilded
 // rail round its roof terrace, and up there the admirals' chairs, which rise out of the roof for battle.
 (function keep() {
-  const H = 0.45, top = Deck + 0.4;
+  const H = 0.45, top = Deck + KeepHeight, v = KeepHeight / 0.4;   // v: its details' heights, scaled with it
   // The keep is the base the cats attack: a part of its own (Keep), the only one that flashes when hit.
   const k = pivot(ship, [0, 0, 0]); k.name = 'Keep';
-  takes(part(k, [0, Deck + 0.2, 0], [0.9, 0.4, 0.9], WoodMid));
-  for (let y = 0.08; y < 0.4; y += 0.08) takes(part(k, [0, Deck + y, 0], [0.905, 0.006, 0.905], Wood));
+  takes(part(k, [0, Deck + KeepHeight / 2, 0], [0.9, KeepHeight, 0.9], WoodMid));
+  for (let y = 0.08 * v; y < KeepHeight - 0.01; y += 0.08 * v) takes(part(k, [0, Deck + y, 0], [0.905, 0.006, 0.905], Wood));
   for (const x of [-1, 1]) for (const z of [-1, 1]) {
-    part(k, [x * H, Deck + 0.21, z * H], [0.09, 0.42, 0.09], WoodDark);
-    part(k, [x * H, Deck + 0.43, z * H], [0.11, 0.04, 0.11], Gold);
+    part(k, [x * H, Deck + (KeepHeight + 0.02) / 2, z * H], [0.09, KeepHeight + 0.02, 0.09], WoodDark);
+    part(k, [x * H, Deck + KeepHeight + 0.03, z * H], [0.11, 0.04, 0.11], Gold);
   }
   takes(part(k, [0, top, 0], [0.96, 0.04, 0.96], Side));
   takes(part(k, [0, top + 0.025, 0], [0.98, 0.012, 0.98], Gold));
   // The doorway the troops come out of, facing the ramp.
   // Flat on the wall, these take shadows with it (else a shadowed wall shows them as bright patches).
-  takes(part(k, [0, Deck + 0.13, -H - 0.004], [0.32, 0.26, 0.01], [0.05, 0.04, 0.04]));
-  takes(part(k, [0, Deck + 0.27, -H - 0.008], [0.4, 0.04, 0.015], Gold));
-  for (const s of [-1, 1]) takes(part(k, [s * 0.18, Deck + 0.13, -H - 0.008], [0.04, 0.27, 0.015], Gold));
-  takes(part(k, [0, Deck + 0.33, -H - 0.01], [0.09, 0.06, 0.01], Gold));
+  takes(part(k, [0, Deck + 0.13 * v, -H - 0.004], [0.32, 0.26 * v, 0.01], [0.05, 0.04, 0.04]));
+  takes(part(k, [0, Deck + 0.27 * v, -H - 0.008], [0.4, 0.04 * v, 0.015], Gold));
+  for (const s of [-1, 1]) takes(part(k, [s * 0.18, Deck + 0.13 * v, -H - 0.008], [0.04, 0.27 * v, 0.015], Gold));
+  takes(part(k, [0, Deck + 0.33 * v, -H - 0.01], [0.09, 0.06 * v, 0.01], Gold));
   for (const s of [-1, 1]) {
-    takes(part(k, [s * 0.3, Deck + 0.24, -H - 0.006], [0.1, 0.24, 0.006], Side));
-    takes(part(k, [s * 0.3, Deck + 0.13, -H - 0.006], [0.05, 0.03, 0.006], Side));
-    for (const z of [-0.18, 0.18]) takes(part(k, [s * (H + 0.004), Deck + 0.24, z], [0.01, 0.09, 0.08], Glass, [0, 0, 0], true));
-    takes(part(k, [s * 0.2, Deck + 0.24, H + 0.004], [0.08, 0.09, 0.01], Glass, [0, 0, 0], true));
+    takes(part(k, [s * 0.3, Deck + 0.24 * v, -H - 0.006], [0.1, 0.24 * v, 0.006], Side));
+    takes(part(k, [s * 0.3, Deck + 0.13 * v, -H - 0.006], [0.05, 0.03 * v, 0.006], Side));
+    for (const z of [-0.18, 0.18]) takes(part(k, [s * (H + 0.004), Deck + 0.24 * v, z], [0.01, 0.09 * v, 0.08], Glass, [0, 0, 0], true));
+    takes(part(k, [s * 0.2, Deck + 0.24 * v, H + 0.004], [0.08, 0.09 * v, 0.01], Glass, [0, 0, 0], true));
   }
   // Roof terrace: gilded posts round it but for the gap where the stairs come up, the admirals' chairs.
   for (let i = -4; i <= 4; i++) for (const s of [-1, 1]) {
@@ -395,7 +398,7 @@ for (const s of [-1, 1]) {
     thrones.push({ hole: seat.hole, doors: seat.doors, chair, table: t });
   });
   // Stairs up the keep's starboard side, rising toward the stern, a gilded handrail along their outer edge.
-  const Steps = 8, rise = 0.4 / Steps, z0s = -0.36, z1s = 0.4, run = (z1s - z0s) / Steps;
+  const Steps = 8, rise = KeepHeight / Steps, z0s = -0.36, z1s = 0.4, run = (z1s - z0s) / Steps;
   for (let i = 0; i < Steps; i++) {
     const hgt = (i + 1) * rise;
     takes(part(ship, [0.53, Deck + hgt / 2, z0s + (i + 0.5) * run], [0.15, hgt, run + 0.002], i % 2 ? WoodMid : Wood));
@@ -480,14 +483,14 @@ for (const s of [-1, 1]) {
   pivot(post, [0, h + 0.015, 0]).name = 'Guard' + (s < 0 ? 0 : 1);
 }
 
-// The sterncastle: raised above the keep's roof so the helmsman sees over the whole ship, its front wall facing the
-// hold with a door and windows, a gilded rail round its roof, the stern gallery of lit windows and a gold paw on the
-// transom, lanterns, the wheel. Its stairs climb out of a notch in each front corner to a landing, then turn inward,
-// down along the castle's front to the deck.
+// The sterncastle: one storey, its roof level with the keep's so the helmsman sees over the whole ship, its front
+// wall facing the hold with a door and windows, a gilded rail round its roof, the stern gallery of lit windows and a
+// gold paw on the transom, lanterns, the wheel. A straight stair at each front corner climbs aft from the deck, up
+// through a notch in the corner onto the roof.
 (function sterncastle() {
-  const z0 = 0.78, h = 0.48, xn = 0.68, zn = z0 + 0.16, rise = (h + 0.02) / 8, run_ = 0.04;
-  // Two storeys of windows, front and back alike, over the wall that shows above the ship's rail.
-  const WindowRows = [Rail + (h - Rail) / 4, Rail + (h - Rail) * 3 / 4];
+  const z0 = 0.78, h = CastleHeight, xn = 0.68, zn = z0 + 0.16, Steps = 8, rise = (h + 0.02) / Steps, run_ = 0.04;
+  // One storey of windows, front and back alike, over the wall that shows above the ship's rail.
+  const WindowRows = [Rail + (h - Rail) / 2];
   for (let z = z0; z < Stern - 0.02; z += 0.04) {
     const notch = z + 0.02 < zn;
     takes(part(ship, [0, Deck + h / 2, z + 0.02], [notch ? 2 * xn : 2 * halfBeam(z + 0.02) - 0.08, h, 0.042], WoodMid));
@@ -521,27 +524,20 @@ for (const s of [-1, 1]) {
   run(-xr, z0 + 0.03, xr, z0 + 0.03);
   for (const s of [-1, 1]) {
     run(s * xr, z0 + 0.03, s * xr, zn);
-    // Lower flight up from the deck, outward along the castle's front; the landing in the corner; the upper flight
-    // aft through the notch onto the roof.
-    for (let i = 0; i < 4; i++) {
-      const y = (i + 1) * rise, x = xn - 4 * run_ + (i + 0.5) * run_;
-      takes(part(ship, [s * x, Deck + y / 2, z0 - 0.08], [run_ + 0.002, y, 0.16], i % 2 ? Plank : PlankLight));
+    // One straight flight aft from the deck in front of the castle, up through the notch onto the roof.
+    const zb0 = zn - Steps * run_;
+    for (let i = 0; i < Steps; i++) {
+      const y = (i + 1) * rise;
+      takes(part(ship, [s * (xn + 0.09), Deck + y / 2, zb0 + (i + 0.5) * run_], [0.18, y, run_ + 0.002], i % 2 ? Plank : PlankLight));
     }
-    takes(part(ship, [s * (xn + 0.09), Deck + 2 * rise, z0 - 0.08], [0.18, 4 * rise, 0.16], Plank));
-    for (let i = 0; i < 4; i++) {
-      const y = (i + 5) * rise;
-      takes(part(ship, [s * (xn + 0.09), Deck + y / 2, z0 + (i + 0.5) * run_], [0.18, y, run_ + 0.002], i % 2 ? Plank : PlankLight));
-    }
-    // Handrails on the open sides: the front of the lower flight and the landing, the outside of the upper flight.
-    const zf = z0 - 0.155, hr = 0.08;
-    const path = [[xn - 4 * run_ + 0.01, Deck + rise + hr, zf], [xn, Deck + 4 * rise + hr, zf], [xo - 0.01, Deck + 4 * rise + hr, zf],
-                  [xo - 0.01, Deck + 4 * rise + hr, z0], [xo - 0.01, roof + railH, zn]];
+    // A handrail up its open outer side.
+    const hr = 0.08;
+    const path = [[xo - 0.01, Deck + rise + hr, zb0 + 0.005], [xo - 0.01, roof + railH, zn]];
     for (let i = 0; i < path.length - 1; i++)
       bar(ship, [s * path[i][0], path[i][1], path[i][2]], [s * path[i + 1][0], path[i + 1][1], path[i + 1][2]], 0.018, Gold);
     for (const [x, y, z] of path) part(ship, [s * x, y - hr / 2, z], [0.022, hr, 0.022], GoldDark);
   }
-  // Stern gallery: two rows of lit windows across the back, one for each deck of the castle, a gold
-  // paw on the transom under them.
+  // Stern gallery: a row of lit windows across the back, a gold paw on the transom under them.
   const zb = Stern + 0.003;   // just proud of the castle's back wall
   for (const y of WindowRows) for (let i = -2; i <= 2; i++) {
     takes(part(ship, [i * 0.18, Deck + y, zb], [0.1, 0.09, 0.004], Glass, [0, 0, 0], true));
@@ -576,9 +572,10 @@ for (const s of [-1, 1]) {
   // The helmsman at the wheel. For battle he runs off across the roof, down the port stairs (the roomier side on screen), along the
   // castle's front and in at the door; back to sea, out and up again. His way: spots Helm0 (the wheel) to the last,
   // inside the door.
-  const R = Deck + h + 0.02, landing = Deck + 4 * rise;
-  // He stands far enough back that his nose clears the wheel, and crosses the roof behind the rail's end post.
-  helmPath = [[0, R, 0.98], [-0.77, R, 1.0], [-0.77, R, 0.92], [-0.77, landing, 0.76], [-0.68, landing, 0.7],
+  const R = Deck + h + 0.02, foot = zn - Steps * run_;
+  // He stands far enough back that his nose clears the wheel, and crosses the roof behind the rail's end post; down
+  // the straight stair, along the castle's front and in at the door.
+  helmPath = [[0, R, 0.98], [-0.77, R, 1.0], [-0.77, R, 0.92], [-0.77, (R + Deck) / 2, (zn + foot) / 2], [-0.77, Deck, foot - 0.03],
               [-0.5, Deck, 0.7], [0, Deck, 0.7], [0, Deck, 0.84]];
   helmPath.forEach((p, i) => { pivot(ship, p).name = 'Helm' + i; });
   ({ s: helmsman, arms: helmArms } = sailor(ship, helmPath[0], HelmsmanHeight));
@@ -725,11 +722,11 @@ return {
     const up = i < admirals ? 1 : 0;
     for (const d of th.doors) d.hinge.rotation.set(0, 0, d.e * roofOpen * up * 110 * D, 'YXZ');
     th.hole.visible = roofOpen * up > 0.01;
-    th.chair.position.y = Deck + 0.4 - ThroneDrop * (1 - rise * up);
+    th.chair.position.y = Deck + KeepHeight - ThroneDrop * (1 - rise * up);
     th.chair.visible = rise * up > 0.001;
     for (const d of th.table.doors) d.hinge.rotation.set(0, 0, d.e * roofOpen * up * 110 * D, 'YXZ');
     th.table.hole.visible = roofOpen * up > 0.01;
-    th.table.up.position.y = Deck + 0.4 - ThroneDrop * (1 - rise * up);
+    th.table.up.position.y = Deck + KeepHeight - ThroneDrop * (1 - rise * up);
     th.table.up.visible = rise * up > 0.001;
   });
   // The sails roll up to their yards, then the rolls draw in to the mast and are gone before the yards fold.
