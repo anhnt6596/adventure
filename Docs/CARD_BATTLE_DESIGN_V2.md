@@ -63,7 +63,9 @@ Các luật đi kèm: không draw/shuffle, không điều khiển lính, giữ c
 - Càng nhiều người câu, sản lượng cá câu được càng giảm.
 - Dãy câu cá dọn hết đồ linh tinh, để sẵn 4 cái ghế và 4 cái xô.
 - Lúc xây, các slot đặt được sáng lên; thả thẻ vào slot thì có particle khói (dùng chung với khói spawn quân).
-- Sẽ có vài thẻ bài tương tác với câu cá. Ví dụ: Cần thủ biển sâu, câu được kho báu; mở ra được vàng/kim cương, đôi khi câu được mảnh thẻ.
+- Sẽ có vài thẻ bài tương tác với câu cá. Ví dụ:
+  - Cần thủ biển sâu: câu được kho báu; mở ra được vàng/kim cương, đôi khi câu được mảnh thẻ.
+  - Thợ câu hấp tấp: cơ bắp, câu nhanh nhưng ngẫu nhiên hơn. Có thể ra cá to, cá bé, đôi ủng (0 đồng), đôi khi câu ra lính (melee). Lính câu được đi bộ ra chiến trường đánh nhau luôn. Câu được hộ pháp là trúng số.
 
 Các phần trên sẽ cân bằng lại sau.
 
