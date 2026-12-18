@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>card-detail</title>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Quicksand:wght@500&family=Baloo+2:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  body { margin:0; padding:24px 32px; background:#1d1d1f; color:#e8e8ea; font-family:"Segoe UI",system-ui,sans-serif; }
+  h2 { margin:0 0 6px; font-size:22px; } h3 { font-size:16px; margin:30px 0 6px; }
+  .subtitle { color:#a9a9b3; margin:0 0 14px; max-width:960px; line-height:1.45; }
+  .stage { position:relative; width:960px; height:540px; border-radius:6px; overflow:hidden; background:#ffe2a8; }
+  .stage * { box-sizing:border-box; font-family:"Bungee",sans-serif; }
+  .abs { position:absolute; }
+
+  /* page frame, same as menu.html */
+  .head { left:0; right:0; top:0; height:58px; background:#ffb347; border-bottom:3px solid #1b1b2a; box-shadow:inset 0 -3px 0 #d0811a; }
+  .title { left:16px; top:12px; font-size:24px; color:#36220e; letter-spacing:1px; }
+  /* card cost (meat, amount on it like the card face) or the passive tag right after the name */
+  .title { display:flex; align-items:center; gap:10px; }
+  .ttag { position:relative; top:-2px; height:28px; padding:2px 10px 0; background:#fff1d0; border:2px solid #1b1b2a; border-radius:4px; box-shadow:inset 0 -2px 0 #d8c296; font-size:13px; color:#2e2416; letter-spacing:0; display:flex; align-items:center; }
+  .tcost { position:relative; top:-3px; width:46px; height:46px; }
+  .tcost img { width:100%; height:100%; }
+  .tcost b { position:absolute; left:50%; top:52%; transform:translate(-50%,-50%); font-weight:normal; font-size:17px; line-height:1; color:#fff8ef; -webkit-text-stroke:3.5px #1b1b2a; paint-order:stroke fill; }
+  .cur { right:10px; top:10px; display:flex; gap:8px; align-items:center; }
+  .pill { height:32px; display:flex; align-items:center; gap:5px; padding:1px 4px 0 4px; background:#fff1d0; border:2px solid #1b1b2a; border-radius:4px; box-shadow:inset 0 -2px 0 #d8c296; color:#2e2416; font-size:14px; }
+  .pill img { width:24px; height:24px; }
+  .pill .v { padding:0 2px; }
+  .plus { width:20px; height:20px; background:#3fc94a; border:2px solid #1b1b2a; border-radius:3px; box-shadow:inset 0 -2px 0 #238a2c; color:#f3fdea; font-size:13px; display:flex; align-items:center; justify-content:center; padding-bottom:1px; }
+  .b { display:flex; align-items:center; justify-content:center; border:3px solid #1b1b2a; border-radius:4px; background:#4a9cff; box-shadow:inset 0 -3px 0 #2a62c0; }
+  .menu { width:40px; height:40px; flex-direction:column; gap:4px; }
+  .menu i { display:block; width:20px; height:3.5px; background:#f2f7ff; border-radius:1px; }
+  .cornerback { right:0; bottom:0; z-index:5; width:84px; height:70px; background:#4a9cff; border-top:3px solid #1b1b2a; border-left:3px solid #1b1b2a; border-top-left-radius:14px; box-shadow:inset 0 -3px 0 #2a62c0; display:flex; align-items:center; justify-content:center; padding:0 0 3px 2px; }
+  .cornerback img { width:46px; height:46px; }
+  .cell { position:relative; display:flex; flex-direction:column; align-items:center; }
+  .tc { zoom:1; width:112px; height:140px; position:relative; background:var(--fr); border:3px solid #1b1b2a; border-radius:3px; padding:4px 4px 5px; box-shadow:inset 0 -3px 0 var(--dk); }
+  .tc * { font-family:"Arial Black","Segoe UI Black",Impact,sans-serif; }
+  .tc:has(> .meat) { border-top-left-radius:18px; }
+  .art { position:relative; height:100%; border:2px solid #1b1b2a; overflow:hidden; background:radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--sky) 55%, #fff) 0 28%, var(--sky) 62%, color-mix(in srgb, var(--sky) 70%, #000) 100%); }
+  .fig { position:absolute; left:0; right:0; top:50%; transform:translateY(-46%); text-align:center; font-size:74px; line-height:1; filter:drop-shadow(0 3px 0 rgba(0,0,0,.18)); }
+  .w-grass { --sky:#a8e4ff; } .w-snow { --sky:#cfe3ff; } .w-sand { --sky:#ffe3a8; } .w-night { --sky:#3a4a8a; }
+  .tc .lv { position:absolute; bottom:0; left:0; height:19px; min-width:20px; padding:0 3px; background:var(--dk); color:#fff; font-family:"Segoe UI",Arial,sans-serif; font-weight:600; font-size:14px; display:flex; align-items:center; justify-content:center; border-top:2px solid color-mix(in srgb, var(--dk) 78%, #000); border-right:2px solid color-mix(in srgb, var(--dk) 78%, #000); border-top-right-radius:3px; }
+  .grade { position:absolute; right:4px; bottom:5px; z-index:2; min-width:17px; height:17px; padding:2px 3px 0 4px; background:var(--fr); border-top:2px solid #1b1b2a; border-left:2px solid #1b1b2a; border-top-left-radius:4px; color:#1b1b2a; font-size:11px; line-height:1; letter-spacing:-.5px; display:flex; align-items:center; justify-content:center; }
+  .dots { position:absolute; top:4px; right:4px; z-index:3; display:flex; gap:1px; align-items:flex-start; background:var(--fr); border:2px solid #1b1b2a; border-top:none; border-right:none; border-radius:0 0 0 7px; padding:0 0 1.5px 2px; }
+  .dot { position:relative; left:1px; margin-top:-2.5px; width:10px; height:10px; border-radius:50%; background:#ffd23a; border:2px solid #1b1b2a; }
+  .meat { position:absolute; z-index:4; width:50px; height:50px; left:-10px; top:-13px; }
+  .meat img { position:absolute; inset:0; width:100%; height:100%; }
+  .meat .outer { clip-path:path(evenodd, "M-20 -20H80V80H-20Z M10 200V31A18 18 0 0 1 28 13H200V200Z"); }
+  .meat span { position:absolute; left:50%; top:52%; transform:translate(-50%,-50%); font-family:"Bungee",sans-serif; font-size:15px; line-height:1; color:#fff8ef; -webkit-text-stroke:3px #1b1b2a; paint-order:stroke fill; letter-spacing:-.5px; }
+  .locked .tc { --fr:#9a9aa4; --dk:#6a6a74; }
+  .stage { background:#ffe2a8; }
+  .note { font-family:"Baloo 2",sans-serif !important; font-size:14px; color:#6a5330; margin:6px 0 10px; line-height:1.3; }
+  .note b { font-family:"Baloo 2",sans-serif; color:#2e2416; }
+
+  /* the whole page takes the card's color, lightest around the model, so the model and the info side are one scene */
+  .modelbg { left:0; right:0; top:58px; bottom:0; background:radial-gradient(circle at 25% 47%, color-mix(in srgb, var(--fr) 22%, #fff) 0 120px, color-mix(in srgb, var(--fr) 60%, #fff) 330px, var(--fr) 640px); }
+  /* left: the unit's 3D model, centred in the left half */
+  .name { font-size:22px; color:#36220e; letter-spacing:.5px; }
+  /* rank: only the earned stars, so the max rank is never shown */
+  .bigstars { display:flex; gap:4px; }
+  .bigstars i { width:20px; height:20px; border-radius:50%; background:#e6d6b0; border:2px solid #b9a77e; }
+  .bigstars i.on { background:#ffd23a; border-color:#1b1b2a; box-shadow:inset 0 -3px 0 #e0a81a; }
+  .model { left:0; width:480px; top:208px; display:flex; flex-direction:column; align-items:center; }
+  .model .glow { position:absolute; top:-10px; width:300px; height:260px; border-radius:50%; background:radial-gradient(closest-side, rgba(255,255,255,.75), rgba(255,255,255,0)); }
+  .model .unit { position:relative; z-index:2; font-size:150px; line-height:1; filter:drop-shadow(0 6px 0 rgba(0,0,0,.15)); }
+  /* shards toward the next rank (or unlock); the button appears only when there are enough */
+  /* color grade: a big slim code in the bottom-right of the model side, behind everything; the model, panel and bars overlap it */
+  .gradewm { right:490px; bottom:16px; font-family:"Quicksand",sans-serif !important; font-weight:500; font-size:230px; line-height:1; letter-spacing:-8px; color:rgba(255,255,255,.75); pointer-events:none; }
+  .rankbox { left:0; width:480px; top:404px; display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .rankbox .bar { flex:none; width:260px; height:28px; }
+  .rankbox .bar span { font-size:14px; }
+  .rankbox .b { width:180px; height:44px; font-size:17px; padding-top:2px; }
+  .rot { margin-top:6px; font-family:"Baloo 2",sans-serif !important; font-size:13px; color:#9a7a48; }
+
+  /* a card without a model shows its 2D art in the same spot, nothing else changes */
+  .unit.flat { font-size:130px; }
+
+  /* right: tabs over a panel; stops clear of the corner back button */
+  .tabs { left:500px; top:72px; display:flex; gap:6px; z-index:2; }
+  .tab { width:120px; height:38px; padding:2px 0 0; display:flex; align-items:center; justify-content:center; background:#e0a050; border:3px solid #1b1b2a; border-bottom:none; border-radius:6px 6px 0 0; color:#5a3a12; font-size:15px; cursor:pointer; }
+  .tab.on { position:relative; background:#fff6e0; color:#36220e; }
+  /* the selected tab opens into the panel: a cream patch hides the panel border under it only */
+  .tab.on::after { content:""; position:absolute; left:0; right:0; bottom:-3px; height:3px; background:#fff6e0; }
+  .pane { left:488px; right:96px; top:110px; bottom:16px; background:#fff6e0; border:3px solid #1b1b2a; border-radius:6px; padding:14px 16px; }
+  .tp { display:none; } .tp.on { display:flex; flex-direction:column; height:100%; }
+  /* label and price share one line, both raised to the price's spot on the bright face */
+  .tp .wide { margin-top:auto; align-self:center; padding:0 12px 2px 22px; }
+  .tp .wide:not(:has(.price)) { padding-left:18px; padding-right:18px; }
+  /* pressed: the face drops 2px onto the bottom strip and the strip disappears */
+  .b.green { cursor:pointer; user-select:none; }
+  .b.green:active { box-shadow:none; padding-top:4px; }
+  /* free special action (rank up, promote): same button, its face flushing brighter as a light sweeps across it */
+  .b.hype { position:relative; overflow:hidden; animation:hypeflare 2.2s ease-in-out infinite; }
+  .b.hype::after { content:""; position:absolute; top:-10px; bottom:-10px; left:0; width:34px; background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.75), rgba(255,255,255,0)); transform:translateX(-80px) skewX(-20deg); animation:hypeshine 2.2s ease-in-out infinite; pointer-events:none; }
+  /* the face flushes brighter while the light passes, then settles back */
+  @keyframes hypeflare { 0%, 40%, 100% { background-color:#3fc94a; } 65% { background-color:#7cec6a; } }
+  @keyframes hypeshine { 0%, 45% { transform:translateX(-80px) skewX(-20deg); } 85%, 100% { transform:translateX(260px) skewX(-20deg); } }
+  .lvrow { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .k { font-size:13px; color:#9a7a48; width:52px; }
+  .big { font-size:30px; color:#36220e; line-height:1; }
+  /* level, info and stats scroll when they don't fit; the button stays at the bottom */
+  .scroll { flex:1; min-height:0; overflow-y:auto; scrollbar-width:none; touch-action:none; user-select:none; cursor:grab; margin:0 -4px 10px; padding:0 4px; }
+  /* what the card does, under the level */
+  .info { margin:0 0 10px; padding:7px 12px 5px; background:#fff1d0; border:2px solid #d8c296; border-radius:4px; font-family:"Baloo 2",sans-serif !important; font-size:15px; font-weight:500; line-height:1.3; color:#2e2416; }
+  .stat { height:36px; display:flex; align-items:center; gap:8px; padding:0 10px 0 6px; margin-bottom:6px; background:#fff1d0; border:2px solid #d8c296; border-radius:4px; color:#2e2416; }
+  .stat .si { font-size:18px; width:24px; text-align:center; }
+  .stat .sn { flex:1; font-family:"Baloo 2",sans-serif !important; font-size:15px; font-weight:600; }
+  .stat .sv { font-size:15px; }
+  /* capped by the player's level */
+  .b.grey { cursor:pointer; user-select:none; }
+  /* tooltip bubble over the disabled button, fades out by itself */
+  .bubble { position:absolute; left:50%; bottom:76px; z-index:6; transform:translate(-50%,6px); width:max-content; max-width:350px; padding:6px 12px 4px; background:#fff; border:3px solid #1b1b2a; border-radius:10px; font-family:"Baloo 2",sans-serif !important; font-weight:600; font-size:15px; line-height:1.25; color:#2e2416; text-align:center; opacity:0; pointer-events:none; transition:opacity .15s, transform .15s; }
+  .bubble::after { content:""; position:absolute; left:50%; bottom:-9px; width:12px; height:12px; background:#fff; border-right:3px solid #1b1b2a; border-bottom:3px solid #1b1b2a; transform:translateX(-50%) rotate(45deg); }
+  .bubble.show { opacity:1; transform:translate(-50%,0); }
+  .b.grey .price { opacity:.7; }
+  .b.green { background:#3fc94a; box-shadow:inset 0 -4px 0 #238a2c; }
+  .b.grey { background:#b9b3a6; box-shadow:inset 0 -4px 0 #8f897c; }
+  .b.blue { background:#4a9cff; box-shadow:inset 0 -4px 0 #2a62c0; }
+  .b { color:#fff; -webkit-text-stroke:3px #1b1b2a; paint-order:stroke fill; }
+  .wide { height:50px; font-size:18px; gap:12px; padding-top:2px; }
+  .price { position:relative; height:30px; display:flex; align-items:center; gap:4px; padding:1px 8px 0 4px; background:rgba(27,27,42,.25); border-radius:4px; font-size:15px; }
+  .price img { width:22px; height:22px; }
+  .bar { position:relative; flex:1; height:26px; background:#3a3a46; border:2px solid #1b1b2a; border-radius:4px; overflow:hidden; }
+  .bar i { position:absolute; left:0; top:0; bottom:0; background:#5fd35a; box-shadow:inset 0 -3px 0 #2f9a2c; }
+  .bar span { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding-top:1px; font-size:13px; color:#fff; -webkit-text-stroke:3px #1b1b2a; paint-order:stroke fill; }
+  .sm { height:36px; padding:2px 10px 0; font-size:13px; }
+  .slots { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px 16px; margin:16px 8px 8px; }
+  .slot { position:relative; aspect-ratio:1; display:flex; align-items:center; justify-content:center; background:#e9dcbc; border:3px solid #b7a67e; border-radius:6px; font-size:62px; }
+  .slot.have { cursor:pointer; }
+  .slot.on { background:#bcd9ff; border-color:#1b1b2a; box-shadow:inset 0 -4px 0 #8fb6ea; }
+  /* a dark veil over the item not yet in, with the action centred on it: "+" Equip when the player has it, arrow Find when not */
+  .slot .act { position:absolute; inset:0; border-radius:3px; background:rgba(18,20,38,.55); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; }
+  .slot .act i { display:flex; }
+  .slot .act i img { width:28px; height:28px; }
+  .slot .act u { text-decoration:none; font-size:13px; line-height:1; color:#ece6d6; }
+</style>
+</head><body>
+<h2>Thẻ chi tiết</h2>
+<p class="subtitle">Đã chốt. Trái: model 3D của lính, không bệ, ở giữa nửa trái (kéo để xoay). Phải: tab LEVEL và ĐỒ (bấm tab để đổi; bấm NÂNG LEVEL để thử, tới level 12 thì nút xám, bấm hiện bong bóng; tab ĐỒ chạm ô LẮP để lắp, đủ 6 hiện THĂNG BẬC). Dưới bên trái là thanh mảnh: số mảnh / số cần cho mức kế, hoặc MAX khi tối đa; đủ mảnh thì hiện nút RANK UP (thẻ chưa mở: MỞ KHÓA). Emoji đứng tạm cho model, icon chỉ số và món đồ.</p>
+<h3>Thẻ có model</h3>
+<div class="stage">
+  <div class="abs modelbg" style="--fr:#4a9cff"></div><div class="abs gradewm">B1</div><div class="abs head"></div><div class="abs title">CHÓ CẬN CHIẾN<span class="tcost"><img src="icons/meat.svg"><b>3</b></span></div>
+  <div class="abs cur"><div class="pill"><img src="icons/energy.svg"><span class="v">48/60</span><span class="plus">+</span></div><div class="pill"><img src="icons/coin.svg"><span class="v">1.250</span><span class="plus">+</span></div><div class="pill"><img src="icons/gem.svg"><span class="v">85</span><span class="plus">+</span></div><div class="b menu"><i></i><i></i><i></i></div></div>
+  <div class="abs cornerback"><img src="icons/back.svg"></div>
+  <div class="abs model"><div class="glow"></div><div class="unit">🐕</div><div class="rot">↻ kéo để xoay</div></div>
+  <div class="abs rankbox"><div class="bigstars"><i class="on"></i><i class="on"></i><i class="on"></i></div><div class="bar"><i style="width:34%"></i><span>34/100</span></div></div>
+  <div class="abs tabs"><div class="tab on" data-t="lv">LEVEL</div><div class="tab" data-t="gear">ĐỒ</div></div>
+  <div class="abs pane">
+    <div class="tp on" data-t="lv">
+      <div class="scroll"><div class="lvrow"><span class="k">LEVEL</span><span class="big">7</span></div>
+      <div class="info">Lính cận chiến. Lao vào mục tiêu gần nhất và giữ chân địch, chịu đòn tốt.</div>
+      <div class="stat" data-up="24"><span class="si">❤️</span><span class="sn">Máu</span><span class="sv">420</span></div>
+      <div class="stat" data-up="2"><span class="si">⚔️</span><span class="sn">Sát thương</span><span class="sv">38</span></div>
+      <div class="stat"><span class="si">⏱️</span><span class="sn">Tốc đánh</span><span class="sv">1.2s</span></div>
+      <div class="stat"><span class="si">🎯</span><span class="sn">Tầm đánh</span><span class="sv">1</span></div>
+      <div class="stat"><span class="si">👟</span><span class="sn">Tốc chạy</span><span class="sv">2.4</span></div>
+      <div class="stat" data-up="1"><span class="si">🛡️</span><span class="sn">Giáp</span><span class="sv">12</span></div>
+      <div class="stat"><span class="si">👥</span><span class="sn">Số lính</span><span class="sv">3</span></div>
+      </div>
+      <div class="b green wide">NÂNG LEVEL<span class="price"><img src="icons/coin.svg">350</span></div>
+      </div>
+    <div class="tp" data-t="gear"><div class="slots">
+        <div class="slot on"><span>🦴</span></div>
+        <div class="slot on"><span>🧣</span></div>
+        <div class="slot on"><span>👟</span></div>
+        <div class="slot have"><span>🎀</span><span class="act"><i><img src="icons/plus.svg"></i><u>LẮP</u></span></div>
+        <div class="slot miss"><span>🔔</span><span class="act"><i><img src="icons/arrow-right.svg"></i><u>TÌM</u></span></div>
+        <div class="slot miss"><span>🎩</span><span class="act"><i><img src="icons/arrow-right.svg"></i><u>TÌM</u></span></div>
+      </div></div>
+  </div>
+</div>
+<h3>Level thẻ đã bằng level người chơi (12)</h3>
+<div class="stage capped">
+  <div class="abs modelbg" style="--fr:#4a9cff"></div><div class="abs gradewm">B1</div><div class="abs head"></div><div class="abs title">CHÓ CẬN CHIẾN<span class="tcost"><img src="icons/meat.svg"><b>3</b></span></div>
+  <div class="abs cur"><div class="pill"><img src="icons/energy.svg"><span class="v">48/60</span><span class="plus">+</span></div><div class="pill"><img src="icons/coin.svg"><span class="v">1.250</span><span class="plus">+</span></div><div class="pill"><img src="icons/gem.svg"><span class="v">85</span><span class="plus">+</span></div><div class="b menu"><i></i><i></i><i></i></div></div>
+  <div class="abs cornerback"><img src="icons/back.svg"></div>
+  <div class="abs model"><div class="glow"></div><div class="unit">🐕</div><div class="rot">↻ kéo để xoay</div></div>
+  <div class="abs rankbox"><div class="bigstars"><i class="on"></i><i class="on"></i><i class="on"></i></div><div class="bar"><i style="width:34%"></i><span>34/100</span></div></div>
+  <div class="abs tabs"><div class="tab on" data-t="lv">LEVEL</div><div class="tab" data-t="gear">ĐỒ</div></div>
+  <div class="abs pane">
+    <div class="tp on" data-t="lv">
+      <div class="scroll"><div class="lvrow"><span class="k">LEVEL</span><span class="big">12</span></div>
+      <div class="info">Lính cận chiến. Lao vào mục tiêu gần nhất và giữ chân địch, chịu đòn tốt.</div>
+      <div class="stat" data-up="24"><span class="si">❤️</span><span class="sn">Máu</span><span class="sv">540</span></div>
+      <div class="stat" data-up="2"><span class="si">⚔️</span><span class="sn">Sát thương</span><span class="sv">48</span></div>
+      <div class="stat"><span class="si">⏱️</span><span class="sn">Tốc đánh</span><span class="sv">1.2s</span></div>
+      </div>
+      <div class="b grey wide">NÂNG LEVEL<span class="price"><img src="icons/coin.svg">420</span></div>
+      </div>
+    <div class="tp" data-t="gear"><div class="slots">
+        <div class="slot on"><span>🦴</span></div>
+        <div class="slot on"><span>🧣</span></div>
+        <div class="slot on"><span>👟</span></div>
+        <div class="slot on"><span>🎀</span></div>
+        <div class="slot have"><span>🔔</span><span class="act"><i><img src="icons/plus.svg"></i><u>LẮP</u></span></div>
+        <div class="slot have"><span>🎩</span><span class="act"><i><img src="icons/plus.svg"></i><u>LẮP</u></span></div>
+      </div></div>
+  </div>
+</div>
+<h3>Thẻ passive, không có model: hình 2D thay vào chỗ model, còn lại giữ nguyên</h3>
+<div class="stage">
+  <div class="abs modelbg" style="--fr:#5fd35a"></div><div class="abs gradewm">G</div><div class="abs head"></div><div class="abs title">MŨI TÊN ĐỘC<span class="ttag">BỊ ĐỘNG</span></div>
+  <div class="abs cur"><div class="pill"><img src="icons/energy.svg"><span class="v">48/60</span><span class="plus">+</span></div><div class="pill"><img src="icons/coin.svg"><span class="v">1.250</span><span class="plus">+</span></div><div class="pill"><img src="icons/gem.svg"><span class="v">85</span><span class="plus">+</span></div><div class="b menu"><i></i><i></i><i></i></div></div>
+  <div class="abs cornerback"><img src="icons/back.svg"></div>
+  <div class="abs model"><div class="glow"></div><div class="unit flat">🧪</div></div>
+  <div class="abs rankbox"><div class="bigstars"><i class="on"></i><i class="on"></i></div><div class="bar"><i style="width:100%"></i><span>50/50</span></div><div class="b green hype">RANK UP</div></div>
+  <div class="abs tabs"><div class="tab on" data-t="lv">LEVEL</div><div class="tab" data-t="gear">ĐỒ</div></div>
+  <div class="abs pane">
+    <div class="tp on" data-t="lv">
+      <div class="scroll"><div class="lvrow"><span class="k">LEVEL</span><span class="big">7</span></div>
+      <div class="info">Mũi tên của chó bắn xa tẩm độc, trừ máu địch mỗi giây trong một lúc.</div>
+      <div class="stat" data-up="1"><span class="si">☠️</span><span class="sn">Độc mỗi giây</span><span class="sv">4</span></div>
+      <div class="stat"><span class="si">⏳</span><span class="sn">Thời gian độc</span><span class="sv">3s</span></div>
+      </div>
+      <div class="b green wide">NÂNG LEVEL<span class="price"><img src="icons/coin.svg">350</span></div>
+      </div>
+    <div class="tp" data-t="gear"><div class="slots">
+        <div class="slot on"><span>🦴</span></div>
+        <div class="slot on"><span>🧣</span></div>
+        <div class="slot on"><span>👟</span></div>
+        <div class="slot on"><span>🎀</span></div>
+        <div class="slot on"><span>🔔</span></div>
+        <div class="slot on"><span>🎩</span></div>
+      </div>
+      <div class="b green wide hype">THĂNG BẬC</div></div>
+  </div>
+</div>
+<script>
+// drag to scroll the level tab, with a little momentum
+document.querySelectorAll('.scroll').forEach(el => {
+  let y0 = null, top0 = 0, ly = 0, lt = 0, v = 0, raf = 0;
+  el.addEventListener('pointerdown', e => { cancelAnimationFrame(raf); y0 = ly = e.clientY; lt = performance.now(); top0 = el.scrollTop; v = 0; el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointermove', e => { if (y0 === null) return; const t = performance.now(); v = (ly - e.clientY) / Math.max(1, t - lt); ly = e.clientY; lt = t; el.scrollTop = top0 + y0 - e.clientY; });
+  const up = () => { if (y0 === null) return; y0 = null; let s = v * 16; const g = () => { if (Math.abs(s) < .3) return; el.scrollTop += s; s *= .94; raf = requestAnimationFrame(g); }; g(); };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+});
+// level up demo: each press raises the card level, stats and price, until it reaches the player's level (12)
+const PLAYER_LV = 12;
+// at the player's level the grey button only explains why
+function cap(st) {
+  const tp = st.querySelector('.tp[data-t=lv]'), btn = tp.querySelector('.b.wide');
+  btn.classList.replace('green', 'grey');
+  const bub = document.createElement('div');
+  bub.className = 'bubble';
+  bub.textContent = 'Level thẻ không thể vượt level người chơi';
+  st.querySelector('.pane').append(bub);
+  let t;
+  btn.onclick = () => { bub.classList.add('show'); clearTimeout(t); t = setTimeout(() => bub.classList.remove('show'), 2000); };
+}
+document.querySelectorAll('.stage').forEach(st => {
+  const btn = st.querySelector('.tp[data-t=lv] .b.wide');
+  if (!btn) return;
+  if (st.classList.contains('capped')) return cap(st);
+  btn.onclick = () => {
+    const cur = st.querySelector('.tp[data-t=lv] .big');
+    const lv = +cur.textContent + 1;
+    cur.textContent = lv;
+    st.querySelectorAll('.tp[data-t=lv] .stat[data-up]').forEach(r => {
+      const sv = r.querySelector('.sv');
+      sv.textContent = +sv.textContent + +r.dataset.up;
+    });
+    const price = btn.querySelector('.price');
+    price.lastChild.textContent = +price.lastChild.textContent + 10;
+    if (lv >= PLAYER_LV) cap(st);
+  };
+});
+// tap a slot with a "+" to put the item in; once all six are in, the Promote button appears
+document.querySelectorAll('.tp[data-t=gear]').forEach(tp => {
+  tp.querySelectorAll('.slot.have').forEach(sl => sl.onclick = () => {
+    sl.className = 'slot on'; sl.querySelector('.act').remove(); sl.onclick = null;
+    if (!tp.querySelector('.slot:not(.on)')) tp.insertAdjacentHTML('beforeend', '<div class="b green wide hype">THĂNG BẬC</div>');
+  });
+});
+document.querySelectorAll('.stage').forEach(st => st.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  st.querySelectorAll('.tab,.tp').forEach(e => e.classList.toggle('on', e.dataset.t === t.dataset.t));
+}));
+</script>
+</body></html>

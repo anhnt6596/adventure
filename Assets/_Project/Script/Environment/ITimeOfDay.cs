@@ -5,9 +5,9 @@
 // an arena, where it is the rules: vision, spawn tables, conditional buffs and the survive-X-days win
 // condition all hang off it.
 //
-// THE VIEWS MUST NOT KNOW WHICH ONE THEY ARE LOOKING AT. DayNightLighting and ShadowSun ask for this and get
+// THE VIEWS MUST NOT KNOW WHICH ONE THEY ARE LOOKING AT. DayNightLighting asks for this and gets
 // whichever clock currently holds the world (see ActiveTimeOfDay), so walking into an arena cannot leave the
-// screen lit by the hour of somewhere else — and neither of them grows a branch for a mode it doesn't care
+// screen lit by the hour of somewhere else — and it grows no branch for a mode it does not care
 // about.
 public interface ITimeOfDay
 {

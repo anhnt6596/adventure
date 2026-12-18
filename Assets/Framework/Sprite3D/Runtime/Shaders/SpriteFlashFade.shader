@@ -64,7 +64,9 @@ Shader "Sprite/Flash Fade"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_fog
             #include "UnityCG.cginc"
+            #include "Assets/Framework/World/Runtime/Shaders/MapEdgeFog.hlsl"
 
             struct appdata_t
             {
@@ -79,6 +81,8 @@ Shader "Sprite/Flash Fade"
                 fixed4 color    : COLOR;
                 float2 texcoord : TEXCOORD0;
                 float  objY     : TEXCOORD1;   // height up the sprite, in the mesh's own units
+                float3 worldPos : TEXCOORD2;
+                UNITY_FOG_COORDS(3)
             };
 
             sampler2D _MainTex;
@@ -104,6 +108,8 @@ Shader "Sprite/Flash Fade"
                 v.x += _Bend * h * h;
 
                 OUT.vertex = UnityObjectToClipPos(v);
+                OUT.worldPos = mul(unity_ObjectToWorld, v).xyz;
+                UNITY_TRANSFER_FOG(OUT, OUT.vertex);
                 OUT.texcoord = IN.texcoord;
                 OUT.color = IN.color * _Color;   // SpriteRenderer.color rides the vertex colour
                 OUT.objY = IN.vertex.y;
@@ -122,6 +128,8 @@ Shader "Sprite/Flash Fade"
                 c.a *= lerp(1.0, _FadeAlpha, h);
 
                 c.rgb = lerp(c.rgb, _FlashColor.rgb, _FlashAmount);   // push toward the flash colour
+                UNITY_APPLY_FOG(IN.fogCoord, c);
+                c.rgb = lerp(c.rgb, unity_FogColor.rgb, MapEdgeFog(IN.worldPos));
                 return c;
             }
             ENDCG

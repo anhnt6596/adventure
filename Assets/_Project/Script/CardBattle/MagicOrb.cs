@@ -58,7 +58,7 @@ public class MagicOrb : MonoBehaviour
         // The glow flickers: the halo jumps in size, turns, and flashes brighter now and then.
         _halo.localScale = Vector3.one * (HaloSize * (1f + Random.Range(-Flicker, Flicker)));
         _halo.localRotation = Random.rotation;
-        _haloPaint.sharedMaterial = BlockFigure.Material(Random.value < 0.3f ? HaloBright : Halo);
+        _haloPaint.sharedMaterial = BlockFigure.Material(Random.value < 0.3f ? HaloBright : Halo, false);
 
         _sparkle -= dt;
         if (_sparkle <= 0f)

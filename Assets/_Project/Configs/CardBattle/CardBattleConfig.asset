@@ -23,10 +23,11 @@ MonoBehaviour:
   cameraLead: 6
   deployTime: 0
   startGold: 20
-  mineGold: 1
-  mineGoldInterval: 1
+  fishMeat: 5
+  fishInterval: 10
   starterCards:
   - melee
+  - admiral
   deckPresets: 3
   startDeckSlots: 4
   deckSlots:
@@ -341,7 +342,7 @@ MonoBehaviour:
       kind: 0
       amount: 50
       chest: 
-      rarity: 0
+      stars: 1
       card: 
     weight: 22
     color: {r: 0.95, g: 0.75, b: 0.2, a: 1}
@@ -349,7 +350,7 @@ MonoBehaviour:
       kind: 1
       amount: 5
       chest: 
-      rarity: 0
+      stars: 1
       card: 
     weight: 18
     color: {r: 0.25, g: 0.7, b: 0.95, a: 1}
@@ -357,7 +358,7 @@ MonoBehaviour:
       kind: 2
       amount: 1
       chest: basic
-      rarity: 0
+      stars: 1
       card: 
     weight: 14
     color: {r: 0.6, g: 0.4, b: 0.2, a: 1}
@@ -365,7 +366,7 @@ MonoBehaviour:
       kind: 0
       amount: 150
       chest: 
-      rarity: 0
+      stars: 1
       card: 
     weight: 14
     color: {r: 0.85, g: 0.55, b: 0.1, a: 1}
@@ -373,7 +374,7 @@ MonoBehaviour:
       kind: 3
       amount: 1
       chest: 
-      rarity: 1
+      stars: 2
       card: 
     weight: 12
     color: {r: 0.25, g: 0.45, b: 0.9, a: 1}
@@ -381,7 +382,7 @@ MonoBehaviour:
       kind: 1
       amount: 20
       chest: 
-      rarity: 0
+      stars: 1
       card: 
     weight: 8
     color: {r: 0.15, g: 0.5, b: 0.8, a: 1}
@@ -389,7 +390,7 @@ MonoBehaviour:
       kind: 2
       amount: 1
       chest: great
-      rarity: 0
+      stars: 1
       card: 
     weight: 6
     color: {r: 0.85, g: 0.65, b: 0.15, a: 1}
@@ -397,7 +398,7 @@ MonoBehaviour:
       kind: 3
       amount: 1
       chest: 
-      rarity: 2
+      stars: 3
       card: 
     weight: 6
     color: {r: 0.6, g: 0.3, b: 0.85, a: 1}
@@ -405,157 +406,549 @@ MonoBehaviour:
   - kind: 0
     amount: 100
     chest: 
-    rarity: 0
+    stars: 1
     card: 
   - kind: 1
     amount: 5
     chest: 
-    rarity: 0
+    stars: 1
     card: 
   - kind: 4
     amount: 3
     chest: 
-    rarity: 0
+    stars: 1
     card: 
   - kind: 0
     amount: 150
     chest: 
-    rarity: 0
+    stars: 1
     card: 
   - kind: 2
     amount: 1
     chest: basic
-    rarity: 0
+    stars: 1
     card: 
   - kind: 4
     amount: 3
     chest: 
-    rarity: 0
+    stars: 1
     card: 
   - kind: 1
     amount: 10
     chest: 
-    rarity: 0
+    stars: 1
     card: 
   - kind: 0
     amount: 200
     chest: 
-    rarity: 0
+    stars: 1
     card: 
   - kind: 4
     amount: 3
     chest: 
-    rarity: 0
+    stars: 1
     card: 
   - kind: 2
     amount: 1
     chest: basic
-    rarity: 0
+    stars: 1
     card: 
   - kind: 0
     amount: 250
     chest: 
-    rarity: 0
+    stars: 1
     card: 
   - kind: 4
     amount: 3
     chest: 
-    rarity: 0
+    stars: 1
     card: 
   - kind: 1
     amount: 10
     chest: 
-    rarity: 0
+    stars: 1
     card: 
   - kind: 2
     amount: 1
     chest: great
-    rarity: 0
+    stars: 1
     card: 
   - kind: 4
     amount: 3
     chest: 
-    rarity: 0
+    stars: 1
     card: 
   - kind: 0
     amount: 300
     chest: 
-    rarity: 0
+    stars: 1
     card: 
   - kind: 1
     amount: 15
     chest: 
-    rarity: 0
+    stars: 1
     card: 
   - kind: 4
     amount: 3
     chest: 
-    rarity: 0
+    stars: 1
     card: 
   - kind: 2
     amount: 1
     chest: basic
-    rarity: 0
+    stars: 1
     card: 
   - kind: 0
     amount: 400
     chest: 
-    rarity: 0
+    stars: 1
     card: 
   - kind: 4
     amount: 3
     chest: 
-    rarity: 0
+    stars: 1
     card: 
   - kind: 1
     amount: 20
     chest: 
-    rarity: 0
+    stars: 1
     card: 
   - kind: 2
     amount: 1
     chest: basic
-    rarity: 0
+    stars: 1
     card: 
   - kind: 4
     amount: 3
     chest: 
-    rarity: 0
+    stars: 1
     card: 
   - kind: 0
     amount: 500
     chest: 
-    rarity: 0
+    stars: 1
     card: 
   - kind: 1
     amount: 25
     chest: 
-    rarity: 0
+    stars: 1
     card: 
   - kind: 4
     amount: 3
     chest: 
-    rarity: 0
+    stars: 1
     card: 
   - kind: 2
     amount: 1
     chest: great
-    rarity: 0
+    stars: 1
     card: 
   - kind: 1
     amount: 50
     chest: 
-    rarity: 0
+    stars: 1
     card: 
   - kind: 4
     amount: 3
     chest: 
-    rarity: 0
+    stars: 1
     card: 
   loginFeatured:
   - guardian
   - gatling
   - mortar
+  goalsAfterLevels: 1
+  quests:
+  - id: win3
+    displayName: Win {n} battles
+    stat: 2
+    target: 3
+    prizes:
+    - kind: 0
+      amount: 200
+      chest: 
+      stars: 1
+      card: 
+    - kind: 1
+      amount: 5
+      chest: 
+      stars: 1
+      card: 
+  - id: kill50
+    displayName: Defeat {n} cats
+    stat: 0
+    target: 50
+    prizes:
+    - kind: 0
+      amount: 150
+      chest: 
+      stars: 1
+      card: 
+  - id: play30
+    displayName: Play {n} cards
+    stat: 3
+    target: 30
+    prizes:
+    - kind: 0
+      amount: 100
+      chest: 
+      stars: 1
+      card: 
+  - id: chest1
+    displayName: Open {n} chest
+    stat: 4
+    target: 1
+    prizes:
+    - kind: 1
+      amount: 5
+      chest: 
+      stars: 1
+      card: 
+  - id: spin1
+    displayName: Spin the wheel
+    stat: 8
+    target: 1
+    prizes:
+    - kind: 0
+      amount: 100
+      chest: 
+      stars: 1
+      card: 
+  - id: upgrade1
+    displayName: Level up {n} card
+    stat: 5
+    target: 1
+    prizes:
+    - kind: 0
+      amount: 150
+      chest: 
+      stars: 1
+      card: 
+  achievements:
+  - id: kills
+    displayName: Defeat {n} cats
+    stat: 0
+    milestones:
+    - target: 10
+      prizes:
+      - kind: 1
+        amount: 5
+        chest: 
+        stars: 1
+        card: 
+    - target: 50
+      prizes:
+      - kind: 1
+        amount: 10
+        chest: 
+        stars: 1
+        card: 
+    - target: 100
+      prizes:
+      - kind: 1
+        amount: 20
+        chest: 
+        stars: 1
+        card: 
+    - target: 500
+      prizes:
+      - kind: 1
+        amount: 30
+        chest: 
+        stars: 1
+        card: 
+    - target: 1000
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 5000
+      prizes:
+      - kind: 1
+        amount: 80
+        chest: 
+        stars: 1
+        card: 
+    - target: 10000
+      prizes:
+      - kind: 1
+        amount: 100
+        chest: 
+        stars: 1
+        card: 
+    - target: 50000
+      prizes:
+      - kind: 1
+        amount: 150
+        chest: 
+        stars: 1
+        card: 
+    - target: 100000
+      prizes:
+      - kind: 1
+        amount: 200
+        chest: 
+        stars: 1
+        card: 
+    - target: 500000
+      prizes:
+      - kind: 1
+        amount: 300
+        chest: 
+        stars: 1
+        card: 
+    - target: 1000000
+      prizes:
+      - kind: 1
+        amount: 500
+        chest: 
+        stars: 1
+        card: 
+    - target: 5000000
+      prizes:
+      - kind: 1
+        amount: 800
+        chest: 
+        stars: 1
+        card: 
+    - target: 10000000
+      prizes:
+      - kind: 1
+        amount: 1000
+        chest: 
+        stars: 1
+        card: 
+  - id: levels
+    displayName: Win level {n}
+    stat: 11
+    milestones:
+    - target: 5
+      prizes:
+      - kind: 1
+        amount: 5
+        chest: 
+        stars: 1
+        card: 
+    - target: 10
+      prizes:
+      - kind: 1
+        amount: 10
+        chest: 
+        stars: 1
+        card: 
+    - target: 15
+      prizes:
+      - kind: 1
+        amount: 20
+        chest: 
+        stars: 1
+        card: 
+    - target: 20
+      prizes:
+      - kind: 1
+        amount: 30
+        chest: 
+        stars: 1
+        card: 
+    - target: 25
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 30
+      prizes:
+      - kind: 1
+        amount: 80
+        chest: 
+        stars: 1
+        card: 
+    - target: 35
+      prizes:
+      - kind: 1
+        amount: 100
+        chest: 
+        stars: 1
+        card: 
+    - target: 40
+      prizes:
+      - kind: 1
+        amount: 150
+        chest: 
+        stars: 1
+        card: 
+    - target: 45
+      prizes:
+      - kind: 1
+        amount: 200
+        chest: 
+        stars: 1
+        card: 
+    - target: 50
+      prizes:
+      - kind: 1
+        amount: 300
+        chest: 
+        stars: 1
+        card: 
+    - target: 55
+      prizes:
+      - kind: 1
+        amount: 500
+        chest: 
+        stars: 1
+        card: 
+    - target: 60
+      prizes:
+      - kind: 1
+        amount: 800
+        chest: 
+        stars: 1
+        card: 
+    - target: 65
+      prizes:
+      - kind: 1
+        amount: 1000
+        chest: 
+        stars: 1
+        card: 
+    - target: 70
+      prizes:
+      - kind: 1
+        amount: 1500
+        chest: 
+        stars: 1
+        card: 
+    - target: 75
+      prizes:
+      - kind: 1
+        amount: 2000
+        chest: 
+        stars: 1
+        card: 
+    - target: 80
+      prizes:
+      - kind: 1
+        amount: 2500
+        chest: 
+        stars: 1
+        card: 
+    - target: 85
+      prizes:
+      - kind: 1
+        amount: 3000
+        chest: 
+        stars: 1
+        card: 
+    - target: 90
+      prizes:
+      - kind: 1
+        amount: 4000
+        chest: 
+        stars: 1
+        card: 
+    - target: 95
+      prizes:
+      - kind: 1
+        amount: 5000
+        chest: 
+        stars: 1
+        card: 
+    - target: 100
+      prizes:
+      - kind: 1
+        amount: 6000
+        chest: 
+        stars: 1
+        card: 
+  - id: wins
+    displayName: Win {n} battles
+    stat: 2
+    milestones:
+    - target: 10
+      prizes:
+      - kind: 1
+        amount: 5
+        chest: 
+        stars: 1
+        card: 
+    - target: 50
+      prizes:
+      - kind: 1
+        amount: 10
+        chest: 
+        stars: 1
+        card: 
+    - target: 100
+      prizes:
+      - kind: 1
+        amount: 20
+        chest: 
+        stars: 1
+        card: 
+    - target: 500
+      prizes:
+      - kind: 1
+        amount: 30
+        chest: 
+        stars: 1
+        card: 
+    - target: 1000
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 5000
+      prizes:
+      - kind: 1
+        amount: 80
+        chest: 
+        stars: 1
+        card: 
+  - id: upgrades
+    displayName: Level up cards {n} times
+    stat: 5
+    milestones:
+    - target: 5
+      prizes:
+      - kind: 1
+        amount: 5
+        chest: 
+        stars: 1
+        card: 
+    - target: 20
+      prizes:
+      - kind: 1
+        amount: 10
+        chest: 
+        stars: 1
+        card: 
+    - target: 50
+      prizes:
+      - kind: 1
+        amount: 20
+        chest: 
+        stars: 1
+        card: 
+    - target: 100
+      prizes:
+      - kind: 1
+        amount: 30
+        chest: 
+        stars: 1
+        card: 
+    - target: 200
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
   firstWinXp: 100
   winXp: 20
   lossXp: 30
@@ -566,53 +959,52 @@ MonoBehaviour:
       - kind: 4
         amount: 5
         chest: 
-        rarity: 0
+        stars: 1
         card: goldmine
       - kind: 4
         amount: 3
         chest: 
-        rarity: 0
+        stars: 1
         card: ranged
   - level: 3
     prizes:
       - kind: 4
         amount: 2
         chest: 
-        rarity: 0
+        stars: 1
         card: ranged
       - kind: 0
         amount: 100
         chest: 
-        rarity: 0
+        stars: 1
         card: 
   - level: 4
     prizes:
       - kind: 4
         amount: 10
         chest: 
-        rarity: 0
+        stars: 1
         card: melee
       - kind: 0
         amount: 100
         chest: 
-        rarity: 0
+        stars: 1
         card: 
   - level: 5
     prizes:
       - kind: 2
         amount: 1
         chest: great
-        rarity: 0
+        stars: 1
         card: 
       - kind: 1
         amount: 20
         chest: 
-        rarity: 0
+        stars: 1
         card: 
-  levelShards:
-  - rarity: 0
-    shards: 0a000000140000001e0000002d0000003c00000050000000640000007d00000096000000
   levelCoins: c80000009001000020030000dc050000b80b00007017000010270000204e0000b8880000
+  starShards: 0a00000014000000320000006400000096000000c8000000
+  rankStats: 0.1
   winDogCoins: 100
   firstWinDogCoins: 500
   firstWinGems: 30
@@ -625,10 +1017,10 @@ MonoBehaviour:
     freeEveryHours: 4
     gemPrice: 10
     cards: 3
-    rarities:
-    - rarity: 0
+    starChances:
+    - stars: 1
       chance: 0.8
-    - rarity: 1
+    - stars: 2
       chance: 0.2
     commonPool: 1
     include: []
@@ -641,8 +1033,8 @@ MonoBehaviour:
     freeEveryHours: 24
     gemPrice: 20
     cards: 5
-    rarities:
-    - rarity: 1
+    starChances:
+    - stars: 2
       chance: 1
     commonPool: 0
     include:
@@ -657,12 +1049,12 @@ MonoBehaviour:
     freeEveryHours: 0
     gemPrice: 0
     cards: 4
-    rarities:
-    - rarity: 0
+    starChances:
+    - stars: 1
       chance: 0.5
-    - rarity: 1
+    - stars: 2
       chance: 0.4
-    - rarity: 2
+    - stars: 3
       chance: 0.1
     commonPool: 1
     include: []
@@ -674,16 +1066,15 @@ MonoBehaviour:
     count: 10
     gemPrice: 90
     guaranteedCount: 1
-    guaranteedRarity: 2
+    guaranteedStars: 3
   - id: tower10
     displayName: 10 Tower Chests
     chest: tower
     count: 10
     gemPrice: 180
     guaranteedCount: 0
-    guaranteedRarity: 2
+    guaranteedStars: 3
     shopAfterLevel: 5
-  unlockShards: 5
   unlockCoins: 100
   deck:
   - id: melee
@@ -691,7 +1082,7 @@ MonoBehaviour:
     cost: 10
     cooldown: 5
     kind: 0
-    rarity: 0
+    startStars: 1
     inChests: 1
     chestLevel: 1
     tower: 
@@ -733,7 +1124,8 @@ MonoBehaviour:
           projectileSpeed: 0
       interval: 5
     colors:
-    - items:
+    - grade: 1
+      items:
       - bone
       - ball
       - slipper
@@ -741,7 +1133,15 @@ MonoBehaviour:
       perks:
       - kind: 14
         value: 20
-    - items:
+    - grade: 1
+      items:
+      - slipper
+      - bowl
+      - biscuit
+      - bell
+      perks: []
+    - grade: 2
+      items:
       - frisbee
       - goggles
       - boots
@@ -749,7 +1149,22 @@ MonoBehaviour:
       perks:
       - kind: 14
         value: 20
-    - items:
+    - grade: 2
+      items:
+      - boots
+      - whistle
+      - torch
+      - compass
+      perks: []
+    - grade: 2
+      items:
+      - torch
+      - compass
+      - sausage
+      - cap
+      perks: []
+    - grade: 3
+      items:
       - shield
       - helmet
       - gloves
@@ -757,7 +1172,64 @@ MonoBehaviour:
       perks:
       - kind: 15
         value: 0.35
-    - items:
+    - grade: 3
+      items:
+      - gloves
+      - sword
+      - potion
+      - map
+      perks: []
+    - grade: 3
+      items:
+      - potion
+      - map
+      - key
+      - horn
+      perks: []
+    - grade: 3
+      items:
+      - key
+      - horn
+      - shield
+      - helmet
+      perks: []
+    - grade: 3
+      items:
+      - shield
+      - helmet
+      - gloves
+      - sword
+      perks: []
+    - grade: 4
+      items:
+      - goldbone
+      - crown
+      - cup
+      - medal
+      perks: []
+    - grade: 4
+      items:
+      - cup
+      - medal
+      - dragonshield
+      - gem
+      perks: []
+    - grade: 4
+      items:
+      - dragonshield
+      - gem
+      - silversword
+      - spellbook
+      perks: []
+    - grade: 4
+      items:
+      - silversword
+      - spellbook
+      - goldbone
+      - crown
+      perks: []
+    - grade: 4
+      items:
       - goldbone
       - crown
       - cup
@@ -796,7 +1268,7 @@ MonoBehaviour:
     cost: 10
     cooldown: 5
     kind: 0
-    rarity: 0
+    startStars: 1
     inChests: 1
     chestLevel: 1
     tower: 
@@ -849,7 +1321,7 @@ MonoBehaviour:
     cost: 10
     cooldown: 5
     kind: 7
-    rarity: 0
+    startStars: 1
     inChests: 1
     chestLevel: 3
     tower: 
@@ -895,7 +1367,7 @@ MonoBehaviour:
     cost: 12
     cooldown: 6
     kind: 0
-    rarity: 0
+    startStars: 1
     inChests: 1
     chestLevel: 2
     tower: 
@@ -969,7 +1441,7 @@ MonoBehaviour:
     cost: 15
     cooldown: 8
     kind: 0
-    rarity: 1
+    startStars: 2
     inChests: 1
     chestLevel: 5
     tower: 
@@ -1024,7 +1496,7 @@ MonoBehaviour:
     cost: 20
     cooldown: 1
     kind: 0
-    rarity: 2
+    startStars: 3
     inChests: 1
     chestLevel: 1
     tower: 
@@ -1099,7 +1571,7 @@ MonoBehaviour:
     cost: 4
     cooldown: 5
     kind: 0
-    rarity: 1
+    startStars: 2
     inChests: 0
     chestLevel: -1
     tower: 
@@ -1172,15 +1644,15 @@ MonoBehaviour:
       kind: 2
       value: 0.1
   - id: goldmine
-    displayName: Gold Mine
+    displayName: Fishing Dog
     cost: 0
     cooldown: 0
     kind: 6
-    rarity: 0
+    startStars: 1
     inChests: 1
     chestLevel: 1
     tower: 
-    startMine: 1
+    fisher: 1
     troop:
       count: 1
       hp: 100
@@ -1249,7 +1721,7 @@ MonoBehaviour:
     cost: 0
     cooldown: 0
     kind: 6
-    rarity: 0
+    startStars: 1
     inChests: 1
     chestLevel: 1
     tower: 
@@ -1287,7 +1759,7 @@ MonoBehaviour:
     cost: 0
     cooldown: 0
     kind: 6
-    rarity: 0
+    startStars: 1
     inChests: 1
     chestLevel: 1
     tower: 
@@ -1326,7 +1798,7 @@ MonoBehaviour:
     cost: 0
     cooldown: 0
     kind: 6
-    rarity: 1
+    startStars: 2
     inChests: 1
     chestLevel: -1
     tower: 
@@ -1366,7 +1838,7 @@ MonoBehaviour:
     cost: 0
     cooldown: 0
     kind: 6
-    rarity: 1
+    startStars: 2
     inChests: 1
     chestLevel: 6
     tower: 
@@ -1407,7 +1879,7 @@ MonoBehaviour:
     cost: 0
     cooldown: 0
     kind: 6
-    rarity: 1
+    startStars: 2
     inChests: 1
     chestLevel: -1
     tower: 
@@ -1446,7 +1918,7 @@ MonoBehaviour:
     cost: 0
     cooldown: 0
     kind: 6
-    rarity: 1
+    startStars: 2
     inChests: 1
     chestLevel: -1
     tower: 
@@ -1459,7 +1931,7 @@ MonoBehaviour:
     cost: 0
     cooldown: 0
     kind: 6
-    rarity: 1
+    startStars: 2
     inChests: 1
     chestLevel: -1
     tower: 
@@ -1517,7 +1989,7 @@ MonoBehaviour:
     cost: 20
     cooldown: 30
     kind: 2
-    rarity: 1
+    startStars: 2
     inChests: 0
     chestLevel: 2
     tower: arrow
@@ -1602,7 +2074,7 @@ MonoBehaviour:
     cost: 70
     cooldown: 30
     kind: 2
-    rarity: 2
+    startStars: 3
     inChests: 1
     chestLevel: -1
     tower: mortar
@@ -1674,7 +2146,7 @@ MonoBehaviour:
     cost: 20
     cooldown: 30
     kind: 2
-    rarity: 2
+    startStars: 3
     inChests: 1
     chestLevel: -1
     tower: gatling
@@ -1746,7 +2218,7 @@ MonoBehaviour:
     cost: 10
     cooldown: 15
     kind: 8
-    rarity: 1
+    startStars: 2
     inChests: 1
     chestLevel: 4
     tower: 
@@ -1786,7 +2258,7 @@ MonoBehaviour:
     cost: 5
     cooldown: 8
     kind: 9
-    rarity: 0
+    startStars: 1
     inChests: 1
     chestLevel: 3
     tower: 
@@ -1829,7 +2301,7 @@ MonoBehaviour:
     cost: 2
     cooldown: 20
     kind: 10
-    rarity: 1
+    startStars: 2
     inChests: 1
     chestLevel: 4
     tower: 
@@ -1842,7 +2314,8 @@ MonoBehaviour:
       shrapnelFlight: 0.5
       smokeDps: 8
     colors:
-    - items:
+    - grade: 1
+      items:
       - biscuit
       - bell
       - leash
@@ -1850,7 +2323,15 @@ MonoBehaviour:
       perks:
       - kind: 0
         value: -1
-    - items:
+    - grade: 1
+      items:
+      - leash
+      - stick
+      - bone
+      - ball
+      perks: []
+    - grade: 2
+      items:
       - torch
       - compass
       - sausage
@@ -1858,7 +2339,22 @@ MonoBehaviour:
       perks:
       - kind: 16
         value: 3
-    - items:
+    - grade: 2
+      items:
+      - sausage
+      - cap
+      - frisbee
+      - goggles
+      perks: []
+    - grade: 2
+      items:
+      - frisbee
+      - goggles
+      - boots
+      - whistle
+      perks: []
+    - grade: 3
+      items:
       - potion
       - map
       - key
@@ -1866,7 +2362,36 @@ MonoBehaviour:
       perks:
       - kind: 1
         value: -6
-    - items:
+    - grade: 3
+      items:
+      - key
+      - horn
+      - shield
+      - helmet
+      perks: []
+    - grade: 3
+      items:
+      - shield
+      - helmet
+      - gloves
+      - sword
+      perks: []
+    - grade: 3
+      items:
+      - gloves
+      - sword
+      - potion
+      - map
+      perks: []
+    - grade: 3
+      items:
+      - potion
+      - map
+      - key
+      - horn
+      perks: []
+    - grade: 4
+      items:
       - dragonshield
       - gem
       - silversword
@@ -1874,6 +2399,81 @@ MonoBehaviour:
       perks:
       - kind: 17
         value: 5
+    - grade: 4
+      items:
+      - silversword
+      - spellbook
+      - goldbone
+      - crown
+      perks: []
+    - grade: 4
+      items:
+      - goldbone
+      - crown
+      - cup
+      - medal
+      perks: []
+    - grade: 4
+      items:
+      - cup
+      - medal
+      - dragonshield
+      - gem
+      perks: []
+    - grade: 4
+      items:
+      - dragonshield
+      - gem
+      - silversword
+      - spellbook
+      perks: []
+    perks:
+    - level: 2
+      kind: 2
+      value: 0.1
+    - level: 3
+      kind: 2
+      value: 0.1
+    - level: 4
+      kind: 2
+      value: 0.1
+    - level: 5
+      kind: 2
+      value: 0.1
+    - level: 6
+      kind: 2
+      value: 0.1
+    - level: 7
+      kind: 2
+      value: 0.1
+    - level: 8
+      kind: 2
+      value: 0.1
+    - level: 9
+      kind: 2
+      value: 0.1
+    - level: 10
+      kind: 2
+      value: 0.1
+  - id: admiral
+    displayName: Admiral
+    cost: 0
+    cooldown: 20
+    kind: 11
+    skill: 10
+    startStars: 2
+    inChests: 0
+    chestLevel: 4
+    tower: 
+    artillery:
+      damage: 45
+      radius: 0.8
+      fallTime: 0.8
+      shrapnelDamage: 15
+      shrapnelRadius: 0.4
+      shrapnelFlight: 0.5
+      smokeDps: 8
+    colors: []
     perks:
     - level: 2
       kind: 2
@@ -1907,7 +2507,7 @@ MonoBehaviour:
     cost: 30
     cooldown: 3
     kind: 4
-    rarity: 1
+    startStars: 2
     inChests: 1
     chestLevel: -1
     tower: 
@@ -1983,7 +2583,7 @@ MonoBehaviour:
     cost: 0
     cooldown: 1
     kind: 5
-    rarity: 1
+    startStars: 2
     inChests: 0
     chestLevel: -1
     tower: towerguard
@@ -2111,9 +2711,6 @@ MonoBehaviour:
   enemyBase:
     hp: 1000
     radius: 1.6
-  mine:
-    hp: 200
-    radius: 0.7
   goldChest:
     hp: 80
     radius: 0.25
@@ -2122,6 +2719,7 @@ MonoBehaviour:
   stageSize: 10
   levels:
   - name: Level 1
+    startGold: 12
     itemDrops:
     - item: bone
       chance: 0.6
@@ -2134,9 +2732,9 @@ MonoBehaviour:
     rewardChest: 
     firstWinPrizes: []
     enemyBaseHp: 500
-    chests: 0
-    chestGold: -1
-    chestSpot: -1
+    chests: 1
+    chestGold: 15
+    chestSpot: 0.25
     script: Level1Script
     waves:
       list:
@@ -2181,7 +2779,7 @@ MonoBehaviour:
     enemyBaseHp: 500
     chests: 0
     chestGold: -1
-    script: Level2Script
+    script: 
     waves:
       list:
       - at: 5
@@ -2356,7 +2954,7 @@ MonoBehaviour:
     - kind: 4
       amount: 3
       chest: 
-      rarity: 0
+      stars: 1
       card: towerguard
     enemyBaseHp: 2500
     chests: 1
@@ -2494,7 +3092,7 @@ MonoBehaviour:
     - kind: 4
       amount: 3
       chest: 
-      rarity: 0
+      stars: 1
       card: guardian
     enemyBaseHp: 2800
     chests: 1
@@ -2635,7 +3233,7 @@ MonoBehaviour:
     - kind: 1
       amount: 20
       chest: 
-      rarity: 0
+      stars: 1
       card: 
     enemyBaseHp: 5000
     chests: 1
@@ -2756,7 +3354,7 @@ MonoBehaviour:
     - kind: 1
       amount: 20
       chest: 
-      rarity: 0
+      stars: 1
       card: 
     enemyBaseHp: 5500
     chests: 1
@@ -2890,7 +3488,7 @@ MonoBehaviour:
     - kind: 1
       amount: 20
       chest: 
-      rarity: 0
+      stars: 1
       card: 
     enemyBaseHp: 6000
     chests: 1
@@ -3024,7 +3622,7 @@ MonoBehaviour:
     - kind: 1
       amount: 20
       chest: 
-      rarity: 0
+      stars: 1
       card: 
     enemyBaseHp: 6500
     chests: 1
@@ -3158,7 +3756,7 @@ MonoBehaviour:
     - kind: 1
       amount: 20
       chest: 
-      rarity: 0
+      stars: 1
       card: 
     enemyBaseHp: 4000
     chests: 1
@@ -3329,6 +3927,50 @@ MonoBehaviour:
       archerEvery: 0
       bomberEvery: 0
       flyerEvery: 0
+  intro:
+    name: Intro
+    startGold: 12
+    itemDrops: []
+    mapId: CardBattle_L1
+    mode: 0
+    enemyBaseGuards: 0
+    unlockCard: 
+    rewardChest: 
+    firstWinPrizes: []
+    enemyBaseHp: 210
+    chests: 0
+    chestGold: -1
+    chestSpot: -1
+    script: IntroScript
+    waves:
+      list:
+      - at: 0
+        big: 0
+        groups:
+        - after: 0
+          raiders: 1
+          brutes: 0
+          flyers: 0
+      - at: 600
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 0
+          flyers: 0
+      firstWaveAt: 5
+      wavesPerRound: 3
+      waveInterval: 13
+      waveStartSize: 1
+      waveGrowth: 0
+      waveMaxSize: 1
+      secondBridgeFromRound: 3
+      bothBridgesFromRound: 4
+      bruteFromRound: 0
+      archerEvery: 0
+      bomberEvery: 0
+      flyerEvery: 0
+  firstChestCard: ranged
   raiderCard: melee
   bruteCard: guardian
   archerCard: ranged

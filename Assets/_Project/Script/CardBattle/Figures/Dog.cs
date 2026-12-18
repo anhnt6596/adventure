@@ -133,6 +133,34 @@ public static class Dog
     static void Mutt(BlockFigure f)
     {
         MuttBody(f);
+        MuttHead(f);
+    }
+
+    static readonly Color SailorWhite = new Color(0.95f, 0.95f, 0.92f);
+    static readonly Color SailorNavy = new Color(0.15f, 0.2f, 0.42f);
+    static readonly Color SailorRed = new Color(0.85f, 0.15f, 0.12f);
+    static readonly Color BootBlack = new Color(0.1f, 0.08f, 0.08f);
+    const float SailorStature = 1.25f;
+
+    // The ship's helmsman: the ordinary dog, tall, in a sailor's striped shirt with a navy collar and a red
+    // neckerchief, navy trousers, boots, and a white cap with a navy band and a red bobble.
+    public static void BuildHelmsman(BlockFigure f)
+    {
+        f.Frame(legs: SailorNavy, feet: BootBlack, torso: SailorWhite, sleeves: SailorWhite, paws: Cream, stature: SailorStature);
+        f.Holding = BlockFigure.Hold.Slam;
+        for (int i = 1; i <= 3; i++)
+            f.Box(f.Torso, new Vector3(0f, f.Neck * i * 0.25f, 0f), new Vector3(0.365f, 0.03f, 0.265f), SailorNavy, shadow: false);
+        f.Box(f.Torso, new Vector3(0f, f.Neck - 0.07f, -0.135f), new Vector3(0.28f, 0.14f, 0.01f), SailorNavy, shadow: false);
+        f.Box(f.Torso, new Vector3(0f, f.Neck - 0.06f, 0.135f), new Vector3(0.08f, 0.06f, 0.02f), SailorRed, shadow: false);
+        MuttHead(f);
+        f.Box(f.Head, new Vector3(0f, 0.4f, 0.01f), new Vector3(0.4f, 0.08f, 0.34f), SailorWhite);
+        f.Box(f.Head, new Vector3(0f, 0.37f, 0.01f), new Vector3(0.42f, 0.03f, 0.36f), SailorNavy, shadow: false);
+        f.Box(f.Head, new Vector3(0f, 0.46f, 0.01f), new Vector3(0.06f, 0.04f, 0.06f), SailorRed, shadow: false);
+    }
+
+    // The ordinary dog's head, on the torso's neck.
+    static void MuttHead(BlockFigure f)
+    {
         var head = f.Head = f.Pivot("Head", f.Torso, new Vector3(0f, f.Neck, 0f));
         f.Box(head, new Vector3(0f, 0.18f, 0.01f), new Vector3(0.46f, 0.36f, 0.38f), BrownFur);
         Eyes(f, head, 0.11f, 0.21f, 0.205f);
@@ -192,6 +220,70 @@ public static class Dog
             var ear = f.Pivot("Ear", head, new Vector3(side * 0.26f, 0.33f, 0f), new Vector3(0f, 0f, side * 12f));
             f.Box(ear, new Vector3(0f, -0.12f, 0f), new Vector3(0.06f, 0.24f, 0.16f), BrownEar);
         }
+    }
+
+    static readonly Color Straw = new Color(0.93f, 0.8f, 0.45f);
+    static readonly Color FisherVest = new Color(0.36f, 0.45f, 0.25f);
+    static readonly Color HatBand = new Color(0.75f, 0.16f, 0.14f);
+    static readonly Color Bamboo = new Color(0.72f, 0.58f, 0.3f);
+    static readonly Color Grip = new Color(0.3f, 0.18f, 0.1f);
+    static readonly Color Reel = new Color(0.24f, 0.25f, 0.28f);
+    static readonly Color BucketWood = new Color(0.52f, 0.32f, 0.17f);
+    static readonly Color BucketDark = new Color(0.3f, 0.18f, 0.1f);
+    static readonly Color BucketWater = new Color(0.3f, 0.55f, 0.8f);
+    static readonly Color FishBack = new Color(0.45f, 0.65f, 0.82f);
+    static readonly Color FishBelly = new Color(0.9f, 0.92f, 0.95f);
+    static readonly Color FishTail = new Color(0.35f, 0.52f, 0.7f);
+    public const float RodLength = 2.4f;
+
+    // The ship's fisher: the ordinary dog in a green vest and a straw hat with a red band, holding his rod (pivot Rod,
+    // its tip RodTip, pointing along z from his paws); beside him on his right, his bucket (pivot Bucket), so it comes
+    // and goes with him; apart from him, the fish he lands (pivot Fish, nose along -z, hidden till a catch).
+    public static void BuildFisher(BlockFigure f)
+    {
+        Mutt(f);
+        // Deep enough to cover the belly patch (front 0.14), its front clear of it, not flush.
+        f.Box(f.Torso, new Vector3(0f, f.Neck * 0.42f, 0f), new Vector3(0.38f, f.Neck * 0.78f, 0.3f), FisherVest);
+        f.Box(f.Head, new Vector3(0f, 0.37f, 0.01f), new Vector3(0.66f, 0.025f, 0.6f), Straw);
+        f.Box(f.Head, new Vector3(0f, 0.44f, 0.01f), new Vector3(0.38f, 0.12f, 0.34f), Straw);
+        f.Box(f.Head, new Vector3(0f, 0.395f, 0.01f), new Vector3(0.39f, 0.03f, 0.35f), HatBand, shadow: false);
+        var rod = f.Pivot("Rod", f.Body, new Vector3(0f, 0.5f, 0.25f));
+        f.Box(rod, new Vector3(0f, 0f, RodLength * 0.5f - 0.25f), new Vector3(0.035f, 0.035f, RodLength), Bamboo);
+        f.Box(rod, new Vector3(0f, 0f, -0.2f), new Vector3(0.05f, 0.05f, 0.14f), Grip);
+        f.Box(rod, new Vector3(0.05f, -0.02f, 0.05f), new Vector3(0.06f, 0.06f, 0.04f), Reel);
+        f.Pivot("RodTip", rod, new Vector3(0f, 0f, RodLength - 0.25f));
+        FisherBucket(f);
+        var fish = f.Pivot("Fish", null, Vector3.zero);
+        f.Box(fish, Vector3.zero, new Vector3(0.084f, 0.132f, 0.3f), FishBack);
+        f.Box(fish, new Vector3(0f, -0.036f, 0f), new Vector3(0.072f, 0.06f, 0.252f), FishBelly, shadow: false);
+        f.Box(fish, new Vector3(0f, 0f, 0.192f), new Vector3(0.03f, 0.156f, 0.108f), FishTail);
+        f.Box(fish, new Vector3(0f, 0.024f, -0.096f), new Vector3(0.096f, 0.036f, 0.036f), NoseBlack, shadow: false);
+    }
+
+    // Open: a bottom, four staves, two iron hoops, water a little way down, the handle down its front and the lid off,
+    // stood on edge leaning against its outer side (away from him). Built in the ship's hold widths (the fisher's height is a sixth of one).
+    static void FisherBucket(BlockFigure f)
+    {
+        var b = f.Pivot("Bucket", null, new Vector3(-0.84f, 0f, -0.36f));
+        b.localScale = Vector3.one * 6f;
+        const float B = 0.07f, wall = 0.008f, hz = B / 2f + 0.006f;
+        f.Box(b, new Vector3(0f, 0.004f, 0f), new Vector3(B, 0.008f, B), BucketDark);
+        for (int e = -1; e <= 1; e += 2)
+        {
+            f.Box(b, new Vector3(e * (B - wall) / 2f, B / 2f, 0f), new Vector3(wall, B, B), BucketWood);
+            f.Box(b, new Vector3(0f, B / 2f, e * (B - wall) / 2f), new Vector3(B - 2f * wall, B, wall), BucketWood);
+            foreach (float y in new[] { 0.015f, 0.055f })
+            {
+                f.Box(b, new Vector3(e * (B / 2f + 0.001f), y, 0f), new Vector3(0.004f, 0.008f, B + 0.006f), Reel, shadow: false);
+                f.Box(b, new Vector3(0f, y, e * (B / 2f + 0.001f)), new Vector3(B + 0.006f, 0.008f, 0.004f), Reel, shadow: false);
+            }
+            // A handle arm, from its lug on the side down to the front.
+            f.Box(b, new Vector3(e * 0.038f, 0.045f, hz / 2f), new Vector3(0.005f, 0.0508f, 0.005f), Reel, new Vector3(126.2f, 0f, 0f), shadow: false);
+        }
+        f.Box(b, new Vector3(0f, 0.04f, 0f), new Vector3(B - 2f * wall, 0.004f, B - 2f * wall), BucketWater, shadow: false);
+        f.Box(b, new Vector3(0f, 0.03f, hz), new Vector3(0.081f, 0.005f, 0.005f), Reel, shadow: false);
+        f.Box(b, new Vector3(-0.056f, 0.038f, 0f), new Vector3(0.008f, 0.076f, 0.078f), BucketDark, new Vector3(0f, 0f, -15f));
+        f.Box(b, new Vector3(-0.062f, 0.042f, 0f), new Vector3(0.008f, 0.01f, 0.04f), BucketWood, new Vector3(0f, 0f, -15f), shadow: false);
     }
 
     public static void BuildThrower(BlockFigure f)

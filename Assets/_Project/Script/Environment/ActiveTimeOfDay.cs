@@ -3,7 +3,7 @@ using VContainer;
 // The clock the world is currently living by. The overworld's is the default; an arena run pushes its own on
 // the way in and releases it on the way out.
 //
-// A DELEGATE, NOT A SWITCH ON THE VIEWS. DayNightLighting and ShadowSun inject ITimeOfDay and never learn
+// A DELEGATE, NOT A SWITCH ON THE VIEWS. DayNightLighting injects ITimeOfDay and never learns
 // there is more than one clock. Without this seam every component that draws the sky would grow an "am I in
 // an arena" branch — and each one would be free to answer it differently.
 //

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>ship</title>
+<style>
+  body { margin:0; background:#1d1d1f; color:#e8e8ea; font-family:"Segoe UI",system-ui,sans-serif; overflow:hidden; }
+  #ui { position:absolute; left:16px; top:12px; max-width:430px; }
+  h2 { margin:0 0 6px; font-size:20px; }
+  p { margin:0 0 8px; color:#c9c9d1; font-size:13px; line-height:1.45; text-shadow:0 1px 2px #000; }
+  button { margin:0 6px 6px 0; padding:6px 12px; border:0; border-radius:4px; background:#3f7fd6; color:#fff; font-weight:700; cursor:pointer; }
+  button.alt { background:#555a66; }
+</style></head><body>
+<div id="ui">
+  <h2>Tàu chó — xem trước 3D (model Blender)</h2>
+  <p>Kéo trái: xoay · kéo phải: dời · cuộn: zoom. Lưới trắng = ô thật trong trận; dải xám = trục chính 2 ô. Bấm "Nhìn dưới nước" để thấy cả thân tàu.</p>
+  <button id="ramp">Vào trận / ra khơi</button>
+  <button id="mode" class="alt">Trong trận / lobby</button>
+  <button id="under" class="alt">Nhìn dưới nước</button>
+  <button id="admirals" class="alt">Thủy sư: 3</button>
+  <button id="fisher" class="alt">Chó câu: có</button>
+  <button id="catch" class="alt">Câu cá</button>
+  <div id="coords" style="max-height:40vh;overflow:auto;font:12px monospace;white-space:pre;background:rgba(0,0,0,0.35);padding:4px 6px;border-radius:4px;display:none"></div>
+</div>
+<script type="importmap">{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
+<script src="cloths.js"></script>
+<script src="ship-model.js"></script>
+<script src="ship-fbx-model.js"></script>
+<script src="dog-ship-glb.js"></script>
+<script src="ship-unity-coords.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+// ---------- scene ----------
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fd3ee);
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+const camera = new THREE.PerspectiveCamera(35, innerWidth/innerHeight, 0.5, 120);
+camera.position.set(-8, 6, -9);
+const controls = new OrbitControls(camera, renderer.domElement); controls.target.set(0, 1, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa77, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-6, 10, -4); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; Object.assign(sun.shadow.camera, { left:-9, right:9, top:9, bottom:-9 }); scene.add(sun);
+addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+const world = new THREE.Group(); world.scale.set(1, 1, -1); scene.add(world);
+
+const M = DogShipModel(THREE, world);
+const { Bow, RampLength, Width, WaterY, box, mat, D } = M;
+// The ship as Unity has it: the Blender model, with the dogs, rigging and flag the game adds in code.
+const F = DogShipFbx(THREE, GLTFLoader, M);
+
+// ---------- surroundings ----------
+const Tile = 2;
+const battle = new THREE.Group(), lobby = new THREE.Group(); world.add(battle); world.add(lobby);
+// Water round the ship in both; in battle the shore starts where the ramp ends, its top level with the deck, the road
+// (2 tiles) running on from the ramp. The grid (white, 1 tile) lies on the shore.
+const waterMat = new THREE.MeshLambertMaterial({ color:0x3f9bd0, transparent:true, opacity:0.8, side:THREE.DoubleSide, depthWrite:false });
+const water = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), waterMat); water.rotation.x = -Math.PI/2; world.add(water);
+const shoreZ = (Bow - RampLength) * Width, landH = 0.75;
+const land = new THREE.Mesh(box, mat([0.49,0.76,0.35])); land.scale.set(40, landH, 20); land.position.set(0, -landH/2, shoreZ - 10);
+land.receiveShadow = true; battle.add(land);
+const sand = new THREE.Mesh(box, mat([0.89,0.79,0.56])); sand.scale.set(40, landH, 0.6); sand.position.set(0, -landH/2 + 0.01, shoreZ - 0.3); battle.add(sand);
+const road = new THREE.Mesh(new THREE.PlaneGeometry(2*Tile, 14), new THREE.MeshLambertMaterial({ color:0xb9b4aa, side:THREE.DoubleSide }));
+road.rotation.x = -Math.PI/2; road.position.set(0, 0.02, shoreZ - 7); road.receiveShadow = true; battle.add(road);
+const grid = new THREE.GridHelper(20, 10, 0xffffff, 0xffffff); grid.material.opacity = 0.35; grid.material.transparent = true;
+grid.position.set(0, 0.04, shoreZ - 10); battle.add(grid);
+const pier = new THREE.Mesh(box, mat([0.6,0.42,0.25])); pier.scale.set(1.2, 0.3, 9); pier.position.set(Width + 1.2, WaterY * Width + 0.3, 0.5); lobby.add(pier);
+
+// ---------- controls ----------
+let inBattle = true, under = false;
+function setMode() {
+  battle.visible = inBattle && !under; lobby.visible = !inBattle;
+  water.position.y = WaterY * Width; waterMat.opacity = under ? 0.25 : 0.8;
+  M.landed = inBattle;
+}
+setMode();
+document.getElementById('ramp').onclick = () => M.landed = !M.landed;
+document.getElementById('admirals').onclick = e => { M.admirals = M.admirals % 3 + 1; e.target.textContent = 'Thủy sư: ' + M.admirals; };
+document.getElementById('fisher').onclick = e => { M.fisher = !M.fisher; e.target.textContent = 'Chó câu: ' + (M.fisher ? 'có' : 'không'); };
+document.getElementById('catch').onclick = () => M.catch();
+document.getElementById('mode').onclick = () => { inBattle = !inBattle; setMode(); };
+document.getElementById('under').onclick = () => { under = !under; setMode(); };
+
+// ---------- against Unity ----------
+// DogvsCat/Models/Dump ship coordinates (Play, Gallery, the ship picked) writes where Unity has every named part;
+// each one more than a hair away from the mockup's is listed (in tiles) and marked: red where Unity has it, green
+// where the mockup does, a line between.
+const HoldTiles = 1.8;
+let compared = !window.UnityShipCoords;
+if (window.UnityShipCoords) { inBattle = UnityShipCoords.landed; setMode(); M.snap(); }
+function compare() {
+  compared = true;
+  const out = document.getElementById('coords'), rows = [], v = new THREE.Vector3();
+  M.ship.updateMatrixWorld(true);
+  let checked = 0;
+  for (const [name, u] of Object.entries(UnityShipCoords.parts)) {
+    const o = M.ship.getObjectByName(name);
+    if (!o) continue;
+    checked++;
+    const w = M.ship.worldToLocal(o.getWorldPosition(v)).toArray(), d = Math.hypot(u[0] - w[0], u[1] - w[1], u[2] - w[2]);
+    if (d < 0.005) continue;
+    rows.push([d, `${name.padEnd(18)} lệch ${(d * HoldTiles).toFixed(2)} ô  unity ${u.map(n => n.toFixed(3))}  web ${w.map(n => n.toFixed(3))}`]);
+    const mark = (p, col) => { const m = new THREE.Mesh(box, mat(col)); m.scale.setScalar(0.03); m.position.set(...p); M.ship.add(m); };
+    mark(u, [1, 0.1, 0.1]); mark(w, [0.1, 0.9, 0.2]);
+    M.ship.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...u), new THREE.Vector3(...w)]), new THREE.LineBasicMaterial({ color: 0xff2222 })));
+  }
+  rows.sort((a, b) => b[0] - a[0]);
+  out.style.display = 'block';
+  out.textContent = `So với Unity (${UnityShipCoords.landed ? 'trong trận' : 'ngoài khơi'}): ${checked} phần, ${rows.length} lệch\n` + rows.map(r => r[1]).join('\n');
+}
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = clock.getDelta(), t = clock.elapsedTime;
+  M.update(dt, t, !inBattle);
+  F.update(t);
+  if (!compared) compare();
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body></html>

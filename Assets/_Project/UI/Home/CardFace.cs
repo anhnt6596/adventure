@@ -1,69 +1,131 @@
+using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// A card as the menus draw it, in the shape the card games use: a framed portrait whose frame is the card's rarity,
-// the gold cost in a drop at the top-left, a placeholder picture (the kind's colour and the name's initial) until
-// there is art, and a level ribbon along the bottom. Under it, in a full slot, the card's name and its shards
-// toward the next level, green once an upgrade is ready. Styled by HomeView.uss.
+// The card face (Docs/UI_DESIGN.md, Card): the portrait in a frame of the card's color grade, the meat cost over the
+// top-left corner, the rank dots in a pocket at the top-right, the level in the bottom-left corner and the grade code
+// in a tab at the bottom-right. A card not had yet is greyed with a padlock over it, shows its start stars, and its
+// shards toward unlocking along the bottom. Styled by Kit.uss.
 public static class CardFace
 {
-    // The bare card: the frame and what is on it.
-    public static VisualElement Card(CardDef card, CardCollection cards, bool small = false)
+    public const float Width = 224f, Height = 280f;
+    const int MaxDots = 6;
+    const int Grades = 5;   // W G B P O: the grades the face has colors for
+
+    // zoom: the face's size against its full one. unlock: given, a locked card with enough shards shows UNLOCK in
+    // place of its shard bar, doing this.
+    public static VisualElement Card(CardDef card, CardCollection cards, float zoom = 1f, Action unlock = null)
     {
         bool owned = cards.Owns(card.id);
-        var face = new VisualElement();
-        face.AddToClassList("card");
-        face.AddToClassList(RarityClass(card.rarity));
-        face.EnableInClassList("card--small", small);
-        face.EnableInClassList("card--locked", !owned);
+        int step = cards.Color(card.id);
+        bool cost = HasCost(card);
 
-        var art = Add(face, "card__art");
-        art.AddToClassList(ArtClass(card.kind));
+        var root = new VisualElement();
+        root.AddToClassList("card");
+        root.style.width = Width * zoom;
+        root.style.height = Height * zoom;
+        var face = Add(root, "card__face");
+        face.pickingMode = PickingMode.Ignore;
+        if (!Mathf.Approximately(zoom, 1f)) face.style.scale = new Scale(new Vector3(zoom, zoom, 1f));
+        face.AddToClassList(owned ? GradeClass(card, step) : "card--locked");
+
+        if (cost) Add(face, "card__meat-outer");
+        var frame = Add(face, "card__frame");
+        frame.EnableInClassList("card__frame--cost", cost);
+        Add(frame, "card__strip");
+        var art = Add(frame, "card__art");
+        Light(art, "card__light");
         var portrait = CardPortrait.For(card);
         if (portrait != null)
         {
             var picture = new Image { image = portrait, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
-            picture.style.width = picture.style.height = Length.Percent(100);
+            picture.AddToClassList("card__portrait");
             art.Add(picture);
         }
         else art.Add(Text(string.IsNullOrEmpty(card.displayName) ? "?" : card.displayName.Substring(0, 1), "card__glyph"));
-        face.Add(Text(KindName(card.kind), "card__kind"));
-        bool guard = card.kind == CardKind.Guard;
-        if (!guard && card.kind != CardKind.Passive) face.Add(Text(card.CostAt(Mathf.Max(1, cards.Level(card.id))).ToString(), "card__cost"));
+        if (owned) art.Add(Text(cards.Level(card.id).ToString(), "card__level"));
+        else
+        {
+            Add(art, "card__grey");
+            Add(art, "card__lock").AddToClassList("icon--lock");
+        }
 
-        // A card the player can unlock or level up now says so in its corner.
-        if (!small && cards.Actionable(card)) face.Add(Text("!", "card__notice"));
+        var dots = Add(face, "card__dots");
+        int stars = Mathf.Min(MaxDots, owned ? cards.Rank(card.id) : Mathf.Max(1, card.startStars));
+        for (int i = 0; i < stars; i++) Add(dots, "card__dot");
 
-        var ribbon = Add(face, "card__ribbon");
-        ribbon.Add(Text(!owned ? "Locked" : guard ? "Guard" : $"Level {cards.Level(card.id)}", "card__level"));
-        return face;
+        if (owned) face.Add(Text(card.ColorCode(step), "card__code"));
+        else
+        {
+            int have = cards.Shards(card.id), need = cards.UnlockShards(card);
+            if (unlock != null && have >= need)
+            {
+                var button = Kit.Button("UNLOCK", Kit.Role.Green, Kit.Size.Medium, unlock);
+                button.AddToClassList("card__unlock");
+                Kit.Invite(button);
+                // A tap on UNLOCK is not a tap on the card.
+                button.RegisterCallback<ClickEvent>(e => e.StopPropagation());
+                face.Add(button);
+            }
+            else
+            {
+                var bar = ShardBar(have, need);
+                bar.AddToClassList("card__shards");
+                face.Add(bar);
+            }
+        }
+
+        if (cost)
+        {
+            var meat = Add(face, "card__meat");
+            meat.Add(Text(card.CostAt(Mathf.Max(1, cards.Level(card.id))).ToString(), "card__cost"));
+        }
+        return root;
     }
 
-    // The card in a collection slot: the card and its shard bar. No name: the player knows cards by their picture.
-    public static VisualElement Slot(CardDef card, CardCollection cards, out VisualElement face)
+    // An owned card with its shards toward the next star under it, or MAX at the top; a card not had yet carries its
+    // shards on its face. Guard cards have no stars to raise.
+    public static VisualElement Slot(CardDef card, CardCollection cards, out VisualElement face, float zoom = 1f)
     {
         var slot = new VisualElement();
         slot.AddToClassList("card-slot");
-        face = Card(card, cards);
+        face = Card(card, cards, zoom);
         slot.Add(face);
-        if (card.kind == CardKind.Guard) return slot;
-
-        // Owned: toward the next level. Not had yet: toward unlocking it.
-        bool owned = cards.Owns(card.id);
-        int need = cards.UnlockShards;
-        bool more = !owned || cards.NextCost(card, out need, out _);
-        int have = cards.Shards(card.id);
-        var track = Add(slot, "shards");
-        var fill = Add(track, "shards__fill");
-        fill.EnableInClassList("shards__fill--ready", more && have >= need);
-        fill.style.width = Length.Percent(more ? Mathf.Clamp01(have / (float)need) * 100f : 100f);
-        track.Add(Text(more ? (have >= need ? $"▲ {have} / {need}" : $"{have} / {need}") : "MAX", "shards__count"));
+        if (card.kind == CardKind.Guard || !cards.Owns(card.id)) return slot;
+        var bar = cards.NextRankShards(card, out int need) ? ShardBar(cards.Shards(card.id), need) : ShardBar(0, 0);
+        bar.AddToClassList("card-slot__shards");
+        slot.Add(bar);
         return slot;
+    }
+
+    // have/need, filled as far as have goes; MAX when need is 0.
+    public static VisualElement ShardBar(int have, int need)
+    {
+        var bar = new VisualElement { pickingMode = PickingMode.Ignore };
+        bar.AddToClassList("shard-bar");
+        var fill = Add(bar, "shard-bar__fill");
+        fill.style.width = Length.Percent(need > 0 ? Mathf.Clamp01(have / (float)need) * 100f : 100f);
+        Add(fill, "shard-bar__fill-strip");
+        bar.Add(Text(need > 0 ? $"{have}/{need}" : "MAX", "shard-bar__text"));
+        return bar;
+    }
+
+    // Troops, structures and spells are paid for in meat; passive and guard cards are never played.
+    public static bool HasCost(CardDef card) => card.kind != CardKind.Guard && card.kind != CardKind.Passive;
+
+    public static string GradeClass(CardDef card, int step) => $"card--g{Mathf.Clamp(card.Grade(step), 0, Grades - 1)}";
+
+    // The soft light behind a picture.
+    public static VisualElement Light(VisualElement parent, string cls)
+    {
+        var light = Add(parent, cls);
+        light.style.backgroundImage = new StyleBackground(Kit.Glow);
+        return light;
     }
 
     static VisualElement Add(VisualElement parent, string cls)
     {
-        var e = new VisualElement();
+        var e = new VisualElement { pickingMode = PickingMode.Ignore };
         e.AddToClassList(cls);
         parent.Add(e);
         return e;
@@ -71,36 +133,8 @@ public static class CardFace
 
     static Label Text(string text, string cls)
     {
-        var l = new Label(text);
+        var l = new Label(text) { pickingMode = PickingMode.Ignore };
         l.AddToClassList(cls);
         return l;
     }
-
-    static string RarityClass(CardRarity rarity) => rarity switch
-    {
-        CardRarity.Rare => "card--rare",
-        CardRarity.Epic => "card--epic",
-        CardRarity.Legendary => "card--legendary",
-        _ => "card--common",
-    };
-
-    static string ArtClass(CardKind kind) => kind switch
-    {
-        CardKind.Troop => "art--troop",
-        CardKind.Camp => "art--camp",
-        CardKind.Tower => "art--tower",
-        CardKind.Roller => "art--spell",
-        _ => "art--economy",
-    };
-
-    static string KindName(CardKind kind) => kind switch
-    {
-        CardKind.Troop => "TROOP",
-        CardKind.Camp => "CAMP",
-        CardKind.Tower => "TOWER",
-        CardKind.Roller => "SPELL",
-        CardKind.Guard => "GUARD",
-        CardKind.Passive => "PASSIVE",
-        _ => "ECONOMY",
-    };
 }

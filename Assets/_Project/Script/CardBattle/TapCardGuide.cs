@@ -13,7 +13,8 @@ public static class TapCardGuide
     const string PlaceHint = "Tap a free spot on the grid to build it";
 
     public static async UniTask Run(CardBattleMatch match, string cardId, System.Func<string, VisualElement> faceOf,
-                                    VisualElement root, CancellationToken ct, string verb = "send it in")
+                                    VisualElement root, CancellationToken ct, string verb = "send it in",
+                                    string placeHint = PlaceHint)
     {
         await UniTask.WaitUntil(() => match.State == MatchState.Playing, cancellationToken: ct);
         int slot = -1;
@@ -55,7 +56,7 @@ public static class TapCardGuide
                 {
                     // Picked up: the map must take taps now, so no dimming; the dog asks for a spot.
                     dim.style.display = arrow.style.display = DisplayStyle.None;
-                    hint.Text = PlaceHint;
+                    hint.Text = placeHint;
                     await UniTask.Yield(PlayerLoopTiming.Update, ct);
                     continue;
                 }

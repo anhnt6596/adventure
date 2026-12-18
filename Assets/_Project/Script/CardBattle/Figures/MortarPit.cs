@@ -34,6 +34,7 @@ public class MortarPit : MonoBehaviour, ILobberView
     static readonly Color Smoke = new Color(0.92f, 0.92f, 0.9f);
 
     readonly List<Renderer> _parts = new List<Renderer>();
+    FigureModel _model;   // its Blender model, if it has one (BlockBake): the boxes not in _parts
     readonly List<Material> _paint = new List<Material>();
     Transform _turn, _barrel, _mouth, _cordEnd, _cord, _held;
     BlockFigure _loader, _puller;
@@ -52,12 +53,14 @@ public class MortarPit : MonoBehaviour, ILobberView
         root.localScale = Vector3.one * scale;
 
         var pit = root.gameObject.AddComponent<MortarPit>();
+        BlockBake.Begin("MortarPit", root, side);
         pit.Raise(root);
         var top = pit.Pivot("Top", root, new Vector3(0f, Mound, 0f));
         pit.Ground(top);
         pit.Gun(top, side);
         pit.Crew(top);
         pit.Height = (Mound + 0.75f) * scale;
+        pit._model = BlockBake.End();
         structure.Health.Damaged += _ => pit.Flash();
         return pit;
     }
@@ -258,7 +261,8 @@ public class MortarPit : MonoBehaviour, ILobberView
 
     void Part(Transform parent, Vector3 center, Vector3 size, Color color, Vector3 euler = default)
     {
-        var r = BlockFigure.Cube(parent, center, size, color, euler);
+        var r = BlockFigure.Cube(parent, center, size, color, euler, takesShadows: true);
+        if (r == null) return;   // its model brings it
         _parts.Add(r);
         _paint.Add(r.sharedMaterial);
     }
@@ -273,8 +277,9 @@ public class MortarPit : MonoBehaviour, ILobberView
 
     void Paint(bool white)
     {
+        if (_model != null) _model.Flash = white ? 1f : 0f;
         for (int i = 0; i < _parts.Count; i++)
-            if (_parts[i] != null) _parts[i].sharedMaterial = white ? BlockFigure.Material(Color.white) : _paint[i];
+            if (_parts[i] != null) _parts[i].sharedMaterial = white ? BlockFigure.Material(Color.white, true) : _paint[i];
     }
 
     // A water balloon in flight sloshes: squashed one way, then the other.

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>menu</title>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&display=swap" rel="stylesheet">
+<style>
+  body { margin:0; padding:24px 32px; background:#1d1d1f; color:#e8e8ea; font-family:"Segoe UI",system-ui,sans-serif; }
+  h2 { margin:0 0 6px; font-size:22px; } h3 { font-size:16px; margin:30px 0 4px; }
+  .subtitle { color:#a9a9b3; margin:0 0 14px; max-width:960px; line-height:1.45; }
+  .note { color:#c9c9d1; margin:8px 0 0; max-width:960px; line-height:1.5; font-size:14px; }
+  .note b { color:#fff; }
+
+  .stage { position:relative; width:960px; height:540px; border-radius:6px; overflow:hidden; background:#7cc8ec url(img/lobby-island.png) center/cover; }
+  .stage * { box-sizing:border-box; font-family:"Bungee",sans-serif; }
+  .abs { position:absolute; }
+
+  /* player: portrait, level box, xp bar */
+  .ava { left:10px; top:10px; display:flex; align-items:center; gap:8px; }
+  .ava .face { position:relative; width:46px; height:46px; background:#ffb347; border:3px solid #1b1b2a; border-radius:4px; box-shadow:inset 0 -3px 0 #d0811a; display:flex; align-items:center; justify-content:center; font-size:26px; }
+  .ava .lvl { position:absolute; right:-8px; bottom:-8px; min-width:22px; height:20px; padding:1px 3px 0; background:#4a9cff; border:2px solid #1b1b2a; border-radius:3px; color:#f2f7ff; font-size:11px; display:flex; align-items:center; justify-content:center; }
+  .ava .xp { width:110px; height:12px; background:#3a3a46; border:2px solid #1b1b2a; border-radius:3px; overflow:hidden; }
+  .ava .xp i { display:block; width:62%; height:100%; background:#5fd35a; }
+
+  /* currencies */
+  .cur { right:10px; top:10px; display:flex; gap:8px; align-items:center; }
+  .pill { height:32px; display:flex; align-items:center; gap:5px; padding:1px 4px 0 4px; background:#fff1d0; border:2px solid #1b1b2a; border-radius:4px; box-shadow:inset 0 -2px 0 #d8c296; color:#2e2416; font-size:14px; }
+  .pill img { width:24px; height:24px; }
+  .pill .v { padding:0 2px; }
+  .plus { width:20px; height:20px; background:#3fc94a; border:2px solid #1b1b2a; border-radius:3px; box-shadow:inset 0 -2px 0 #238a2c; color:#f3fdea; font-size:13px; display:flex; align-items:center; justify-content:center; padding-bottom:1px; }
+
+  /* buttons, same language as buttons.html */
+  .b { display:flex; align-items:center; justify-content:center; border:3px solid #1b1b2a; border-radius:4px; color:#f3fdea; background:#3fc94a; box-shadow:inset 0 -3px 0 #238a2c; }
+  .b.blue { background:#4a9cff; box-shadow:inset 0 -3px 0 #2a62c0; color:#f2f7ff; }
+  .menu { width:40px; height:40px; flex-direction:column; gap:4px; }
+  .menu i { display:block; width:20px; height:3.5px; background:#f2f7ff; border-radius:1px; }
+  .back { width:64px; height:56px; font-size:26px; padding:0 4px 2px 0; }
+
+  /* feature button: cream block, emoji stands in for the feature art, label under it */
+  .f { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#fff1d0; border:3px solid #1b1b2a; border-radius:4px; box-shadow:inset 0 -3px 0 #d8c296; color:#2e2416; }
+  .f .ic { line-height:1; }
+  .f .lb { font-size:12px; margin-top:3px; }
+  .f.big { width:76px; height:72px; } .f.big .ic { font-size:30px; }
+  .f.sm { width:48px; height:48px; } .f.sm .ic { font-size:24px; } .f.sm .lb { display:none; }
+  .f.md { width:58px; height:58px; } .f.md .ic { font-size:24px; } .f.md .lb { font-size:10px; }
+  .badge { position:absolute; right:-7px; top:-7px; min-width:20px; height:20px; padding:1px 4px 0; background:#f0473c; border:2px solid #1b1b2a; border-radius:10px; color:#fff3f0; font-size:11px; display:flex; align-items:center; justify-content:center; }
+  .badge.dot { min-width:14px; width:14px; height:14px; padding:0; right:-5px; top:-5px; }
+  .row { display:flex; gap:10px; align-items:flex-end; }
+  .col { display:flex; flex-direction:column; gap:10px; }
+
+  /* battle: stage name above, energy cost inside */
+  .battle { right:14px; bottom:14px; display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+  .stg { height:26px; padding:1px 10px 0; background:#fff1d0; border:2px solid #1b1b2a; border-radius:4px; color:#2e2416; font-size:12px; display:flex; align-items:center; }
+  .go { width:170px; height:64px; font-size:30px; gap:10px; padding-top:3px; }
+  .go small { font-size:14px; display:flex; align-items:center; gap:2px; opacity:.95; }
+
+  /* island labels for features that live on the island */
+  .tag { position:absolute; transform:translate(-50%,-100%); display:flex; align-items:center; gap:5px; height:26px; padding:1px 8px 0 5px; background:#fff1d0; border:2px solid #1b1b2a; border-radius:13px; color:#2e2416; font-size:11px; white-space:nowrap; }
+  .tag .ic { font-size:15px; }
+  .tag::after { content:""; position:absolute; left:50%; bottom:-7px; width:8px; height:8px; background:#fff1d0; border-right:2px solid #1b1b2a; border-bottom:2px solid #1b1b2a; transform:translateX(-50%) rotate(45deg); }
+  .tag .badge { right:-9px; top:-9px; }
+
+  /* the drawer behind the menu button */
+  .scrim { inset:0; background:rgba(22,24,44,.55); }
+  /* the menu stops above the bottom-right corner so the back button (or FIGHT) stays reachable */
+  .drawer { right:0; top:0; bottom:84px; width:250px; background:#ffb347; border-left:3px solid #1b1b2a; border-bottom:3px solid #1b1b2a; border-bottom-left-radius:6px; padding:62px 10px 10px; }
+  .drawer .list { background:#fff6e0; border:2px solid #1b1b2a; padding:6px; display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .drawer .it { position:relative; height:62px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; background:#fff1d0; border:2px solid #1b1b2a; border-radius:4px; box-shadow:inset 0 -2px 0 #d8c296; color:#2e2416; font-size:10px; }
+  .drawer .it .ic { font-size:22px; line-height:1; }
+  .drawer .it .badge { right:-6px; top:-6px; }
+  .drawer .it.on { background:#4a9cff; box-shadow:inset 0 -2px 0 #2a62c0; color:#f2f7ff; }
+  .drawer .here { position:absolute; left:10px; top:18px; font-size:12px; color:#36220e; }
+  .drawer .close { position:absolute; right:10px; top:10px; }
+  .xb { width:40px; height:40px; background:#f0473c; box-shadow:inset 0 -3px 0 #b52a22; color:#fff3f0; font-size:18px; }
+
+  /* sub page */
+  .page { background:#ffe2a8; }
+  .page .head { left:0; right:0; top:0; height:58px; background:#ffb347; border-bottom:3px solid #1b1b2a; box-shadow:inset 0 -3px 0 #d0811a; }
+  .page .title { left:16px; top:12px; font-size:24px; color:#36220e; letter-spacing:1px; }
+  .page .body { left:16px; right:16px; top:74px; bottom:16px; background:#fff6e0; border:2px solid #1b1b2a; border-radius:4px; padding:14px; display:grid; grid-template-columns:repeat(8, 1fr); gap:12px; align-content:start; }
+  .page .slot { aspect-ratio:4/5; background:#e9dcbc; border:2px solid #b7a67e; border-radius:3px; }
+
+  /* menu open: the page and the menu are one block. The content narrows, the menu is a column in the same frame */
+  .page .body.split { display:flex; padding:0; gap:0; }
+  .split .content { flex:1; padding:14px; display:grid; grid-template-columns:repeat(5, 1fr); gap:12px; align-content:start; }
+  .split .content.list { grid-template-columns:1fr; gap:8px; }
+  .split .side { width:236px; flex:none; background:#ffe2a8; border-left:2px solid #1b1b2a; padding:8px 8px 78px; display:grid; grid-template-columns:1fr 1fr; gap:6px; align-content:start; }
+  .side .it { position:relative; height:52px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; background:#fff1d0; border:2px solid #1b1b2a; border-radius:4px; box-shadow:inset 0 -2px 0 #d8c296; color:#2e2416; font-size:10px; }
+  .side .it .ic { font-size:19px; line-height:1; }
+  .side .it .badge { right:-6px; top:-6px; }
+  .side .it.on { background:#4a9cff; box-shadow:inset 0 -2px 0 #2a62c0; color:#f2f7ff; }
+  .b.menu.on { background:#2a62c0; box-shadow:inset 0 3px 0 #1d4a94; }
+  .qrow { height:58px; display:flex; align-items:center; gap:12px; padding:0 12px; background:#fff1d0; border:2px solid #1b1b2a; border-radius:4px; box-shadow:inset 0 -2px 0 #d8c296; }
+  .qrow .t { flex:1; height:12px; background:#e9dcbc; border-radius:2px; }
+  .qrow .bar { width:150px; height:14px; background:#3a3a46; border:2px solid #1b1b2a; border-radius:3px; overflow:hidden; }
+  .qrow .bar i { display:block; height:100%; background:#5fd35a; }
+  .qrow .rw { width:40px; height:40px; background:#e9dcbc; border:2px solid #b7a67e; border-radius:3px; }
+
+  /* screen split: the menu owns the right side, top to bottom; the page owns the left */
+  .split2 .left { left:0; top:0; bottom:0; right:150px; }
+  /* menu off: the page takes the whole screen */
+  .split2.off .left { right:0; }
+  .split2 .left .head { left:0; right:0; top:0; height:58px; background:#ffb347; border-bottom:3px solid #1b1b2a; box-shadow:inset 0 -3px 0 #d0811a; position:absolute; }
+  .split2 .left .title { position:absolute; left:16px; top:12px; font-size:24px; color:#36220e; letter-spacing:1px; }
+  .split2 .left .cur { right:10px; }
+  .split2 .left .pg { position:absolute; left:16px; right:16px; top:74px; bottom:16px; background:#fff6e0; border:2px solid #1b1b2a; border-radius:4px; padding:14px; display:grid; gap:12px; align-content:start; }
+  .split2 .pg.grid { grid-template-columns:repeat(5, 1fr); }
+  .split2 .pg.list { grid-template-columns:1fr; gap:8px; }
+  .split2 .menuside { right:0; top:0; bottom:0; width:150px; background:#ffb347; border-left:3px solid #1b1b2a; padding:12px 12px 84px; display:grid; grid-template-columns:1fr; grid-auto-rows:84px; gap:10px; align-content:start; }
+  .menuside .it { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; background:#fff1d0; border:2px solid #1b1b2a; border-radius:4px; box-shadow:inset 0 -2px 0 #d8c296; color:#2e2416; font-size:13px; }
+  .menuside .it .ic { font-size:30px; line-height:1; }
+  .menuside .it .badge { right:-6px; top:-6px; }
+  .menuside .it.on { background:#4a9cff; box-shadow:inset 0 -2px 0 #2a62c0; color:#f2f7ff; }
+
+  /* navigation popup: core features on a dark band around a bone; the screen under it does not move */
+  .navpop { inset:0; background:rgba(22,24,44,0); pointer-events:none; transition:background .25s; }
+  .navpop.open { background:rgba(22,24,44,.45); pointer-events:auto; }
+  .ring { position:absolute; left:50%; top:50%; width:0; height:0; }
+  .ring .band { position:absolute; left:-210px; top:-210px; width:420px; height:420px; border-radius:50%; border:110px solid rgba(18,20,38,.72); box-shadow:0 0 0 3px #1b1b2a, inset 0 0 0 3px #1b1b2a; transform:scale(.3); opacity:0; transition:transform .3s cubic-bezier(.2,1.4,.4,1), opacity .2s; }
+  .ring .bone { position:absolute; left:-80px; top:-40px; width:160px; height:80px; transform:scale(0) rotate(-180deg); }
+  .ring .nb { position:absolute; left:0; top:0; width:92px; height:92px; margin:-46px 0 0 -46px; display:flex; flex-direction:column; align-items:center; transform:translate(0,0) scale(.2); opacity:0; transition:transform .35s cubic-bezier(.2,1.5,.4,1), opacity .2s; cursor:pointer; }
+  .ring .nb .disc { position:relative; flex:none; width:76px; height:76px; margin-top:8px; border-radius:50%; background:#fff1d0; border:3px solid #1b1b2a; box-shadow:inset 0 -4px 0 #d8c296; display:flex; align-items:center; justify-content:center; font-size:34px; }
+  .ring .nb:active .disc { transform:translateY(2px); box-shadow:none; }
+  .ring .nb .disc .badge { right:-2px; top:-2px; }
+  .ring .nb .lb { margin-top:-10px; position:relative; padding:1px 8px 0; background:#ffb347; border:2px solid #1b1b2a; border-radius:4px; color:#36220e; font-size:12px; white-space:nowrap; }
+  .navpop.open .band { transform:scale(1); opacity:1; }
+  .navpop.open .nb { transform:translate(var(--x),var(--y)) scale(1); opacity:1; }
+  .navpop.open .bone { animation:bonespin .35s cubic-bezier(.2,.9,.3,1) forwards; }
+  @keyframes bonespin { from { transform:scale(0) rotate(-180deg); } to { transform:scale(1) rotate(0deg); } }
+  .b.menu { cursor:pointer; }
+  .hint2 { right:64px; top:56px; padding:3px 8px 1px; background:#fff1d0; border:2px solid #1b1b2a; border-radius:4px; color:#2e2416; font-size:11px; }
+  /* back = close: a tab glued to the bottom-right screen corner */
+  .cornerback { right:0; bottom:0; width:84px; height:70px; background:#4a9cff; border-top:3px solid #1b1b2a; border-left:3px solid #1b1b2a; border-top-left-radius:14px; box-shadow:inset 0 -3px 0 #2a62c0; display:flex; align-items:center; justify-content:center; padding:0 0 3px 2px; }
+  .cornerback img { width:46px; height:46px; }
+  .page.full .body { right:16px; bottom:16px; grid-template-columns:repeat(8, 1fr); }
+</style>
+</head><body>
+<h2>Menu điều hướng và nút back</h2>
+<p class="subtitle">Đã chốt. Emoji đứng tạm thay icon tính năng; bộ icon sẽ vẽ lại sau, phải đọc được không cần chữ vì game quốc tế. Lobby phía sau vẫn là bản nháp.</p>
+<h3>Popup điều hướng (bấm ☰ để thử)</h3>
+<div class="stage"><div class="abs ava"><div class="face">🐶<span class="lvl">12</span></div><div class="xp"><i></i></div></div><div class="abs cur"><div class="pill"><img src="icons/energy.svg"><span class="v">48/60</span><span class="plus">+</span></div><div class="pill"><img src="icons/coin.svg"><span class="v">1.250</span><span class="plus">+</span></div><div class="pill"><img src="icons/gem.svg"><span class="v">85</span><span class="plus">+</span></div><div class="b blue menu" id="navbtn"><i></i><i></i><i></i></div></div><div class="tag" style="left:165px;top:300px"><span class="ic">🎁</span>Quà ngày<span class="badge dot"></span></div><div class="tag" style="left:800px;top:330px"><span class="ic">🎡</span>Vòng quay<span class="badge">2</span></div><div class="tag" style="left:735px;top:440px"><span class="ic">📺</span>Gem miễn phí<span class="badge">3</span></div><div class="tag" style="left:250px;top:440px"><span class="ic">📦</span>Rương<span class="badge">1</span></div><div class="abs" style="left:14px;bottom:14px"><div class="row"><div class="f big"><span class="ic">🃏</span><span class="lb">Thẻ</span></div><div class="f big"><span class="ic">📜</span><span class="lb">Quest</span><span class="badge dot"></span></div><div class="f md"><span class="ic">🛒</span><span class="lb">Shop</span></div></div></div><div class="abs battle"><div class="stg">Màn 12 · ★★☆</div><div class="b go">ĐÁNH<small>⚡6</small></div></div><div class="abs navpop" id="nav"><div class="ring"><div class="band"></div><img class="bone" src="icons/bone.svg"><div class="nb" style="--x:0px;--y:-155px"><div class="disc">🃏</div><span class="lb">Thẻ</span></div><div class="nb" style="--x:134px;--y:-77px"><div class="disc">📜<span class="badge dot"></span></div><span class="lb">Quest</span></div><div class="nb" style="--x:134px;--y:77px"><div class="disc">🛒</div><span class="lb">Shop</span></div><div class="nb" style="--x:0px;--y:155px"><div class="disc">🏆<span class="badge">4</span></div><span class="lb">Thành tựu</span></div><div class="nb" style="--x:-134px;--y:77px"><div class="disc">📦<span class="badge">1</span></div><span class="lb">Rương</span></div><div class="nb" style="--x:-134px;--y:-78px"><div class="disc">🎡<span class="badge">2</span></div><span class="lb">Vòng quay</span></div></div></div></div>
+<p class="note">☰ không đẩy hay đổi gì ở giao diện bên dưới: nó mở một popup phủ lên. Trong popup, các nút dẫn tới tính năng cốt lõi nằm trên <b>một dải tròn tối</b> quanh cục xương ở giữa. Mở ra thì dải nở ra, các nút cùng bung ra từ tâm, xương xoay nửa vòng. Bấm ra ngoài dải hoặc bấm lại ☰ để đóng. mỗi nút mang chấm đỏ của tính năng đó. Bấm một nút là mở UI full màn của tính năng đó. Danh sách 6 nút ở đây là tạm.</p>
+<h3>UI full màn: back ở góc dưới-phải = nút đóng</h3>
+<div class="stage page full"><div class="abs head"></div><div class="abs title">THẺ</div><div class="abs cur"><div class="pill"><img src="icons/energy.svg"><span class="v">48/60</span><span class="plus">+</span></div><div class="pill"><img src="icons/coin.svg"><span class="v">1.250</span><span class="plus">+</span></div><div class="pill"><img src="icons/gem.svg"><span class="v">85</span><span class="plus">+</span></div><div class="b blue menu"><i></i><i></i><i></i></div></div><div class="abs body"><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div></div><div class="abs cornerback"><img src="icons/back.svg"></div></div>
+<p class="note">Mọi UI full màn có một nút ở góc dưới-phải, <b>bám sát góc màn hình</b> (chỉ bo góc trên-trái). Nó chính là nút đóng: bấm là đóng UI, về màn trước. Icon là mũi tên quay đầu: đi sang phải, vòng xuống, quay về trái. ☰ vẫn ở header nên từ đây mở được popup điều hướng.</p>
+<script>
+const nav=document.getElementById('nav');
+document.getElementById('navbtn').addEventListener('click',e=>{ nav.classList.toggle('open'); e.stopPropagation(); });
+nav.addEventListener('click',e=>{ if(!e.target.closest('.nb')) nav.classList.remove('open'); });
+</script>
+</body></html>

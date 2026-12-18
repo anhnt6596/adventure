@@ -79,8 +79,10 @@ public class CardBattleHUD : MonoBehaviour
         _root.Clear();
         _root.pickingMode = PickingMode.Ignore;
 
-        // Until the first level is won, the game opens straight into it; after that, on the menu.
-        if (!_match.Collection.LevelOpen(1)) _match.Begin(0);
+        // Until the intro is won, the game opens straight into it (a save already past the first level skips it);
+        // after that, on the menu.
+        var cards = _match.Collection;
+        if (!cards.TutorialDone(IntroScript.Id) && !cards.LevelOpen(1)) _match.BeginIntro();
         else _ui.Show<HomeView>()?.Bind(_match.Collection, _config, _ui, _match.Begin, _match.BeginTraining);
     }
 
@@ -556,6 +558,7 @@ public class CardBattleHUD : MonoBehaviour
             if (_match.GemsWon > 0) text.Append($"+{_match.GemsWon} Gems\n");
             foreach (var id in _match.ItemsWon) text.Append($"+1 {_match.Collection.Item(id)?.displayName ?? id}\n");
             if (_match.DogCoinsWon > 0) text.Append($"+{_match.DogCoinsWon} Dog Coin");
+            if (!won && !_match.Training) text.Append($"\n\nTip: {DefeatTip.For(_match.Collection, _config)}");
             _rewards.text = text.ToString();
         }
     }
@@ -687,9 +690,9 @@ public class CardBattleHUD : MonoBehaviour
     void UpdateStructureTags(BattleWorld world)
     {
         if (world == null || _view == null) return;
-        // Loot and gold mines go unnamed: they read as what they are.
+        // Loot goes unnamed: it reads as what it is.
         foreach (var s in world.Structures)
-            if (s != null && !s.Loot && s.GetComponent<GoldWell>() == null && !_tags.ContainsKey(s)) _tags.Add(s, MakeTag(s));
+            if (s != null && !s.Loot && !_tags.ContainsKey(s)) _tags.Add(s, MakeTag(s));
 
         _gone.Clear();
         foreach (var pair in _tags)

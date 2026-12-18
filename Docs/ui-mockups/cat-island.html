@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>cat island</title>
+<style>
+  body { margin:0; background:#1d1d1f; color:#e8e8ea; font-family:"Segoe UI",system-ui,sans-serif; overflow:hidden; }
+  #ui { position:absolute; left:16px; top:12px; max-width:460px; }
+  h2 { margin:0 0 6px; font-size:20px; text-shadow:0 1px 2px #000; }
+  p { margin:0 0 8px; color:#eef; font-size:13px; line-height:1.45; text-shadow:0 1px 2px #000; }
+  button { margin:0 6px 6px 0; padding:6px 12px; border:0; border-radius:4px; background:#3f7fd6; color:#fff; font-weight:700; cursor:pointer; }
+  button.alt { background:#555a66; }
+</style></head><body>
+<div id="ui">
+  <h2>Đảo mèo số 1 (màn 1–20) — xem trước 3D</h2>
+  <p>Mặt đảo khớp đúng lưới map L1 (40×40 ô, 1 ô = 2 đơn vị): cỏ, gạch (ô xây), đường, nhà chính mèo 2×2, cầu 2 ô. Mọi thứ trang trí nằm ngoài ô đi được: vách đá, bãi cát, cây, đồ mèo. Phía chó là biển, tàu cập ở chân cầu.<br>Kéo trái: xoay · kéo phải: dời · cuộn: zoom.</p>
+  <button id="land">Tàu cập / ra khơi</button>
+  <button id="grid" class="alt">Lưới ô</button>
+  <button id="flat" class="alt">Chỉ mặt phẳng 2D</button>
+  <button id="cam" class="alt">Góc camera trận</button>
+</div>
+<script src="cloths.js"></script>
+<script src="ship-model.js"></script>
+<script type="importmap">{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// Unity world units throughout (1 tile = 2), mirrored on z once at the root.
+const Tile = 2;
+// CardBattle_L1, cells x 12..28 by y 11..28 (outside: water). The dog side (y 11..18) is the ship's now, so only the
+// cat island and the bridge are land here; its rows are kept to show where the old island lay.
+const Rows = {
+  28: '~~~~~~gggg~~~~~~~',
+  27: '~~~~ggggggggg~~~~',
+  26: '~~~~gBBBBBBggg~~~',
+  25: '~~~~gBBCCBBggg~~~',
+  24: '~~gggBBCCBBgggg~~',
+  23: '~~gggBBRRBBgggg~~',
+  22: '~~ggggggggggggg~~',
+  21: '~~~~~~~==~~~~~~~~',
+  20: '~~~~~~~==~~~~~~~~',
+  19: '~~~~~~~==~~~~~~~~',
+};
+const X0 = 12;
+const cell = (x, y) => (Rows[y] && Rows[y][x - X0]) || '~';
+const land = (x, y) => 'gBRC'.includes(cell(x, y));
+const WaterY = -0.72;     // the ship's waterline (0.2 hold widths below its deck)
+
+// ---------- scene ----------
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fd3ee);
+scene.fog = new THREE.Fog(0x9fd3ee, 60, 140);
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+const camera = new THREE.PerspectiveCamera(35, innerWidth/innerHeight, 0.5, 300);
+const controls = new OrbitControls(camera, renderer.domElement);
+function battleView() { camera.position.set(40, 30, -12); controls.target.set(40, 0, -40); }
+battleView();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa77, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(20, 40, -10); sun.castShadow = true;
+sun.target.position.set(40, 0, -44); scene.add(sun.target);
+sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05;
+Object.assign(sun.shadow.camera, { left:-30, right:30, top:30, bottom:-30, near:1, far:120 }); scene.add(sun);
+addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+const world = new THREE.Group(); world.scale.set(1, 1, -1); scene.add(world);
+
+const M = DogShipModel(THREE, world);
+const { box, mat, D } = M;
+function pivot(parent, at=[0,0,0], euler=[0,0,0]) {
+  const g = new THREE.Group(); g.position.set(...at); g.rotation.set(euler[0]*D, euler[1]*D, euler[2]*D, 'YXZ'); parent.add(g); return g;
+}
+function part(parent, center, size, col, euler=[0,0,0]) {
+  const m = new THREE.Mesh(box, mat(col)); m.position.set(...center); m.scale.set(...size);
+  m.rotation.set(euler[0]*D, euler[1]*D, euler[2]*D, 'YXZ'); m.castShadow = m.receiveShadow = true; parent.add(m); return m;
+}
+// Repeatable dressing: the same island every load.
+let seed = 7;
+const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = seed; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const range = (a, b) => a + (b - a) * rnd();
+const tint = (c, k) => c.map(v => Math.min(1, v * k));
+
+const Grass=[0.49,0.76,0.35], GrassDark=[0.4,0.66,0.3], Brick=[0.78,0.5,0.38], BrickDark=[0.66,0.4,0.3], Road=[0.72,0.7,0.66],
+      Dirt=[0.55,0.38,0.24], Rock=[0.58,0.56,0.54], RockDark=[0.44,0.43,0.43], Sand=[0.93,0.84,0.6], SandWet=[0.82,0.72,0.5],
+      Trunk=[0.55,0.4,0.25], Leaf=[0.3,0.65,0.28], LeafDark=[0.22,0.52,0.22], Wood=[0.52,0.34,0.2], WoodDark=[0.32,0.2,0.12],
+      CatRed=[0.86,0.27,0.24], CatDark=[0.6,0.16,0.15], Stone=[0.82,0.79,0.73], StoneDark=[0.6,0.58,0.55], Fish=[0.7,0.78,0.86],
+      Yarn=[[0.93,0.4,0.55],[0.45,0.6,0.95],[0.98,0.78,0.3]], Gold=[1,0.8,0.2];
+
+const flags = [];
+const top = new THREE.Group(), dressing = new THREE.Group(), gridLines = new THREE.Group();
+world.add(top); world.add(dressing); world.add(gridLines);
+
+// ---------- the walkable top: exactly the map's cells, flat at y = 0 ----------
+for (let y = 19; y <= 28; y++) for (let x = X0; x < X0 + 17; x++) {
+  const c = cell(x, y); if (!land(x, y)) continue;
+  const odd = (x + y) % 2;
+  const col = c === 'g' ? (odd ? Grass : GrassDark) : c === 'B' ? (odd ? Brick : BrickDark) : c === 'R' ? Road : Brick;
+  part(top, [x * Tile + 1, -0.05, y * Tile + 1], [Tile, 0.1, Tile], col);
+  // Earth under the turf, down past the water.
+  part(dressing, [x * Tile + 1, -0.1 - 0.9, y * Tile + 1], [Tile, 1.8, Tile], Dirt);
+}
+// The white cell grid over the land, as the battle shows it.
+const gridMat = new THREE.LineBasicMaterial({ color:0xffffff, transparent:true, opacity:0.45 });
+for (let y = 19; y <= 28; y++) for (let x = X0; x < X0 + 17; x++) {
+  if (!land(x, y) && cell(x, y) !== '=') continue;
+  const g = new THREE.BufferGeometry().setFromPoints([[0,0],[1,0],[1,1],[0,1],[0,0]].map(([a,b]) => new THREE.Vector3((x+a)*Tile, 0.03, (y+b)*Tile)));
+  gridLines.add(new THREE.Line(g, gridMat));
+}
+gridLines.visible = false;
+
+// ---------- below the outline: cliffs, the beach shelf, rocks ----------
+const sides = [[1,0],[-1,0],[0,1],[0,-1]];
+for (let y = 19; y <= 28; y++) for (let x = X0; x < X0 + 17; x++) {
+  if (!land(x, y)) continue;
+  for (const [dx, dy] of sides) {
+    if (land(x + dx, y + dy) || cell(x + dx, y + dy) === '=') continue;
+    // A rocky lip under each water-facing edge: lumps standing a little proud of the face, their tops well under the
+    // turf so nothing rises over the walkable cell.
+    for (let i = 0; i < 3; i++) {
+      const along = (i + 0.5) / 3 * Tile - 1 + range(-0.2, 0.2);
+      const out = range(0.15, 0.55), h = range(0.6, 1.2), w = range(0.5, 0.9);
+      const cx = x * Tile + 1 + dx * (1 + out / 2 - 0.1) + (dy ? along : 0);
+      const cz = y * Tile + 1 + dy * (1 + out / 2 - 0.1) + (dx ? along : 0);
+      const ty = range(-0.16, -0.3);
+      part(dressing, [cx, ty - h / 2, cz], [dx ? out : w, h, dy ? out : w], rnd() < 0.5 ? Rock : RockDark, [0, range(-12, 12), 0]);
+    }
+  }
+}
+// The beach: a shelf of sand just above the water round the island, one to two tiles out, ragged at its edge.
+const beach = [];
+for (let y = 16; y <= 31; y++) for (let x = X0 - 2; x < X0 + 19; x++) {
+  if (land(x, y) || cell(x, y) === '=') continue;
+  let near = 9;
+  for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (land(x + i, y + j)) near = Math.min(near, Math.max(Math.abs(i), Math.abs(j)));
+  if (near > 2 || (near === 2 && rnd() < 0.45)) continue;
+  // None on the bridge's water: the ship comes in there.
+  if (x >= 18 && x <= 21 && y <= 21) continue;
+  const h = near === 1 ? 0.18 : 0.08;
+  part(dressing, [x * Tile + 1, WaterY + h / 2 - 0.3, y * Tile + 1], [Tile + 0.02, h + 0.6, Tile + 0.02], near === 1 ? Sand : SandWet);
+  beach.push({ x, y, near });
+}
+
+// ---------- the bridge: stone deck two tiles wide over the strait, piers in the water ----------
+(function bridge() {
+  const z0 = 19 * Tile, z1 = 22 * Tile + 0.6, x = 20 * Tile;
+  part(top, [x, -0.06, (z0 + z1) / 2], [4, 0.12, z1 - z0], Stone);
+  for (let z = z0 + 0.25; z < z1; z += 0.5) part(top, [x, 0.003, z], [3.9, 0.006, 0.04], StoneDark);
+  for (const s of [-1, 1]) {
+    part(dressing, [x + s * 2.1, 0.12, (z0 + z1) / 2], [0.2, 0.36, z1 - z0], StoneDark);
+    for (let z = z0; z <= z1; z += 1.2) part(dressing, [x + s * 2.1, 0.34, z], [0.3, 0.1, 0.3], Stone);
+  }
+  for (const z of [z0 + 1, z0 + 3.5]) {
+    part(dressing, [x, -0.5, z], [3.6, 0.6, 0.9], StoneDark);
+    for (const s of [-1, 1]) part(dressing, [x + s * 1.4, -1.6, z], [0.8, 2.4, 0.8], StoneDark);
+  }
+  // Cat banners at the bridge's head on the island.
+  for (const s of [-1, 1]) flag(dressing, [x + s * 2.6, 0, z1 + 0.6], 2.2);
+})();
+
+// ---------- the cat base (stand-in for CatFort: 1.8 tiles, on its 2x2 cells) ----------
+(function base() {
+  const c = [40, 0, 50], w = 3.6;
+  const b = pivot(top, c);
+  part(b, [0, 0.4, 0], [w, 0.8, w], Stone);
+  for (const x of [-1, 1]) for (const z of [-1, 1]) {
+    part(b, [x * w * 0.42, 0.75, z * w * 0.42], [0.8, 1.5, 0.8], StoneDark);
+    part(b, [x * w * 0.42, 1.6, z * w * 0.42], [0.95, 0.4, 0.95], CatRed);
+    part(b, [x * w * 0.42, 1.95, z * w * 0.42], [0.5, 0.3, 0.5], CatRed);
+  }
+  part(b, [0, 1.3, 0.3], [1.8, 1.0, 1.6], Stone);
+  part(b, [0, 1.95, 0.3], [2.0, 0.3, 1.8], CatRed);
+  part(b, [0, 2.25, 0.3], [1.2, 0.3, 1.1], CatRed);
+  for (const s of [-1, 1]) part(b, [s * 0.45, 2.55, 0.3], [0.25, 0.35, 0.25], CatDark, [0, 0, s * 15]);   // ears on the roof
+  part(b, [0, 0.4, -w / 2 - 0.01], [0.9, 0.8, 0.05], [0.12, 0.1, 0.1]);
+  flag(b, [0, 2.4, 0.3], 1.6);
+})();
+
+// ---------- dressing on the beach: palms, rocks, the cats' things ----------
+function flag(parent, at, h) {
+  const p = pivot(parent, at);
+  part(p, [0, h / 2, 0], [0.08, h, 0.08], WoodDark);
+  part(p, [0, h + 0.05, 0], [0.14, 0.1, 0.14], Gold);
+  const f = pivot(p, [0, h - 0.3, 0]); flags.push(f);
+  part(f, [0.35, 0, 0], [0.7, 0.42, 0.03], CatRed);
+  part(f, [0.35, 0.03, 0], [0.2, 0.2, 0.04], [0.98, 0.93, 0.85]);
+  for (const s of [-1, 1]) part(f, [0.35 + s * 0.07, 0.15, 0], [0.07, 0.08, 0.04], [0.98, 0.93, 0.85]);
+}
+function palm(at) {
+  const p = pivot(dressing, at, [0, range(0, 360), 0]);
+  const n = 6, lean = range(8, 18);
+  let y = 0, x = 0;
+  for (let i = 0; i < n; i++) {
+    const seg = 0.55;
+    part(p, [x, y + seg / 2, 0], [0.32 - i * 0.025, seg, 0.32 - i * 0.025], i % 2 ? Trunk : tint(Trunk, 0.88), [0, 0, -lean * (i / n)]);
+    y += seg * Math.cos(lean * i / n * D); x += seg * Math.sin(lean * i / n * D);
+  }
+  for (let k = 0; k < 6; k++) {
+    const a = k * 60 + range(-10, 10), droop = range(20, 35);
+    const leaf = pivot(p, [x, y, 0], [0, a, 0]);
+    part(leaf, [0.75, -0.1, 0], [1.5, 0.06, 0.38], k % 2 ? Leaf : LeafDark, [0, 0, -droop]);
+  }
+  for (let k = 0; k < 3; k++) part(p, [x + range(-0.12, 0.12), y - 0.15, range(-0.12, 0.12)], [0.18, 0.18, 0.18], [0.45, 0.32, 0.18]);
+}
+function rock(at, s) {
+  part(dressing, [at[0], at[1] + s * 0.35, at[2]], [s, s * 0.7, s * 0.85], Rock, [range(-8, 8), range(0, 90), range(-8, 8)]);
+  part(dressing, [at[0] + s * 0.3, at[1] + s * 0.2, at[2] + s * 0.2], [s * 0.55, s * 0.4, s * 0.5], RockDark, [0, range(0, 90), 0]);
+}
+// A rack of fish drying: two posts, a pole, fish hung along it.
+function fishRack(at, yaw) {
+  const p = pivot(dressing, at, [0, yaw, 0]);
+  for (const s of [-1, 1]) part(p, [s * 0.7, 0.45, 0], [0.08, 0.9, 0.08], WoodDark);
+  part(p, [0, 0.88, 0], [1.6, 0.06, 0.06], Wood);
+  for (let i = 0; i < 5; i++) {
+    const fx = -0.55 + i * 0.27;
+    part(p, [fx, 0.65, 0], [0.1, 0.36, 0.04], Fish);
+    part(p, [fx, 0.44, 0], [0.16, 0.08, 0.03], Fish, [0, 0, 45]);
+  }
+}
+function yarn(at, col, s) {
+  part(dressing, [at[0], at[1] + s / 2, at[2]], [s, s, s * 0.8], col);
+  part(dressing, [at[0], at[1] + s / 2, at[2]], [s * 0.8, s * 0.8, s], col);
+  part(dressing, [at[0] + s * 0.5, at[1] + 0.03, at[2] + s * 0.3], [s * 0.9, 0.04, 0.04], col, [0, 30, 0]);
+}
+function crate(at, s) {
+  part(dressing, [at[0], at[1] + s / 2, at[2]], [s, s, s], Wood, [0, range(0, 40), 0]);
+  part(dressing, [at[0], at[1] + s / 2, at[2]], [s + 0.02, s * 0.15, s + 0.02], WoodDark, [0, range(0, 40), 0]);
+}
+const shore = WaterY + 0.18;
+for (const b of beach) {
+  const at = [b.x * Tile + 1 + range(-0.5, 0.5), shore, b.y * Tile + 1 + range(-0.5, 0.5)];
+  const r = rnd();
+  if (b.near === 1 && r < 0.22) palm(at);
+  else if (r < 0.32) rock(at, range(0.4, 0.9));
+  else if (b.near === 1 && r < 0.38) fishRack(at, range(0, 180));
+  else if (b.near === 1 && r < 0.43) yarn(at, Yarn[Math.floor(rnd() * 3)], range(0.3, 0.45));
+  else if (b.near === 1 && r < 0.48) crate(at, range(0.4, 0.6));
+}
+// Rocks standing in the sea, and two small islets off the coast.
+for (let i = 0; i < 14; i++) {
+  const a = rnd() * Math.PI * 2, r = range(17, 26);
+  const x = 40 + Math.cos(a) * r, z = 50 + Math.sin(a) * r * 0.8;
+  if (z < 44 && Math.abs(x - 40) < 8) continue;     // keep the strait clear
+  rock([x, WaterY - 0.3, z], range(0.6, 1.6));
+}
+for (const [x, z, s] of [[14, 62, 4], [68, 47, 3]]) {
+  part(dressing, [x, WaterY - 0.2, z], [s * 2, 0.6, s * 1.6], Sand);
+  part(dressing, [x, WaterY + 0.25, z], [s * 1.4, 0.5, s * 1.1], Grass);
+  palm([x + 0.5, WaterY + 0.5, z]); rock([x - s * 0.6, WaterY, z + 0.5], 0.9);
+}
+
+// ---------- water, the ship at the bridge's foot ----------
+const waterMat = new THREE.MeshLambertMaterial({ color:0x3f9bd0, transparent:true, opacity:0.85, side:THREE.DoubleSide, depthWrite:false });
+const water = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), waterMat); water.rotation.x = -Math.PI/2; water.position.set(40, WaterY, 40);
+world.add(water);
+// Facing the island (+z); its ramp's end meets the bridge's end at the strait's near edge, its deck level with the
+// bridge.
+const shipAt = pivot(world, [40, -M.Deck * M.Width, 19 * Tile - (M.RampLength - M.Bow) * M.Width], [0, 180, 0]);
+shipAt.add(M.ship);
+M.ship.position.set(0, 0, 0);
+
+// ---------- controls ----------
+document.getElementById('land').onclick = () => M.landed = !M.landed;
+document.getElementById('grid').onclick = () => gridLines.visible = !gridLines.visible;
+document.getElementById('flat').onclick = () => { dressing.visible = !dressing.visible; };
+document.getElementById('cam').onclick = battleView;
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = clock.getDelta(), t = clock.elapsedTime;
+  M.update(dt, t, !M.landed);
+  for (let i = 0; i < flags.length; i++) flags[i].rotation.y = Math.sin(t * 3 + i) * 0.25;
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body></html>

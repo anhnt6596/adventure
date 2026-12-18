@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>ship: code vs Blender</title>
+<style>
+  body { margin:0; background:#1d1d1f; color:#e8e8ea; font-family:"Segoe UI",system-ui,sans-serif; overflow:hidden; }
+  #ui { position:absolute; left:16px; top:12px; max-width:460px; }
+  h2 { margin:0 0 6px; font-size:20px; text-shadow:0 1px 2px #000; }
+  p { margin:0 0 8px; color:#eef; font-size:13px; line-height:1.45; text-shadow:0 1px 2px #000; }
+  button { margin:0 6px 6px 0; padding:6px 12px; border:0; border-radius:4px; background:#3f7fd6; color:#fff; font-weight:700; cursor:pointer; }
+  button.alt { background:#555a66; }
+</style></head><body>
+<div id="ui">
+  <h2>Tàu chó: bản code (trái) · bản Blender FBX (phải)</h2>
+  <p>Bên phải là đúng model Blender xuất ra cho Unity (Tools/Blender/dog_ship.py), chạy cùng chuyển động. Dây buồm, xích neo, lá cờ và mấy con chó là phần Unity thêm bằng code, hai bên dùng chung.<br>Kéo trái: xoay · kéo phải: dời · cuộn: zoom.</p>
+  <button id="land">Vào trận / ra khơi</button>
+  <button id="lay" class="alt">Song song / chồng lên nhau</button>
+  <button id="under" class="alt">Nhìn dưới nước</button>
+</div>
+<script src="cloths.js"></script>
+<script src="ship-model.js"></script>
+<script src="ship-fbx-model.js"></script>
+<script src="dog-ship-glb.js"></script>
+<script type="importmap">{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fd3ee);
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+const camera = new THREE.PerspectiveCamera(35, innerWidth/innerHeight, 0.5, 200);
+camera.position.set(-9, 8, -16);
+const controls = new OrbitControls(camera, renderer.domElement); controls.target.set(0, 1, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa77, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-8, 14, -6); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+Object.assign(sun.shadow.camera, { left:-16, right:16, top:16, bottom:-16 }); scene.add(sun);
+addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+const world = new THREE.Group(); world.scale.set(1, 1, -1); scene.add(world);
+
+// Left: the code-built mockup.
+const left = new THREE.Group(); world.add(left);
+const M = DogShipModel(THREE, left);
+const { Bow, RampLength, Width, WaterY, D } = M;
+
+// Right: the Blender model, with what Unity adds in code.
+const right = new THREE.Group(); world.add(right);
+const M2 = DogShipModel(THREE, right);
+const F = DogShipFbx(THREE, GLTFLoader, M2);
+
+const water = new THREE.Mesh(new THREE.PlaneGeometry(200, 200),
+  new THREE.MeshLambertMaterial({ color:0x3f9bd0, transparent:true, opacity:0.8, side:THREE.DoubleSide, depthWrite:false }));
+water.rotation.x = -Math.PI/2; water.position.y = WaterY * Width; world.add(water);
+
+let together = false, under = false;
+function layout() {
+  left.position.x = together ? 0 : 4.6;     // Unity x: +x shows on the left from this camera
+  right.position.x = together ? 0 : -4.6;
+}
+layout();
+document.getElementById('land').onclick = () => { M.landed = !M.landed; M2.landed = M.landed; };
+document.getElementById('lay').onclick = () => { together = !together; layout(); };
+document.getElementById('under').onclick = () => { under = !under; water.material.opacity = under ? 0.25 : 0.8; };
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = clock.getDelta(), t = clock.elapsedTime;
+  M.update(dt, t, false);
+  M2.update(dt, t, false);
+  F.update(t);
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body></html>

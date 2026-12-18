@@ -46,11 +46,10 @@ public class BattleWorld
     readonly List<BattleStructure> _structures = new List<BattleStructure>();
 
     // Building slots: every cell splits into SlotsPerSide x SlotsPerSide small slots. A tower on the brick takes
-    // TowerSlots x TowerSlots of them and a gold mine MineSlots x MineSlots, anywhere, across cells too; a camp
-    // takes all of one cell's. Nothing is built over a taken slot. A pedestal and the base hold whole cells
+    // TowerSlots x TowerSlots of them, anywhere, across cells too; a camp takes all of one cell's. Nothing is built over a taken slot. A pedestal and the base hold whole cells
     // (_heldMiddles).
     public const int SlotsPerSide = 3;
-    const int TowerSlots = 2, MineSlots = 2;
+    const int TowerSlots = 2;
     readonly Dictionary<Vector2Int, BattleStructure> _slots = new Dictionary<Vector2Int, BattleStructure>();
     readonly HashSet<Vector2Int> _heldMiddles = new HashSet<Vector2Int>();
 
@@ -280,7 +279,7 @@ public class BattleWorld
             RainTreasure(UnityEngine.Time.deltaTime);
         }
         LayChests();
-        BuildStartMine();
+        StartFishing();
         OpenBaseCamp();
         _toEnemyBase.Tick();
         foreach (var r in _routes) r.field.Tick();
@@ -536,6 +535,8 @@ public class BattleWorld
     // Enemy troops standing, counted from spawn to fall: not by IsAlive, which a body only reads true from its first
     // frame.
     public int EnemiesStanding { get; private set; }
+    // Enemy troops downed this match.
+    public int EnemiesDowned { get; private set; }
 
     // Every enemy troop as it comes out, for a level's script to watch.
     public event System.Action<Troop> EnemySpawned;
@@ -576,6 +577,7 @@ public class BattleWorld
             troop.GetComponent<Damageable>().Died += _ =>
             {
                 EnemiesStanding--;
+                EnemiesDowned++;
                 _enemies.Remove(troop);
             };
             EnemySpawned?.Invoke(troop);
@@ -655,25 +657,25 @@ public class BattleWorld
         return leveled;
     }
 
-    // A card's gear: how much stronger its slotted items and colors make its troops, as a share, and its color.
+    // A card's gear: how much stronger its slotted items, colors and stars make its troops, as a share, and its color.
     public System.Func<CardDef, (float stats, int color)> Gear { get; set; }
 
     // Armor the passive cards add to troop cards' troops, by card id.
     public IReadOnlyDictionary<string, float> ArmorUp { get; set; } = new Dictionary<string, float>();
 
-    // The wells making gold, and every sum of gold made, by a mine or a chest. Whoever listens counts it (the HUD,
-    // which also pops it up where it was made); with nobody listening it counts here.
-    readonly List<GoldWell> _wells = new List<GoldWell>();
+    // The fishers landing meat, and every sum of meat made, by a catch or a chest. Whoever listens counts it (the
+    // HUD, which also pops it up where it was made); with nobody listening it counts here.
+    readonly List<Fisher> _fishers = new List<Fisher>();
     public event System.Action<Vector3, int> GoldMade;
-    public void AddWell(GoldWell well) => _wells.Add(well);
-    public void RemoveWell(GoldWell well) => _wells.Remove(well);
+    public void AddFisher(Fisher fisher) => _fishers.Add(fisher);
+    public void RemoveFisher(Fisher fisher) => _fishers.Remove(fisher);
 
     public float GoldRate
     {
         get
         {
             float rate = 0f;
-            foreach (var w in _wells) if (w != null) rate += w.Amount / w.Interval;
+            foreach (var f in _fishers) if (f != null) rate += f.Amount / f.Interval;
             return rate;
         }
     }
@@ -847,7 +849,6 @@ public class BattleWorld
         switch (kind)
         {
             case CardKind.Tower: shape = PrimitiveType.Cylinder; size = TowerSize; return true;
-            case CardKind.Mine: shape = PrimitiveType.Cube; size = new Vector3(0.9f, 0.3f, 0.9f); return true;   // the mine model's own size
             case CardKind.Camp: shape = PrimitiveType.Cube; size = new Vector3(0.5f, 0.3f, 0.5f); return true;
             case CardKind.Shooter: shape = PrimitiveType.Cube; size = new Vector3(0.5f, 0.45f, 0.5f); return true;
             case CardKind.Barrier: shape = PrimitiveType.Cube; size = new Vector3(1f, 0.25f, 1f); return true;   // resized to the spot as it is placed
@@ -1172,28 +1173,17 @@ public class BattleWorld
         return s;
     }
 
-    // The gold mine a passive card has built at the start: on the free block of brick nearest the player's base, put
-    // up once as the field comes up, like the chests.
-    public CardDef StartMine { get; set; }
-    bool _startMineBuilt;
-    const int MineSearch = 30;   // slots either way of the base looked through for a free block
+    // The passive Fishing Dog card, if the deck holds it: its fisher starts at the player's base once the base stands.
+    public CardDef Fishing { get; set; }
+    bool _fishing;
 
-    void BuildStartMine()
+    void StartFishing()
     {
-        if (_startMineBuilt || StartMine == null || PlayerBase == null || _terrain == null) return;
-        _startMineBuilt = true;
-        Vector3 home = PlayerBasePosition;
-        var around = BlockAt(home, MineSlots);
-        Vector2Int best = default;
-        float bestSq = float.MaxValue;
-        for (int y = -MineSearch; y <= MineSearch; y++)
-        for (int x = -MineSearch; x <= MineSearch; x++)
-        {
-            var block = around + new Vector2Int(x, y);
-            float sq = (BlockMiddle(block, MineSlots) - home).sqrMagnitude;
-            if (sq < bestSq && BlockFree(block, MineSlots)) { bestSq = sq; best = block; }
-        }
-        if (bestSq < float.MaxValue) BuildMine(StartMine, best);
+        if (_fishing || Fishing == null || PlayerBase == null) return;
+        _fishing = true;
+        int level = LevelOf(Fishing);
+        Fisher.Attach(PlayerBase, this, _config.fishInterval * (1f - Fishing.Perk(level, PerkKind.Interval)),
+            _config.fishMeat, Fishing.Perk(level, PerkKind.DoubleYield));
     }
 
     // The passive card whose troop card's troop the player's base turns out on a timer, as a camp would; set up once both bases
@@ -1212,17 +1202,5 @@ public class BattleWorld
         float interval = BaseCamp.camp.interval * (1f - BaseCamp.Perk(LevelOf(BaseCamp), PerkKind.Interval));
         Barracks.AttachTimed(PlayerBase, this, Leveled(troopCard, troopCard.troop), interval, gate.magnitude,
             Teams.Player);
-    }
-
-    // A gold mine on the brick: a block of slots, making gold every so often for as long as it stands.
-    void BuildMine(CardDef card, Vector2Int block)
-    {
-        var at = BlockMiddle(block, MineSlots);
-        var s = BuildPlayer(card.displayName, CardKind.Mine, at, _config.mine,
-            body: (b, width) => GoldMine.Build(b, width, BattleColors.PlayerStructure).Height);
-        Take(block, MineSlots, s);
-        int level = LevelOf(card);
-        GoldWell.Attach(s, this, _config.mineGoldInterval * (1f - card.Perk(level, PerkKind.Interval)), _config.mineGold,
-            card.Perk(level, PerkKind.DoubleYield));
     }
 }

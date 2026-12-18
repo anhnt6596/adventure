@@ -10,7 +10,6 @@ GameObject:
   m_Component:
   - component: {fileID: 3741603982383516983}
   - component: {fileID: 545363681616962640}
-  - component: {fileID: 7674918311415852851}
   m_Layer: 6
   m_Name: CardBattle_1
   m_TagString: Untagged
@@ -53,20 +52,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Map
   spawnPoints: []
   lighting: {fileID: 0}
---- !u!114 &7674918311415852851
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8842514861359412280}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c8e14d4681efdbf44b72b830048e0755, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ShadowSun
-  dawnDir: {x: -0.5, y: -0.87}
-  duskDir: {x: 0.94, y: 0.34}
 --- !u!1 &968196408185819179
 GameObject:
   m_ObjectHideFlags: 0

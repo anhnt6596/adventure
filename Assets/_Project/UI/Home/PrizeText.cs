@@ -15,7 +15,7 @@ public static class PrizeText
         PrizeKind.DogCoin => $"{prize.amount}\nCoin",
         PrizeKind.Gems => $"{prize.amount}\nGems",
         PrizeKind.Chest => $"{(prize.amount > 1 ? prize.amount + " x\n" : "")}{ChestName(config, prize.chest).Replace(' ', '\n')}",
-        PrizeKind.RandomCard => $"{prize.rarity}\ncard",
+        PrizeKind.RandomCard => $"{prize.stars}★\ncard",
         _ => $"{CardName(config, prize.card)}\nx{prize.amount}",
     };
 

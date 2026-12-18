@@ -28,10 +28,10 @@ public static class Palisade
         {
             // Leaning about the across axis, so the X stands in the plane along the way.
             var tilt = acrossX ? new Vector3(side * Lean, 0f, 0f) : new Vector3(0f, 0f, side * Lean);
-            BlockFigure.Cube(parent, Vector3.up * (height * 0.5f), stake, side < 0 ? Stake : StakeDark, tilt);
+            BlockFigure.Cube(parent, Vector3.up * (height * 0.5f), stake, side < 0 ? Stake : StakeDark, tilt, takesShadows: true);
         }
         Vector3 rail = acrossX ? new Vector3(width, RailWidth, RailWidth) : new Vector3(RailWidth, RailWidth, width);
-        BlockFigure.Cube(parent, Vector3.up * (height * RailAt), rail, Rail);
+        BlockFigure.Cube(parent, Vector3.up * (height * RailAt), rail, Rail, takesShadows: true);
 
         // The steps: the highest by the rail, each lower one a step further toward home.
         float top = height * RailAt;
@@ -40,7 +40,7 @@ public static class Palisade
             float rise = top * (Steps - i) / Steps;
             Vector3 at = home * (StakeWidth + StepDepth * (i + 0.5f)) + Vector3.up * (rise * 0.5f);
             Vector3 size = acrossX ? new Vector3(width * StepWidth, rise, StepDepth) : new Vector3(StepDepth, rise, width * StepWidth);
-            BlockFigure.Cube(parent, at, size, Step);
+            BlockFigure.Cube(parent, at, size, Step, takesShadows: true);
         }
         return height;
     }

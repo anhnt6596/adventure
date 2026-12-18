@@ -4,8 +4,8 @@ using UnityEngine;
 // The player's base: the dogs' castle, over its whole square. A low crenellated wall runs round a cobbled yard,
 // with a square tower at each corner (the front pair taller, a sentry dog on each) and a gatehouse in
 // the middle of the front wall, a bone over its arch. At the back of the yard stands the hall, its roof in the side's
-// colour. Before the hall's door the king, a crowned dog, keeps the treasure chest; when the base makes gold the lid
-// flies open, coins spring out and the king waves. The two sentries defend the base, each throwing bones at a target
+// colour. Before the hall's door the king, a crowned dog, keeps the treasure chest; when the Fishing Dog lands a catch the
+// lid flies open, coins spring out and the king waves. The two sentries defend the base, each throwing bones at a target
 // of its own.
 //
 // Built in footprint widths (the plinth is a square one wide) and scaled to the structure's footprint; the dogs and
@@ -36,12 +36,13 @@ public class DogKeep : MonoBehaviour
     static readonly Color Gold = BattleColors.Of(ResourceKind.Gold);
 
     readonly List<Renderer> _parts = new List<Renderer>();
+    FigureModel _model;   // its Blender model, if it has one (BlockBake): the boxes not in _parts
     readonly List<Material> _paint = new List<Material>();
     readonly List<Transform> _pennants = new List<Transform>();
     readonly List<BlockFigure> _dogs = new List<BlockFigure>();
     Transform _root, _lid, _coins;
     BlockFigure _king;
-    GoldWell _well;
+    Fisher _fisher;
     float _flash, _open, _width, _guardHeight;
 
     public float Height { get; private set; }
@@ -73,6 +74,7 @@ public class DogKeep : MonoBehaviour
         root.rotation = Quaternion.Euler(0f, yaw, 0f);
 
         var keep = root.gameObject.AddComponent<DogKeep>();
+        BlockBake.Begin("DogKeep", root, side);
         keep._root = root;
         keep._width = width;
         keep._guardHeight = guardHeight;
@@ -87,20 +89,15 @@ public class DogKeep : MonoBehaviour
         keep.Hall(root, side);
         keep.Treasure(root);
         keep.Height = 0.5f * width;
+        keep._model = BlockBake.End();
         structure.Health.Damaged += _ => keep.Flash();
         return keep;
     }
 
-    // Gold is made by the well attached after the body is built, so it is looked up once both are in place.
-    void Start()
-    {
-        _well = GetComponentInParent<GoldWell>();
-        if (_well != null) _well.Made += Payout;
-    }
 
     void OnDestroy()
     {
-        if (_well != null) _well.Made -= Payout;
+        if (_fisher != null) _fisher.Caught -= Payout;
     }
 
     void Ground(Transform root)
@@ -270,6 +267,8 @@ public class DogKeep : MonoBehaviour
 
     void Update()
     {
+        // The Fishing Dog's fisher comes to the base after the body is built, if the deck has the card at all.
+        if (_fisher == null && (_fisher = GetComponentInParent<Fisher>()) != null) _fisher.Caught += Payout;
         float dt = Time.deltaTime;
         if (_flash > 0f && (_flash -= dt) <= 0f) Paint(false);
         if (_open > 0f) _open -= dt;
@@ -292,7 +291,8 @@ public class DogKeep : MonoBehaviour
 
     void Part(Transform parent, Vector3 center, Vector3 size, Color color, Vector3 euler = default)
     {
-        var r = BlockFigure.Cube(parent, center, size, color, euler);
+        var r = BlockFigure.Cube(parent, center, size, color, euler, takesShadows: true);
+        if (r == null) return;   // its model brings it
         _parts.Add(r);
         _paint.Add(r.sharedMaterial);
     }
@@ -306,7 +306,8 @@ public class DogKeep : MonoBehaviour
 
     void Paint(bool white)
     {
+        if (_model != null) _model.Flash = white ? 1f : 0f;
         for (int i = 0; i < _parts.Count; i++)
-            if (_parts[i] != null) _parts[i].sharedMaterial = white ? BlockFigure.Material(Color.white) : _paint[i];
+            if (_parts[i] != null) _parts[i].sharedMaterial = white ? BlockFigure.Material(Color.white, true) : _paint[i];
     }
 }

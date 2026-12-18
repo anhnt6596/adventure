@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>lobby</title>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&display=swap" rel="stylesheet">
+<style>
+  body { margin:0; padding:24px 32px; background:#1d1d1f; color:#e8e8ea; font-family:"Segoe UI",system-ui,sans-serif; }
+  h2 { margin:0 0 6px; font-size:22px; } h3 { font-size:16px; margin:30px 0 4px; }
+  .subtitle { color:#a9a9b3; margin:0 0 14px; max-width:960px; line-height:1.45; }
+  .note { color:#c9c9d1; margin:8px 0 0; max-width:960px; line-height:1.5; font-size:14px; }
+  .note b { color:#fff; }
+
+  .stage { position:relative; width:960px; height:540px; border-radius:6px; overflow:hidden; background:#7cc8ec url(img/lobby-island.png) center/cover; }
+  .stage * { box-sizing:border-box; font-family:"Bungee",sans-serif; }
+  .abs { position:absolute; }
+
+  /* player: portrait, level box, xp bar */
+  .ava { left:10px; top:10px; display:flex; align-items:center; gap:8px; }
+  .ava .face { position:relative; width:46px; height:46px; background:#ffb347; border:3px solid #1b1b2a; border-radius:4px; box-shadow:inset 0 -3px 0 #d0811a; display:flex; align-items:center; justify-content:center; font-size:26px; }
+  .ava .lvl { position:absolute; right:-8px; bottom:-8px; min-width:22px; height:20px; padding:1px 3px 0; background:#4a9cff; border:2px solid #1b1b2a; border-radius:3px; color:#f2f7ff; font-size:11px; display:flex; align-items:center; justify-content:center; }
+  .ava .xp { width:110px; height:12px; background:#3a3a46; border:2px solid #1b1b2a; border-radius:3px; overflow:hidden; }
+  .ava .xp i { display:block; width:62%; height:100%; background:#5fd35a; }
+
+  /* currencies */
+  .cur { right:10px; top:10px; display:flex; gap:8px; align-items:center; }
+  .pill { height:32px; display:flex; align-items:center; gap:5px; padding:1px 4px 0 4px; background:#fff1d0; border:2px solid #1b1b2a; border-radius:4px; box-shadow:inset 0 -2px 0 #d8c296; color:#2e2416; font-size:14px; }
+  .pill img { width:24px; height:24px; }
+  .pill .v { padding:0 2px; }
+  .plus { width:20px; height:20px; background:#3fc94a; border:2px solid #1b1b2a; border-radius:3px; box-shadow:inset 0 -2px 0 #238a2c; color:#f3fdea; font-size:13px; display:flex; align-items:center; justify-content:center; padding-bottom:1px; }
+
+  /* buttons, same language as buttons.html */
+  .b { display:flex; align-items:center; justify-content:center; border:3px solid #1b1b2a; border-radius:4px; color:#f3fdea; background:#3fc94a; box-shadow:inset 0 -3px 0 #238a2c; }
+  .b.blue { background:#4a9cff; box-shadow:inset 0 -3px 0 #2a62c0; color:#f2f7ff; }
+  .menu { width:40px; height:40px; flex-direction:column; gap:4px; }
+  .menu i { display:block; width:20px; height:3.5px; background:#f2f7ff; border-radius:1px; }
+  .back { width:64px; height:56px; font-size:26px; padding:0 4px 2px 0; }
+
+  /* feature button: cream block, emoji stands in for the feature art, label under it */
+  .f { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#fff1d0; border:3px solid #1b1b2a; border-radius:4px; box-shadow:inset 0 -3px 0 #d8c296; color:#2e2416; }
+  .f .ic { line-height:1; }
+  .f .lb { font-size:12px; margin-top:3px; }
+  .f.big { width:76px; height:72px; } .f.big .ic { font-size:30px; }
+  .f.sm { width:48px; height:48px; } .f.sm .ic { font-size:24px; } .f.sm .lb { display:none; }
+  .f.md { width:58px; height:58px; } .f.md .ic { font-size:24px; } .f.md .lb { font-size:10px; }
+  .badge { position:absolute; right:-7px; top:-7px; min-width:20px; height:20px; padding:1px 4px 0; background:#f0473c; border:2px solid #1b1b2a; border-radius:10px; color:#fff3f0; font-size:11px; display:flex; align-items:center; justify-content:center; }
+  .badge.dot { min-width:14px; width:14px; height:14px; padding:0; right:-5px; top:-5px; }
+  .row { display:flex; gap:10px; align-items:flex-end; }
+  .col { display:flex; flex-direction:column; gap:10px; }
+
+  /* battle: stage name above, energy cost inside */
+  .battle { right:14px; bottom:14px; display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+  .stg { height:26px; padding:1px 10px 0; background:#fff1d0; border:2px solid #1b1b2a; border-radius:4px; color:#2e2416; font-size:12px; display:flex; align-items:center; }
+  .go { width:170px; height:64px; font-size:30px; gap:10px; padding-top:3px; }
+  .go small { font-size:14px; display:flex; align-items:center; gap:2px; opacity:.95; }
+
+  /* island labels for features that live on the island */
+  .tag { position:absolute; transform:translate(-50%,-100%); display:flex; align-items:center; gap:5px; height:26px; padding:1px 8px 0 5px; background:#fff1d0; border:2px solid #1b1b2a; border-radius:13px; color:#2e2416; font-size:11px; white-space:nowrap; }
+  .tag .ic { font-size:15px; }
+  .tag::after { content:""; position:absolute; left:50%; bottom:-7px; width:8px; height:8px; background:#fff1d0; border-right:2px solid #1b1b2a; border-bottom:2px solid #1b1b2a; transform:translateX(-50%) rotate(45deg); }
+  .tag .badge { right:-9px; top:-9px; }
+
+  /* the drawer behind the menu button */
+  .scrim { inset:0; background:rgba(22,24,44,.55); }
+  /* the menu stops above the bottom-right corner so the back button (or FIGHT) stays reachable */
+  .drawer { right:0; top:0; bottom:84px; width:250px; background:#ffb347; border-left:3px solid #1b1b2a; border-bottom:3px solid #1b1b2a; border-bottom-left-radius:6px; padding:62px 10px 10px; }
+  .drawer .list { background:#fff6e0; border:2px solid #1b1b2a; padding:6px; display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .drawer .it { position:relative; height:62px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; background:#fff1d0; border:2px solid #1b1b2a; border-radius:4px; box-shadow:inset 0 -2px 0 #d8c296; color:#2e2416; font-size:10px; }
+  .drawer .it .ic { font-size:22px; line-height:1; }
+  .drawer .it .badge { right:-6px; top:-6px; }
+  .drawer .it.on { background:#4a9cff; box-shadow:inset 0 -2px 0 #2a62c0; color:#f2f7ff; }
+  .drawer .here { position:absolute; left:10px; top:18px; font-size:12px; color:#36220e; }
+  .drawer .close { position:absolute; right:10px; top:10px; }
+  .xb { width:40px; height:40px; background:#f0473c; box-shadow:inset 0 -3px 0 #b52a22; color:#fff3f0; font-size:18px; }
+
+  /* sub page */
+  .page { background:#ffe2a8; }
+  .page .head { left:0; right:0; top:0; height:58px; background:#ffb347; border-bottom:3px solid #1b1b2a; box-shadow:inset 0 -3px 0 #d0811a; }
+  .page .title { left:16px; top:12px; font-size:24px; color:#36220e; letter-spacing:1px; }
+  .page .body { left:16px; right:16px; top:74px; bottom:16px; background:#fff6e0; border:2px solid #1b1b2a; border-radius:4px; padding:14px; display:grid; grid-template-columns:repeat(8, 1fr); gap:12px; align-content:start; }
+  .page .slot { aspect-ratio:4/5; background:#e9dcbc; border:2px solid #b7a67e; border-radius:3px; }
+
+  /* menu open: the page and the menu are one block. The content narrows, the menu is a column in the same frame */
+  .page .body.split { display:flex; padding:0; gap:0; }
+  .split .content { flex:1; padding:14px; display:grid; grid-template-columns:repeat(5, 1fr); gap:12px; align-content:start; }
+  .split .content.list { grid-template-columns:1fr; gap:8px; }
+  .split .side { width:236px; flex:none; background:#ffe2a8; border-left:2px solid #1b1b2a; padding:8px 8px 78px; display:grid; grid-template-columns:1fr 1fr; gap:6px; align-content:start; }
+  .side .it { position:relative; height:52px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; background:#fff1d0; border:2px solid #1b1b2a; border-radius:4px; box-shadow:inset 0 -2px 0 #d8c296; color:#2e2416; font-size:10px; }
+  .side .it .ic { font-size:19px; line-height:1; }
+  .side .it .badge { right:-6px; top:-6px; }
+  .side .it.on { background:#4a9cff; box-shadow:inset 0 -2px 0 #2a62c0; color:#f2f7ff; }
+  .b.menu.on { background:#2a62c0; box-shadow:inset 0 3px 0 #1d4a94; }
+  .qrow { height:58px; display:flex; align-items:center; gap:12px; padding:0 12px; background:#fff1d0; border:2px solid #1b1b2a; border-radius:4px; box-shadow:inset 0 -2px 0 #d8c296; }
+  .qrow .t { flex:1; height:12px; background:#e9dcbc; border-radius:2px; }
+  .qrow .bar { width:150px; height:14px; background:#3a3a46; border:2px solid #1b1b2a; border-radius:3px; overflow:hidden; }
+  .qrow .bar i { display:block; height:100%; background:#5fd35a; }
+  .qrow .rw { width:40px; height:40px; background:#e9dcbc; border:2px solid #b7a67e; border-radius:3px; }
+
+  /* screen split: the menu owns the right side, top to bottom; the page owns the left */
+  .split2 .left { left:0; top:0; bottom:0; right:150px; }
+  /* menu off: the page takes the whole screen */
+  .split2.off .left { right:0; }
+  .split2 .left .head { left:0; right:0; top:0; height:58px; background:#ffb347; border-bottom:3px solid #1b1b2a; box-shadow:inset 0 -3px 0 #d0811a; position:absolute; }
+  .split2 .left .title { position:absolute; left:16px; top:12px; font-size:24px; color:#36220e; letter-spacing:1px; }
+  .split2 .left .cur { right:10px; }
+  .split2 .left .pg { position:absolute; left:16px; right:16px; top:74px; bottom:16px; background:#fff6e0; border:2px solid #1b1b2a; border-radius:4px; padding:14px; display:grid; gap:12px; align-content:start; }
+  .split2 .pg.grid { grid-template-columns:repeat(5, 1fr); }
+  .split2 .pg.list { grid-template-columns:1fr; gap:8px; }
+  .split2 .menuside { right:0; top:0; bottom:0; width:150px; background:#ffb347; border-left:3px solid #1b1b2a; padding:12px 12px 84px; display:grid; grid-template-columns:1fr; grid-auto-rows:84px; gap:10px; align-content:start; }
+  .menuside .it { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; background:#fff1d0; border:2px solid #1b1b2a; border-radius:4px; box-shadow:inset 0 -2px 0 #d8c296; color:#2e2416; font-size:13px; }
+  .menuside .it .ic { font-size:30px; line-height:1; }
+  .menuside .it .badge { right:-6px; top:-6px; }
+  .menuside .it.on { background:#4a9cff; box-shadow:inset 0 -2px 0 #2a62c0; color:#f2f7ff; }
+
+  /* navigation popup: core features on a dark band around a bone; the screen under it does not move */
+  .navpop { inset:0; background:rgba(22,24,44,0); pointer-events:none; transition:background .25s; }
+  .navpop.open { background:rgba(22,24,44,.45); pointer-events:auto; }
+  .ring { position:absolute; left:50%; top:50%; width:0; height:0; }
+  .ring .band { position:absolute; left:-210px; top:-210px; width:420px; height:420px; border-radius:50%; border:110px solid rgba(18,20,38,.72); box-shadow:0 0 0 3px #1b1b2a, inset 0 0 0 3px #1b1b2a; transform:scale(.3); opacity:0; transition:transform .3s cubic-bezier(.2,1.4,.4,1), opacity .2s; }
+  .ring .bone { position:absolute; left:-80px; top:-40px; width:160px; height:80px; transform:scale(0) rotate(-180deg); }
+  .ring .nb { position:absolute; left:0; top:0; width:92px; height:92px; margin:-46px 0 0 -46px; display:flex; flex-direction:column; align-items:center; transform:translate(0,0) scale(.2); opacity:0; transition:transform .35s cubic-bezier(.2,1.5,.4,1), opacity .2s; cursor:pointer; }
+  .ring .nb .disc { position:relative; flex:none; width:76px; height:76px; margin-top:8px; border-radius:50%; background:#fff1d0; border:3px solid #1b1b2a; box-shadow:inset 0 -4px 0 #d8c296; display:flex; align-items:center; justify-content:center; font-size:34px; }
+  .ring .nb:active .disc { transform:translateY(2px); box-shadow:none; }
+  .ring .nb .disc .badge { right:-2px; top:-2px; }
+  .ring .nb .lb { margin-top:-10px; position:relative; padding:1px 8px 0; background:#ffb347; border:2px solid #1b1b2a; border-radius:4px; color:#36220e; font-size:12px; white-space:nowrap; }
+  .navpop.open .band { transform:scale(1); opacity:1; }
+  .navpop.open .nb { transform:translate(var(--x),var(--y)) scale(1); opacity:1; }
+  .navpop.open .bone { animation:bonespin .35s cubic-bezier(.2,.9,.3,1) forwards; }
+  @keyframes bonespin { from { transform:scale(0) rotate(-180deg); } to { transform:scale(1) rotate(0deg); } }
+  .b.menu { cursor:pointer; }
+  .hint2 { right:64px; top:56px; padding:3px 8px 1px; background:#fff1d0; border:2px solid #1b1b2a; border-radius:4px; color:#2e2416; font-size:11px; }
+  /* back = close: a tab glued to the bottom-right screen corner */
+  .cornerback { right:0; bottom:0; width:84px; height:70px; background:#4a9cff; border-top:3px solid #1b1b2a; border-left:3px solid #1b1b2a; border-top-left-radius:14px; box-shadow:inset 0 -3px 0 #2a62c0; display:flex; align-items:center; justify-content:center; padding:0 0 3px 2px; }
+  .cornerback img { width:46px; height:46px; }
+  .page.full .body { right:16px; bottom:16px; grid-template-columns:repeat(8, 1fr); }
+
+  /* player info, bottom-left: round gold-rimmed portrait, name strip tucked under it */
+  .pi { left:14px; bottom:14px; display:flex; align-items:flex-end; }
+  .pi .rim { position:relative; z-index:1; width:88px; height:88px; border-radius:50%; background:linear-gradient(#ffe27a,#e8a21a); box-shadow:inset 0 -4px 0 #b8770c, inset 0 3px 0 #fff3b0; border:3px solid #1b1b2a; display:flex; align-items:center; justify-content:center; }
+  .pi .face { width:66px; height:66px; border-radius:50%; border:3px solid #1b1b2a; background:linear-gradient(#ffd27a,#ffb347); overflow:hidden; display:flex; align-items:center; justify-content:center; }
+  .pi .face span { font-size:44px; line-height:1; transform:translateY(6px); }
+  .pi .plate { margin:0 0 12px -40px; padding:4px 14px 2px 48px; height:52px; display:flex; flex-direction:column; justify-content:center; gap:1px; background:#ffb347; border:3px solid #1b1b2a; border-left:none; border-radius:0 5px 5px 0; box-shadow:inset 0 -3px 0 #d0811a; }
+  .pi .nm { color:#fff8ef; -webkit-text-stroke:3px #1b1b2a; paint-order:stroke fill; font-size:15px; letter-spacing:.5px; white-space:nowrap; }
+  .pi .lv { display:flex; align-items:center; gap:6px; }
+  .pi .lv span { font-size:12px; color:#36220e; white-space:nowrap; padding-top:1px; }
+  .pi .lv .t { width:96px; height:11px; background:#3a3a46; border:2px solid #1b1b2a; border-radius:3px; overflow:hidden; }
+  .pi .lv .t i { display:block; width:62%; height:100%; background:#5fd35a; box-shadow:inset 0 -2px 0 #3aa33a; }
+
+  /* battle, bottom-right: stage name inside the button, map button above it */
+  .bt { right:16px; bottom:22px; display:flex; flex-direction:column; align-items:flex-end; gap:12px; }
+  .bt .map { width:64px; height:60px; flex-direction:column; padding-top:2px; }
+  .bt .map .mi { width:34px; height:34px; }
+  .bt .map .ml { font-size:10px; margin-top:0; }
+  .bt .go { position:relative; width:194px; height:80px; flex-direction:column; justify-content:flex-start; padding-top:8px; box-shadow:inset 0 -5px 0 #238a2c, inset 0 4px 0 #7ee37a; color:#fff8ef; -webkit-text-stroke:4px #1b1b2a; paint-order:stroke fill; }
+  .bt .go .stn { font-size:14px; -webkit-text-stroke:3px #1b1b2a; }
+  .bt .go .stn { display:flex; align-items:center; gap:7px; margin-top:-3px; }
+  .bt .go .stn i { width:7px; height:7px; border-radius:50%; background:#fff8ef; border:2px solid #1b1b2a; box-sizing:content-box; margin-top:-2px; }
+  .bt .go .big { font-size:34px; line-height:1.05; margin-top:-2px; }
+  .bt .go .big { display:flex; align-items:center; gap:4px; }
+  .bt .go .big img { width:44px; height:44px; margin:-6px 0 -6px -8px; }
+
+  .zoom { display:flex; gap:28px; align-items:flex-end; padding:30px 34px 34px; background:#7cc8ec url(img/lobby-island.png) center/cover; border-radius:6px; width:fit-content; }
+  .zoom * { box-sizing:border-box; font-family:"Bungee",sans-serif; }
+  .zoom .abs { position:relative; left:auto; right:auto; bottom:auto; }
+</style>
+</head><body>
+<h2>Lobby</h2>
+<p class="subtitle">Tiền + ☰ trên-phải, thông tin người chơi dưới-trái, nút Đánh dưới-phải. Thẻ / Quest / Shop nằm trong menu ☰, không còn nút ở lobby. Việc hằng ngày là nhãn trên đảo. Avatar 🐶 và tên người chơi là ví dụ.</p>
+
+<div class="stage"><div class="abs cur"><div class="pill"><img src="icons/energy.svg"><span class="v">48/60</span><span class="plus">+</span></div><div class="pill"><img src="icons/coin.svg"><span class="v">1.250</span><span class="plus">+</span></div><div class="pill"><img src="icons/gem.svg"><span class="v">85</span><span class="plus">+</span></div><div class="b blue menu"><i></i><i></i><i></i></div></div><div class="tag" style="left:165px;top:300px"><span class="ic">🎁</span>Quà ngày<span class="badge dot"></span></div><div class="tag" style="left:800px;top:330px"><span class="ic">🎡</span>Vòng quay<span class="badge">2</span></div><div class="tag" style="left:690px;top:400px"><span class="ic">📺</span>Gem miễn phí<span class="badge">3</span></div><div class="tag" style="left:250px;top:440px"><span class="ic">📦</span>Rương<span class="badge">1</span></div><div class="abs pi"><div class="rim"><div class="face"><span>🐶</span></div></div><div class="plate"><div class="nm">CÚN VÀNG</div><div class="lv"><span>LV 12</span><div class="t"><i></i></div></div></div></div><div class="abs bt"><div class="b blue map"><img class="mi" src="icons/map.svg"><span class="ml">BẢN ĐỒ</span></div><div class="b go"><span class="stn"><i></i>2-12<i></i></span><span class="big"><img src="icons/battle.svg">ĐÁNH</span></div></div></div>
+
+<h3>Thông tin người chơi (đã chốt)</h3>
+<div class="zoom" style="zoom:1.6"><div class="abs pi"><div class="rim"><div class="face"><span>🐶</span></div></div><div class="plate"><div class="nm">CÚN VÀNG</div><div class="lv"><span>LV 12</span><div class="t"><i></i></div></div></div></div></div>
+<p class="note">Chân dung tròn viền vàng. Dải cam luồn dưới chân dung, thấp hơn tâm một chút, hai dòng: tên, rồi cấp kèm thanh XP mỏng không ghi số. Viền vàng là lớp riêng để sau này thay bằng khung avatar.</p>
+
+<h3>Nút Đánh + Bản đồ (đã chốt)</h3>
+<div class="zoom" style="zoom:1.6"><div class="abs bt"><div class="b blue map"><img class="mi" src="icons/map.svg"><span class="ml">BẢN ĐỒ</span></div><div class="b go"><span class="stn"><i></i>2-12<i></i></span><span class="big"><img src="icons/battle.svg">ĐÁNH</span></div></div></div>
+<p class="note">Dòng nhỏ trên là màn, hai chấm trang trí hai bên; chữ ĐÁNH to ở dưới kèm icon kiếm chéo: 2-12 = chapter 2, màn 12. Không ghi giá năng lượng: bấm Đánh mở màn hình chuẩn bị trận riêng, giá hiện ở đó. Nút Bản đồ (xanh, nút phụ) nằm ngay trên để chọn màn khác. Cả cụm cách mép dưới một chút.</p>
+</body></html>

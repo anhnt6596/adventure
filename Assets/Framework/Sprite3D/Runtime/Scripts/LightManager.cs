@@ -3,9 +3,8 @@ using UnityEngine;
 [ExecuteAlways]
 public class LightManager : MonoBehaviour
 {
-    public Material darknessMaterial, fogMaterial;
+    public Material darknessMaterial;
     public Color ambientColor = new Color(0.1f, 0.1f, 0.15f, 1f);
-    public Color fogColor = Color.black;   // additive light on the Fog overlay — this IS the glare: brighter = more "chói", black = off
     public int baseResolution = 512;
     public Camera lightCam;
 
@@ -22,10 +21,6 @@ public class LightManager : MonoBehaviour
         {
             darknessMaterial.SetTexture("_LightTex", LightTexture);
             darknessMaterial.SetColor("_DarkColor", ambientColor * lightIntensity);
-        }
-        if (fogMaterial != null)
-        {
-            fogMaterial.SetColor("_Color", fogColor);
         }
     }
 

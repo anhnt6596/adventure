@@ -6,13 +6,12 @@
   .subtitle { color:#a9a9b3; margin:0 0 18px; max-width:1000px; line-height:1.45; }
   .section { margin-bottom:24px; }
 </style>
-<script>function toggleSelect(){}</script>
 </head><body>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Bungee&family=Chakra+Petch:wght@700&family=Lilita+One&family=Lexend:wght@700;800&family=Paytone+One&family=Titan+One&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@400;600&display=swap" rel="stylesheet">
 <style>
-  .fgrid { display:grid; grid-template-columns:repeat(2, 1fr); gap:16px; }
-  .fcard { background:#8fd16a; border-radius:6px; padding:16px; cursor:pointer; }
+  .fgrid { max-width:640px; }
+  .fcard { background:#8fd16a; border-radius:6px; padding:16px; }
   .fname { font-family:"Segoe UI",sans-serif; font-weight:700; font-size:13px; color:#1b1b2a; margin-bottom:8px; }
   .fname small { font-weight:600; opacity:.7; }
   .demo { display:flex; align-items:center; gap:14px; }
@@ -22,52 +21,64 @@
   .lv { background:#2f9a2c; color:#fff; font-size:15px; padding:1px 5px; border:2px solid #1f6a1d; }
   .cost { background:#ffc93a; border:2px solid #1b1b2a; border-radius:9px; box-shadow:inset 0 -2px 0 #d79a10; color:#8a5a0c; font-size:16px; padding:1px 8px 3px; }
   .line2 { margin-top:10px; font-size:15px; color:#1b1b2a; }
+  .pop { background:#ffb347; border:3px solid #1b1b2a; border-radius:4px; padding:5px 5px 8px; box-shadow:inset 0 -3px 0 #d0811a; }
+  .pop .titlebar { font-family:"Bungee",sans-serif; color:#36220e; text-align:center; letter-spacing:1px; font-size:19px; line-height:1; padding:9px 0 8px; }
+  .inner { background:#fff6e0; border:2px solid #1b1b2a; padding:14px 16px; }
+  .detail { display:flex; gap:16px; }
+
+  .card { flex:none; width:96px; height:120px; background:#4a9cff; border:3px solid #1b1b2a; border-radius:3px; padding:4px 4px 5px; box-shadow:inset 0 -3px 0 #2a62c0; position:relative; }
+  .card .art { height:100%; border:2px solid #1b1b2a; display:flex; align-items:center; justify-content:center; font-size:54px;
+    background:radial-gradient(circle at 50% 42%, #eef5ff 0 28%, #cfe3ff 62%, #9fb6d4 100%); }
+  .card .cost { position:absolute; top:-4px; left:-4px; min-width:26px; height:22px; padding:0 5px 1px; background:#ffc93a; border:2px solid #1b1b2a; border-radius:8px; box-shadow:inset 0 -2px 0 #d79a10; color:#8a5a0c; font-family:"Bungee",sans-serif; font-size:13px; display:flex; align-items:center; justify-content:center; }
+
+  .name { font-family:"Bungee",sans-serif; color:#36220e; font-size:18px; line-height:1; margin:2px 0 8px; }
+  .stats { display:grid; grid-template-columns:auto 1fr; gap:3px 14px; }
+  .stats .k { color:#8a7660; }
+  .stats .v { color:#4e3c28; }
+  .desc { margin-top:12px; color:#6e5a45; line-height:1.4; }
+  .desc b { color:#c8601a; }
+
+  .notice { margin-top:12px; }
+  .notice .inner { min-height:120px; display:flex; flex-direction:column; align-items:center; }
+  .notice .msg { margin:auto 0 0; color:#6e5a45; text-align:center; line-height:1.4; padding:0 12px; }
+  .pop .btn { margin-top:auto; margin-bottom:2px; padding-top:0; min-width:96px; height:36px; display:flex; align-items:center; justify-content:center; border:3px solid #1b1b2a; border-radius:4px; background:#3fc94a; box-shadow:inset 0 -2px 0 #238a2c; color:#f3fdea; font-family:"Bungee",sans-serif; font-size:18px; }
+  .notice .msg + .btn { margin-top:22px; }
+  .body { font-family:"Baloo 2",sans-serif; font-size:17px; font-weight:400; }
+  .body .v, .body b { font-weight:600; }
+  .sample { width:528px; }
 </style>
 
-<h2>Font cho UI</h2>
-<p class="subtitle">Mockup tới giờ dùng Arial Black tạm. Đây là vài font dày, khối, hợp kiểu hộp của game. Mỗi font hiện tiêu đề popup, số lượng quà, nút, số cấp, cost và một dòng tiếng Việt có dấu. Bấm để chọn (chọn được nhiều).</p>
+<h2>Tiêu đề: Bungee</h2>
+<p class="subtitle">Tiêu đề, tên, nút, số. Chỉ có chữ in hoa, có dấu tiếng Việt. Mẫu: tiêu đề popup, số lượng quà, nút, số cấp, cost và một dòng tiếng Việt có dấu.</p>
 
-<div class="fgrid" data-multiselect>
-  <div class="fcard" data-choice="bungee" onclick="toggleSelect(this)" style="font-family:'Bungee'">
-    <div class="fname">Bungee <small>· vuông vức nhất, có tiếng Việt</small></div>
+<div class="fgrid">
+  <div class="fcard" style="font-family:'Bungee'">
     <div class="demo"><span class="title">Phần thưởng</span><span class="num">x120</span><span class="btn">OK</span><span class="lv">100</span><span class="cost">12</span></div>
     <div class="line2">Nâng cấp thẻ · Mở rương · Đấu ngay</div>
   </div>
-  <div class="fcard" data-choice="chakra" onclick="toggleSelect(this)" style="font-family:'Chakra Petch';font-weight:700">
-    <div class="fname">Chakra Petch <small>· góc vát, có tiếng Việt</small></div>
-    <div class="demo"><span class="title">Phần thưởng</span><span class="num">x120</span><span class="btn">OK</span><span class="lv">100</span><span class="cost">12</span></div>
-    <div class="line2">Nâng cấp thẻ · Mở rương · Đấu ngay</div>
+</div>
+
+<h2 style="margin-top:28px">Nội dung: Baloo 2</h2>
+<p class="subtitle">Câu dài: nhãn chỉ số, mô tả kỹ năng, nội dung thông báo. Chữ thường 400, chỗ nhấn 600.</p>
+<div class="sample">
+  <div class="pop"><div class="titlebar">CHI TIẾT THẺ</div><div class="inner"><div class="detail">
+    <div class="card"><div class="cost">3</div><div class="art">🐶</div></div>
+    <div>
+      <div class="name">CHÓ NÉM XƯƠNG</div>
+      <div class="stats body">
+        <span class="k">Máu</span><span class="v">320</span>
+        <span class="k">Sát thương</span><span class="v">45</span>
+        <span class="k">Tốc độ đánh</span><span class="v">1,2 giây</span>
+        <span class="k">Tầm đánh</span><span class="v">5 ô</span>
+      </div>
+    </div>
   </div>
-  <div class="fcard" data-choice="baloo" onclick="toggleSelect(this)" style="font-family:'Baloo 2';font-weight:800">
-    <div class="fname">Baloo 2 <small>· tròn mập, vui, có tiếng Việt</small></div>
-    <div class="demo"><span class="title">Phần thưởng</span><span class="num">x120</span><span class="btn">OK</span><span class="lv">100</span><span class="cost">12</span></div>
-    <div class="line2">Nâng cấp thẻ · Mở rương · Đấu ngay</div>
-  </div>
-  <div class="fcard" data-choice="lexend" onclick="toggleSelect(this)" style="font-family:'Lexend';font-weight:800">
-    <div class="fname">Lexend ExtraBold <small>· gọn, dễ đọc, có tiếng Việt</small></div>
-    <div class="demo"><span class="title">Phần thưởng</span><span class="num">x120</span><span class="btn">OK</span><span class="lv">100</span><span class="cost">12</span></div>
-    <div class="line2">Nâng cấp thẻ · Mở rương · Đấu ngay</div>
-  </div>
-  <div class="fcard" data-choice="paytone" onclick="toggleSelect(this)" style="font-family:'Paytone One'">
-    <div class="fname">Paytone One <small>· dày, hơi tròn, có tiếng Việt</small></div>
-    <div class="demo"><span class="title">Phần thưởng</span><span class="num">x120</span><span class="btn">OK</span><span class="lv">100</span><span class="cost">12</span></div>
-    <div class="line2">Nâng cấp thẻ · Mở rương · Đấu ngay</div>
-  </div>
-  <div class="fcard" data-choice="lilita" onclick="toggleSelect(this)" style="font-family:'Lilita One'">
-    <div class="fname">Lilita One <small>· kiểu game mobile, KHÔNG có dấu tiếng Việt</small></div>
-    <div class="demo"><span class="title">Phần thưởng</span><span class="num">x120</span><span class="btn">OK</span><span class="lv">100</span><span class="cost">12</span></div>
-    <div class="line2">Nâng cấp thẻ · Mở rương · Đấu ngay</div>
-  </div>
-  <div class="fcard" data-choice="titan" onclick="toggleSelect(this)" style="font-family:'Titan One'">
-    <div class="fname">Titan One <small>· rất dày, cartoon, KHÔNG có dấu tiếng Việt</small></div>
-    <div class="demo"><span class="title">Phần thưởng</span><span class="num">x120</span><span class="btn">OK</span><span class="lv">100</span><span class="cost">12</span></div>
-    <div class="line2">Nâng cấp thẻ · Mở rương · Đấu ngay</div>
-  </div>
-  <div class="fcard" data-choice="arialblack" onclick="toggleSelect(this)" style="font-family:'Arial Black'">
-    <div class="fname">Arial Black <small>· font tạm đang dùng</small></div>
-    <div class="demo"><span class="title">Phần thưởng</span><span class="num">x120</span><span class="btn">OK</span><span class="lv">100</span><span class="cost">12</span></div>
-    <div class="line2">Nâng cấp thẻ · Mở rương · Đấu ngay</div>
-  </div>
+  <div class="desc body">Ném xương vào kẻ địch gần nhất. Mỗi cú trúng làm mục tiêu <b>chậm 20%</b> trong 2 giây. Ưu tiên đánh lính đang tiến về nhà chính.</div>
+  </div></div>
+  <div class="pop notice"><div class="titlebar">THÔNG BÁO</div><div class="inner">
+    <div class="msg body">Mất kết nối mạng. Kiểm tra lại mạng rồi thử lại nhé.</div>
+    <div class="btn">OK</div>
+  </div></div>
 </div>
 
 </body></html>

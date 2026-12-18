@@ -1,0 +1,77 @@
+# Models
+
+Every battle and lobby figure is a Blender model, exported as FBX. There is no artist on the project: the Blender
+scripts are the source and the AI writes them. The code-built figures (`Figures/*.cs` built from `BlockFigure.Cube`)
+are replaced one by one.
+
+## Pipeline
+
+- Scripts: `Tools/Blender/`. Shared helpers in `lib.py`, one script per figure.
+- Run headless: `blender -b -P Tools/Blender/build.py -- <Figure|all>`.
+  Blender 5.3 is installed at `C:/Program Files/Blender Foundation/Blender 5.3/blender.exe`.
+- Output: `Assets/_Project/Resources/Models/<Figure>.fbx`. Unity loads it with `FigureModel.Spawn("<Figure>", ...)`.
+- Each script also renders `Tools/Blender/previews/<Figure>.png`, so the shape can be checked without Unity.
+  This folder is not committed.
+
+## Rules for a model
+
+- **Units**: 1 Blender unit = 1 Unity unit. Build at the size the code builds today: same local frame, same front.
+  Export with Y up and -Z forward, axis conversion baked, scale applied.
+- **Colour**: vertex colour only, no textures. Material slots are only for what the material must change, never
+  for colour, and each is named for the `Look` material it imports as (`Figure`, `FigureNoShadows`,
+  `ClothNoShadows`); see RENDER.md "Nhận bóng".
+  The vertex colour's alpha marks the side colour (dog or cat):
+  - alpha 1 keeps the vertex colour;
+  - alpha 0 takes the side colour Unity passes in, multiplied by the vertex rgb: (1,1,1,0) is the plain side
+    colour, (0.66,0.66,0.66,0) a darker band of it.
+  - Colours are sRGB, exported with colors_type SRGB; `Game/Figure` converts them for the Linear project.
+  So one model serves both sides and every team tint.
+- **Shadow receiving** (Docs/RENDER.md, "Nhận bóng"): only the ground and static structures receive shadows; troops,
+  figures, items, projectiles and effects only cast. On a structure, large surfaces receive (floors, roofs, walls,
+  stairs, hatches, flush decals on walls) and small parts don't (rails, masts, sails, lamps, furniture, barrels,
+  rigging). A troop or item model uses base `FigureNoShadows`; a structure or scenery piece uses base `Figure`, or
+  base `FigureNoShadows` with its large faces marked `takes`. Never decide it by name or at runtime.
+- **Moving parts**: separate objects, named exactly as the code looks them up (`Ramp`, `Sail`, `Mast`...), with the
+  origin on the pivot the part turns about. A part under another part is exported on the root as `<part><<parent>`
+  (Blender's baked axes go wrong two levels down); `FigureModel` puts it back under its parent and renames it.
+- **Attach points**: empties named for what hangs there (`Guard0`, `Guard1`, `Gate`, `Chest`...). FBX keeps them as
+  plain transforms.
+- **Variants**: when only parts differ, put them in one FBX as named objects and let the code switch them on and off.
+  When the whole shape differs, make a separate FBX.
+- **No z-fighting**: two boxes must never share a face plane where their faces overlap. A box laid over another
+  (a vest over the torso, a patch, a band, a hat brim) stands clear of everything under it by at least 0.005 of the
+  figure's units on every face that shows, or sits inside it; check what the base already has there (the plain dog's
+  cream belly patch fronts the torso at z 0.14). Two boxes meeting edge to edge make one a hair smaller (0.002).
+  Applies to code-built figures (`BlockFigure.Box`/`Cube`) and to the ship's mockup blocks alike.
+- **Shape**: the same blocks as the code-built look, no bevel. The ship is built block for block from its
+  mockup (`Docs/ui-mockups/ship-model.js`, dumped by `Tools/Blender/ship_dump.html` in headless Chrome).
+
+## Figures dumped from their code
+
+The troops, bosses and structures are built in C# (BlockFigure and the structure classes) and made into models
+block for block, so they look exactly as the code builds them:
+
+1. In Unity: DogvsCat/Gallery, Play, then DogvsCat/Models/Dump figures. Every figure is built in boxes and written to
+   `Tools/Blender/blocks/<Figure>.json` (`BlockBake`; not in git).
+2. `blender -b -P Tools/Blender/build.py -- blocks` makes `Resources/Models/<Figure>.fbx` from each (`blocks.py`).
+
+The code still builds every pivot and still animates them; with a model, `BlockFigure.Cube` builds no box and
+`FigureModel.Attach` hangs one mesh per pivot on it (`@<path>`), plus the boxes that cast a ground shadow
+(`#<path>`), drawn as the shadow only. A box in the side's colour, or a darker shade of it, takes the side colour.
+A model is what the code built when it was dumped: after changing a figure's code, dump and build again. Kept as
+boxes: anything built after the figure (shots, sprays), glowing fuse parts, the kennel's yard (built to the camp's
+size), palisades, item and card emblems.
+
+## Scenery
+
+`Tools/Blender/nature.py` builds the battle map's trees and rocks, one FBX each: TreeOak, TreePine, TreePoplar
+(about 2.5 to 3 units tall), RockSmall, RockMid, RockBig (0.3 to 1.2 units). Unity units, pivot at the foot, no side
+colour, no moving parts. `build.py -- TreeOak` (or any of them) rebuilds one.
+
+## Unity side
+
+- `ModelImport` (Editor) imports everything under `Resources/Models` the same way: no animation,
+  no cameras or lights, vertex colours kept.
+- `ModelImport` puts each material slot on `Look/<slot name>.mat` at import, so the prefab carries its final
+  materials. `FigureModel.Spawn(name, parent, side)` only instantiates it; the side colour, the hit flash and the
+  fade go per renderer through a property block, so every figure still shares its materials.

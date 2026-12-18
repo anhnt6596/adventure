@@ -4,11 +4,9 @@ using UnityEngine;
 // Guard: never played, like a passive card; it sits in the deck (two at most, one to each post of the keep) and mans
 // a post of the keep for the whole match.
 // Passive: never played; it sits in the deck and does its part from the start of the match.
-public enum CardKind { Troop, Mine, Tower, Camp, Roller, Guard, Passive, Shooter, Wind, Barrier, Artillery }
+public enum CardKind { Troop, Mine, Tower, Camp, Roller, Guard, Passive, Shooter, Wind, Barrier, Artillery, Admiral }
 
 public enum TowerKind { Arrow, Mortar, Gatling }
-
-public enum CardRarity { Common, Rare, Epic, Legendary }
 
 // Which hostile a troop goes for when several are in sight. UnitsFirst takes the nearest, building or troop, as
 // Nearest does.
@@ -91,8 +89,9 @@ public class CardDef
     [Tooltip("Seconds before the card can be played again.")]
     [Min(0f)] public float cooldown = 1f;
     public CardKind kind = CardKind.Troop;
-    [Tooltip("How rare the card is: which chest rolls can give it, and its frame's colour in the menus.")]
-    public CardRarity rarity = CardRarity.Common;
+    [Tooltip("Its rarity: the star it is unlocked at, its lowest. Unlocking costs that star's entry in Star Shards; " +
+             "chest rolls go by it, and so does its frame's colour in the menus.")]
+    [Min(1)] public int startStars = 1;
     [Tooltip("In the common pool every chest draws from by default. Off for a card that only a chest naming it in " +
              "its Include gives, or none.")]
     public bool inChests = true;
@@ -112,6 +111,9 @@ public class CardDef
     public WindStats wind = new WindStats();
     public BarrierStats barrier = new BarrierStats();
     public ArtilleryStats artillery = new ArtilleryStats();
+    [Tooltip("Admiral card: its one skill, played as a card of this kind (with this card's stats) from the deck's " +
+             "admiral slot. A deck holds exactly one admiral.")]
+    public CardKind skill = CardKind.Artillery;
     [Tooltip("Passive card: gold added to the player's at the start of a match, at level 1.")]
     [Min(0)] public int startGold;
     [Tooltip("Passive card: chance each bone the player's troops throw flies giant, at level 1.")]
@@ -123,8 +125,8 @@ public class CardDef
     [Min(0f)] public float critEvery;
     [Tooltip("Times a shot's damage a crit does.")]
     [Min(1f)] public float critDamage = 2f;
-    [Tooltip("Passive card: the match starts with a gold mine of the player's already built by the base.")]
-    public bool startMine;
+    [Tooltip("Passive card: the Fishing Dog, landing meat at the player's base every Fish Interval seconds.")]
+    public bool fisher;
     [Tooltip("Passive card: the id of the troop card whose troop, at that card's level, the player's base turns out " +
              "one at a time every Camp interval; empty for none.")]
     public string baseCamp;
@@ -149,11 +151,40 @@ public class CardDef
     public float[] garrisonAt = new float[0];
     [Tooltip("What each level above 1 brings, each from its level on, adding up.")]
     public LevelPerk[] perks = new LevelPerk[0];
-    [Tooltip("Its colors past white, in order: the four items slotted to reach each, and what reaching it brings. " +
+    [Tooltip("Its color steps past white, in order: the main color each belongs to, the four items slotted to " +
+             "reach it, and what reaching it brings. Steps after a color's first are its sub-steps (Blue +1). " +
              "Empty for a card with no colors.")]
     public ColorStep[] colors = new ColorStep[0];
 
-    // The sum of one kind of perk the colors reached so far bring (color 0 is white: nothing yet).
+    // The main color a card is at after some steps: 0 white, then 1 green on.
+    public int Grade(int step) => step <= 0 || colors.Length == 0 ? 0 : colors[Mathf.Min(step, colors.Length) - 1].grade;
+
+    // A step's name: its main color, and its place among that color's sub-steps (Blue, Blue +1).
+    public string ColorName(int step)
+    {
+        int sub = SubStep(step);
+        string name = GradeName(step);
+        return sub == 0 ? name : $"{name} +{sub}";
+    }
+
+    // The short code the card face shows: the main color's initial and the sub-step (B, B1, B2).
+    public string ColorCode(int step)
+    {
+        int sub = SubStep(step);
+        return GradeName(step).Substring(0, 1) + (sub == 0 ? "" : sub.ToString());
+    }
+
+    string GradeName(int step) =>
+        CardCollection.ColorNames[Mathf.Clamp(Grade(step), 0, CardCollection.ColorNames.Length - 1)];
+
+    int SubStep(int step)
+    {
+        int grade = Grade(step), sub = 0;
+        for (int s = step - 2; s >= 0 && colors[s].grade == grade; s--) sub++;
+        return sub;
+    }
+
+    // The sum of one kind of perk the color steps reached so far bring (step 0 is white: nothing yet).
     public float ColorPerk(int color, PerkKind kind)
     {
         float sum = 0f;
@@ -188,6 +219,14 @@ public class CardDef
     // Its cost and cooldown at a level, after the perks that change them.
     public int CostAt(int level) => Mathf.Max(0, cost + Mathf.RoundToInt(Perk(level, PerkKind.Cost)));
     public float CooldownAt(int level) => Mathf.Max(0f, cooldown + Perk(level, PerkKind.Cooldown));
+
+    // An admiral as it plays in battle: the same card, its kind its skill's.
+    public CardDef AsSkill()
+    {
+        var card = (CardDef)MemberwiseClone();
+        card.kind = skill;
+        return card;
+    }
     public int StartGoldAt(int level) => Mathf.Max(0, startGold + Mathf.RoundToInt(Perk(level, PerkKind.StartGold)));
     public float GiantBoneAt(int level) => Mathf.Clamp01(giantBone + Perk(level, PerkKind.GiantBone));
     public float GiantBoneDamageAt(int level) => giantBoneDamage + Perk(level, PerkKind.GiantBoneDamage);
@@ -203,13 +242,14 @@ public class CardDef
         : Mathf.Max(0, garrisonCount + Mathf.RoundToInt(Perk(level, PerkKind.Garrison)));
 }
 
-// One color up: the items to slot, one to each of a card's slots, and what reaching the color brings. Armor: armor
+// One color step up, within a main color (1 green, 2 blue, 3 purple, 4 orange): the items to slot, one to each of a card's slots, and what reaching the color brings. Armor: armor
 // added to its troops. StructureDamage: share more damage its troops do to buildings. Cost and Cooldown: added to
 // the card's, as a level's are. Shrapnel: pieces an artillery shell throws off to burst again. Smoke: seconds of
 // smoke an artillery shell leaves on its spot.
 [Serializable]
 public class ColorStep
 {
+    [Min(1)] public int grade = 1;
     public string[] items = new string[0];
     public ColorPerk[] perks = new ColorPerk[0];
 }
@@ -575,7 +615,7 @@ public struct SpawnGroup
 }
 
 // A prize handed out outside a match (the lucky wheel, the daily login): Dog Coin, Gems, chests put in the store,
-// shards of a random card of one rarity drawn as chests draw from their common pool, or shards of one given card.
+// shards of a random card of one start star drawn as chests draw from their common pool, or shards of one given card.
 public enum PrizeKind { DogCoin, Gems, Chest, RandomCard, Card }
 
 [Serializable]
@@ -586,10 +626,48 @@ public struct Prize
     [Min(1)] public int amount;
     [Tooltip("Chest prize: the chest, by id.")]
     public string chest;
-    [Tooltip("Random card prize: the rarity of the card.")]
-    public CardRarity rarity;
+    [Tooltip("Random card prize: the card's start star.")]
+    [Min(1)] public int stars;
     [Tooltip("Card prize: the card, by id.")]
     public string card;
+}
+
+// What the player's doings are counted by, for daily quests and achievements. Levels is the furthest level won, not
+// a count. Append only: saves keep these by name.
+public enum GoalStat
+{
+    Kills, Battles, Wins, CardsPlayed, ChestsOpened, CardUpgrades, ColorsUp, ItemsCrafted, WheelSpins, AdsWatched,
+    Skips, Levels, RankUps
+}
+
+// A daily quest: something to do so many times in a local day, and its prizes. The count starts over each day.
+[Serializable]
+public class QuestDef
+{
+    public string id;
+    [Tooltip("Shown on the quest. {n} is replaced by its target.")]
+    public string displayName;
+    public GoalStat stat;
+    [Min(1)] public int target = 1;
+    public Prize[] prizes = new Prize[0];
+}
+
+// An achievement: one count over the whole game, with milestones each paying its prizes once, in order.
+[Serializable]
+public class AchievementDef
+{
+    public string id;
+    [Tooltip("Shown on the achievement. {n} is replaced by its next milestone.")]
+    public string displayName;
+    public GoalStat stat;
+    public Milestone[] milestones = new Milestone[0];
+}
+
+[Serializable]
+public struct Milestone
+{
+    [Min(1)] public long target;
+    public Prize[] prizes;
 }
 
 // What reaching one player level gives.
@@ -618,15 +696,7 @@ public struct DeckSlotDef
     [Min(0)] public int coins;
 }
 
-// The shards each level up costs a card of one rarity.
-[Serializable]
-public struct RarityLevels
-{
-    public CardRarity rarity;
-    public int[] shards;
-}
-
-// A shop bundle: so many of one chest opened at once for gems, with so many cards of a rarity it is sure to give
+// A shop bundle: so many of one chest opened at once for gems, with so many cards of a start star it is sure to give
 // among them.
 [Serializable]
 public class ShopBundle
@@ -637,23 +707,24 @@ public class ShopBundle
     public string chest;
     [Min(1)] public int count = 10;
     [Min(0)] public int gemPrice = 90;
-    [Tooltip("Cards of Guaranteed Rarity it gives at least, on top of what the chests roll when they fall short.")]
+    [Tooltip("Cards of Guaranteed Stars (start star) it gives at least, on top of what the chests roll when they " +
+             "fall short.")]
     [Min(0)] public int guaranteedCount;
-    public CardRarity guaranteedRarity = CardRarity.Epic;
+    [Min(1)] public int guaranteedStars = 1;
     [Tooltip("In the shop only once this many levels have been won (0: from the start).")]
     [Min(0)] public int shopAfterLevel;
 }
 
-// One rarity a chest can give, and the chance of it.
+// One start star a chest can give, and the chance of it.
 [Serializable]
-public struct RarityChance
+public struct StarChance
 {
-    public CardRarity rarity;
+    [Min(1)] public int stars;
     [Range(0f, 1f)] public float chance;
 }
 
 // A chest in the shop: free to open once every so many hours, or for gems meanwhile; it gives so many cards, each a
-// shard of a card of a rarity rolled from its chances.
+// shard of a card of a start star rolled from its chances.
 [Serializable]
 public class ChestDef
 {
@@ -670,8 +741,8 @@ public class ChestDef
     [Min(0)] public int gemPrice = 10;
     [Tooltip("Cards it gives, each one shard of a random card.")]
     [Min(1)] public int cards = 2;
-    [Tooltip("The rarities it can give, with their chances; a rarity with no card falls back to Common.")]
-    public RarityChance[] rarities = new RarityChance[0];
+    [Tooltip("The start stars it can give, with their chances; a star with no card falls back to 1 star.")]
+    public StarChance[] starChances = new StarChance[0];
     [Tooltip("Whether it draws from the common pool (the cards marked In Chests).")]
     public bool commonPool = true;
     [Tooltip("Cards it can give besides, by id, in or out of the common pool.")]
@@ -706,9 +777,9 @@ public class CardBattleConfig : ScriptableObject
 
     [Header("Gold")]
     public float startGold = 20f;
-    [Tooltip("A gold mine makes this much gold every Mine Gold Interval seconds.")]
-    [Min(1)] public int mineGold = 1;
-    [Min(0.1f)] public float mineGoldInterval = 1f;
+    [Tooltip("The Fishing Dog's catch is worth this much meat, one every Fish Interval seconds.")]
+    [Min(1)] public int fishMeat = 5;
+    [Min(0.1f)] public float fishInterval = 10f;
 
     [Header("Collection")]
     [Tooltip("Cards a new player owns, at level 1, and starts with in the deck.")]
@@ -764,6 +835,13 @@ public class CardBattleConfig : ScriptableObject
     [Tooltip("Cards a cycle can feature, by id: each new cycle picks one, not the last one again.")]
     public string[] loginFeatured = new string[0];
 
+    [Header("Quests and achievements")]
+    [Tooltip("Stage levels to win before quests and achievements open.")]
+    [Min(0)] public int goalsAfterLevels = 1;
+    [Tooltip("Daily quests, every one each day.")]
+    public QuestDef[] quests = new QuestDef[0];
+    public AchievementDef[] achievements = new AchievementDef[0];
+
     [Header("Player level")]
     [Tooltip("XP for winning a level the first time.")]
     [Min(0)] public int firstWinXp = 100;
@@ -775,11 +853,14 @@ public class CardBattleConfig : ScriptableObject
     public int[] playerLevelXp = new int[0];
     [Tooltip("Prizes given on reaching a player level.")]
     public PlayerLevelReward[] playerLevelRewards = new PlayerLevelReward[0];
-    [Tooltip("Card shards to raise a card from each level to the next, by rarity; a rarity left out goes by " +
-             "Common's. A card's top level is one more than its rarity's entries.")]
-    public RarityLevels[] levelShards = new RarityLevels[0];
-    [Tooltip("Coins to raise a card from each level to the next, alongside the shards.")]
+    [Tooltip("Dog Coin to raise a card from each level to the next; past the last entry, the last. A card's level " +
+             "goes no higher than the player's.")]
     public int[] levelCoins = new int[0];
+    [Tooltip("Card shards for each star, the first entry 1 star, the same for every card: a card is unlocked with " +
+             "its start star's entry, and each star after costs that star's. The top star is the last entry.")]
+    public int[] starShards = new int[0];
+    [Tooltip("Share stronger a card's troops, walls and wheels are for each star past the first.")]
+    [Min(0f)] public float rankStats = 0.1f;
     [Tooltip("Dog Coin, the permanent currency, for winning a level again.")]
     public int winDogCoins = 100;
     [Tooltip("Dog Coin for winning a level the first time.")]
@@ -792,9 +873,7 @@ public class CardBattleConfig : ScriptableObject
     public ChestDef[] chests = new ChestDef[0];
     [Tooltip("Bundles of chests the shop sells for gems, after the chests.")]
     public ShopBundle[] bundles = new ShopBundle[0];
-    [Tooltip("A card not had yet is unlocked with this many of its shards...")]
-    [Min(1)] public int unlockShards = 5;
-    [Tooltip("...and this much Dog Coin.")]
+    [Tooltip("Dog Coin to unlock a card, on top of its shards (Star Shards).")]
     [Min(0)] public int unlockCoins = 100;
 
     [Header("Deck")]
@@ -808,7 +887,6 @@ public class CardBattleConfig : ScriptableObject
     public StructureStats playerBase = new StructureStats { hp = 500f, radius = 1.6f };   // just clear of the walls the model draws
     public StructureStats enemyBase = new StructureStats { hp = 1000f, radius = 1.6f };
     public BossDef boss = new BossDef();
-    public StructureStats mine = new StructureStats { hp = 200f, radius = 0.7f };
     [Tooltip("The gold chests laid on the bridge at the start: the enemy leaves them, the player's troops break them " +
              "open when nothing else is in sight, and towers never shoot them.")]
     public StructureStats goldChest = new StructureStats { hp = 80f, radius = 0.25f };
@@ -822,6 +900,11 @@ public class CardBattleConfig : ScriptableObject
     public LevelDef[] levels = new LevelDef[0];
     [Tooltip("The practice match the towers lesson drops the player into: no stop on the stage, no rewards.")]
     public LevelDef training = new LevelDef();
+    [Tooltip("The game's very first match, before the stage: no stop on the stage, no rewards. Won once, the game " +
+             "opens on the home screen.")]
+    public LevelDef intro = new LevelDef();
+    [Tooltip("The card the first shop chest opened gives, by id: unlocked at once and put in the deck.")]
+    public string firstChestCard;
 
     [Header("Enemy")]
     // The enemy fields the same units as the player: each is a deck card's stats, by card id, so a card's numbers

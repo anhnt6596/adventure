@@ -22,7 +22,7 @@ public sealed class TowerTutorial : HomeGuide
 
     protected override (VisualElement, string) Next()
     {
-        if (!Cards.Owns(_tower.id) && Cards.Shards(_tower.id) < Cards.UnlockShards)
+        if (!Cards.Owns(_tower.id) && Cards.Shards(_tower.id) < Cards.UnlockShards(_tower))
             return Home.OnShopPage
                 ? (Home.OpenButtonOf(_chest), "Open the free tower chest")
                 : (Home.ShopTab, "Towers are here! Open the Shop");

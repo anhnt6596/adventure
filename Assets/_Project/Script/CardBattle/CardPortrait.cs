@@ -182,6 +182,8 @@ public static class CardPortrait
                 return new Setup(s => { CardEmblem.Shell(s); return All(s); }, 0f, 25f);
             case CardKind.Passive:
                 return Passive(card, side);
+            case CardKind.Admiral:
+                return Stage(card.AsSkill());   // its skill's picture until admirals have their own
             default:
                 return null;
         }
@@ -190,15 +192,6 @@ public static class CardPortrait
     // A passive card's picture, by what it does.
     static Setup? Passive(CardDef card, Color side)
     {
-        if (card.startMine)
-            // One corner of the mine: the miner at the rock's right, and the face he works.
-            return new Setup(s =>
-            {
-                var mine = GoldMine.Build(Stand(s), 1f, side).transform;
-                var frame = Of(Find(mine, "Spot"));
-                frame.Encapsulate(Find(mine, "Face").position);
-                return frame;
-            }, BattleYaw, BattleRise, 1.3f);
         if (!string.IsNullOrEmpty(card.baseCamp))
             return new Setup(s => Part(Kennel.Build(Stand(s), 1f, s.position, 1.5f, side).transform, "House"),
                 BattleYaw, BattleRise);

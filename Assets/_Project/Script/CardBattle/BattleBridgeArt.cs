@@ -11,8 +11,7 @@ using UnityEngine;
 public class BattleBridgeArt : MonoBehaviour
 {
     const float DeckThickness = 0.35f;
-    // Just over the ground tiles, so where the deck lies on the bank it does not fight them, and under the ground
-    // shadows (drawn 0.02 up, see GroundShadow's _Lift), so troops on the deck still cast onto it.
+    // Just over the ground tiles, so where the deck lies on the bank it does not fight them.
     const float DeckTop = 0.012f;
     const float PlankEvery = 0.9f;
     const float ParapetWidth = 0.3f, ParapetHeight = 0.45f;

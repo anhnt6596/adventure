@@ -41,7 +41,7 @@ Shader "Sprite/GroundShadowStencil"
 
             sampler2D _MainTex;
             float _Lift, _Cutoff, _ShadowGroundY;
-            float4 _SunGroundDir;   // set globally by ShadowSun
+            float4 _SunGroundDir;   // set globally by DayNightLighting
 
             v2f vert (appdata_t IN)
             {

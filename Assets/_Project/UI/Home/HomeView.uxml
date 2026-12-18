@@ -1,4 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/_Project/UI/Kit/Kit.uss" />
     <Style src="project://database/Assets/_Project/UI/Home/HomeView.uss" />
     <ui:VisualElement name="home" class="home">
         <ui:VisualElement class="topbar">
@@ -19,6 +20,14 @@
                 <ui:Button name="ad-gems" class="wheel-open ad-gems-open">
                     <ui:Label text="Free Gems" class="wheel-open__text" />
                     <ui:Label name="ad-gems-left" text="0" class="stored__count" />
+                </ui:Button>
+                <ui:Button name="quests" class="wheel-open goals-open">
+                    <ui:Label text="Quests" class="wheel-open__text" />
+                    <ui:Label name="quests-ready" text="!" class="stored__count" />
+                </ui:Button>
+                <ui:Button name="achievements" class="wheel-open goals-open">
+                    <ui:Label text="Goals" class="wheel-open__text" />
+                    <ui:Label name="achievements-ready" text="!" class="stored__count" />
                 </ui:Button>
                 <ui:Button name="daily-login" class="wheel-open login-open">
                     <ui:Label text="Daily" class="wheel-open__text" />
@@ -62,30 +71,6 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <ui:VisualElement name="page-cards" class="page">
-            <ui:ScrollView name="cards-scroll" class="cards-scroll">
-                <ui:VisualElement class="section">
-                    <ui:VisualElement class="section-head">
-                        <ui:Label text="Battle Deck" class="section-title" />
-                        <ui:Label name="deck-average" text="Average cost 0" class="section-note" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="deck-tabs-cards" class="deck-tabs" />
-                    <ui:VisualElement name="deck-grid" class="grid grid--deck" />
-                </ui:VisualElement>
-                <ui:VisualElement class="section">
-                    <ui:VisualElement class="section-head">
-                        <ui:Label text="Card Collection" class="section-title" />
-                        <ui:Label name="collection-count" text="Found 0/0" class="section-note" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="collection-grid" class="grid" />
-                </ui:VisualElement>
-            </ui:ScrollView>
-            <ui:VisualElement name="swap-banner" class="swap-banner">
-                <ui:Label name="swap-text" text="Tap a card in your deck to swap it" class="swap-text" />
-                <ui:Button name="swap-cancel" text="Cancel" class="swap-cancel" />
-            </ui:VisualElement>
-        </ui:VisualElement>
-
         <ui:VisualElement name="page-shop" class="page page--shop">
             <ui:Label text="Shop" class="game-title" />
             <ui:VisualElement name="shop-grid" class="shop-grid" />
@@ -99,6 +84,32 @@
             <ui:Button name="tab-battle" text="Battle" class="tab" />
         </ui:VisualElement>
 
-        <ui:VisualElement name="card-menu" class="card-menu" />
+        <ui:VisualElement name="page-cards" class="page cards-page kit">
+            <ui:ScrollView name="cards-scroll" class="cards-list">
+                <ui:Label text="DECK" class="tag" />
+                <ui:VisualElement class="deck-block">
+                    <ui:VisualElement name="deck-tabs-cards" class="deck-tabs" />
+                    <ui:Label name="deck-average" text="AVERAGE COST 0" class="deck-average" />
+                    <ui:VisualElement class="deck-row">
+                        <ui:VisualElement name="admiral-slot" class="admiral-slot" />
+                        <ui:VisualElement name="deck-grid" class="deck-grid" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label text="ADMIRALS" class="tag" />
+                <ui:VisualElement name="admiral-band" class="admiral-band" />
+                <ui:Label text="CARDS" class="tag" />
+                <ui:VisualElement name="collection-grid" class="card-grid" />
+            </ui:ScrollView>
+            <ui:VisualElement class="page-tools">
+                <ui:Button name="sort-button" class="page-tool" />
+                <ui:Button name="filter-button" class="page-tool" />
+            </ui:VisualElement>
+            <ui:VisualElement name="swap-banner" class="swap-banner">
+                <ui:Label name="swap-text" text="TAP A CARD IN YOUR DECK TO SWAP IT" class="swap-text" />
+                <ui:Button name="swap-cancel" text="CANCEL" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="card-menu" class="card-menu kit" />
     </ui:VisualElement>
 </ui:UXML>

@@ -258,6 +258,29 @@ Because Champions can be instant effects as well as deployed entities, their cos
 be balanced against certainty. A mana burst or bomb cannot be allowed to provide both immediate
 tempo and permanent economy without a meaningful trade-off.
 
+## 8b. Admiral card
+
+Every deck holds exactly **one Admiral card**, in its own slot. The Admiral is the dog sitting on the ship's throne.
+
+- Mandatory: a deck without an Admiral is not legal. A new player owns the default Admiral from the start and it
+  is already in the deck.
+- Each Admiral has exactly **one skill**, its only effect in battle.
+- In battle the Admiral is face-up from the start in its own slot, outside the hand rotation. It never cycles.
+- The skill costs **0 meat** and is reusable: only its cooldown limits it.
+- More Admirals come later, each with a different skill. Swapping the Admiral swaps the skill.
+- Later a deck may hold up to **3 Admirals** at once, each skill in its own slot. Today it is one.
+- Planned: beating the Beggar Chief cat boss (the Kiều Phong-styled wuxia boss, not built yet) gives the Beggar
+  Chief **dog** Admiral, skill **Chưởng Rồng** (Dragon Palm): the boss's move turned around, a dragon blast down the
+  main road from the ship toward the cats, damage plus knockback. In-game names stay our own (no Kim Dung names).
+- **Default Admiral: Cannon.** The skill is exactly what the artillery card does today: tap a spot and a cannonball
+  lands there. Only the cost differs: none, cooldown only.
+
+The Cannon Admiral takes the artillery card's place as a starting card, and the first match teaches its skill. The
+artillery card stays in the game as a normal card from chests.
+
+Built (temporary UI): the deck's admiral slot sits above the deck grid; in battle the admiral is the first card of
+the hand bar.
+
 ## 9. Defensive structures and walls
 
 Defensive towers and walls are valid card categories and can be normal cards or Champions.

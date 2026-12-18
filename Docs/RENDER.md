@@ -1,0 +1,130 @@
+# Render 3D
+
+Hệ render 3D thật của game: ánh sáng, bóng, sương như URP Lit. Gallery đã chạy hệ mới; trận đổi dần.
+
+## Vì sao đổi
+
+Hệ cũ làm cho sprite: hướng nắng gán sẵn (`ShadowSun`), bóng là bản sao mesh ép dẹt xuống đất
+(`MeshShadow`) nên không đổ lên khối khác, model tô 3 dải màu (`Battle/BandedLit` CG, không nhận bóng),
+sương là tấm phủ màn hình (`Fog`, `BorderFog`) chiếu xuống mặt đất nên phủ sai lên model cao và thân tàu.
+Các thứ đó đã xoá.
+
+Khu đánh nhau vẫn phẳng ở mức 0, lưới ô giữ nguyên. 3D chỉ là cảnh xung quanh và hình của tàu.
+
+## Hai giai đoạn
+
+- **Gallery** (`Gallery.unity`, `ModelGallery`) là nơi duyệt model dưới ánh sáng thật: nền phẳng, không map. Dùng hệ
+  mới bên dưới (`Game/*`).
+- **Trận** vẫn chạy hệ chuyển tiếp (`Battle/FigureLit`, `Battle/BandedLit`, `Battle/GroundLit`, `BattleLit.hlsl`,
+  `DayNightLighting`). Đảo 3D thay map dần từng phần; mỗi phần thay thì chuyển sang `Game/*`. Không đổi cả trận
+  một lần. Khi trận hết dùng thì xoá các shader `Battle/*` đó.
+
+## Ánh sáng (Gallery)
+
+- Một Directional Light trong scene là mặt trời. Hướng đặt trong scene là vị trí lúc cao nhất trong ngày (hiện
+  `(50, 270, 0)`); thanh giờ cho mặt trời đi cung từ đông sang tây, đêm thì hạ cường độ đèn và ambient.
+- Ambient kiểu Trilight (trời, chân trời, đất) của Lighting settings; shader đọc qua `SampleSH`.
+- Fog linear của URP.
+- Mở Gallery là 10h (`ModelGallery.startHour`).
+- Nút **Lighting** trong Gallery chỉnh trực tiếp: độ cao, hướng, cường độ, màu, độ đậm bóng của mặt trời; 3 màu
+  ambient; fog. "Log values" in số ra Console để chép vào scene.
+
+## Shader (`Assets/_Project/Rendering/Shaders`)
+
+Mọi bề mặt tính sáng như URP Lit: `GameLit.hlsl` gọi `UniversalFragmentPBR` (smoothness 0.2, không metallic mặc
+định), ambient `SampleSH`, bóng thật, fog. Không có shader nào tự chế cách sáng riêng: cần thêm loại bề mặt thì
+viết shader mới trên `GameLit.hlsl` + `GameLitPasses.hlsl`, không sửa cách tính sáng cho riêng nó.
+
+- `Game/Figure`: model Blender, màu vertex (sRGB), alpha 0 lấy `_SideColor`; `_Flash`, `_Fade`.
+- `Game/Block`: khối code dựng, `_BaseColor`.
+- `Game/Cloth`: vải có hình (buồm, cờ): `_BaseMap` dán lên `_BaseColor`.
+- `Game/Ground`: nền và mặt biển (alpha blend).
+- Đều có ShadowCaster, DepthOnly, DepthNormals, SRP Batcher; `_Fade` dither cả bóng.
+
+Material là file asset trong `Rendering/Materials/Resources/Look/`, code nạp bằng `Resources.Load`, không tạo
+material bằng `Shader.Find`. Material đổi theo màu (Block) thì nhân bản từ asset gốc của nó.
+
+## Bóng
+
+- Bóng thật URP, bóng mềm. PC: 4 cascade, 4096. Mobile: 2 cascade, 2048. Khoảng cách bóng 50.
+- Khối của figure: `shadow: false` thì không đổ bóng. Model từ BlockBake: mesh `#` chỉ đổ bóng, mesh `@` chỉ hiện.
+
+### Nhận bóng
+
+**Quy tắc: chỉ mặt đất và công trình tĩnh nhận bóng.** Quân lính, item, hiệu ứng, đạn chỉ đổ bóng, không nhận.
+Mọi thứ vẫn đổ bóng bình thường; quy tắc này chỉ nói về nhận.
+
+- Nhận: mặt đất, tường, nhà, công trình (tháp, trại, rào), và trên tàu là các mặt lớn: sàn, mái, thảm, cửa hầm,
+  cầu thang, bệ quân thủ, ván ra đường, mạn tàu, tường, mảng dán phẳng trên tường (cửa, cửa sổ, biển, cờ treo).
+- Không nhận: mọi quân lính và figure (kể cả chó trên tàu), item, rương, đạn, hiệu ứng; trên tàu: lan can, cột,
+  buồm, cờ, đèn, bàn ghế, thùng, dây, neo.
+- Phần lưng chừng: quyết theo kích thước trên màn hình.
+
+Cách làm (không làm cách khác):
+
+- URP bỏ qua `Renderer.receiveShadows`; nhận hay không nằm ở material (keyword `_RECEIVE_SHADOWS_OFF`).
+- Mỗi loại có một cặp asset trong `Look/`: `Figure` / `FigureNoShadows`, `Block` / `BlockNoShadows`, `Cloth` /
+  `ClothNoShadows`. Bản `NoShadows` bật sẵn keyword trong file, để bản build giữ biến thể đó.
+- **Model Blender:** ô material mang đúng tên asset `Look` nó dùng. `lib.Figure(..., base=...)` chọn ô mặc định
+  (`Figure` hay `FigureNoShadows`); `box(takes=True)` đặt mặt vào ô `Figure`, `box(picture=True)` vào
+  `ClothNoShadows`. `ModelImport` gắn mỗi ô vào `Look/<tên ô>.mat` lúc import, nên prefab FBX ra là đã đúng
+  material. Con tàu: ô mặc định `FigureNoShadows`, mặt lớn đánh dấu `floor()` trong `ship-model.js`.
+- **Dựng bằng code:** `BlockFigure.Cube` mặc định không nhận bóng (`BlockNoShadows`); chỉ builder của công trình
+  tĩnh (DogKeep, CatFort, Kennel, ArcherHut, GatlingPost, MortarPit, Palisade) truyền `takesShadows: true`.
+  `BlockFigure.Material(color, takesShadows)` bắt buộc ghi rõ.
+- Cấm: dò tên object hay tên ô lúc chạy, quét renderer để đổi material, nhân bản material để tắt bóng.
+
+## Gộp mesh
+
+Bắt buộc. Mỗi figure gộp các khối thành một mesh, phần chuyển động (ván cầu, buồm, cột buồm, tay chân) để tách riêng.
+Không gộp thì riêng con tàu khoảng 1500 khối, đổ bóng còn nhân đôi số lần vẽ.
+
+## Sương (fog)
+
+Chỉ để nhìn. Sương có logic gameplay là chuyện khác, làm sau, không thuộc thời tiết.
+
+- Sương theo khoảng cách của URP (linear, `MixFog`), tính từng pixel trong shader. Mặc định bắt đầu 40, hết 100:
+  khu đánh nhau rõ, chỉ cảnh xa nhạt đi.
+- Sương viền map: dày dần trong `edgeFogCells` ô cuối, kín ở mép map (`MapEdgeFog.hlsl`), thay cho tấm `BorderFog`.
+- Màu nền camera = màu sương, nên cảnh tan vào nền.
+- Chưa làm: sương theo độ cao sát mặt nước, tấm mù trôi ngoài rìa.
+
+## Ngày đêm
+
+- Bảng màu theo giờ (`DayLightConfig`, `Configs/Day Light.asset`): màu và cường độ đèn, màu trời, màu đất, cường độ
+  hemisphere, màu sương; chuyển mượt giữa các mốc. Ban ngày (giờ trận, 11h) đúng giá trị mockup.
+- **Combat**: mỗi level có giờ riêng, cố định trong cả trận.
+- **Lobby (đảo)**: chạy theo đồng hồ. Tạm thế, sẽ đổi sau.
+- Phần đồng hồ dùng lại `DayNightClock`. Màn tối phủ cảnh cũ (`LightManager`, `ShadowMask`) không còn được
+  điều khiển; trong trận nó để trắng, không đổi gì.
+
+## Thời tiết
+
+Chỉ để nhìn, không ảnh hưởng gameplay. Mỗi level có thời tiết riêng.
+
+- Kiểu: quang, âm u, mưa, sương dày. Tuyết để sau.
+- Mỗi kiểu là một bộ chỉnh đè lên bảng màu ngày đêm: tối hơn, sương dày hơn, hạt mưa, mặt đất ướt sẫm màu, mặt nước gợn mưa.
+
+## Mặt nước
+
+Shader nước hiện có vẽ phẳng, viền bờ tính sẵn theo lưới ô nên không biết thân tàu. Làm mới:
+
+- Mặt nước nằm dưới mức 0, có sóng nhẹ chạy trên mesh.
+- Bọt quanh mọi thứ chạm nước (thân tàu, vách đảo, chân cầu) dựa vào depth texture. Phải bật depth texture trên mobile.
+- Màu theo độ sâu, ánh trời khi nhìn xiên.
+- Vệt phản chiếu mặt trời hoặc mặt trăng.
+- Giữ caustic của shader cũ.
+- Vệt sóng sau đuôi tàu khi chạy vào; gợn mưa khi mưa.
+
+## Hậu kỳ
+
+Bloom nhẹ, chỉnh màu. Máy yếu tắt bloom.
+
+## Thứ tự làm
+
+1. ~~Shader `Game/*`, ánh sáng thật, bóng thật, sương, quy tắc nhận bóng, ở Gallery.~~ Xong.
+2. Đảo 3D thay map từng phần, mỗi phần sang `Game/*`; xoá `Battle/*` khi hết dùng.
+3. Gộp mesh cho figure.
+4. Nước, terrain.
+5. Ngày đêm và thời tiết cho trận.
+6. Hậu kỳ.

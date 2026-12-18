@@ -3,7 +3,7 @@
 // and shears it along the global sun direction, then flattens it onto the ground plane. So a standing
 // billboard turns into a stretched shadow that hugs the ground and swings with the time of day.
 //
-// Drive the globals from one place (see ShadowSun):
+// Drive the globals from one place (see DayNightLighting):
 //   _SunGroundDir   : xy = (worldX, worldZ) ground shift PER UNIT of height (direction × length)
 //   _ShadowStrength : overall shadow alpha (0 at night)
 //   _ShadowGroundY  : world Y of the flat ground — heights are measured from here, so any sprite pivot
@@ -56,7 +56,7 @@ Shader "Sprite/GroundShadow"
             sampler2D _MainTex;
             float _Lift;
 
-            // Globals, set once per frame by ShadowSun (not per-renderer, so the material still batches).
+            // Globals, set once per frame by DayNightLighting (not per-renderer, so the material still batches).
             float4 _SunGroundDir;
             float  _ShadowStrength;
             float  _ShadowGroundY;

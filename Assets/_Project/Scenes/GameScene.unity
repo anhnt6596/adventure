@@ -151,38 +151,6 @@ PrefabInstance:
       propertyPath: minDistance
       value: 7
       objectReference: {fileID: 0}
-    - target: {fileID: 1120400511220003002, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 5.9294977
-      objectReference: {fileID: 0}
-    - target: {fileID: 1120400511220003002, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 3.5669081
-      objectReference: {fileID: 0}
-    - target: {fileID: 1120400511220003002, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1120400511220003002, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0.00000023841858
-      objectReference: {fileID: 0}
-    - target: {fileID: 1120400511220003002, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 4.8999996
-      objectReference: {fileID: 0}
-    - target: {fileID: 2107706315217688974, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
-      propertyPath: fogColor.b
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2107706315217688974, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
-      propertyPath: fogColor.g
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2107706315217688974, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
-      propertyPath: fogColor.r
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 2107706315217688974, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
       propertyPath: ambientColor.b
       value: 1
@@ -258,18 +226,6 @@ PrefabInstance:
     - target: {fileID: 5382231671218588767, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
       propertyPath: m_LocalPosition.z
       value: 5
-      objectReference: {fileID: 0}
-    - target: {fileID: 5910330754745463473, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 6.171518
-      objectReference: {fileID: 0}
-    - target: {fileID: 5910330754745463473, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -0.0000009536743
-      objectReference: {fileID: 0}
-    - target: {fileID: 5910330754745463473, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 5.0999994
       objectReference: {fileID: 0}
     - target: {fileID: 6171598702526502832, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
       propertyPath: margin
@@ -577,7 +533,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 950454e2e50a5274f8e0fcde0ce6c2fa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DayNightLighting
-  lightManager: {fileID: 1534016994}
 --- !u!1 &2063203228
 GameObject:
   m_ObjectHideFlags: 0

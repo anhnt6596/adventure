@@ -1,0 +1,594 @@
+/* The decided UI kit (Docs/UI_DESIGN.md): fonts, icons, buttons, the page header and back button, the card face.
+   Sizes are the mockups' (Docs/ui-mockups, drawn on a 960x540 screen) doubled for the 1920x1080 panel. */
+
+/* ---- fonts: Bungee for the UI, Baloo 2 for body text, Quicksand for the big grade code ---- */
+.kit {
+    -unity-font-definition: url("../Fonts/Bungee-Regular.ttf");
+    -unity-font-style: normal;
+    color: rgb(46, 36, 22);
+}
+
+.body-text {
+    -unity-font-definition: url("../Fonts/Baloo2-Variable.ttf");
+    white-space: normal;
+}
+
+/* ---- icons ---- */
+.icon--coin { background-image: url("../Icons/coin.svg"); }
+.icon--gem { background-image: url("../Icons/gem.svg"); }
+.icon--energy { background-image: url("../Icons/energy.svg"); }
+.icon--meat { background-image: url("../Icons/meat.svg"); }
+.icon--lock { background-image: url("../Icons/lock.svg"); }
+
+.icon--coin, .icon--gem, .icon--energy, .icon--meat, .icon--lock {
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+/* ---- buttons: a flat color block, a dark outline, a thin darker strip along the bottom ---- */
+.btn {
+    height: 82px;
+    min-width: 220px;
+    margin: 0;
+    padding: 4px 28px 0 28px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    border-width: 6px;
+    border-color: rgb(27, 27, 42);
+    border-radius: 8px;
+    font-size: 36px;
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+}
+
+.btn__strip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 4px;
+}
+
+.btn--green { background-color: rgb(63, 201, 74); color: rgb(243, 253, 234); }
+.btn--green .btn__strip { background-color: rgb(35, 138, 44); }
+.btn--blue { background-color: rgb(74, 156, 255); color: rgb(242, 247, 255); }
+.btn--blue .btn__strip { background-color: rgb(42, 98, 192); }
+.btn--red { background-color: rgb(240, 71, 60); color: rgb(255, 243, 240); }
+.btn--red .btn__strip { background-color: rgb(181, 42, 34); }
+.btn--purple { background-color: rgb(179, 107, 255); color: rgb(248, 240, 255); }
+.btn--purple .btn__strip { background-color: rgb(122, 60, 200); }
+.btn--grey { background-color: rgb(189, 183, 170); color: rgb(241, 238, 231); }
+.btn--grey .btn__strip { background-color: rgb(148, 142, 130); }
+
+/* pressed: the face drops onto the bottom strip and the strip disappears */
+.btn:active:enabled {
+    translate: 0 4px;
+}
+
+.btn:active:enabled .btn__strip {
+    display: none;
+}
+
+.btn:disabled {
+    opacity: 1;
+}
+
+.btn--medium {
+    height: 68px;
+    min-width: 176px;
+    padding: 4px 22px 0 22px;
+    font-size: 30px;
+}
+
+.btn--icon {
+    min-width: 0;
+    width: 64px;
+    height: 64px;
+    padding: 0 0 4px 0;
+    border-width: 4px;
+    font-size: 34px;
+}
+
+.btn--small-icon {
+    min-width: 0;
+    width: 56px;
+    height: 56px;
+    padding: 0 0 4px 0;
+    border-width: 4px;
+    font-size: 28px;
+}
+
+/* price: the label, then a darker box with the currency icon and the amount, on the bright part of the face */
+.btn--price {
+    padding: 2px 24px 4px 44px;
+}
+
+.btn__label {
+    margin: 0;
+    padding: 0;
+}
+
+.btn__price {
+    height: 60px;
+    margin-left: 24px;
+    padding: 2px 16px 0 8px;
+    flex-direction: row;
+    align-items: center;
+    background-color: rgba(27, 27, 42, 0.25);
+    border-radius: 8px;
+}
+
+.btn__icon {
+    width: 44px;
+    height: 44px;
+    margin-right: 8px;
+}
+
+.btn__amount {
+    margin: 0;
+    padding: 0;
+    font-size: 30px;
+}
+
+.btn__amount--short {
+    color: rgb(255, 106, 90);
+    -unity-text-outline-width: 3px;
+    -unity-text-outline-color: rgb(27, 27, 42);
+}
+
+.btn--grey .btn__price {
+    opacity: 0.7;
+}
+
+/* invite: a light sweeps across the face (moved from code) */
+.btn--invite {
+    overflow: hidden;
+}
+
+.btn__shine {
+    position: absolute;
+    top: -20px;
+    bottom: -20px;
+    left: 0;
+    width: 68px;
+    rotate: 20deg;
+}
+
+/* ---- full-screen page: the header, the corner back button ---- */
+.page-header {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 116px;
+    padding: 0 20px 0 32px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    background-color: rgb(255, 179, 71);
+    border-bottom-width: 6px;
+    border-color: rgb(27, 27, 42);
+}
+
+.page-header__strip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 6px;
+    background-color: rgb(208, 129, 26);
+}
+
+.page-header__title-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.page-header__title {
+    margin: 0;
+    padding: 0;
+    font-size: 48px;
+    letter-spacing: 2px;
+    color: rgb(54, 34, 14);
+}
+
+.page-header__extra {
+    flex-direction: row;
+    align-items: center;
+    margin-left: 20px;
+}
+
+.page-header__currencies {
+    flex-direction: row;
+    align-items: center;
+}
+
+.pill {
+    height: 64px;
+    margin-right: 16px;
+    padding: 2px 8px 0 8px;
+    flex-direction: row;
+    align-items: center;
+    background-color: rgb(255, 241, 208);
+    border-width: 4px;
+    border-color: rgb(27, 27, 42);
+    border-radius: 8px;
+}
+
+.pill__strip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 4px;
+    background-color: rgb(216, 194, 150);
+}
+
+.pill__icon {
+    width: 48px;
+    height: 48px;
+    margin-right: 10px;
+}
+
+.pill__value {
+    margin: 0 10px 0 0;
+    padding: 0 4px;
+    font-size: 28px;
+    color: rgb(46, 36, 22);
+}
+
+.pill__plus {
+    width: 40px;
+    height: 40px;
+    padding: 0 0 2px 0;
+    border-radius: 6px;
+    font-size: 26px;
+}
+
+.menu-button {
+    width: 80px;
+    height: 80px;
+    padding: 0;
+    flex-direction: column;
+    border-width: 6px;
+}
+
+.menu-button .btn__strip {
+    height: 6px;
+}
+
+.menu-button__bar {
+    width: 40px;
+    height: 7px;
+    margin: 4px 0;
+    border-radius: 2px;
+    background-color: rgb(242, 247, 255);
+}
+
+.corner-back {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 168px;
+    height: 140px;
+    margin: 0;
+    padding: 0;
+    background-color: rgb(74, 156, 255);
+    border-width: 0;
+    border-top-width: 6px;
+    border-left-width: 6px;
+    border-color: rgb(27, 27, 42);
+    border-top-left-radius: 28px;
+}
+
+.corner-back .btn__strip {
+    height: 6px;
+    background-color: rgb(42, 98, 192);
+}
+
+.corner-back:active .btn__strip {
+    display: none;
+}
+
+/* a tag title over a list section */
+.tag {
+    align-self: flex-start;
+    height: 48px;
+    margin: 0 0 20px 12px;
+    padding: 2px 20px 0 20px;
+    background-color: rgb(255, 179, 71);
+    border-width: 4px;
+    border-color: rgb(27, 27, 42);
+    border-radius: 8px;
+    font-size: 24px;
+    color: rgb(54, 34, 14);
+    -unity-text-align: middle-left;
+}
+
+/* ---- shard bar: have/need toward the next star or unlocking ---- */
+.shard-bar {
+    height: 40px;
+    background-color: rgb(58, 58, 70);
+    border-width: 4px;
+    border-color: rgb(27, 27, 42);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.shard-bar__fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgb(95, 211, 90);
+}
+
+.shard-bar__fill-strip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 6px;
+    background-color: rgb(47, 154, 44);
+}
+
+.shard-bar__text {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 2px 0 0 0;
+    font-size: 24px;
+    -unity-text-align: middle-center;
+    color: rgb(253, 253, 253);
+    -unity-text-outline-width: 3px;
+    -unity-text-outline-color: rgb(27, 27, 42);
+}
+
+/* ---- the card face (UI_DESIGN Card), 224x280, scaled as a whole by CardFace ---- */
+.card {
+    flex-shrink: 0;
+}
+
+.card__face {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 224px;
+    height: 280px;
+    transform-origin: 0 0;
+}
+
+.card__frame {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    padding: 8px 8px 10px 8px;
+    border-width: 6px;
+    border-color: rgb(27, 27, 42);
+    border-radius: 6px;
+}
+
+/* with a cost the corner under the meat is rounded so it stays hidden */
+.card__frame--cost {
+    border-top-left-radius: 36px;
+}
+
+.card__strip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 6px;
+}
+
+.card__art {
+    flex-grow: 1;
+    border-width: 4px;
+    border-color: rgb(27, 27, 42);
+    background-color: rgb(168, 228, 255);
+    overflow: hidden;
+}
+
+.card__light {
+    position: absolute;
+    left: 50%;
+    top: 42%;
+    width: 280px;
+    height: 280px;
+    translate: -50% -50%;
+    -unity-background-image-tint-color: rgba(255, 255, 255, 0.6);
+}
+
+.card__portrait {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 4%;
+    bottom: -4%;
+}
+
+.card__glyph {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    margin: 0;
+    font-size: 108px;
+    -unity-text-align: middle-center;
+    color: rgb(250, 250, 252);
+    -unity-text-outline-width: 3px;
+    -unity-text-outline-color: rgb(27, 27, 42);
+}
+
+.card__level {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 38px;
+    min-width: 40px;
+    margin: 0;
+    padding: 0 6px;
+    border-top-width: 4px;
+    border-right-width: 4px;
+    border-top-right-radius: 6px;
+    -unity-font-definition: url("../Fonts/Baloo2-Variable.ttf");
+    font-size: 28px;
+    -unity-text-align: middle-center;
+    color: rgb(253, 253, 253);
+}
+
+.card__code {
+    position: absolute;
+    right: 14px;
+    bottom: 16px;
+    min-width: 34px;
+    height: 34px;
+    margin: 0;
+    padding: 4px 6px 0 8px;
+    border-top-width: 4px;
+    border-left-width: 4px;
+    border-color: rgb(27, 27, 42);
+    border-top-left-radius: 8px;
+    font-size: 20px;
+    letter-spacing: -1px;
+    -unity-text-align: middle-center;
+    color: rgb(27, 27, 42);
+}
+
+/* rank dots: a pocket hanging from the top-right corner, joined to the frame on its right */
+.card__dots {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    flex-direction: row;
+    align-items: flex-start;
+    padding: 0 0 3px 4px;
+    border-left-width: 4px;
+    border-bottom-width: 4px;
+    border-color: rgb(27, 27, 42);
+    border-bottom-left-radius: 14px;
+}
+
+.card__dot {
+    width: 20px;
+    height: 20px;
+    margin: -5px 2px 0 0;
+    translate: 2px 0;
+    border-width: 4px;
+    border-color: rgb(27, 27, 42);
+    border-radius: 10px;
+    background-color: rgb(255, 210, 58);
+}
+
+/* cost: the meat over the top-left corner; its outer outline is drawn under the frame, so it only shows outside */
+.card__meat, .card__meat-outer {
+    position: absolute;
+    left: -14px;
+    top: -20px;
+    width: 100px;
+    height: 100px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.card__meat { background-image: url("../Icons/meat.svg"); }
+.card__meat-outer { background-image: url("../Icons/meat-outer.svg"); }
+
+.card__cost {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 4px 0 0 0;
+    font-size: 30px;
+    letter-spacing: -1px;
+    -unity-text-align: middle-center;
+    color: rgb(255, 248, 239);
+    -unity-text-outline-width: 3px;
+    -unity-text-outline-color: rgb(27, 27, 42);
+}
+
+/* locked: grey frame, greyed picture and meat, the padlock in color over it */
+.card__grey {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(110, 110, 120, 0.6);
+}
+
+.card__lock {
+    position: absolute;
+    left: 50%;
+    top: 44%;
+    width: 92px;
+    height: 92px;
+    translate: -50% -50%;
+}
+
+.card--locked .card__meat {
+    -unity-background-image-tint-color: rgb(175, 175, 180);
+}
+
+.card__shards {
+    position: absolute;
+    left: 22px;
+    right: 22px;
+    bottom: 26px;
+}
+
+.card__unlock {
+    position: absolute;
+    left: 28px;
+    right: 28px;
+    bottom: 14px;
+    min-width: 0;
+    height: 56px;
+    padding: 0 0 4px 0;
+    border-width: 4px;
+    font-size: 26px;
+    color: rgb(253, 253, 253);
+    -unity-text-outline-width: 3px;
+    -unity-text-outline-color: rgb(27, 27, 42);
+}
+
+.card__unlock .btn__strip {
+    height: 6px;
+}
+
+/* the color grades W G B P O: frame, then its darker tone, then the level box's edge a shade darker still */
+.card--g0 .card__frame, .card--g0 .card__dots, .card--g0 .card__code { background-color: rgb(238, 238, 238); }
+.card--g0 .card__strip, .card--g0 .card__level { background-color: rgb(168, 168, 168); }
+.card--g0 .card__level { border-color: rgb(131, 131, 131); }
+.card--g1 .card__frame, .card--g1 .card__dots, .card--g1 .card__code { background-color: rgb(95, 211, 90); }
+.card--g1 .card__strip, .card--g1 .card__level { background-color: rgb(47, 154, 44); }
+.card--g1 .card__level { border-color: rgb(37, 120, 34); }
+.card--g2 .card__frame, .card--g2 .card__dots, .card--g2 .card__code { background-color: rgb(74, 156, 255); }
+.card--g2 .card__strip, .card--g2 .card__level { background-color: rgb(42, 98, 192); }
+.card--g2 .card__level { border-color: rgb(33, 76, 150); }
+.card--g3 .card__frame, .card--g3 .card__dots, .card--g3 .card__code { background-color: rgb(179, 107, 255); }
+.card--g3 .card__strip, .card--g3 .card__level { background-color: rgb(122, 60, 200); }
+.card--g3 .card__level { border-color: rgb(95, 47, 156); }
+.card--g4 .card__frame, .card--g4 .card__dots, .card--g4 .card__code { background-color: rgb(255, 154, 46); }
+.card--g4 .card__strip, .card--g4 .card__level { background-color: rgb(200, 106, 16); }
+.card--g4 .card__level { border-color: rgb(156, 83, 12); }
+.card--locked .card__frame, .card--locked .card__dots { background-color: rgb(154, 154, 164); }
+.card--locked .card__strip { background-color: rgb(106, 106, 116); }
+
+/* a card with its shards toward the next star under it */
+.card-slot {
+    align-items: center;
+}
+
+.card-slot__shards {
+    align-self: stretch;
+    margin-top: 8px;
+}

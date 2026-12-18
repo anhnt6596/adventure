@@ -3,6 +3,11 @@
 Thiết kế đã chốt cho đoạn đầu game. Tham khảo: đoạn đầu của Disney Heroes rất mượt.
 Mỗi phần có ghi chỗ nối vào code hiện có, để người làm biết dùng lại cái gì và phải thêm cái gì.
 
+**Trạng thái:** logic đã làm, UI còn tạm. Màn giới thiệu `IntroScript` (`CardBattleConfig.intro`), hộp đầu tiên
+`FirstChestTutorial` + `CardCollection.FirstChest` (`firstChestCard`), ăn mừng thẻ mới trong `ChestPopup`, vào
+Level 1 `PlayLevelTutorial`, `Level1Script`, mũi tên Level 2 trên bản đồ màn, tip màn thua `DefeatTip`. Tutorial mở
+thẻ, lên level và bài kinh tế Level 2 cũ đã bỏ.
+
 Quy ước chung: khi tutorial chỉ một thao tác, thế giới trong trận **dừng lại** cho tới khi người chơi làm đúng.
 Cơ chế này đã có trong `TapCardGuide`: nó đặt `Time.timeScale = 0` và làm mờ mọi thứ trừ thẻ cần bấm. Với thẻ thả
 lên bản đồ như Pháo, nhấc thẻ lên thì bỏ lớp mờ và chuyển sang hỏi chỗ thả; đặt thẻ lại thì quay về bước bấm thẻ.
@@ -11,19 +16,19 @@ lên bản đồ như Pháo, nhấc thẻ lên thì bỏ lớp mờ và chuyển
 
 Màn chơi đầu tiên của game. Đây là **màn riêng**, không phải Level 1 và không nằm trên bản đồ màn.
 
-- Tay bài có sẵn **2 thẻ: Chó (`melee`) và Pháo (`artillery`)**.
+- Tay bài có sẵn **Chó (`melee`) và Đô đốc (`admiral`)**, skill của Đô đốc là bắn pháo.
 - Kịch bản:
   1. Tutorial chỉ gọi Chó. 2 con chó ra và đánh con mèo đầu tiên.
   2. Con mèo đầu chết thì đối thủ ra **2 con mèo**.
-  3. Tutorial dạy **thả Pháo** vào 2 con mèo đó để bào máu.
+  3. Tutorial dạy **bắn pháo của Đô đốc** vào 2 con mèo đó để bào máu.
   4. 2 con chó gọi từ đầu đánh nốt 2 con mèo, rồi đập nổ nhà chính đối thủ.
 - Máu nhà chính đối thủ chỉnh sao cho mỗi con chó đập khoảng **3-4 phát** là nhà nổ (`LevelDef.enemyBaseHp`).
 
 Chỗ nối vào code:
-- Kịch bản viết thành một `ILevelScript` mới, gán qua `LevelDef.script` (như `Level1Script`, `Level2Script`).
+- Kịch bản viết thành một `ILevelScript` mới, gán qua `LevelDef.script` (như `Level1Script`).
 - Hiện tại, chừng nào Level 1 chưa mở thì game vào thẳng level 0 (`CardBattleHUD.Start`). Màn giới thiệu chiếm
   lượt chơi đầu tiên này, nhưng không hiện trên bản đồ màn.
-- Thẻ khởi đầu hiện chỉ có `melee` (`CardBattleConfig.starterCards`). Màn giới thiệu cần có cả `artillery`.
+- Thẻ khởi đầu: `melee` và `admiral` (`CardBattleConfig.starterCards`).
 
 ## 2. Về lobby, mở hộp free đầu tiên
 
@@ -72,5 +77,5 @@ Chỗ nối vào code:
   - Thẻ đang có trong deck mà chưa lên level max.
   - Có sẵn mảnh trang bị mà chưa lắp.
   - Đã lắp đủ trang bị mà chưa lên màu.
-  - Thừa thẻ mà chưa lên sao.
+  - Thừa thẻ mà chưa lên sao. Sao chưa tách khỏi level, xem `PROGRESSION.md`.
 - Các loại tip có độ ưu tiên riêng để chọn tip nào hiện. Thứ tự ưu tiên sẽ chốt khi làm thật.

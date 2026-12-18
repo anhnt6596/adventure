@@ -1,70 +1,88 @@
 using UnityEngine;
 
-// The look of the veil across one day, keyed on normalized time t (0 = midnight, 0.5 = noon, 1 = next
-// midnight). Feeds the scene's LightManager (URP renders one pass per overlay -> two levers + glare):
-//   ambientColor -> LightManager.ambientColor: colour MULTIPLIED into the veil (white day, warm dusk)
-//   intensity    -> LightManager.lightIntensity: 1 = bright day, ~0 = dark night
-//   fogColor     -> LightManager.fogColor: ADDITIVE light on the Fog overlay = the glare itself (there is
-//                   no separate glare lever). rgb = light added, black = off, bright = "chói" (HDR ok).
-// Day is longer than night here: sunrise ~06:00, sunset ~20:00 (14h day / 10h night).
+// The light of one place across a day, keyed on normalized time t (0 = midnight, 0.5 = noon, 1 = next midnight).
+// DayNightLighting turns an instant of it into the real light: one directional light (the sun by day, the moon by
+// night: every night is full moon), a sky/ground hemisphere ambient, the shadow strength and the distance fog.
+//
+// Intensities are Unity's own: the light's intensity, and the hemisphere's as URP Lit takes its ambient.
 [CreateAssetMenu(menuName = "Environment/Day Light")]
 public class DayLightConfig : ScriptableObject
 {
+    [Header("Light direction (world position the light shines from, toward the origin)")]
+    public Vector3 sunFrom;
+    public Vector3 moonFrom;
+    [Range(0f, 24f)] public float sunriseHour;
+    [Range(0f, 24f)] public float sunsetHour;
+    [Tooltip("Hours either side of sunrise and sunset over which the light turns from the moon to the sun.")]
+    [Min(0.01f)] public float twilightHours;
+
     [Header("Over the day (t: 0 = midnight, 0.5 = noon)")]
-    public Gradient ambientColor;              // -> LightManager.ambientColor (multiply tint)
-    public Gradient fogColor;                  // -> LightManager.fogColor (additive light = the glare; rgb, black = off)
-    public AnimationCurve intensity =          // -> LightManager.lightIntensity: bright day, ~0 night
-        AnimationCurve.Constant(0f, 1f, 1f);
+    public Gradient lightColor;
+    public AnimationCurve lightIntensity;
+    public Gradient skyColor;
+    public Gradient groundColor;
+    public AnimationCurve hemisphereIntensity;
+    public Gradient fogColor;
 
-    // Turns an instant into the veil settings it should show. Weather (later) transforms the result.
-    public EnvironmentState Evaluate(float t) => new EnvironmentState
+    [Header("Shadows and fog")]
+    [Range(0f, 1f)] public float shadowStrength;
+    public float fogStart;
+    public float fogEnd;
+    [Tooltip("Width, in cells, of the fog that closes in over the map's border.")]
+    [Min(0f)] public float edgeFogCells;
+
+    public EnvironmentState Evaluate(float t)
     {
-        ambientColor = ambientColor.Evaluate(t),
-        fogColor = fogColor.Evaluate(t),
-        intensity = Mathf.Clamp01(intensity.Evaluate(t)),
-    };
+        float hour = Mathf.Repeat(t, 1f) * 24f;
+        float sun = Mathf.Min(Ramp(hour, sunriseHour), 1f - Ramp(hour, sunsetHour));
+        Vector3 from = Vector3.Slerp(moonFrom.normalized, sunFrom.normalized, Mathf.SmoothStep(0f, 1f, sun));
+        return new EnvironmentState
+        {
+            lightFrom = from,
+            lightColor = lightColor.Evaluate(t),
+            lightIntensity = lightIntensity.Evaluate(t),
+            skyColor = skyColor.Evaluate(t),
+            groundColor = groundColor.Evaluate(t),
+            hemisphereIntensity = hemisphereIntensity.Evaluate(t),
+            shadowStrength = shadowStrength,
+            fogColor = fogColor.Evaluate(t),
+            fogStart = fogStart,
+            fogEnd = fogEnd,
+        };
+    }
 
-    // Fills a believable default palette. Runs when the asset is created (Create > Environment > Day
-    // Light) and on the inspector's Reset. Tweak by eye afterwards.
+    // 0 before the edge, 1 after it, across the twilight window centred on it.
+    float Ramp(float hour, float edge) => Mathf.Clamp01((hour - edge) / (2f * Mathf.Max(twilightHours, 0.01f)) + 0.5f);
+
+    // The mockup's daylight through the day, a warm low sun at dawn and dusk, a bluish full moon at night.
     void Reset()
     {
-        // Multiply tint on the veil: white through the day, a strong sunset red at dusk. (The night
-        // colour barely matters — intensity drops the veil to near-black anyway.)
-        ambientColor = Grad(
-            (0.00f, Color.white),
-            (0.68f, Color.white),
-            (0.75f, new Color(1.00f, 0.80f, 0.62f)),   // sunset begins — soft warm
-            (0.80f, new Color(1.00f, 0.68f, 0.48f)),   // peak — warm amber (not blood red)
-            (0.86f, new Color(0.92f, 0.72f, 0.66f)),   // fading
-            (0.92f, Color.white),
-            (1.00f, Color.white));
+        sunFrom = new Vector3(-6f, 10f, 4f);
+        moonFrom = new Vector3(5f, 10f, 6f);
+        sunriseHour = 6f;
+        sunsetHour = 19f;
+        twilightHours = 1f;
+        shadowStrength = 1f;
+        fogStart = 40f;
+        fogEnd = 100f;
+        edgeFogCells = 1.2f;
 
-        // Additive light on the Fog overlay = the glare (black = off): off most of the day, a warm olive
-        // midday glare (picked) that pushes the scene toward bloom, a faint warm glow at dusk.
-        // TODO(weather): the midday glare really belongs to a "sunny" weather (overcast noon wouldn't
-        // glare) — move it into SunnyWeather at the seam later.
-        fogColor = Grad(
-            (0.00f, Color.black),                            // night, off
-            (0.30f, Color.black),                            // ~07:00, off — starts rising after
-            (0.42f, new Color(0.3358f, 0.3255f, 0.0602f)),   // ~10:00, full sun (picked olive)
-            (0.58f, new Color(0.3373f, 0.3238f, 0.0588f)),   // ~14:00, full sun — midday plateau
-            (0.667f, Color.black),                           // 16:00, glare off — dusk glow starts after here
-            (0.75f, new Color(0.20f, 0.07f, 0.03f)),         // 18:00, sunset glare — a touch redder
-            (0.833f, new Color(0.09f, 0.035f, 0.018f)),      // 20:00, fading into night
-            (1.00f, Color.black));                           // night, off
+        var moon = new Color(0.62f, 0.72f, 1f);
+        var dusk = new Color(1f, 0.72f, 0.5f);
+        lightColor = Grad((0.2f, moon), (0.27f, dusk), (0.32f, Color.white), (0.75f, Color.white), (0.8f, dusk), (0.86f, moon));
+        lightIntensity = Linear((0f, 0.375f), (0.2f, 0.375f), (0.27f, 0.75f), (0.32f, 1.2f), (0.75f, 1.2f), (0.8f, 0.75f), (0.86f, 0.375f), (1f, 0.375f));
 
-        // Brightness: near-0 at night (dark; point lights punch through), full 1 through a long day.
-        intensity = Smooth(
-            new Keyframe(0.00f,  0.03f),   // midnight, dark
-            new Keyframe(0.146f, 0.03f),   // ~03:30, night
-            new Keyframe(0.167f, 0.18f),   // 04:00, twilight begins — not pitch black, blending in
-            new Keyframe(0.25f,  0.60f),   // 06:00, daytime begins
-            new Keyframe(0.333f, 1.00f),   // 08:00, full day
-            new Keyframe(0.667f, 1.00f),   // 16:00, still full day
-            new Keyframe(0.75f,  0.60f),   // 18:00, daytime ends
-            new Keyframe(0.833f, 0.18f),   // 20:00, twilight fades — still not pitch black
-            new Keyframe(0.854f, 0.03f),   // ~20:30, into night
-            new Keyframe(1.00f,  0.03f));  // midnight
+        var nightSky = new Color(0.4f, 0.48f, 0.7f);
+        var nightGround = new Color(0.2f, 0.26f, 0.3f);
+        var ground = new Color32(0x88, 0xaa, 0x77, 0xff);
+        skyColor = Grad((0.2f, nightSky), (0.32f, Color.white), (0.75f, Color.white), (0.86f, nightSky));
+        groundColor = Grad((0.2f, nightGround), (0.32f, ground), (0.75f, ground), (0.86f, nightGround));
+        hemisphereIntensity = Linear((0f, 0.3f), (0.2f, 0.3f), (0.32f, 0.55f), (0.75f, 0.55f), (0.86f, 0.3f), (1f, 0.3f));
+
+        var dayFog = new Color32(0x9f, 0xd3, 0xee, 0xff);
+        var nightFog = new Color(0.1f, 0.14f, 0.24f);
+        fogColor = Grad((0.2f, nightFog), (0.27f, new Color(0.85f, 0.7f, 0.6f)), (0.32f, dayFog), (0.75f, dayFog),
+                        (0.8f, new Color(0.85f, 0.62f, 0.5f)), (0.86f, nightFog));
     }
 
     [ContextMenu("Fill Default Palette")]
@@ -74,29 +92,37 @@ public class DayLightConfig : ScriptableObject
     {
         var g = new Gradient();
         var ck = new GradientColorKey[stops.Length];
-        var ak = new GradientAlphaKey[stops.Length];
-        for (int i = 0; i < stops.Length; i++)
-        {
-            ck[i] = new GradientColorKey(stops[i].c, stops[i].t);
-            ak[i] = new GradientAlphaKey(stops[i].c.a, stops[i].t);
-        }
+        var ak = new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) };
+        for (int i = 0; i < stops.Length; i++) ck[i] = new GradientColorKey(stops[i].c, stops[i].t);
         g.SetKeys(ck, ak);
         return g;
     }
 
-    static AnimationCurve Smooth(params Keyframe[] keys)
+    // Straight between keys, so a plateau holds its value exactly instead of bulging past it.
+    static AnimationCurve Linear(params (float t, float v)[] keys)
     {
-        var c = new AnimationCurve(keys);
-        for (int i = 0; i < c.length; i++) c.SmoothTangents(i, 0f);
-        return c;
+        var frames = new Keyframe[keys.Length];
+        for (int i = 0; i < keys.Length; i++)
+        {
+            float slopeIn = i > 0 ? (keys[i].v - keys[i - 1].v) / (keys[i].t - keys[i - 1].t) : 0f;
+            float slopeOut = i < keys.Length - 1 ? (keys[i + 1].v - keys[i].v) / (keys[i + 1].t - keys[i].t) : 0f;
+            frames[i] = new Keyframe(keys[i].t, keys[i].v, slopeIn, slopeOut);
+        }
+        return new AnimationCurve(frames);
     }
 }
 
-// The resolved veil settings for one instant. Weather transforms these (dim intensity, add glare/haze
-// via fogColor, tint ambient) before they reach the LightManager.
+// The light at one instant. Colours are as authored (sRGB); intensities in mockup units (see DayLightConfig).
 public struct EnvironmentState
 {
-    public Color ambientColor;
+    public Vector3 lightFrom;
+    public Color lightColor;
+    public float lightIntensity;
+    public Color skyColor;
+    public Color groundColor;
+    public float hemisphereIntensity;
+    public float shadowStrength;
     public Color fogColor;
-    public float intensity;
+    public float fogStart;
+    public float fogEnd;
 }

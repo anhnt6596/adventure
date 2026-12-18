@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>buttons</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  body { margin:0; padding:24px 32px; background:#1d1d1f; color:#e8e8ea; font-family:"Segoe UI",system-ui,sans-serif; }
+  h2 { margin:0 0 6px; font-size:22px; } h3 { font-size:15px; margin:24px 0 8px; }
+  .subtitle { color:#a9a9b3; margin:0 0 18px; max-width:1000px; line-height:1.45; }
+
+  .kit { display:flex; gap:22px; align-items:flex-end; flex-wrap:wrap; padding:20px 22px; background:#8fd16a; border-radius:6px; width:fit-content; }
+  .kit > div { display:flex; flex-direction:column; align-items:center; }
+  .lab { margin-top:8px; font-size:11px; font-weight:700; color:#1b1b2a; text-align:center; }
+
+  /* button: flat color block, dark outline, a thin darker strip along the bottom */
+  .b { --c:#3fc94a; --s:#238a2c; --t:#f3fdea;
+       position:relative; display:inline-flex; align-items:center; justify-content:center; gap:6px; box-sizing:border-box;
+       height:41px; min-width:110px; padding:2px 14px 0; border:3px solid #1b1b2a; border-radius:4px;
+       background:var(--c); box-shadow:inset 0 -2px 0 var(--s); color:var(--t);
+       font-family:"Bungee",sans-serif; font-size:18px; line-height:1; cursor:pointer; user-select:none; white-space:nowrap; }
+  .b.blue   { --c:#4a9cff; --s:#2a62c0; --t:#f2f7ff; }
+  .b.red    { --c:#f0473c; --s:#b52a22; --t:#fff3f0; }
+  .b.purple { --c:#b36bff; --s:#7a3cc8; --t:#f8f0ff; }
+  .b.off    { --c:#bdb7aa; --s:#948e82; --t:#f1eee7; cursor:default; }
+
+  /* the label sits 2px below the face centre and is sized so Vietnamese stacked accents (Ể, Ẫ: 0.58em above the caps) stay inside the outline */
+  /* pressed: the face drops onto the bottom strip */
+  .b:not(.off):active, .b.down { box-shadow:none; transform:translateY(2px); }
+
+  /* invite: a free special action (unlock, rank up, promote). Same button; a light sweeps across it every 2.2 s and
+     the face flushes brighter while it passes. No bounce, no halo. */
+  .b.invite { overflow:hidden; animation:inviteflush 2.2s ease-in-out infinite; }
+  .b.invite::after { content:""; position:absolute; top:-10px; bottom:-10px; left:0; width:34px; pointer-events:none;
+       background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.75), rgba(255,255,255,0));
+       transform:translateX(-80px) skewX(-20deg); animation:inviteshine 2.2s ease-in-out infinite; }
+  @keyframes inviteflush { 0%, 40%, 100% { background-color:var(--c); } 65% { background-color:color-mix(in srgb, var(--c) 60%, #fff); } }
+  @keyframes inviteshine { 0%, 45% { transform:translateX(-80px) skewX(-20deg); } 85%, 100% { transform:translateX(260px) skewX(-20deg); } }
+
+  /* sizes */
+  .b.m { height:34px; min-width:88px; font-size:15px; padding:2px 11px 0; }
+  .b.icon { min-width:0; width:32px; height:32px; padding:0 0 2px; font-size:17px; border-width:2px; }
+  .b.icon.m { width:28px; height:28px; font-size:14px; }
+
+  /* price: currency icon + amount; not enough to pay turns the amount red, the button stays live */
+  /* currency icons from icons/, sized from the label so they scale with the button */
+  .b .ic { flex:none; width:1.45em; height:1.45em; margin:0 1px 0 -2px; }
+  .b .short { color:#ff6a5a; -webkit-text-stroke:3px #1b1b2a; paint-order:stroke fill; }
+  .b .play { width:0; height:0; border-left:13px solid var(--t); border-top:8px solid transparent; border-bottom:8px solid transparent; margin-right:2px; }
+  .b.m .play { border-left-width:11px; border-top-width:7px; border-bottom-width:7px; }
+
+  .inner { background:#fff6e0; border:2px solid #1b1b2a; min-height:150px; padding:16px; display:flex; align-items:center; justify-content:center;
+           font-family:"Baloo 2",sans-serif; font-size:16px; color:#8a7660; }
+
+  /* in context: a confirm popup over the game */
+  .stage { position:relative; width:960px; height:540px; border-radius:6px; overflow:hidden; display:flex; align-items:center; justify-content:center;
+           background:linear-gradient(#8fd6ff, #c9ecff 30%, #7fd35a 30%); }
+  .dim { position:absolute; inset:0; background:rgba(22,24,44,.86); }
+  .pop { position:relative; z-index:1; width:420px; background:#ffb347; border:3px solid #1b1b2a; border-radius:4px; padding:5px 5px 8px; box-shadow:inset 0 -3px 0 #d0811a; }
+  .titlebar { color:#36220e; text-align:center; font-family:"Bungee",sans-serif; letter-spacing:1px; font-size:23px; line-height:1; padding:12px 0 9px; }
+  .pop .inner { min-height:200px; flex-direction:column; padding:36px 14px 22px; }
+  .msg { margin:auto 0 0; color:#7a6550; text-align:center; font-size:19px; line-height:1.4; padding:0 18px; }
+  .btns { display:flex; justify-content:center; gap:14px; margin-top:auto; padding-top:43px; }
+  .xbtn { position:absolute; top:8px; right:8px; z-index:3; }
+</style>
+</head><body>
+
+<h2>Nút</h2>
+<p class="subtitle">Cùng ngôn ngữ với khung thẻ và popup: khối màu phẳng, viền tối, dải tối mỏng dưới đáy. Chữ Bungee. Bấm thử: nút lún xuống, dải đáy biến mất.</p>
+
+<h3>Các loại nút</h3>
+<div class="kit">
+  <div><div class="b">OK</div><div class="lab">Chính · xanh lá</div></div>
+  <div><div class="b blue">Để sau</div><div class="lab">Phụ · xanh dương</div></div>
+  <div><div class="b"><img class="ic" src="icons/gem.svg">120</div><div class="lab">Mua</div></div>
+  <div><div class="b"><img class="ic" src="icons/gem.svg"><span class="short">120</span></div><div class="lab">Mua, không đủ tiền<br>(vẫn bấm được → mở shop)</div></div>
+  <div><div class="b purple"><span class="play"></span>Xem</div><div class="lab">Xem quảng cáo</div></div>
+  <div><div class="b off">OK</div><div class="lab">Tắt</div></div>
+</div>
+
+<h3>Cỡ</h3>
+<div class="kit">
+  <div><div class="b">Đồng ý</div><div class="lab">Lớn · nút chính của popup</div></div>
+  <div><div class="b blue">Ẫ Ể Ổ Ạ</div><div class="lab">Dấu khó nhất</div></div>
+  <div><div class="b m">Đồng ý</div><div class="lab">Vừa · trong danh sách</div></div>
+  <div><div class="b m blue">Ẫ Ể Ổ Ạ</div><div class="lab">Dấu khó nhất</div></div>
+  <div><div class="b m"><img class="ic" src="icons/coin.svg">500</div><div class="lab">Vừa · mua</div></div>
+  <div><div class="b red icon">X</div><div class="lab">Đóng</div></div>
+  <div><div class="b blue icon">?</div><div class="lab">Thông tin</div></div>
+  <div><div class="b blue icon">II</div><div class="lab">Tạm dừng</div></div>
+  <div><div class="b blue icon m">i</div><div class="lab">Nhỏ</div></div>
+</div>
+
+<h3>Trạng thái</h3>
+<div class="kit">
+  <div><div class="b">OK</div><div class="lab">Thường</div></div>
+  <div><div class="b down">OK</div><div class="lab">Đang bấm</div></div>
+  <div><div class="b off">OK</div><div class="lab">Tắt</div></div>
+  <div><div class="b invite">MỞ KHÓA</div><div class="lab">Mời gọi · hành động miễn phí<br>(unlock, rank up, thăng bậc)</div></div>
+</div>
+
+<h3>Trong popup: hai nút</h3>
+<div class="stage"><div class="dim"></div>
+  <div class="pop"><div class="b red icon xbtn">X</div><div class="titlebar">Mua thêm năng lượng</div><div class="inner">
+    <div class="msg">Nhận thêm 10 năng lượng để vào trận ngay.</div>
+    <div class="btns"><div class="b purple"><span class="play"></span>Xem</div><div class="b"><img class="ic" src="icons/gem.svg">20</div></div>
+  </div></div>
+</div>
+
+</body></html>

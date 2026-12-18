@@ -3,8 +3,8 @@
 Decisions made so far on the game's UI. Only what has been decided is recorded here. The current UI in
 `Assets/_Project/UI` is a placeholder and is not a reference.
 
-Mockups are in `Docs/ui-mockups/`. Open them in a browser. They need internet for the Bungee font, and the lobby
-needs it for three.js.
+Mockups are in `Docs/ui-mockups/`; `Docs/UI_HUB.html` shows the decided ones in tabs. Open them in a
+browser. They need internet for the fonts, and the lobby needs it for three.js.
 
 ## Direction
 
@@ -20,6 +20,13 @@ needs it for three.js.
 - Bungee has capitals only, so all UI text is in capitals.
 - It has Vietnamese accents. The TextMeshPro font asset must include the full Vietnamese character set, or accented
   letters show as boxes.
+- **Baloo 2** for body text: long lines such as stat labels, skill descriptions and notice popup messages. Bungee
+  stays for titles, names, buttons and numbers. Baloo 2 is also under the OFL, so the same license notes apply.
+  - Regular (400) for the text, semibold (600) for stat values and highlighted words.
+  - It is in mixed case, not capitals.
+  - It has Vietnamese accents, so the same full Vietnamese character set applies.
+- Both fonts cover Latin script only, which is all the game needs for now. Other scripts (Chinese, Japanese,
+  Korean, Thai...) will need their own fonts, decided when such a language is added.
 
 ## Text color
 
@@ -28,7 +35,7 @@ needs it for three.js.
 
 ## Card
 
-The card face is shared by the collection and the battle hand.
+The card face is the same in the collection and in the battle hand. Mockup: `ui-mockups/card.html`.
 
 - **Art**: a close-up portrait of the unit, centered and large, with a soft light behind it. It does not stand on
   the bottom edge. Portraits come from the in-game models (see Portraits below).
@@ -43,18 +50,19 @@ The card face is shared by the collection and the battle hand.
   - The number is not bold.
   - The box is filled with a darker tone of the frame color. Its edge is slightly darker than its fill, never black.
   - The box is shorter than in the first mockups, with tight side padding. It fits 1 to 3 digits (level 100).
-- **Rank dots**: only the dots earned are shown, at most 6.
-  - Battle-hand card: the dots sit in a pocket at the top-right corner, flush right and joined to the frame. The
-    top edge has no bump. The dots are vertically centered in the colored area, about 1.5px from both the top
-    and the bottom.
-  - Collection card: the placement has not been settled yet.
-
-## Battle-hand card extras
-
-- **Cost**: a gold rounded rectangle on the top-left corner. Cost is paid in gold, so the box is gold.
-  - It sticks out about 1px past the card edge on the top and the left, just enough to cover the corner.
-  - It has a thin outline (2px) and a thin darker strip along its bottom (2px).
-  - The digits are a brown-gold, not black. The box widens for two-digit costs.
+- **Rank dots**: only the dots earned are shown, at most 6. Rank is not yet split from level in the game; see
+  `PROGRESSION.md`.
+  - The dots sit in a pocket at the top-right corner, flush right and joined to the frame. The top edge has no
+    bump. The dots are vertically centered in the colored area, about 1.5px from both the top and the bottom.
+- **Cost**: paid in meat, the battle resource, so it is the meat icon (see Icons) on the top-left corner with
+  the amount centered on it. A card with a cost always shows it, in the collection too. Passive cards have no
+  cost and show nothing there.
+  - The meat sits over the corner, about 10px left and 13px above it at the mockup's scale.
+  - A card with a cost has its top-left corner rounded (18px) so the corner stays hidden under the meat. A card
+    without a cost keeps the plain corner.
+  - Where the meat lies over the card, its outline is the thin inner one. Where it sticks out past the card, it
+    is part of the card's outer outline and takes the outer outline's weight.
+  - The digits are white with a dark outline. Two-digit costs still fit on the meat.
 - **Hand**: five cards along the bottom center of a 1920x1080 screen, about 196px tall, with no backing panel.
 
 ## Portraits
@@ -64,10 +72,17 @@ The card face is shared by the collection and the battle hand.
   `Assets/_Project/Resources/CardPortraits/`.
 - At run time, an exported PNG is used when one exists. Otherwise the picture is shot as before.
 - After a model changes, export again, or the game keeps showing the old picture.
+- **Sizes** (spec with pictures at the bottom of `ui-mockups/card.html`):
+  - Card picture: portrait **7:9**, the art area inside the decided frame (94 x 121 at the mockup's scale).
+    Export 448 x 576.
+  - Shard icon: no separate file. The game shows the middle square of the card picture (y 64 to 512) through a
+    mask/crop in Unity (UI Toolkit: background position/size on a square element). Keep what matters in that
+    middle band.
+  - Item: square, export 256 x 256, the object nearly filling it (about 8% margin).
 
 ## Reward slot
 
-One slot for every kind of reward: gold, gems, card shards, items, chests, energy. Mockup: `ui-mockups/reward-slot.html`.
+One slot for every kind of reward: Dog Coin, gems, card shards, items, chests, energy. Mockup: `ui-mockups/reward-slot.html`.
 
 - **Shape**: square, in the card's frame language: a colored frame, a dark outline, a thin darker strip along the
   bottom, and the picture in the middle with a soft light behind it.
@@ -79,9 +94,36 @@ One slot for every kind of reward: gold, gems, card shards, items, chests, energ
   - A narrow "1" leaves a gap at the right because most fonts give every digit the same width. Use a font with
     proportional digits, or adjust the "1" in the TextMeshPro font asset.
 
+## Icons
+
+Mockup: `ui-mockups/icons.html`. The source files are `ui-mockups/icons/*.svg`.
+
+- Icons share the card's look: a dark outline, flat light and dark areas, and light from the top-left.
+- **Gem**: a diamond standing on its point. A light center facet is surrounded by four facets, lightest at the
+  top-left and darkest at the bottom-right. A white sparkle sits at the top-left.
+- **Dog Coin** (the saved currency): a gold coin with a thick darker rim showing along the bottom, an inner ring,
+  an embossed bone across the middle, and a curved highlight at the top-left.
+- **Meat** (the battle resource, spent on card costs and shown in the battle HUD): a coral block of meat on a
+  bone, tilted about 30 degrees.
+  - Three even bands: a lighter band along the top, the main color, and a darker band along the bottom as thick
+    as the light one. A soft sheen sits in the top band.
+  - The bone's shaft is hidden inside the meat. Only the two flared knobs show at each end, set right against
+    the meat, with a 1px bit of bone color running into the meat.
+  - Its outline is thin, like the lines inside a card.
+- **Energy** (spent to enter a battle): a chunky lightning bolt with every corner rounded, so its two tips are
+  blunt. The outline is the same thickness all around, tips included. It is yellow above the bolt's waist and
+  orange below, split by a crisp step that follows the waist, with a light streak along the top-left edge. It
+  reads the same size as the coin and the gem in the currency bar.
+- **Battle**: two crossed swords, white-grey blades with a light edge, orange guards and pommels, brown grips.
+- **Map**: a map folded in three green panels (the middle one darker), a white dotted path, and a red location pin.
+- **Lock**: a gold padlock body (lighter top half) with a dark keyhole and a silver shackle. Shown on locked cards.
+- On a price button the icon is about 1.45 times the label's font size, set just before the amount and centered
+  on it.
+
 ## Popup
 
-Mockup: `ui-mockups/popup-reward.html` (one row and two rows, over a mock battle screen).
+Mockup: `ui-mockups/popup.html` (the reward popup with one and two rows over a mock battle screen, then the
+full-screen level-up popup).
 
 - **Frame**: in the card's frame language. A colored frame (orange on the reward popup) with a dark outline, thin
   frame bands at the sides and bottom, and a thin darker strip along the bottom. The content area is cream.
@@ -96,14 +138,35 @@ Mockup: `ui-mockups/popup-reward.html` (one row and two rows, over a mock battle
 
 ## Buttons
 
-- **OK**: green, with a dark outline and a dark strip along the bottom that is thinner than the popup frame's.
-  - The label is large and nearly fills the button's height. The button does not grow when the label size changes.
-  - The label is white nudged slightly toward green, with no shadow.
-- **Close**: red, with a white X.
+Mockup: `ui-mockups/buttons.html`. Decided. Tabs are not designed yet; they come later.
+
+- Every button is a flat color block with a dark outline and a thin darker strip along the bottom, thinner than
+  the popup frame's. The label is Bungee, white nudged slightly toward the button color, with no shadow.
+- **Color by role**:
+  - Green: the main action (OK, Agree, Buy).
+  - Blue: the secondary action (Later) and icon buttons (info, pause).
+  - Red: only the close button, with a white X.
+  - Purple: watch an ad, so it never looks like a paid button.
+  - Grey: disabled.
+- **Price button**: green, the currency icon then the amount (see Icons). When the player cannot afford it, the
+  amount turns red with a dark outline, and the button stays live and opens the shop.
+- **Sizes** at the mockup's scale: large 41px tall with an 18px label, for a popup's main button; medium 34px
+  with a 15px label, for lists; square icon buttons 32px, small ones 28px. The height is fixed. The width fits
+  the label with side padding (a little space on both sides, not full width), so a longer translation makes the
+  button wider rather than overflowing.
+- **Price inside a button** (e.g. Level up + coin): the darker price box is centered on the bright part of the
+  face, above the bottom strip, not on the whole button. It may sit 1px lower, toward the strip, so it moves
+  little when the button is pressed.
+- **Label placement**: the label sits 2px below the center of the button face. Its size is set so Vietnamese
+  stacked accents (Ể, Ẫ, Ổ, which rise 0.58em above Bungee's capitals) stay inside the outline.
+- **Pressed**: the face drops 2px onto the bottom strip, and the strip disappears.
+- **Invite** (free special actions: unlock, rank up, promote): the same button, with a white light sweeping across
+  the face every 2.2 s, the face flushing brighter while it passes. No bounce, no glow halo. Paid buttons never
+  use it.
 
 ## Player level-up
 
-A full-screen popup. Mockup: `ui-mockups/level-up.html`.
+A full-screen popup. Mockup: the second part of `ui-mockups/popup.html`.
 
 - **Background**: belongs to the popup itself, not to the popup system's dimmer. It is a dark full-screen layer
   that the popup fades in first.
@@ -119,20 +182,113 @@ A full-screen popup. Mockup: `ui-mockups/level-up.html`.
   4. The reward slots pop in one after another, unhurried.
   5. The OK button fades in last, slowly.
 
-## Lobby (draft, not decided)
+## Lobby
 
-Mockup: `ui-mockups/lobby-draft.html`. Everything below is a temporary draft and is not decided.
+Mockup: `ui-mockups/lobby.html`. Decided. The lobby screen is a 3D island, the dog kingdom, that the player can rotate.
 
-- **World**: the lobby is a 3D island, the dog kingdom, and the player can rotate it.
-- **World objects**: objects on the island open features when tapped. Most features also keep a HUD button. A few
-  unimportant ones exist only on the island (which ones is not decided yet).
-- **HUD layout** (draft):
-  - top-left: player avatar with level and an XP bar;
-  - top-right: energy, gold and gems, each with a + button;
-  - side columns: small feature buttons with red notification dots or counts.
-- **Main buttons**: Cards and Quest are the main features, as large buttons at the bottom-left. The Battle button
-  sits at the bottom-right, with the stage name above it. There is no Skip button.
-- Not decided: where Shop goes.
+- **Layout**: currencies and the menu button at the top-right, player info at the bottom-left, the Battle button
+  at the bottom-right. Cards, Quest, Shop and the other core features have no lobby button; they are reached from
+  the menu (see Menu). Daily things (daily gift, spin, free gems, chest) are labels on island objects, with red
+  dots.
+- **Player info**:
+  - A round portrait with a gold rim, light on top and darker at the bottom. The rim is its own layer, so it can
+    later be swapped for an avatar frame.
+  - An orange name strip runs out to the right. Its left end is tucked under the portrait so no gap shows at the
+    circle's curve, and it sits a little below the portrait's center.
+  - The strip has two lines: the player name in white with a dark outline, then "LV n" with a thin XP bar. The XP
+    number is not shown here; it is in the screen that opens from the avatar.
+- **Battle button** (bottom-right, lifted a little off the bottom edge): a green button, 194x80.
+  - Top line, small (14px): the stage as chapter-stage ("2-12" = chapter 2, stage 12), with a small white dot on
+    each side as decoration.
+  - Below, large (34px): the crossed-swords icon (`icons/battle.svg`) then BATTLE, in white with a dark outline.
+  - No energy cost on it: tapping Battle opens a separate pre-battle screen, which shows the cost.
+- **Map button**: a blue icon button just above Battle, with the map icon (`icons/map.svg`) and the label MAP under
+  it. It opens the stage map to pick another stage.
+
+## Kingdom flags
+
+Mockup: `ui-mockups/flags.html`. Flags are collectibles: the player unlocks more and picks which one flies. The
+picked flag flies on the castle on the lobby island. All four mockup designs are kept as flags in the set; B (crown over a paw, orange over blue) is the default
+every player starts with. How
+flags are unlocked (shop, achievements, events) is not decided.
+
+- Same look as the icons: a waving cloth on a brown pole with a gold top, a dark outline, flat colors from the UI
+  palette, a light streak along the top edge.
+- A flag must still read at castle-top size, so emblems stay big and simple.
+
+## Menu
+
+Mockup: `ui-mockups/menu.html`. Decided.
+
+- **Menu button**: a blue icon button with three bars (☰), at the far right of the top-right currency row, in the
+  lobby and in full-screen pages.
+- **Navigation popup**: tapping ☰ opens a popup over the current screen. The screen underneath does not move or
+  resize. The popup holds buttons to the core features, laid on a circle around a bone in the center:
+  - behind the buttons is a dark round band, a ring with a hollow middle, so the bone sits on the lighter center;
+  - each button is a round cream disc with the feature icon and a name label under it, and carries that
+    feature's red dot or count;
+  - tapping a button opens that feature's full-screen page;
+  - tapping outside the band, or ☰ again, closes the popup.
+- **Opening animation**: the band grows in, all buttons pop out from the center together, and the bone spins in
+  while scaling up. The bone stops spinning when the buttons finish (0.35 s), and it stops lying horizontal.
+- **Which features are in the ring** is not decided. The mockup's six are placeholders.
+- **Icons**: the emoji in the mockup are placeholders. The game is international, so the feature icons will be
+  researched and redrawn to read without text.
+- **Back button**: every full-screen page has a back button glued to the bottom-right corner of the screen, with
+  only its top-left corner rounded. It is the page's close button: it returns to the previous screen. Its icon is a
+  U-turn arrow (`ui-mockups/icons/back.svg`): it goes right, curves down, and comes back left.
+- Watch out: the lobby's Battle button is also at the bottom-right. Repeated back taps can land on Battle once the
+  player reaches the lobby.
+
+## Cards page (deck list)
+
+Mockup: `ui-mockups/deck.html`. Decided. The deck slots (Admiral + 8 cards) are not designed yet.
+
+- Full-screen page: title THẺ, currencies and ☰ in the header, the corner back button.
+- **One scrolling list**, centered, with equal side margins (96px at the mockup's scale). The right margin keeps
+  the list clear of the back button; the list runs down to the bottom edge. No frame or border around it.
+- **Two sections**, each with its own tag title (no totals in the titles):
+  - **Admirals** (Đô đốc) in their own row at the top, on a slightly darker band.
+  - **Cards** (Thẻ bài) below.
+- 6 cards per row; the card face is the decided one, scaled to fill the width.
+- **Locked cards** sit at the end of their section, greyed, their meat cost greyed too. They show their start
+  star(s) like an owned card, and a shard bar `have/need` at the bottom, where need is the start star's entry in
+  the star table (PROGRESSION.md, e.g. 0/50 for a 3★ start). With enough shards the bar becomes an UNLOCK Invite button. A locked card with 0 shards is not shown at all.
+  A gold padlock icon (`icons/lock.svg`) sits in the middle, in color over the greyed picture.
+- **Default order** in both sections: owned cards by rank, then color (sub-step counts: B1 above B), then level,
+  highest first. Locked cards follow, the one with the fewest shards still missing first.
+- No "in use" mark on Admirals (decks may hold up to 3 Admirals later).
+- Sort and filter: two square buttons left of the list. Placeholders, designed later.
+- The list scrolls by drag with momentum, like a finger swipe.
+
+## Card detail
+
+Mockup: `ui-mockups/card-detail.html`. Decided. Opened by tapping a card.
+
+- **Header**: the card's name as the page title, followed by its cost (meat icon, amount on it, like the card face)
+  or a "Passive" tag for passive cards.
+- **Background**: the whole page under the header takes the card's color grade (light around the model, deeper at
+  the edges), so the model side and the info side are one scene, with no divider.
+- **Left half**:
+  - The unit's 3D model, no pedestal, draggable to rotate ("drag to rotate" hint under it). A card without a model
+    shows its 2D art (the picture inside the card, not the whole card) in the same spot; nothing else changes.
+  - **Color grade** (B1, G...): a big slim code (Quicksand) in white, half transparent, low in the bottom-right of
+    the model side, behind everything; the model, bars and panel overlap it.
+  - **Rank**, anchored at the bottom: the earned stars only (never empty placeholders, so the max rank stays
+    hidden), then the shard bar `shards / needed`, or MAX. With enough shards a RANK UP button appears (UNLOCK
+    for a locked card).
+- **Right half**: a panel with two tabs, LEVEL and GEAR, same fixed width, text only. The selected tab opens into
+  the panel (no line under it).
+  - **Level tab**: the current level only, a card info box (what the card does), then the current stat values.
+    No next level, no "+gain" numbers. This part scrolls when too long; the LEVEL UP button (Dog Coin price) stays
+    at the bottom, not full width.
+  - **At the player's level**: the button turns grey but stays tappable; a tap shows a bubble "Card level can't
+    exceed player level". "Max level" is only for the game's real cap.
+  - **Gear tab**: 6 item slots in 2 rows of 3, the item icon filling the slot. An item not yet in: the slot is
+    covered by a dark veil with, centered on it, a flat light "+" and EQUIP when the player has it, or a flat light
+    arrow and FIND when not. Tap EQUIP to put it in. No auto-equip button. With all 6 in, a PROMOTE button appears
+    at the bottom.
+- **RANK UP and PROMOTE** use the Invite button (see Buttons).
 
 ## Navigation (to research)
 
@@ -150,13 +306,13 @@ Requirements the user has stated. How to build them is not decided yet.
   deep the player went. Disney Heroes also has quests and achievements that jump the player to features, and back
   still unwinds correctly.
 - **Full-screen pages with a back button.** Disney Heroes' UI is mostly full-screen pages with a back button
-  rather than windowed popups. This is the direction to research for this game.
+  rather than windowed popups. This is the direction to research for this game. The back button itself is decided
+  (see Menu).
 - **Battle is a separate scene from the lobby.** Loading the battle additively over the lobby is an option to
   evaluate, so the lobby's screens survive a battle.
 
 Today, lobby and battle share one scene. Going Home after a battle reloads the whole scene
-(`CardBattleMatch.Restart`), which drops every open screen. The item finder closes the card popup before it jumps to
-a stage (`CardPopup.BuildFinder`).
+(`CardBattleMatch.Restart`), which drops every open screen. The card detail's FIND does nothing yet.
 
 Open questions:
 - Which features are full-screen pages and which stay popups. In particular, whether color upgrade and crafting
@@ -167,6 +323,6 @@ Open questions:
 
 ## Next session
 
-1. Main game UI: the lobby with the rotating dog-kingdom island, and the page template (back button, page title,
+1. Main game UI: the lobby with the rotating dog-kingdom island, and the page template (page title,
    currencies).
 2. A clickable mockup of the color-upgrade chain with back navigation.

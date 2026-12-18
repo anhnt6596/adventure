@@ -18,6 +18,9 @@ public class ChestPopup : BasePopup
     const bool RevealOneByOne = false;
     const float ShakeDegrees = 5f;
     const float LidFlyTime = 0.35f;
+    const float RevealZoom = 210f / CardFace.Width;
+    const float CelebrateZoom = 240f / CardFace.Width;
+    const float SummaryZoom = 150f / CardFace.Width;
 
     readonly Label _name, _caption;
     readonly VisualElement _stage, _summary;
@@ -50,6 +53,7 @@ public class ChestPopup : BasePopup
                      bool fromStore = false, string title = null)
     {
         _fromStore = fromStore;
+        _celebrated = false;
         _chest = chest;
         _drops = drops;
         _cards = cards;
@@ -120,14 +124,13 @@ public class ChestPopup : BasePopup
         _stage.Clear();
         if (card == null) return;
         var holder = new VisualElement();
-        holder.Add(CardFace.Card(card, _cards));
+        holder.Add(CardFace.Card(card, _cards, RevealZoom));
         if (drop.fresh)
         {
             var badge = new Label("NEW!");
             badge.AddToClassList("reveal-new");
             holder.Add(badge);
         }
-        holder.style.scale = new Scale(new Vector3(1.4f, 1.4f, 1f));
         _stage.Add(holder);
         int left = _drops.Count - i - 1;
         _caption.text = $"{card.displayName}  +{drop.shards} shard{(drop.shards == 1 ? "" : "s")}" +
@@ -144,7 +147,7 @@ public class ChestPopup : BasePopup
         {
             var card = Def(drop.id);
             if (card == null) continue;
-            var slot = CardFace.Slot(card, _cards, out _);
+            var slot = CardFace.Slot(card, _cards, out _, SummaryZoom);
             var got = new Label($"+{drop.shards}{(drop.fresh ? "  NEW" : "")}");
             got.AddToClassList("section-note");
             slot.Add(got);
@@ -157,9 +160,34 @@ public class ChestPopup : BasePopup
 
     void Ok()
     {
+        if (Celebrate()) return;
         var next = _fromStore ? _cards.OpenStored() : null;
         if (next == null) { Close(); return; }
         Bind(next.Value.chest, next.Value.drops, _cards, _config, fromStore: true);
+    }
+
+    // A card the chest unlocked outright, not shards toward it: shown on its own, with what it means, before OK
+    // closes. True while there was one to show.
+    bool _celebrated;
+
+    bool Celebrate()
+    {
+        if (_celebrated) return false;
+        _celebrated = true;
+        var drop = _drops.Find(d => d.fresh && _cards.Owns(d.id));
+        var card = drop.id != null ? Def(drop.id) : null;
+        if (card == null) return false;
+        _summary.Clear();
+        _summary.style.display = DisplayStyle.None;
+        _stage.Clear();
+        _stage.style.height = StyleKeyword.Null;
+        var holder = new VisualElement();
+        holder.Add(CardFace.Card(card, _cards, CelebrateZoom));
+        _stage.Add(holder);
+        _name.text = "New card!";
+        _caption.text = _cards.InDeck(card.id) ? $"{card.displayName} joins your deck!" : $"{card.displayName} is yours!";
+        _ok.text = "OK";
+        return true;
     }
 
     CardDef Def(string id)

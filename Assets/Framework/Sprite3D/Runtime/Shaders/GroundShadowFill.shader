@@ -1,6 +1,6 @@
 // The single "fill" pass for merged ground shadows. Draws the shadow colour once, ONLY where the stencil
 // was marked by GroundShadowStencil — so any number of overlapping shadows become one flat, correctly-dark
-// region (no stacking). Darkness comes from the global _ShadowStrength (set by ShadowSun), so it fades
+// region (no stacking). Darkness comes from the global _ShadowStrength (set by DayNightLighting), so it fades
 // with the time of day like the per-object version. Put this on a ground-plane quad via ShadowComposite.
 Shader "Sprite/GroundShadowFill"
 {
@@ -37,7 +37,7 @@ Shader "Sprite/GroundShadowFill"
             struct appdata_t { float4 vertex : POSITION; };
             struct v2f { float4 vertex : SV_POSITION; };
 
-            float _ShadowStrength;   // set globally by ShadowSun
+            float _ShadowStrength;   // set globally by DayNightLighting
 
             v2f vert (appdata_t IN)
             {

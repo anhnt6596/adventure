@@ -53,7 +53,7 @@ public class GameScope : LifetimeScope
         builder.RegisterInstance(_dayLightConfig);
         builder.RegisterEntryPoint<DayNightClock>().AsSelf();   // the OVERWORLD's clock; DayNightDebug scrubs this one specifically
 
-        // Which clock the sky is currently reading. Views (DayNightLighting, ShadowSun) ask for ITimeOfDay and
+        // Which clock the sky is currently reading. Views (DayNightLighting) ask for ITimeOfDay and
         // get this, so a gate run can hand them its own clock without either of them knowing gates exist.
         // AsSelf as well, because ArenaRunner is the one that hands it over.
         builder.Register<ActiveTimeOfDay>(Lifetime.Singleton).As<ITimeOfDay>().AsSelf();

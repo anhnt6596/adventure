@@ -78,24 +78,6 @@
     background-color: rgb(120, 220, 90);
 }
 
-/* The next deck slot to open: its level, or its price once the level is reached. */
-.slot-lock {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    bottom: 0;
-    -unity-text-align: middle-center;
-    white-space: normal;
-    font-size: 16px;
-    -unity-font-style: bold;
-    color: rgba(255, 255, 255, 0.7);
-}
-
-.slot-lock--ready {
-    color: rgb(255, 215, 80);
-}
-
 /* Chests won and not opened yet: the chest with how many, a tap opens them one after another. */
 .stored {
     width: 64px;
@@ -266,86 +248,9 @@
     opacity: 0.4;
 }
 
-/* ---- the Cards page: deck on top, collection under it ---- */
-.cards-scroll {
-    flex-grow: 1;
-}
-
-.section {
-    align-self: center;
-    width: 760px;
-    margin-top: 18px;
-    padding: 14px 16px 6px 16px;
-    background-color: rgba(14, 27, 51, 0.45);
-    border-radius: 14px;
-}
-
-.section-head {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 12px;
-}
-
-.section-title {
-    font-size: 22px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-}
-
-.section-subtitle {
-    font-size: 18px;
-    -unity-font-style: bold;
-    color: rgb(170, 190, 225);
-    margin: 6px 0 12px 0;
-}
-
 .section-note {
     font-size: 16px;
     color: rgb(204, 220, 245);
-}
-
-.grid {
-    flex-direction: row;
-    flex-wrap: wrap;
-}
-
-.grid--deck {
-    justify-content: space-between;
-}
-
-.swap-banner {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 16px;
-    flex-direction: row;
-    justify-content: center;
-    align-items: center;
-    display: none;
-}
-
-.swap-banner--shown {
-    display: flex;
-}
-
-.swap-text {
-    padding: 10px 18px;
-    font-size: 18px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-    background-color: rgba(0, 0, 0, 0.7);
-    border-radius: 10px;
-}
-
-.swap-cancel {
-    height: 42px;
-    margin-left: 10px;
-    font-size: 16px;
-    color: rgb(255, 255, 255);
-    background-color: rgb(140, 51, 51);
-    border-width: 0;
-    border-radius: 10px;
 }
 
 /* ---- the Shop page: a row of chests for sale ---- */
@@ -433,215 +338,6 @@
     background-color: rgb(56, 98, 165);
     border-top-width: 5px;
     border-color: rgb(255, 204, 51);
-}
-
-/* ---- a card: a framed portrait in its rarity's colour, cost drop top-left, level ribbon, shards under ---- */
-.card-slot {
-    width: 172px;
-    margin: 0 0 16px 0;
-    align-items: center;
-}
-
-.grid .card-slot {
-    margin-right: 8px;
-}
-
-.grid--deck .card-slot {
-    margin-right: 0;
-}
-
-.card {
-    width: 150px;
-    height: 186px;
-    border-radius: 12px;
-    border-width: 5px;
-    background-color: rgb(30, 40, 60);
-    overflow: hidden;
-}
-
-.card--small {
-    width: 86px;
-    height: 108px;
-    border-width: 3px;
-    border-radius: 8px;
-}
-
-.card--common { border-color: rgb(190, 200, 215); }
-.card--rare { border-color: rgb(60, 150, 255); }
-.card--epic { border-color: rgb(190, 90, 240); }
-.card--legendary { border-color: rgb(255, 190, 40); }
-
-.card--locked {
-    opacity: 0.35;
-}
-
-.card--picked {
-    scale: 1.06 1.06;
-}
-
-.card--swap-target {
-    border-color: rgb(120, 230, 120);
-}
-
-.card__art {
-    flex-grow: 1;
-    align-items: center;
-    justify-content: center;
-}
-
-.card__glyph {
-    font-size: 54px;
-    -unity-font-style: bold;
-    color: rgba(255, 255, 255, 0.9);
-    -unity-text-outline-width: 2px;
-    -unity-text-outline-color: rgba(0, 0, 0, 0.35);
-}
-
-.card--small .card__glyph {
-    font-size: 30px;
-}
-
-.card__kind {
-    position: absolute;
-    right: 6px;
-    top: 6px;
-    padding: 1px 6px;
-    border-radius: 6px;
-    background-color: rgba(0, 0, 0, 0.35);
-    font-size: 11px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-}
-
-.card--small .card__kind {
-    display: none;
-}
-
-.card__cost {
-    position: absolute;
-    left: 4px;
-    top: 4px;
-    width: 40px;
-    height: 40px;
-    border-radius: 20px;
-    border-width: 3px;
-    border-color: rgb(150, 100, 10);
-    background-color: rgb(255, 196, 40);
-    font-size: 15px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-    -unity-text-outline-width: 1px;
-    -unity-text-outline-color: rgb(120, 70, 0);
-    -unity-text-align: middle-center;
-}
-
-.card--small .card__cost {
-    width: 28px;
-    height: 28px;
-    border-radius: 14px;
-    border-width: 2px;
-    font-size: 11px;
-}
-
-.card__ribbon {
-    height: 30px;
-    background-color: rgba(10, 16, 30, 0.85);
-    align-items: center;
-    justify-content: center;
-}
-
-.card--small .card__ribbon {
-    height: 20px;
-}
-
-.card__level {
-    font-size: 15px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-}
-
-.card--small .card__level {
-    font-size: 11px;
-}
-
-.shards {
-    width: 150px;
-    height: 20px;
-    margin-top: 4px;
-    border-radius: 10px;
-    background-color: rgba(0, 0, 0, 0.55);
-    overflow: hidden;
-}
-
-.shards__fill {
-    height: 100%;
-    background-color: rgb(80, 150, 255);
-}
-
-.shards__fill--ready {
-    background-color: rgb(80, 210, 90);
-}
-
-.shards__count {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    bottom: 0;
-    font-size: 13px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-    -unity-text-outline-width: 1px;
-    -unity-text-outline-color: rgba(0, 0, 0, 0.6);
-    -unity-text-align: middle-center;
-}
-
-.art--troop { background-color: rgb(214, 120, 60); }
-.art--camp { background-color: rgb(186, 85, 70); }
-.art--tower { background-color: rgb(70, 130, 200); }
-.art--spell { background-color: rgb(150, 85, 190); }
-.art--economy { background-color: rgb(70, 160, 95); }
-
-/* ---- the menu that opens under a tapped card ---- */
-.card-menu {
-    position: absolute;
-    width: 172px;
-    padding: 6px;
-    background-color: rgb(22, 40, 74);
-    border-radius: 12px;
-    border-width: 2px;
-    border-color: rgba(255, 255, 255, 0.25);
-    display: none;
-}
-
-.card-menu--shown {
-    display: flex;
-}
-
-.menu-button {
-    height: 42px;
-    margin: 3px 0;
-    font-size: 17px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-    border-width: 0;
-    border-bottom-width: 4px;
-    border-radius: 10px;
-}
-
-.menu-button:disabled {
-    opacity: 0.4;
-}
-
-.menu-button--info { background-color: rgb(70, 120, 200); border-color: rgb(40, 80, 150); }
-.menu-button--use { background-color: rgb(255, 170, 30); border-color: rgb(200, 110, 0); }
-.menu-button--remove { background-color: rgb(190, 70, 70); border-color: rgb(140, 40, 40); }
-.menu-button--upgrade { background-color: rgb(70, 190, 80); border-color: rgb(40, 140, 50); }
-
-/* where a carried card would land */
-.drop-target {
-    background-color: rgba(255, 255, 255, 0.18);
-    border-radius: 12px;
 }
 
 /* ---- lucky wheel ---- */
@@ -751,6 +447,93 @@
     border-radius: 10px;
 }
 
+/* ---- quests and achievements ---- */
+
+.goals-open {
+    background-color: rgb(200, 120, 40);
+}
+
+.goals-panel {
+    width: 820px;
+}
+
+.goals-list {
+    width: 100%;
+    max-height: 460px;
+}
+
+.goal {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 8px;
+    padding: 8px 12px;
+    background-color: rgba(255, 255, 255, 0.06);
+    border-width: 2px;
+    border-color: rgb(36, 45, 69);
+    border-radius: 10px;
+}
+
+.goal--ready {
+    background-color: rgba(255, 215, 80, 0.2);
+    border-color: rgb(255, 215, 80);
+}
+
+.goal--finished {
+    opacity: 0.45;
+}
+
+.goal__text {
+    flex-grow: 1;
+    margin-right: 12px;
+}
+
+.goal__name {
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    margin-bottom: 4px;
+}
+
+.goal__bar {
+    height: 20px;
+    background-color: rgba(0, 0, 0, 0.35);
+    border-radius: 6px;
+    overflow: hidden;
+    justify-content: center;
+}
+
+.goal__fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgb(90, 190, 90);
+}
+
+.goal__count {
+    font-size: 13px;
+    -unity-text-align: middle-center;
+    color: rgb(255, 255, 255);
+}
+
+.goal__prize {
+    width: 170px;
+    font-size: 14px;
+    white-space: normal;
+    color: rgb(255, 230, 140);
+}
+
+.goal__claim {
+    width: 100px;
+    height: 44px;
+    font-size: 17px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    background-color: rgb(60, 160, 80);
+    border-width: 0;
+    border-radius: 10px;
+}
+
 /* ---- daily login ---- */
 .login-open {
     background-color: rgb(60, 150, 90);
@@ -843,7 +626,6 @@
 }
 
 /* ---- notices: something to do here ---- */
-.card__notice,
 .tab__notice {
     position: absolute;
     width: 26px;
@@ -858,11 +640,6 @@
     border-radius: 13px;
 }
 
-.card__notice {
-    top: 4px;
-    right: 4px;
-}
-
 .tab__notice {
     top: 6px;
     right: 40px;
@@ -874,6 +651,15 @@
     position: absolute;
     translate: -50% 0;
     font-size: 40px;
+    color: rgb(255, 215, 80);
+}
+
+.level-node__arrow {
+    position: absolute;
+    left: 50%;
+    bottom: 100%;
+    translate: -50% 0;
+    font-size: 32px;
     color: rgb(255, 215, 80);
 }
 
@@ -969,4 +755,199 @@
     -unity-text-align: middle-center;
     -unity-text-outline-width: 0;
     color: rgba(255, 255, 255, 0.9);
+}
+
+/* ---- the Cards page (UI_DESIGN Cards page): full screen over the bars, one scrolling list ---- */
+.cards-page {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgb(255, 226, 168);
+}
+
+.cards-list {
+    position: absolute;
+    left: 192px;
+    right: 192px;
+    top: 132px;
+    bottom: 0;
+}
+
+.cards-list__content {
+    padding: 20px 24px 28px 24px;
+}
+
+.card-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.card-grid > .card,
+.admiral-band > .card {
+    margin: 0 12px 28px 12px;
+}
+
+/* the admirals' row, on a slightly darker band */
+.admiral-band {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin: 0 -12px 20px -12px;
+    padding: 12px 12px 0 12px;
+    background-color: rgb(241, 223, 180);
+    border-radius: 12px;
+}
+
+/* sort and filter: placeholders left of the list */
+.page-tools {
+    position: absolute;
+    left: 28px;
+    top: 152px;
+}
+
+.page-tool {
+    width: 92px;
+    height: 92px;
+    margin-bottom: 20px;
+    border-width: 6px;
+}
+
+.page-tool .btn__strip {
+    height: 6px;
+}
+
+/* ---- the deck being edited, at the top of the list ---- */
+.deck-block {
+    margin: 0 12px 28px 12px;
+}
+
+.deck-block .deck-tabs {
+    justify-content: flex-start;
+    margin: 0 0 12px 0;
+}
+
+.deck-block .deck-tabs > .btn {
+    margin: 0 12px 0 0;
+}
+
+.deck-average {
+    margin: 0 0 12px 0;
+    padding: 0;
+    font-size: 24px;
+    color: rgb(122, 74, 18);
+}
+
+.deck-row {
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.admiral-slot {
+    margin-right: 28px;
+}
+
+.deck-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.deck-grid > * {
+    margin: 0 12px 16px 0;
+}
+
+/* an empty deck slot, and the next one to open */
+.deck-hole {
+    width: 150px;
+    height: 188px;
+    background-color: rgba(27, 27, 42, 0.08);
+    border-width: 6px;
+    border-color: rgba(27, 27, 42, 0.25);
+    border-radius: 8px;
+}
+
+.deck-hole--locked {
+    background-color: rgba(27, 27, 42, 0.22);
+}
+
+.card--swap-target .card__frame,
+.deck-hole--swap-target {
+    border-color: rgb(63, 201, 74);
+}
+
+.slot-lock {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    margin: 0;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    font-size: 20px;
+    color: rgba(46, 36, 22, 0.7);
+}
+
+.slot-lock--ready {
+    color: rgb(35, 138, 44);
+}
+
+.card--picked {
+    scale: 1.06 1.06;
+}
+
+/* where a carried card would land */
+.drop-target {
+    background-color: rgba(27, 27, 42, 0.15);
+    border-radius: 12px;
+}
+
+/* ---- the menu that opens under a tapped card ---- */
+.card-menu {
+    position: absolute;
+    width: 320px;
+    padding: 6px 12px;
+    background-color: rgb(255, 246, 224);
+    border-width: 6px;
+    border-color: rgb(27, 27, 42);
+    border-radius: 12px;
+    display: none;
+}
+
+.card-menu--shown {
+    display: flex;
+}
+
+.card-menu .btn {
+    min-width: 0;
+    margin: 6px 0;
+}
+
+/* ---- picking a deck card to swap with ---- */
+.swap-banner {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 32px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    display: none;
+}
+
+.swap-banner--shown {
+    display: flex;
+}
+
+.swap-text {
+    margin: 0 16px 0 0;
+    padding: 14px 24px 10px 24px;
+    font-size: 26px;
+    color: rgb(46, 36, 22);
+    background-color: rgb(255, 241, 208);
+    border-width: 4px;
+    border-color: rgb(27, 27, 42);
+    border-radius: 8px;
 }

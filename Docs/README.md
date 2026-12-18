@@ -11,6 +11,8 @@ records something the code can't say by itself: a decision, a trade-off, a rule.
 | [GATE_RUN.md](GATE_RUN.md) | Survivors-like gate mode — the new direction (design, not built) |
 | [NEW_GAME_PLAN.md](NEW_GAME_PLAN.md) | Plan for a completely new game using selected technical and art foundations |
 | [CARD_SYSTEM.md](CARD_SYSTEM.md) | Baseline card, deck, unlock and reward system |
+| [PROGRESSION.md](PROGRESSION.md) | Card upgrades: level, rank stars, colors and items, built vs planned |
+| [RENDER.md](RENDER.md) | 3D render for combat and lobby: toon shader, real shadows, fog, day/night, weather, water |
 | [MAPS.md](MAPS.md) | Demo map progression and map design rules |
 | [PROTOTYPE_SPEC.md](PROTOTYPE_SPEC.md) | Implementation contract for the first playable vertical slice |
 | [PROTOTYPE_TASKS.md](PROTOTYPE_TASKS.md) | Ordered coding tasks and acceptance criteria |

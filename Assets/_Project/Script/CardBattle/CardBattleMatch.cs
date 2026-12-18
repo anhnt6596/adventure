@@ -83,7 +83,7 @@ public class CardBattleMatch : IStartable, ITickable
     // A level's own cards when it names them, else the deck from the collection.
     float _giantBone, _giantBoneDamage, _poison, _poisonSeconds;
     CardDef _treasure;   // the passive card that rains treasure chests, if the deck has one
-    CardDef _startMine;  // the passive card that has a gold mine built at the start, if the deck has one
+    CardDef _fishing;    // the passive Fishing Dog card, if the deck has it
     CardDef _baseCamp;   // the passive card whose troop the base turns out on a timer, if the deck has one
     readonly System.Collections.Generic.Dictionary<string, float> _armorUp = new System.Collections.Generic.Dictionary<string, float>();
     CardDef _garrison;   // the passive card whose garrison guards the base, if the deck has one
@@ -102,6 +102,16 @@ public class CardBattleMatch : IStartable, ITickable
         Begin(_config.training, -1);
     }
 
+    // The game's first match, outside the stage like the practice match; won, it is not played again.
+    public bool Intro { get; private set; }
+
+    public void BeginIntro()
+    {
+        if (State != MatchState.Lobby || _config.intro == null) return;
+        Begin(_config.intro, -1);
+        Intro = true;
+    }
+
     void Begin(LevelDef def, int level)
     {
         // Passive cards stay out of the hand: they give the match its start gold and the bones their giant throws.
@@ -110,7 +120,7 @@ public class CardBattleMatch : IStartable, ITickable
         _giantBone = 0f;
         _giantBoneDamage = 1f;
         _poison = _poisonSeconds = 0f;
-        CardDef garrison = null, treasure = null, startMine = null, baseCamp = null;
+        CardDef garrison = null, treasure = null, fishing = null, baseCamp = null;
         float baseHealth = 0f;
         _armorUp.Clear();
         foreach (var c in _config.deck)
@@ -118,6 +128,11 @@ public class CardBattleMatch : IStartable, ITickable
             if (c == null || !Collection.InDeck(c.id)) continue;
             int cardLevel = Mathf.Max(1, Collection.Level(c.id));
             if (c.kind == CardKind.Guard) continue;   // mans a post of the keep (World.PlayerBaseGuards), not in the hand
+            if (c.kind == CardKind.Admiral)
+            {
+                deck.Insert(0, c.AsSkill());   // the admiral's skill, first in the hand
+                continue;
+            }
             if (c.kind != CardKind.Passive) { deck.Add(c); continue; }
             gold += c.StartGoldAt(cardLevel);
             if (c.giantBone > 0f)
@@ -132,7 +147,7 @@ public class CardBattleMatch : IStartable, ITickable
             }
             if (c.GarrisonAt(cardLevel) > 0) garrison = c;
             if (c.treasureEvery > 0f) treasure = c;
-            if (c.startMine) startMine = c;
+            if (c.fisher) fishing = c;
             if (!string.IsNullOrEmpty(c.baseCamp)) baseCamp = c;
             foreach (var id in c.armorFor)
                 _armorUp[id] = (_armorUp.TryGetValue(id, out float had) ? had : 0f) + c.ArmorUpAt(cardLevel);
@@ -141,7 +156,7 @@ public class CardBattleMatch : IStartable, ITickable
         if (deck.Count == 0) return;
         _garrison = garrison;
         _treasure = treasure;
-        _startMine = startMine;
+        _fishing = fishing;
         _baseCamp = baseCamp;
         _baseHealth = baseHealth;
         LevelIndex = level;
@@ -149,6 +164,8 @@ public class CardBattleMatch : IStartable, ITickable
         Training = level < 0;
         Economy = new MatchEconomy(gold);
         Hand = new Hand(deck.ToArray(), CooldownOf);
+        _cardsPlayed = 0;
+        Hand.Played += _ => _cardsPlayed++;
         State = MatchState.Preparing;
         Load().Forget();
     }
@@ -172,7 +189,7 @@ public class CardBattleMatch : IStartable, ITickable
         var descriptor = map.GetComponent<Map>();
         DayNightLighting.MapPalette = descriptor != null ? descriptor.Lighting : null;
         var terrain = map.GetComponentInChildren<TerrainGrid>(true);
-        MapBorderFog.Terrain = terrain;
+        DayNightLighting.Terrain = terrain;
         if (terrain != null) CollisionSystem.Instance?.SetTerrain(terrain);
         else Debug.LogWarning($"[CardBattle] map '{MapId}' has no TerrainGrid — no tile collision.", map);
 
@@ -185,10 +202,10 @@ public class CardBattleMatch : IStartable, ITickable
                 if (c != null && c.id == id) guards.Add(c);
         World.PlayerBaseGuards = guards;
         World.LevelOf = card => Mathf.Max(1, Collection.Level(card.id));
-        World.Gear = card => (Collection.GearStats(card), Collection.Color(card.id));
+        World.Gear = card => (Collection.GearStats(card) + Collection.RankStats(card), Collection.Color(card.id));
         World.GiantBone = _giantBone;
         World.GiantBoneDamage = _giantBoneDamage;
-        World.StartMine = _startMine;
+        World.Fishing = _fishing;
         World.BaseCamp = _baseCamp;
         World.ArmorUp = _armorUp;
         if (_treasure != null)
@@ -357,6 +374,8 @@ public class CardBattleMatch : IStartable, ITickable
     }
     public void DebugEnd(bool won) { if (State == MatchState.Playing) End(won ? MatchState.Won : MatchState.Lost); }
 
+    int _cardsPlayed;
+
     void End(MatchState result)
     {
         State = result;
@@ -369,7 +388,8 @@ public class CardBattleMatch : IStartable, ITickable
         GrantedChest = null;
         StarsWon = 0;
         ItemsWon.Clear();
-        // The practice match gives nothing and opens nothing.
+        if (Intro && won) Collection.MarkTutorial(IntroScript.Id);
+        // The practice match and the intro give nothing and open nothing.
         if (!Training)
         {
             // Winning costs the level's energy and is starred by how much of its health the base kept.
@@ -398,6 +418,7 @@ public class CardBattleMatch : IStartable, ITickable
             if (UnlockedNext)
                 foreach (var prize in Level.firstWinPrizes)
                     FirstWinPrizes.Add((prize, Collection.GivePrize(prize)));
+            Collection.CountBattle(won, World.EnemiesDowned, _cardsPlayed);
         }
         World.Playing = false;
         Select(-1);

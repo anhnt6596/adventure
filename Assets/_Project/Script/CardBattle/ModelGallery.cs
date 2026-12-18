@@ -4,10 +4,23 @@ using UnityEngine.InputSystem;
 
 // A dev viewer for every model in the card battle: pick one from a list (troops, bosses, card models, emblems), turn
 // round it and zoom (drag, wheel), and play its moves: the ones every figure has, and a boss's named ones. Everything
-// is built in code at Play; the scene holds only this (see DogvsCat/Gallery).
+// is built in code at Play; the scene holds this, its directional light and its Lighting settings (ambient, fog),
+// see DogvsCat/Gallery. Stood on a plain floor, at the battle's hour or any other picked here: outside daylight the
+// scene's light and ambient are dimmed, nothing else changes.
 public class ModelGallery : MonoBehaviour
 {
     public CardBattleConfig config;
+
+    [Header("Day and night")]
+    [Range(0f, 24f)] public float startHour = 10f;
+    [Range(0f, 24f)] public float sunriseHour = 6f;
+    [Range(0f, 24f)] public float sunsetHour = 19f;
+    [Tooltip("Hours either side of sunrise and sunset over which the light dims.")]
+    [Min(0.01f)] public float twilightHours = 1f;
+    [Tooltip("The light's intensity at night, as a share of the scene's.")]
+    [Range(0f, 1f)] public float nightLight = 0.25f;
+    [Tooltip("The ambient at night, as a share of the scene's.")]
+    [Range(0f, 1f)] public float nightAmbient = 0.4f;
 
     const float PanelWidth = 230f;
     static readonly TroopFigure[] Bosses =
@@ -15,7 +28,7 @@ public class ModelGallery : MonoBehaviour
         TroopFigure.PersianCat, TroopFigure.BeggarCat, TroopFigure.MonkCat, TroopFigure.ZitherCat,
         TroopFigure.LionCat, TroopFigure.NinjaCat, TroopFigure.SamuraiCat,
     };
-    static readonly string[] Tabs = { "Troops", "Bosses", "Cards", "Emblems", "Items" };
+    static readonly string[] Tabs = { "Troops", "Bosses", "Cards", "Emblems", "Items", "Bases" };
 
     readonly struct Entry
     {
@@ -24,13 +37,20 @@ public class ModelGallery : MonoBehaviour
         public Entry(string label, System.Func<Transform, Bounds?> build) { Label = label; Build = build; }
     }
 
-    readonly List<Entry>[] _lists = { new List<Entry>(), new List<Entry>(), new List<Entry>(), new List<Entry>(), new List<Entry>() };
+    readonly List<Entry>[] _lists = { new List<Entry>(), new List<Entry>(), new List<Entry>(), new List<Entry>(), new List<Entry>(), new List<Entry>() };
     int _tab, _picked = -1;
-    Vector2 _scroll;
+    Vector2 _scroll, _lightScroll;
+    bool _lighting;
     Transform _stage;
     BlockFigure _figure;
     IBossSkills _boss;
+    DogShip _ship;
+    GameObject _floor;
     Camera _cam;
+    float _hour = 12f, _litHour = -1f;
+    Light _sun;
+    float _sunIntensity, _ambientIntensity, _noonPitch, _noonYaw;
+    Color _ambientSky, _ambientEquator, _ambientGround;
     float _yaw = 200f, _pitch = 20f, _distance = 4f;
     Vector3 _focus = Vector3.up * 0.5f;
     Target _target;
@@ -48,22 +68,18 @@ public class ModelGallery : MonoBehaviour
 
     void Start()
     {
-        _cam = new GameObject("GalleryCamera").AddComponent<Camera>();
-        _cam.tag = "MainCamera";
-        _cam.clearFlags = CameraClearFlags.SolidColor;
-        _cam.backgroundColor = new Color(0.32f, 0.36f, 0.42f);
-        _cam.fieldOfView = 35f;
-        _cam.nearClipPlane = 0.05f;
-        var light = new GameObject("GalleryLight").AddComponent<Light>();
-        light.type = LightType.Directional;
-        light.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
-        var ground = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        ground.name = "Plate";
-        Destroy(ground.GetComponent<Collider>());
-        ground.transform.localScale = new Vector3(6f, 0.02f, 6f);
-        ground.transform.position = Vector3.down * 0.02f;
-        ground.GetComponent<Renderer>().sharedMaterial = BlockFigure.Material(new Color(0.55f, 0.62f, 0.48f));
+        _hour = startHour;
+        _cam = GalleryCamera();
+        TakeDaylight();
+        _floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
+        _floor.name = "Floor";
+        Destroy(_floor.GetComponent<Collider>());
+        _floor.transform.localScale = new Vector3(4f, 1f, 4f);
+        var floor = new Material(Resources.Load<Material>("Look/Ground"));
+        floor.SetColor("_BaseColor", new Color(0.55f, 0.62f, 0.48f));
+        _floor.GetComponent<Renderer>().sharedMaterial = floor;
         _stage = new GameObject("Stage") { layer = BattleVisual.Layer }.transform;
+        _stage.position = Vector3.zero;
         _target = new Target();
 
         if (config != null)
@@ -88,6 +104,14 @@ public class ModelGallery : MonoBehaviour
                 _lists[4].Add(new Entry($"{item.displayName} ({id})",
                     parent => CardPortrait.BuildItem(id, parent, out var b) ? b : (Bounds?)null));
             }
+        // The dogs' ship at the base's battle size (1.8 tiles of 2 units), at sea.
+        _lists[5].Add(new Entry("DogShip", parent =>
+        {
+            // Its bow toward the gallery's opening view.
+            var ship = DogShip.Create(parent, 3.6f, BattleColors.PlayerStructure, Vector3.forward);
+            Sea(parent, DogShip.WaterY * 3.6f);
+            return Bounds(ship.transform);
+        }));
         Pick(0);
     }
 
@@ -106,7 +130,9 @@ public class ModelGallery : MonoBehaviour
         var bounds = list[index].Build(_stage) ?? Bounds(_stage);
         _figure = _stage.GetComponentInChildren<BlockFigure>();
         _boss = _stage.GetComponentInChildren<IBossSkills>();
-        // Whatever it built at the battle's ground level sits on the plate.
+        _ship = _stage.GetComponentInChildren<DogShip>();
+        // The ship floats on its own sea, not on the floor.
+        _floor.SetActive(_ship == null);
         _focus = bounds.center;
         _distance = Mathf.Max(1.5f, bounds.extents.magnitude * 3f);
     }
@@ -116,15 +142,104 @@ public class ModelGallery : MonoBehaviour
         for (int i = _stage.childCount - 1; i >= 0; i--) Destroy(_stage.GetChild(i).gameObject);
         _figure = null;
         _boss = null;
+        _ship = null;
+        _floor.SetActive(true);
+    }
+
+    static Camera GalleryCamera()
+    {
+        var cam = new GameObject("GalleryCamera").AddComponent<Camera>();
+        cam.tag = "MainCamera";
+        cam.fieldOfView = 35f;
+        cam.nearClipPlane = 0.05f;
+        return cam;
+    }
+
+    // The scene's light and ambient as authored: the full daylight the hour dims from.
+    void TakeDaylight()
+    {
+        _sun = RenderSettings.sun;
+        if (_sun == null)
+            foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                if (l.type == LightType.Directional) { _sun = l; break; }
+        if (_sun == null) Debug.LogWarning("[Gallery] the scene has no directional light.");
+        else
+        {
+            _sunIntensity = _sun.intensity;
+            var noon = _sun.transform.eulerAngles;
+            _noonPitch = noon.x;
+            _noonYaw = noon.y;
+        }
+        _ambientIntensity = RenderSettings.ambientIntensity;
+        _ambientSky = RenderSettings.ambientSkyColor;
+        _ambientEquator = RenderSettings.ambientEquatorColor;
+        _ambientGround = RenderSettings.ambientGroundColor;
+    }
+
+    // 1 in daylight, 0 at night, ramping across the twilight either side of sunrise and sunset.
+    float Daylight(float hour)
+    {
+        float window = 2f * Mathf.Max(twilightHours, 0.01f);
+        float rise = Mathf.Clamp01((hour - sunriseHour) / window + 0.5f);
+        float set = Mathf.Clamp01((hour - sunsetHour) / window + 0.5f);
+        return Mathf.SmoothStep(0f, 1f, Mathf.Min(rise, 1f - set));
+    }
+
+    // The light crosses the sky from east to west: the sun by day, the moon by night along the same arc. The scene's
+    // light as authored is where it stands at the top of its arc; it rises and sets HorizonPitch above the horizon.
+    const float HorizonPitch = 8f;
+
+    Quaternion SkyPath(float hour)
+    {
+        float span = sunsetHour - sunriseHour;
+        float t = hour >= sunriseHour && hour <= sunsetHour
+            ? (hour - sunriseHour) / span
+            : Mathf.Repeat(hour - sunsetHour, 24f) / (24f - span);
+        float pitch = Mathf.Lerp(HorizonPitch, _noonPitch, Mathf.Sin(t * Mathf.PI));
+        float yaw = _noonYaw - 90f + 180f * t;
+        return Quaternion.Euler(pitch, yaw, 0f);
+    }
+
+    // Only when the hour moves, so the light and ambient stay free to tune live in between.
+    void Dim()
+    {
+        if (Mathf.Approximately(_hour, _litHour)) return;
+        _litHour = _hour;
+        float day = Daylight(_hour);
+        if (_sun != null)
+        {
+            _sun.intensity = _sunIntensity * Mathf.Lerp(nightLight, 1f, day);
+            _sun.transform.rotation = SkyPath(_hour);
+        }
+        float ambient = Mathf.Lerp(nightAmbient, 1f, day);
+        RenderSettings.ambientIntensity = _ambientIntensity * ambient;
+        RenderSettings.ambientSkyColor = _ambientSky * ambient;
+        RenderSettings.ambientEquatorColor = _ambientEquator * ambient;
+        RenderSettings.ambientGroundColor = _ambientGround * ambient;
+    }
+
+    // A flat sea at height y round the stage, as the ship's mockup has: see-through, so the hull shows under it, and
+    // taking the ship's shadow.
+    static void Sea(Transform parent, float y)
+    {
+        var sea = GameObject.CreatePrimitive(PrimitiveType.Plane);
+        sea.name = "Sea";
+        Destroy(sea.GetComponent<Collider>());
+        sea.layer = parent.gameObject.layer;
+        sea.transform.SetParent(parent, false);
+        sea.transform.localPosition = new Vector3(0f, y, 0f);
+        sea.transform.localScale = new Vector3(20f, 1f, 20f);
+        sea.GetComponent<Renderer>().sharedMaterial = Resources.Load<Material>("Look/Sea");
     }
 
     void Update()
     {
+        Dim();
         var mouse = Mouse.current;
         if (mouse != null)
         {
             Vector2 at = mouse.position.ReadValue();
-            bool overPanel = at.x < PanelWidth || at.x > Screen.width - PanelWidth;
+            bool overPanel = at.x < PanelWidth || at.x > Screen.width - PanelWidth * (_lighting ? 2f : 1f);
             if (!overPanel && (mouse.leftButton.isPressed || mouse.rightButton.isPressed))
             {
                 Vector2 d = mouse.delta.ReadValue();
@@ -181,6 +296,19 @@ public class ModelGallery : MonoBehaviour
             if (GUILayout.Button("Detonate"))
                 _figure.Detonate(DeathBlast.FuseTime, at => BlastMark.Show(at, 1f, new Color(1f, 0.55f, 0.15f)));
         }
+        if (_ship != null)
+        {
+            GUILayout.Space(8f);
+            GUILayout.Label("Ship");
+            if (GUILayout.Button(_ship.Landed ? "Put to sea" : "Land (battle)")) _ship.Landed = !_ship.Landed;
+            if (GUILayout.Button($"Admirals: {_ship.Admirals}")) _ship.Admirals = _ship.Admirals % 3 + 1;
+            if (GUILayout.Button("Flash")) _ship.Flash();
+            if (GUILayout.Button($"Fisher: {(_ship.Fisher ? "on" : "off")}")) _ship.Fisher = !_ship.Fisher;
+            if (_ship.Fisher && GUILayout.Button("Catch a fish")) _ship.Catch();
+            var sea = _stage.Find("Sea");
+            if (sea != null && GUILayout.Button(sea.gameObject.activeSelf ? "Hide sea (see hull)" : "Show sea"))
+                sea.gameObject.SetActive(!sea.gameObject.activeSelf);
+        }
         if (_boss != null)
         {
             GUILayout.Space(8f);
@@ -189,8 +317,76 @@ public class ModelGallery : MonoBehaviour
                 if (GUILayout.Button(skill.Name)) skill.Play();
         }
         GUILayout.FlexibleSpace();
+        GUILayout.Label($"Hour: {_hour:0.0}");
+        _hour = GUILayout.HorizontalSlider(_hour, 0f, 24f);
+        if (GUILayout.Button(_lighting ? "Close lighting" : "Lighting")) _lighting = !_lighting;
         GUILayout.Label("Drag: turn   Wheel: zoom");
         GUILayout.EndArea();
+        if (_lighting) LightingPanel();
+    }
+
+    // Live tuning of the daylight the hour dims from: the light at the top of its arc, the ambient and the fog. The
+    // hour is applied again on every change, and Log prints the values to copy into the scene.
+    void LightingPanel()
+    {
+        GUILayout.BeginArea(new Rect(Screen.width - 2f * PanelWidth, 0f, PanelWidth, Screen.height), GUI.skin.box);
+        _lightScroll = GUILayout.BeginScrollView(_lightScroll);
+        Retune(() =>
+        {
+            GUILayout.Label("Sun (at the top of its arc)");
+            _noonPitch = Slider("Height", _noonPitch, 5f, 90f);
+            _noonYaw = Slider("Turn", _noonYaw, 0f, 360f);
+            _sunIntensity = Slider("Intensity", _sunIntensity, 0f, 3f);
+            if (_sun != null)
+            {
+                _sun.color = ColorSliders("Colour", _sun.color);
+                _sun.shadowStrength = Slider("Shadow", _sun.shadowStrength, 0f, 1f);
+            }
+            GUILayout.Space(6f);
+            GUILayout.Label("Ambient");
+            _ambientSky = ColorSliders("Sky", _ambientSky);
+            _ambientEquator = ColorSliders("Horizon", _ambientEquator);
+            _ambientGround = ColorSliders("Ground", _ambientGround);
+            GUILayout.Space(6f);
+            RenderSettings.fog = GUILayout.Toggle(RenderSettings.fog, "Fog");
+            RenderSettings.fogStartDistance = Slider("Fog start", RenderSettings.fogStartDistance, 0f, 200f);
+            RenderSettings.fogEndDistance = Slider("Fog end", RenderSettings.fogEndDistance, 1f, 300f);
+            RenderSettings.fogColor = ColorSliders("Fog colour", RenderSettings.fogColor);
+        });
+        if (GUILayout.Button("Log values")) LogLighting();
+        GUILayout.EndScrollView();
+        GUILayout.EndArea();
+    }
+
+    void Retune(System.Action draw)
+    {
+        GUI.changed = false;
+        draw();
+        if (GUI.changed) _litHour = -1f;
+    }
+
+    static float Slider(string label, float value, float min, float max)
+    {
+        GUILayout.Label($"{label}: {value:0.##}");
+        return GUILayout.HorizontalSlider(value, min, max);
+    }
+
+    static Color ColorSliders(string label, Color c)
+    {
+        GUILayout.Label($"{label}: {c.r:0.##} {c.g:0.##} {c.b:0.##}");
+        c.r = GUILayout.HorizontalSlider(c.r, 0f, 1f);
+        c.g = GUILayout.HorizontalSlider(c.g, 0f, 1f);
+        c.b = GUILayout.HorizontalSlider(c.b, 0f, 1f);
+        return c;
+    }
+
+    void LogLighting()
+    {
+        string C(Color c) => $"({c.r:0.###}, {c.g:0.###}, {c.b:0.###})";
+        Debug.Log($"[Gallery] sun rotation ({_noonPitch:0.#}, {_noonYaw:0.#}, 0), intensity {_sunIntensity:0.###}" +
+                  (_sun != null ? $", colour {C(_sun.color)}, shadow {_sun.shadowStrength:0.##}" : "") +
+                  $"\nambient sky {C(_ambientSky)}, horizon {C(_ambientEquator)}, ground {C(_ambientGround)}" +
+                  $"\nfog {(RenderSettings.fog ? "on" : "off")} {RenderSettings.fogStartDistance:0.#}-{RenderSettings.fogEndDistance:0.#} {C(RenderSettings.fogColor)}");
     }
 
 #if UNITY_EDITOR

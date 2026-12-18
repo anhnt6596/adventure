@@ -27,6 +27,7 @@ public class GoldChest : MonoBehaviour
     static readonly Color GoldShine = new Color(1f, 0.95f, 0.7f);
 
     readonly List<Renderer> _parts = new List<Renderer>();
+    FigureModel _model;   // its Blender model, if it has one (BlockBake): the boxes not in _parts
     readonly List<Material> _paint = new List<Material>();
     Transform _glint;
     float _flash, _glintAt;
@@ -42,10 +43,12 @@ public class GoldChest : MonoBehaviour
         root.localRotation = Quaternion.Euler(0f, Random.Range(-20f, 20f), 0f);
 
         var chest = root.gameObject.AddComponent<GoldChest>();
+        BlockBake.Begin("GoldChest", root, BlockBake.NoSide);
         chest.Body(root);
         chest.Lid(root);
         chest._glintAt = Random.value * GlintEvery;
         chest.Height = (H + LidH + 0.06f) * width;
+        chest._model = BlockBake.End();
         structure.Health.Damaged += _ => chest.Flash();
         return chest;
     }
@@ -122,6 +125,7 @@ public class GoldChest : MonoBehaviour
     void Part(Transform parent, Vector3 center, Vector3 size, Color color, Vector3 euler = default)
     {
         var r = BlockFigure.Cube(parent, center, size, color, euler);
+        if (r == null) return;   // its model brings it
         _parts.Add(r);
         _paint.Add(r.sharedMaterial);
     }
@@ -129,14 +133,18 @@ public class GoldChest : MonoBehaviour
     void Flash()
     {
         _flash = FlashTime;
-        for (int i = 0; i < _parts.Count; i++) _parts[i].sharedMaterial = BlockFigure.Material(Color.white);
+        if (_model != null) _model.Flash = 1f;
+        for (int i = 0; i < _parts.Count; i++) _parts[i].sharedMaterial = BlockFigure.Material(Color.white, false);
     }
 
     void Update()
     {
         float dt = Time.deltaTime;
         if (_flash > 0f && (_flash -= dt) <= 0f)
+        {
+            if (_model != null) _model.Flash = 0f;
             for (int i = 0; i < _parts.Count; i++) _parts[i].sharedMaterial = _paint[i];
+        }
 
         // A sparkle on the coins now and then: swells and shrinks away, turning.
         _glintAt -= dt;

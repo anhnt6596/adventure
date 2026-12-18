@@ -1,165 +1,405 @@
-.dimmer {
+/* The card detail page (UI_DESIGN Card detail), full screen. Mockup sizes doubled for the 1920x1080 panel. */
+.detail {
     position: absolute;
     left: 0;
     right: 0;
     top: 0;
     bottom: 0;
-    background-color: rgba(0, 0, 0, 0.65);
+}
+
+/* under the header the whole page takes the card's color grade, lightest around the model */
+.detail__page {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    overflow: hidden;
+}
+
+.detail__page.card--g0 { background-color: rgb(238, 238, 238); }
+.detail__page.card--g1 { background-color: rgb(95, 211, 90); }
+.detail__page.card--g2 { background-color: rgb(74, 156, 255); }
+.detail__page.card--g3 { background-color: rgb(179, 107, 255); }
+.detail__page.card--g4 { background-color: rgb(255, 154, 46); }
+
+.detail__light {
+    position: absolute;
+    left: -800px;
+    top: -711px;
+    width: 2560px;
+    height: 2560px;
+    -unity-background-image-tint-color: rgba(255, 255, 255, 0.78);
+}
+
+/* the grade code: big, slim, half see-through, behind everything on the model side */
+.detail__grade {
+    position: absolute;
+    right: 980px;
+    bottom: 32px;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("../Fonts/Quicksand-Variable.ttf");
+    font-size: 460px;
+    letter-spacing: -16px;
+    color: rgba(255, 255, 255, 0.75);
+}
+
+.detail__model {
+    position: absolute;
+    left: 0;
+    width: 960px;
+    top: 416px;
     align-items: center;
-    justify-content: center;
 }
 
-.popup {
-    width: 460px;
-    padding: 22px;
-    background-color: rgb(36, 45, 69);
-    border-radius: 16px;
-    border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.12);
+.detail__model-light {
+    position: absolute;
+    top: -20px;
+    width: 600px;
+    height: 520px;
+    -unity-background-image-tint-color: rgba(255, 255, 255, 0.75);
 }
 
-.head {
+.detail__unit {
+    width: 340px;
+    height: 340px;
+}
+
+/* rank: the earned stars, the shard bar or MAX, RANK UP or UNLOCK */
+.detail__rank {
+    position: absolute;
+    left: 0;
+    width: 960px;
+    top: 808px;
+    align-items: center;
+}
+
+.detail__stars {
     flex-direction: row;
-    margin-bottom: 8px;
 }
 
-.face-slot {
-    margin-right: 16px;
+.detail__star {
+    width: 40px;
+    height: 40px;
+    margin: 0 4px;
+    background-color: rgb(255, 210, 58);
+    border-width: 4px;
+    border-color: rgb(27, 27, 42);
+    border-radius: 20px;
+    overflow: hidden;
 }
 
-.info {
-    flex-grow: 1;
-    flex-shrink: 1;
+.detail__star-shade {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 6px;
+    background-color: rgb(224, 168, 26);
 }
 
-.name {
-    font-size: 24px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
+.detail__bar {
+    width: 520px;
+    height: 56px;
+    margin-top: 16px;
 }
 
-.level {
-    font-size: 16px;
-    color: rgb(179, 191, 217);
-    margin-bottom: 10px;
+.detail__bar .shard-bar__text {
+    font-size: 28px;
 }
 
-.text {
-    font-size: 15px;
-    color: rgb(230, 235, 245);
-    white-space: normal;
+.detail__rank-button {
+    min-width: 360px;
+    margin-top: 16px;
 }
 
-.btn {
-    height: 48px;
-    margin: 12px 0 0 0;
-    font-size: 18px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-    border-width: 0;
-    border-radius: 10px;
+/* the right half: the LEVEL and GEAR tabs over their panel */
+.detail__tabs {
+    position: absolute;
+    left: 1000px;
+    top: 144px;
+    flex-direction: row;
+    align-items: flex-start;
 }
 
-.btn:disabled {
-    opacity: 0.4;
+.detail__tab {
+    width: 240px;
+    height: 76px;
+    margin: 0 12px 0 0;
+    padding: 4px 0 0 0;
+    background-color: rgb(224, 160, 80);
+    border-width: 6px;
+    border-bottom-width: 0;
+    border-color: rgb(27, 27, 42);
+    border-radius: 12px 12px 0 0;
+    font-size: 30px;
+    -unity-text-align: middle-center;
+    color: rgb(90, 58, 18);
 }
 
-.btn--blue { background-color: rgb(89, 166, 255); }
-.btn--red { background-color: rgb(140, 77, 77); }
-.btn--green { background-color: rgb(77, 179, 89); }
-.btn--grey { background-color: rgb(77, 82, 102); }
+/* the selected tab opens into the panel: it runs down over the panel's top edge */
+.detail__tab--on {
+    height: 82px;
+    background-color: rgb(255, 246, 224);
+    color: rgb(54, 34, 14);
+}
 
-/* ---- gear: the card's color and the slots toward the next ---- */
-.gear {
-    margin: 8px 0 4px 0;
-    padding: 10px;
-    background-color: rgba(0, 0, 0, 0.25);
+.detail__pane {
+    position: absolute;
+    left: 976px;
+    right: 192px;
+    top: 220px;
+    bottom: 32px;
+    padding: 28px 32px;
+    background-color: rgb(255, 246, 224);
+    border-width: 6px;
+    border-color: rgb(27, 27, 42);
     border-radius: 12px;
 }
 
-.gear__title {
-    font-size: 20px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-    margin-bottom: 8px;
+.detail__tab-page {
+    flex-grow: 1;
+    display: none;
 }
 
-.gear__title--green { color: rgb(110, 220, 110); }
-.gear__title--blue { color: rgb(110, 170, 255); }
-.gear__title--purple { color: rgb(200, 130, 255); }
-.gear__title--orange { color: rgb(255, 170, 70); }
-.gear__title--red { color: rgb(255, 90, 90); }
+.detail__tab-page--on {
+    display: flex;
+}
 
-.gear__slots {
+.detail__scroll {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-bottom: 20px;
+}
+
+.detail__level-row {
     flex-direction: row;
-    justify-content: space-between;
-}
-
-.gear__slot {
-    width: 23%;
-    height: 110px;
     align-items: center;
-    justify-content: flex-end;
-    padding-bottom: 4px;
+    margin-bottom: 20px;
+}
+
+.detail__level-key {
+    width: 104px;
     margin: 0;
-    font-size: 14px;
-    white-space: normal;
-    color: rgb(255, 255, 255);
-    background-color: rgb(60, 66, 80);
-    border-width: 2px;
-    border-color: rgb(90, 96, 112);
-    border-radius: 10px;
+    padding: 0;
+    font-size: 26px;
+    color: rgb(154, 122, 72);
 }
 
-.gear__slot--ready {
-    border-color: rgb(255, 210, 60);
+.detail__level {
+    margin: 0;
+    padding: 0;
+    font-size: 60px;
+    color: rgb(54, 34, 14);
 }
 
-.gear__slot--in {
-    background-color: rgb(50, 130, 70);
-    border-color: rgb(110, 220, 110);
+.detail__info {
+    margin: 0 0 20px 0;
+    padding: 14px 24px 10px 24px;
+    background-color: rgb(255, 241, 208);
+    border-width: 4px;
+    border-color: rgb(216, 194, 150);
+    border-radius: 8px;
+    font-size: 30px;
+    color: rgb(46, 36, 22);
 }
 
-.gear__actions {
+.detail__stat {
+    height: 72px;
+    margin-bottom: 12px;
+    padding: 0 20px 0 20px;
+    flex-direction: row;
+    align-items: center;
+    background-color: rgb(255, 241, 208);
+    border-width: 4px;
+    border-color: rgb(216, 194, 150);
+    border-radius: 8px;
+}
+
+.detail__stat-name {
+    flex-grow: 1;
+    margin: 0;
+    padding: 0;
+    font-size: 30px;
+    -unity-font-style: bold;
+    color: rgb(46, 36, 22);
+}
+
+.detail__stat-value {
+    margin: 0;
+    padding: 0;
+    font-size: 30px;
+    color: rgb(46, 36, 22);
+}
+
+.detail__actions {
     flex-direction: row;
     justify-content: center;
-    margin-top: 8px;
+    flex-shrink: 0;
 }
 
-.gear__note {
-    margin-top: 6px;
-    font-size: 14px;
-    white-space: normal;
-    color: rgba(255, 255, 255, 0.85);
+.detail__actions .btn {
+    margin: 0 8px;
 }
 
-.gear__icon {
+/* the bubble over the grey LEVEL UP: why it does nothing, fading out by itself */
+.detail__bubble {
     position: absolute;
-    top: 4px;
-    width: 56px;
-    height: 56px;
+    left: 50%;
+    bottom: 124px;
+    max-width: 700px;
+    padding: 12px 24px 8px 24px;
+    translate: -50% 12px;
+    background-color: rgb(255, 255, 255);
+    border-width: 6px;
+    border-color: rgb(27, 27, 42);
+    border-radius: 20px;
+    opacity: 0;
+    transition-property: opacity, translate;
+    transition-duration: 0.15s, 0.15s;
+}
+
+.detail__bubble--shown {
+    opacity: 1;
+    translate: -50% 0;
+}
+
+.detail__bubble-text {
+    margin: 0;
+    padding: 0;
+    font-size: 30px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(46, 36, 22);
+}
+
+.detail__bubble-tail {
+    position: absolute;
+    left: 50%;
+    bottom: -18px;
+    width: 24px;
+    height: 24px;
+    translate: -50% 0;
+    rotate: 45deg;
+    background-color: rgb(255, 255, 255);
+    border-right-width: 6px;
+    border-bottom-width: 6px;
+    border-color: rgb(27, 27, 42);
+}
+
+/* the gear tab: the slots toward the next color */
+.detail__slots {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 12px 0 0 0;
+}
+
+.gear-slot {
+    width: 180px;
+    height: 180px;
+    margin: 0 16px 28px 16px;
+    background-color: rgb(233, 220, 188);
+    border-width: 6px;
+    border-color: rgb(183, 166, 126);
+    border-radius: 12px;
+}
+
+.gear-slot--in {
+    background-color: rgb(188, 217, 255);
+    border-color: rgb(27, 27, 42);
+}
+
+.gear-slot__strip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 8px;
+    background-color: rgb(143, 182, 234);
+}
+
+.gear-slot__icon {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    top: 10px;
+    bottom: 10px;
     -unity-background-scale-mode: scale-to-fit;
 }
 
-.gear__finder {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    margin-top: 8px;
-}
-
-.gear__find {
+.gear-slot__name {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 0;
+    bottom: 0;
     margin: 0;
-    padding: 0 18px;
-    height: 36px;
+    font-size: 24px;
+    -unity-text-align: middle-center;
+    color: rgb(46, 36, 22);
 }
 
-.gear__level {
-    height: 36px;
-    margin: 4px 0 0 0;
-    font-size: 16px;
-    color: rgb(255, 255, 255);
-    background-color: rgb(70, 160, 95);
-    border-width: 0;
+/* an item not in yet: a dark veil, EQUIP when the player has it, FIND when not */
+.gear-slot__veil {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    justify-content: center;
+    align-items: center;
+    background-color: rgba(18, 20, 38, 0.55);
+    border-radius: 6px;
+}
+
+.gear-slot__action {
+    margin: 0;
+    padding: 0;
+    font-size: 26px;
+    color: rgb(236, 230, 214);
+}
+
+.detail__note {
+    margin: 20px 0;
+    font-size: 30px;
+    -unity-text-align: middle-center;
+    color: rgb(106, 83, 48);
+}
+
+/* the title's cost: the meat with the amount on it, or the passive tag */
+.detail__cost {
+    width: 92px;
+    height: 92px;
+    translate: 0 -6px;
+}
+
+.detail__cost-text {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 4px 0 0 0;
+    font-size: 34px;
+    -unity-text-align: middle-center;
+    color: rgb(255, 248, 239);
+    -unity-text-outline-width: 3px;
+    -unity-text-outline-color: rgb(27, 27, 42);
+}
+
+.detail__tag {
+    height: 56px;
+    margin: 0;
+    padding: 4px 20px 0 20px;
+    translate: 0 -4px;
+    background-color: rgb(255, 241, 208);
+    border-width: 4px;
+    border-color: rgb(27, 27, 42);
     border-radius: 8px;
+    font-size: 26px;
+    -unity-text-align: middle-center;
+    color: rgb(46, 36, 22);
 }

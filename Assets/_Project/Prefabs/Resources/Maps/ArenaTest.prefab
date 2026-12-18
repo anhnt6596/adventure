@@ -489,7 +489,6 @@ GameObject:
   m_Component:
   - component: {fileID: 671718943006835411}
   - component: {fileID: 3766300206078814828}
-  - component: {fileID: 3918201773888157573}
   m_Layer: 0
   m_Name: ShadowSun
   m_TagString: Untagged
@@ -526,32 +525,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DayNightDebug
   pause: 0
   scrubHour: 12
---- !u!114 &3918201773888157573
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7026159862335025289}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c8e14d4681efdbf44b72b830048e0755, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ShadowSun
-  sunriseHour: 5
-  sunsetHour: 19
-  dawnDir: {x: -2, y: 0.5}
-  duskDir: {x: 2, y: 0.5}
-  maxLength: 1.5
-  noonScale: 0.55
-  strength: 0.3
-  twilight: 0.35
-  nightDir: {x: 0, y: 1}
-  nightLength: 0.85
-  nightStrength: 0.45
-  nightFade: 0.25
-  groundY: 0
-  fixedHour: 9
 --- !u!1 &8159802180457261287
 GameObject:
   m_ObjectHideFlags: 0

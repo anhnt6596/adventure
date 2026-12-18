@@ -30,6 +30,7 @@ public class GatlingPost : MonoBehaviour, IGatlingView
     static readonly Color Leaf = new Color(0.3f, 0.6f, 0.22f);
 
     readonly List<Renderer> _parts = new List<Renderer>();
+    FigureModel _model;   // its Blender model, if it has one (BlockBake): the boxes not in _parts
     readonly List<Material> _paint = new List<Material>();
     Transform _turn, _mouth, _held;
     BlockFigure _gunner, _swatter;
@@ -49,11 +50,13 @@ public class GatlingPost : MonoBehaviour, IGatlingView
         root.localScale = Vector3.one * scale;
 
         var post = root.gameObject.AddComponent<GatlingPost>();
+        BlockBake.Begin("GatlingPost", root, side);
         post.Floor(root, side);
         post.Crate(root, new Vector3(0.36f, Deck, -0.36f));
         post._turn = post.Pivot("Turn", root, new Vector3(0f, Deck, 0f));
         post.Crew(post._turn, dogHeight / scale);
         post.Height = Deck * scale + dogHeight;
+        post._model = BlockBake.End();
         structure.Health.Damaged += _ => post.Flash();
         return post;
     }
@@ -113,7 +116,7 @@ public class GatlingPost : MonoBehaviour, IGatlingView
 
         Transform jaw = null;
         var spot = Pivot("Spot", turn, new Vector3(0f, 0f, 0.21f * height - 0.1f));
-        _gunner = BlockFigure.Create(f => jaw = global::Dog.BuildGaper(f), spot, height);
+        _gunner = BlockFigure.Create(f => jaw = global::Dog.BuildGaper(f), spot, height, "GaperDog");
         _gunner.Aim(_aim);
         _mouth = _gunner.Muzzle;
         // The next orange, waiting in its mouth: world-sized like the one that flies.
@@ -196,7 +199,8 @@ public class GatlingPost : MonoBehaviour, IGatlingView
 
     void Part(Transform parent, Vector3 center, Vector3 size, Color color)
     {
-        var r = BlockFigure.Cube(parent, center, size, color);
+        var r = BlockFigure.Cube(parent, center, size, color, takesShadows: true);
+        if (r == null) return;   // its model brings it
         _parts.Add(r);
         _paint.Add(r.sharedMaterial);
     }
@@ -211,7 +215,8 @@ public class GatlingPost : MonoBehaviour, IGatlingView
 
     void Paint(bool white)
     {
+        if (_model != null) _model.Flash = white ? 1f : 0f;
         for (int i = 0; i < _parts.Count; i++)
-            if (_parts[i] != null) _parts[i].sharedMaterial = white ? BlockFigure.Material(Color.white) : _paint[i];
+            if (_parts[i] != null) _parts[i].sharedMaterial = white ? BlockFigure.Material(Color.white, true) : _paint[i];
     }
 }

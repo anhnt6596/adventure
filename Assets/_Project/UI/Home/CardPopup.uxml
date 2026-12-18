@@ -1,20 +1,44 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/_Project/UI/Kit/Kit.uss" />
     <Style src="project://database/Assets/_Project/UI/Home/HomeView.uss" />
     <Style src="project://database/Assets/_Project/UI/Home/CardPopup.uss" />
-    <ui:VisualElement name="dimmer" class="dimmer">
-        <ui:VisualElement name="popup" class="popup">
-            <ui:VisualElement class="head">
-                <ui:VisualElement name="face" class="face-slot" />
-                <ui:VisualElement class="info">
-                    <ui:Label name="card-name" text="Card" class="name" />
-                    <ui:Label name="card-level" text="Level 1" class="level" />
-                    <ui:Label name="card-text" text="" class="text" />
+    <ui:VisualElement name="dimmer" class="detail kit">
+        <ui:VisualElement name="popup" class="detail__page">
+            <ui:VisualElement name="light" class="detail__light" />
+            <ui:Label name="grade" text="W" class="detail__grade" />
+            <ui:VisualElement class="detail__model">
+                <ui:VisualElement name="model-light" class="detail__model-light" />
+                <ui:Image name="model" class="detail__unit" />
+            </ui:VisualElement>
+            <ui:VisualElement name="rank" class="detail__rank">
+                <ui:VisualElement name="stars" class="detail__stars" />
+            </ui:VisualElement>
+            <ui:VisualElement class="detail__pane">
+                <ui:VisualElement name="level-page" class="detail__tab-page">
+                    <ui:ScrollView name="level-scroll" class="detail__scroll">
+                        <ui:VisualElement name="level-row" class="detail__level-row">
+                            <ui:Label text="LEVEL" class="detail__level-key" />
+                            <ui:Label name="level" text="1" class="detail__level" />
+                        </ui:VisualElement>
+                        <ui:Label name="info" class="detail__info body-text" />
+                        <ui:VisualElement name="stats" />
+                    </ui:ScrollView>
+                    <ui:VisualElement name="level-actions" class="detail__actions" />
+                    <ui:VisualElement name="bubble" class="detail__bubble">
+                        <ui:Label text="Card level can't exceed player level" class="detail__bubble-text body-text" />
+                        <ui:VisualElement class="detail__bubble-tail" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="gear-page" class="detail__tab-page">
+                    <ui:VisualElement name="slots" class="detail__slots" />
+                    <ui:Label name="gear-note" class="detail__note body-text" />
+                    <ui:VisualElement name="gear-actions" class="detail__actions" />
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:VisualElement name="gear" class="gear" />
-            <ui:Button name="deck-button" text="Add to deck" class="btn btn--blue" />
-            <ui:Button name="upgrade-button" text="Upgrade" class="btn btn--green" />
-            <ui:Button name="close-button" text="Close" class="btn btn--grey" />
+            <ui:VisualElement class="detail__tabs">
+                <ui:Button name="level-tab" text="LEVEL" class="detail__tab" />
+                <ui:Button name="gear-tab" text="GEAR" class="detail__tab" />
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

@@ -2,7 +2,7 @@ using UnityEngine;
 
 // Ground shadow for a billboard sprite. The shadow is the sprite's silhouette pinned at the caster's
 // ground point and stretched along the sun — fully camera-independent: rotating the camera never moves
-// or skews it. ShadowSun feeds the sun direction/darkness as global shader values from the time of day.
+// or skews it. DayNightLighting feeds the sun direction/darkness as global shader values from the real light.
 //
 // Algorithm, per caster:
 //   1. a shadow SpriteRenderer (mirrors the sprite) is parented to the stable ROOT (not the billboard art)

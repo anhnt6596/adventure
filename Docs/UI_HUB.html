@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>UI đã chốt</title>
+<style>
+  :root { --bg:#f6f3ec; --card:#fffdf8; --ink:#2a2620; --sub:#6d665a; --line:#e3ddd0; --now:#e08a1e; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; display:flex; flex-direction:column; background:var(--bg); color:var(--ink);
+         font:15px/1.4 "Segoe UI",system-ui,sans-serif; }
+  header { display:flex; align-items:center; gap:18px; padding:10px 18px 0; border-bottom:1px solid var(--line);
+           background:var(--card); }
+  h1 { margin:0 0 10px; font-size:18px; white-space:nowrap; }
+  nav { display:flex; gap:4px; overflow-x:auto; }
+  nav a { padding:8px 14px 9px; border:1px solid transparent; border-bottom:none; border-radius:8px 8px 0 0;
+          color:var(--sub); text-decoration:none; white-space:nowrap; font-weight:600; }
+  nav a:hover { color:var(--ink); background:var(--bg); }
+  nav a.active { color:var(--ink); background:var(--bg); border-color:var(--line); box-shadow:inset 0 3px 0 var(--now); }
+  .open { margin-left:auto; margin-bottom:10px; color:var(--sub); font-size:13px; white-space:nowrap; }
+  iframe { flex:1; width:100%; border:0; background:#fff; }
+</style>
+</head>
+<body>
+<header>
+  <h1>UI đã chốt</h1>
+  <nav id="tabs"></nav>
+  <a class="open" id="open" target="_blank">Mở riêng ↗</a>
+</header>
+<iframe id="view"></iframe>
+<script>
+  const pages = [
+    ["fonts", "Chữ"],
+    ["card", "Thẻ"],
+    ["reward-slot", "Ô phần thưởng"],
+    ["buttons", "Nút"],
+    ["icons", "Icon"],
+    ["popup", "Popup"],
+    ["menu", "Menu"],
+    ["lobby", "Lobby"],
+    ["deck", "Bộ bài"],
+    ["card-detail", "Thẻ chi tiết"],
+  ];
+  const nav = document.getElementById("tabs");
+  const view = document.getElementById("view");
+  const open = document.getElementById("open");
+
+  for (const [id, label] of pages) {
+    const a = document.createElement("a");
+    a.href = "#" + id;
+    a.textContent = label;
+    a.dataset.id = id;
+    nav.appendChild(a);
+  }
+
+  function show() {
+    const id = pages.some(p => p[0] === location.hash.slice(1)) ? location.hash.slice(1) : pages[0][0];
+    const src = "ui-mockups/" + id + ".html";
+    if (view.getAttribute("src") !== src) view.setAttribute("src", src);
+    open.href = src;
+    for (const a of nav.children) a.classList.toggle("active", a.dataset.id === id);
+  }
+  addEventListener("hashchange", show);
+  show();
+</script>
+</body>
+</html>

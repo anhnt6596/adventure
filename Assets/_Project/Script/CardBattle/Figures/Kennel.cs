@@ -29,6 +29,7 @@ public class Kennel : MonoBehaviour
     static readonly Color PupSpot = new Color(0.12f, 0.12f, 0.12f);
 
     readonly List<Renderer> _parts = new List<Renderer>();
+    FigureModel _model;   // its Blender model, if it has one (BlockBake): the boxes not in _parts
     readonly List<Material> _paint = new List<Material>();
     Transform _house, _peek;
     Barracks _barracks;
@@ -44,7 +45,10 @@ public class Kennel : MonoBehaviour
 
         kennel._house = kennel.Pivot("House", root, Vector3.zero, new Vector3(0f, DoorYaw, 0f));
         kennel._house.localScale = Vector3.one * width;
+        // The house only: the yard is built to the camp's size.
+        BlockBake.Begin("Kennel", kennel._house, side);
         kennel.House(kennel._house, side);
+        kennel._model = BlockBake.End();
 
         var yard = kennel.Pivot("Yard", root, Vector3.zero);
         yard.position = yardCenter;
@@ -169,7 +173,8 @@ public class Kennel : MonoBehaviour
 
     void Part(Transform parent, Vector3 center, Vector3 size, Color color, Vector3 euler = default)
     {
-        var r = BlockFigure.Cube(parent, center, size, color, euler);
+        var r = BlockFigure.Cube(parent, center, size, color, euler, takesShadows: true);
+        if (r == null) return;   // its model brings it
         _parts.Add(r);
         _paint.Add(r.sharedMaterial);
     }
@@ -182,7 +187,8 @@ public class Kennel : MonoBehaviour
 
     void Paint(bool white)
     {
+        if (_model != null) _model.Flash = white ? 1f : 0f;
         for (int i = 0; i < _parts.Count; i++)
-            if (_parts[i] != null) _parts[i].sharedMaterial = white ? BlockFigure.Material(Color.white) : _paint[i];
+            if (_parts[i] != null) _parts[i].sharedMaterial = white ? BlockFigure.Material(Color.white, true) : _paint[i];
     }
 }

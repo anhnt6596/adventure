@@ -1,8 +1,9 @@
 // Stylized water, fully procedural (no textures) and mobile-cheap. Depth reads from the per-vertex
 // shore distance the mesh builder bakes into UV1.x: shallow and light near land, deep and dark out in
 // open water. A cheap ridged-noise "caustic web" sparkles on top, and a wavy foam band plus a crisp
-// crest line ring the shore. Unlit; the day/night veil darkens it for free. The noise frame can follow
-// the camera so an endless surface never shows a seam.
+// crest line ring the shore. Lit as flat ground by the battle light (BattleLit.hlsl): it takes the sky, the
+// sun, the shadows cast on it and the fog. The noise frame can follow the camera so an endless surface never
+// shows a seam.
 Shader "World/StylizedWater"
 {
     Properties
@@ -56,8 +57,11 @@ Shader "World/StylizedWater"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
 
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Assets/_Project/Script/CardBattle/Shaders/BattleLit.hlsl"
 
             struct Attributes { float3 positionOS : POSITION; float2 uv1 : TEXCOORD1; };
             struct Varyings   { float4 positionHCS : SV_POSITION; float3 worldPos : TEXCOORD0; float shore : TEXCOORD1; };
@@ -133,7 +137,8 @@ Shader "World/StylizedWater"
                 float foam = saturate(max(crest, wash));
                 col = lerp(col, _FoamColor.rgb, foam * _FoamColor.a);
 
-                return half4(col, 1);
+                col = BattleShade(col, half3(0, 1, 0), IN.worldPos);
+                return half4(BattleFog(col, IN.worldPos), 1);
             }
             ENDHLSL
         }

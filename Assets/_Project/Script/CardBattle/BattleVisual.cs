@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Placeholder look for a battle entity: one coloured primitive, lit in bands and casting a ground shadow,
+// Placeholder look for a battle entity: one coloured primitive, lit and casting a shadow,
 // that flashes when hit.
 // Kept in one place so swapping in real art later touches nothing else.
 public class BattleVisual : MonoBehaviour, ISwingView
@@ -29,7 +29,6 @@ public class BattleVisual : MonoBehaviour, ISwingView
     public static BattleVisual Attach(GameObject owner, PrimitiveType shape, Vector3 size, Color color)
     {
         var mesh = Model(owner.transform, shape, size, color);
-        MeshShadow.Attach(mesh.GetComponent<MeshFilter>());
 
         var visual = owner.AddComponent<BattleVisual>();
         visual._renderer = mesh.GetComponent<Renderer>();

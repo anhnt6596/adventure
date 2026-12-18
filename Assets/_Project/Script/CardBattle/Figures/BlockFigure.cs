@@ -71,6 +71,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
     }
 
     static readonly Dictionary<Color, Material> Materials = new Dictionary<Color, Material>();
+    static readonly Dictionary<Color, Material> NoShadowMaterials = new Dictionary<Color, Material>();
     static readonly int FadeId = Shader.PropertyToID("_Fade");
     static MaterialPropertyBlock _block;
 
@@ -87,6 +88,9 @@ public class BlockFigure : MonoBehaviour, ISwingView
     internal readonly List<Renderer> Glow = new List<Renderer>();
     internal Transform Flame;
 
+    // How fast one with no unit is being carried about by its owner (world units a second): it walks to match.
+    internal Vector3 Moving;
+
     // Set by a species that throws what it holds: builds the flying copy under the given root, in body heights.
     internal System.Action<Transform> Thrown;
     public bool Throws => Thrown != null;
@@ -97,6 +101,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
 
     readonly List<Renderer> _renderers = new List<Renderer>();
     readonly List<Material> _paint = new List<Material>();
+    FigureModel _model;   // its Blender model, if it has one: the boxes not in _renderers
 
     DynamicUnit _unit;
     Vector3 _aim;          // facing when there is no unit to follow
@@ -133,10 +138,11 @@ public class BlockFigure : MonoBehaviour, ISwingView
 
     // One standing on its own under the given parent, facing the parent's forward until it is aimed.
     public static BlockFigure Create(TroopFigure kind, Transform parent, float height) =>
-        Create(figure => Build(kind, figure), parent, height);
+        Create(figure => Build(kind, figure), parent, height, kind.ToString());
 
-    // One built by the given species builder rather than a troop kind: a one-off, a tower's crew member.
-    internal static BlockFigure Create(System.Action<BlockFigure> build, Transform parent, float height)
+    // One built by the given species builder rather than a troop kind: a one-off, a tower's crew member. model: its
+    // Blender model's name (BlockBake).
+    internal static BlockFigure Create(System.Action<BlockFigure> build, Transform parent, float height, string model)
     {
         var go = new GameObject("Figure") { layer = BattleVisual.Layer };
         go.transform.SetParent(parent, false);
@@ -147,7 +153,9 @@ public class BlockFigure : MonoBehaviour, ISwingView
         go.transform.rotation = Quaternion.LookRotation(parent.forward);
         figure._height = height;
         figure._seed = Random.value * 10f;
+        BlockBake.Begin(model, go.transform, BlockBake.NoSide);
         build(figure);
+        figure._model = BlockBake.End();
         figure._torsoRest = figure.Torso.localPosition;
         if (figure.Tail != null) figure._tailRest = figure.Tail.localRotation;
         return figure;
@@ -290,7 +298,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
         return t;
     }
 
-    // One flat-coloured box of this figure, flashed with it when hit. Small details skip the ground shadow: it
+    // One flat-coloured box of this figure, flashed with it when hit. Small details cast no shadow: it
     // would be lost in the body's own.
     internal void Box(Transform parent, Vector3 center, Vector3 size, Color color, Vector3 euler = default,
                       bool shadow = true)
@@ -301,21 +309,27 @@ public class BlockFigure : MonoBehaviour, ISwingView
     // A box that heats up with the fuse (see Detonate).
     internal void GlowBox(Transform parent, Vector3 center, Vector3 size, Color color, bool shadow = true)
     {
-        var r = Cube(parent, center, size, color, default, shadow);
+        var r = Cube(parent, center, size, color, default, shadow, solo: true);
         Add(r);
         Glow.Add(r);
     }
 
     void Add(Renderer r)
     {
+        if (r == null) return;   // the model brings it
         _renderers.Add(r);
         _paint.Add(r.sharedMaterial);
     }
 
     // One flat-coloured box on its own, lit like the figures: for things that leave a figure, a thrown bone.
+    // Null when the figure being built has a Blender model, which brings the box (BlockBake). solo: built whatever
+    // the model, and not part of it: a box the figure changes on its own (a fuse's glowing part). takesShadows: only
+    // for the ground and static structures, walls and buildings; troops, items and effects only cast (Docs/RENDER.md,
+    // Nhận bóng).
     internal static Renderer Cube(Transform parent, Vector3 center, Vector3 size, Color color, Vector3 euler = default,
-                                  bool shadow = true)
+                                  bool shadow = true, bool solo = false, bool takesShadows = false)
     {
+        if (!solo && BlockBake.Skip(parent)) return null;
         var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
         Destroy(go.GetComponent<Collider>());
         go.layer = parent.gameObject.layer;
@@ -325,10 +339,10 @@ public class BlockFigure : MonoBehaviour, ISwingView
         go.transform.localScale = size;
 
         var r = go.GetComponent<MeshRenderer>();
-        r.sharedMaterial = Material(color);
-        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        r.receiveShadows = false;
-        if (shadow) MeshShadow.Attach(go.GetComponent<MeshFilter>());
+        r.sharedMaterial = Material(color, takesShadows);
+        r.shadowCastingMode = shadow ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+        r.receiveShadows = true;
+        if (!solo) BlockBake.Built(r, shadow);
         return r;
     }
 
@@ -451,7 +465,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
             Destroy(gameObject);
             return;
         }
-        var hot = Material(Heat(Mathf.Floor(k * GlowSteps) / GlowSteps));
+        var hot = Material(Heat(Mathf.Floor(k * GlowSteps) / GlowSteps), false);
         float swell = 1f + FuseSwell * k * k;
         for (int i = 0; i < Glow.Count; i++)
         {
@@ -478,11 +492,11 @@ public class BlockFigure : MonoBehaviour, ISwingView
         if (facing.sqrMagnitude > 1e-6f)
             transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(facing), TurnSpeed * dt);
 
-        Vector3 v = _unit != null ? _unit.Velocity : Vector3.zero;
+        Vector3 v = _unit != null ? _unit.Velocity : Moving;
         v.y = 0f;
         float speed = v.magnitude;
         _walk = Mathf.MoveTowards(_walk, speed > 0.01f ? 1f : 0f, dt * 6f);
-        _phase += speed / (Stride * _height) * Mathf.PI * 2f * dt;
+        _phase += speed / (Stride * transform.lossyScale.y) * Mathf.PI * 2f * dt;   // its size in the world: it may ride a scaled parent
         float step = Mathf.Sin(_phase) * _walk;
         float t = Time.time + _seed;
 
@@ -583,32 +597,37 @@ public class BlockFigure : MonoBehaviour, ISwingView
         _block.SetFloat(FadeId, 1f - gone);
         foreach (var r in _renderers)
             if (r != null) r.SetPropertyBlock(_block);
+        if (_model != null) _model.Fade = 1f - gone;
     }
 
-    // The ground shadow cannot dissolve with the body, so it goes as the fade starts.
-    void StartFade()
-    {
-        _fading = true;
-        foreach (var r in _renderers)
-        {
-            if (r == null) continue;
-            var shadow = r.transform.Find("Shadow");
-            if (shadow != null) shadow.gameObject.SetActive(false);
-        }
-    }
+    void StartFade() => _fading = true;
 
     void Paint(bool white)
     {
+        if (_model != null) _model.Flash = white ? 1f : 0f;
         for (int i = 0; i < _renderers.Count; i++)
-            if (_renderers[i] != null) _renderers[i].sharedMaterial = white ? Material(Color.white) : _paint[i];
+            if (_renderers[i] != null)
+                _renderers[i].sharedMaterial = white ? Material(Color.white, false) : _paint[i];
     }
 
-    internal static Material Material(Color color)
+    // The colour a box material was made for.
+    internal static Color ColorOf(Material material)
     {
-        if (Materials.TryGetValue(color, out var m) && m != null) return m;
-        m = new Material(Shader.Find("Battle/BandedLit"));
+        foreach (var pair in Materials)
+            if (pair.Value == material) return pair.Key;
+        foreach (var pair in NoShadowMaterials)
+            if (pair.Value == material) return pair.Key;
+        return Color.magenta;
+    }
+
+    // The box material of a colour, on Look/Block, or on Look/BlockNoShadows for one that takes no shadows.
+    internal static Material Material(Color color, bool takesShadows)
+    {
+        var made = takesShadows ? Materials : NoShadowMaterials;
+        if (made.TryGetValue(color, out var m) && m != null) return m;
+        m = new Material(Resources.Load<Material>(takesShadows ? "Look/Block" : "Look/BlockNoShadows"));
         m.SetColor("_BaseColor", color);
-        Materials[color] = m;
+        made[color] = m;
         return m;
     }
 }

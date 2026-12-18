@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <mask id="m"><path d="M15.19 3.45 L5.42 13.68 L11.10 13.68 L8.87 20.65 L19.38 9.86 L13.52 9.86Z" fill="#fff" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/></mask>
+  <path d="M15.19 3.45 L5.42 13.68 L11.10 13.68 L8.87 20.65 L19.38 9.86 L13.52 9.86Z" fill="#1b1b2a" stroke="#1b1b2a" stroke-width="6.4" stroke-linejoin="round"/>
+  <g mask="url(#m)">
+    <rect width="24" height="24" fill="#ffd23a"/>
+    <path d="M24 9.86H15.19L11.75 13.68H0V24H24Z" fill="#f59a1b"/>
+  </g>
+  <path d="M13.9 5.9 8.2 11.8" fill="none" stroke="#fff4b8" stroke-width="1.6" stroke-linecap="round"/>
+</svg>

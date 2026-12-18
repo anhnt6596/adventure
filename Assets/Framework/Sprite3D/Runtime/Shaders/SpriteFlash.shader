@@ -32,7 +32,9 @@ Shader "Sprite/Flash"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_fog
             #include "UnityCG.cginc"
+            #include "Assets/Framework/World/Runtime/Shaders/MapEdgeFog.hlsl"
 
             struct appdata_t
             {
@@ -46,6 +48,8 @@ Shader "Sprite/Flash"
                 float4 vertex   : SV_POSITION;
                 fixed4 color    : COLOR;
                 float2 texcoord : TEXCOORD0;
+                float3 worldPos : TEXCOORD1;
+                UNITY_FOG_COORDS(2)
             };
 
             sampler2D _MainTex;
@@ -57,6 +61,8 @@ Shader "Sprite/Flash"
             {
                 v2f OUT;
                 OUT.vertex = UnityObjectToClipPos(IN.vertex);
+                OUT.worldPos = mul(unity_ObjectToWorld, IN.vertex).xyz;
+                UNITY_TRANSFER_FOG(OUT, OUT.vertex);
                 OUT.texcoord = IN.texcoord;
                 OUT.color = IN.color * _Color;   // SpriteRenderer.color rides the vertex colour
                 return OUT;
@@ -66,6 +72,8 @@ Shader "Sprite/Flash"
             {
                 fixed4 c = tex2D(_MainTex, IN.texcoord) * IN.color;
                 c.rgb = lerp(c.rgb, _FlashColor.rgb, _FlashAmount);   // push toward the flash colour
+                UNITY_APPLY_FOG(IN.fogCoord, c);
+                c.rgb = lerp(c.rgb, unity_FogColor.rgb, MapEdgeFog(IN.worldPos));
                 return c;
             }
             ENDCG

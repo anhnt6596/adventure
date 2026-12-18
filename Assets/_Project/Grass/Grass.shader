@@ -1,7 +1,7 @@
 // GPU-instanced billboard grass. Each instance is one upright quad that yaws around Y to face the
 // camera (cylindrical billboard - full spherical would flatten under the top-down camera). Wind bends
-// the quad around its base; colour varies by world position. Unlit and alpha-clipped: the screen-space
-// veil darkens it for free, so there is no lighting to wire.
+// the quad around its base; colour varies by world position. Alpha-clipped, and lit as the ground it grows from
+// by the battle light (BattleLit.hlsl): sky, sun, the shadows falling where it stands, and the fog.
 Shader "Grass/Billboard"
 {
     Properties
@@ -40,8 +40,11 @@ Shader "Grass/Billboard"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_instancing
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
 
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Assets/_Project/Script/CardBattle/Shaders/BattleLit.hlsl"
 
             struct Attributes
             {
@@ -55,6 +58,7 @@ Shader "Grass/Billboard"
                 float4 positionHCS : SV_POSITION;
                 float2 uv          : TEXCOORD0;
                 float3 tint        : TEXCOORD1;
+                float3 positionWS  : TEXCOORD2;
             };
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
@@ -117,6 +121,7 @@ Shader "Grass/Billboard"
                 posWS += push * (_PushStrength * IN.positionOS.y);
 
                 OUT.positionHCS = TransformWorldToHClip(posWS);
+                OUT.positionWS = posWS;
                 OUT.uv = IN.uv;
 
                 float n = Noise(rootWS.xz * _ColorNoiseScale);              // large soft patches
@@ -140,7 +145,8 @@ Shader "Grass/Billboard"
                 float3 toon = lerp(_BaseColor.rgb, _TipColor.rgb, saturate(h));
                 float3 base = lerp(tex.rgb, toon, _ToonBlend);
 
-                return half4(base * IN.tint, 1);
+                half3 col = BattleShade(base * IN.tint, half3(0, 1, 0), IN.positionWS);
+                return half4(BattleFog(col, IN.positionWS), 1);
             }
             ENDHLSL
         }

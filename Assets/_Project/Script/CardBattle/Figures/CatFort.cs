@@ -33,6 +33,7 @@ public class CatFort : MonoBehaviour
     static readonly Color Gold = BattleColors.Of(ResourceKind.Gold);
 
     readonly List<Renderer> _parts = new List<Renderer>();
+    FigureModel _model;   // its Blender model, if it has one (BlockBake): the boxes not in _parts
     readonly List<Material> _paint = new List<Material>();
     readonly List<Transform> _pennants = new List<Transform>();
     readonly List<BlockFigure> _cats = new List<BlockFigure>();
@@ -63,6 +64,7 @@ public class CatFort : MonoBehaviour
         root.rotation = Quaternion.Euler(0f, yaw, 0f);
 
         var fort = root.gameObject.AddComponent<CatFort>();
+        BlockBake.Begin("CatFort", root, side);
         fort._root = root;
         fort._width = width;
         fort._guardHeight = guardHeight;
@@ -71,6 +73,7 @@ public class CatFort : MonoBehaviour
         fort.GreatBox(root);
         fort.Post(root, side);
         fort.Height = 0.62f * width;
+        fort._model = BlockBake.End();
         structure.Health.Damaged += _ => fort.Flash();
         return fort;
     }
@@ -236,7 +239,8 @@ public class CatFort : MonoBehaviour
 
     void Part(Transform parent, Vector3 center, Vector3 size, Color color, Vector3 euler = default)
     {
-        var r = BlockFigure.Cube(parent, center, size, color, euler);
+        var r = BlockFigure.Cube(parent, center, size, color, euler, takesShadows: true);
+        if (r == null) return;   // its model brings it
         _parts.Add(r);
         _paint.Add(r.sharedMaterial);
     }
@@ -250,7 +254,8 @@ public class CatFort : MonoBehaviour
 
     void Paint(bool white)
     {
+        if (_model != null) _model.Flash = white ? 1f : 0f;
         for (int i = 0; i < _parts.Count; i++)
-            if (_parts[i] != null) _parts[i].sharedMaterial = white ? BlockFigure.Material(Color.white) : _paint[i];
+            if (_parts[i] != null) _parts[i].sharedMaterial = white ? BlockFigure.Material(Color.white, true) : _paint[i];
     }
 }

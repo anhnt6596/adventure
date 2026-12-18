@@ -29,6 +29,7 @@ public class ArcherHut : MonoBehaviour, IShooterView
     static readonly Color TargetGold = new Color(1f, 0.8f, 0.2f);
 
     readonly List<Renderer> _parts = new List<Renderer>();
+    FigureModel _model;   // its Blender model, if it has one (BlockBake): the boxes not in _parts
     readonly List<Material> _paint = new List<Material>();
     readonly BlockFigure[] _dogs = new BlockFigure[2];
     BlockFigure _shooter;
@@ -50,6 +51,7 @@ public class ArcherHut : MonoBehaviour, IShooterView
         root.localScale = Vector3.one * scale;
 
         var hut = root.gameObject.AddComponent<ArcherHut>();
+        BlockBake.Begin("ArcherHut", root, side);
         hut.Lookout(root, side);
         hut.Target(root);
         for (int i = 0; i < hut._dogs.Length; i++)
@@ -60,6 +62,7 @@ public class ArcherHut : MonoBehaviour, IShooterView
             hut._dogs[i] = BlockFigure.Create(archer, spot, DogHeight);
         }
         hut.Height = Mathf.Max(Floor + DogHeight, StiltTop) * scale;
+        hut._model = BlockBake.End();
         structure.Health.Damaged += _ => hut.Flash();
         return hut;
     }
@@ -100,7 +103,8 @@ public class ArcherHut : MonoBehaviour, IShooterView
 
     void Part(Transform parent, Vector3 center, Vector3 size, Color color)
     {
-        var r = BlockFigure.Cube(parent, center, size, color);
+        var r = BlockFigure.Cube(parent, center, size, color, takesShadows: true);
+        if (r == null) return;   // its model brings it
         _parts.Add(r);
         _paint.Add(r.sharedMaterial);
     }
@@ -151,7 +155,8 @@ public class ArcherHut : MonoBehaviour, IShooterView
 
     void Paint(bool white)
     {
+        if (_model != null) _model.Flash = white ? 1f : 0f;
         for (int i = 0; i < _parts.Count; i++)
-            if (_parts[i] != null) _parts[i].sharedMaterial = white ? BlockFigure.Material(Color.white) : _paint[i];
+            if (_parts[i] != null) _parts[i].sharedMaterial = white ? BlockFigure.Material(Color.white, true) : _paint[i];
     }
 }

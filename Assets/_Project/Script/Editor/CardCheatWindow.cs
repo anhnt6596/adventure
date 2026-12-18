@@ -46,14 +46,20 @@ public class CardCheatWindow : EditorWindow
             if (card == null) continue;
             EditorGUILayout.BeginHorizontal();
             bool owned = cards.Owns(card.id);
-            EditorGUILayout.LabelField($"{card.displayName}  [{card.rarity}]", GUILayout.Width(160));
-            EditorGUILayout.LabelField(owned ? $"Lv {cards.Level(card.id)}" : "locked", GUILayout.Width(55));
+            EditorGUILayout.LabelField($"{card.displayName}  [{card.startStars}★]", GUILayout.Width(160));
+            EditorGUILayout.LabelField(owned ? $"Lv {cards.Level(card.id)} ★{cards.Rank(card.id)}" : "locked", GUILayout.Width(75));
             EditorGUILayout.LabelField($"{cards.Shards(card.id)} shards", GUILayout.Width(75));
             using (new EditorGUI.DisabledScope(owned))
                 if (GUILayout.Button("Unlock", GUILayout.Width(60))) cards.DebugUnlock(card.id);
             if (GUILayout.Button("+1", GUILayout.Width(36))) cards.DebugAddShards(card.id, 1);
             if (GUILayout.Button("+5", GUILayout.Width(36))) cards.DebugAddShards(card.id, 5);
             if (GUILayout.Button("+10", GUILayout.Width(40))) cards.DebugAddShards(card.id, 10);
+            using (new EditorGUI.DisabledScope(!owned))
+                if (GUILayout.Button("+★", GUILayout.Width(40))) cards.DebugRankUp(card);
+            if (card.kind == CardKind.Admiral)
+                using (new EditorGUI.DisabledScope(!owned || cards.Admiral == card.id))
+                    if (GUILayout.Button(cards.Admiral == card.id ? "Admiral" : "Set admiral", GUILayout.Width(90)))
+                        cards.SetAdmiral(card.id);
             EditorGUILayout.EndHorizontal();
         }
         EditorGUILayout.EndScrollView();

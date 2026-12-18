@@ -58,3 +58,9 @@ crashlytics-build.properties
 Thumbs.db
 
 .superpowers/
+
+# Blender preview renders
+Tools/Blender/previews/
+# Figure boxes dumped from Unity (DogvsCat/Models/Dump figures), input to Tools/Blender/build.py
+Tools/Blender/blocks/
+__pycache__/
