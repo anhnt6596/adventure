@@ -271,6 +271,9 @@ def finish(fig, views, out_dir=MODELS, preview_dir=PREVIEWS, water=None, glb_js=
         mesh_smooth_type='FACE', add_leaf_bones=False, use_mesh_modifiers=True, bake_anim=False,
         colors_type='SRGB')
     turn_for_unity(turned)
+    # Their world matrices as they stand now, not as the export last evaluated them (turned): else a part put back
+    # under its parent lands turned round it (a sail behind its mast in the GLB).
+    bpy.context.view_layer.update()
     for ob, parent in nested:
         world = ob.matrix_world.copy()
         ob.parent = parent

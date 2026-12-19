@@ -1,7 +1,8 @@
 using UnityEditor;
 using UnityEngine;
 
-// Dev tool: during a match with the Fishing Dog in the deck, land a catch at once instead of waiting for the next.
+// Dev tool: during a match with the Fishing Dog in the deck, land a catch at once instead of waiting for the next:
+// one fisher's, or every fisher's (on the ship each slot played has its own).
 public class FishingCheatWindow : EditorWindow
 {
     [MenuItem("DogvsCat/Cheats/Fishing")]
@@ -11,13 +12,26 @@ public class FishingCheatWindow : EditorWindow
 
     void OnGUI()
     {
-        var fisher = EditorApplication.isPlaying ? FindFirstObjectByType<Fisher>() : null;
-        if (fisher == null)
+        var fishers = EditorApplication.isPlaying
+            ? FindObjectsByType<Fisher>()
+            : new Fisher[0];
+        if (fishers.Length == 0)
         {
-            EditorGUILayout.HelpBox("Play a match with the Fishing Dog in the deck to use this.", MessageType.Info);
+            EditorGUILayout.HelpBox(
+                "Play a match with the Fishing Dog in the deck to use this (on the ship, play the card into a fishing slot first).",
+                MessageType.Info);
             return;
         }
-        EditorGUILayout.LabelField($"Next catch: {fisher.Progress:P0} of {fisher.Interval:0.#}s, {fisher.Amount} meat");
-        if (GUILayout.Button("Catch now", GUILayout.Height(24))) fisher.Catch();
+        System.Array.Sort(fishers, (a, b) => a.Slot.CompareTo(b.Slot));
+        foreach (var fisher in fishers)
+        {
+            EditorGUILayout.BeginHorizontal();
+            string who = fisher.Slot >= 0 ? $"Slot {fisher.Slot}" : "Base";
+            EditorGUILayout.LabelField($"{who}: next catch {fisher.Progress:P0} of {fisher.Interval:0.#}s, {fisher.Amount} meat");
+            if (GUILayout.Button("Catch now", GUILayout.Width(90))) fisher.Catch();
+            EditorGUILayout.EndHorizontal();
+        }
+        if (fishers.Length > 1 && GUILayout.Button("Catch all", GUILayout.Height(24)))
+            foreach (var fisher in fishers) fisher.Catch();
     }
 }

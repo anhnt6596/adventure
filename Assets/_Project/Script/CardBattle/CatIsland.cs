@@ -133,7 +133,7 @@ public class CatIsland : MonoBehaviour
         Beach();
         Bridge();
         GatePath();
-        Courtyard();
+        BrickFloor();   // the courtyard as a texture; Courtyard() (the bricks as boxes) is kept, unused
         Base(guardHeight);
         Lighthouse();
         Village();
@@ -447,39 +447,35 @@ public class CatIsland : MonoBehaviour
         EarthWalls();
     }
 
-    // The earth under the ground: only the walls that can be seen. A cell's wall on its +x, -x and -z sides (the camera
-    // turns, but never round to the back; nothing sees a +z one) goes up from the neighbour's top, or from
-    // just under the seabed where the neighbour is water, to its own; none where the neighbour stands as high. No tops
+    // The earth under the ground. A cell's wall on each of its four sides (the island's earth walls stand all round it,
+    // the back ones too: the user wanted them) goes up from the neighbour's top, or from just under the seabed where
+    // the neighbour is water, to its own; none where the neighbour stands as high. No tops
     // (the ground covers them), no bottoms, so nothing inside the island. Two meshes: Cliff (terraces), Dirt (level 0).
     void EarthWalls()
     {
         float EarthTop(int x, int z) => (InCombat(x, z) ? 0 : Tier(x, z)) * TierH - 0.1f;
         var walls = new[] { (new List<Vector3>(), new List<Vector3>(), Cliff, "Cliff"), (new List<Vector3>(), new List<Vector3>(), Dirt, "Dirt") };
-        // In the island's back half (past the middle of its land), a wall down to the sea is left out only where that
-        // sea has land in front of it, toward -z, in its column (a cove behind the island): nothing sees it there. Where
-        // that sea is open to the front, the wall shows from the front and stays. Terrace walls between cells stay.
-        Behind(0f, 0f);   // sets _backLine
-        float backLine = _backLine;
-        bool Hidden(int sx, int sz) { for (int j = sz - 1; j >= sz - 60; j--) if (Land(sx, j)) return true; return false; }
         foreach (var c in _land)
         {
             float top = EarthTop(c.x, c.y);
             var (verts, normals, _, _) = walls[top > 0f ? 0 : 1];
-            bool back = (c.y + 0.5f) * Tile > backLine;
-            bool Skip(int nx, int nz) => back && !Land(nx, nz) && Hidden(nx, nz);
             float x0 = c.x * Tile, x1 = x0 + Tile, z0 = c.y * Tile, z1 = z0 + Tile;
             // +x side
             float low = Land(c.x + 1, c.y) ? EarthTop(c.x + 1, c.y) : BedUnder(x1, z0, x1 + 0.5f, z1) - 0.2f;
-            if (low < top - 1e-3f && !Skip(c.x + 1, c.y))
+            if (low < top - 1e-3f)
                 Quad(verts, normals, Vector3.right, new Vector3(x1, low, z0), new Vector3(x1, low, z1), new Vector3(x1, top, z1), new Vector3(x1, top, z0));
             // -x side (seen when the camera turns)
             low = Land(c.x - 1, c.y) ? EarthTop(c.x - 1, c.y) : BedUnder(x0 - 0.5f, z0, x0, z1) - 0.2f;
-            if (low < top - 1e-3f && !Skip(c.x - 1, c.y))
+            if (low < top - 1e-3f)
                 Quad(verts, normals, Vector3.left, new Vector3(x0, low, z1), new Vector3(x0, low, z0), new Vector3(x0, top, z0), new Vector3(x0, top, z1));
             // -z side
             low = Land(c.x, c.y - 1) ? EarthTop(c.x, c.y - 1) : BedUnder(x0, z0 - 0.5f, x1, z0) - 0.2f;
-            if (low < top - 1e-3f && !Skip(c.x, c.y - 1))
+            if (low < top - 1e-3f)
                 Quad(verts, normals, Vector3.back, new Vector3(x0, low, z0), new Vector3(x1, low, z0), new Vector3(x1, top, z0), new Vector3(x0, top, z0));
+            // +z side (the back)
+            low = Land(c.x, c.y + 1) ? EarthTop(c.x, c.y + 1) : BedUnder(x0, z1, x1, z1 + 0.5f) - 0.2f;
+            if (low < top - 1e-3f)
+                Quad(verts, normals, Vector3.forward, new Vector3(x1, low, z1), new Vector3(x0, low, z1), new Vector3(x0, top, z1), new Vector3(x1, top, z1));
         }
         var mat = Resources.Load<Material>("Look/Figure");
         foreach (var (verts, normals, color, name) in walls)
@@ -812,7 +808,15 @@ public class CatIsland : MonoBehaviour
         bed.transform.SetParent(_dressing, false);
         bed.AddComponent<MeshFilter>().sharedMesh = mesh;
         var r = bed.AddComponent<MeshRenderer>();
-        r.sharedMaterial = Resources.Load<Material>("Look/Figure");
+        // Lit as the figures, with the mockup's light rippling over the shallows (Game/Seabed); its depth is measured
+        // from the water level in the mesh's own space. Look/Figure if the seabed material is missing.
+        var seabed = Resources.Load<Material>("Look/Seabed");
+        if (seabed != null)
+        {
+            seabed = new Material(seabed);
+            seabed.SetFloat("_WaterY", WaterY);
+        }
+        r.sharedMaterial = seabed != null ? seabed : Resources.Load<Material>("Look/Figure");
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
     }
 
@@ -961,6 +965,58 @@ public class CatIsland : MonoBehaviour
                     }
                 }
             }
+    }
+
+    // The courtyard bricks as a texture (in use, as the mockup's brickFloor): the same bricks, size, joint and four
+    // tones as Courtyard(), drawn into Art/Textures/Resources/CourtyardBricks.png (the mockup's img/courtyard-bricks.png),
+    // which repeats every 2x2 cells (4x4 units). Laid on the paved cells as flat quads at the bricks' top, the cells
+    // merged into rectangles; UVs are world units / 4, so the picture tiles with no seam and its edge is the cells' edge.
+    // v = -z / 4: the picture's top row sits at z = 0 (mod 4) and runs down with z, as in the mockup (three.js, flipY off,
+    // v from the top; Unity's v runs from the bottom). Lit as the ground (Game/Ground), takes shadows, casts none.
+    void BrickFloor()
+    {
+        const float H = 0.012f, Repeat = 4f;
+        var cells = new List<(Vector2Int c, string kind)>();
+        for (int y = CY0; y <= CY1; y++)
+            for (int x = CX0; x <= CX1; x++)
+                if (CombatCell(x, y) == 'B' || CombatCell(x, y) == 'C') cells.Add((new Vector2Int(x, y), "paved"));
+        var verts = new List<Vector3>();
+        var uvs = new List<Vector2>();
+        var tris = new List<int>();
+        Merged(cells, (c, _, w, h) =>
+        {
+            float x0 = c.x * Tile, x1 = (c.x + w) * Tile, z0 = c.y * Tile, z1 = (c.y + h) * Tile;
+            int n = verts.Count;
+            foreach (var (x, z) in new[] { (x0, z0), (x0, z1), (x1, z1), (x1, z0) })
+            {
+                verts.Add(new Vector3(x, H, z));
+                uvs.Add(new Vector2(x / Repeat, -z / Repeat));
+            }
+            // Facing up (Unity: clockwise seen from above, +x right and +z up the page).
+            tris.Add(n); tris.Add(n + 1); tris.Add(n + 2);
+            tris.Add(n); tris.Add(n + 2); tris.Add(n + 3);
+        });
+        if (verts.Count == 0) return;
+        var normals = new Vector3[verts.Count];
+        var cols = new Color[verts.Count];
+        for (int i = 0; i < normals.Length; i++) { normals[i] = Vector3.up; cols[i] = Color.white; }
+        var mesh = new Mesh { name = "CourtyardBricks" };
+        mesh.SetVertices(verts);
+        mesh.SetNormals(normals);
+        mesh.colors = cols;
+        mesh.SetUVs(0, uvs);
+        mesh.SetTriangles(tris, 0);
+        mesh.RecalculateBounds();
+        var mat = new Material(Resources.Load<Material>("Look/Ground")) { name = "CourtyardBricks" };
+        mat.SetTexture("_BaseMap", Resources.Load<Texture2D>("CourtyardBricks"));
+        mat.SetColor("_BaseColor", Color.white);
+        var go = new GameObject("CourtyardBricks") { layer = gameObject.layer };
+        go.transform.SetParent(_top, false);
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var r = go.AddComponent<MeshRenderer>();
+        r.sharedMaterial = mat;
+        r.receiveShadows = true;
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
     }
 
     // The game's own cat fort on its 2x2 cells, its gate toward the bridge.
@@ -1529,7 +1585,7 @@ public class CatIsland : MonoBehaviour
     static readonly float[] ShotKeys = { 0f, 3.5f, 6.5f, ArriveTime + LandAfter + 2.4f, ArriveTime + LandAfter + 5f };   // helm, air, ship, admiral, battle
     // Ship-local hold widths: over the helmsman's left shoulder, ahead of the ensign's staff; ahead over the bow.
     static readonly Vector3 HelmEye = new Vector3(-0.2f, 0.66f, 1.1f), HelmLook = new Vector3(0f, 0.3f, -1.6f);   // lowered with the sterncastle and the keep
-    static readonly Vector3 AdmiralAt = new Vector3(0f, 0.35f, 0.215f);   // over the first admiral's hatch
+    static readonly Vector3 AdmiralAt = new Vector3(0f, 0.35f, 0.305f);   // over the first admiral's hatch (the walled keep sets it back)
     const float AirBack = 13f, AirUp = 9f;   // units behind (astern of) and above the ship
     const float ShipFocusUp = 1.2f;          // the point watched on the ship, above its deck
     const float AdmiralNear = 0.8f;          // how much closer than the battle camera on the admiral

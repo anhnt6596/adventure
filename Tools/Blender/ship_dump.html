@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>ship dump</title>
 <!-- Run headless by dog_ship.py: builds the mockup ship (Docs/ui-mockups/ship-model.js, the design) and writes every
-     block of it into #out as JSON, for Blender to make the same ship. Blocks are given in the ship's frame (hold
+     block of it into #out as JSON, for Blender to make the same ship (h: the faces the mockup leaves out, bits
+     -x, +x, -y, +y, -z, +z, none of them ever seen). Blocks are given in the ship's frame (hold
      widths, Unity axes); a named object is a moving part or attach point, the blocks under it belong to it. -->
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }</script>
 <script src="../../Docs/ui-mockups/ship-model.js"></script>
@@ -15,7 +16,7 @@ const inv = ship.matrixWorld.clone().invert();
 const inShip = o => inv.clone().multiply(o.matrixWorld);
 const extra = new Set();
 for (const e of M.extras) e.traverse(o => extra.add(o));
-const isSpot = name => /^(Admiral\d|Guard\d|Helm\d+)$/.test(name);
+const isSpot = name => /^(Admiral\d|Guard\d|Helm\d+|Fish\d)$/.test(name);
 const named = o => { for (let p = o; p && p !== ship; p = p.parent) if (p.name && !isSpot(p.name)) return p.name; return null; };
 const movers = [], parts = [], at = [];
 ship.traverse(o => {
@@ -23,7 +24,7 @@ ship.traverse(o => {
   if (isSpot(o.name)) { at.push({ name: o.name, at: new THREE.Vector3().setFromMatrixPosition(inShip(o)).toArray() }); return; }
   if (extra.has(o)) return;
   if (o.name) movers.push({ name: o.name, parent: named(o.parent), at: new THREE.Vector3().setFromMatrixPosition(inShip(o)).toArray() });
-  if (o.isMesh) parts.push({ mover: named(o), m: inShip(o).elements.map(v => +v.toFixed(6)), c: o.userData.col, p: o.userData.picture ? 1 : 0, t: o.userData.takes ? 1 : 0 });
+  if (o.isMesh) parts.push({ mover: named(o), m: inShip(o).elements.map(v => +v.toFixed(6)), c: o.userData.col, p: o.userData.picture === 'front' ? 2 : o.userData.picture ? 1 : 0, u: o.userData.bands || 0, t: o.userData.takes ? 1 : 0, h: o.userData.hide || 0 });
 });
 document.getElementById('out').textContent = JSON.stringify({ movers, parts, spots: at });
 </script></body></html>

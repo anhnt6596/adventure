@@ -59,6 +59,21 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
     // An offensive troop walks here first, then on toward the hostile base.
     public void SetWaypoint(Vector3 at) => _waypoint = at;
 
+    // Up on a hut of the base as a defender (BattleWorld.PostDefender): it never walks, shoots only what is within its
+    // reach, and is out of reach of melee blows and ground slams, which do not climb up there; shots still find it.
+    // Its body leaves the collision world, so nothing on the deck below shoves it off.
+    bool _perched;
+    public bool Perched => _perched;
+
+    public void Perch()
+    {
+        _perched = true;
+        var b = GetComponent<CollisionBody>();
+        if (b != null) b.enabled = false;
+    }
+
+    public static bool IsPerched(IDamageable d) => d is Component c && c != null && c.GetComponent<Troop>() is Troop t && t._perched;
+
     public override int Team => _health != null ? _health.Team : Teams.Universal;
     public override IDamageableConfig DamageableConfig => _health;
     protected override float MoveSpeed => _stats != null ? _stats.speed : 0f;
@@ -177,7 +192,7 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
 
     void Climb()
     {
-        if (_figure == null || _stats == null || _stats.flying || _world == null || !_self.IsAlive) return;
+        if (_figure == null || _stats == null || _stats.flying || _perched || _world == null || !_self.IsAlive) return;
         float t = NavBlockers.Crossing(transform.position, BodyRadius, Team);
         if (t < 0f)
         {
@@ -247,7 +262,7 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
                 _locked = !_onBuilding;
                 Face(to);
             }
-            else
+            else if (!_perched)
             {
                 Move(Chase(ApproachPoint(_target), dt));
                 _walked = true;
@@ -255,6 +270,7 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
             return;
         }
         _attack.Tick(null, false, dt);
+        if (_perched) return;   // a defender stays on its hut
 
         if (_role == TroopRole.Offensive)
         {
@@ -303,7 +319,7 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
         CombatWorld.Instance.Overlap(at, radius, Team, Struck);
         foreach (var d in Struck)
         {
-            if (d == null || !d.IsAlive || d.Team == Teams.Universal || IsFlying(d) && !_stats.hitsAir) continue;
+            if (d == null || !d.IsAlive || d.Team == Teams.Universal || IsFlying(d) && !_stats.hitsAir || IsPerched(d)) continue;
             Vector3 off = d.Position - at;
             off.y = 0f;
             float k = Mathf.InverseLerp(0.5f * radius, radius, off.magnitude - d.HitRadius);
@@ -363,16 +379,16 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
         float stand = BodyRadius + _stats.range * BattleWorld.Tile * 0.5f;
         float myGap = Gap(target, transform.position);
         float step = BodyRadius * 4f;   // the model is wider than its body
-        float half = SquareHalf(target);
+        Vector2 half = RectHalf(target);
 
-        if (half > 0f)
+        if (half.x > 0f)
         {
-            float h = half + stand;
-            float start = SquareParam(local, h);
-            for (float d = 0f; d <= 2f * h; d += step)
+            Vector2 h = half + Vector2.one * stand;
+            float start = RectParam(local, h);
+            for (float d = 0f; d <= h.x + h.y; d += step)
                 foreach (float side in d == 0f ? Once : BothWays)
                 {
-                    Vector3 spot = centre + SquarePoint(start + d * side, h);
+                    Vector3 spot = centre + RectPoint(start + d * side, h);
                     if (!SpotTaken(spot, target, myGap)) return spot;
                 }
         }
@@ -396,14 +412,39 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
     static float SquareHalf(IDamageable t) =>
         t is Component c && c.TryGetComponent<BattleStructure>(out var s) ? s.SquareHalf : 0f;
 
-    // How far a point is from a target's outline: its square's walls, or its round body's rim.
+    static Vector2 RectHalf(IDamageable t) =>
+        t is Component c && c.TryGetComponent<BattleStructure>(out var s) ? s.RectHalf : Vector2.zero;
+
+    // How far a point is from a target's outline: its square's (or the ship's oblong's) walls, or its round body's rim.
     static float Gap(IDamageable t, Vector3 from)
     {
         Vector3 d = from - t.Position;
-        float half = SquareHalf(t);
-        if (half <= 0f) return new Vector2(d.x, d.z).magnitude - t.HitRadius;
-        float dx = Mathf.Max(Mathf.Abs(d.x) - half, 0f), dz = Mathf.Max(Mathf.Abs(d.z) - half, 0f);
+        Vector2 half = RectHalf(t);
+        if (half.x <= 0f) return new Vector2(d.x, d.z).magnitude - t.HitRadius;
+        float dx = Mathf.Max(Mathf.Abs(d.x) - half.x, 0f), dz = Mathf.Max(Mathf.Abs(d.z) - half.y, 0f);
         return Mathf.Sqrt(dx * dx + dz * dz);
+    }
+
+    // An oblong of half sizes h (x across, y along z) walked round from its (h.x, -h.y) corner, as the square below:
+    // the distance along it of the point nearest a position, and the point a distance along it.
+    static float RectParam(Vector3 p, Vector2 h)
+    {
+        float x = Mathf.Clamp(p.x, -h.x, h.x), z = Mathf.Clamp(p.z, -h.y, h.y);
+        if (Mathf.Abs(p.x) * h.y >= Mathf.Abs(p.z) * h.x)
+            return p.x >= 0f ? z + h.y : 2f * h.y + 2f * h.x + h.y - z;
+        return p.z >= 0f ? 2f * h.y + h.x - x : 4f * h.y + 2f * h.x + h.x + x;
+    }
+
+    static Vector3 RectPoint(float s, Vector2 h)
+    {
+        s = Mathf.Repeat(s, 4f * (h.x + h.y));
+        if (s < 2f * h.y) return new Vector3(h.x, 0f, s - h.y);
+        s -= 2f * h.y;
+        if (s < 2f * h.x) return new Vector3(h.x - s, 0f, h.y);
+        s -= 2f * h.x;
+        if (s < 2f * h.y) return new Vector3(-h.x, 0f, h.y - s);
+        s -= 2f * h.y;
+        return new Vector3(s - h.x, 0f, -h.y);
     }
 
     // A square of half side h walked round from its (h, -h) corner: the distance along it of the point nearest
@@ -456,14 +497,17 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
 
     float Sight => _stats.sight * BattleWorld.Tile;
 
-    // A melee blow reaches neither a tower up on a pedestal nor a troop in the air; only troops that shoot do.
+    // A melee blow reaches neither a tower up on a pedestal, a troop in the air nor a defender up on a hut; only troops
+    // that shoot do.
     bool Reachable(IDamageable t) =>
         _stats.timing.projectileSpeed > 0f
-        || !(IsFlying(t) || t is Component c && c.GetComponentInParent<BattleStructure>() is BattleStructure s && s.Raised);
+        || !(IsFlying(t) || IsPerched(t) || t is Component c && c.GetComponentInParent<BattleStructure>() is BattleStructure s && s.Raised);
 
     bool Valid(IDamageable t)
     {
         if (t == null || !t.IsAlive || !Reachable(t)) return false;
+        // A defender cannot walk up to anything: only what is already within its reach is worth choosing.
+        if (_perched && Gap(t, transform.position) - BodyRadius > _stats.range * BattleWorld.Tile) return false;
         // A barrier is gone round, through the gap it leaves; only one held up by it bites it.
         if (!Stuck && t is Component w && w.GetComponentInParent<BattleStructure>() is BattleStructure wall && wall.Barrier)
             return false;

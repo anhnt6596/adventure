@@ -11,6 +11,17 @@ function DogShipFbx(THREE, GLTFLoader, M) {
   // glTF's axes are Unity's with x turned round; its units are Unity's, the ship's frame is in hold widths.
   const holder = new THREE.Group(); holder.scale.set(-1 / Width, 1 / Width, 1 / Width); M.ship.add(holder);
   const parts = {}, base = {};
+  let picture = null, bands = null;
+  const pictureMat = () => picture || (picture = (() => {
+    const tex = window.DefaultFlag ? new THREE.TextureLoader().load(window.DefaultFlag) : null;
+    if (tex) tex.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshLambertMaterial(tex ? { map: tex } : { color: 0xf7efdc });
+  })());
+  const bandsMat = () => bands || (bands = (() => {
+    const cv = M.textures.hullBands, tex = cv ? new THREE.CanvasTexture(cv) : null;
+    if (tex) { tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; }
+    return new THREE.MeshLambertMaterial(tex ? { map: tex } : { vertexColors: true });
+  })());
   const data = Uint8Array.from(atob(window.DogShipGlb), c => c.charCodeAt(0)).buffer;
   new GLTFLoader().parse(data, '', gltf => {
     holder.add(gltf.scene);
@@ -19,7 +30,10 @@ function DogShipFbx(THREE, GLTFLoader, M) {
       base[o.name] = o.position.clone();
       if (o.isMesh) {
         o.castShadow = o.receiveShadow = true;
-        o.material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+        // The model's own UVs: the sails' fronts (and the ensign) show the flag's picture, the hull its band strip.
+        const name = o.material && o.material.name;
+        o.material = name === 'ClothNoShadows' ? pictureMat() : name === 'HullBands' ? bandsMat()
+          : new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
       }
     });
     // The flag hangs where the model's staff has it.

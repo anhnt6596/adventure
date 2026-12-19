@@ -19,6 +19,7 @@
   <button id="fogBtn" class="alt">Ẩn sương</button>
   <button id="waterBtn" class="alt">Ẩn nước</button>
   <button id="trisBtn" class="alt">Hiện tris</button>
+  <button id="brickBtn" class="alt">Gạch: texture</button>
   <span id="trisCount" style="display:none; color:#123a52; font-weight:700"></span>
 </div>
 <script src="cloths.js"></script>
@@ -55,7 +56,7 @@ const Tile = 2;
 const WaterY = -0.72;     // the ship's waterline (0.2 hold widths below its deck)
 // Behind the island, which no camera ever sees (it turns, but never round to the back): its back half, past the
 // middle of its land (backLine), and anything past its back coast; each island's own shape decides where that is.
-// No beach, no rocks and no walls down to the sea there.
+// No beach and no rocks there; its earth walls stay (see below), so the island stands as one solid block.
 let backRows = null, backLine = 0;
 // pastCoast only: just what lies past the back coast, column by column (the seabed: its sides show from the front).
 function behind(x, z, pastCoast = false) {
@@ -253,30 +254,26 @@ merged(groundCells, (c, w, h) => {
   const [group, t, col] = c.kind.split('|'), y = t * TierH;
   part(group === 'top' ? top : dressing, [(c.x + w / 2) * Tile, y - 0.05, (c.y + h / 2) * Tile], [w * Tile, 0.1, h * Tile], Ground[col]);
 });
-// The earth under the ground: only the walls that can be seen. A cell's wall on a side goes up from its neighbour's
-// top (or the sea's floor where there is none) to its own; none where the neighbour stands as high, none facing +z
-// (no camera ever sees those, see openBox), no tops (the ground covers them) and no bottoms.
+// The earth under the ground: the island's outer walls, so it stands as one solid block, its back and its back half
+// too. A cell's wall on a side (all four, +z included) goes up from its neighbour's top (or the sea's floor where
+// there is none) to its own; none where the neighbour stands as high (that is inside the block), no tops (the ground
+// covers them) and no bottoms.
 {
   const Bottom = WaterY - 5.6,   // below the deepest seabed, so no gap opens under the cliffs
    earthTop = (x, y) => land(x, y) ? (inCombat(x, y) ? 0 : tier(x, y)) * TierH - 0.1 : Bottom;
   const walls = { cliff: [], dirt: [] };
   const quad = (list, p0, p1, p2, p3) => list.push(...p0, ...p1, ...p2, ...p0, ...p2, ...p3);
-  // The island's back half (past the middle of its land, so each island's own shape decides it): no wall down to the
-  // sea, as no camera goes round the back. But only where the sea beside the wall has land in front of it in its own
-  // column (a cove behind the island): where that sea is open to the front, the wall shows from the front and stays
-  // (dropping it left a hole the user saw). Terrace walls between its own cells stay.
-  behind(0, 0);   // sets backLine
-  const hidden = (sx, sy) => { for (let j = sy - 1; j >= sy - 60; j--) if (land(sx, j)) return true; return false; };
   for (const c of earthCells) {
     const { x, y } = c, t = Number(c.kind), top = t * TierH - 0.1, list = t > 0 ? walls.cliff : walls.dirt;
     const x0 = x * Tile, x1 = x0 + Tile, z0 = y * Tile, z1 = z0 + Tile;
-    const back = (y + 0.5) * Tile > backLine;
     let lo = earthTop(x + 1, y);   // +x
-    if (lo < top && !(back && !land(x + 1, y) && hidden(x + 1, y))) quad(list, [x1, lo, z0], [x1, lo, z1], [x1, top, z1], [x1, top, z0]);
+    if (lo < top) quad(list, [x1, lo, z0], [x1, lo, z1], [x1, top, z1], [x1, top, z0]);
     lo = earthTop(x - 1, y);       // -x (seen when the camera turns)
-    if (lo < top && !(back && !land(x - 1, y) && hidden(x - 1, y))) quad(list, [x0, lo, z1], [x0, lo, z0], [x0, top, z0], [x0, top, z1]);
+    if (lo < top) quad(list, [x0, lo, z1], [x0, lo, z0], [x0, top, z0], [x0, top, z1]);
     lo = earthTop(x, y - 1);       // -z (the front)
-    if (lo < top && !(back && !land(x, y - 1) && hidden(x, y - 1))) quad(list, [x0, lo, z0], [x1, lo, z0], [x1, top, z0], [x0, top, z0]);
+    if (lo < top) quad(list, [x0, lo, z0], [x1, lo, z0], [x1, top, z0], [x0, top, z0]);
+    lo = earthTop(x, y + 1);       // +z (the back)
+    if (lo < top) quad(list, [x1, lo, z1], [x0, lo, z1], [x0, top, z1], [x1, top, z1]);
   }
   for (const [k, col] of [['cliff', Cliff], ['dirt', Dirt]]) {
     const g = new THREE.BufferGeometry();
@@ -621,10 +618,15 @@ const seaTime = { value: 0 };
 })();
 
 // ---------- the courtyard round the base: brick pavers ----------
-// Small bricks in running bond on the mortar, in four tones, a thin joint between them. Rows run along x, seven to a
-// cell, each row's bricks within the stretches of courtyard cells it crosses, so the edge is clean on the cells'
-// edges and no row hangs over the grass. Only looks; its own hash, not rnd().
+// The bricks as boxes (the old way, kept to compare: the "Gạch" button): small bricks in running bond on the mortar,
+// in four tones, a thin joint between them. Rows run along x, seven to a cell, each row's bricks within the stretches
+// of courtyard cells it crosses, so the edge is clean on the cells' edges and no row hangs over the grass. Only
+// looks; its own hash, not rnd(). About 6,300 triangles.
+const BrickRows = 7, BrickLong = Tile / 4, BrickJoint = 0.04, BrickH = 0.012;
+const BrickTones = [Brick, tint(Brick, 0.9), tint(Brick, 1.06), [0.72, 0.42, 0.33]];
+const brickBoxes = [];
 (function courtyard() {
+  const from = top.children.length;
   const paved = (x, y) => inCombat(x, y) && 'BC'.includes(combatCell(x, y));
   const Rows = 7, Pitch = Tile / Rows, Long = Tile / 4, Joint = 0.04, H = 0.012;
   const Tones = [Brick, tint(Brick, 0.9), tint(Brick, 1.06), [0.72, 0.42, 0.33]];
@@ -643,7 +645,79 @@ const seaTime = { value: 0 };
       }
     }
   }
+  brickBoxes.push(...top.children.slice(from));
 })();
+// The bricks as a texture (in use): the same bricks, size, joint and four tones, but the tones laid out so the pattern
+// repeats every 2x2 cells (4x4 units: 14 rows of 8 bricks), drawn once into a small picture
+// (img/courtyard-bricks.png is the same picture, for Unity) and laid on the paved cells as flat quads at the bricks'
+// top. The quads are the cells merged into rectangles; their UVs are world units / 4, so the picture tiles with no
+// seam from cell to cell and its edge is the cells' edge. 256 px for 4 units, 64 px a unit: from the battle camera
+// a unit is about 75-100 px on screen, so one texel is about one pixel and the 2.5 px joint still reads; 128 px was
+// blurry there. Mipmaps, linear filtering and anisotropy: the battle camera sees it at a slant (30 degrees) and turns,
+// so nearest or no mipmaps shimmer on the joints; zoomed right in, linear only softens the joint a little.
+const BrickTile = 4, BrickPx = 256;
+const brickCanvas = (() => {
+  const cv = document.createElement('canvas'); cv.width = cv.height = BrickPx;
+  const g = cv.getContext('2d'), s = BrickPx / BrickTile, rows = BrickTile * BrickRows / Tile, per = BrickTile / BrickLong;
+  const css = c => new THREE.Color(...c).getStyle();   // the tones are linear, as mat() takes them; the picture is sRGB
+  g.fillStyle = css(Mortar); g.fillRect(0, 0, BrickPx, BrickPx);
+  const pitch = Tile / BrickRows;
+  for (let r = 0; r < rows; r++) {
+    // Odd rows shifted half a brick (running bond); a brick cut by the picture's edge goes on at the other side.
+    const shift = (r % 2) * BrickLong / 2;
+    for (let k = 0; k < per; k++) {
+      const tone = BrickTones[Math.floor(hash(r * 17 + k, 95) * BrickTones.length)];
+      const x = k * BrickLong - shift + BrickJoint / 2, w = BrickLong - BrickJoint;
+      const y = r * pitch + BrickJoint / 2, h = pitch - BrickJoint;
+      // A light rim along two edges and a dark one along the other two, as if lit from one side: the bricks read as
+      // having some thickness with no extra triangles or textures.
+      const B = 2 / s;   // two pixels
+      for (const dx of [0, BrickTile]) {
+        const px = (x + dx) * s, py = y * s, pw = w * s, ph = h * s, b = B * s;
+        g.fillStyle = css(tone); g.fillRect(px, py, pw, ph);
+        g.fillStyle = css(tone.map(v => Math.min(1, v * 1.25))); g.fillRect(px, py, pw, b); g.fillRect(px, py, b, ph);
+        g.fillStyle = css(tone.map(v => v * 0.7)); g.fillRect(px, py + ph - b, pw, b); g.fillRect(px + pw - b, py, b, ph);
+      }
+    }
+  }
+  // For exporting the picture headless (?dumpbricks): its PNG as text in the page.
+  if (new URLSearchParams(location.search).has('dumpbricks')) { const p = document.createElement('pre'); p.id = 'bricks'; p.textContent = cv.toDataURL('image/png'); document.body.appendChild(p); }
+  return cv;
+})();
+const brickTex = (() => {
+  const t = new THREE.CanvasTexture(brickCanvas);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.flipY = false;   // v runs with z as the picture runs down, row 0 at the top
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
+  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return t;
+})();
+const brickFloor = (() => {
+  const pos = [], uv = [], idx = [];
+  const cells = [];
+  for (let y = CY0; y <= CY1; y++) for (let x = CX0; x <= CX1; x++)
+    if ('BC'.includes(combatCell(x, y))) cells.push({ x, y, kind: 'paved' });
+  merged(cells, (c, w, h) => {
+    const x0 = c.x * Tile, x1 = (c.x + w) * Tile, z0 = c.y * Tile, z1 = (c.y + h) * Tile, n = pos.length / 3;
+    for (const [x, z] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]) { pos.push(x, BrickH, z); uv.push(x / BrickTile, z / BrickTile); }
+    idx.push(n, n + 2, n + 1, n, n + 3, n + 2);   // facing up
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  // Lit like the rest of the ground; flat, so it takes shadows and casts none.
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: brickTex }));
+  m.receiveShadow = true; m.name = 'courtyard bricks'; top.add(m);
+  return m;
+})();
+let bricksAsBoxes = false;
+function showBricks(boxes) {
+  bricksAsBoxes = boxes;
+  for (const b of brickBoxes) b.visible = boxes;
+  brickFloor.visible = !boxes;
+}
+showBricks(false);
 
 // ---------- the cat base (stand-in for CatFort: 1.8 tiles, on its 2x2 cells) ----------
 (function base() {
@@ -1160,6 +1234,11 @@ document.getElementById('arrive').onclick = arrive;
 document.getElementById('shot').onclick = playShot;
 document.getElementById('flat').onclick = () => { dressing.visible = !dressing.visible; };
 document.getElementById('cam').onclick = battleView;
+// The courtyard's bricks: the texture (in use) or the old boxes, to compare.
+document.getElementById('brickBtn').onclick = e => {
+  showBricks(!bricksAsBoxes);
+  e.target.textContent = bricksAsBoxes ? 'Gạch: khối' : 'Gạch: texture';
+};
 // Views for checking the build: without the fog, without the water (to see the seabed), and the triangles.
 {
   const fog = scene.fog, btn = id => document.getElementById(id);

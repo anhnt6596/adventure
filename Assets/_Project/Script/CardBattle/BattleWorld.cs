@@ -204,7 +204,7 @@ public class BattleWorld
                         var ship = Ship;
                         PlayerBase = Track(BattleStructure.Build("PlayerBase", m.Position, keepStats, Teams.Player, _root,
                             b => ship.Defend(b, GuardHeight), ""));
-                        PlayerBase.MakeSquare(_config.playerBase.radius);
+                        ShipFootprint(ship);
                         WatchGarrison();
                         ship.ManGuards(PlayerBaseGuards.Count);
                         posts = ship.Guards;
@@ -692,6 +692,7 @@ public class BattleWorld
     public event System.Action<Vector3, int> GoldMade;
     public void AddFisher(Fisher fisher) => _fishers.Add(fisher);
     public void RemoveFisher(Fisher fisher) => _fishers.Remove(fisher);
+    public IReadOnlyList<Fisher> Fishers => _fishers;
 
     public float GoldRate
     {
@@ -808,7 +809,29 @@ public class BattleWorld
     // Right out of the gate: just past the base's body, which sits just clear of the walls its model draws, so a
     // troop comes out touching the base and never inside it.
     const float GateStep = 0.25f;
-    Vector3 GateOf(Vector3 basePosition, Vector3 dir) => basePosition + dir * (_config.playerBase.radius + GateStep);
+    Vector3 GateOf(Vector3 basePosition, Vector3 dir) => basePosition + dir * (PlayerFrontReach + GateStep);
+
+    // How far the player's base reaches out in front, world units: its square's half side, or on the ship out to the
+    // perimeter wall's outer face (ShipFootprint).
+    float _shipFrontReach;
+    float PlayerFrontReach => _shipFrontReach > 0f ? _shipFrontReach : _config.playerBase.radius;
+
+    // The ship's footprint: its keep's sides as the square's, its front out at the perimeter wall's outer face, so
+    // the cats stand and strike along the wall and never walk into the yard. The oblong is the same length behind
+    // as in front (only the stern is there, where no cat goes). Our own troops pass through it: they come out of the
+    // keep's inner door and cross the yard to the gate (DeployFromBase).
+    void ShipFootprint(DogShip ship)
+    {
+        float side = Mathf.Max(_config.playerBase.radius, ship.WallSideReach);
+        _shipFrontReach = Mathf.Max(_config.playerBase.radius, ship.WallFrontReach);
+        Vector3 bow = -ship.transform.forward;   // the ship is turned so its bow (local -z) faces the island
+        if (Mathf.Abs(bow.z) >= Mathf.Abs(bow.x)) PlayerBase.MakeRect(side, _shipFrontReach);
+        else PlayerBase.MakeRect(_shipFrontReach, side);
+        PlayerBase.GetComponent<CollisionBody>().SetLets(Teams.Player);
+    }
+
+    // On the ship a summoned troop stays this far (world units) inside the gate's sides, so it walks out clear of them.
+    const float GateMargin = 0.25f;
 
     // A troop card's troops come out of the player's base, at its front edge, facing the enemy, somewhere across it.
     // The middle of where a troop card's troops come out: the front of the player's base.
@@ -823,19 +846,114 @@ public class BattleWorld
         }
     }
 
+    // Summoning: every tap of a troop card puts out one troop (the card's troop count is left unread here), out of
+    // the base's door: DoorCentreChance of the time right in its middle, else somewhere round it, up to
+    // DoorSpreadAcross to either side and DoorSpreadOut ahead (world units), where a troop may stand.
+    public const float DoorCentreChance = 0.4f;
+    const float DoorSpreadAcross = 0.5f;
+    const float DoorSpreadOut = 0.4f;
+
+    // On the ship the door is the keep's inner door: a troop comes out there, or round it within the yard and no
+    // wider than the gate, and walks out through the gate in the perimeter wall.
     public List<Troop> DeployFromBase(CardDef card)
+    {
+        Gate(out Vector3 gate, out Vector3 dir, out Vector3 across);
+        if (Ship != null) gate = Ship.InnerDoor;
+        Vector3 at = gate;
+        if (Random.value >= DoorCentreChance)
+        {
+            float spread = Ship != null ? Mathf.Min(DoorSpreadAcross, Ship.GateHalfWidth - GateMargin) : DoorSpreadAcross;
+            Vector3 spot = gate + across * Random.Range(-spread, spread) + dir * Random.Range(0f, DoorSpreadOut);
+            if (Ship != null ? Ship.InYard(spot, GateMargin) : CanDeployTroop(spot)) at = spot;
+        }
+        return new List<Troop> { CallTroop(card, at, gate, across) };
+    }
+
+    // The middle of the base's door, the way out of it toward the enemy and the way across it.
+    void Gate(out Vector3 gate, out Vector3 dir, out Vector3 across)
     {
         Vector3 toward = EnemyBasePosition - PlayerBasePosition;
         toward.y = 0f;
-        Vector3 dir = toward.sqrMagnitude > 1e-6f ? toward.normalized : Vector3.forward;
-        Vector3 across = new Vector3(dir.z, 0f, -dir.x);
-        Vector3 gate = GateOf(PlayerBasePosition, dir);
-        var troops = DeployTroops(card, gate + across * Random.Range(-SpawnSpread, SpawnSpread), across);
-        // Each keeps the lane it came out in down the road and over the bridge, instead of all closing on the one
-        // line the way to the enemy base takes; past the bridge they go their own ways.
-        if (_bridgeFarEnd.HasValue)
-            foreach (var t in troops)
-                t.SetWaypoint(_bridgeFarEnd.Value + across * Vector3.Dot(t.transform.position - gate, across));
+        dir = toward.sqrMagnitude > 1e-6f ? toward.normalized : Vector3.forward;
+        across = new Vector3(dir.z, 0f, -dir.x);
+        gate = GateOf(PlayerBasePosition, dir);
+    }
+
+    // One summoned troop, in a light puff of smoke. It keeps the lane it came out in down the road and over the
+    // bridge, instead of all closing on the one line the way to the enemy base takes; past the bridge they go their
+    // own ways.
+    Troop CallTroop(CardDef card, Vector3 at, Vector3 gate, Vector3 across)
+    {
+        var troop = SpawnTroop(card.displayName, at, Leveled(card, card.troop), Teams.Player, TroopRole.Offensive);
+        troop.BeginDeploy(_config.deployTime);
+        if (_bridgeFarEnd.HasValue) troop.SetWaypoint(_bridgeFarEnd.Value + across * Vector3.Dot(at - gate, across));
+        SpawnSmoke.At(at);
+        return troop;
+    }
+
+    // On the ship a troop card may also be dragged onto the fore deck, between the keep's door and the bow (short of
+    // the ramp), clear of the base's own body: its one troop is put down right where it is dropped.
+    public bool DeckDrops => Ship != null;
+
+    public bool CanDeployOnDeck(Vector3 at)
+    {
+        if (Ship == null || !Ship.OnForeDeck(at)) return false;
+        Vector3 off = at - PlayerBasePosition;
+        if (PlayerBase == null) return Mathf.Max(Mathf.Abs(off.x), Mathf.Abs(off.z)) > _config.playerBase.radius;
+        return Mathf.Abs(off.x) > PlayerBase.RectHalf.x || Mathf.Abs(off.z) > PlayerBase.RectHalf.y;
+    }
+
+    public List<Troop> DeployOnDeck(CardDef card, Vector3 at)
+    {
+        Gate(out Vector3 gate, out _, out Vector3 across);
+        at.y = 0f;
+        return new List<Troop> { CallTroop(card, at, gate, across) };
+    }
+
+    // Defenders on the huts (the ship's bow turrets, DogShip.HutPlace): a ranged troop card that does not fly, dragged
+    // onto a hut, puts its troop up there for good, its reach DefenderRangeBonus times its own. At most HutPlaces
+    // stand on a hut, its sentry counted among them while it is manned. They can still be shot down.
+    public const int HutPlaces = 2;
+    public const float DefenderRangeBonus = 1.5f;
+    const float MaxSight = 4f;   // tiles: what a troop's sight is capped at (the combat index's cell)
+    readonly Dictionary<int, Troop[]> _defenders = new Dictionary<int, Troop[]>();
+
+    public int HutCount => Ship != null ? Ship.HutCount : 0;
+    public Vector3 HutTop(int hut) => Ship.HutTop(hut);
+
+    public static bool CanDefend(CardDef card) =>
+        card != null && card.kind == CardKind.Troop && card.troop.timing.projectileSpeed > 0f && !card.troop.flying;
+
+    // The defenders' places on a hut: one beside its sentry while it is manned, else both.
+    int HutPlacesFree(int hut) => Ship.HutManned(hut) ? HutPlaces - 1 : HutPlaces;
+
+    int FreePlace(int hut)
+    {
+        if (!_defenders.TryGetValue(hut, out var on)) _defenders[hut] = on = new Troop[HutPlaces];
+        for (int i = 0; i < HutPlacesFree(hut); i++)
+            if (on[i] == null) return i;   // a fallen defender's object is destroyed, so Unity reads it as null
+        return -1;
+    }
+
+    public bool CanPostDefender(CardDef card, int hut) =>
+        CanDefend(card) && hut >= 0 && hut < HutCount && FreePlace(hut) >= 0;
+
+    public List<Troop> PostDefender(CardDef card, int hut)
+    {
+        var troops = new List<Troop>();
+        if (!CanPostDefender(card, hut)) return troops;
+        int place = FreePlace(hut);
+        var stats = Leveled(card, card.troop);   // already a copy of the card's own
+        stats.range *= DefenderRangeBonus;
+        // It must see as far as it reaches, or what is in reach would never be chosen.
+        stats.sight = Mathf.Min(MaxSight, Mathf.Max(stats.sight, stats.range + stats.bodyRadius * 2f / Tile));
+        Vector3 at = Ship.HutPlace(hut, place);
+        var troop = SpawnTroop(card.displayName, at, stats, Teams.Player, TroopRole.Defensive);
+        troop.Perch();
+        troop.BeginDeploy(_config.deployTime);
+        _defenders[hut][place] = troop;
+        SpawnSmoke.At(at);
+        troops.Add(troop);
         return troops;
     }
 
@@ -1196,7 +1314,65 @@ public class BattleWorld
         return s;
     }
 
+    // The ship's fishing row (DogShip's Fish0-3): slots of their own that a card is built into, all empty until one is.
+    // What a card brings into its slot is its own; so far only the Fishing Dog (played on the ship as CardKind.Fishing)
+    // goes there, seating a fisher who lands meat from it. The more fishers, the less each lands (FishShare).
+    readonly Dictionary<int, CardDef> _fishSlotCards = new Dictionary<int, CardDef>();
+    readonly Dictionary<int, Fisher> _slotFishers = new Dictionary<int, Fisher>();
+
+    public int FishSlotCount => Ship != null ? Ship.FishSlotCount : 0;
+    public Vector3 FishSlotAt(int slot) => Ship.FishSlotAt(slot);
+    public bool FishSlotFree(int slot) => slot >= 0 && slot < FishSlotCount && !_fishSlotCards.ContainsKey(slot);
+
+    // Whether a card is built into a slot of the fishing row rather than anywhere else.
+    public static bool GoesInFishSlot(CardDef card) => card != null && card.kind == CardKind.Fishing;
+
+    public bool CanFillFishSlot(CardDef card, int slot) => GoesInFishSlot(card) && PlayerBase != null && FishSlotFree(slot);
+
+    // The card built into the slot, in a puff of smoke.
+    public void FillFishSlot(CardDef card, int slot)
+    {
+        if (!CanFillFishSlot(card, slot)) return;
+        _fishSlotCards[slot] = card;
+        switch (card.kind)
+        {
+            case CardKind.Fishing:
+                int level = LevelOf(card);
+                var fisher = Fisher.Attach(PlayerBase, this, FishInterval(card), _config.fishMeat,
+                    card.Perk(level, PerkKind.DoubleYield), slot, () => FisherTop(slot));
+                _slotFishers[slot] = fisher;
+                Ship.Man(slot, fisher);
+                Recrowd();
+                break;
+        }
+        SpawnSmoke.At(FishSlotAt(slot));
+    }
+
+    // Over a slot's fisher's head, where his catch's meat comes from.
+    Vector3 FisherTop(int slot)
+    {
+        var top = Ship != null ? Ship.FisherTopAt(slot) : null;
+        if (top.HasValue) return top.Value;
+        return PlayerBase != null ? PlayerBase.transform.position + Vector3.up * PlayerBase.Height : Vector3.zero;
+    }
+
+    // A fisher's time between catches, alone, at his card's level.
+    float FishInterval(CardDef card) => _config.fishInterval * (1f - card.Perk(LevelOf(card), PerkKind.Interval));
+
+    // How much of a lone fisher's catch each one lands with this many fishing: 1 alone, less with every one more.
+    public static float FishShare(int fishers, float crowding) =>
+        1f / (1f + Mathf.Max(0f, crowding) * Mathf.Max(0, fishers - 1));
+
+    // Every slot's fisher slowed to his share now that their number changed.
+    void Recrowd()
+    {
+        float share = FishShare(_slotFishers.Count, _config.fishCrowding);
+        foreach (var kv in _slotFishers)
+            if (kv.Value != null) kv.Value.SetInterval(FishInterval(_fishSlotCards[kv.Key]) / share);
+    }
+
     // The passive Fishing Dog card, if the deck holds it: its fisher starts at the player's base once the base stands.
+    // Only on maps without the ship: there the card is played into the fishing row instead (FillFishSlot).
     public CardDef Fishing { get; set; }
     bool _fishing;
 

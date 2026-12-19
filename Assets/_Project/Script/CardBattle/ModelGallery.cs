@@ -397,8 +397,9 @@ public class ModelGallery : MonoBehaviour
             }
             if (GUILayout.Button($"Admirals: {_ship.Admirals}")) _ship.Admirals = _ship.Admirals % 3 + 1;
             if (GUILayout.Button("Flash")) _ship.Flash();
-            if (GUILayout.Button($"Fisher: {(_ship.Fisher ? "on" : "off")}")) _ship.Fisher = !_ship.Fisher;
-            if (_ship.Fisher && GUILayout.Button("Catch a fish")) _ship.Catch();
+            // As the mockup: the fishing cards played, 0 to every slot, the first that many slots seated.
+            if (GUILayout.Button($"Fishers: {_ship.Fishers}")) _ship.Fishers = (_ship.Fishers + 1) % (_ship.FishSlotCount + 1);
+            if (_ship.Fishers > 0 && GUILayout.Button("Catch a fish")) _ship.Catch();
             var sea = _stage.Find("Sea");
             if (sea != null && GUILayout.Button(sea.gameObject.activeSelf ? "Hide sea (see hull)" : "Show sea"))
                 sea.gameObject.SetActive(!sea.gameObject.activeSelf);

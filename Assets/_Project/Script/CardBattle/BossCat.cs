@@ -195,7 +195,7 @@ public class BossCat : MonoBehaviour, IDealsDamage
         if (best == null && home != null && home.Health.IsAlive)
         {
             Vector3 d = home.transform.position - transform.position;
-            float wall = Mathf.Max(Mathf.Abs(d.x), Mathf.Abs(d.z)) - home.SquareHalf;
+            float wall = Mathf.Max(Mathf.Abs(d.x) - home.RectHalf.x, Mathf.Abs(d.z) - home.RectHalf.y);
             if (wall <= reach) best = home.Health;
         }
         return best;

@@ -19,7 +19,7 @@ using UnityEngine;
 public class DogShip : MonoBehaviour
 {
     const float FlashTime = 0.08f;
-    const float AdmiralHeight = 0.95f * 0.75f;   // shrunk with his chair (ThroneSize in the model)
+    const float AdmiralHeight = 0.95f * 0.65f;   // shrunk with his chair (SeatSize in the model: the walled keep's shallower terrace)
     const float HelmsmanHeight = 0.68f;   // taller than the wheel
     const float FisherHeight = 0.6f;
     // The fisher's rod's pitch at rest, and how much more at the top of a catch's snap (no more than keeps its tip out
@@ -122,9 +122,30 @@ public class DogShip : MonoBehaviour
     bool _atWheel;
     float _helmAt, _helmSpeed, _helmWait, _helmDoorOpen, _helmLength;
     int _admirals = 1;
-    BlockFigure _fisher;
-    Transform _rod, _rodTip, _fishLine, _fish;
-    readonly List<Transform> _lineBits = new List<Transform>();
+
+    // The fishing row: the deck along the ship's port side (the right-hand side as the battle camera sees it), four
+    // slots in a line along it (the model's Fish0-3, on the deck, no turn), each facing out over the rail. A slot is
+    // empty until a card is played into it; the fishing card brings its fisher's kit: his seat crate, the fisher with
+    // his rod and his bucket beside him (Dog.BuildFisher), the line and the fish he lands, each catch into his own
+    // bucket. Other cards may bring something else into a slot later.
+    const int FishSlots = 4;
+    // The middle of a slot's floor from its spot, hold widths: a little inboard and toward the bow, between the
+    // fisher's crate and his bucket (the slot's glow pad in the mockup). Where its marker shows and a card drops.
+    static readonly Vector3 FishPad = new Vector3(0.035f, 0f, -0.035f);
+    const float FisherBob = 1.7f;   // each fisher's rod bobs this far (radians) out of step with the one before
+
+    sealed class FishSlot
+    {
+        public Transform Kit, Line, Rod, RodTip, Fish;
+        public BlockFigure Fisher;
+        public readonly List<Transform> LineBits = new List<Transform>();
+        public Vector3 At, BucketAt, FishFrom, FishGo, HookWas;
+        public bool On, FishFlying, HookWet = true;
+        public float Catch = -1f, LineRipple, Phase;
+        public global::Fisher Bound;   // the card's fisher whose catches it plays
+        public System.Action Caught;
+    }
+    readonly List<FishSlot> _fishSlots = new List<FishSlot>();
 
     // A ring spreading on the water where something goes in or comes out: segments round a circle, growing out to
     // Reach while they thin away to nothing over Life (hold widths, seconds).
@@ -137,12 +158,7 @@ public class DogShip : MonoBehaviour
     readonly List<Ring> _ripples = new List<Ring>();
     const int RippleBits = 16;
     static readonly Color Foam = new Color(0.86f, 0.94f, 1f);
-    float _lineRipple;          // time to the next ring where the line meets the water
-    bool _hookWet = true;       // the line's end in the water, last frame
     readonly List<bool> _anchorWet = new List<bool>();
-    Vector3 _fisherAt, _bucketAt, _fishFrom, _fishGo, _hookWas;
-    bool _fisherOn, _fishFlying;
-    float _catch = -1f;
     FigureModel _model;
     readonly List<Renderer> _flag = new List<Renderer>();
     float _flash, _width, _ready, _target;
@@ -165,33 +181,103 @@ public class DogShip : MonoBehaviour
         set => _target = value ? 1f : 0f;
     }
 
-    // Just over the fisher's head as he sits, for his catch's countdown; null while he is not on deck.
-    public Vector3? FisherTop => _fisherOn && _fisher != null ? _fisher.transform.position + Vector3.up * FisherHeight : (Vector3?)null;
+    // Just over a slot's fisher's head as he sits on his crate, for his catch's countdown; null while the slot has no
+    // fisher.
+    public Vector3? FisherTopAt(int slot) =>
+        HasFisher(slot)
+            ? _fishSlots[slot].Fisher.transform.position + Vector3.up * (FisherHeight * (1f + global::Dog.FisherSeat))
+            : (Vector3?)null;
+
+    // Over the first fisher on deck, if any.
+    public Vector3? FisherTop
+    {
+        get
+        {
+            for (int i = 0; i < _fishSlots.Count; i++)
+                if (HasFisher(i)) return FisherTopAt(i);
+            return null;
+        }
+    }
 
     // The landing (or the putting to sea) has played out.
     public bool Settled => Mathf.Approximately(_ready, _target);
 
-    // The fishing dog sitting on the port deck amidships, his rod out over the rail and a bucket beside him: there only
-    // with the Fishing Dog card in the deck.
-    public bool Fisher
+    public int FishSlotCount => _fishSlots.Count;
+
+    // The middle of a slot's floor, world: where its marker shows and a card is dropped into it.
+    public Vector3 FishSlotAt(int slot) => _root.TransformPoint(_fishSlots[slot].At + FishPad);
+
+    public bool HasFisher(int slot) => slot >= 0 && slot < _fishSlots.Count && _fishSlots[slot].On && _fishSlots[slot].Fisher != null;
+
+    // A slot's fisher's kit shown or taken away: the crate, the fisher, his bucket, his line.
+    public void SetFisher(int slot, bool on)
     {
-        get => _fisherOn;
-        set
+        if (slot < 0 || slot >= _fishSlots.Count) return;
+        var s = _fishSlots[slot];
+        s.On = on;
+        foreach (var t in new[] { s.Kit, s.Line })
+            if (t != null) t.gameObject.SetActive(on);
+        if (!on)
         {
-            _fisherOn = value;
-            foreach (var t in new[] { _fisher != null ? _fisher.transform.parent : null, _fishLine })
-                if (t != null) t.gameObject.SetActive(value);
-            if (!value) { _catch = -1f; if (_fish != null) _fish.gameObject.SetActive(false); }
+            s.Catch = -1f;
+            if (s.Fish != null) s.Fish.gameObject.SetActive(false);
         }
     }
 
-    // One catch: the rod snaps up, the line swings out and halfway up with a fish on it, the fish flies over the rail
-    // into the bucket and the line falls back to the water.
+    // How many slots have a fisher; set, the first that many have one (the gallery, as the mockup's fishers).
+    public int Fishers
+    {
+        get
+        {
+            int n = 0;
+            for (int i = 0; i < _fishSlots.Count; i++) if (_fishSlots[i].On) n++;
+            return n;
+        }
+        set
+        {
+            for (int i = 0; i < _fishSlots.Count; i++) SetFisher(i, i < value);
+        }
+    }
+
+    // A fisher on deck or none, as when there was only the one: on, the first slot has him.
+    public bool Fisher
+    {
+        get => Fishers > 0;
+        set => Fishers = value ? Mathf.Max(1, Fishers) : 0;
+    }
+
+    // A card's fisher seated in a slot: the slot's kit comes on and plays each of his catches.
+    public void Man(int slot, global::Fisher fisher)
+    {
+        if (slot < 0 || slot >= _fishSlots.Count || fisher == null) return;
+        var s = _fishSlots[slot];
+        Unbind(s);
+        s.Bound = fisher;
+        s.Caught = () => Catch(slot);
+        fisher.Caught += s.Caught;
+        SetFisher(slot, true);
+    }
+
+    static void Unbind(FishSlot s)
+    {
+        if (s.Bound != null && s.Caught != null) s.Bound.Caught -= s.Caught;
+        s.Bound = null;
+        s.Caught = null;
+    }
+
+    // One catch for every fisher on deck.
     public void Catch()
     {
-        if (!_fisherOn || _fisher == null) return;
-        _catch = 0f;
-        _fishFlying = false;
+        for (int i = 0; i < _fishSlots.Count; i++) Catch(i);
+    }
+
+    // One catch: the rod snaps up, the line swings out and halfway up with a fish on it, the fish flies over the rail
+    // into his bucket and the line falls back to the water.
+    public void Catch(int slot)
+    {
+        if (!HasFisher(slot)) return;
+        _fishSlots[slot].Catch = 0f;
+        _fishSlots[slot].FishFlying = false;
     }
 
     // The picture on the flag at the stern, on both faces of its sheet (the model's Picture faces).
@@ -249,8 +335,8 @@ public class DogShip : MonoBehaviour
 
     // As the battle's base on the island (BattleIsland): the island's own ship, which sails in and docks. It flashes when
     // the structure is hurt; its bow turrets' tops (Guard0-1) are manned by the base's sentries, as the keep's front
-    // towers were; the Fishing Dog card's fisher sits on its deck once the card's Fisher comes to the base. Answers the
-    // structure's height.
+    // towers were, and are the huts defenders go up on (HutPlace); a fisher sits in each slot of the fishing row the
+    // Fishing Dog card is played into (Man). Answers the structure's height.
     public float Defend(BattleStructure structure, float guardHeight)
     {
         _base = structure;
@@ -260,6 +346,7 @@ public class DogShip : MonoBehaviour
             {
                 var post = Part("Guard" + i);
                 if (post == null) continue;
+                _huts.Add(post);
                 var dog = Dog(post, Vector3.back, guardHeight, TroopFigure.ThrowingDog);
                 _guards.Add(dog.AsShooter());
                 _guardBodies.Add(dog);
@@ -284,20 +371,91 @@ public class DogShip : MonoBehaviour
 
     readonly List<IShooterView> _guards = new List<IShooterView>();
     readonly List<BlockFigure> _guardBodies = new List<BlockFigure>();
-    BattleStructure _base;
-    Fisher _baseFisher;
 
-    // The Fishing Dog's fisher comes to the base after the body is built, if the deck has the card at all.
+    // The bow turrets' tops (Guard0-1) are the huts: a ranged troop card dragged onto one puts its troop up there as a
+    // defender (BattleWorld.PostDefender). Hut i's sentry, while it is manned, stands in its middle; ManGuards drops
+    // sentries from the last post back, so hut i is manned while i is under the sentries left.
+    readonly List<Transform> _huts = new List<Transform>();
+    public int HutCount => _huts.Count;
+    public bool HutManned(int hut) => hut >= 0 && hut < _guardBodies.Count;
+    public Vector3 HutTop(int hut) => _huts[hut].position;
+
+    // Where a defender stands on a hut, hold widths across from its middle: beside the sentry on the outboard side
+    // when one mans it, else either side of the middle, the outboard place first.
+    const float HutBesideSentry = 0.09f;
+    const float HutPlaceOff = 0.075f;
+
+    public Vector3 HutPlace(int hut, int place)
+    {
+        Vector3 top = _root.InverseTransformPoint(_huts[hut].position);
+        float outboard = top.x < 0f ? -1f : 1f;
+        float x = HutManned(hut) ? outboard * HutBesideSentry : (place == 0 ? outboard : -outboard) * HutPlaceOff;
+        return _root.TransformPoint(top + new Vector3(x, 0f, 0f));
+    }
+
+    // The fore deck, hold widths: the open deck from the perimeter wall's outer face to the bow, between the turrets,
+    // short of the ramp. A troop card dragged here puts its troop down where it is dropped; the yard inside the wall
+    // is not part of it.
+    const float KeepFront = -0.52f;      // the perimeter wall's outer face (the keep's own front was -0.45)
+    const float ForeDeckHalf = 0.4f;     // inside the turrets' platforms, which reach in to about 0.44
+    const float ForeDeckBowGap = 0.08f;  // kept off the bow's rim, where the ramp starts
+
+    public bool OnForeDeck(Vector3 world)
+    {
+        Vector3 p = _root.InverseTransformPoint(world);
+        return Mathf.Abs(p.x) <= ForeDeckHalf && p.z <= KeepFront && p.z >= Bow + ForeDeckBowGap;
+    }
+
+    // The keep's walls, hold widths from the ship's middle: the perimeter wall's outer face in front (KeepFront) and
+    // its sides' outer faces. The cats stand and strike along these. The base stands on the ship's middle.
+    const float WallSide = 0.45f;
+    public float WallFrontReach => -KeepFront * _width;   // world units from the ship's middle out to the wall's face
+    public float WallSideReach => WallSide * _width;
+
+    // The keep's inner door, where our troops come out, and the yard they cross to the wall's gate: hold widths.
+    const float InnerDoorZ = -0.2f;
+    const float InnerDoorHalf = 0.17f;
+    const float GateHalf = 0.28f;        // the gate's clear width either side of the middle, open above
+
+    // The middle of the inner door on the deck, world units, at ground height (0) as troops stand.
+    public Vector3 InnerDoor
+    {
+        get
+        {
+            Vector3 p = _root.TransformPoint(new Vector3(0f, Deck, InnerDoorZ));
+            p.y = 0f;
+            return p;
+        }
+    }
+    public float InnerDoorHalfWidth => InnerDoorHalf * _width;
+    public float GateHalfWidth => GateHalf * _width;
+
+    // In the yard: between the inner door and the wall's outer face, no wider than the gate (inset by margin, world
+    // units), so a troop put there walks straight out through the gate.
+    public bool InYard(Vector3 world, float margin)
+    {
+        Vector3 p = _root.InverseTransformPoint(world);
+        float m = margin / _width;
+        return Mathf.Abs(p.x) <= GateHalf - m && p.z <= InnerDoorZ && p.z >= KeepFront;
+    }
+    BattleStructure _base;
+    global::Fisher _baseFisher;
+    readonly List<global::Fisher> _found = new List<global::Fisher>();
+
+    // The passive card's fisher, should one come to the base after the body is built (on the ship the card is played
+    // into a slot instead, BattleWorld.FillFishSlot, which seats its fisher itself): he takes the first slot.
     void WatchFisher()
     {
-        if (_base == null || _baseFisher != null || (_baseFisher = _base.GetComponent<Fisher>()) == null) return;
-        Fisher = true;
-        _baseFisher.Caught += Catch;
+        if (_base == null || _baseFisher != null) return;
+        _base.GetComponents(_found);
+        foreach (var f in _found)
+            if (f.Slot < 0) { _baseFisher = f; break; }
+        if (_baseFisher != null) Man(0, _baseFisher);
     }
 
     void OnDestroy()
     {
-        if (_baseFisher != null) _baseFisher.Caught -= Catch;
+        foreach (var s in _fishSlots) Unbind(s);
     }
 
     // Ends the landing or the putting to sea at once, as if it had played out: landed with the helmsman indoors, or at
@@ -331,7 +489,7 @@ public class DogShip : MonoBehaviour
         ship.Thrones();
         ship.Helm();
         ship.Angler();
-        ship.Fisher = false;
+        ship.Fishers = 0;
         ship.Height = 0.7f * width;
         ship.Pose(0f);
         return ship;
@@ -639,64 +797,74 @@ public class DogShip : MonoBehaviour
         return dog;
     }
 
-    // The fisher (spot Fisher, Dog.BuildFisher) sitting on the deck facing out to port, legs out, holding his rod, his
-    // bucket beside him; the line; the fish he lands.
+    // The fishing row's slots (spots Fish0-3), each with its fisher's kit built and hidden till a card seats him:
+    // the fisher (Dog.BuildFisher) on his crate facing out to port, holding his rod, his bucket beside him; the line;
+    // the fish he lands.
     void Angler()
     {
-        var spot = Part("Fisher");
-        if (spot == null) return;
-        _fisherAt = _root.InverseTransformPoint(spot.position);
-        var f = _fisher = Dog(spot, Vector3.left, FisherHeight,
-            (at, h) => BlockFigure.Create(global::Dog.BuildFisher, at, h, "Fisher"));
-        _rod = Find(f.transform, "Rod");
-        _rodTip = Find(f.transform, "RodTip");
-        _fish = Find(f.transform, "Fish");
-        _bucketAt = _root.InverseTransformPoint(Find(f.transform, "Bucket").position);
-        f.Posing = d =>
+        for (int i = 0; i < FishSlots; i++)
         {
-            // Sitting on the deck, legs out ahead, both paws forward on the rod.
-            d.Body.localPosition = V(0f, -0.195f, 0f);
-            d.LegL.localRotation = d.LegR.localRotation = Quaternion.Euler(-90f, 0f, 0f);
-            float lift = (_rod.localEulerAngles.x > 180f ? 360f - _rod.localEulerAngles.x : -_rod.localEulerAngles.x) - RodPitch;
-            d.ArmL.localRotation = d.ArmR.localRotation = Quaternion.Euler(-80f - lift * 0.6f, 0f, 0f);
-        };
+            var spot = Part("Fish" + i);
+            if (spot == null) break;
+            var s = new FishSlot { At = _root.InverseTransformPoint(spot.position), Phase = i * FisherBob };
+            var f = s.Fisher = Dog(spot, Vector3.left, FisherHeight,
+                (at, h) => BlockFigure.Create(global::Dog.BuildFisher, at, h, "Fisher"));
+            s.Kit = f.transform.parent;   // the spot Dog put him on
+            var rod = s.Rod = Find(f.transform, "Rod");
+            s.RodTip = Find(f.transform, "RodTip");
+            s.Fish = Find(f.transform, "Fish");
+            s.BucketAt = _root.InverseTransformPoint(Find(f.transform, "Bucket").position);
+            f.Posing = d =>
+            {
+                // Sitting on his crate, both paws forward on the rod (his bent legs are Dog.BuildFisher's).
+                d.Body.localPosition = V(0f, global::Dog.FisherBodyY, 0f);
+                float lift = (rod.localEulerAngles.x > 180f ? 360f - rod.localEulerAngles.x : -rod.localEulerAngles.x) - RodPitch;
+                d.ArmL.localRotation = d.ArmR.localRotation = Quaternion.Euler(-80f - lift * 0.6f, 0f, 0f);
+            };
 
-        _fishLine = Pivot("FishingLine", _root, Vector3.zero);
-        for (int i = 0; i < LineBits; i++)
-        {
-            var bit = Line(0.003f, FishingLine);
-            bit.SetParent(_fishLine, false);
-            _lineBits.Add(bit);
+            s.Line = Pivot("FishingLine", _root, Vector3.zero);
+            for (int b = 0; b < LineBits; b++)
+            {
+                var bit = Line(0.003f, FishingLine);
+                bit.SetParent(s.Line, false);
+                s.LineBits.Add(bit);
+            }
+            s.Fish.gameObject.SetActive(false);
+            _fishSlots.Add(s);
         }
-        _fish.gameObject.SetActive(false);
+    }
+
+    void Fishing(float dt, float t)
+    {
+        foreach (var s in _fishSlots)
+            if (s.On && s.Fisher != null) Fishing(s, dt, t);
     }
 
     // The rod bobbing a little while he waits; a catch snaps it up and lays it back. The line swings out ahead of him
     // and halfway up round the rod's tip, never back against the rail; there the fish lets go and flies over the rail
-    // into the bucket while the line falls back down to the water.
-    void Fishing(float dt, float t)
+    // into his bucket while the line falls back down to the water.
+    void Fishing(FishSlot s, float dt, float t)
     {
-        if (_fisher == null || !_fisherOn) return;
-        if (_catch >= 0f && (_catch += dt) >= CatchTime + LineLag) _catch = -1f;
-        bool catching = _catch >= 0f;
-        float c = Mathf.Max(0f, _catch);
+        if (s.Catch >= 0f && (s.Catch += dt) >= CatchTime + LineLag) s.Catch = -1f;
+        bool catching = s.Catch >= 0f;
+        float c = Mathf.Max(0f, s.Catch);
         float snap = catching ? Ease(Span(c, 0f, SnapUp)) * (1f - Ease(Span(c, SnapDown, SnapDone))) : 0f;
-        _rod.localRotation = Quaternion.Euler(-(RodPitch + Mathf.Sin(t * 1.3f) * 2f + RodSnap * snap), 0f, 0f);
+        s.Rod.localRotation = Quaternion.Euler(-(RodPitch + Mathf.Sin(t * 1.3f + s.Phase) * 2f + RodSnap * snap), 0f, 0f);
 
-        Vector3 tip = _root.InverseTransformPoint(_rodTip.position);
-        Vector3 outward = tip - _fisherAt;
+        Vector3 tip = _root.InverseTransformPoint(s.RodTip.position);
+        Vector3 outward = tip - s.At;
         outward.y = 0f;
         outward = outward.sqrMagnitude > 1e-8f ? outward.normalized : Vector3.left;
         // The line, each point along it where the end of a line that long would have been a moment before.
         float rest = tip.y - WaterY;
         Vector3 prev = tip;
-        for (int i = 0; i < _lineBits.Count; i++)
+        for (int i = 0; i < s.LineBits.Count; i++)
         {
-            float u = (i + 1f) / _lineBits.Count, d = catching ? c - u * LineLag : 0f;
+            float u = (i + 1f) / s.LineBits.Count, d = catching ? c - u * LineLag : 0f;
             float a = Swing(d) * Mathf.Deg2Rad, len = LineLength(d, rest) * u;
             Vector3 next = tip + outward * (Mathf.Sin(a) * len + LineOut * u * (1f - Mathf.Abs(Mathf.Sin(a))))
                          + Vector3.down * (Mathf.Cos(a) * len);
-            Lay(_lineBits[i], prev, next);
+            Lay(s.LineBits[i], prev, next);
             prev = next;
         }
         Vector3 hook = prev;
@@ -705,53 +873,53 @@ public class DogShip : MonoBehaviour
         // the line drops back in.
         bool hookWet = hook.y <= WaterY + 0.005f;
         Vector3 onWater = new Vector3(hook.x, WaterY, hook.z);
-        if (hookWet != _hookWet)
+        if (hookWet != s.HookWet)
         {
-            _hookWet = hookWet;
+            s.HookWet = hookWet;
             for (int n = 0; n < 3; n++) Ripple(onWater, n * 0.15f, 0.13f, 1f, 0.008f);
         }
-        if (hookWet && (_lineRipple -= dt) <= 0f)
+        if (hookWet && (s.LineRipple -= dt) <= 0f)
         {
-            _lineRipple = 1.4f;
+            s.LineRipple = 1.4f;
             Ripple(onWater, 0f, 0.07f, 1.2f, 0.005f);
         }
 
-        PlaceFish(c, catching, hook, outward, t, dt);
-        _hookWas = hook;
+        PlaceFish(s, c, catching, hook, outward, t, dt);
+        s.HookWas = hook;
     }
 
-    void PlaceFish(float c, bool catching, Vector3 hook, Vector3 outward, float t, float dt)
+    void PlaceFish(FishSlot s, float c, bool catching, Vector3 hook, Vector3 outward, float t, float dt)
     {
         bool shown = catching && c > 0.02f && c < LetGo + FlyTime + FishLand;
-        _fish.gameObject.SetActive(shown);
+        s.Fish.gameObject.SetActive(shown);
         if (!shown) return;
         if (c < LetGo)
         {
             // Hanging on the line's end, nose up the line, wriggling.
-            Vector3 tip = _root.InverseTransformPoint(_rodTip.position);
+            Vector3 tip = _root.InverseTransformPoint(s.RodTip.position);
             Vector3 along = hook - tip;
             along = along.sqrMagnitude > 1e-10f ? along.normalized : Vector3.down;
             Vector3 up = Mathf.Abs(along.y) < 0.99f ? Vector3.up : outward;
-            _fish.position = _root.TransformPoint(hook);
-            _fish.rotation = _root.rotation * Quaternion.LookRotation(along, up) * Quaternion.Euler(0f, 0f, Mathf.Sin(t * 30f) * 25f);
+            s.Fish.position = _root.TransformPoint(hook);
+            s.Fish.rotation = _root.rotation * Quaternion.LookRotation(along, up) * Quaternion.Euler(0f, 0f, Mathf.Sin(t * 30f) * 25f);
             return;
         }
-        if (!_fishFlying)
+        if (!s.FishFlying)
         {
             // Off on the line end's own way, carried on from it.
-            _fishFlying = true;
-            _fishFrom = _hookWas;
-            _fishGo = (hook - _hookWas) / Mathf.Max(dt, 1e-4f) * FishFling + Vector3.up * FishLift;
+            s.FishFlying = true;
+            s.FishFrom = s.HookWas;
+            s.FishGo = (hook - s.HookWas) / Mathf.Max(dt, 1e-4f) * FishFling + Vector3.up * FishLift;
         }
         // A high arc into the bucket's mouth, tumbling, then a little hop as it lands before it sinks in.
         float k = Span(c, LetGo, LetGo + FlyTime), land = Span(c, LetGo + FlyTime, LetGo + FlyTime + FishLand);
-        Vector3 into = _bucketAt + Vector3.up * (0.03f + Mathf.Sin(Mathf.PI * land) * 0.012f - land * 0.02f);
+        Vector3 into = s.BucketAt + Vector3.up * (0.03f + Mathf.Sin(Mathf.PI * land) * 0.012f - land * 0.02f);
         // From where it left, at the speed it left with, round into the bucket coming down.
         float k2 = k * k, k3 = k2 * k;
-        Vector3 at = (2f * k3 - 3f * k2 + 1f) * _fishFrom + (k3 - 2f * k2 + k) * FlyTime * _fishGo
+        Vector3 at = (2f * k3 - 3f * k2 + 1f) * s.FishFrom + (k3 - 2f * k2 + k) * FlyTime * s.FishGo
                    + (-2f * k3 + 3f * k2) * into + (k3 - k2) * FlyTime * (Vector3.down * FishDrop);
-        _fish.position = _root.TransformPoint(at);
-        _fish.rotation = _root.rotation * Quaternion.LookRotation(Vector3.up, -outward) * Quaternion.Euler(k * 280f, 0f, 0f);
+        s.Fish.position = _root.TransformPoint(at);
+        s.Fish.rotation = _root.rotation * Quaternion.LookRotation(Vector3.up, -outward) * Quaternion.Euler(k * 280f, 0f, 0f);
     }
 
     static float Ease(float u) => u * u * (3f - 2f * u);

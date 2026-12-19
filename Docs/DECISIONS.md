@@ -1,5 +1,29 @@
 # Decisions
 
+## 2026-12-19 — Dog ship and cat island: the looks settled for the game
+
+Reviewed on the mockups (ship.html, cat-island.html) and chosen by the user:
+
+- **Fishing row**: four slots (Fish0-3) along the ship's right-hand side, cleared of clutter. A slot is empty until a
+  fishing card is played into it; the seat crate, bucket and fisher come with the card.
+- **Fisher's kit**: the bucket one box with its staves and hoops painted on a shared small-props texture, no handle;
+  the lid and the seat crate one box each on the same texture.
+- **Keep, "Tường bao"**: the tall keep set back, a troop-sized inner door; in front a low perimeter wall with a coping;
+  a wide gate of two posts and no beam; small capless corner posts, no middle posts on the sides; the yard is plain
+  deck. Enemies fight at the wall's outside; our troops come out of the inner door and leave through the gate.
+- **Admirals (walled keep)**: chairs and admirals a little smaller, placed so the hatches don't meet; each table where
+  it was beside its chair.
+- **Hull B**: seven layers, evenly spaced slices, each step a quarter in from the outline's widest; the colour bands
+  painted on a texture.
+- **Deck edge**: a plank-coloured lip just outside the bulwark, rounded with it; rail and lip start at the dog-head
+  posts.
+- **Bow**: the deck runs to the bow (no pale strip); a real slot the ramp slides into; a dark sill flush with the
+  deck, out to the dog-head posts' outer faces, capping the deck's front edge.
+- **Bow turrets**: the round ones stay as they are (a square version was turned down).
+- **Sails**: the picture is the sail block's own face, on the front face only.
+- **Cat island**: its earth walls stand on all four sides again; the courtyard's bricks are a repeating texture (one
+  tile per 2x2 cells), not boxes.
+
 ## 2026-07-31 — A death costs the walk back and nothing else
 
 *Answers the consequence left open in the hunger decision below — and answers it the other way. See

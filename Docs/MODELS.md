@@ -19,8 +19,9 @@ Items have no 3D model: an item is a 2D icon (`ItemDef.icon`); until it has a pi
 
 - **Units**: 1 Blender unit = 1 Unity unit. Build at the size the code builds today: same local frame, same front.
   Export with Y up and -Z forward, axis conversion baked, scale applied.
-- **Colour**: vertex colour only, no textures. Material slots are only for what the material must change, never
-  for colour, and each is named for the `Look` material it imports as (`Figure`, `FigureNoShadows`,
+- **Colour**: vertex colour by default. A texture is fine where it pays (fewer triangles, more detail, e.g. a
+  repeating floor or a sail's picture); weigh it on its merits. Material slots are only for what the material must
+  change, never for colour, and each is named for the `Look` material it imports as (`Figure`, `FigureNoShadows`,
   `ClothNoShadows`); see RENDER.md "Nhận bóng".
   The vertex colour's alpha marks the side colour (dog or cat):
   - alpha 1 keeps the vertex colour;
@@ -29,6 +30,9 @@ Items have no 3D model: an item is a 2D icon (`ItemDef.icon`); until it has a pi
   - Colours are the mockups' numbers, exported as they are (colors_type SRGB keeps them unchanged); `Game/Figure`
     uses them as linear albedo, as three.js does in the mockups (Docs/RENDER.md, Số màu).
   So one model serves both sides and every team tint.
+- **Small details go in a texture**: a small detail that only hugs a surface (a bucket's hoops and handle, plank
+  lines, nails, bands, trim, a grip on a lid) is painted on the part's texture, not built from boxes; boxes are for
+  what changes the silhouette. Small props share one texture atlas, so they add one material, not one each.
 - **Shadow receiving** (Docs/RENDER.md, "Nhận bóng"): only the ground and static structures receive shadows; troops,
   figures, projectiles and effects only cast. On a structure, large surfaces receive (floors, roofs, walls,
   stairs, hatches, flush decals on walls) and small parts don't (rails, masts, sails, lamps, furniture, barrels,

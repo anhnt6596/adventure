@@ -532,6 +532,7 @@ public class CardBattleHUD : MonoBehaviour
             _bannerText.text = picked.kind == CardKind.Troop ? $"Place {picked.displayName} outside the red area"
                 : picked.kind == CardKind.Tower ? $"Place {picked.displayName} on a pedestal or the brick"
                 : picked.kind == CardKind.Artillery ? $"Drop {picked.displayName} anywhere on the field"
+                : picked.kind == CardKind.Fishing ? $"Put {picked.displayName} in a free fishing spot on the ship"
                 : picked.kind == CardKind.Shooter || picked.kind == CardKind.Barrier
                     ? $"Place {picked.displayName} on the road or your half of a bridge"
                 : $"Place {picked.displayName} on the brick";
@@ -720,42 +721,49 @@ public class CardBattleHUD : MonoBehaviour
         foreach (var s in _gone) _tags.Remove(s);
     }
 
-    // Over the fishing dog's head on the ship: the time to his next catch, a bar that runs down to empty as the catch
-    // comes, in the camp timer's look.
-    VisualElement _catchBar, _catchFill;
+    // Over each fishing dog's head on the ship: the time to his next catch, a bar that runs down to empty as the catch
+    // comes, in the camp timer's look. One bar to each fisher, made as more fishers come.
+    readonly System.Collections.Generic.List<(VisualElement bar, VisualElement fill)> _catchBars =
+        new System.Collections.Generic.List<(VisualElement, VisualElement)>();
 
     void UpdateCatchCountdown(BattleWorld world)
     {
         if (_view == null) _view = Camera.main;   // set lazily elsewhere only on the first gold pop
         var ship = world != null ? world.Ship : null;
-        var fisher = world != null && world.PlayerBase != null ? world.PlayerBase.GetComponent<Fisher>() : null;
-        // Only once the match is on (after the Go): before it the fisher sits there but nothing counts down.
-        Vector3? top = ship != null && fisher != null && world.Playing ? ship.FisherTop : null;
-        bool visible = top.HasValue && _view != null && _view.WorldToViewportPoint(top.Value).z > 0f;
-        if (!visible)
-        {
-            if (_catchBar != null) _catchBar.style.display = DisplayStyle.None;
-            return;
-        }
-        if (_catchBar == null)
-        {
-            _catchBar = new VisualElement { pickingMode = PickingMode.Ignore };
-            _catchBar.style.position = Position.Absolute;
-            _catchBar.style.width = TagBarWidth;
-            _catchBar.style.height = 5;
-            _catchBar.style.translate = new Translate(Length.Percent(-50), Length.Percent(-100));
-            _catchBar.style.backgroundColor = new Color(0f, 0f, 0f, 0.6f);
-            _catchFill = new VisualElement { pickingMode = PickingMode.Ignore };
-            _catchFill.style.height = Length.Percent(100);
-            _catchFill.style.backgroundColor = new Color(1f, 0.75f, 0.2f);
-            _catchBar.Add(_catchFill);
-            _root.Insert(0, _catchBar);
-        }
-        _catchBar.style.display = DisplayStyle.Flex;
-        Vector2 at = RuntimePanelUtils.CameraTransformWorldToPanel(_root.panel, top.Value, _view);
-        _catchBar.style.left = at.x;
-        _catchBar.style.top = at.y;
-        _catchFill.style.width = Length.Percent(100f * (1f - fisher.Progress));
+        int shown = 0;
+        // Only once the match is on (after the Go): before it a fisher sits there but nothing counts down.
+        if (ship != null && world.Playing && _view != null)
+            foreach (var fisher in world.Fishers)
+            {
+                if (fisher == null) continue;
+                // The passive card's fisher, should one be on the ship, sits in the first slot (DogShip.WatchFisher).
+                Vector3? top = ship.FisherTopAt(Mathf.Max(0, fisher.Slot));
+                if (!top.HasValue || _view.WorldToViewportPoint(top.Value).z <= 0f) continue;
+                if (shown == _catchBars.Count) _catchBars.Add(CatchBar());
+                var (bar, fill) = _catchBars[shown++];
+                bar.style.display = DisplayStyle.Flex;
+                Vector2 at = RuntimePanelUtils.CameraTransformWorldToPanel(_root.panel, top.Value, _view);
+                bar.style.left = at.x;
+                bar.style.top = at.y;
+                fill.style.width = Length.Percent(100f * (1f - fisher.Progress));
+            }
+        for (int i = shown; i < _catchBars.Count; i++) _catchBars[i].bar.style.display = DisplayStyle.None;
+    }
+
+    (VisualElement bar, VisualElement fill) CatchBar()
+    {
+        var bar = new VisualElement { pickingMode = PickingMode.Ignore };
+        bar.style.position = Position.Absolute;
+        bar.style.width = TagBarWidth;
+        bar.style.height = 5;
+        bar.style.translate = new Translate(Length.Percent(-50), Length.Percent(-100));
+        bar.style.backgroundColor = new Color(0f, 0f, 0f, 0.6f);
+        var fill = new VisualElement { pickingMode = PickingMode.Ignore };
+        fill.style.height = Length.Percent(100);
+        fill.style.backgroundColor = new Color(1f, 0.75f, 0.2f);
+        bar.Add(fill);
+        _root.Insert(0, bar);
+        return (bar, fill);
     }
 
     StructureTag MakeTag(BattleStructure s)

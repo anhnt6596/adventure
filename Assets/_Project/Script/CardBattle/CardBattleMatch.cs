@@ -123,6 +123,8 @@ public class CardBattleMatch : IStartable, ITickable
         CardDef garrison = null, treasure = null, fishing = null, baseCamp = null;
         float baseHealth = 0f;
         _armorUp.Clear();
+        // On the ship the Fishing Dog is played into the fishing row, a card in the hand; elsewhere it stays passive.
+        bool shipMap = BattleIsland.For(!string.IsNullOrEmpty(def.mapId) ? def.mapId : _config.mapId);
         foreach (var c in _config.deck)
         {
             if (c == null || !Collection.InDeck(c.id)) continue;
@@ -131,6 +133,11 @@ public class CardBattleMatch : IStartable, ITickable
             if (c.kind == CardKind.Admiral)
             {
                 deck.Insert(0, c.AsSkill());   // the admiral's skill, first in the hand
+                continue;
+            }
+            if (c.fisher && shipMap)
+            {
+                deck.Add(c.AsFishing(_config.fishCardCost, _config.fishCardCooldown));
                 continue;
             }
             if (c.kind != CardKind.Passive) { deck.Add(c); continue; }
@@ -387,8 +394,10 @@ public class CardBattleMatch : IStartable, ITickable
     // The troops a troop card just put out, for whatever wants to watch them (a level's script).
     public event Action<CardDef, System.Collections.Generic.IReadOnlyList<Troop>> TroopsDeployed;
 
-    // A troop, spike wheel or wind card is played the moment it is tapped: troops march out of the base, a wheel
-    // rolls out of it, a wind blows from it. Every other card is picked up and then placed on the map.
+    // A troop, spike wheel or wind card is played the moment it is tapped: a troop comes out of the base, a wheel
+    // rolls out of it, a wind blows from it. Every other card is picked up and then placed on the map. On the ship a
+    // troop card can be dragged too (BeginDrag): onto the fore deck, or a ranged one onto a hut; the fishing card is
+    // picked up and placed into a free slot of the ship's fishing row.
     static bool PlayedOnTap(CardDef card) =>
         card.kind == CardKind.Troop || card.kind == CardKind.Roller || card.kind == CardKind.Wind;
 
@@ -508,6 +517,8 @@ public class CardBattleMatch : IStartable, ITickable
         PickedPedestal = -1;
         if (_preview != null) _preview.SetActive(false);
         foreach (var g in _ghosts.Values) g.SetActive(false);
+        ShowHuts(null);
+        ShowFishSlots(null);
     }
 
     void ReadKeys()
@@ -653,7 +664,20 @@ public class CardBattleMatch : IStartable, ITickable
     public bool BeginDrag(int slot)
     {
         if (State != MatchState.Playing || !Playable(slot)) return false;
-        if (PlayedOnTap(Hand.Get(slot))) return false;   // played by the tap itself, see Select
+        var card = Hand.Get(slot);
+        if (PlayedOnTap(card))
+        {
+            // Played by the tap itself (see Select); only a troop card on the ship is also dragged, picked here
+            // without being played, to be dropped on the fore deck or a hut.
+            if (card.kind != CardKind.Troop || World == null || !World.DeckDrops) return false;
+            Selected = slot;
+            Focus(null);
+            PickedPedestal = -1;
+            World.ShowForbidden(false);
+            World.ShowBuildGrid(false);
+            Dragging = true;
+            return true;
+        }
         if (Selected != slot) Select(slot);
         Dragging = true;
         return true;
@@ -672,6 +696,8 @@ public class CardBattleMatch : IStartable, ITickable
     {
         var card = Hand.Get(Selected);
         var pointer = Pointer.current;
+        ShowHuts(card != null && pointer != null && Dragging ? card : null);
+        ShowFishSlots(card);
         if (card == null || pointer == null)
         {
             ShowPreview(null, false, default, false);
@@ -782,6 +808,12 @@ public class CardBattleMatch : IStartable, ITickable
             case CardKind.Shooter: World.BuildShooter(card, at); break;
             case CardKind.Barrier: World.BuildBarrier(card, at); break;
             case CardKind.Artillery: World.Strike(card, at); break;
+            case CardKind.Troop when World.DeckDrops:
+                // Dragged onto the ship: up on a hut as a defender, or down on the fore deck where it was dropped.
+                int hut = HutUnder(screen);
+                TroopsDeployed?.Invoke(card, hut >= 0 ? World.PostDefender(card, hut) : World.DeployOnDeck(card, at));
+                break;
+            case CardKind.Fishing: World.FillFishSlot(card, FishSlotUnder(screen)); break;
             default: World.DeployTroops(card, at); break;
         }
 
@@ -807,6 +839,30 @@ public class CardBattleMatch : IStartable, ITickable
                 at = World.PedestalPosition(pedestal) + Vector3.up * BattleWorld.PedestalHeight;
             }
             else legal = World.CanPlayTowerOnCell(card, at = World.SnapTower(at));
+            return true;
+        }
+        if (card.kind == CardKind.Troop && World.DeckDrops)
+        {
+            // On the ship: a hut takes a ranged troop that does not fly while it has room; the fore deck takes any
+            // troop. Nowhere else does.
+            int hut = HutUnder(screen);
+            if (hut >= 0)
+            {
+                legal = World.CanPostDefender(card, hut);
+                at = World.HutTop(hut);
+            }
+            else legal = World.CanDeployOnDeck(at);
+            return true;
+        }
+        if (BattleWorld.GoesInFishSlot(card))
+        {
+            // Into a free slot of the ship's fishing row, and nowhere else.
+            int fishSlot = FishSlotUnder(screen);
+            if (fishSlot >= 0)
+            {
+                legal = World.CanFillFishSlot(card, fishSlot);
+                at = World.FishSlotAt(fishSlot);
+            }
             return true;
         }
         legal = card.kind == CardKind.Troop ? World.CanDeployTroop(at)
@@ -934,6 +990,91 @@ public class CardBattleMatch : IStartable, ITickable
             if (dist < bestDist) { bestDist = dist; best = i; }
         }
         return best;
+    }
+
+    // The hut pointed at: one whose top, from its floor up past a defender's head, passes within a finger's width of the
+    // point, picked on screen as a pedestal is.
+    const float HutPickHeight = 0.9f;
+
+    int HutUnder(Vector2 screen)
+    {
+        if (_view == null) _view = Camera.main;
+        if (_view == null || World == null) return -1;
+        int best = -1;
+        float bestDist = PedestalPickPixels;
+        for (int i = 0; i < World.HutCount; i++)
+        {
+            Vector3 foot = World.HutTop(i);
+            Vector3 a = _view.WorldToScreenPoint(foot), b = _view.WorldToScreenPoint(foot + Vector3.up * HutPickHeight);
+            if (a.z <= 0f) continue;
+            Vector2 ab = (Vector2)(b - a), ap = screen - (Vector2)a;
+            float t = ab.sqrMagnitude > 1e-4f ? Mathf.Clamp01(Vector2.Dot(ap, ab) / ab.sqrMagnitude) : 0f;
+            float dist = (ap - ab * t).magnitude;
+            if (dist < bestDist) { bestDist = dist; best = i; }
+        }
+        return best;
+    }
+
+    // While a ranged troop card that does not fly is dragged, each hut shows a disc on its floor: the legal colour
+    // while it has room for one more defender, the illegal one when full. Hidden otherwise.
+    const float HutMarkRadius = 0.35f;
+    const float HutMarkLift = 0.015f;   // under the drop preview's own disc, should the two meet
+    readonly System.Collections.Generic.List<GameObject> _hutMarks = new System.Collections.Generic.List<GameObject>();
+
+    void ShowHuts(CardDef card)
+    {
+        bool show = card != null && World != null && BattleWorld.CanDefend(card);
+        int huts = show ? World.HutCount : 0;
+        while (_hutMarks.Count < huts) _hutMarks.Add(BattleVisual.Disc(_root, HutMarkRadius, BattleColors.Valid));
+        for (int i = 0; i < _hutMarks.Count; i++)
+        {
+            bool on = i < huts;
+            _hutMarks[i].SetActive(on);
+            if (!on) continue;
+            _hutMarks[i].transform.position = World.HutTop(i) + Vector3.up * HutMarkLift;
+            BattleVisual.Recolor(_hutMarks[i], World.CanPostDefender(card, i) ? BattleColors.Valid : BattleColors.Invalid);
+        }
+    }
+
+    // The slot of the ship's fishing row pointed at: one whose spot, from the deck up past a seated fisher's head,
+    // passes within a finger's width of the point, picked on screen as a hut is.
+    const float FishSlotPickHeight = 0.6f;
+
+    int FishSlotUnder(Vector2 screen)
+    {
+        if (_view == null) _view = Camera.main;
+        if (_view == null || World == null) return -1;
+        int best = -1;
+        float bestDist = PedestalPickPixels;
+        for (int i = 0; i < World.FishSlotCount; i++)
+        {
+            Vector3 foot = World.FishSlotAt(i);
+            Vector3 a = _view.WorldToScreenPoint(foot), b = _view.WorldToScreenPoint(foot + Vector3.up * FishSlotPickHeight);
+            if (a.z <= 0f) continue;
+            Vector2 ab = (Vector2)(b - a), ap = screen - (Vector2)a;
+            float t = ab.sqrMagnitude > 1e-4f ? Mathf.Clamp01(Vector2.Dot(ap, ab) / ab.sqrMagnitude) : 0f;
+            float dist = (ap - ab * t).magnitude;
+            if (dist < bestDist) { bestDist = dist; best = i; }
+        }
+        return best;
+    }
+
+    // While a card that is built into the fishing row is picked up (dragged, or tapped and waiting for its spot),
+    // each free slot shows a disc on the deck, as the huts do for a defender; taken slots show nothing.
+    const float FishSlotMarkRadius = 0.3f;
+    readonly System.Collections.Generic.List<GameObject> _fishSlotMarks = new System.Collections.Generic.List<GameObject>();
+
+    void ShowFishSlots(CardDef card)
+    {
+        bool show = World != null && BattleWorld.GoesInFishSlot(card);
+        int slots = show ? World.FishSlotCount : 0;
+        while (_fishSlotMarks.Count < slots) _fishSlotMarks.Add(BattleVisual.Disc(_root, FishSlotMarkRadius, BattleColors.Valid));
+        for (int i = 0; i < _fishSlotMarks.Count; i++)
+        {
+            bool on = i < slots && World.CanFillFishSlot(card, i);
+            _fishSlotMarks[i].SetActive(on);
+            if (on) _fishSlotMarks[i].transform.position = World.FishSlotAt(i) + Vector3.up * HutMarkLift;
+        }
     }
 
     bool Ground(Vector2 screen, out Vector3 point)

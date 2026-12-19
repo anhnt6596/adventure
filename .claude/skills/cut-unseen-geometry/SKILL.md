@@ -30,9 +30,9 @@ Derive the rules from that, by yourself. The user expects it without being told 
   the sea), not as boxes.
 - **Behind the island**: its back half, past the middle of its land (the mean z of its land cells), so each
   island's own shape decides it, never a fixed z. There: no rocks, no beach sand, and the seabed lies flat.
-  - A wall down to the sea goes only where that sea has land in front of it (toward -z) in its column: a cove
-    behind the island, which nothing sees. Where the sea beside it is open to the front, the wall is seen from the
-    front left or right and stays. Terrace walls stay. Walls facing the back (+z) are never built, anywhere.
+  - The island's earth walls are not cut: they stand on all four sides, the back (+z) ones and those down to the
+    sea in coves behind the island included. The user wanted them; only walls inside the island (between columns
+    of the same height) are left out.
   - The flat seabed is not cut out: once it is low-poly, a flat stretch is a few big 2-triangle squares, cheaper
     than the cut edge. Only the seabed under the land goes.
   - The user may ask for it shallower in places; keep such a change near the island, fading back to the open depth,

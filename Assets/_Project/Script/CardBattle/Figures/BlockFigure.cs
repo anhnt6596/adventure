@@ -346,6 +346,98 @@ public class BlockFigure : MonoBehaviour, ISwingView
         return r;
     }
 
+    // The small props' atlas (Look/PropsNoShadows, its picture Art/Textures/PropsAtlas.png): 128 pixels, a 4 x 4 grid
+    // of 32-pixel cells, each cell by name as [column, row], row 0 at the top, as Docs/ui-mockups/ship-model.js has
+    // them (AtlasCells, paintPropsAtlas). Small details that only hug a surface are painted there (Docs/MODELS.md).
+    static readonly Dictionary<string, Vector2Int> AtlasCells = new Dictionary<string, Vector2Int>
+    {
+        { "bucketSide", new Vector2Int(0, 0) }, { "bucketFront", new Vector2Int(1, 0) },
+        { "bucketBack", new Vector2Int(2, 0) }, { "bucketTop", new Vector2Int(3, 0) },
+        { "lidFace", new Vector2Int(0, 1) }, { "lidEdge", new Vector2Int(1, 1) },
+        { "crateSide", new Vector2Int(2, 1) }, { "crateTop", new Vector2Int(3, 1) },
+    };
+    const float AtlasSize = 128f, AtlasCell = 32f;
+    static Material _propsMaterial;
+    static readonly Dictionary<string, Mesh> AtlasMeshes = new Dictionary<string, Mesh>();
+
+    // Which atlas cell each face of a textured box shows; a face left null is not built (a bottom, a face against
+    // the deck).
+    internal struct AtlasFaces
+    {
+        public string px, nx, py, ny, pz, nz;
+    }
+
+    // One textured box of this figure, flashed and faded with it.
+    internal void AtlasBox(Transform parent, Vector3 center, Vector3 size, AtlasFaces faces, Vector3 euler = default,
+                           bool shadow = true)
+    {
+        Add(AtlasCube(parent, center, size, faces, euler, shadow));
+    }
+
+    // A box showing atlas cells, as the mockup's atlasPart. Always built in code, never skipped for a figure's Blender
+    // model nor written to its dump (BlockBake): the dump carries flat-coloured boxes only, so no model brings it.
+    internal static Renderer AtlasCube(Transform parent, Vector3 center, Vector3 size, AtlasFaces faces,
+                                       Vector3 euler = default, bool shadow = true)
+    {
+        var go = new GameObject("AtlasBox") { layer = parent.gameObject.layer };
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = center;
+        go.transform.localRotation = Quaternion.Euler(euler);   // Y, then X, then Z: the mockup's 'YXZ'
+        go.transform.localScale = size;
+        go.AddComponent<MeshFilter>().sharedMesh = AtlasMesh(faces);
+        var r = go.AddComponent<MeshRenderer>();
+        if (_propsMaterial == null) _propsMaterial = Resources.Load<Material>("Look/PropsNoShadows");
+        r.sharedMaterial = _propsMaterial;
+        r.shadowCastingMode = shadow ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+        r.receiveShadows = true;   // the material takes none (NoShadows)
+        return r;
+    }
+
+    // A unit box's mesh with these faces, shared by every box with the same faces. Each face's picture is laid as
+    // three.js lays it on a BoxGeometry (u along the face's right as seen from outside, v up; the top's v toward -z,
+    // the bottom's toward +z), inset half a texel so a cell's neighbours never bleed in.
+    static Mesh AtlasMesh(AtlasFaces faces)
+    {
+        string[] names = { faces.px, faces.nx, faces.py, faces.ny, faces.pz, faces.nz };
+        string key = string.Join("|", names);
+        if (AtlasMeshes.TryGetValue(key, out var made) && made != null) return made;
+
+        // Per face: its outward normal, the way u runs and the way v runs.
+        Vector3[] normal = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
+        Vector3[] uDir = { Vector3.back, Vector3.forward, Vector3.right, Vector3.right, Vector3.right, Vector3.left };
+        Vector3[] vDir = { Vector3.up, Vector3.up, Vector3.back, Vector3.forward, Vector3.up, Vector3.up };
+        var verts = new List<Vector3>();
+        var norms = new List<Vector3>();
+        var uvs = new List<Vector2>();
+        var tris = new List<int>();
+        float s = AtlasCell / AtlasSize, inset = 0.5f / AtlasSize;
+        for (int f = 0; f < 6; f++)
+        {
+            if (string.IsNullOrEmpty(names[f]) || !AtlasCells.TryGetValue(names[f], out var cell)) continue;
+            float u0 = cell.x * s, v0 = 1f - (cell.y + 1) * s;
+            int first = verts.Count;
+            for (int c = 0; c < 4; c++)
+            {
+                float u = c == 1 || c == 2 ? 1f : 0f, v = c >= 2 ? 1f : 0f;
+                verts.Add(normal[f] * 0.5f + uDir[f] * (u - 0.5f) + vDir[f] * (v - 0.5f));
+                norms.Add(normal[f]);
+                uvs.Add(new Vector2(u0 + inset + u * (s - 2f * inset), v0 + inset + v * (s - 2f * inset)));
+            }
+            // Wound so the face shows from outside (Unity: clockwise seen from the front).
+            bool flip = Vector3.Dot(Vector3.Cross(verts[first + 1] - verts[first], verts[first + 2] - verts[first]), normal[f]) < 0f;
+            int[] quad = flip ? new[] { 0, 2, 1, 0, 3, 2 } : new[] { 0, 1, 2, 0, 2, 3 };
+            foreach (int q in quad) tris.Add(first + q);
+        }
+        var mesh = new Mesh { name = "AtlasBox " + key };
+        mesh.SetVertices(verts);
+        mesh.SetNormals(norms);
+        mesh.SetUVs(0, uvs);
+        mesh.SetTriangles(tris, 0);
+        mesh.RecalculateBounds();
+        AtlasMeshes[key] = mesh;
+        return mesh;
+    }
+
     static readonly Color ThrowTrail = new Color(1f, 1f, 1f, 0.6f);
     const float ThrowGrow = 2f;   // what it throws swells to this many times its size in the paw, to read in flight
 

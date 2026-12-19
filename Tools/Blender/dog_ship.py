@@ -5,15 +5,17 @@
 # scales it for any other. Moving parts: Ramp; Mast0-3, each with Mast<i>_Yard<k>L/R, Mast<i>_Sail0/1 and
 # Mast<i>_Pennant under it; Keep (the base the cats attack, the only part that flashes when hit) with Throne<i>/Table<i>,
 # their Hole and DoorL/R under it; Mast<i>_Hole (shown while its hatch is open) and Mast<i>_DoorL/R; Anchor0-1; Ensign (the
-# flag's picture is hung on it in Unity). Attach points: Guard0-1 (the bow turrets' tops, slots to build on), Admiral0-2 (the admirals' seats). The dogs,
-# the rigging, the chains and the flag are left out: Unity adds them.
+# flag's picture is hung on it in Unity). Attach points: Guard0-1 (the bow turrets' tops, slots to build on), Admiral0-2 (the admirals' seats),
+# Fish0-3 (the fishing row's slots along the -x side, on the deck where a fisher's seat goes, facing out to -x). The dogs,
+# the rigging, the chains, the flag and a fisher's kit are left out: Unity adds them. Faces the mockup leaves out (no
+# camera sees them: see cullUnseen in ship-model.js) are not built.
 
 import html
 import json
 import os
 import re
 import subprocess
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 from lib import *
 
 Width = 3.6
@@ -26,6 +28,49 @@ def srgb(c): return c * 12.92 if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.
 
 # The side's colour and its darker band, keyed by the mockup's numbers; the band's shade is their ratio as shown (sRGB).
 SideColors = {(0.25, 0.5, 0.88): SIDE, (0.16, 0.33, 0.62): (0.84, 0.84, 0.84, 0.0)}
+
+
+# A block's faces, as lib.box makes them: -x, +x, -y, +y, -z, +z (corner i at x = i >> 2, y = i >> 1 & 1, z = i & 1).
+Quads = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+
+
+def open_box(fr, color, hide, picture=0, takes=False, bands=None):
+    """lib.box for the unit block under fr, without the faces in hide (bits in Quads' order). Each face is wound
+    outward from the block's centre, so one left on its own keeps its side when finish() recalculates normals.
+    picture: 1 both faces across z take ClothNoShadows (the ensign), 2 only the -z one (a sail's front, toward the
+    bow; its back stays plain cloth). bands: (v at its foot, v at its top) on the hull's band strip: all its faces
+    take HullBands, v up its height."""
+    o, m = fr.obj, fr.m
+    centre = o.local(m @ Vector((0, 0, 0)))
+    vs = {}
+
+    def vert(i):
+        if i not in vs:
+            vs[i] = o.bm.verts.new(o.local(m @ Vector(((i >> 2) - 0.5, (i >> 1 & 1) - 0.5, (i & 1) - 0.5))))
+        return vs[i]
+    for k, q in enumerate(Quads):
+        if hide >> k & 1:
+            continue
+        pts = [vert(i) for i in q]
+        n = (pts[1].co - pts[0].co).cross(pts[2].co - pts[0].co)
+        if n.dot(sum((p.co for p in pts), Vector()) / 4 - centre) < 0:
+            q, pts = q[::-1], pts[::-1]
+        try:
+            f = o.bm.faces.new(pts)
+        except ValueError:
+            continue
+        for loop in f.loops:
+            loop[o.col] = color
+        if takes:
+            f.material_index = o.slot("Figure")
+        if bands:
+            f.material_index = o.slot("HullBands")
+            for loop, i in zip(f.loops, q):
+                loop[o.uv].uv = (0.5, bands[0] + (i >> 1 & 1) * (bands[1] - bands[0]))
+        if picture == 1 and k >= 4 or picture == 2 and k == 4:
+            f.material_index = o.slot("ClothNoShadows")
+            for loop, i in zip(f.loops, q):
+                loop[o.uv].uv = ((i >> 2) & 1, (i >> 1) & 1)
 
 
 def dump():
@@ -49,8 +94,10 @@ def build():
         e = p["m"]
         m = Matrix([[e[0], e[4], e[8], e[12]], [e[1], e[5], e[9], e[13]], [e[2], e[6], e[10], e[14]], [0, 0, 0, 1]])
         c = tuple(round(v, 2) for v in p["c"])
-        box(Frame(m, frames[p["mover"]].obj), (0, 0, 0), (1, 1, 1), SideColors.get(c) or rgb(*(srgb(v) for v in p["c"][:3])),
-            picture=bool(p.get("p")), takes=bool(p.get("t")))
+        if p.get("h", 0) == 63:
+            continue
+        open_box(Frame(m, frames[p["mover"]].obj), SideColors.get(c) or rgb(*(srgb(v) for v in p["c"][:3])), p.get("h", 0),
+                 picture=p.get("p", 0), takes=bool(p.get("t")), bands=p.get("u") or None)
     for s in data["spots"]:
         fig.spot(s["name"], s["at"])
     finish(fig, [("stern", (-2.6, 2.4, 4.6), (0, 0.25, 0.1)), ("bow", (3.4, 2.0, -3.6), (0, 0.2, -0.3)),

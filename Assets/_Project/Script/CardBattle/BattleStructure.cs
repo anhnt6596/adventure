@@ -88,11 +88,17 @@ public class BattleStructure : Unit, IDefended
     // Half the side of a square footprint (a base), 0 for a round one: troops line up along its walls and measure
     // their reach to them, and its body is the square, not a circle in it.
     public float SquareHalf { get; private set; }
+    // The footprint's half sizes along world x and z (x, y here): the same both ways for a square, longer one way
+    // for the ship, whose perimeter wall stands further out in front than its keep's sides. Zero for a round one.
+    public Vector2 RectHalf { get; private set; }
 
-    public void MakeSquare(float half)
+    public void MakeSquare(float half) => MakeRect(half, half);
+
+    public void MakeRect(float halfX, float halfZ)
     {
-        SquareHalf = half;
-        GetComponent<CollisionBody>().SetRect(new Vector2(half, half) * 2f);
+        SquareHalf = Mathf.Max(halfX, halfZ);
+        RectHalf = new Vector2(halfX, halfZ);
+        GetComponent<CollisionBody>().SetRect(RectHalf * 2f);
     }
 
     // Built over again: more health, both the ceiling and what it has now, and a taller body, its bar riding up.

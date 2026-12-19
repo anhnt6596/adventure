@@ -27,7 +27,9 @@ rules are in `Docs/MODELS.md` and `Docs/RENDER.md`; read the parts you touch. Th
 
 - **Units**: 1 Blender unit = 1 Unity unit, at the size the code builds today; Y up, -Z forward, scale applied.
 - **Shape**: blocks, no bevel.
-- **Colour**: vertex colour only, no textures. Use the mockup's colour numbers as they are. Alpha 0 means "side
+- **Colour**: vertex colour by default; a texture is fine where it pays (fewer triangles, more detail), weighed on
+  its merits, never refused as "against the rules". A small detail that only hugs a surface (hoops, a handle,
+  plank lines, bands, trim) is painted on a texture, not built from boxes; small props share one atlas. Use the mockup's colour numbers as they are. Alpha 0 means "side
   colour" (dog or cat) times the vertex rgb, so one model serves both sides.
 - **Material slots** only where the material must change, named for the `Look` asset: `Figure`, `FigureNoShadows`,
   `ClothNoShadows`. Never one slot per colour.

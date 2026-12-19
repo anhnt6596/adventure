@@ -1,6 +1,7 @@
 // The sea as the cat island's mockup draws it (Docs/ui-mockups/cat-island.html): clear and turquoise in the shallows
 // so the seabed shows, deep blue further out; foam where it meets the shore and lines of it rolling in; small waves,
 // ripples catching the sun, the sky in it at a grazing look; fogged like every other surface (GameFog).
+// The numbers are the mockup's own (calm ripples, a tight sun glint, thin foam lines close in): keep them in step.
 // The depth comes from _DepthTex (r: depth / 6 units) laid over _Area, in the mesh's own x and z.
 Shader "Game/Water"
 {
@@ -93,8 +94,8 @@ Shader "Game/Water"
 
                 float e = 0.08;
                 float r0 = Ripples(xz, t);
-                float3 n = normalize(float3(-(Ripples(xz + float2(e, 0.0), t) - r0) / e * 0.18, 1.0,
-                                            -(Ripples(xz + float2(0.0, e), t) - r0) / e * 0.18));
+                float3 n = normalize(float3(-(Ripples(xz + float2(e, 0.0), t) - r0) / e * 0.07, 1.0,
+                                            -(Ripples(xz + float2(0.0, e), t) - r0) / e * 0.07));
                 float3 N = normalize(TransformObjectToWorldDir(n));
                 float3 V = normalize(GetCameraPositionWS() - input.positionWS);
                 float3 L = normalize(_MainLightPosition.xyz);
@@ -105,13 +106,13 @@ Shader "Game/Water"
                 half fres = pow(1.0 - saturate(dot(N, V)), 4.0);
                 col = lerp(col, _Sky.rgb, fres * 0.55);
                 alpha = max(alpha, fres * 0.8);
-                half spec = pow(max(dot(N, normalize(L + V)), 0.0), 140.0) * 1.4;
+                half spec = pow(max(dot(N, normalize(L + V)), 0.0), 260.0) * 0.9;
                 col += half3(1.0, 0.97, 0.9) * spec;
                 alpha = max(alpha, min(spec, 1.0));
 
                 float wob = Noise(xz * 0.8 + t * 0.2);
                 float shore = 1.0 - smoothstep(0.05, 0.3 + 0.08 * sin(t * 1.6 + wob * 6.0), depth);
-                float roll = smoothstep(0.9, 1.0, frac(depth * 1.6 - t * 0.35 + wob * 0.6)) * (1.0 - smoothstep(0.3, 1.2, depth));
+                float roll = smoothstep(0.94, 1.0, frac(depth * 2.2 - t * 0.35 + wob * 0.4)) * (1.0 - smoothstep(0.25, 0.7, depth));
                 float foam = saturate(shore + roll * 0.7) * (0.55 + 0.45 * Noise(xz * 3.0 + t));
                 col = lerp(col, half3(0.97, 0.99, 1.0), foam);
                 alpha = max(alpha, foam * 0.95);

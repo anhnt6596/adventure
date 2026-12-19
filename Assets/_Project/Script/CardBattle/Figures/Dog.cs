@@ -234,14 +234,37 @@ public static class Dog
     static readonly Color FishBack = new Color(0.45f, 0.65f, 0.82f);
     static readonly Color FishBelly = new Color(0.9f, 0.92f, 0.95f);
     static readonly Color FishTail = new Color(0.35f, 0.52f, 0.7f);
+    static readonly Color FisherPants = new Color(0.35f, 0.35f, 0.5f);
     public const float RodLength = 2.4f;
+    // The top of the fisher's seat crate, and where his Body sits for his hips to rest on it (sat on the deck, Body
+    // was 0.195 down).
+    public const float FisherSeat = 0.2f;
+    public const float FisherBodyY = FisherSeat - 0.195f;
 
-    // The ship's fisher: the ordinary dog in a green vest and a straw hat with a red band, holding his rod (pivot Rod,
-    // its tip RodTip, pointing along z from his paws); beside him on his right, his bucket (pivot Bucket), so it comes
-    // and goes with him; apart from him, the fish he lands (pivot Fish, nose along -z, hidden till a catch).
+    // The ship's fisher: the ordinary dog in a green vest and a straw hat with a red band, sitting on a little crate,
+    // knees bent and boots on the deck, holding his rod (pivot Rod, its tip RodTip, pointing along z from his paws);
+    // the crate and, beside him on his left and a little behind, his bucket (pivot Bucket) come and go with him; apart
+    // from him, the fish he lands (pivot Fish, nose along -z, hidden till a catch). As the fisher's kit in the mockup
+    // (Docs/ui-mockups/ship-model.js, fisherDog and fishSlots). Posed with Body at FisherBodyY (DogShip).
     public static void BuildFisher(BlockFigure f)
     {
         Mutt(f);
+        // The crate, on the deck under him (Body is FisherBodyY up), and his legs bent over its front in place of the
+        // frame's straight ones: thighs along the seat, shins down, boots on the deck.
+        float deck = -FisherBodyY;
+        // One crate, its plank lines and dark rim painted on (the props' atlas), no bottom. FisherCrateBoxes is the
+        // old flat-coloured one, no longer used.
+        var crate = new BlockFigure.AtlasFaces { px = "crateSide", nx = "crateSide", py = "crateTop", pz = "crateSide", nz = "crateSide" };
+        f.AtlasBox(f.Body, new Vector3(0f, deck + FisherSeat / 2f, -0.03f), new Vector3(0.3f, FisherSeat, 0.26f), crate);
+        // Hidden rather than destroyed: the figure is still being built (and maybe dumped, BlockBake).
+        f.LegL.gameObject.SetActive(false);
+        f.LegR.gameObject.SetActive(false);
+        for (int x = -1; x <= 1; x += 2)
+        {
+            f.Box(f.Body, new Vector3(x * 0.1f, deck + FisherSeat + 0.06f, 0.08f), new Vector3(0.12f, 0.12f, 0.3f), FisherPants);
+            f.Box(f.Body, new Vector3(x * 0.1f, deck + (FisherSeat + 0.06f) / 2f, 0.21f), new Vector3(0.11f, FisherSeat + 0.06f, 0.11f), FisherPants);
+            f.Box(f.Body, new Vector3(x * 0.1f, deck + 0.03f, 0.24f), new Vector3(0.13f, 0.06f, 0.17f), BootBlack);
+        }
         // Deep enough to cover the belly patch (front 0.14), its front clear of it, not flush.
         f.Box(f.Torso, new Vector3(0f, f.Neck * 0.42f, 0f), new Vector3(0.38f, f.Neck * 0.78f, 0.3f), FisherVest);
         f.Box(f.Head, new Vector3(0f, 0.37f, 0.01f), new Vector3(0.66f, 0.025f, 0.6f), Straw);
@@ -260,13 +283,36 @@ public static class Dog
         f.Box(fish, new Vector3(0f, 0.024f, -0.096f), new Vector3(0.096f, 0.036f, 0.036f), NoseBlack, shadow: false);
     }
 
-    // Open: a bottom, four staves, two iron hoops, water a little way down, the handle down its front and the lid off,
-    // stood on edge leaning against its outer side (away from him). Built in the ship's hold widths (the fisher's height is a sixth of one).
+    // The old seat: a flat-coloured crate with a dark top slab. No longer used (BuildFisher builds the textured one).
+    static void FisherCrateBoxes(BlockFigure f)
+    {
+        float deck = -FisherBodyY;
+        f.Box(f.Body, new Vector3(0f, deck + FisherSeat / 2f, -0.03f), new Vector3(0.3f, FisherSeat, 0.26f), BucketWood);
+        f.Box(f.Body, new Vector3(0f, deck + FisherSeat - 0.01f, -0.03f), new Vector3(0.32f, 0.02f, 0.28f), BucketDark);
+    }
+
+    // One box, no bottom: its staves and iron hoops painted on the sides, the water and the rim on its top (the props'
+    // atlas). The lid off, stood on edge leaning back against its front, its grip painted on. Built in the ship's hold
+    // widths (the fisher's height is a sixth of one). It stands where the mockup's slot has it, (-0.08, 0, -0.09) hold
+    // widths from his seat: inboard of him and a little toward the bow.
     static void FisherBucket(BlockFigure f)
     {
-        var b = f.Pivot("Bucket", null, new Vector3(-0.84f, 0f, -0.36f));
+        var b = f.Pivot("Bucket", null, new Vector3(-0.08f, 0f, -0.09f) * 6f);
         b.localScale = Vector3.one * 6f;
-        const float B = 0.07f, wall = 0.008f, hz = B / 2f + 0.006f;
+        const float B = 0.07f;
+        f.AtlasBox(b, new Vector3(0f, B / 2f, 0f), new Vector3(B, B, B), new BlockFigure.AtlasFaces
+            { px = "bucketSide", nx = "bucketSide", py = "bucketTop", pz = "bucketFront", nz = "bucketBack" });
+        f.AtlasBox(b, new Vector3(0f, 0.038f, 0.056f), new Vector3(0.078f, 0.076f, 0.008f), new BlockFigure.AtlasFaces
+            { px = "lidEdge", nx = "lidEdge", py = "lidEdge", pz = "lidFace", nz = "lidEdge" }, new Vector3(-15f, 0f, 0f));
+    }
+
+    // The old bucket: a bottom, four staves, two iron hoops, water a little way down, and the lid off, stood on edge
+    // leaning against its outer side (away from him), all flat-coloured boxes. No longer used (FisherBucket).
+    static void FisherBucketBoxes(BlockFigure f)
+    {
+        var b = f.Pivot("Bucket", null, new Vector3(-0.08f, 0f, -0.09f) * 6f);
+        b.localScale = Vector3.one * 6f;
+        const float B = 0.07f, wall = 0.008f;
         f.Box(b, new Vector3(0f, 0.004f, 0f), new Vector3(B, 0.008f, B), BucketDark);
         for (int e = -1; e <= 1; e += 2)
         {
@@ -277,11 +323,8 @@ public static class Dog
                 f.Box(b, new Vector3(e * (B / 2f + 0.001f), y, 0f), new Vector3(0.004f, 0.008f, B + 0.006f), Reel, shadow: false);
                 f.Box(b, new Vector3(0f, y, e * (B / 2f + 0.001f)), new Vector3(B + 0.006f, 0.008f, 0.004f), Reel, shadow: false);
             }
-            // A handle arm, from its lug on the side down to the front.
-            f.Box(b, new Vector3(e * 0.038f, 0.045f, hz / 2f), new Vector3(0.005f, 0.0508f, 0.005f), Reel, new Vector3(126.2f, 0f, 0f), shadow: false);
         }
         f.Box(b, new Vector3(0f, 0.04f, 0f), new Vector3(B - 2f * wall, 0.004f, B - 2f * wall), BucketWater, shadow: false);
-        f.Box(b, new Vector3(0f, 0.03f, hz), new Vector3(0.081f, 0.005f, 0.005f), Reel, shadow: false);
         f.Box(b, new Vector3(-0.056f, 0.038f, 0f), new Vector3(0.008f, 0.076f, 0.078f), BucketDark, new Vector3(0f, 0f, -15f));
         f.Box(b, new Vector3(-0.062f, 0.042f, 0f), new Vector3(0.008f, 0.01f, 0.04f), BucketWood, new Vector3(0f, 0f, -15f), shadow: false);
     }

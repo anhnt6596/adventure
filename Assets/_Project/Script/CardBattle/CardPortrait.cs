@@ -144,6 +144,7 @@ public static class CardPortrait
             case CardKind.Artillery:
                 return new Setup(s => { CardEmblem.Shell(s); return All(s); }, 0f, 25f);
             case CardKind.Passive:
+            case CardKind.Fishing:   // the Fishing Dog as played on the ship: the passive card's picture
                 return Passive(card, side);
             case CardKind.Admiral:
                 return Stage(card.AsSkill());   // its skill's picture until admirals have their own
