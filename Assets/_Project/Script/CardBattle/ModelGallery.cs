@@ -28,7 +28,7 @@ public class ModelGallery : MonoBehaviour
         TroopFigure.PersianCat, TroopFigure.BeggarCat, TroopFigure.MonkCat, TroopFigure.ZitherCat,
         TroopFigure.LionCat, TroopFigure.NinjaCat, TroopFigure.SamuraiCat,
     };
-    static readonly string[] Tabs = { "Troops", "Bosses", "Cards", "Emblems", "Bases" };
+    static readonly string[] Tabs = { "Troops", "Bosses", "Cards", "Emblems", "Bases", "Admirals" };
 
     readonly struct Entry
     {
@@ -37,7 +37,7 @@ public class ModelGallery : MonoBehaviour
         public Entry(string label, System.Func<Transform, Bounds?> build) { Label = label; Build = build; }
     }
 
-    readonly List<Entry>[] _lists = { new List<Entry>(), new List<Entry>(), new List<Entry>(), new List<Entry>(), new List<Entry>() };
+    readonly List<Entry>[] _lists = { new List<Entry>(), new List<Entry>(), new List<Entry>(), new List<Entry>(), new List<Entry>(), new List<Entry>() };
     int _tab, _picked = -1;
     Vector2 _scroll, _lightScroll;
     bool _lighting;
@@ -45,6 +45,7 @@ public class ModelGallery : MonoBehaviour
     BlockFigure _figure;
     IBossSkills _boss;
     DogShip _ship;
+    AdmiralFigure _admiral;
     CatIsland _island;
     GameObject _floor;
     Camera _cam;
@@ -97,6 +98,26 @@ public class ModelGallery : MonoBehaviour
                 _lists[c.kind == CardKind.Passive ? 3 : 2].Add(new Entry($"{c.displayName} ({c.id})",
                     parent => CardPortrait.Build(c, parent, out var b) ? b : (Bounds?)null));
             }
+        // The starter admirals in one and the same chair at one and the same table (AdmiralChair, the first chair's),
+        // the table laid with his own things, the feet's level on the floor; the view framed on the chair and table, so
+        // it stays put from one admiral to the next. Stand up / Sit down plays the move.
+        foreach (var (who, label) in new[] { ("Chief", "Tù trưởng"), ("Bang", "Bang chủ"), ("Frost", "Bà Sương") })
+            _lists[5].Add(new Entry(label, parent =>
+            {
+                // Set here, not found under the stage after building: the one picked before is destroyed only at the
+                // frame's end, and would be found first.
+                var seat = new GameObject("Seat") { layer = parent.gameObject.layer }.transform;
+                seat.SetParent(parent, false);
+                _admiral = AdmiralFigure.Create(who, seat);
+                if (_admiral == null) return null;
+                seat.localPosition = Vector3.up * _admiral.FloorDepth;
+                var chair = AdmiralFigure.Model("AdmiralChair", seat);
+                var kit = new GameObject("Kit") { layer = parent.gameObject.layer }.transform;
+                kit.SetParent(seat, false);
+                kit.SetLocalPositionAndRotation(_admiral.Table.position, _admiral.Table.rotation);
+                AdmiralFigure.Model("Admiral" + who + "Kit", kit);
+                return chair != null ? Bounds(chair.transform) : Bounds(seat);
+            }));
         // The dogs' ship at the base's battle size (1.8 tiles of 2 units), at sea.
         _lists[4].Add(new Entry("DogShip", parent =>
         {
@@ -125,6 +146,7 @@ public class ModelGallery : MonoBehaviour
         var list = _lists[_tab];
         if (index < 0 || index >= list.Count) return;
         _picked = index;
+        bool keepView = _admiral != null;   // from one admiral to the next the camera stays where it is
         Clear();
         var bounds = list[index].Build(_stage) ?? Bounds(_stage);
         _figure = _stage.GetComponentInChildren<BlockFigure>();
@@ -134,8 +156,11 @@ public class ModelGallery : MonoBehaviour
         if (_ship == null && _island != null) _ship = _island.Ship;   // the island's ship: its arrival, docking shot and landing
         // The ship floats on its own sea, not on the floor.
         _floor.SetActive(_ship == null);
-        _focus = bounds.center;
-        _distance = Mathf.Max(1.5f, bounds.extents.magnitude * 3f);
+        if (!(keepView && _admiral != null))
+        {
+            _focus = bounds.center;
+            _distance = Mathf.Max(1.5f, bounds.extents.magnitude * 3f);
+        }
         _cam.fieldOfView = GalleryFov;
         if (_island != null)
         {
@@ -191,6 +216,7 @@ public class ModelGallery : MonoBehaviour
         _figure = null;
         _boss = null;
         _ship = null;
+        _admiral = null;
         _island = null;
         EdgeFog(false);
         _floor.SetActive(true);
@@ -385,6 +411,12 @@ public class ModelGallery : MonoBehaviour
             if (GUILayout.Button("Fall")) _figure.Fall();
             if (GUILayout.Button("Detonate"))
                 _figure.Detonate(DeathBlast.FuseTime, at => BlastMark.Show(at, 1f, new Color(1f, 0.55f, 0.15f)));
+        }
+        if (_admiral != null && _ship == null)
+        {
+            GUILayout.Space(8f);
+            GUILayout.Label("Admiral");
+            if (GUILayout.Button(_admiral.Standing ? "Sit down" : "Stand up")) _admiral.Standing = !_admiral.Standing;
         }
         if (_ship != null)
         {

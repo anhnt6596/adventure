@@ -703,36 +703,20 @@ public class DogShip : MonoBehaviour
 
     void Admiral(int i, Throne throne)
     {
-        string name = "Admiral" + Starters[i % Starters.Length];
+        string who = Starters[i % Starters.Length];
         // The figure faces the bow; his table's things lie in the table's own frame (the ship model's).
-        Place(name + "Seated", Part("Admiral" + i), throne.Chair.Up, _root.TransformDirection(Vector3.back));
-        Place(name + "Kit", throne.Table.Up, throne.Table.Up, _root.TransformDirection(Vector3.forward));
+        var seat = Spot("Admiral" + who, Part("Admiral" + i), throne.Chair.Up, _root.TransformDirection(Vector3.back));
+        AdmiralFigure.Create(who, seat);
+        AdmiralFigure.Model("Admiral" + who + "Kit", Spot("Admiral" + who + "Kit", throne.Table.Up, throne.Table.Up, _root.TransformDirection(Vector3.forward)));
     }
 
-    // An admiral's model (Resources/Models/<name>, its look baked on <name>Skin) at spot, riding carrier.
-    void Place(string name, Transform spot, Transform carrier, Vector3 facing)
+    // A frame at spot riding carrier, facing the given way, in the ship model's units.
+    Transform Spot(string name, Transform spot, Transform carrier, Vector3 facing)
     {
         var at = Pivot(name, carrier, carrier.InverseTransformPoint(spot.position));
         at.rotation = Quaternion.LookRotation(facing);
         at.localScale = Vector3.one * (_model.transform.lossyScale.x / carrier.lossyScale.x);
-        var model = FigureModel.Spawn(name, at, Color.white);
-        if (model == null) return;
-        var skin = Skin(name);
-        foreach (var r in model.GetComponentsInChildren<Renderer>(true)) r.sharedMaterial = skin;
-    }
-
-    // One material per admiral model, shared by every ship: Look/ClothNoShadows with its baked skin as the picture.
-    static readonly Dictionary<string, Material> Skins = new Dictionary<string, Material>();
-
-    static Material Skin(string name)
-    {
-        if (Skins.TryGetValue(name, out var m) && m != null) return m;
-        var picture = Resources.Load<Texture2D>("Models/" + name + "Skin");
-        if (picture == null) Debug.LogError($"[DogShip] no skin 'Resources/Models/{name}Skin'.");
-        m = new Material(Resources.Load<Material>("Look/ClothNoShadows")) { name = name + "Skin" };
-        m.SetTexture("_BaseMap", picture);
-        m.SetColor("_BaseColor", Color.white);
-        return Skins[name] = m;
+        return at;
     }
 
     // A dog standing at spot (one of the model's attach points), facing the given way in the ship's frame; height in

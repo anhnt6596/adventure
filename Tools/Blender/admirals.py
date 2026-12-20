@@ -1,18 +1,20 @@
 # The admirals as models (Docs/art/ADMIRALS.md): blender -b -P Tools/Blender/admirals.py [-- <Name> ...]
-# Each Tools/Blender/admirals/<Name>.glb (written by Docs/ui-mockups/admirals.html?export through headless Chrome
-# --dump-dom: an admiral seated or standing, or his table's things, at rest, in the ship model's units) becomes
+# Run by Tools/Blender/admirals_export.js. Each Tools/Blender/admirals/<Name>.glb (a piece of an admiral from
+# Docs/ui-mockups/admirals.html?export: his seated or standing body, his head, his held prop, or his table's things) becomes
 # Resources/Models/<Name>.fbx, one mesh, and Resources/Models/<Name>Skin.png, its look: every face's paint (the
 # mockup's colours and painted pictures) baked onto one texture over a fresh UV layout. In Unity the mesh's one
 # material slot, ClothNoShadows, takes the skin as its picture (Game/Cloth: lit, casts, receives no shadow).
-# Into the ship model's frame (Tools/Blender/dog_ship.py's: Blender x, y, z = the mockup's x, z, y): the glTF import
-# gives x, -z, y, so y is mirrored back (and the faces turned out again). Then a figure faces Unity +z and holds
-# everything in the same hand as in the mockup, and a table's things lie on the table as in the mockup.
+# In the game the mockup's x, y, z are Unity's own x, y, z, as for the ship (dog_ship.py, through lib.py's u2b and
+# turn_for_unity): Unity reads a model's Blender x, y, z as x, z, y, and the glTF import gives the mockup's x, y, z as
+# Blender x, -z, y, so y is mirrored back (the faces turned out again). admirals.html?export samples the move and the
+# table's place in the same frame, unchanged.
 
 import glob
 import math
 import os
 import sys
 
+import bmesh
 import bpy
 from mathutils import Matrix
 
@@ -40,6 +42,16 @@ def build(name):
     for o in list(bpy.context.scene.objects):
         if o is not ob:
             bpy.data.objects.remove(o, do_unlink=True)
+    # A face drawn from both sides in the mockup (a parasol's canopy: one thin sheet) is doubled, the copy facing the
+    # other way: the game draws each face from its front only.
+    both = {i for i, m in enumerate(ob.data.materials) if m and not m.use_backface_culling}
+    if both:
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        made = bmesh.ops.duplicate(bm, geom=[f for f in bm.faces if f.material_index in both])['geom']
+        bmesh.ops.reverse_faces(bm, faces=[g for g in made if isinstance(g, bmesh.types.BMFace)])
+        bm.to_mesh(ob.data)
+        bm.free()
     ob.data.transform(Matrix.Scale(-1, 4, (0, 1, 0)))
     ob.data.flip_normals()
     ob.name = ob.data.name = name

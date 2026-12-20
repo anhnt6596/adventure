@@ -1,0 +1,34 @@
+// The admirals into the game, in one go: node Tools/Blender/admirals_export.js [<Name> ...]
+// 1. Docs/ui-mockups/admirals.html?export in headless Chrome (--dump-dom) gives every piece as GLB and each admiral's
+//    stand-up move as JSON (see the export block at the end of that page).
+// 2. The GLBs go to Tools/Blender/admirals/, the moves to Assets/_Project/Resources/Models/.
+// 3. Blender (Tools/Blender/admirals.py) makes each GLB that changed (or each <Name> given) into
+//    Resources/Models/<Name>.fbx and <Name>Skin.png.
+// Chrome and Blender at their usual Windows places, or as CHROME and BLENDER say.
+const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const GLBS = path.join(__dirname, 'admirals'), MODELS = path.join(ROOT, 'Assets', '_Project', 'Resources', 'Models');
+const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const BLENDER = process.env.BLENDER || 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe';
+
+const page = 'file:///' + path.join(ROOT, 'Docs', 'ui-mockups', 'admirals.html').replace(/\\/g, '/').replace(/ /g, '%20') + '?export';
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'admirals-'));   // a fresh profile: never a cached page
+const html = execFileSync(CHROME, ['--headless=new', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+  '--virtual-time-budget=20000', `--user-data-dir=${profile}`, '--dump-dom', page], { maxBuffer: 1 << 30, encoding: 'utf8' });
+fs.rmSync(profile, { recursive: true, force: true });
+const m = html.match(/<pre id="out">([^<]*)<\/pre>/);
+if (!m) throw new Error('admirals.html?export wrote nothing: open the page and look at its console');
+const out = JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+
+const changed = [];
+for (const [file, b64] of Object.entries(out)) {
+  const bytes = Buffer.from(b64, 'base64'), to = path.join(file.endsWith('.glb') ? GLBS : MODELS, file);
+  if (fs.existsSync(to) && fs.readFileSync(to).equals(bytes)) continue;
+  fs.writeFileSync(to, bytes);
+  if (file.endsWith('.glb')) changed.push(file.slice(0, -4));
+}
+const names = process.argv.length > 2 ? process.argv.slice(2) : changed;
+console.log('pieces:', Object.keys(out).length, ' to build:', names.join(' ') || 'none');
+if (names.length)
+  execFileSync(BLENDER, ['-b', '-P', path.join(__dirname, 'admirals.py'), '--', ...names], { stdio: 'inherit', cwd: ROOT });

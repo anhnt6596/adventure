@@ -141,9 +141,18 @@ function head(parent, at, pitch, o) {
   if (o.smug) part(h, [0.03,-0.11,0.215], [0.1,0.015,0.02], [0.3,0.1,0.1], [0, 0, 12]);
   lastHead = h; return h;
 }
-// Seated, as the stand-in admiral: sprawled back, one leg crossed over the other (or a gown over the lap), right elbow
-// on the armrest, the left paw at his chest holding something (hold(at): that paw's pivot, as his spyglass's).
-// Returns { body, neck (the head's pivot), arm (the left arm's pivot, at the shoulder), head }.
+// One arm, the very same seated and standing (only its turn at the shoulder differs): from the shoulder at `at` on
+// parent, down along dir, the sleeve, the paw (o.cuff dresses it), and an upright pivot at the paw where a held thing
+// goes. Returns { arm, paw }.
+function limb(parent, at, dir, o) {
+  const sleeve = 0.225, arm = aim(pivot(parent, at), dir);
+  tpart(arm, [0, -sleeve/2, 0], [0.11, sleeve, 0.13], o.coat, o.sleeve(sleeve)); part(arm, [0, -sleeve-0.035, 0], [0.1, 0.08, 0.11], o.fur || Fur);
+  if (o.cuff) o.cuff(arm);
+  return { arm, paw: upright(arm, [0, -sleeve-0.05, 0]) };
+}
+// Seated, as the stand-in admiral: sprawled back, one leg crossed over the other (or a gown over the lap), the arms as
+// standing; o.seatArms: an arm's direction where it is not on its armrest (x = -1 left, 1 right).
+// Returns { body, neck (the head's pivot), arms, paws, arm (the left arm), head }.
 function seated(g, o) {
   if (o.gown) {
     // As the standing gown: three even steps from the hip down, the hip as standing, the lower two pressed out wider by sitting, the hem most.
@@ -164,17 +173,13 @@ function seated(g, o) {
   // o.torsoK: a shorter body, as standing (Lady Frost); the shoulders, arms and neck come down with its top.
   const th = o.torsoK ? 0.425 * o.torsoK : 0.36, dy = 0.36 - th;              // with o.torsoK, just as tall as standing
   tpart(body, [0,0.06+th/2,0], [0.36,th,0.26], o.coat, o.coatFaces(0.36, th, 0.26));
-  tpart(body, [0.26,0.26-dy,0.02], [0.1,0.28,0.12], o.coat, o.sleeve(0.28), [0, 0, 25]); part(body, [0.32,0.13-dy,0.05], [0.1,0.08,0.1], o.fur || Fur);
-  const S = [-0.22, 0.38-dy, 0.0], arm = pivot(body, S), at = (p) => [p[0]-S[0], p[1]-S[1], p[2]-S[2]];
-  if (o.even) {          // even: the left arm the right's mirror, both paws on the armrests, the held thing low in the left
-    tpart(arm, at([-0.26,0.26,0.02]), [0.1,0.28,0.12], o.coat, o.sleeve(0.28), [0, 0, -25]); part(arm, at([-0.32,0.13,0.05]), [0.1,0.08,0.1], o.fur || Fur);
-    o.hold(pivot(arm, at([-0.32,0.13,0.1]), [70, 0, 0]));
-  } else {
-    tpart(arm, at([-0.26,0.26,0.08]), [0.1,0.24,0.12], o.coat, o.sleeve(0.24), [-50, 0, -10]); part(arm, at([-0.22,0.2,0.2]), [0.09,0.08,0.09], o.fur || Fur);
-    o.hold(pivot(arm, at([-0.16,0.24,0.22]), [0, 0, 60]));
+  const arms = {}, paws = {};
+  for (const x of [-1, 1]) {   // a paw on its armrest unless o.seatArms says otherwise
+    const l = limb(body, [x*0.235, th + 0.01, 0], (o.seatArms || {})[x] || [x*0.085, -0.24, 0.05], o);
+    arms[x] = l.arm; paws[x] = l.paw;
   }
   const neck = pivot(body, [0,0.42-dy,0.02]);
-  return { body, neck, arm, lean, head: head(neck, [0,0.2,0], o.smug ? -14 : -6, o) };
+  return { body, neck, arms, paws, arm: arms[-1], lean, head: head(neck, [0,0.2,0], o.smug ? -14 : -6, o) };
 }
 // The seated idle: breathing, the head turning now and then, the left paw stirring.
 function seatedIdle(f, ph, look = 18) {
@@ -201,11 +206,7 @@ function standing(g, o) {
   tpart(torso, [0, nk/2, 0], [0.36, nk, 0.26], o.coat, o.coatFaces(0.36, nk, 0.26));
   if (o.skirt) o.skirt(torso);
   const paws = {}, arms = {};
-  for (const x of [-1,1]) {
-    const arm = arms[x] = aim(pivot(torso, [x*0.235, nk-0.05, 0]), o.arms[x]);
-    tpart(arm, [0, -sleeve/2, 0], [0.11, sleeve, 0.13], o.coat, o.sleeve(sleeve)); part(arm, [0, -sleeve-0.035, 0], [0.1, 0.08, 0.11], o.fur || Fur);
-    paws[x] = upright(arm, [0, -sleeve-0.05, 0]);
-  }
+  for (const x of [-1,1]) { const l = limb(torso, [x*0.235, nk-0.05, 0], o.arms[x], o); arms[x] = l.arm; paws[x] = l.paw; }
   const neck = pivot(torso, [0, nk, 0]);
   return { torso, neck, head: head(neck, [0, 0.18, 0.01], 0, o), arms, paws, hip, nk };
 }
@@ -259,17 +260,12 @@ function frostAdmiral(g, stand, ph) {
   };
   const o = { gown: IcePale, boot: IceBlue, coat: IceBlue, coatFaces, sleeve, fur: SnowFur, ear: SnowEar, cream: Snow, faces: { pz: cheeks }, torsoK: 0.65 };   // her body short, sitting or standing
   if (!stand) {
-    // Her right paw on the armrest; her left (the umbrella hand, as standing) up at her chest holding the same
-    // umbrella, the same length, upright (her body's lean undone).
-    let cp; o.hold = (p) => { cp = p; };
+    // Her right paw on the armrest; her left (the umbrella hand, as standing) up beside her chin, out past the
+    // head's side, a little forward, holding the same umbrella, the same length, upright (her body's lean undone),
+    // its shaft clear of her head and hat.
+    o.seatArms = { [-1]: [-0.13, 0.12, 0.22] };
     const f = seated(g, o); hat(f.head); seatedIdle(f, ph, 12);
-    // The left arm reaches from the shoulder to the paw's place standing: beside the chin, out past the head's side,
-    // a little forward; the umbrella from there, its shaft clear of her head and hat.
-    for (const c of [...f.arm.children]) f.arm.remove(c);
-    const pawAt = V([-0.13, 0.12, 0.22]), len = pawAt.length() - 0.03, ap = pivot(f.arm);
-    ap.quaternion.setFromUnitVectors(V([0, 1, 0]), pawAt.clone().normalize());
-    tpart(ap, [0, len / 2, 0], [0.1, len, 0.12], o.coat, o.sleeve(len)); part(ap, [0, len + 0.02, 0], [0.095, 0.08, 0.105], o.fur);
-    const top = umbrella(f.arm, pawAt.toArray(), [0.06, 1.0, 0.05], 1.08);
+    const top = umbrella(f.paws[-1], [0, 0, 0], [0.06, 1.0, 0.05], 1.08);
     idles.push(t => {
       const s = t + ph, c = s % 7, k = c < 0.8 ? ease(c / 0.8) : c < 2 ? 1 : ease((2.8 - c) / 0.8);
       f.head.rotation.z = Math.sin(s * 1.3) * 6 * D * (1 - k);
@@ -367,10 +363,12 @@ function chief(g, stand, ph) {
     for (const x of [-1, 1]) for (let i = 0; i < 3; i++) part(t, [x*(w/2 + 0.01), y, -d/2 + (i+0.5)*d/3], [0.02, 0.15, 0.035], Hide);
   };
   const o = { pants: SlateDeep, boot: PeltDark, coat: Slate, coatFaces, sleeve, fur: ChiefFur, cream: ChiefFur.map(v => v * 0.86), earTop: 0.065, faces: { pz: front } };
+  o.cuff = (arm) => part(arm, [0, -0.2, 0], [0.13, 0.05, 0.15], SlateDeep);    // wrist bands, seated or standing
   if (!stand) {
     // Not mirrored (a mirrored frame turns a handed-over prop inside out): the staff in his left (x < 0), as standing.
     // Both feet down, a little apart; sitting up, leaning back only a little.
-    o.hold = () => {}; o.apart = true; o.lean = -10; o.even = true;             // the horn lies on his table
+    o.apart = true; o.lean = -10;                                               // the horn lies on his table
+    o.seatArms = { [-1]: [-0.08, -0.13, 0.32] };
     const f = seated(g, o);
     adorn(f.body, 0.42, 0.36, 0.26);
     crown(f.head);
@@ -378,11 +376,7 @@ function chief(g, stand, ph) {
     for (let i = 0; i < 7; i++) part(g, [-0.171 + i*0.057, 0.07, 0.345], [0.035, 0.13, 0.02], i % 2 ? Hide : Clay);
     // The staff in the same paw, gripped at the same point (0.55 up from its foot), the same length as standing.
     // His left arm reaches forward, the paw out in front of the armrest, so the staff stands clear of the chair.
-    for (const c of [...f.arm.children]) f.arm.remove(c);
-    const pawAt = V([-0.08, -0.13, 0.32]), len = pawAt.length() - 0.03, ap = pivot(f.arm);
-    ap.quaternion.setFromUnitVectors(V([0, 1, 0]), pawAt.clone().normalize());
-    tpart(ap, [0, len / 2, 0], [0.1, len, 0.12], o.coat, o.sleeve(len)); part(ap, [0, len + 0.02, 0], [0.095, 0.08, 0.105], o.fur || Fur);
-    const grip = pivot(f.arm, pawAt.toArray(), [10, 0, 0]); lastProp = grip; staff(pivot(grip, [0, -0.55, 0]), 1.5);
+    const grip = pivot(f.paws[-1], [0, 0, 0], [10, 0, 0]); lastProp = grip; staff(pivot(grip, [0, -0.55, 0]), 1.5);
     seatedIdle(f, ph, 12);
     idles.push(t => { f.head.rotation.x = (-6 + Math.sin((t + ph) * 0.9) * 3) * D; });
     return;
@@ -394,7 +388,6 @@ function chief(g, stand, ph) {
   part(f.torso, [0, 0.0, 0], [0.42, 0.12, 0.32], Hide);                         // hide skirt at the hip
   tassels(f.torso, -0.12, 0.42, 0.32, 0.17);
   for (const x of [-1, 1]) {
-    part(f.arms[x], [0, -0.2, 0], [0.13, 0.05, 0.15], SlateDeep);              // wrist bands
     part(g, [x*0.1, 0.1, 0], [0.155, 0.05, 0.17], SlateDeep);                  // shin bands
   }
   lastProp = pivot(f.paws[-1]); staff(pivot(lastProp, [0, -0.55, 0]), 1.5);           // the prop's pivot at the grip
@@ -461,8 +454,8 @@ function bangChu(g, stand, ph) {
     f.neck.scale.x = 1 / 1.15; for (const x of [-1, 1]) f.arms[x].scale.x = 1 / 1.15;   // but head and arms their own size, as seated
     T = f.torso; top = f.nk - 0.01; bot = -0.2; SX = 1.15; hw = 0.18; hd = 0.13; splitY = 0.22;
   } else {
-    Object.assign(o, { apart: true, wideLegs: true, even: true, lean: -8, hold: () => {} });
-    f = seated(g, o); f.body.scale.x = 1.15; f.neck.scale.x = 1 / 1.15; f.arm.scale.x = 1 / 1.15;   // broad in the shoulder, as standing
+    Object.assign(o, { apart: true, wideLegs: true, lean: -8 });
+    f = seated(g, o); f.body.scale.x = 1.15; f.neck.scale.x = 1 / 1.15; for (const x of [-1, 1]) f.arms[x].scale.x = 1 / 1.15;   // broad in the shoulder, as standing
     T = f.body; top = 0.41; bot = 0.03; SX = 1.15; hw = 0.18; hd = 0.13; splitY = 0.25;
   }
   // The robe (torso, sleeves, trousers) stays its own white; the shawl is a separate layer over it, made as ONE
@@ -598,10 +591,17 @@ const slots = chairs.map(c => ({ ...c, seat: null, stand: null, kit: null, idles
 function fillSlot(i) {
   const sl = slots[i], [key, build, label] = Adms[(lineup + i) % Adms.length];
   for (const g of [sl.seat, sl.stand, sl.kit]) if (g) g.parent.remove(g);
-  const n0 = idles.length;
-  slotTable = mockTables[i]; lastProp = null;
-  sl.seat = pivot(sl.s); sl.seat.scale.copy(sl.sc); build(pivot(sl.seat), false, i * 2.3); sl.seatIdles = idles.splice(n0); sl.seatHead = lastHead; sl.seatProp = lastProp; lastProp = null;
-  sl.stand = pivot(sl.s); const inner = pivot(sl.stand); inner.scale.copy(sl.sc); build(pivot(inner), true, 0.7 + i * 1.9); sl.standIdles = idles.splice(n0); sl.standHead = lastHead; sl.standPh = 0.7 + i * 1.9; sl.standT0 = null; sl.standProp = lastProp;
+  slotTable = mockTables[i];
+  dress(sl, build, i * 2.3, 0.7 + i * 1.9);
+  sl.kit = pivot(mockTables[i]); if (kits[key]) kits[key](sl.kit);
+  sl.label = document.getElementById(label); sl.key = key;
+  pose(sl);
+}
+// One admiral's two poses in slot sl (its pivot sl.s, the figure's scale sl.sc), each build's idles at the phase given.
+function dress(sl, build, seatPh, standPh) {
+  const n0 = idles.length; lastProp = null;
+  sl.seat = pivot(sl.s); sl.seat.scale.copy(sl.sc); build(pivot(sl.seat), false, seatPh); sl.seatIdles = idles.splice(n0); sl.seatHead = lastHead; sl.seatProp = lastProp; lastProp = null;
+  sl.stand = pivot(sl.s); const inner = pivot(sl.stand); inner.scale.copy(sl.sc); build(pivot(inner), true, standPh); sl.standIdles = idles.splice(n0); sl.standHead = lastHead; sl.standPh = standPh; sl.standT0 = null; sl.standProp = lastProp;
   // One head for both poses: the seated build's head (with its hat) is moved into a group of its own, the standing
   // build's head is emptied, and both are left as sockets (their idles still turn them); the one head sits in the
   // socket of whichever pose shows.
@@ -611,9 +611,6 @@ function fillSlot(i) {
   sl.headRest = [sl.seatHead, sl.seatHead.parent, sl.standHead, sl.standHead.parent].map(o => [o, o.quaternion.clone()]);
   sl.prop = null;                                                               // the held prop: likewise one, in the shown pose's paw
   if (sl.seatProp && sl.standProp) { sl.prop = new THREE.Group(); for (const c of [...sl.seatProp.children]) sl.prop.add(c); for (const c of [...sl.standProp.children]) sl.standProp.remove(c); }
-  sl.kit = pivot(mockTables[i]); if (kits[key]) kits[key](sl.kit);
-  sl.label = document.getElementById(label); sl.key = key;
-  pose(sl);
 }
 function pose(sl) {                                                             // k: 0 seated .. 1 standing
   // Getting up: the seated figure leans forward and lifts off the seat, fast; at the quickest point it is swapped for
@@ -669,24 +666,58 @@ for (const [text, act] of [['Đổi đô đốc', () => { lineup = (lineup + 1) 
 }
 for (const [, , label] of Adms) document.getElementById(label).style.display = 'none';
 
-// ?export: each starter admiral, seated and standing, alone at the origin in the ship model's units (DogShip.fbx's), at rest (its idles run once
-// at t = 0), and his table's things (<Name>Kit, in the table's frame: its origin the table's), written as GLB (base64)
-// into #out for Tools/Blender/admirals.py (headless Chrome --dump-dom).
+// ?export: each starter admiral in pieces, at rest (his idles run once at t = 0), alone in the ship model's units
+// (DogShip.fbx's), the slot's origin at the seat as a chair has it: <Name>Seated and <Name>Standing (the two poses
+// without head and held prop), <Name>Head, <Name>Prop (if he holds one), each in its own frame; AdmiralChair (the one chair and table, empty); <Name>Move.json, the
+// stand-up move sampled (pose() run from k 0 to 1): per piece and sample its place, turn and scale, and his table's place (table), in the
+// mockup's frame, which is Unity's (as the ship's); and his table's things (<Name>Kit, in the table's frame: its origin
+// the table's). All written as base64 into #out, keyed by file name, for Tools/Blender/admirals_export.js.
 if (new URLSearchParams(location.search).has('export')) {
   const names = { bang: 'Bang', frost: 'Frost', chief: 'Chief' }, out = {}, jobs = [];
-  for (const [key, build] of Adms) for (const stand of [false, true]) {
-    const root = new THREE.Group(), g = pivot(root); g.scale.setScalar(figScale * M.ship.scale.y);   // the ship model's own units
-    const n0 = idles.length; slotTable = null; build(pivot(g), stand, 0); for (const f of idles.splice(n0)) f(0);
-    root.updateMatrixWorld(true);
-    const name = 'Admiral' + names[key] + (stand ? 'Standing' : 'Seated');
-    glb(root, name);
+  const sW = chairs[0].s.getWorldScale(new THREE.Vector3()).y / M.ship.getWorldScale(new THREE.Vector3()).y * M.ship.scale.y;
+  for (const [key, build] of Adms) {
+    const who = 'Admiral' + names[key], root = new THREE.Group(), sl = { s: pivot(root), sc: chairs[0].sc.clone(), k: 0 };
+    sl.s.scale.setScalar(sW); slotTable = null;
+    dress(sl, build, 0, 0); for (const f of [...sl.seatIdles, ...sl.standIdles]) f(0);
+    for (const [n, o] of [['Seated', sl.seat], ['Standing', sl.stand], ['Head', sl.head], ['Prop', sl.prop]]) if (o) {
+      const c = o.clone(); c.position.set(0, 0, 0); c.quaternion.identity(); c.scale.set(1, 1, 1);
+      const r = new THREE.Group(); r.add(c); r.updateMatrixWorld(true); glb(r, who + n);
+    }
+    const ks = []; for (let i = 0; i <= 50; i++) { if (i === 20) ks.push(0.39999); ks.push(i / 50); }   // both sides of the swap
+    const track = { swap: 0.4, k: ks, seat: [], stand: [], head: [], prop: [] };
+    const p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+    for (const k of ks) {
+      sl.k = k; pose(sl); root.updateMatrixWorld(true);
+      for (const [n, o] of [['seat', sl.seat], ['stand', sl.stand], ['head', sl.head], ['prop', sl.prop]]) if (o) {
+        o.matrixWorld.decompose(p, q, sc);
+        track[n].push(p.x, p.y, p.z, q.x, q.y, q.z, q.w, sc.x, sc.y, sc.z);
+      }
+    }
+    // Where his table's things go (<Name>Kit's frame: the table's place and turn, the ship model's units).
+    M.ship.updateMatrixWorld(true);
+    const p2 = new THREE.Vector3(), q2 = new THREE.Quaternion();
+    chairs[0].s.matrixWorld.clone().invert().multiply(mockTables[0].matrixWorld).decompose(p2, q2, sc);
+    p2.multiplyScalar(sW); track.table = [p2.x, p2.y, p2.z, q2.x, q2.y, q2.z, q2.w, 1, 1, 1];
+    out[who + 'Move.json'] = btoa(JSON.stringify(track));
+  }
+  // The chair and table every admiral is shown with (the first chair's, both empty), in the slot's frame: AdmiralChair.
+  {
+    const set = new THREE.Group(), sf = pivot(set); sf.scale.setScalar(sW); M.ship.updateMatrixWorld(true);
+    const toSlot = chairs[0].s.matrixWorld.clone().invert();
+    for (const name of ['Throne0', 'Table0']) {
+      const o = M.ship.getObjectByName(name), c = o.clone(); c.visible = true;
+      toSlot.clone().multiply(o.matrixWorld).decompose(c.position, c.quaternion, c.scale); sf.add(c);
+      if (name === 'Throne0') { const a = c.getObjectByName('Admiral0'); for (const ch of [...a.children]) a.remove(ch); }
+      else c.remove(c.children[o.children.indexOf(slots[0].kit)]);
+    }
+    set.updateMatrixWorld(true); glb(set, 'AdmiralChair');
   }
   const kitScale = mockTables[0].getWorldScale(new THREE.Vector3()).y / M.ship.getWorldScale(new THREE.Vector3()).y * M.ship.scale.y;
   for (const [key] of Adms) { const root = new THREE.Group(), g = pivot(root); g.scale.setScalar(kitScale); kits[key](g); root.updateMatrixWorld(true); glb(root, 'Admiral' + names[key] + 'Kit'); }
   function glb(root, name) {
     jobs.push(new GLTFExporter().parseAsync(root, { binary: true }).then(buf => {
       let b = '', u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
-      out[name] = btoa(b);
+      out[name + '.glb'] = btoa(b);
     }));
   }
   Promise.all(jobs).then(() => { const pre = document.createElement('pre'); pre.id = 'out'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre); });

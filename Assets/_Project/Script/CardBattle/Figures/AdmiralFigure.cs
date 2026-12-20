@@ -1,0 +1,129 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// An admiral (Docs/art/ADMIRALS.md) built from his pieces, models made from the admirals' mockup
+// (Tools/Blender/admirals_export.js): his seated and standing bodies, the one head and the one held prop, each with
+// its look baked on <name>Skin, placed along the stand-up move sampled from the mockup (<who>Move.json). The origin is
+// the seat as a chair has it, the figure facing +z, in the ship model's units. Seated at first; Standing gets him up
+// or sits him down over the move's half second.
+public class AdmiralFigure : MonoBehaviour
+{
+    public const float MoveTime = 0.55f;
+
+    [System.Serializable]
+    class Track
+    {
+        public float swap;
+        public float[] k, seat, stand, head, prop, table;
+    }
+
+    Track _track;
+    Transform _seat, _stand, _head, _prop;
+    float _k, _goal;
+
+    // The admiral called who ("Chief", "Bang", "Frost") under parent; null if his models are missing.
+    public static AdmiralFigure Create(string who, Transform parent)
+    {
+        string name = "Admiral" + who;
+        var json = Resources.Load<TextAsset>("Models/" + name + "Move");
+        if (json == null)
+        {
+            Debug.LogError($"[AdmiralFigure] no move 'Resources/Models/{name}Move'.");
+            return null;
+        }
+        var go = new GameObject(name) { layer = parent.gameObject.layer };
+        go.transform.SetParent(parent, false);
+        var a = go.AddComponent<AdmiralFigure>();
+        a._track = JsonUtility.FromJson<Track>(json.text);
+        a._seat = a.Piece(name + "Seated");
+        a._stand = a.Piece(name + "Standing");
+        a._head = a.Piece(name + "Head");
+        a._prop = a._track.prop != null && a._track.prop.Length > 0 ? a.Piece(name + "Prop") : null;
+        a.Pose(0f);
+        return a;
+    }
+
+    // One of an admiral's models (or his table's things) under parent, on its skin.
+    public static FigureModel Model(string name, Transform parent)
+    {
+        var model = FigureModel.Spawn(name, parent, Color.white);
+        if (model == null) return null;
+        var skin = Skin(name);
+        foreach (var r in model.GetComponentsInChildren<Renderer>(true)) r.sharedMaterial = skin;
+        return model;
+    }
+
+    // Standing, or getting up; false: seated, or sitting down.
+    public bool Standing
+    {
+        get => _goal > 0.5f;
+        set => _goal = value ? 1f : 0f;
+    }
+
+    void Update()
+    {
+        if (_k == _goal) return;
+        _k = Mathf.MoveTowards(_k, _goal, Time.deltaTime / MoveTime);
+        Pose(_k);
+    }
+
+    Transform Piece(string name)
+    {
+        var t = new GameObject(name) { layer = gameObject.layer }.transform;
+        t.SetParent(transform, false);
+        Model(name, t);
+        return t;
+    }
+
+    // Every piece where the move has it at k (0 seated .. 1 standing): the seated body before the swap, the standing
+    // one after; the head and the prop throughout.
+    void Pose(float k)
+    {
+        _seat.gameObject.SetActive(k < _track.swap);
+        _stand.gameObject.SetActive(k >= _track.swap);
+        var ks = _track.k;
+        int i = 0;
+        while (i < ks.Length - 2 && ks[i + 1] <= k) i++;
+        float t = Mathf.InverseLerp(ks[i], ks[i + 1], k);
+        Set(_seat, _track.seat, i, t);
+        Set(_stand, _track.stand, i, t);
+        Set(_head, _track.head, i, t);
+        if (_prop != null) Set(_prop, _track.prop, i, t);
+    }
+
+    static void Set(Transform piece, float[] v, int i, float t)
+    {
+        int a = i * 10, b = a + 10;
+        piece.localPosition = Vector3.Lerp(new Vector3(v[a], v[a + 1], v[a + 2]), new Vector3(v[b], v[b + 1], v[b + 2]), t);
+        piece.localRotation = Quaternion.Slerp(new Quaternion(v[a + 3], v[a + 4], v[a + 5], v[a + 6]),
+            new Quaternion(v[b + 3], v[b + 4], v[b + 5], v[b + 6]), t);
+        piece.localScale = Vector3.Lerp(new Vector3(v[a + 7], v[a + 8], v[a + 9]), new Vector3(v[b + 7], v[b + 8], v[b + 9]), t);
+    }
+
+    // Where his table's things (<name>Kit) lie from the seat, at the first chair's table.
+    public Pose Table
+    {
+        get
+        {
+            var t = _track.table;
+            return new Pose(new Vector3(t[0], t[1], t[2]), new Quaternion(t[3], t[4], t[5], t[6]));
+        }
+    }
+
+    // The standing feet's height below the origin (the seat), in the ship model's units.
+    public float FloorDepth => -_track.stand[(_track.k.Length - 1) * 10 + 1];
+
+    // One material per admiral model, shared by every admiral: Look/ClothNoShadows with its baked skin as the picture.
+    static readonly Dictionary<string, Material> Skins = new Dictionary<string, Material>();
+
+    static Material Skin(string name)
+    {
+        if (Skins.TryGetValue(name, out var m) && m != null) return m;
+        var picture = Resources.Load<Texture2D>("Models/" + name + "Skin");
+        if (picture == null) Debug.LogError($"[AdmiralFigure] no skin 'Resources/Models/{name}Skin'.");
+        m = new Material(Resources.Load<Material>("Look/ClothNoShadows")) { name = name + "Skin" };
+        m.SetTexture("_BaseMap", picture);
+        m.SetColor("_BaseColor", Color.white);
+        return Skins[name] = m;
+    }
+}

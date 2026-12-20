@@ -1,9 +1,11 @@
 ---
 name: build-admiral
-description: Use when making or changing an admiral (Đô đốc): his look, seated or standing pose, held prop, table things, idle, the stand-up/sit-down move, or putting him into the game. From the user's request to the mockup checked and the game's models rebuilt, without being told each step.
+description: Use before touching Docs/ui-mockups/admirals.html, Tools/Blender/admirals*, Resources/Models/Admiral* or AdmiralFigure.cs, and whenever making or changing an admiral (Đô đốc): his look, seated or standing pose, held prop, table things, idle, the stand-up/sit-down move, or putting him into the game. From the user's request to the mockup checked and the game's models rebuilt, without being told each step.
 ---
 
 # Build an admiral
+
+Read the build-model skill first: an admiral reaches the game by its paths and its axis rule (Docs/art/MODELS.md).
 
 What is decided about the admirals (look, poses, tables, motion, how the game gets them) is in
 `Docs/art/ADMIRALS.md`. Read it first; change it in place when the user decides something new. This skill is how to
@@ -56,15 +58,18 @@ built with its pivot at the grip and set as `lastProp`; the head is built by `he
 
 After any change the user approved, rebuild everything that changed and wire nothing by hand:
 
-1. `admirals.html?export` in headless Chrome `--dump-dom` → write each base64 GLB from `<pre id=out>` to
-   `Tools/Blender/admirals/<Name>.glb` (node).
-2. `blender -b -P Tools/Blender/admirals.py` → `Assets/_Project/Resources/Models/<Name>.fbx` + `<Name>Skin.png`.
+1. `node Tools/Blender/admirals_export.js`: the mockup's export (every piece, each admiral's move sampled) and
+   Blender for the pieces that changed → `Resources/Models/<Name>.fbx`, `<Name>Skin.png`, `<Who>Move.json`.
    Open a skin PNG: its colours must be the mockup's (a dark or grey skin means a material went metallic).
+2. Changed the move (`pose`, `dress`)? Nothing else to do: the game plays the samples. New pieces need a matching
+   line in the export block and in the game's admiral figure.
 3. Ship changed? `build.py -- DogShip` too.
-4. The game places them itself (DogShip: the seated model on chair i, his Kit on table i, the skin as the
-   picture of a ClothNoShadows material). New admiral or new chair order: change the starters' list there and in
-   ADMIRALS.md together.
-5. Unity is opened only by the user: say what you could not check there (compile, look in battle).
+4. The game places them itself (DogShip: admiral i on chair i, his Kit on table i; Gallery tab Admirals: each
+   in the one shared chair at the shared table laid with his things, with Stand up / Sit down; every piece on its skin as the picture of a ClothNoShadows material). New
+   admiral or new chair order: change the starters' list there and in ADMIRALS.md together.
+5. Axes: the project's rule (Docs/art/MODELS.md): a mockup's x, y, z are Unity's x, y, z, as for the ship. It holds
+   for the pieces (admirals.py) and for the sampled move and table alike: never change one without the others.
+6. Unity is opened only by the user: say what you could not check there (compile, look in battle).
 
 ## Before reporting
 

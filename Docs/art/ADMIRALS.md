@@ -14,6 +14,7 @@ models, but everything that exists in both is the same:
 - the same head (hat, turban, beard and all), the same size;
 - the same body width and depth; a short body is as short in both;
 - the same prop in the same paw, gripped at the same point, the same length;
+- the same arms: one sleeve and paw, only turned differently at the shoulder (seated, a free paw on its armrest);
 - the same boots, the same clothes.
 
 ## The starters
@@ -54,13 +55,17 @@ chair with a small dip. Sitting down is the same run backwards. What hides the s
 
 ## The models in the game
 
-- Made per admiral: seated, standing, and his table's things (Kit), each one mesh in the ship model's units, with
-  its look (every painted face and colour of the mockup) baked onto one texture, its skin.
-  `admirals.html?export` (headless Chrome `--dump-dom`) writes `Tools/Blender/admirals/<Name>.glb`;
-  `blender -b -P Tools/Blender/admirals.py` makes `Resources/Models/<Name>.fbx` and `<Name>Skin.png`.
-  Names: `Admiral<Bang|Frost|Chief><Seated|Standing|Kit>`.
+- Made per admiral in pieces, as the move needs them: the seated body, the standing body (both without head and
+  prop), the head, the held prop, and his table's things (Kit). Each one mesh with its look (every painted face and
+  colour of the mockup) baked onto one texture, its skin. The stand-up move comes with them, sampled from the
+  mockup: where each piece is along it. In the game the move is played from these samples, so it is the mockup's.
+  One command makes all of it: `node Tools/Blender/admirals_export.js` (mockup export in headless Chrome, then
+  Blender). Names: `Admiral<Bang|Frost|Chief><Seated|Standing|Head|Prop|Kit>`, the move `Admiral<…>Move.json`.
+- In the Gallery, tab Admirals: every starter in one and the same chair at one and the same table (the first
+  chair's, `AdmiralChair`), the table laid with his own things, so the admirals are judged against the same
+  furniture; the camera stays put from one admiral to the next. Stand up / Sit down plays the move.
 - In battle the chairs rise with the admirals seated: back chair Tù trưởng, then Bang chủ, then Bà Sương; each
   table rises with his things. Lit as the ship's cloth (it takes the skin as its picture), casting shadows, taking
   none.
 - The ship model's tables are bare; each admiral brings his own things.
-- Not in the game yet: standing, the stand-up move, the idles (the models are still, at rest).
+- Not in the game yet: the idles (the pieces are at rest); in battle the admirals stay seated.

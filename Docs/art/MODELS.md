@@ -19,6 +19,9 @@ Items have no 3D model: an item is a 2D icon (`ItemDef.icon`); until it has a pi
 
 - **Units**: 1 Blender unit = 1 Unity unit. Build at the size the code builds today: same local frame, same front.
   Export with Y up and -Z forward, axis conversion baked, scale applied.
+- **Axes from a mockup**: a three.js mockup's x, y, z are Unity's x, y, z (the ship: lib.py's u2b and
+  turn_for_unity; the admirals: admirals.py). Whatever a model is made from, it reaches Unity on this rule, and
+  anything placed by numbers sampled from the mockup (a move, a table's place) is taken unchanged.
 - **Colour**: vertex colour by default. A texture is fine where it pays (fewer triangles, more detail, e.g. a
   repeating floor or a sail's picture); weigh it on its merits. Material slots are only for what the material must
   change, never for colour, and each is named for the `Look` material it imports as (`Figure`, `FigureNoShadows`,
