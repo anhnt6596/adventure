@@ -9,10 +9,12 @@ models are made from it; nothing about an admiral's look is decided in Blender o
 ## One character, two poses
 
 Each admiral is one character shown seated on his chair or standing in front of it. Seated and standing are two
-models, but everything that exists in both is the same:
+models, but everything that exists in both is the same. Head, body and arms are kept as standing; only the legs change
+to make him sit:
 
 - the same head (hat, turban, beard and all), the same size;
-- the same body width and depth; a short body is as short in both;
+- the same body: as wide, as deep and as tall as standing (a short body as short in both); seated it may sink into
+  his lap, never shrink;
 - the same prop in the same paw, gripped at the same point, the same length;
 - the same arms: one sleeve and paw, only turned differently at the shoulder (seated, a free paw on its armrest);
 - the same boots, the same clothes.

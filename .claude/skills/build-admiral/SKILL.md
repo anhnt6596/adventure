@@ -33,7 +33,8 @@ work. When the request starts from a picture, also follow `figure-from-reference
    gets an answer, not an edit.
 3. **Think of the real thing before setting numbers.** A gown pressed by sitting spreads low, not at the hip; short
    legs are short in thigh and shin alike; a gown hides the feet; a drink sits by the hand.
-4. **Both poses match** (ADMIRALS.md "One character, two poses"). Put seated and standing renders side by side and
+4. **Both poses match** (ADMIRALS.md "One character, two poses"): head, body and arms as standing, only the legs
+   change to sit. Put seated and standing renders side by side and
    check head, body width and depth, body height, prop, hand, grip, length, boots before reporting. Never move a prop
    to the other hand to dodge a clash: move the paw. Never mirror a pose's frame (`scale.x = -1`).
 5. **One piece of cloth is one mesh** (a shawl, a gown step): never several boxes for one seamless thing.

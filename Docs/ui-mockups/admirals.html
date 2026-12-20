@@ -455,7 +455,7 @@ function bangChu(g, stand, ph) {
     f.neck.scale.x = 1 / 1.15; for (const x of [-1, 1]) f.arms[x].scale.x = 1 / 1.15;   // but head and arms their own size, as seated
     T = f.torso; top = f.nk - 0.01; bot = -0.2; SX = 1.15; hw = 0.18; hd = 0.13; splitY = 0.22;
   } else {
-    Object.assign(o, { apart: true, wideLegs: true, lean: -8, torsoK: 1 });   // his body as tall as standing
+    Object.assign(o, { apart: true, wideLegs: true, lean: -8, torsoK: 1, sink: 0.065 });   // his body as tall as standing, sunk into his lap
     f = seated(g, o); f.body.scale.x = 1.15; f.neck.scale.x = 1 / 1.15; for (const x of [-1, 1]) f.arms[x].scale.x = 1 / 1.15;   // broad in the shoulder, as standing
     T = f.body; top = f.top - 0.01; bot = 0.03; SX = 1.15; hw = 0.18; hd = 0.13; splitY = 0.25;
   }
@@ -470,7 +470,7 @@ function bangChu(g, stand, ph) {
   // Each ring point follows a path down from the top: standing, straight down; seated, the shawl spreads: the front
   // panels lie forward over the lap and fall at the knees, the sides and back flare out onto the seat. Built in the
   // chair's frame below the waist and taken into the body's (leaned) frame, so it all stays one mesh.
-  const lap = (x, y, z) => new THREE.Vector3(x, y - 0.08, z).applyAxisAngle(new THREE.Vector3(1, 0, 0), -(f.lean || 0) * D);
+  const lap = (x, y, z) => new THREE.Vector3(x, y - T.position.y, z).applyAxisAngle(new THREE.Vector3(1, 0, 0), -(f.lean || 0) * D);
   const path = ([x, z]) => {
     const p0 = new THREE.Vector3(x, top, z);
     if (stand) return [p0, new THREE.Vector3(x, bot, z)];
