@@ -168,10 +168,11 @@ function seated(g, o) {
     part(g, [0.02,0.16,0.16], [0.13,0.12,0.3], o.pants, [8, -25, 0]); part(g, [-0.08,0.14,0.32], [0.13,0.12,0.2], o.pants, [0, -70, -20]);
     part(g, [-0.19,0.1,0.36], [0.14,0.16,0.08], o.boot || Boot, [0, -70, 0]);
   }
-  const lean = o.lean ?? -22, body = pivot(g, [0,0.08,0], [lean, 0, 0]);
+  const lean = o.lean ?? -22, body = pivot(g, [0,0.08-(o.sink || 0),0], [lean, 0, 0]);
   // The body as wide and deep as standing (0.36 x 0.26), so the one figure keeps its girth sitting or standing.
-  // Just as tall as standing (o.torsoK: a shorter body, Lady Frost); the shoulders, arms and neck sit on its top.
-  const th = 0.425 * (o.torsoK || 1), dy = 0.36 - th;
+  // o.torsoK: the body just as tall as standing (Lady Frost's short, Tù trưởng's full); the shoulders, arms and neck sit
+  // on its top. o.sink: the body and head lowered that much into the lap.
+  const th = o.torsoK ? 0.425 * o.torsoK : 0.36, dy = 0.36 - th;
   tpart(body, [0,0.06+th/2,0], [0.36,th,0.26], o.coat, o.coatFaces(0.36, th, 0.26));
   const arms = {}, paws = {};
   for (const x of [-1, 1]) {   // a paw on its armrest unless o.seatArms says otherwise
@@ -367,7 +368,7 @@ function chief(g, stand, ph) {
   if (!stand) {
     // Not mirrored (a mirrored frame turns a handed-over prop inside out): the staff in his left (x < 0), as standing.
     // Both feet down, a little apart; sitting up, leaning back only a little.
-    o.apart = true; o.lean = -10;                                               // the horn lies on his table
+    o.apart = true; o.lean = -10; o.torsoK = 1; o.sink = 0.065;                 // the horn lies on his table; his body as standing, sunk into his lap
     o.seatArms = { [-1]: [-0.08, -0.13, 0.32] };
     const f = seated(g, o);
     adorn(f.body, f.top, 0.36, 0.26);
