@@ -4,25 +4,24 @@ Luật trong trận. Vì sao luật như vậy: [GAME.md](GAME.md). Các con s�
 
 ## Tài nguyên trong trận
 
-- Mana tự hồi theo thời gian, có giới hạn. Giết địch không ra mana.
-- Nhà chính có tốc độ hồi cơ bản; thẻ hỗ trợ tăng tốc độ hồi.
-- Thẻ Action tiêu mana.
-- Nguồn cộng thêm: rương trên cầu (xem [FTUE.md](FTUE.md)), cá do chó câu cá câu được.
+- Tiền trong trận luôn là **thịt**. Thịt không tự hồi; giết địch không ra thịt.
+- Thẻ Action tiêu thịt.
+- Nguồn thịt: cá do chó câu cá câu được, và các thẻ khác cho thịt.
 
 ## Deck
 
 | Nhóm | Hoạt động | Ví dụ |
 | --- | --- | --- |
-| Setup | Có sẵn trên đảo từ đầu trận, cần vị trí | Doanh trại, trụ mana |
-| Passive | Nội tại, không cần vị trí | Tự sinh quân, cung độc, mana đầu trận, buff theo mana |
-| Action | Người chơi chủ động dùng bằng mana | Viện binh, triệu hồi tức thời, hỏa cầu, hồi máu, cuồng nộ |
+| Passive | Nội tại, không cần vị trí | Tự sinh quân, cung độc, thịt đầu trận, buff theo thịt |
+| Action | Người chơi chủ động dùng bằng thịt | Viện binh, triệu hồi tức thời, hỏa cầu, hồi máu, cuồng nộ |
 
-- Deck baseline 10 thẻ / 10 slot xây dựng. Action 0–6.
+- Nhóm thẻ đang thiết kế lại.
+- Deck baseline 10 thẻ.
 - Ô deck mở dần: có sẵn 4, mở thêm ở level người chơi 5, 10, 20, 30... bằng Dog Coin.
 - Tối đa 2 thẻ thủ thành trong một deck.
 - Không trùng thẻ trong một deck.
 - Mọi thẻ trong deck luôn nằm trên thanh thẻ: không draw, không shuffle.
-- Action tiêu mana, có thể có cooldown riêng.
+- Action tiêu thịt, có thể có cooldown riêng.
 - Có cả thẻ sản xuất quân định kỳ lẫn thẻ spawn ngay.
 - Thẻ xây tháp sẽ được đổi sang chức năng khác (chưa chốt chức năng gì). Vai trò thủ thành giờ do quân đứng trên chòi đảm nhận.
 
@@ -31,7 +30,7 @@ Luật trong trận. Vì sao luật như vậy: [GAME.md](GAME.md). Các con s�
 - Cố gắng làm thẻ kiểu bấm thẳng là dùng được ngay.
 - Một số thẻ có thể kéo để chọn vị trí, nhưng vẫn nên dùng ngay được bằng một lần bấm.
 - Kiểu bấm chọn thẻ rồi bấm chỗ dùng chỉ làm cho trường hợp đặc biệt.
-- Chỗ thả không hợp lệ thì báo rõ, và không mất mana.
+- Chỗ thả không hợp lệ thì báo rõ, và không mất thịt.
 
 ## Gọi quân
 
@@ -81,13 +80,13 @@ Thẻ sau có thể cùng vai trò nhưng phải đổi lấy một điểm yế
 
 Đô đốc là con chó ngồi trên ngai của tàu.
 
-- Mỗi deck có đúng **một** Đô đốc, ở slot riêng. Deck không có Đô đốc là không hợp lệ. Người chơi mới có sẵn Đô đốc mặc định trong deck.
+- Mỗi deck có đúng **một** Đô đốc, ở slot riêng. Deck không có Đô đốc là không hợp lệ. Đầu game người chơi chọn 1 trong 3 Đô đốc khởi đầu (xem [FTUE.md](FTUE.md)).
 - Mỗi Đô đốc có đúng **một skill**, là tác dụng duy nhất của nó trong trận.
-- Skill không tốn mana, dùng lại được, chỉ có thời gian init và cooldown.
+- Skill không tốn thịt, dùng lại được, chỉ có thời gian init và cooldown.
 - Skill không nằm trong danh sách thẻ đánh mà ở riêng góc phải màn hình.
 - Đổi Đô đốc là đổi skill. Về sau một deck có thể mang tối đa 3 Đô đốc, mỗi skill một ô.
 
-### Đô đốc đầu tiên (mặc định): hỏa lực
+### Đô đốc hỏa lực
 
 - Bắn hỏa lực vào một vùng.
 - Bấm skill: hỏa lực nhắm vào kẻ địch đi xa nhất.

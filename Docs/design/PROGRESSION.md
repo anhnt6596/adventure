@@ -58,7 +58,7 @@ Học theo Disney Heroes. Mỗi màu có **4 ô item**; lắp đủ 4 ô thì l�
 - Thiếu item: bấm ô → nút Tìm → danh sách màn rơi món đó kèm tỉ lệ → vào màn.
 
 **Đã chốt, chưa làm:**
-- Màu mở ở level người chơi khoảng 8, kèm tutorial lắp đồ.
+- Màu mở ở level người chơi khoảng 8. Không có tutorial riêng: người chơi được chỉ qua mũi tên lúc thua (xem [FTUE.md](FTUE.md)) hoặc tự tìm thấy qua icon chấm than.
 - Độ hiếm của thẻ hiện bằng chữ, vì khung thẻ giờ là màu.
 - Màu cho các thẻ còn lại, làm từng con.
 - Xóa thẻ bị trùng khi màu thay thế được: Armor Up (thành màu của chó melee), Giant Bone (thành skill 2 của chó
@@ -90,4 +90,5 @@ Học theo Disney Heroes. Mỗi màu có **4 ô item**; lắp đủ 4 ô thì l�
 ## Liên quan
 
 - Ô deck: xem [BATTLE.md](BATTLE.md#deck).
+- Lên cấp người chơi: quà chủ yếu là năng lượng. Cấp là mốc mở tính năng, và có achievement đạt cấp.
 - Năng lượng, sao màn và skip: thắng 3 sao (nhà không mất máu) thì được skip màn đó.

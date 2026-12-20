@@ -197,11 +197,12 @@ Mockup: `ui-mockups/lobby.html`. Decided. The lobby screen is a 3D island, the d
     circle's curve, and it sits a little below the portrait's center.
   - The strip has two lines: the player name in white with a dark outline, then "LV n" with a thin XP bar. The XP
     number is not shown here; it is in the screen that opens from the avatar.
-- **Battle button** (bottom-right, lifted a little off the bottom edge): a green button, 194x80.
+- **Battle button** (bottom-right, lifted a little off the bottom edge): a green button, 194x80. It always goes to
+  the highest stage unlocked, so no arrow points the player to the next stage.
   - Top line, small (14px): the stage as chapter-stage ("2-12" = chapter 2, stage 12), with a small white dot on
     each side as decoration.
   - Below, large (34px): the crossed-swords icon (`icons/battle.svg`) then BATTLE, in white with a dark outline.
-  - No energy cost on it: tapping Battle opens a separate pre-battle screen, which shows the cost.
+  - No energy cost on it: tapping Battle opens a separate pre-battle screen, which shows the cost. That screen is the card screen: the deck is picked there, right before the battle.
 - **Map button**: a blue icon button just above Battle, with the map icon (`icons/map.svg`) and the label MAP under
   it. It opens the stage map to pick another stage.
 

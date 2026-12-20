@@ -11,17 +11,16 @@ Việc sắp làm và câu hỏi còn mở. Xong việc nào thì **xóa** khỏ
    - Màn hình game chính: lobby với đảo vương quốc chó xoay, khuôn trang (tiêu đề trang, tiền tệ).
    - Mockup bấm được cho chuỗi lên màu, có nút quay lại.
 5. Xóa thẻ Giant Bone, thành skill 2 của chó ném xương ([PROGRESSION.md](../design/PROGRESSION.md)).
+6. **Thiết kế lại hệ thẻ**: thẻ Setup đã bỏ; thẻ xây tháp cần chức năng mới (câu hỏi mở 2).
+7. **Thiết kế màn hình chọn thẻ trước trận** (mở từ nút Đánh). Lúc đó xem luôn quan hệ với trang Cards trong [UI_DESIGN.md](../design/UI_DESIGN.md).
 
 ## Thứ tự prototype
 
-- **P0:** mana thay vàng, Action tiêu mana, deck chung, Setup spawn vào slot cố định, chạy thử ba mode.
-- **P1:** Build Deck + Build Island (preview đảo, kéo thả, lưu layout theo deck).
-- **P2:** hòm, mảnh thẻ, nâng cấp; mèo khiên, mèo hóa thú; animation chèo đảo, skin.
+- **P0:** thịt thay vàng, Action tiêu thịt, deck chung, chạy thử ba mode.
+- **P1:** hòm, mảnh thẻ, nâng cấp; mèo khiên, mèo hóa thú; animation chèo tàu, skin.
 
 ## Câu hỏi mở (mâu thuẫn giữa các bản cũ, chờ chốt)
 
-1. **Tiền trong trận.** Thiết kế ghi mana tự hồi, có giới hạn. FTUE ghi các màn đầu "chưa có kinh tế", tiền chỉ đến từ rương vàng trên cầu. Thẻ câu cá và bản Đô đốc cũ gọi tài nguyên là thịt. Một loại tên gì, và màn đầu có hồi mana không?
+1. **Tiền tích vô hạn** (nguyên nhân (2) trong [GAME.md](../design/GAME.md)): thịt không tự hồi nữa thì nguyên nhân này giờ gỡ bằng gì, hay không cần gỡ?
 2. **Thẻ xây tháp** đổi sang chức năng gì? Luật "tối đa 2 thẻ thủ thành trong deck" còn giữ không?
-3. **FTUE màn giới thiệu** ghi "2 con chó ra", trong khi luật mới là mỗi lần bấm ra 1 quân.
-4. **FTUE Level 1** ghi "thả Pháo" như một thẻ thường. Skill Đô đốc đã thay thẻ thả bom; thẻ Pháo còn trong game không?
-5. **Deck**: baseline 10 thẻ, nhưng ô deck có sẵn 4 rồi mở dần. 10 là mức tối đa hay mức baseline để playtest?
+3. **Deck**: baseline 10 thẻ, nhưng ô deck có sẵn 4 rồi mở dần. 10 là mức tối đa hay mức baseline để playtest?

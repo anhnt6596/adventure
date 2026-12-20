@@ -1,64 +1,80 @@
-# Lần chơi đầu (FTUE)
+# Đầu game (FTUE)
 
-Thiết kế đã chốt cho đoạn đầu game. Tham khảo: đoạn đầu của Disney Heroes rất mượt.
+Kịch bản trải nghiệm đầu game của người chơi. Tham khảo: đoạn đầu của Disney Heroes rất mượt.
 
-Quy ước chung: khi tutorial chỉ một thao tác, thế giới trong trận **dừng lại** cho tới khi người chơi làm đúng.
-Mọi thứ bị làm mờ trừ thẻ cần bấm. Với thẻ thả
-lên bản đồ như Pháo, nhấc thẻ lên thì bỏ lớp mờ và chuyển sang hỏi chỗ thả; đặt thẻ lại thì quay về bước bấm thẻ.
+Quy ước chung:
+- Hội thoại của người hướng dẫn có thể chen vào bất kỳ đoạn nào, kịch bản không ghi từng câu.
+- Khi tutorial chỉ một thao tác, thế giới trong trận **dừng lại** cho tới khi người chơi làm đúng. Mọi thứ bị làm mờ trừ thứ cần bấm. Với thứ kéo thả lên bản đồ, nhấc lên thì bỏ lớp mờ và chuyển sang hỏi chỗ thả; đặt lại thì quay về bước bấm.
 
-## 1. Màn giới thiệu
+## Kịch bản đầu game
 
-Màn chơi đầu tiên của game. Đây là **màn riêng**, không phải Level 1 và không nằm trên bản đồ màn.
+### 1. Con tàu trên nước
 
-- Tay bài có sẵn **Chó và Đô đốc**, skill của Đô đốc là bắn pháo.
-- Kịch bản:
-  1. Tutorial chỉ gọi Chó. 2 con chó ra và đánh con mèo đầu tiên.
-  2. Con mèo đầu chết thì đối thủ ra **2 con mèo**.
-  3. Tutorial dạy **bắn pháo của Đô đốc** vào 2 con mèo đó để bào máu.
-  4. 2 con chó gọi từ đầu đánh nốt 2 con mèo, rồi đập nổ nhà chính đối thủ.
-- Máu nhà chính đối thủ chỉnh sao cho mỗi con chó đập khoảng **3-4 phát** là nhà nổ.
+- Cảnh mở đầu: con tàu đang đi trên mặt nước. Giới thiệu con tàu, chưa giới thiệu đảo (giới thiệu đảo ngay sẽ ngợp).
 
-## 2. Về lobby, mở hộp free đầu tiên
+### 2. Chọn Đô đốc đầu tiên
 
-1. Xong màn giới thiệu thì về **lobby**.
-2. Tutorial hướng dẫn **mở hộp free đầu tiên**.
-   - Lần mở này **chắc chắn ra thẻ chó ném xương**, và thẻ được unlock luôn. Đây là logic riêng cho
-     tutorial, không theo tỉ lệ rơi thường của hộp.
-   - Có một **UI riêng để ăn mừng** khi unlock thẻ mới. UI này chưa có, cần làm mới.
-3. Thẻ mới được **thêm thẳng vào deck** nếu deck còn slot trống, để đoạn này không cần nhiều bước hướng dẫn. UI đưa
-   thẻ vào deck sẽ nghiên cứu riêng.
-4. Tutorial hướng dẫn **vào Level 1**.
+- 3 Đô đốc đứng trên một vòng tròn ở đầu tàu.
+- Bấm vào Đô đốc nào thì vòng xoay đưa Đô đốc đó ra trước, thông tin hiện trên đầu.
+- Mỗi Đô đốc có **một dòng mô tả**, ví dụ: "tấn công kẻ địch bằng hỏa lực mạnh", "có sức mạnh ma thuật ghê gớm", "thủ lĩnh tinh thần và kỹ năng chỉ huy vượt trội".
+- Hình Đô đốc phải gợi được lối chơi để người chơi tự phán đoán. Không nói rõ hết: người chơi biết còn nhiều thứ để khám phá.
+- Nút **Chọn**, rồi **Xác nhận**. Đô đốc được chọn unlock luôn.
+- Chọn xong: hiệu ứng và lời dẫn chuyện.
 
-## 3. Level 1
+### 3. Trận tutorial
 
-Màn chơi thứ hai người chơi gặp, và là **màn đầu tiên trên bản đồ màn**.
+- Tàu cập bến đảo mèo (cảnh mở trận đã có).
+- Hướng dẫn gọi quân và bấm skill Đô đốc.
+- Một kịch bản chung cho cả 3 Đô đốc: chỉ dạy bấm skill. Cả 3 skill đều được thiết kế để dùng được ngay lúc tutorial chỉ tới.
+- Phá nhà địch: UI chiến thắng.
 
-- Màn này **chưa có kinh tế**.
-- Tutorial chỉ hướng dẫn **gọi chó ném xương**.
-- Chó ném xương đi lên và **ném vỡ rương vàng** đặt trên cây cầu, phía gần nhà mình.
-- Một lúc sau mèo địch xuất hiện và đánh nhau với chó ném xương. Chó ném xương thắng. Lúc nào cho mèo ra thì chơi
-  thử rồi chỉnh theo cảm giác.
-- Sau đó chó ném xương gặp thêm **2 con mèo**.
-- Lúc này người chơi có tiền từ rương vừa phá. Biết dùng tiền đó để thả Pháo hoặc gọi thêm Chó thì thắng, không thì
-  thua.
-- Hướng dẫn **dừng ở đó**, không chỉ tiếp.
+### 4. Về đảo
 
-## 4. Sau Level 1
+- Cảnh tàu cập cảng đảo vương quốc chó.
+- Camera lùi lại để thấy cả hòn đảo to. Đây là lần đầu người chơi thấy đảo.
 
-- Thắng Level 1 thì về màn hình bản đồ màn. Một mũi tên chỉ vào **Level 2**.
-- Mũi tên biến mất khi **hoàn thành Level 2**. Người chơi không bắt buộc phải bấm. Mũi tên chỉ dựa vào tiến trình
-  level (Level 1 xong, Level 2 chưa xong), không cần lưu thêm trạng thái nào.
-- Từ đây **thả tự do** để người chơi tự khám phá game một chút.
-- **Quest và Achievement mở luôn** từ lúc này. Không có tutorial cho hai tính năng này, chỉ có icon **chấm than** trên
-  nút để kéo người chơi bấm vào.
-- Vài màn tiếp theo vẫn **chưa có kinh tế**. Tiền trong trận chỉ đến từ **mấy rương vàng trên cầu**.
+### 5. Rương đầu tiên
 
-## Màn hình thua
+- Hướng dẫn bấm vào model trên đảo là nơi mở rương (model sẽ design sau).
+- Mua rương thường miễn phí. Mở ra thẻ **chó câu cá**, lần này mở là unlock luôn.
+- UI chúc mừng unlock thẻ mới. Thẻ mới tự vào deck.
 
-- Có thể có **combat tip**, hoặc hướng dẫn trang bị item, lên level,...
-- Combat tip phải đọc được tình trạng của người chơi để gợi ý đúng, ví dụ:
+### 6. Trận thứ hai
+
+- Hướng dẫn bấm vào đánh.
+- Trong trận: hướng dẫn xây thẻ câu cá trước. Camera focus vào chó câu cá cho tới khi câu được cá.
+- Có thịt từ cá thì chỉ dẫn mua chó melee.
+
+### Ghi chú
+
+- Người chơi phải có chó ném xương sớm. Trao qua quà achievement (đạt cấp hoặc hoàn thành stage), chỉ cần cân bằng quà, không thêm tính năng.
+
+## Trigger
+
+Những thứ xảy ra khi đạt điều kiện.
+
+### Lần đầu mang quân tay dài vào trận
+
+- Hiện tutorial kéo quân tay dài thả lên chòi để thành quân thủ thành (luật: [BATTLE.md](BATTLE.md#quân-thủ-thành-trên-chòi)).
+
+### Lần đầu sở hữu nhiều thẻ hơn số ô deck
+
+- Bấm Đánh thì trước trận là màn hình thẻ bài: deck thực chất được chọn ở đây. Trước lúc này người chơi chưa cần quan tâm, thẻ mới tự vào deck.
+- Lần đầu số thẻ sở hữu lớn hơn số thẻ được mang: có tutorial chọn thẻ mang vào ở màn này, một lần duy nhất.
+
+### Bấm Đánh mà không đủ năng lượng
+
+- Mũi tên chỉ vào nút cộng ở thanh năng lượng.
+
+### Thua: chỉ điểm nâng cấp
+
+Tính năng cứng, luôn chạy mỗi lần thua, không chỉ lần đầu.
+
+- Màn hình tổng kết khi thua tìm một điểm nâng cấp đội hình **dùng được luôn**, ví dụ:
   - Thẻ đang có trong deck mà chưa lên level max.
-  - Có sẵn mảnh trang bị mà chưa lắp.
-  - Đã lắp đủ trang bị mà chưa lên màu.
-  - Thừa thẻ mà chưa lên sao. Sao chưa tách khỏi level, xem [PROGRESSION.md](PROGRESSION.md).
-- Các loại tip có độ ưu tiên riêng để chọn tip nào hiện. Thứ tự ưu tiên sẽ chốt khi làm thật.
+  - Có sẵn đồ mà chưa lắp.
+  - Đã lắp đủ đồ mà chưa lên màu.
+  - Đủ mảnh mà chưa nâng sao (xem [PROGRESSION.md](PROGRESSION.md)).
+- Có điểm nâng cấp thì mũi tên chỉ vào nút dẫn tới đó. Không ép bấm.
+- Bấm theo thì tới màn nâng cấp, mũi tên chỉ tiếp vào đúng nút (nâng level, lắp đồ, nâng sao). Không ép bấm. Làm xong thì mũi tên tắt.
+- Các loại điểm nâng cấp có độ ưu tiên riêng để chọn cái nào. Thứ tự ưu tiên sẽ chốt khi làm thật.

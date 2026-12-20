@@ -1,6 +1,6 @@
 # Game — tổng quan
 
-> Xây vương quốc chó trên đảo-tàu bằng bộ thẻ của mình, chèo đi chinh phạt các vương quốc mèo trong những trận tự động khoảng 2 phút, can thiệp bằng thẻ Action.
+> Xây vương quốc chó, mang bộ thẻ của mình lên tàu chèo đi chinh phạt các vương quốc mèo trong những trận tự động khoảng 2 phút, can thiệp bằng thẻ Action.
 
 Luật trong trận: [BATTLE.md](BATTLE.md). Nâng cấp thẻ và phần thưởng: [PROGRESSION.md](PROGRESSION.md). Đoạn đầu game: [FTUE.md](FTUE.md). Giao diện: [UI_DESIGN.md](UI_DESIGN.md).
 
@@ -21,25 +21,18 @@ Mọi quyết định thiết kế đều phục vụ mục tiêu này: nhiều 
 
 | Quyết định | Gỡ nguyên nhân nào |
 | --- | --- |
-| **Mana thay vàng**: tự hồi theo thời gian, có giới hạn, không kiếm từ việc giết địch. Nhà chính có tốc độ hồi cơ bản, thẻ hỗ trợ tăng tốc độ hồi | (1) thủ không còn là kiếm tiền; (2) không tích được, chờ không có lợi |
-| **Không xây tháp trong trận.** Công trình là thẻ Setup, có sẵn khi vào trận, chiếm slot deck | (3) mỗi công trình là một thẻ, chiếm một slot. Vẫn cố thủ được, nhưng mỗi công trình thủ thêm vào là bớt một phương án tấn công |
+| **Thịt thay vàng**: thịt đến từ thẻ (như câu cá), không kiếm từ việc giết địch | (1) thủ không còn là kiếm tiền |
+| **Không xây tháp trong trận.** Thủ thành bằng quân tay dài đứng trên chòi, mỗi chòi tối đa 2 | (3) không còn xây vô hạn tháp |
 | **Mode chơi buộc phải tấn công**: Công thành phải phá nhà địch; Phá trước hạn có deadline. Tử thủ là mode dành cho deck thủ | (4) có áp lực thời gian, ngồi thủ không thắng được mọi màn |
-| **Mọi nguồn sức mạnh là thẻ, dùng chung giới hạn deck** (Setup / Passive / Action, Action 0–6) | Phòng thủ chỉ còn là một trong nhiều cách xây deck: thiên công trình, thiên quân, thiên Action, kết hợp. Để trận tự chạy hay mang 6 Action đều hợp lệ |
+| **Mọi nguồn sức mạnh là thẻ, dùng chung giới hạn deck** (nhóm thẻ đang thiết kế lại) | Phòng thủ chỉ còn là một trong nhiều cách xây deck: thiên thủ, thiên quân, thiên Action, kết hợp. Để trận tự chạy hay mang 6 Action đều hợp lệ |
 
-Luật đi kèm: không draw/shuffle, không điều khiển lính, giữ chiến trường hai đảo nối cầu.
+Luật đi kèm: không draw/shuffle, không điều khiển lính, chiến trường là tàu mình cập đảo mèo, nối bằng cầu.
 
-## Đảo-tàu
+## Con tàu
 
-- Đảo của người chơi là một con tàu: layout và đội hình được giữ giữa các màn.
-- Slot cố định trên nền quanh nhà chính. Mỗi thẻ Setup chiếm 1 slot.
-- Slot có vị trí khác nhau: tiền tuyến hỏa lực tốt nhưng dễ bị phá, phía sau an toàn nhưng tham chiến muộn.
+- Đảo là đảo, tàu là tàu. Đảo vương quốc chó là nhà (sảnh); người chơi ra trận bằng con tàu.
 - Dãy bên phải tàu là dãy câu cá (xem [BATTLE.md](BATTLE.md#câu-cá)).
-- Setup được bố trí ngay trong màn Build Deck, không có Setup Phase riêng:
-  - thêm thẻ thì công trình tự vào slot trống;
-  - kéo thả để đổi chỗ hoặc hoán đổi;
-  - bỏ thẻ thì công trình biến mất;
-  - layout được lưu theo deck.
-- Bốn con chó chèo đảo: chỉ là animation chuyển màn.
+- Bốn con chó chèo tàu: chỉ là animation chuyển màn.
 
 ## Mode chơi
 
@@ -55,6 +48,6 @@ Mỗi trận khoảng 120 giây.
 
 - Hòm cho mảnh thẻ. Đủ mảnh và tiền thì mở khóa hoặc nâng cấp thẻ.
 - Tiền meta dễ kiếm, mảnh thẻ là nút thắt chính.
-- Cosmetic theo theme đảo-tàu.
+- Cosmetic theo theme tàu và đảo.
 
 Chi tiết: [PROGRESSION.md](PROGRESSION.md).
