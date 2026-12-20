@@ -170,8 +170,8 @@ function seated(g, o) {
   }
   const lean = o.lean ?? -22, body = pivot(g, [0,0.08,0], [lean, 0, 0]);
   // The body as wide and deep as standing (0.36 x 0.26), so the one figure keeps its girth sitting or standing.
-  // o.torsoK: a shorter body, as standing (Lady Frost); the shoulders, arms and neck come down with its top.
-  const th = o.torsoK ? 0.425 * o.torsoK : 0.36, dy = 0.36 - th;              // with o.torsoK, just as tall as standing
+  // Just as tall as standing (o.torsoK: a shorter body, Lady Frost); the shoulders, arms and neck sit on its top.
+  const th = 0.425 * (o.torsoK || 1), dy = 0.36 - th;
   tpart(body, [0,0.06+th/2,0], [0.36,th,0.26], o.coat, o.coatFaces(0.36, th, 0.26));
   const arms = {}, paws = {};
   for (const x of [-1, 1]) {   // a paw on its armrest unless o.seatArms says otherwise
@@ -179,7 +179,7 @@ function seated(g, o) {
     arms[x] = l.arm; paws[x] = l.paw;
   }
   const neck = pivot(body, [0,0.42-dy,0.02]);
-  return { body, neck, arms, paws, arm: arms[-1], lean, head: head(neck, [0,0.2,0], o.smug ? -14 : -6, o) };
+  return { body, neck, arms, paws, arm: arms[-1], lean, top: 0.06 + th, head: head(neck, [0,0.2,0], o.smug ? -14 : -6, o) };
 }
 // The seated idle: breathing, the head turning now and then, the left paw stirring.
 function seatedIdle(f, ph, look = 18) {
@@ -370,7 +370,7 @@ function chief(g, stand, ph) {
     o.apart = true; o.lean = -10;                                               // the horn lies on his table
     o.seatArms = { [-1]: [-0.08, -0.13, 0.32] };
     const f = seated(g, o);
-    adorn(f.body, 0.42, 0.36, 0.26);
+    adorn(f.body, f.top, 0.36, 0.26);
     crown(f.head);
     part(g, [0, 0.135, 0.15], [0.42, 0.04, 0.38], Hide);                          // the hide over the lap
     for (let i = 0; i < 7; i++) part(g, [-0.171 + i*0.057, 0.07, 0.345], [0.035, 0.13, 0.02], i % 2 ? Hide : Clay);
@@ -456,7 +456,7 @@ function bangChu(g, stand, ph) {
   } else {
     Object.assign(o, { apart: true, wideLegs: true, lean: -8 });
     f = seated(g, o); f.body.scale.x = 1.15; f.neck.scale.x = 1 / 1.15; for (const x of [-1, 1]) f.arms[x].scale.x = 1 / 1.15;   // broad in the shoulder, as standing
-    T = f.body; top = 0.41; bot = 0.03; SX = 1.15; hw = 0.18; hd = 0.13; splitY = 0.25;
+    T = f.body; top = f.top - 0.01; bot = 0.03; SX = 1.15; hw = 0.18; hd = 0.13; splitY = 0.25;
   }
   // The robe (torso, sleeves, trousers) stays its own white; the shawl is a separate layer over it, made as ONE
   // seamless mesh: a U-shaped band round the body (open in front but for a panel each side), drawn up from past
