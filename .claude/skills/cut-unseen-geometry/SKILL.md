@@ -1,6 +1,6 @@
 ---
 name: cut-unseen-geometry
-description: Use when building or optimizing a static scene (an island, a map, its sea and dressing) for the game or its mockups, when triangles or draw calls are high, or when told something "không cần" / is never seen. Cuts only what no camera can ever see, keeps what can be seen, and measures the saving.
+description: Use before touching cat-island.html, CatIsland.cs or BattleIsland.cs for performance, and when building or optimizing a static scene (an island, a map, its sea and dressing) for the game or its mockups, when triangles or draw calls are high, or when told something "không cần" / is never seen. Cuts only what no camera can ever see, keeps what can be seen, and measures the saving.
 ---
 
 # Cut unseen geometry

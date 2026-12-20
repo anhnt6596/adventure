@@ -1,6 +1,6 @@
 ---
 name: build-model
-description: Use when making or changing any 3D model for the game (a troop, boss, structure, the ship, scenery, an island) or its web mockup, in Blender, in C# code, or in three.js. Covers where a model comes from, its units, colours, materials, shadows, moving parts, z-fighting, and how to check it before reporting.
+description: Use before touching Tools/Blender/, Resources/Models/, Script/CardBattle/Figures/ or a model mockup, and whenever making or changing any 3D model for the game or the way a mockup reaches the game (a troop, boss, structure, the ship, scenery, an island) or its web mockup, in Blender, in C# code, or in three.js. Covers where a model comes from, its units, colours, materials, shadows, moving parts, z-fighting, and how to check it before reporting.
 ---
 
 # Build a model
