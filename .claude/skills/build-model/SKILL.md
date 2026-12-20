@@ -46,6 +46,11 @@ rules are in `Docs/art/MODELS.md` and `Docs/art/RENDER.md`; read the parts you t
   run `node Tools/Blender/zfight_ship.js dom.html`.
 - **Triangles**: build nothing no camera sees, keep detail where it is seen. Use the `cut-unseen-geometry` skill.
 
+## Figures from a reference picture
+
+Use the `figure-from-reference` skill: read the picture part by part, stylize once, one piece of cloth = one mesh,
+check against the picture before reporting.
+
 ## Trying things out
 
 Visual experiments (light, shaders, new models) go only into the Gallery (`Gallery.unity`, `ModelGallery`) until the

@@ -25,6 +25,7 @@ Mỗi chủ đề có đúng **một** file. Quy tắc giữ docs: xem [CLAUDE.m
 | --- | --- |
 | [RENDER.md](art/RENDER.md) | Render 3D: toon shader, bóng, sương, ngày đêm, thời tiết, nước |
 | [MODELS.md](art/MODELS.md) | Quy tắc model 3D, pipeline Blender |
+| [ADMIRALS.md](art/ADMIRALS.md) | Đô đốc: ngoại hình, tư thế ngồi/đứng, bàn, idle, đứng lên ngồi xuống, model trong game |
 | [ARCHITECTURE.md](tech/ARCHITECTURE.md) | Boot flow, DI scopes, modules, conventions |
 | `Assets/_Project/Script/Config/CONFIG.md` | Hệ config/ScriptableObject |
 
@@ -37,4 +38,6 @@ Mỗi chủ đề có đúng **một** file. Quy tắc giữ docs: xem [CLAUDE.m
 ## Skill (`.claude/skills/`)
 
 - `build-model`: làm hoặc sửa model 3D, mockup web.
+- `figure-from-reference`: từ ảnh tham khảo ra nhân vật khối hoàn chỉnh, tự đối chiếu ảnh trước khi báo.
+- `build-admiral`: từ yêu cầu ra đô đốc hoàn chỉnh: sửa mockup, kiểm hai tư thế, xuất model vào game.
 - `cut-unseen-geometry`: cắt hình không ai thấy để giảm tam giác.

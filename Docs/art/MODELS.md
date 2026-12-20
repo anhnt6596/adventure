@@ -57,6 +57,9 @@ Items have no 3D model: an item is a 2D icon (`ItemDef.icon`); until it has a pi
 - **Shape**: the same blocks as the code-built look, no bevel. The ship is built block for block from its
   mockup (`Docs/ui-mockups/ship-model.js`, dumped by `Tools/Blender/ship_dump.html` in headless Chrome).
 
+The admirals: made from their mockup, each model's look baked onto one texture (its skin); see
+[ADMIRALS.md](ADMIRALS.md).
+
 The ship: `blender -b -P Tools/Blender/build.py -- DogShip` rebuilds `DogShip.fbx`. Its ramp is 6 planks with gaps
 on 2 beams, still sliding in and out.
 

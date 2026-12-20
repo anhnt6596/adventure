@@ -11,7 +11,7 @@ Luật trong trận. Vì sao luật như vậy: [GAME.md](GAME.md). Các con s�
 ## Deck
 
 | Nhóm | Hoạt động | Ví dụ |
-| --- | --- | --- |
+| --- | --- | --- | --- |
 | Passive | Nội tại, không cần vị trí | Tự sinh quân, cung độc, thịt đầu trận, buff theo thịt |
 | Action | Người chơi chủ động dùng bằng thịt | Viện binh, triệu hồi tức thời, hỏa cầu, hồi máu, cuồng nộ |
 
@@ -86,15 +86,21 @@ Thẻ sau có thể cùng vai trò nhưng phải đổi lấy một điểm yế
 - Skill không nằm trong danh sách thẻ đánh mà ở riêng góc phải màn hình.
 - Đổi Đô đốc là đổi skill. Về sau một deck có thể mang tối đa 3 Đô đốc, mỗi skill một ô.
 
-### Đô đốc hỏa lực
+### 3 Đô đốc khởi đầu
 
-- Bắn hỏa lực vào một vùng.
-- Bấm skill: hỏa lực nhắm vào kẻ địch đi xa nhất.
-- Kéo tay: chọn được vị trí bắn.
-- Bấm mà không có địch: bắn thẳng vào nhà chính địch.
-- Skill này thay thẻ thả bom; thẻ thả bom bị xóa.
-- Hoạt ảnh (đang nghiên cứu): có thể là đô đốc ngồi trên ghế ném hỏa lực xuống dưới.
+Mỗi con một hướng chơi. Chi tiết skill chốt khi thiết kế tướng. Mỗi Đô đốc một màu riêng, không trùng nhau. Màu đỏ để dành cho Đô đốc sau.
+
+| Hướng | Đô đốc | Màu | Skill |
+| --- | --- | --- | --- |
+| Gây sát thương | Bang chủ | Chưa chọn | **Chưởng Rồng** (xem dưới) |
+| Khống chế | Bà Sương | Xanh nhạt | Đóng băng quân địch trong một vùng |
+| Gọi quân | Tù trưởng | Xanh xám | Gọi ra 2 chó thổ dân đi 4 chân |
+
+### Bang chủ
+
+- Con chó trong vai bang chủ một bang võ hiệp. Tên trong game là tên của mình, không dùng tên Kim Dung.
+- Skill **Chưởng Rồng**: luồng rồng chạy dọc đường chính từ tàu về phía mèo, gây sát thương và đẩy lùi.
 
 ### Đô đốc dự kiến
 
-- Hạ boss mèo Bang chủ Cái Bang (boss võ hiệp, chưa làm) thì được Đô đốc chó Bang chủ, skill **Chưởng Rồng**: chiêu của boss quay ngược lại, luồng rồng chạy dọc đường chính từ tàu về phía mèo, gây sát thương và đẩy lùi. Tên trong game là tên của mình, không dùng tên Kim Dung.
+- Đô đốc năng lực trồng cây (màu chưa chọn).

@@ -19,7 +19,6 @@ using UnityEngine;
 public class DogShip : MonoBehaviour
 {
     const float FlashTime = 0.08f;
-    const float AdmiralHeight = 0.95f * 0.65f;   // shrunk with his chair (SeatSize in the model: the walled keep's shallower terrace)
     const float HelmsmanHeight = 0.68f;   // taller than the wheel
     const float FisherHeight = 0.6f;
     // The fisher's rod's pitch at rest, and how much more at the top of a catch's snap (no more than keeps its tip out
@@ -72,14 +71,6 @@ public class DogShip : MonoBehaviour
 
     static readonly Color Rope = new Color(0.82f, 0.72f, 0.5f);
     static readonly Color Iron = new Color(0.24f, 0.25f, 0.28f);
-    static readonly Color Gold = new Color(1f, 0.8f, 0.2f);
-    static readonly Color Cream = new Color(0.95f, 0.92f, 0.82f);
-    static readonly Color Coat = new Color(0.14f, 0.2f, 0.42f);
-    static readonly Color Hat = new Color(0.08f, 0.07f, 0.08f);
-    static readonly Color Fur = new Color(0.86f, 0.66f, 0.42f);
-    static readonly Color Belt = new Color(0.12f, 0.09f, 0.06f);
-    static readonly Color Smirk = new Color(0.3f, 0.1f, 0.1f);
-    static readonly Color Leather = new Color(0.4f, 0.25f, 0.12f);
     static readonly Color SailCloth = new Color(0.986f, 0.973f, 0.94f);   // the sheets' own colour, as the model has it
     static readonly Color FishingLine = new Color(0.92f, 0.92f, 0.88f);
 
@@ -578,10 +569,6 @@ public class DogShip : MonoBehaviour
         SetFlag(Resources.Load<Texture2D>(DefaultFlag));
     }
 
-    // The admiral: big and stout in a navy coat with gold epaulettes and buttons over a white waistcoat, a black
-    // bicorne trimmed in gold set at an angle; sprawled back in his chair, chin up, eyes half shut and smirking, one
-    // leg crossed over the other, an arm out on the armrest and a spyglass held across his chest.
-    // The admiral's chair is only up in battle: on a lift under a hatch in the keep's roof.
     // Something that rises out of its own hatch in the keep's roof: an admiral's chair (the admiral in it), his table.
     sealed class Lift
     {
@@ -613,7 +600,7 @@ public class DogShip : MonoBehaviour
             if (_model.Part("Throne" + i) == null) break;   // past the last chair: not an error, so not Part()
             var throne = new Throne { Chair = LiftOf("Throne" + i), Table = LiftOf("Table" + i) };
             _thrones.Add(throne);
-            Admiral(Part("Admiral" + i), throne.Chair.Up);
+            Admiral(i, throne);
         }
     }
 
@@ -710,72 +697,42 @@ public class DogShip : MonoBehaviour
         return 0;
     }
 
-    void Admiral(Transform seat, Transform chair)
-    {
-        var a = Dog(seat, Vector3.back, AdmiralHeight, carrier: chair);
-        float neck = a.Neck;
-        // A hair wider than his head (0.46), so where the head sinks into the collar no sides share a plane.
-        a.Box(a.Torso, V(0f, neck * 0.5f, 0f), V(0.48f, neck + 0.03f, 0.33f), Coat);
-        a.Box(a.Torso, V(0f, neck * 0.5f, 0.166f), V(0.16f, neck * 0.85f, 0.01f), Cream, shadow: false);
-        a.Box(a.Torso, V(0f, 0.06f, 0f), V(0.5f, 0.05f, 0.35f), Belt);
-        a.Box(a.Torso, V(0f, 0.06f, 0.176f), V(0.07f, 0.05f, 0.01f), Gold, shadow: false);
-        for (int i = 0; i < 3; i++)
-        for (int x = -1; x <= 1; x += 2)
-            a.Box(a.Torso, V(x * 0.12f, 0.13f + i * 0.07f, 0.168f), V(0.03f, 0.03f, 0.01f), Gold, shadow: false);
-        foreach (var (arm, outer) in new[] { (a.ArmL, -1), (a.ArmR, 1) })
-        {
-            a.Box(arm, V(0f, -0.09f, 0f), V(0.13f, 0.19f, 0.15f), Coat);
-            a.Box(arm, V(0f, 0.025f, 0f), V(0.18f, 0.04f, 0.2f), Gold);
-            for (int i = 0; i < 3; i++) a.Box(arm, V(outer * 0.08f, -0.015f, -0.06f + i * 0.06f), V(0.015f, 0.05f, 0.02f), Gold, shadow: false);
-        }
-        SeatedLegs(a);
-        var hat = a.Pivot("Bicorne", a.Head, V(0f, 0.4f, 0.01f), V(0f, 0f, -8f));
-        a.Box(hat, Vector3.zero, V(0.62f, 0.1f, 0.16f), Hat);
-        a.Box(hat, V(0f, 0.07f, 0f), V(0.44f, 0.08f, 0.13f), Hat);
-        a.Box(hat, V(0f, -0.043f, 0f), V(0.64f, 0.02f, 0.17f), Gold);   // its underside just below the hat's
-        a.Box(hat, V(0.12f, 0.05f, 0.082f), V(0.07f, 0.07f, 0.01f), Gold, shadow: false);   // proud of the hat's front
-        for (int x = -1; x <= 1; x += 2)
-            a.Box(a.Head, V(x * 0.11f, 0.235f, 0.214f), V(0.075f, 0.035f, 0.02f), Fur, shadow: false);
-        a.Box(a.Head, V(0.03f, 0.05f, 0.332f), V(0.1f, 0.015f, 0.01f), Smirk, V(0f, 0f, 12f), shadow: false);
-        // Through his paw (0.1 by 0.08 by 0.11 at the sleeve's end), every face clear of the paw's by 5 mm or more.
-        var glass = a.Pivot("Spyglass", a.ArmL, V(0.06f, -0.22f, 0.035f));
-        a.Box(glass, Vector3.zero, V(0.3f, 0.05f, 0.05f), Gold);
-        a.Box(glass, V(-0.05f, 0f, 0f), V(0.09f, 0.06f, 0.06f), Leather);
+    // The starters, one on each chair from the back one (Docs/art/ADMIRALS.md), seated, each with his own things on
+    // the table beside him: models made from the admirals' mockup, in the ship model's units.
+    static readonly string[] Starters = { "Chief", "Bang", "Frost" };
 
-        a.Posing = f =>
-        {
-            // Seated: hips on the seat (his legs are SeatedLegs').
-            f.Body.localPosition = V(0f, -0.195f, 0f);
-            f.Torso.localRotation = Quaternion.Euler(-22f, 0f, 0f);
-            f.Head.localRotation = Quaternion.Euler(-14f, 0f, 0f);
-            f.ArmL.localRotation = Quaternion.Euler(-110f, -35f, 0f);
-            f.ArmR.localRotation = Quaternion.Euler(-20f, 40f, 0f);
-        };
+    void Admiral(int i, Throne throne)
+    {
+        string name = "Admiral" + Starters[i % Starters.Length];
+        // The figure faces the bow; his table's things lie in the table's own frame (the ship model's).
+        Place(name + "Seated", Part("Admiral" + i), throne.Chair.Up, _root.TransformDirection(Vector3.back));
+        Place(name + "Kit", throne.Table.Up, throne.Table.Up, _root.TransformDirection(Vector3.forward));
     }
 
-    // The admiral's legs, knees bent, in place of the frame's straight ones: the left thigh along the seat and its shin
-    // hanging over the seat's front edge, the right leg crossed over the left knee, its boot out past it. Built on
-    // Body, the seat 0.195 above it.
-    static void SeatedLegs(BlockFigure a)
+    // An admiral's model (Resources/Models/<name>, its look baked on <name>Skin) at spot, riding carrier.
+    void Place(string name, Transform spot, Transform carrier, Vector3 facing)
     {
-        Color pants = Color.gray, boot = Color.black;
-        foreach (var leg in new[] { a.LegL, a.LegR })
-        {
-            var boxes = leg.GetComponentsInChildren<Renderer>();
-            if (boxes.Length >= 2)
-            {
-                pants = BlockFigure.ColorOf(boxes[0].sharedMaterial);
-                boot = BlockFigure.ColorOf(boxes[1].sharedMaterial);
-            }
-            for (int i = leg.childCount - 1; i >= 0; i--) Object.DestroyImmediate(leg.GetChild(i).gameObject);
-        }
-        Vector3 seat = V(0f, 0.195f, 0f);
-        a.Box(a.Body, seat + V(-0.1f, 0.06f, 0.14f), V(0.13f, 0.12f, 0.28f), pants);
-        a.Box(a.Body, seat + V(-0.1f, -0.08f, 0.27f), V(0.12f, 0.22f, 0.12f), pants);    // a hair inside the thigh's sides
-        a.Box(a.Body, seat + V(-0.1f, -0.18f, 0.31f), V(0.14f, 0.06f, 0.18f), boot);
-        a.Box(a.Body, seat + V(0.02f, 0.16f, 0.16f), V(0.13f, 0.12f, 0.3f), pants, V(7.25f, -25.22f, -3.4f));
-        a.Box(a.Body, seat + V(-0.08f, 0.14f, 0.32f), V(0.13f, 0.12f, 0.2f), pants, V(0f, -70f, -20f));
-        a.Box(a.Body, seat + V(-0.19f, 0.1f, 0.36f), V(0.14f, 0.16f, 0.08f), boot, V(0f, -70f, 0f));
+        var at = Pivot(name, carrier, carrier.InverseTransformPoint(spot.position));
+        at.rotation = Quaternion.LookRotation(facing);
+        at.localScale = Vector3.one * (_model.transform.lossyScale.x / carrier.lossyScale.x);
+        var model = FigureModel.Spawn(name, at, Color.white);
+        if (model == null) return;
+        var skin = Skin(name);
+        foreach (var r in model.GetComponentsInChildren<Renderer>(true)) r.sharedMaterial = skin;
+    }
+
+    // One material per admiral model, shared by every ship: Look/ClothNoShadows with its baked skin as the picture.
+    static readonly Dictionary<string, Material> Skins = new Dictionary<string, Material>();
+
+    static Material Skin(string name)
+    {
+        if (Skins.TryGetValue(name, out var m) && m != null) return m;
+        var picture = Resources.Load<Texture2D>("Models/" + name + "Skin");
+        if (picture == null) Debug.LogError($"[DogShip] no skin 'Resources/Models/{name}Skin'.");
+        m = new Material(Resources.Load<Material>("Look/ClothNoShadows")) { name = name + "Skin" };
+        m.SetTexture("_BaseMap", picture);
+        m.SetColor("_BaseColor", Color.white);
+        return Skins[name] = m;
     }
 
     // A dog standing at spot (one of the model's attach points), facing the given way in the ship's frame; height in

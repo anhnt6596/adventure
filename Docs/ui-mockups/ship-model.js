@@ -287,8 +287,8 @@ const FlagThick = 0.008;   // the stern flag's sheet
 const ThroneSize = 0.75, ChairHatch = [0.38, 0.3], ThroneHatch = ChairHatch.map(v => v * ThroneSize);
 const Thrones = [[0, 0.215], [-0.25, -0.06], [0.25, -0.06]], ThroneDrop = 0.5;   // the back one's rim at the red carpet's edge
 // Each admiral's little table beside his chair, on a lift of its own (the hatch square, its centre): the middle
-// one's on his left, the front ones' at their front outer corners. Lemonade and a firecracker on it for now; each
-// admiral will bring his own things.
+// one's on his left, the front ones' at their front outer corners. Bare: each admiral brings his own things
+// (Docs/art/ADMIRALS.md).
 // Built at TableLift's size and shrunk to TableSize.
 const TableSize = 0.7, TableLift = 0.12, TableHatch = TableLift * TableSize, Tables = [[0.23, 0.215], [-0.34, -0.26], [0.34, -0.26]];   // all as far from their chairs
 const thrones = [];
@@ -732,20 +732,13 @@ function wallKeep(k, H, top) {
     part(chair, [0, 0.195, 0.073], [0.23, 0.11, 0.01], Red, [-10, 0, 0]);
     for (const lx of [-1, 1]) part(chair, [lx * 0.15, 0.18, 0.0225], [0.035, 0.03, 0.165], Gold);
     dog(chair, [0, 0.13, -0.015], AdmiralHeight, 180, Fur, true).name = `Admiral${i}`;
-    // The table: a gold-rimmed top on one leg; a glass of lemonade (a lemon slice on the rim, a straw) and a red
-    // firecracker standing on end, gold-banded, its fuse up.
-    const t = lift(`Table${i}`, TablesAt[i][0], TablesAt[i][1], TableHatch, TableHatch), table = t.up, ty = 0.141;
+    // The table: a gold-rimmed top on one leg, its top at 0.141.
+    const t = lift(`Table${i}`, TablesAt[i][0], TablesAt[i][1], TableHatch, TableHatch), table = t.up;
     table.scale.setScalar(TableSize);
     part(table, [0, 0.044, 0], [TableLift - 0.015, 0.012, TableLift - 0.015], Red);
     part(table, [0, 0.09, 0], [0.02, 0.08, 0.02], Gold);
     part(table, [0, 0.128, 0], [0.104, 0.006, 0.104], Gold);
     part(table, [0, 0.135, 0], [0.1, 0.012, 0.1], WoodDark);
-    part(table, [-0.02, ty + 0.018, 0.015], [0.024, 0.036, 0.024], [0.98, 0.88, 0.4]);
-    part(table, [-0.034, ty + 0.034, 0.015], [0.006, 0.016, 0.016], [0.98, 0.85, 0.15]);
-    part(table, [-0.014, ty + 0.045, 0.012], [0.004, 0.03, 0.004], [0.95, 0.2, 0.2], [0, 0, -15]);
-    part(table, [0.022, ty + 0.025, -0.015], [0.016, 0.05, 0.016], [0.85, 0.12, 0.1]);
-    part(table, [0.022, ty + 0.03, -0.015], [0.018, 0.008, 0.018], Gold);
-    part(table, [0.022, ty + 0.058, -0.015], [0.004, 0.016, 0.004], [0.2, 0.15, 0.1]);
     thrones.push({ hole: seat.hole, doors: seat.doors, chair, table: t });
   });
   // Stairs up the keep's starboard side, rising toward the stern, a gilded handrail along their outer edge.

@@ -1,0 +1,66 @@
+# Admirals: look, motion, models
+
+The admirals' art as decided. Their rules in battle are in [BATTLE.md](../design/BATTLE.md) (Đô đốc). How to build
+or change one: the `build-admiral` skill.
+
+The source is the mockup `Docs/ui-mockups/admirals.html`: the three starters on the ship's three chairs. The game's
+models are made from it; nothing about an admiral's look is decided in Blender or in Unity.
+
+## One character, two poses
+
+Each admiral is one character shown seated on his chair or standing in front of it. Seated and standing are two
+models, but everything that exists in both is the same:
+
+- the same head (hat, turban, beard and all), the same size;
+- the same body width and depth; a short body is as short in both;
+- the same prop in the same paw, gripped at the same point, the same length;
+- the same boots, the same clothes.
+
+## The starters
+
+| | Bang chủ (Kiều Phong) | Bà Sương | Tù trưởng |
+| --- | --- | --- | --- |
+| Build | broad shoulders (1.15 wide) | body short (0.65) | stock |
+| Fur | paler than the stock dog | white | darker than the stock dog, muzzle a little darker than his fur |
+| Head | khăn xếp turban: black wrap in front, pale cloth round the rest, a soft bag on top; ears tucked under its edge; a stubble beard band | fluffy hat | headband with a fan of feathers; ears under the band |
+| Clothes | cream robe with striped cuffs; grey shawl in charcoal stripes, one seamless piece (seated it spreads over the lap and the seat); white trousers, brown boots | icy-blue coat edged in white fluff; a gown of three even steps from the hip down, no feet showing | fur mantle, fang necklace, hide skirt with tassels, bands on wrists and shins |
+| Held | nothing | umbrella (1.08 long), same paw both poses, seated the paw beside her chin so the shaft clears head and hat | staff (1.5 long, held 0.55 from its foot), paw out in front in both poses so it clears the chair |
+| On his table | a wide bowl of wine; the jar | a teacup on its saucer; the teapot | a coconut shell of water; his horn |
+
+- Bà Sương seated: her gown's top step (over the hip) as wide as standing; the two lower steps pressed out wider
+  (0.5 and 0.62 against 0.46 and 0.52) and a fifth longer. Her legs are short: thigh and shin alike, the gown clear
+  of the deck.
+- The tables: every table laid the same way, square to it: the drink at the inner corner on the right as the player
+  sees the table, the other things on the other half, laid in its free space evenly: as far from the drink as from
+  the table's edges, all of it on the table. The chief's horn: its mouth at the back, running to the front, its bell
+  curving round in front of the shell (an L seen from above).
+
+## Idles
+
+Calm: breathing, a slow turn or tilt of the head, a small sway of a prop (the umbrella turns ±5°). No bouncing.
+Standing idles start at rest each time he stands: he does nothing at once on getting up.
+
+## Standing up and sitting down
+
+About half a second. The seated model leans forward and lifts off the seat, speeding up; at the quickest point
+(two fifths in) it is swapped for the standing one, which carries on, steps forward and lands in front of the
+chair with a small dip. Sitting down is the same run backwards. What hides the swap:
+
+- the head and the held prop are each one piece, handed from one pose to the other where they are and eased into
+  place, so each moves in one line; the prop never leaves the paw;
+- at the swap the standing model is turned and moved so its head is exactly where the seated one's was, then
+  eased upright;
+- while moving the head settles straight, so both poses meet with the head straight.
+
+## The models in the game
+
+- Made per admiral: seated, standing, and his table's things (Kit), each one mesh in the ship model's units, with
+  its look (every painted face and colour of the mockup) baked onto one texture, its skin.
+  `admirals.html?export` (headless Chrome `--dump-dom`) writes `Tools/Blender/admirals/<Name>.glb`;
+  `blender -b -P Tools/Blender/admirals.py` makes `Resources/Models/<Name>.fbx` and `<Name>Skin.png`.
+  Names: `Admiral<Bang|Frost|Chief><Seated|Standing|Kit>`.
+- In battle the chairs rise with the admirals seated: back chair Tù trưởng, then Bang chủ, then Bà Sương; each
+  table rises with his things. Lit as the ship's cloth (it takes the skin as its picture), casting shadows, taking
+  none.
+- The ship model's tables are bare; each admiral brings his own things.
+- Not in the game yet: standing, the stand-up move, the idles (the models are still, at rest).
