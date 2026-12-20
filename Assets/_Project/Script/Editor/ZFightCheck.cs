@@ -6,7 +6,7 @@ using UnityEngine;
 
 // Finds z-fighting in the code-built figures: two boxes of one figure with faces in the same plane, facing the same
 // way and overlapping. Builds every figure as the game does (FigureDump.BuildAll), in Play in the gallery, and writes
-// what it finds to Logs/zfights.txt (and the console). The rule it checks is Docs/MODELS.md's.
+// what it finds to Logs/zfights.txt (and the console). The rule it checks is Docs/art/MODELS.md's.
 static class ZFightCheck
 {
     const string OutPath = "Logs/zfights.txt";

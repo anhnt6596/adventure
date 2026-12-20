@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// One of the things a character can DO, living on that character's own prefab. Docs/DESIGN.md says a character
+// One of the things a character can DO, living on that character's own prefab. Docs/archive/old-adventure/DESIGN.md says a character
 // IS stats + attack + skill, and only the last two are behaviour rather than numbers; which of them a character
 // carries is therefore part of the body, not a field somebody sets on a config.
 //

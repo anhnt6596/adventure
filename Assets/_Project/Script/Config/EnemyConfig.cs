@@ -41,7 +41,7 @@ public class EnemyConfig : Config, IDamageableConfig, IDeathDropableConfig, IDea
     public DeathDrop[] drops;
 
     // Scale this with how DANGEROUS the kind is, not with how long it takes to kill. The pillar wants the
-    // frontier to out-pay a cleared field by a distance (Docs/DESIGN.md), and the only thing that says
+    // frontier to out-pay a cleared field by a distance (Docs/archive/old-adventure/DESIGN.md), and the only thing that says
     // "frontier" in a number is what the thing can do to you.
     [Header("Experience — what killing it is worth")]
     [Tooltip("Paid every kill, and only when the PLAYER lands the blow.")]

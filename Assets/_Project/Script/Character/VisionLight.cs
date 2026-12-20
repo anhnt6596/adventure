@@ -14,7 +14,7 @@ using VContainer;
 // Same reason SoulFire caches its authored glow scale in Awake rather than reading it back later: once
 // something has scaled the object, the authored value is gone and cannot be recovered.
 //
-// Vision is NOT pickup radius. Docs/DESIGN.md is explicit that the two must never merge — one decides how
+// Vision is NOT pickup radius. Docs/archive/old-adventure/DESIGN.md is explicit that the two must never merge — one decides how
 // much of the night you are shown, the other how far loot comes to you.
 [DisallowMultipleComponent]
 public class VisionLight : MonoBehaviour

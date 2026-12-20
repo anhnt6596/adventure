@@ -6,7 +6,7 @@ using UnityEngine;
 // another, and the same lunge would have to be authored twice under two names. A skill says which of these it
 // plays (see CharacterSkill.Anim), so two skills can share a clip and a skill can reuse Attack outright.
 //
-// It grows once per KIND of movement, which is slow — Docs/DESIGN.md wants the count of attacks and skills
+// It grows once per KIND of movement, which is slow — Docs/archive/old-adventure/DESIGN.md wants the count of attacks and skills
 // small — and a character without that skill simply has no clip for it rather than an empty slot to fill.
 //
 // APPEND ONLY, WITH EXPLICIT NUMBERS. These are serialized inside every CharacterAnimSet asset, so inserting

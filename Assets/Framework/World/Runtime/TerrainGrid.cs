@@ -14,7 +14,7 @@ using UnityEngine;
 //
 // NOTHING HERE IS BAKED either: the collision boundary is generated one cell at a time, on demand, by CellFaces.
 // There is no wall array to bake, to serialize, or to discover was stale after shipping - a tile being painted
-// takes effect on the very next query. The depth-mask migration in Docs/TODO.md lands as one more term on the
+// takes effect on the very next query. The depth-mask migration in Docs/archive/old-adventure/TODO.md lands as one more term on the
 // line above (&& height == 0).
 //
 // Generating faces per body beats reading a baked list, and by more the bigger the map gets: the old bake made

@@ -4,7 +4,7 @@ using UnityEngine;
 // The level the player climbs INSIDE one run. Born with the run, gone with it.
 //
 // NOT CharacterLevels, AND THE TWO MUST NEVER MEET. That one is the character's, banked in the save, and
-// Docs/GATE_RUN.md turns on the two never mixing: what is earned in an arena buys power for that arena only,
+// Docs/archive/old-adventure/GATE_RUN.md turns on the two never mixing: what is earned in an arena buys power for that arena only,
 // and the world's own level is fed by "firsts" that cannot be farmed. Sharing a class between them would be
 // one edit away from a run's kills quietly levelling the save.
 //

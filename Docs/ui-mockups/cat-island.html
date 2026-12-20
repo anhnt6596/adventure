@@ -31,7 +31,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-// Fog as the game has it (Docs/RENDER.md, Day Light.asset at the battle's 11h): linear by view depth, 40 to 100,
+// Fog as the game has it (Docs/art/RENDER.md, Day Light.asset at the battle's 11h): linear by view depth, 40 to 100,
 // colour #9fd3ee, which is also the background. On top, the map-edge fog (MapEdgeFog.hlsl): it thickens over the
 // last edgeFogCells (1.2) cells and is full at the border of the 40x40-cell map. The scene is mirrored on z, so the
 // map's z 0..80 is -80..0 here.

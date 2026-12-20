@@ -28,12 +28,12 @@ Items have no 3D model: an item is a 2D icon (`ItemDef.icon`); until it has a pi
   - alpha 0 takes the side colour Unity passes in, multiplied by the vertex rgb: (1,1,1,0) is the plain side
     colour, (0.66,0.66,0.66,0) a darker band of it.
   - Colours are the mockups' numbers, exported as they are (colors_type SRGB keeps them unchanged); `Game/Figure`
-    uses them as linear albedo, as three.js does in the mockups (Docs/RENDER.md, Số màu).
+    uses them as linear albedo, as three.js does in the mockups (Docs/art/RENDER.md, Số màu).
   So one model serves both sides and every team tint.
 - **Small details go in a texture**: a small detail that only hugs a surface (a bucket's hoops and handle, plank
   lines, nails, bands, trim, a grip on a lid) is painted on the part's texture, not built from boxes; boxes are for
   what changes the silhouette. Small props share one texture atlas, so they add one material, not one each.
-- **Shadow receiving** (Docs/RENDER.md, "Nhận bóng"): only the ground and static structures receive shadows; troops,
+- **Shadow receiving** (Docs/art/RENDER.md, "Nhận bóng"): only the ground and static structures receive shadows; troops,
   figures, projectiles and effects only cast. On a structure, large surfaces receive (floors, roofs, walls,
   stairs, hatches, flush decals on walls) and small parts don't (rails, masts, sails, lamps, furniture, barrels,
   rigging). A troop model uses base `FigureNoShadows`; a structure or scenery piece uses base `Figure`, or

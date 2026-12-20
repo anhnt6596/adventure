@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// The card face (Docs/UI_DESIGN.md, Card): the portrait in a frame of the card's color grade, the meat cost over the
+// The card face (Docs/design/UI_DESIGN.md, Card): the portrait in a frame of the card's color grade, the meat cost over the
 // top-left corner, the rank dots in a pocket at the top-right, the level in the bottom-left corner and the grade code
 // in a tab at the bottom-right. A card not had yet is greyed with a padlock over it, shows its start stars, and its
 // shards toward unlocking along the bottom. Styled by Kit.uss.

@@ -5,7 +5,7 @@ using VContainer;
 
 // A spawn zone placed on a map: a shape over the terrain, baked down to the walkable cells inside it, then on
 // load it fills to capacity by spawning enemies (via EnemySpawner) at those cells. First cut — respawn debt,
-// wipe-lock and spawn gating (Docs/SPAWN.md) come later. All setup lives on the zone.
+// wipe-lock and spawn gating (Docs/archive/old-adventure/SPAWN.md) come later. All setup lives on the zone.
 [DisallowMultipleComponent]
 public class SpawnZone : MonoBehaviour
 {
@@ -18,7 +18,7 @@ public class SpawnZone : MonoBehaviour
     [Header("Spawning")]
     [SerializeField] EnemyWeight[] enemies;            // roll one per spawn by weight; a single entry = one kind
     [SerializeField, Min(0)] int capacity = 5;
-    [SerializeField] bool warm = true;                 // fill to capacity on map load (cold trickle: Docs/SPAWN.md, later)
+    [SerializeField] bool warm = true;                 // fill to capacity on map load (cold trickle: Docs/archive/old-adventure/SPAWN.md, later)
 
     [SerializeField, HideInInspector] Vector2Int[] cells;   // baked: walkable cells inside the area
 
@@ -45,7 +45,7 @@ public class SpawnZone : MonoBehaviour
         if (warm) FillToCapacity();
     }
 
-    // First cut (Docs/SPAWN.md): fill the zone to capacity at random baked cells on load. Respawn debt,
+    // First cut (Docs/archive/old-adventure/SPAWN.md): fill the zone to capacity at random baked cells on load. Respawn debt,
     // wipe-lock and gating come later — this just gets enemies into the world.
     void FillToCapacity()
     {

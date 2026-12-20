@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// The decided UI kit (Docs/UI_DESIGN.md, Buttons and Menu): flat buttons with a dark outline and a darker strip
+// The decided UI kit (Docs/design/UI_DESIGN.md, Buttons and Menu): flat buttons with a dark outline and a darker strip
 // along the bottom, colored by role; the price button; the Invite light sweep; a full-screen page's header and its
 // corner back button. Styled by Kit.uss, which every sheet showing these pulls in.
 public static class Kit

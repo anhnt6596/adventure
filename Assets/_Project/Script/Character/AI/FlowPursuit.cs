@@ -13,7 +13,7 @@ using UnityEngine;
 // the only question it ever asks.
 //
 // KEEPING StraightPursuit IS A DESIGN DECISION, not laziness. A wall is meant to be an absolute counter to a
-// dumb swarm and no obstacle at all to something that thinks — see Docs/GATE_RUN.md. If every creature could
+// dumb swarm and no obstacle at all to something that thinks — see Docs/archive/old-adventure/GATE_RUN.md. If every creature could
 // walk round, walls would stop meaning anything. Which monsters are clever is authored, one brain at a time.
 //
 // IT ONLY EVER PATHS TO WHAT IT WAS ASKED ABOUT. The field is built toward the player, so if the target is

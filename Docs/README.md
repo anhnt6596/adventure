@@ -1,40 +1,40 @@
 # Docs
 
-Notes for the Adventure project. Kept short on purpose — a doc is worth writing when it
-records something the code can't say by itself: a decision, a trade-off, a rule.
+Mỗi chủ đề có đúng **một** file. Quy tắc giữ docs: xem [CLAUDE.md](../CLAUDE.md).
 
-| Doc | What's in it |
+## design/ — game là gì (luật hiện tại)
+
+| Doc | Nội dung |
 | --- | --- |
-| [DESIGN.md](DESIGN.md) | The game: world, maps, progression |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Boot flow, DI scopes, modules, conventions |
-| [DECISIONS.md](DECISIONS.md) | Dated log of why things are the way they are |
-| [GATE_RUN.md](GATE_RUN.md) | Survivors-like gate mode — the new direction (design, not built) |
-| [NEW_GAME_PLAN.md](NEW_GAME_PLAN.md) | Plan for a completely new game using selected technical and art foundations |
-| [CARD_SYSTEM.md](CARD_SYSTEM.md) | Baseline card, deck, unlock and reward system |
-| [PROGRESSION.md](PROGRESSION.md) | Card upgrades: level, rank stars, colors and items, built vs planned |
-| [RENDER.md](RENDER.md) | 3D render for combat and lobby: toon shader, real shadows, fog, day/night, weather, water |
-| [MAPS.md](MAPS.md) | Demo map progression and map design rules |
-| [PROTOTYPE_SPEC.md](PROTOTYPE_SPEC.md) | Implementation contract for the first playable vertical slice |
-| [PROTOTYPE_TASKS.md](PROTOTYPE_TASKS.md) | Ordered coding tasks and acceptance criteria |
-| [ART_PROTOTYPE.md](ART_PROTOTYPE.md) | Fast placeholder-art rules for the prototype |
-| [CARD_BATTLE_DESIGN_V2.md](CARD_BATTLE_DESIGN_V2.md) | Card battle V2 direction: mana, Setup/Passive/Action deck, island-ship, and why |
+| [GAME.md](design/GAME.md) | Tổng quan: mục tiêu thiết kế, đảo-tàu, mode chơi, meta |
+| [BATTLE.md](design/BATTLE.md) | Luật trong trận: mana, deck, dùng thẻ, gọi quân, chòi, câu cá, Đô đốc |
+| [PROGRESSION.md](design/PROGRESSION.md) | Nâng cấp thẻ (level, sao, màu, tiến hóa), mở khóa, phần thưởng |
+| [FTUE.md](design/FTUE.md) | Đoạn đầu game: màn giới thiệu, hộp đầu tiên, Level 1, màn thua |
+| [UI_DESIGN.md](design/UI_DESIGN.md) | Giao diện đã chốt |
 
-Code-local docs live next to the code they describe:
-- `Assets/_Project/Script/Config/CONFIG.md` — config/ScriptableObject system
+## plan/ — sắp làm gì
 
-## Project shape
+| Doc | Nội dung |
+| --- | --- |
+| [ROADMAP.md](plan/ROADMAP.md) | Việc tiếp theo, thứ tự prototype, câu hỏi còn mở |
+| [UI_PLAN.html](UI_PLAN.html) | Kế hoạch thiết kế UI theo buổi |
 
-```
-Assets/
-  Framework/          reusable, sealed behind asmdefs — no game deps
-    Core/             event bus, save, scene service, DI injector
-    Core.UI/          UI Toolkit system: registry, popups, sheets, FX
-    Sprite3D/         billboards, view dirs, darkness veil + light buffer
-    GridBuild/        grid, placement math, polygon zones
-  _Project/           the game itself (Assembly-CSharp)
-    Script/ UI/ Art/ Prefabs/ Scenes/ Settings/
-```
+## art/ và tech/ — làm thế nào
 
-**Rule of thumb:** `Framework/` = mechanism (any game could use it as-is).
-`_Project/` = policy (this game's decisions). When unsure, start in `_Project/`
-and promote later — demoting out of a framework is harder than promoting into one.
+| Doc | Nội dung |
+| --- | --- |
+| [RENDER.md](art/RENDER.md) | Render 3D: toon shader, bóng, sương, ngày đêm, thời tiết, nước |
+| [MODELS.md](art/MODELS.md) | Quy tắc model 3D, pipeline Blender |
+| [ARCHITECTURE.md](tech/ARCHITECTURE.md) | Boot flow, DI scopes, modules, conventions |
+| `Assets/_Project/Script/Config/CONFIG.md` | Hệ config/ScriptableObject |
+
+## Khác
+
+- [DECISIONS.md](DECISIONS.md): nhật ký vì sao chọn vậy, có ngày. Không phải luật; luật nằm trong design/.
+- `ui-mockups/`, [UI_HUB.html](UI_HUB.html): mockup trình duyệt.
+- `archive/`: docs lỗi thời (game phiêu lưu 2D cũ, prototype card đầu tiên). Không dùng làm tham chiếu.
+
+## Skill (`.claude/skills/`)
+
+- `build-model`: làm hoặc sửa model 3D, mockup web.
+- `cut-unseen-geometry`: cắt hình không ai thấy để giảm tam giác.

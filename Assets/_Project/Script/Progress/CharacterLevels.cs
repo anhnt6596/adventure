@@ -7,7 +7,7 @@ using VContainer;
 // Level and experience, kept PER CHARACTER — each main character carries its own, and a level is worth one
 // upgrade point on that character's tree.
 //
-// This contradicts Docs/DESIGN.md, which still says characters "share everything that progresses — one
+// This contradicts Docs/archive/old-adventure/DESIGN.md, which still says characters "share everything that progresses — one
 // wallet, one level, one gear inventory". The level half of that sentence is no longer true and the doc has
 // not been rewritten yet.
 //
@@ -110,7 +110,7 @@ public class CharacterLevels : ISavable
 
     // NOT WRITTEN TO DISK HERE, and that is the one thing to know before wiring anything else into AddExp.
     // Experience moves on every kill, and a save is a file write — one per corpse is I/O nobody asked for,
-    // and worst on the platform least able to afford it. Docs/DESIGN.md already names the only two things
+    // and worst on the platform least able to afford it. Docs/archive/old-adventure/DESIGN.md already names the only two things
     // that write: arriving home, and dying.
     //
     // Until those exist the numbers still survive a normal quit, because SaveService.SaveAll runs when the

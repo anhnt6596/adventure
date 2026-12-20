@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// The battle on the cats' first island in the new 3D look, exactly as the Gallery shows it (Docs/RENDER.md): the
+// The battle on the cats' first island in the new 3D look, exactly as the Gallery shows it (Docs/art/RENDER.md): the
 // island, its sea and the dogs' ship (CatIsland) in place of the map's flat art; the Gallery's light, ambient and fog
 // at its opening hour; the battle camera's angle on the bridge's middle; and, before the Ready, the ship sailing in
 // with the camera riding it (CatIsland.PlayShot). The map prefab still gives the grid, the bridge and the markers: only

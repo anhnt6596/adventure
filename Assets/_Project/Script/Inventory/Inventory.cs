@@ -10,7 +10,7 @@ using UnityEngine;
 // finding something becomes bad news ("what do I throw away"), and it becomes a SECOND reason to end a
 // trip, competing with the one the game actually wants — supplies running low, which is what turns route
 // knowledge into a resource. The only ceiling in the game is the stomach (Hunger), and a stomach raises no
-// such question. See Docs/DESIGN.md.
+// such question. See Docs/archive/old-adventure/DESIGN.md.
 //
 // It is also what keeps the whole inventory UI out of the game: a cap is only worth a screen when the
 // player has to CHOOSE what to drop. Nothing here ever refuses, so nothing ever has to be dropped.

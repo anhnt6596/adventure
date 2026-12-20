@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// A Blender figure (Resources/Models/<name>.fbx, see Docs/MODELS.md) put into the world on the Look materials it
+// A Blender figure (Resources/Models/<name>.fbx, see Docs/art/MODELS.md) put into the world on the Look materials it
 // imported with (ModelImport), its side colour, hit flash and fade set per renderer through a property block.
 public class FigureModel : MonoBehaviour
 {

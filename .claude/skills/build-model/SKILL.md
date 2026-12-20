@@ -6,7 +6,7 @@ description: Use when making or changing any 3D model for the game (a troop, bos
 # Build a model
 
 There is no artist on the project: the Blender scripts and the code are the source, and Claude writes them. The full
-rules are in `Docs/MODELS.md` and `Docs/RENDER.md`; read the parts you touch. This is the short form.
+rules are in `Docs/art/MODELS.md` and `Docs/art/RENDER.md`; read the parts you touch. This is the short form.
 
 ## Where a model comes from
 

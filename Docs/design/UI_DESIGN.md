@@ -320,9 +320,3 @@ Open questions:
 - Whether the chain is restored after a lost or abandoned battle, not only a finished one.
 - Whether to load the battle additively, and what that changes (cameras, input, lighting, DI scopes, refreshing
   screens that were hidden).
-
-## Next session
-
-1. Main game UI: the lobby with the rotating dog-kingdom island, and the page template (page title,
-   currencies).
-2. A clickable mockup of the color-upgrade chain with back navigation.

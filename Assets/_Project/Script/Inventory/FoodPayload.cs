@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // A pickup that is EATEN on collection. Nothing carries food, so there is no store to put it in — what it
-// fills is the picker's stomach, and the piece is gone the moment it is swallowed. See Docs/DECISIONS.md.
+// fills is the picker's stomach, and the piece is gone the moment it is swallowed. See Docs/archive/old-adventure/DECISIONS.md.
 //
 // The shape is `ResourcePayload`'s, deliberately, so a food drop is authored exactly like a wood drop: same
 // Pickable, same FlyingPickup, same pooling. The one difference is which store it delivers into, which is

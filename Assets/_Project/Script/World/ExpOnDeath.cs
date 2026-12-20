@@ -63,7 +63,7 @@ public class ExpOnDeath : MonoBehaviour
         if (cfg == null) return;
 
         // TWO LEDGERS, AND THE KILL BELONGS TO ONE OF THEM. Inside an arena the bounty buys power for THAT
-        // run and nothing else; outside, it is the world's. Docs/GATE_RUN.md turns on this line: run
+        // run and nothing else; outside, it is the world's. Docs/archive/old-adventure/GATE_RUN.md turns on this line: run
         // experience that leaked into the save would make a safe arena farmable, which is the one thing the
         // whole design refuses.
         if (_arena != null && _arena.InRun) _arena.AwardExp(cfg.Exp);

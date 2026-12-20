@@ -7,7 +7,7 @@ using Core.Save;
 // and resolved back to defs via ConfigRegistry on load.
 //
 // There is no food store here. Food is eaten where it is found and never carried, so what it fills is the
-// character's Hunger, not an inventory. See Docs/DECISIONS.md.
+// character's Hunger, not an inventory. See Docs/archive/old-adventure/DECISIONS.md.
 public class InventorySystem : ISavable
 {
     readonly Dictionary<string, Inventory> _inventories = new Dictionary<string, Inventory>();

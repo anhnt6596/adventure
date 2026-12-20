@@ -324,7 +324,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
     // One flat-coloured box on its own, lit like the figures: for things that leave a figure, a thrown bone.
     // Null when the figure being built has a Blender model, which brings the box (BlockBake). solo: built whatever
     // the model, and not part of it: a box the figure changes on its own (a fuse's glowing part). takesShadows: only
-    // for the ground and static structures, walls and buildings; troops, items and effects only cast (Docs/RENDER.md,
+    // for the ground and static structures, walls and buildings; troops, items and effects only cast (Docs/art/RENDER.md,
     // Nhận bóng).
     internal static Renderer Cube(Transform parent, Vector3 center, Vector3 size, Color color, Vector3 euler = default,
                                   bool shadow = true, bool solo = false, bool takesShadows = false)
@@ -348,7 +348,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
 
     // The small props' atlas (Look/PropsNoShadows, its picture Art/Textures/PropsAtlas.png): 128 pixels, a 4 x 4 grid
     // of 32-pixel cells, each cell by name as [column, row], row 0 at the top, as Docs/ui-mockups/ship-model.js has
-    // them (AtlasCells, paintPropsAtlas). Small details that only hug a surface are painted there (Docs/MODELS.md).
+    // them (AtlasCells, paintPropsAtlas). Small details that only hug a surface are painted there (Docs/art/MODELS.md).
     static readonly Dictionary<string, Vector2Int> AtlasCells = new Dictionary<string, Vector2Int>
     {
         { "bucketSide", new Vector2Int(0, 0) }, { "bucketFront", new Vector2Int(1, 0) },

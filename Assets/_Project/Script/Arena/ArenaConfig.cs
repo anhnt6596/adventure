@@ -15,7 +15,7 @@ using UnityEngine.Serialization;
 // owned lived in a scope that no longer exists. The only thing that leaves is the reward.
 //
 // WHICH IS WHY NOTHING IN AN ARENA MAY WRITE TO THE SAVE. A PayGate authored in here would remember what was
-// fed into it across runs — see the build spots task in Docs/GATE_RUN.md: they need a run-scoped twin, not
+// fed into it across runs — see the build spots task in Docs/archive/old-adventure/GATE_RUN.md: they need a run-scoped twin, not
 // the saved one.
 //
 // SO NOTHING MARKS A MAP AS "AN ARENA MAP" EITHER. A map is geometry; what makes a place a run is that

@@ -31,7 +31,7 @@ using VContainer.Unity;
 // or invalidate. A body knocked across the map is following the field correctly on the very next frame.
 //
 // IT ASKS TerrainQuery, NOT THE TILEMAP. A bridge is not terrain — it is a deck laid over water that adds
-// walkable ground without changing a single cell (see Docs/DESIGN.md). The same query is what the collision
+// walkable ground without changing a single cell (see Docs/archive/old-adventure/DESIGN.md). The same query is what the collision
 // uses, so what the field believes and what a body can actually do cannot disagree.
 //
 // REBUILT ON A TIMER, and only while a run is bound. Four times a second is far more often than a walking

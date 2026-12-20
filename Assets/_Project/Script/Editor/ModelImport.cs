@@ -1,7 +1,7 @@
 using UnityEditor;
 using UnityEngine;
 
-// The Blender figures under Resources/Models (Docs/MODELS.md) all import the same way: geometry, vertex colours, the
+// The Blender figures under Resources/Models (Docs/art/MODELS.md) all import the same way: geometry, vertex colours, the
 // named transforms, and each material slot on the Look material it is named for (Figure, FigureNoShadows,
 // ClothNoShadows...), so a model comes out of import with its final materials, shadow taking included.
 public class ModelImport : AssetPostprocessor

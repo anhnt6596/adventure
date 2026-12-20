@@ -12,7 +12,7 @@ using VContainer.Unity;
 //     Award      — repeatable, to the character that did it. Killing something is this.
 //     AwardOnce  — a FIRST, paid once for the whole save: a map entered, a kind killed, a gate opened.
 //
-// Firsts are what the pillar asks for. Level is upgrade points is power, and Docs/DESIGN.md says the day a
+// Firsts are what the pillar asks for. Level is upgrade points is power, and Docs/archive/old-adventure/DESIGN.md says the day a
 // safe map out-farms the frontier the drop table is broken — so the bulk of experience has to come from
 // going somewhere new, which cannot be farmed by construction. The per-kill bounty stays small enough that
 // standing in a cleared field is a poor living.

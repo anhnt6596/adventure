@@ -200,8 +200,8 @@ public class CatIsland : MonoBehaviour
 
     // ---------- boxes ----------
 
-    // A box under parent; takes: a large static surface that takes shadows (Docs/RENDER.md, Nhận bóng).
-    // A box under parent; takes: a large static surface that takes shadows (Docs/RENDER.md, Nhận bóng). casts: off for
+    // A box under parent; takes: a large static surface that takes shadows (Docs/art/RENDER.md, Nhận bóng).
+    // A box under parent; takes: a large static surface that takes shadows (Docs/art/RENDER.md, Nhận bóng). casts: off for
     // the flat pieces a centimetre or two thick (path, paving, flagstones); off too for anything small or flat, whose
     // shadow would not show. A box under a pivot that moves is built at once; every other is kept for Bake.
     void Box(Transform parent, Vector3 center, Vector3 size, Color color, bool takes, Vector3 euler = default, bool casts = true)

@@ -14,7 +14,7 @@ using Core.Save;
 // moment a second gate is inserted before it. All three break silently, months later, against save files
 // that already exist. An id somebody typed survives all of it.
 //
-// Progress is permanent, and so is the finished gate: Docs/DESIGN.md's ratchet says ground you have cleared
+// Progress is permanent, and so is the finished gate: Docs/archive/old-adventure/DESIGN.md's ratchet says ground you have cleared
 // stays cleared, so a bridge you had to buy twice would be exactly the backtracking the pillar refuses.
 public class PayGateSystem : ISavable
 {

@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Text;
 using UnityEngine;
 
-// The code-built figures as Blender models (Docs/MODELS.md). A figure's builder still runs and still makes every
+// The code-built figures as Blender models (Docs/art/MODELS.md). A figure's builder still runs and still makes every
 // pivot its animation moves; only its boxes (BlockFigure.Cube) come from Resources/Models/<name>.fbx instead, one
 // mesh per pivot hung on that pivot, and one more of the boxes that cast a ground shadow, drawn as the shadow only.
 // So a model looks exactly as the code builds it and moves exactly as before.

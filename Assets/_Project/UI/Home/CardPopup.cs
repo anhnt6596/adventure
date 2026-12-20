@@ -4,7 +4,7 @@ using Core.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// One card up close, as a full-screen page (Docs/UI_DESIGN.md, Card detail): the page in the card's color grade, its
+// One card up close, as a full-screen page (Docs/design/UI_DESIGN.md, Card detail): the page in the card's color grade, its
 // picture on the left over the big grade code, its stars and shards with RANK UP (UNLOCK for a card not had yet)
 // under it; on the right the LEVEL tab (level, what it does, its numbers now, LEVEL UP and the deck button) and the
 // GEAR tab (the slots toward the next color, PROMOTE once all are in). Opened from HomeView by tapping a card; stays

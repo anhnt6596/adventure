@@ -12,7 +12,7 @@ using VContainer;
 // afford is still progress rather than a locked door. It also means a player never has to know the price
 // before walking up — standing there and watching it fill tells them.
 //
-// GENERIC ON PURPOSE, and it already has a second consumer waiting: Docs/DESIGN.md says some jump points are
+// GENERIC ON PURPOSE, and it already has a second consumer waiting: Docs/archive/old-adventure/DESIGN.md says some jump points are
 // locked behind "reach a level, pay currency, etc.". So this gate knows nothing about bridges — it turns
 // GameObjects on and off. A bridge is simply the first thing put in that list.
 //

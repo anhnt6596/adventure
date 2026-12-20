@@ -42,7 +42,7 @@ public static class StatId
     // so the distance it "reaches" is a matter of taste that was already settled by eye when somebody set the
     // sprite's scale. A number in metres here would be that same judgement written down a second time.
     //
-    // NOT the same thing as PickupRadius, and Docs/DESIGN.md says so outright: "Two different radii — vision
+    // NOT the same thing as PickupRadius, and Docs/archive/old-adventure/DESIGN.md says so outright: "Two different radii — vision
     // and pickup. Don't let them merge in code or UI." One decides how much of the night is shown to you, the
     // other how far loot walks to you, and a night where those are one number is a night where a magnet
     // upgrade lights the map.
