@@ -582,6 +582,7 @@ public class DogShip : MonoBehaviour
     sealed class Throne
     {
         public Lift Chair, Table;
+        public Transform Figure, Kit;
     }
 
     Lift LiftOf(string name)
@@ -706,8 +707,24 @@ public class DogShip : MonoBehaviour
         string who = Starters[i % Starters.Length];
         // The figure faces the bow; his table's things lie in the table's own frame (the ship model's).
         var seat = Spot("Admiral" + who, Part("Admiral" + i), throne.Chair.Up, _root.TransformDirection(Vector3.back));
-        AdmiralFigure.Create(who, seat);
-        AdmiralFigure.Model("Admiral" + who + "Kit", Spot("Admiral" + who + "Kit", throne.Table.Up, throne.Table.Up, _root.TransformDirection(Vector3.forward)));
+        throne.Figure = AdmiralFigure.Create(who, seat)?.transform;
+        throne.Kit = AdmiralFigure.Model("Admiral" + who + "Kit", Spot("Admiral" + who + "Kit", throne.Table.Up, throne.Table.Up, _root.TransformDirection(Vector3.forward)))?.transform;
+    }
+
+    public void SeatCaptain(string model)
+    {
+        int index = System.Array.IndexOf(Starters, model);
+        if (index <= 0 || index >= _thrones.Count) return;
+        Swap(_thrones[0].Figure, _thrones[index].Figure);
+        Swap(_thrones[0].Kit, _thrones[index].Kit);
+
+        static void Swap(Transform first, Transform other)
+        {
+            if (first == null || other == null) return;
+            var home = first.parent;
+            first.SetParent(other.parent, false);
+            other.SetParent(home, false);
+        }
     }
 
     // A frame at spot riding carrier, facing the given way, in the ship model's units.

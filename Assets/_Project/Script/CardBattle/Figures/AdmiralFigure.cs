@@ -111,7 +111,15 @@ public class AdmiralFigure : MonoBehaviour
     }
 
     // The standing feet's height below the origin (the seat), in the ship model's units.
-    public float FloorDepth => -_track.stand[(_track.k.Length - 1) * 10 + 1];
+    public float FloorDepth => -StandingOrigin.y;
+    public Vector3 StandingOrigin
+    {
+        get
+        {
+            int offset = (_track.k.Length - 1) * 10;
+            return new Vector3(_track.stand[offset], _track.stand[offset + 1], _track.stand[offset + 2]);
+        }
+    }
 
     // One material per admiral model, shared by every admiral: Look/ClothNoShadows with its baked skin as the picture.
     static readonly Dictionary<string, Material> Skins = new Dictionary<string, Material>();

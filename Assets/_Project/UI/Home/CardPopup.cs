@@ -126,7 +126,7 @@ public class CardPopup : BasePopup
             var meat = new VisualElement();
             meat.AddToClassList("icon--meat");
             meat.AddToClassList("detail__cost");
-            var cost = new Label(_card.CostAt(Mathf.Max(1, _cards.Level(_card.id))).ToString());
+            var cost = new Label(_cards.CostOf(_card).ToString());
             cost.AddToClassList("detail__cost-text");
             meat.Add(cost);
             _header.TitleExtra.Add(meat);

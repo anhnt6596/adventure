@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hội thoại · Trên boong tàu</title>
+<style>
+@font-face{font-family:Bungee;src:url(../../Assets/_Project/UI/Fonts/Bungee-Regular.ttf)}
+@font-face{font-family:Baloo;src:url(../../Assets/_Project/UI/Fonts/Baloo2-Variable.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#171a24;color:#f7f3e7;font:500 16px Baloo,sans-serif;min-height:100svh;display:grid;place-items:center}
+main{width:min(96vw,150vh,1440px)}
+header,footer,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer{justify-content:space-between;padding:12px 0}
+header strong{font:17px Bungee}
+button{cursor:pointer;font:600 16px Baloo;color:inherit;background:#313646;border:0;border-radius:6px;padding:6px 14px}
+button:hover{filter:brightness(1.15)}
+button[aria-pressed=true]{background:#ffca52;color:#272033}
+footer{color:#bec5d6}
+#stage{position:relative;container-type:inline-size;aspect-ratio:16/9;overflow:hidden;isolation:isolate;background:#68caf5;cursor:pointer;user-select:none;--ink:#302335;--paper:#fff7df}
+svg{width:100%;height:100%;position:absolute}
+.crew{position:absolute;left:57%;bottom:33%;width:12%;image-rendering:pixelated;filter:drop-shadow(0 .6cqw #61363055)}
+#controls{position:absolute;right:2%;top:4%;display:flex;gap:1cqw;z-index:2}
+#controls button{font:1.3cqw Bungee;padding:.45cqw 1.1cqw;border:.22cqw solid var(--ink);background:#24334cc9;box-shadow:0 .28cqw #30233588;border-radius:.6cqw}
+#controls button[aria-pressed=true]{background:#ffca52}
+#box{position:absolute;inset:auto 4% 5%;height:13.5cqw;background:var(--paper);border:.36cqw solid var(--ink);border-radius:1.2cqw;box-shadow:inset 0 -.6cqw #e9c792,0 .65cqw #30233599;color:var(--ink);padding:2.9cqw 6cqw 1cqw 26cqw;font:550 2.35cqw/1.23 Baloo}
+#name{position:absolute;top:-2.1cqw;left:25cqw;background:#ffbf35;box-shadow:inset 0 -.35cqw #ed8e26;transform:rotate(-2deg);font:1.7cqw Bungee;padding:.45cqw 1.6cqw;border:.3cqw solid var(--ink);border-radius:.6cqw}
+#portrait{position:absolute;left:-1%;bottom:0;width:26cqw;height:26cqw;overflow:hidden}
+#face{position:absolute;width:135%;left:-21%;top:0;image-rendering:pixelated;transform:scaleX(-1);filter:drop-shadow(.3cqw .4cqw #38233e55)}
+.right #face{transform:none;left:-10%}
+.story.right #portrait{left:auto;right:-1%}
+.story.right #box{padding-left:3cqw;padding-right:29cqw}
+.story.right #name{left:auto;right:25cqw;transform:rotate(2deg)}
+.story.right #next{right:25cqw}
+#next{position:absolute;bottom:1.7cqw;right:2cqw;border:1cqw solid transparent;border-bottom:0;border-top:1.2cqw solid #bb592e;animation:bob .65s ease-in-out infinite alternate}
+@keyframes bob{to{translate:0 .38cqw}}
+.bubble #box,.guide #box{left:19%;right:16%;height:12cqw;padding:2.6cqw 5cqw 1cqw 3cqw;font-size:2cqw;border-radius:2cqw;bottom:8%}
+.bubble.right #box{left:16%;right:19%}
+.bubble #portrait,.guide #portrait{width:14cqw;height:14cqw;left:-17cqw;bottom:-1cqw;border-radius:50%;background:#ffdd82;border:.55cqw solid #ffbb39;box-shadow:0 0 0 .32cqw var(--ink),0 .7cqw #30233588}
+.bubble.right #portrait{left:auto;right:-17cqw}
+.bubble #name,.guide #name{left:2cqw}
+.bubble.right #name{left:auto;right:2cqw;transform:rotate(2deg)}
+.bubble #box:before,.guide #box:before{content:"";position:absolute;left:-1.3cqw;top:40%;width:2cqw;height:2cqw;background:var(--paper);border:solid var(--ink);border-width:0 0 .36cqw .36cqw;transform:rotate(45deg)}
+.bubble.right #box:before{left:auto;right:-1.3cqw;transform:rotate(225deg)}
+.guide #box{top:11%;right:30%;font-size:1.85cqw;height:13cqw}
+.guide .crew{filter:drop-shadow(0 0 .8cqw gold)}
+.guide svg{filter:brightness(.55)}
+.guide #arrow{position:absolute;left:61%;bottom:53%;font:5cqw Bungee;color:#ffce43;-webkit-text-stroke:.25cqw var(--ink);animation:bob .5s infinite alternate}
+#arrow{display:none}.guide #arrow{display:block}
+#line{text-wrap:balance;display:block}
+#stage:focus-visible{outline:2px solid #ffca52}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<main>
+  <header><strong>Boong tàu · Hội thoại</strong>
+    <nav aria-label="Kiểu hội thoại">
+      <button data-mode="story">A · Chân dung lớn</button>
+      <button data-mode="bubble">B · Đối đáp</button>
+      <button data-mode="guide">C · Hướng dẫn</button>
+    </nav>
+  </header>
+  <section id="stage" tabindex="0" aria-label="Chạm để đọc tiếp">
+    <svg viewBox="0 0 1280 720" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#57bcf6"/><stop offset="1" stop-color="#cef8ff"/></linearGradient>
+        <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#308bd2"/><stop offset=".5" stop-color="#23badd"/><stop offset="1" stop-color="#71ede0"/></linearGradient>
+        <pattern id="foam" width="295" height="54" patternUnits="userSpaceOnUse">
+          <path stroke="#d4ffff" stroke-width="5" opacity=".56" d="M10 18h48m9 0h11m88 23h81m-89 0h-10"/>
+        </pattern>
+        <path id="cloud" d="M0 0h44v-25h39v-32h95v20h40v23h58V6H0z" fill="#fffdf0"/>
+        <g id="post"><path fill="#87452c" d="M0 0h42v120H0z"/><path fill="#c47540" d="M0 0h28v120H0z"/><path fill="#ffcf84" d="M0 0l12-9h42L42 0z"/><path fill="#613b35" d="M42 0l12-9v110l-12 19z"/></g>
+      </defs>
+      <path fill="url(#sky)" d="M0 0h1280v285H0z"/>
+      <use href="#cloud" x="26" y="166"/><use href="#cloud" transform="translate(796 138) scale(.65)"/>
+      <use href="#cloud" transform="translate(1010 223) scale(1.3)"/>
+      <path d="M670 106l13 6 14-9m29-28 10 5 12-7m14 56 10 5 10-7" fill="none" stroke="#395879" stroke-width="5"/>
+      <path fill="url(#sea)" d="M0 274h1280v446H0z"/>
+      <path fill="url(#foam)" d="M0 280h1280v440H0z"/>
+      <path fill="#9d5130" d="M0 532L445 358h390l445 174v188H0z"/>
+      <path fill="#eba45b" d="M0 552L445 373h390l445 179v168H0z"/>
+      <path stroke="#b66839" stroke-width="7" fill="none" d="M455 373L0 604m508-231L48 720m520-347L327 720m310-347v347m74-347 230 347M772 373l438 347M829 373l451 237M303 433h674M70 527h1140M0 663h1280"/>
+      <path stroke="#623733" stroke-width="28" fill="none" d="M-10 467L445 323h390l455 144"/>
+      <path stroke="#ffd37b" stroke-width="12" fill="none" d="M-10 453L445 309h390l455 144"/>
+      <use href="#post" x="174" y="352"/><use href="#post" x="1080" y="352"/>
+      <use href="#post" transform="translate(424 289) scale(.75)"/><use href="#post" transform="translate(817 289) scale(.75)"/>
+      <path stroke="#76432c" stroke-width="11" d="M122 401L480 -20M1200 433L531 -20"/>
+      <path fill="#8c482b" d="M462 0h64v426h-64z"/><path fill="#c77939" d="M462 0h39v426h-39z"/>
+      <path stroke="#ffda94" stroke-width="10" d="M458 357h72m-72 13h72m-72 13h72"/>
+      <path fill="#bd3534" d="M524 40l254 20-58 60 58 69-254-20z"/>
+      <path fill="#f3553d" d="M524 40l254 20-58 60 40 46-236-19z"/>
+      <g fill="#fff4cd" transform="translate(630 105) rotate(5)">
+        <rect x="-29" width="58" height="32" rx="12"/><circle cx="-33" cy="-12" r="10"/><circle cy="-23" r="11"/><circle cx="33" cy="-12" r="10"/>
+      </g>
+    </svg>
+    <img class="crew" alt="Thủy thủ" src="../../Assets/_Project/Resources/CardPortraits/figure_GuardDog.png">
+    <div id="arrow">▼</div>
+    <div id="controls"><button id="auto">Tự đọc</button><button id="skip">Bỏ qua »</button></div>
+    <div id="box">
+      <div id="portrait"><img id="face" alt=""></div>
+      <span id="name"></span><span id="line"></span><span id="next"></span>
+    </div>
+  </section>
+  <footer>
+    <span id="hint"></span>
+    <nav><button id="swap" aria-pressed="false">⇄ Đảo bên</button><button id="restart">↻ Phát lại</button></nav>
+  </footer>
+</main>
+<script>
+const find = id => document.getElementById(id);
+const stage = find("stage");
+const speakers = [["Đài Vương Quốc Chó","AnnouncerDog"],["Thủy thủ","GuardDog"]];
+const story = [
+  [0,"A lô, a lô! Đài Vương Quốc Chó xin chào toàn thể thủy thủ đoàn!"],
+  [1,"Nghe rõ rồi! Nhưng… ai sẽ chỉ huy con tàu này đây?"],
+  [0,"Ba vị Đô đốc đang chờ ở mũi tàu. Cùng đến gặp họ nào!"]
+];
+const guide = [[0,"Chạm vào chú chó đang đứng trên boong để hỏi đường đến mũi tàu."]];
+let mode = "story", index = 0, automatic = false, timer, writing = false;
+const lines = () => mode === "guide" ? guide : story;
+function finishLine() {
+  clearTimeout(timer);
+  writing = false;
+  find("line").textContent = lines()[index][1];
+  find("next").hidden = mode === "guide";
+  if (automatic) timer = setTimeout(advance, 2400);
+}
+function render() {
+  clearTimeout(timer);
+  const finished = index >= lines().length;
+  const guiding = mode === "guide";
+  const [speaker, message] = lines()[index] || [];
+  find("swap").hidden = finished || mode !== "story";
+  const swapped = mode === "story" && find("swap").getAttribute("aria-pressed") === "true";
+  stage.className = finished ? "" : mode + (Boolean(speaker) !== swapped ? " right" : "");
+  find("box").hidden = finished;
+  find("controls").style.display = finished || guiding ? "none" : "flex";
+  find("auto").setAttribute("aria-pressed", automatic);
+  document.querySelectorAll("[data-mode]").forEach(button => button.setAttribute("aria-pressed", button.dataset.mode === mode));
+  find("hint").textContent = finished ? "Hết đoạn mẫu · Tiếp theo là chọn Đô đốc" :
+    guiding ? "Chạm vào thủy thủ để hoàn thành hướng dẫn" : (index+1)+" / "+story.length+" · Chạm hoặc nhấn Space để tiếp tục";
+  if (finished) return;
+  find("name").textContent = speakers[speaker][0];
+  find("face").src = "../../Assets/_Project/Resources/CardPortraits/figure_"+speakers[speaker][1]+".png";
+  find("next").hidden = true;
+  writing = true;
+  let count = 0;
+  function type() {
+    find("line").textContent = message.slice(0, ++count);
+    if (count < message.length) timer = setTimeout(type, 26);
+    else finishLine();
+  }
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || guiding) finishLine();
+  else type();
+}
+function advance() {
+  if (index >= lines().length) return;
+  if (writing) return finishLine();
+  index++;
+  render();
+}
+stage.onclick = event => {
+  if (event.target.closest("button")) return;
+  if (mode !== "guide" || event.target.matches(".crew,#arrow")) advance();
+};
+document.onkeydown = event => {
+  if (event.code === "Space" && mode !== "guide" && !event.target.closest("button")) {
+    event.preventDefault();
+    if (!event.repeat) advance();
+  }
+};
+find("auto").onclick = () => {
+  automatic = !automatic;
+  find("auto").setAttribute("aria-pressed", automatic);
+  if (!writing) finishLine();
+};
+find("skip").onclick = () => { index = lines().length; render(); };
+find("swap").onclick = event => {
+  const button = event.currentTarget;
+  button.setAttribute("aria-pressed", button.getAttribute("aria-pressed") !== "true");
+  stage.classList.toggle("right");
+  stage.focus();
+};
+find("restart").onclick = () => { index = 0; render(); stage.focus(); };
+document.querySelectorAll("[data-mode]").forEach(button => button.onclick = () => {
+  if (mode === "guide" || button.dataset.mode === "guide" || index >= lines().length) index = 0;
+  mode = button.dataset.mode;
+  automatic = false;
+  render();
+  stage.focus();
+});
+render();
+</script>
+</html>

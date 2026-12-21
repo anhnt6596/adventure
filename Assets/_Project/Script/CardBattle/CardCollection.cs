@@ -177,6 +177,16 @@ public partial class CardCollection : ISavable
         Flush();
     }
 
+    public void ChooseFirstAdmiral(string id)
+    {
+        if (!IsAdmiral(id)) throw new System.ArgumentException($"Unknown admiral card: {id}", nameof(id));
+        if (TutorialDone(OpeningSequence.Id) && Admiral != null) return;
+        if (!Owns(id)) _owned[id] = (1, Shards(id));
+        _admirals[_active] = id;
+        _tutorials.Add(OpeningSequence.Id);
+        Flush();
+    }
+
     // A save from before admirals owns none: it is given the starting one.
     void GiveStarterAdmiral()
     {
@@ -186,6 +196,8 @@ public partial class CardCollection : ISavable
     }
     bool IsGuard(string id) => Def(id)?.kind == CardKind.Guard;
     public int Level(string id) => _owned.TryGetValue(id, out var c) ? c.level : 0;
+    public int CostOf(CardDef card) => card == null ? 0
+        : Mathf.Max(0, card.CostAt(Mathf.Max(1, Level(card.id))) + Mathf.RoundToInt(card.ColorPerk(Color(card.id), PerkKind.Cost)));
     public int Shards(string id) => _owned.TryGetValue(id, out var c) ? c.shards : 0;
 
     // Stars, raised with the card's shards: 1 once it is had, 0 before.
@@ -302,7 +314,7 @@ public partial class CardCollection : ISavable
         float sum = 0f;
         foreach (var id in Current)
             foreach (var c in config.deck)
-                if (c != null && c.id == id) sum += c.CostAt(Mathf.Max(1, Level(id)));
+                if (c != null && c.id == id) sum += CostOf(c);
         return sum / Current.Count;
     }
 
@@ -1146,9 +1158,9 @@ public partial class CardCollection : ISavable
         {
             foreach (var id in _config.starterCards)
             {
+                if (IsAdmiral(id)) continue;
                 _owned[id] = (1, 0);
-                if (IsAdmiral(id)) _admirals[_active] = id;
-                else Current.Add(id);
+                Current.Add(id);
             }
             return;
         }
@@ -1169,7 +1181,7 @@ public partial class CardCollection : ISavable
         _active = Mathf.Clamp(bag.Get("activeDeck", 0), 0, _decks.Count - 1);
         var admirals = bag.Get("admirals", "").Split('|');
         for (int d = 0; d < admirals.Length && d < _admirals.Count; d++) _admirals[d] = admirals[d];
-        GiveStarterAdmiral();
+        if (TutorialDone(IntroScript.Id) || LevelOpen(1)) GiveStarterAdmiral();
         // A save from before guards went in the deck: its guard slots' cards join the active deck where there is room.
         foreach (var id in bag.Get("guards", "").Split(','))
             if (Owns(id) && !IsAdmiral(id) && !Current.Contains(id) && Current.Count < DeckSize && GuardRoom(Current, id)) Current.Add(id);

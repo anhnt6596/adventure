@@ -104,6 +104,7 @@ public class CardBattleMatch : IStartable, ITickable
 
     // The game's first match, outside the stage like the practice match; won, it is not played again.
     public bool Intro { get; private set; }
+    public bool DialogueActive { get; set; }
 
     public void BeginIntro()
     {
@@ -228,6 +229,7 @@ public class CardBattleMatch : IStartable, ITickable
         // The cats' first island in the new 3D look, its ship the player's base (BattleIsland).
         CatIsland island = BattleIsland.For(MapId) ? BattleIsland.Build(map, World.GuardHeight) : null;
         World.Ship = island != null ? island.Ship : null;
+        if (World.Ship != null) World.Ship.SeatCaptain(OpeningSequence.ModelFor(Collection.Admiral));
         if (!World.Build(map, terrain)) return;
         if (terrain != null)
         {
@@ -340,6 +342,7 @@ public class CardBattleMatch : IStartable, ITickable
 
     public void Tick()
     {
+        if (DialogueActive) return;
         if (_landing != null && (_landIn -= Time.deltaTime) <= 0f)
         {
             _landing.Landed = true;
@@ -379,8 +382,7 @@ public class CardBattleMatch : IStartable, ITickable
     // any unplayable one, drops the selection.
     // What a card costs: its cost at the player's level of it.
     // A card's cost and cooldown at its level, after what its colors take off.
-    public int CostOf(CardDef card) => card == null ? 0
-        : Mathf.Max(0, card.CostAt(Collection.Level(card.id)) + Mathf.RoundToInt(card.ColorPerk(Collection.Color(card.id), PerkKind.Cost)));
+    public int CostOf(CardDef card) => Collection.CostOf(card);
 
     float CooldownOf(CardDef card) =>
         Mathf.Max(0f, card.CooldownAt(Collection.Level(card.id)) + card.ColorPerk(Collection.Color(card.id), PerkKind.Cooldown));

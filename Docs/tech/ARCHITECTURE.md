@@ -3,21 +3,21 @@
 ## Boot flow
 
 ```
-LoadingScene  ──►  GameScene
-  App (prefab, DontDestroyOnLoad)      GameScope (LifetimeScope, Parent = App)
-   └─ UISystem                          Main Camera / Player / GameUI
+LoadingScene  ──►  CardBattleScene
+  App (prefab, DontDestroyOnLoad)      CardBattleScope (LifetimeScope, Parent = App)
+   └─ UISystem
 ```
 
 1. **LoadingScene** is the only scene that must be in Build Settings first. It holds the
    `App` prefab: the root `LifetimeScope`, marked `DontDestroyOnLoad`.
-2. `LoadingFlow` (entry point in App) runs on start and calls `ISceneService.LoadAsync("GameScene")`,
+2. `LoadingFlow` (entry point in App) waits for Unity Localization initialization and calls `ISceneService.LoadAsync("CardBattleScene")`,
    reporting 0..1 progress. Future boot steps (save load, remote config, warmup) hook in there.
-3. **GameScene** has `GameScope`, a child scope. It resolves everything App registers,
+3. **CardBattleScene** has `CardBattleScope`, a child scope. It resolves everything App registers,
    plus its own scene-lifetime objects.
 
 **Editor:** `Tools > Play From Loading` (on by default) makes Play always boot LoadingScene
 regardless of the open scene, and returns to the scene you were editing on exit. Without a
-live `App`, `GameScope` has no parent and nothing resolves.
+live `App`, `CardBattleScope` has no parent and nothing resolves.
 
 ## DI scopes
 
@@ -73,6 +73,19 @@ UI Toolkit. Two separate paths, on purpose:
 
 `BasePopup` expects `#dimmer` and `#popup` elements in its UXML. UI Toolkit animations run on
 unscaled time, so popup FX still play at `timeScale = 0`.
+
+## Dialogue localization
+
+Edit `Assets/_Project/Script/Editor/Dialogue.csv` as UTF-8. Keep keys stable, quote cells containing commas,
+and preserve placeholders such as `{0}` (the card name shown on the HUD) in both languages.
+Run **DogvsCat > Localization > Import Dialogue CSV** after editing. CSV values replace the matching
+entries in Unity's `Main` String Table Collection. Keys absent from the CSV are retained.
+
+On first Editor load, `DialogueLocalization` sets up the settings, English and Vietnamese locales and
+preloaded tables if missing. Include generated localization assets, Addressables changes and the
+Editor Build Settings reference in version control. Runtime code reads the tables via `Core.UI.L.Text`.
+Use `Core.UI.L.SetLanguage("vi")` or `Core.UI.L.SetLanguage("en")` after initialization.
+The startup selectors check the command line, saved preference, device language, then English.
 
 ## Modules (`Framework/`)
 

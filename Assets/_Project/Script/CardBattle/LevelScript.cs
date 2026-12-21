@@ -23,14 +23,17 @@ public sealed class LevelContext
     public Func<string, VisualElement> CardFace { get; }
     // The HUD's panel, to put a level's overlays on.
     public VisualElement Overlay { get; }
+    public Func<CancellationToken, UniTask> RevealHud { get; }
 
-    public LevelContext(CardBattleMatch match, int index, bool cleared, Func<string, VisualElement> cardFace, VisualElement overlay)
+    public LevelContext(CardBattleMatch match, int index, bool cleared, Func<string, VisualElement> cardFace,
+        VisualElement overlay, Func<CancellationToken, UniTask> revealHud)
     {
         Match = match;
         Index = index;
         Cleared = cleared;
         CardFace = cardFace;
         Overlay = overlay;
+        RevealHud = revealHud;
     }
 }
 

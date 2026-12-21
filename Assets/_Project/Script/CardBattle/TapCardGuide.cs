@@ -10,11 +10,9 @@ using UnityEngine.UIElements;
 // the card. Finishes once it has been played.
 public static class TapCardGuide
 {
-    const string PlaceHint = "Tap a free spot on the grid to build it";
-
     public static async UniTask Run(CardBattleMatch match, string cardId, System.Func<string, VisualElement> faceOf,
-                                    VisualElement root, CancellationToken ct, string verb = "send it in",
-                                    string placeHint = PlaceHint)
+                                    VisualElement root, CancellationToken ct, string tapKey = "guide.deploy",
+                                    string placeKey = "guide.place")
     {
         await UniTask.WaitUntil(() => match.State == MatchState.Playing, cancellationToken: ct);
         int slot = -1;
@@ -24,14 +22,13 @@ public static class TapCardGuide
         if (slot < 0 || face == null) return;
 
         match.Hand.MakeReady(slot);
-        float timeScale = Time.timeScale;
-        Time.timeScale = 0f;
+        string tapHint = L.Text(tapKey, match.Hand.Get(slot).displayName);
+        string placeHint = L.Text(placeKey);
 
         var dim = new DimmerCutout { pickingMode = PickingMode.Position };
         dim.style.position = Position.Absolute;
         dim.style.left = dim.style.right = dim.style.top = dim.style.bottom = 0;
         dim.SetAlpha(0.6f);
-        string tapHint = $"Tap the {match.Hand.Get(slot).displayName} card to {verb}";
         // The guide dog says it from the top of the screen, clear of the hand bar and of the field's build ground.
         var hint = new GuideSpeaker { Text = tapHint };
         hint.Place(top: true);
@@ -47,6 +44,8 @@ public static class TapCardGuide
         bool played = false;
         void OnPlayed(int s) { if (s == slot) played = true; }
         match.Hand.Played += OnPlayed;
+        float timeScale = Time.timeScale;
+        Time.timeScale = 0f;
         try
         {
             // The card can move as the HUD lays out: keep the cut-out on it until it is tapped.

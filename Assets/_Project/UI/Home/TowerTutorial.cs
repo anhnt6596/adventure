@@ -24,16 +24,16 @@ public sealed class TowerTutorial : HomeGuide
     {
         if (!Cards.Owns(_tower.id) && Cards.Shards(_tower.id) < Cards.UnlockShards(_tower))
             return Home.OnShopPage
-                ? (Home.OpenButtonOf(_chest), "Open the free tower chest")
-                : (Home.ShopTab, "Towers are here! Open the Shop");
-        if (!Home.OnCardsPage) return (Home.CardsTab, "Put the tower in your deck: open Cards");
+                ? (Home.OpenButtonOf(_chest), "guide.tower.chest")
+                : (Home.ShopTab, "guide.tower.shop");
+        if (!Home.OnCardsPage) return (Home.CardsTab, "guide.tower.cards");
         if (!Cards.Owns(_tower.id))
             return Home.MenuOpenFor(_tower)
-                ? (Home.MenuButtonOf("menu-button--upgrade"), "Unlock it")
-                : (Home.CollectionFace(_tower.id), "Tap the tower card");
-        if (Home.Swapping(_tower)) return (Home.FirstDeckSlot, "Pick a deck card to swap it with");
+                ? (Home.MenuButtonOf("menu-button--upgrade"), "guide.tower.unlock")
+                : (Home.CollectionFace(_tower.id), "guide.tower.select");
+        if (Home.Swapping(_tower)) return (Home.FirstDeckSlot, "guide.tower.swap");
         return Home.MenuOpenFor(_tower)
-            ? (Home.MenuButtonOf("menu-button--use"), "Put it in your deck")
-            : (Home.CollectionFace(_tower.id), "Tap it again to use it");
+            ? (Home.MenuButtonOf("menu-button--use"), "guide.tower.use")
+            : (Home.CollectionFace(_tower.id), "guide.tower.again");
     }
 }

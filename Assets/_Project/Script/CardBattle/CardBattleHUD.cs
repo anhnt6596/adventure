@@ -11,12 +11,18 @@ using VContainer;
 public class CardBattleHUD : MonoBehaviour
 {
     CardBattleMatch _match;
+    CameraRig _cameraRig;
 
     const float DragThreshold = 12f;   // panel pixels a press must travel before it counts as a drag
 
-    VisualElement _root;
-    readonly Label[] _cards = new Label[CardCollection.MaxDeck];
-    Label _rewards, _gold, _bases, _result, _bannerText, _ghost;
+    VisualElement _screen, _root, _header;
+    bool _hudShown;
+    const float HandZoom = 96f / CardFace.Width;
+    readonly VisualElement[] _cards = new VisualElement[CardCollection.MaxDeck];
+    readonly CooldownPie[] _cooldowns = new CooldownPie[CardCollection.MaxDeck];
+    Label _rewards, _gold, _bases, _result, _bannerText;
+    VisualElement _ghost;
+    CardDef _ghostCard;
     StarRow _endStars;
     VisualElement _waveFill;
     float _waveEnd;
@@ -58,11 +64,12 @@ public class CardBattleHUD : MonoBehaviour
     bool _dragging;
 
     [Inject]
-    public void Construct(CardBattleMatch match, CardBattleConfig config, IUISystem ui)
+    public void Construct(CardBattleMatch match, CardBattleConfig config, IUISystem ui, CameraRig cameraRig)
     {
         _match = match;
         _config = config;
         _ui = ui;
+        _cameraRig = cameraRig;
     }
 
     void Start()
@@ -75,15 +82,46 @@ public class CardBattleHUD : MonoBehaviour
 
         var doc = GetComponent<UIDocument>();
         doc.visualTreeAsset = null;
-        _root = doc.rootVisualElement;
-        _root.Clear();
-        _root.pickingMode = PickingMode.Ignore;
+        _screen = doc.rootVisualElement;
+        _screen.Clear();
+        _screen.pickingMode = PickingMode.Ignore;
 
-        // Until the intro is won, the game opens straight into it (a save already past the first level skips it);
-        // after that, on the menu.
         var cards = _match.Collection;
-        if (!cards.TutorialDone(IntroScript.Id) && !cards.LevelOpen(1)) _match.BeginIntro();
+        if (!cards.TutorialDone(IntroScript.Id) && !cards.LevelOpen(1))
+            StartIntro().Forget();
         else _ui.Show<HomeView>()?.Bind(_match.Collection, _config, _ui, _match.Begin, _match.BeginTraining);
+    }
+
+    async UniTask StartIntro()
+    {
+        var cards = _match.Collection;
+        var token = destroyCancellationToken;
+        if (cards.TutorialDone(OpeningSequence.Id) && cards.Admiral != null)
+        {
+            _match.BeginIntro();
+            return;
+        }
+        await OpeningSequence.Run(_screen, _cameraRig, cards, token);
+        token.ThrowIfCancellationRequested();
+        var curtain = new VisualElement();
+        curtain.StretchToParentSize();
+        curtain.style.backgroundColor = Color.white;
+        _screen.Add(curtain);
+        try
+        {
+            _match.BeginIntro();
+            await UniTask.WaitUntil(() => _match.World != null, cancellationToken: token);
+            float start = Time.unscaledTime;
+            while (Time.unscaledTime - start < 0.45f)
+            {
+                curtain.style.opacity = 1f - (Time.unscaledTime - start) / 0.45f;
+                await UniTask.Yield(PlayerLoopTiming.Update, token);
+            }
+        }
+        finally
+        {
+            curtain.RemoveFromHierarchy();
+        }
     }
 
     // Before the battle the menu (HomeView, on the UI system) is up; the battle HUD is built once the deck goes in.
@@ -95,10 +133,15 @@ public class CardBattleHUD : MonoBehaviour
     {
         _battleBuilt = true;
         _ui.Hide<HomeView>();
-        // The level's own script, if it has one: the HUD only lends it the hand bar's faces and its panel.
-        var level = new LevelContext(_match, _match.LevelIndex,
-            !_match.Training && _match.Collection.LevelOpen(_match.LevelIndex + 1), FaceOf, _root);
-        LevelScripts.Run(_match.Level.script, level, destroyCancellationToken).Forget();
+        _root = new VisualElement { pickingMode = PickingMode.Ignore };
+        _root.StretchToParentSize();
+        _root.styleSheets.Add(Resources.Load<StyleSheet>("BattleCards"));
+        _root.AddToClassList("kit");
+        _root.style.display = DisplayStyle.None;
+        _screen.Insert(0, _root);
+        _header = new VisualElement { pickingMode = PickingMode.Ignore };
+        _header.StretchToParentSize();
+        _root.Add(_header);
         BuildTop();
         BuildHand();
         BuildDebug();
@@ -106,13 +149,39 @@ public class CardBattleHUD : MonoBehaviour
         BuildCountdown();
         BuildPedestalPanel();
         BuildEndScreen();
-
         _match.IsOverUi = OverUi;
+        var level = new LevelContext(_match, _match.LevelIndex,
+            !_match.Training && _match.Collection.LevelOpen(_match.LevelIndex + 1), FaceOf, _screen, RevealHud);
+        LevelScripts.Run(_match.Level.script, level, destroyCancellationToken).Forget();
+    }
+
+    async UniTask RevealHud(System.Threading.CancellationToken token)
+    {
+        if (_hudShown) return;
+        _hudShown = true;
+        _root.style.display = DisplayStyle.Flex;
+        int count = Mathf.Min(_match.Hand.BarSlots.Count, _cards.Length);
+        float start = Time.unscaledTime;
+        float stagger = Mathf.Min(0.03f, 0.2f / Mathf.Max(1, count - 1));
+        while (true)
+        {
+            float elapsed = Time.unscaledTime - start;
+            float progress = Mathf.SmoothStep(0f, 1f, elapsed / 0.3f);
+            _header.style.translate = new Translate(0, -90f * (1f - progress));
+            _header.style.opacity = _gold.style.opacity = progress;
+            for (int index = 0; index < count; index++)
+            {
+                float lift = Mathf.SmoothStep(0f, 1f, (elapsed - index * stagger) / 0.3f);
+                _cards[index].style.translate = new Translate(0, 320f * (1f - lift));
+            }
+            if (elapsed >= 0.3f + Mathf.Max(0, count - 1) * stagger) return;
+            await UniTask.Yield(PlayerLoopTiming.Update, token);
+        }
     }
 
     void BuildTop()
     {
-        var top = Panel(_root, Position.Absolute);
+        var top = Panel(_header, Position.Absolute);
         top.style.top = 8; top.style.left = 8;
         _bases = AddLabel(top, 16);
 
@@ -130,12 +199,11 @@ public class CardBattleHUD : MonoBehaviour
         strip.style.flexDirection = FlexDirection.Row;
         strip.style.justifyContent = Justify.Center;
         strip.style.alignItems = Align.Center;
-        _root.Add(strip);
+        _header.Add(strip);
         SideName(strip, "DOGS");
         _playerBar = MakeBaseBar(strip, BattleColors.PlayerStructure, anchorLeft: true);
         var vs = AddLabel(strip, 18);
         vs.text = "VS";
-        vs.style.unityFontStyleAndWeight = FontStyle.Bold;
         vs.style.marginLeft = vs.style.marginRight = 10;
         _enemyBar = MakeBaseBar(strip, BattleColors.EnemyStructure, anchorLeft: false);
         SideName(strip, "CATS");
@@ -154,7 +222,7 @@ public class CardBattleHUD : MonoBehaviour
         holder.style.position = Position.Absolute;
         holder.style.top = 30; holder.style.left = 0; holder.style.right = 0;
         holder.style.alignItems = Align.Center;
-        _root.Add(holder);
+        _header.Add(holder);
 
         var track = new VisualElement { pickingMode = PickingMode.Ignore };
         track.style.width = WaveTrackWidth;
@@ -224,7 +292,6 @@ public class CardBattleHUD : MonoBehaviour
     {
         var l = AddLabel(parent, 16);
         l.text = text;
-        l.style.unityFontStyleAndWeight = FontStyle.Bold;
         l.style.marginLeft = l.style.marginRight = 8;
     }
 
@@ -279,7 +346,6 @@ public class CardBattleHUD : MonoBehaviour
         _gold.style.paddingLeft = _gold.style.paddingRight = 10;
         _gold.style.unityTextAlign = TextAnchor.MiddleCenter;
         _gold.style.fontSize = 16;
-        _gold.style.unityFontStyleAndWeight = FontStyle.Bold;
         _gold.style.color = BattleColors.Of(ResourceKind.Gold);
         bar.Add(_gold);
 
@@ -288,55 +354,48 @@ public class CardBattleHUD : MonoBehaviour
         row.style.flexDirection = FlexDirection.Row;
         row.style.flexWrap = Wrap.Wrap;
         row.style.justifyContent = Justify.Center;
-        row.style.maxWidth = 8 * (96 + 8);
+        row.style.maxWidth = 8 * (CardFace.Width * HandZoom + 8);
         bar.Add(row);
 
         var barSlots = _match.Hand.BarSlots;
         for (int i = 0; i < barSlots.Count && i < _cards.Length; i++)
         {
-            var card = CardFace();
-            card.style.marginLeft = 4; card.style.marginRight = 4;
-            var portrait = CardPortrait.For(_match.Hand.Get(barSlots[i]));
-            if (portrait != null)
-            {
-                // The picture fills the top of the card; the name and cost sit under it.
-                var picture = new Image { image = portrait, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
-                picture.style.position = Position.Absolute;
-                picture.style.left = picture.style.right = picture.style.top = 4;
-                picture.style.height = 72;
-                card.Insert(0, picture);
-                card.style.unityTextAlign = TextAnchor.LowerCenter;
-                card.style.paddingBottom = 6;
-            }
+            var card = BattleCard(_match.Hand.Get(barSlots[i]), out _cooldowns[i]);
             WireDrag(card, barSlots[i]);
             row.Add(card);
             _cards[i] = card;
         }
     }
 
-    static Label CardFace()
+    VisualElement SharedFace(CardDef card)
     {
-        var card = new Label();
-        card.style.width = 96; card.style.height = 120;
-        card.style.whiteSpace = WhiteSpace.Normal;
-        card.style.fontSize = 14;
-        card.style.color = Color.white;
-        card.style.unityTextAlign = TextAnchor.MiddleCenter;
-        card.style.backgroundColor = new Color(0.15f, 0.2f, 0.35f, 0.95f);
-        card.style.borderTopLeftRadius = card.style.borderTopRightRadius =
-            card.style.borderBottomLeftRadius = card.style.borderBottomRightRadius = 8;
-        card.style.overflow = Overflow.Hidden;
-        card.Add(new CooldownPie());
-        return card;
+        var face = CardFace.Card(card, _match.Collection, HandZoom);
+        return face;
     }
 
-    static CooldownPie Pie(VisualElement face) => face.Q<CooldownPie>();
+    VisualElement BattleCard(CardDef card, out CooldownPie cooldown)
+    {
+        var face = SharedFace(card);
+        face.style.marginLeft = face.style.marginRight = 4;
+        face.style.marginTop = 12;
+        var overlay = new VisualElement { pickingMode = PickingMode.Ignore };
+        overlay.StretchToParentSize();
+        overlay.style.overflow = Overflow.Hidden;
+        cooldown = new CooldownPie();
+        overlay.Add(cooldown);
+        face.Add(overlay);
+        var selection = new VisualElement { pickingMode = PickingMode.Ignore };
+        selection.AddToClassList("battle-card-selection");
+        face.Add(selection);
+        return face;
+    }
 
     // Tap a card to pick it, then tap the ground; or drag it straight onto the ground.
-    void WireDrag(Label card, int slot)
+    void WireDrag(VisualElement card, int slot)
     {
         card.RegisterCallback<PointerDownEvent>(e =>
         {
+            if (_match.State != MatchState.Playing || _match.DialogueActive) return;
             _pressSlot = slot;
             _pressAt = e.position;
             _dragging = false;
@@ -380,9 +439,16 @@ public class CardBattleHUD : MonoBehaviour
         bool overField = pointer != null && !OverUi(pointer.position.ReadValue());
         _ghost.style.display = card != null && !overField ? DisplayStyle.Flex : DisplayStyle.None;
         if (card == null) return;
-        _ghost.text = Face(card);
-        _ghost.style.left = panelPos.x - 48;
-        _ghost.style.top = panelPos.y - 60;
+        if (_ghostCard != card)
+        {
+            _ghostCard = card;
+            _ghost.Clear();
+            var face = SharedFace(card);
+            face.pickingMode = PickingMode.Ignore;
+            _ghost.Add(face);
+        }
+        _ghost.style.left = panelPos.x - CardFace.Width * HandZoom * 0.5f;
+        _ghost.style.top = panelPos.y - CardFace.Height * HandZoom * 0.5f;
     }
 
     void BuildPlacementBanner()
@@ -394,11 +460,12 @@ public class CardBattleHUD : MonoBehaviour
         _banner.style.flexDirection = FlexDirection.Row;
         _banner.style.alignItems = Align.Center;
         _bannerText = AddLabel(_banner, 16);
+        _bannerText.AddToClassList("body-text");
         _bannerText.style.marginRight = 12;
         AddButton(_banner, "Cancel", () => _match.Select(-1));
         _banner.style.display = DisplayStyle.None;
 
-        _ghost = CardFace();
+        _ghost = new VisualElement();
         _ghost.pickingMode = PickingMode.Ignore;
         _ghost.style.position = Position.Absolute;
         _ghost.style.opacity = 0.85f;
@@ -434,7 +501,6 @@ public class CardBattleHUD : MonoBehaviour
         _countdown.style.top = Length.Percent(35);
         _countdown.style.unityTextAlign = TextAnchor.MiddleCenter;
         _countdown.style.fontSize = 110;
-        _countdown.style.unityFontStyleAndWeight = FontStyle.Bold;
         _countdown.style.color = Color.white;
         _countdown.style.unityTextOutlineWidth = 4f;
         _countdown.style.unityTextOutlineColor = new Color(0.1f, 0.12f, 0.2f);
@@ -448,17 +514,23 @@ public class CardBattleHUD : MonoBehaviour
         if (_countdown == null) return;
         if (_match.State == MatchState.Starting)
         {
-            if (_readyAt < 0f) _readyAt = Time.unscaledTime;
-            _countdown.text = "Ready";
+            if (_readyAt < 0f)
+            {
+                _readyAt = Time.unscaledTime;
+                _countdown.text = L.Text("battle.ready");
+            }
             _countdown.style.scale = new Scale(Vector3.one * Mathf.Lerp(1.4f, 1f, Mathf.Clamp01((Time.unscaledTime - _readyAt) * 4f)));
             _countdown.style.display = DisplayStyle.Flex;
             _startedAt = -1f;
             return;
         }
-        if (_match.State == MatchState.Playing && _startedAt < 0f) _startedAt = Time.unscaledTime;
+        if (!_match.Intro && _match.State == MatchState.Playing && _startedAt < 0f)
+        {
+            _startedAt = Time.unscaledTime;
+            _countdown.text = L.Text("battle.go");
+        }
         // The tutorial match starts with no Ready or Go.
         bool start = !_match.Intro && _match.State == MatchState.Playing && Time.unscaledTime - _startedAt < StartShown;
-        _countdown.text = "Go!";
         float since = Time.unscaledTime - _startedAt;
         _countdown.style.scale = new Scale(Vector3.one * Mathf.Lerp(1.5f, 1f, Mathf.Clamp01(since * 5f)));
         _countdown.style.display = start ? DisplayStyle.Flex : DisplayStyle.None;
@@ -478,6 +550,7 @@ public class CardBattleHUD : MonoBehaviour
         _endStars.style.marginBottom = 8;
         _endScreen.Add(_endStars);
         _rewards = AddLabel(_endScreen, 18);
+        _rewards.AddToClassList("body-text");
         _rewards.style.whiteSpace = WhiteSpace.Normal;
         _rewards.style.unityTextAlign = TextAnchor.MiddleCenter;
         _rewards.style.marginBottom = 12;
@@ -487,11 +560,16 @@ public class CardBattleHUD : MonoBehaviour
 
     void Update()
     {
-        if (_match == null || _root == null) return;
+        if (_match == null || _screen == null) return;
         if (!_battleBuilt)
         {
             if (_match.Hand == null) return;
             BuildBattle();
+        }
+        if (!_hudShown)
+        {
+            if (_match.Intro || _match.State == MatchState.Preparing) return;
+            RevealHud(destroyCancellationToken).Forget();
         }
         var eco = _match.Economy;
 
@@ -516,15 +594,10 @@ public class CardBattleHUD : MonoBehaviour
             int i = bar[b];
             var card = _match.Hand.Get(i);
             var button = _cards[b];
-            button.text = card == null ? "—" : Face(card);
-            Pie(button).Fraction = _match.Hand.CooldownFraction(i);
+            _cooldowns[b].Fraction = _match.Hand.CooldownFraction(i);
             bool playable = card != null && _match.Hand.Ready(i) && eco.CanAfford(_match.CostOf(card));
             button.style.opacity = playable ? 1f : 0.45f;
-            button.style.borderTopColor = button.style.borderBottomColor = button.style.borderLeftColor =
-                button.style.borderRightColor = i == _match.Selected ? Color.yellow : Color.clear;
-            float w = i == _match.Selected ? 3f : 0f;
-            button.style.borderTopWidth = button.style.borderBottomWidth = button.style.borderLeftWidth =
-                button.style.borderRightWidth = w;
+            button.EnableInClassList("battle-card-selected", i == _match.Selected);
         }
         var picked = _match.Hand.Get(_match.Selected);
         _banner.style.display = picked != null ? DisplayStyle.Flex : DisplayStyle.None;
@@ -571,8 +644,8 @@ public class CardBattleHUD : MonoBehaviour
 
     // Over a tapped pedestal: the tower cards brought to the match, to build or upgrade there.
     VisualElement _pedestalPanel;
-    readonly System.Collections.Generic.List<(int slot, Label face)> _pedestalCards =
-        new System.Collections.Generic.List<(int, Label)>();
+    readonly System.Collections.Generic.List<(int slot, VisualElement face, CooldownPie cooldown)> _pedestalCards =
+        new System.Collections.Generic.List<(int, VisualElement, CooldownPie)>();
 
     void BuildPedestalPanel()
     {
@@ -584,11 +657,10 @@ public class CardBattleHUD : MonoBehaviour
             var card = _match.Hand.Get(i);
             if (card == null || card.kind != CardKind.Tower) continue;
             int slot = i;
-            var face = CardFace();
-            face.style.marginLeft = 4; face.style.marginRight = 4;
+            var face = BattleCard(card, out var cooldown);
             face.RegisterCallback<ClickEvent>(_ => _match.PlayOnPedestal(slot));
             _pedestalPanel.Add(face);
-            _pedestalCards.Add((slot, face));
+            _pedestalCards.Add((slot, face, cooldown));
         }
         _pedestalPanel.style.display = DisplayStyle.None;
     }
@@ -603,11 +675,9 @@ public class CardBattleHUD : MonoBehaviour
         Vector2 at = RuntimePanelUtils.CameraTransformWorldToPanel(_root.panel, _match.PickedPedestalAt, _view);
         _pedestalPanel.style.left = at.x;
         _pedestalPanel.style.top = at.y - PanelLift;
-        foreach (var (slot, face) in _pedestalCards)
+        foreach (var (slot, face, cooldown) in _pedestalCards)
         {
-            var card = _match.Hand.Get(slot);
-            face.text = Face(card);
-            Pie(face).Fraction = _match.Hand.CooldownFraction(slot);
+            cooldown.Fraction = _match.Hand.CooldownFraction(slot);
             face.style.opacity = _match.CanPlayOnPedestal(slot) ? 1f : 0.45f;
         }
     }
@@ -657,18 +727,11 @@ public class CardBattleHUD : MonoBehaviour
         pop.style.translate = new Translate(Length.Percent(-50), Length.Percent(-100));
         pop.style.color = BattleColors.Of(ResourceKind.Gold);
         pop.style.fontSize = 22;
-        pop.style.unityFontStyleAndWeight = FontStyle.Bold;
         pop.style.unityTextOutlineColor = new Color(0.25f, 0.18f, 0f);
         pop.style.unityTextOutlineWidth = 1f;
         _root.Add(pop);
         _pops.Add((pop, at, 0f));
     }
-
-    // What a card shows on its face: the player knows cards by their picture, so only the cost under it; a card with
-    // no picture yet shows its initial where the picture goes.
-    string Face(CardDef card) => CardPortrait.For(card) != null
-        ? $"\n{_match.CostOf(card)}"
-        : $"{(string.IsNullOrEmpty(card.displayName) ? "?" : card.displayName.Substring(0, 1))}\n\n{_match.CostOf(card)}";
 
     bool OverUi(Vector2 screen)
     {
@@ -780,7 +843,6 @@ public class CardBattleHUD : MonoBehaviour
         if (string.IsNullOrEmpty(s.Caption)) tag.text.style.display = DisplayStyle.None;
         tag.text.style.color = Color.white;
         tag.text.style.fontSize = 12;
-        tag.text.style.unityFontStyleAndWeight = FontStyle.Bold;
         tag.text.style.backgroundColor = new Color(0f, 0f, 0f, 0.45f);
         tag.text.style.paddingLeft = tag.text.style.paddingRight = 5;
         tag.box.Add(tag.text);

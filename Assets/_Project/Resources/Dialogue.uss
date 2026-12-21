@@ -1,0 +1,175 @@
+@import url("../UI/Kit/Kit.uss");
+
+.dialogue {
+    position: absolute;
+    left: 0;
+    right: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    color: #302335;
+    padding: 24px 4% 0;
+}
+
+.dialogue--story { bottom: 7%; }
+.dialogue--right { flex-direction: row-reverse; }
+
+.dialogue-portrait {
+    width: 206px;
+    height: 206px;
+    flex-shrink: 0;
+    margin: 0 42px;
+    border-radius: 120px;
+    border-width: 9px;
+    border-color: #ffbb39;
+    background-color: #ffdd82;
+    overflow: hidden;
+}
+
+.dialogue-portrait > Image {
+    position: absolute;
+    width: 135%;
+    height: 135%;
+    top: 0;
+    left: -21%;
+    scale: -1 1;
+}
+
+.dialogue--right .dialogue-portrait > Image { left: -10%; scale: 1 1; }
+
+.dialogue-bubble {
+    width: 920px;
+    min-height: 162px;
+    justify-content: center;
+    padding: 42px 44px 24px;
+    background-color: #fff7df;
+    border-radius: 32px;
+    border-color: #302335;
+    border-width: 5px;
+}
+
+.dialogue--story .dialogue-bubble {
+    width: 1130px;
+    min-height: 206px;
+    padding-right: 78px;
+}
+
+.dialogue-tail {
+    position: absolute;
+    top: 50%;
+    left: -20px;
+    width: 34px;
+    height: 34px;
+    translate: 0 -50%;
+    rotate: 45deg;
+    background-color: #fff7df;
+    border-color: #302335;
+    border-width: 0 0 5px 5px;
+}
+
+.dialogue--right .dialogue-tail { left: auto; right: -20px; rotate: 225deg; }
+
+.dialogue-name, .dialogue-action {
+    font-size: 28px;
+    background-color: #ffbf35;
+    color: #302335;
+    border-color: #302335;
+    border-width: 5px;
+    border-radius: 13px;
+    padding: 7px 24px;
+}
+
+.dialogue-name {
+    position: absolute;
+    left: 36px;
+    top: -32px;
+    rotate: -2deg;
+}
+
+.dialogue--right .dialogue-name { left: auto; right: 36px; rotate: 2deg; }
+
+.dialogue-text {
+    font-size: 35px;
+    white-space: normal;
+    color: #302335;
+}
+
+.dialogue-next {
+    position: absolute;
+    right: 32px;
+    bottom: 22px;
+    color: #bb592e;
+    font-size: 32px;
+}
+
+.dialogue-actions {
+    position: absolute;
+    top: 36px;
+    right: 40px;
+    flex-direction: row;
+}
+
+.dialogue-action {
+    margin-left: 16px;
+    background-image: none;
+    background-color: #24334c;
+    color: white;
+}
+
+.dialogue-action:active, .dialogue-action.enabled {
+    background-color: #ffbf35;
+    color: #302335;
+}
+
+.opening-heading, .opening-panel {
+    position: absolute;
+    left: 50%;
+    translate: -50% 0;
+    background-color: #fff7df;
+    border-color: #302335;
+    border-width: 5px;
+    border-radius: 26px;
+    padding: 12px 38px;
+}
+
+.opening-panel {
+    bottom: 3%;
+    align-items: center;
+    max-width: 88%;
+}
+
+.opening-heading, .opening-title {
+    color: #302335;
+    font-size: 36px;
+}
+
+.opening-heading {
+    top: 4%;
+    background-color: #ffbf35;
+}
+
+.opening-hint {
+    color: #302335;
+    font-size: 32px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.opening-row {
+    flex-direction: row;
+    justify-content: center;
+    margin-top: 6px;
+}
+
+.opening-row > .dialogue-action {
+    min-width: 92px;
+    min-height: 76px;
+    margin: 4px 9px;
+    font-size: 32px;
+}
+
+.opening-skip {
+    position: absolute;
+    right: 40px;
+    top: 36px;
+}

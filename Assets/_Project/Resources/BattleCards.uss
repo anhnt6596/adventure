@@ -1,0 +1,17 @@
+@import url("../UI/Kit/Kit.uss");
+
+.battle-card-selection {
+    display: none;
+    position: absolute;
+    left: -3px;
+    right: -3px;
+    top: -3px;
+    bottom: -3px;
+    border-width: 3px;
+    border-color: #ffdf48;
+    border-radius: 6px;
+}
+
+.battle-card-selected > .battle-card-selection {
+    display: flex;
+}

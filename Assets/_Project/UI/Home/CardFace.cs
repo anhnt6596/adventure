@@ -78,7 +78,7 @@ public static class CardFace
         if (cost)
         {
             var meat = Add(face, "card__meat");
-            meat.Add(Text(card.CostAt(Mathf.Max(1, cards.Level(card.id))).ToString(), "card__cost"));
+            meat.Add(Text(cards.CostOf(card).ToString(), "card__cost"));
         }
         return root;
     }

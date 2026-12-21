@@ -11,7 +11,6 @@ public class IntroScript : ILevelScript
 {
     public const string Id = "intro";
     const string Troops = "melee";
-    const string Shell = "admiral";
     const float CatsComeOn = 2.5f;   // seconds the two cats walk before the world stops for the cannon
     const float FollowDistance = 15f;
 
@@ -19,6 +18,21 @@ public class IntroScript : ILevelScript
     {
         var match = level.Match;
         await UniTask.WaitUntil(() => match.State == MatchState.Playing, cancellationToken: ct);
+        float previousScale = Time.timeScale;
+        match.DialogueActive = true;
+        Time.timeScale = 0f;
+        try
+        {
+            await DialogueService.Play(level.Overlay, ct,
+                (TroopFigure.AnnouncerDog, "speaker.radio", false, "intro.radio.deploy"));
+            await level.RevealHud(ct);
+        }
+        finally
+        {
+            match.DialogueActive = false;
+            Time.timeScale = previousScale;
+        }
+
         IReadOnlyList<Troop> sent = null;
         void OnDeployed(CardDef card, IReadOnlyList<Troop> troops) { if (card.id == Troops && sent == null) sent = troops; }
         match.TroopsDeployed += OnDeployed;
@@ -49,8 +63,8 @@ public class IntroScript : ILevelScript
         await UniTask.WaitUntil(() => world.EnemiesStanding >= 2, cancellationToken: ct);
         await UniTask.Delay(System.TimeSpan.FromSeconds(CatsComeOn), cancellationToken: ct);
         if (match.State != MatchState.Playing) return;
-        await TapCardGuide.Run(match, Shell, level.CardFace, level.Overlay, ct, "fire it",
-            "Tap the cats to drop it on them");
+        await TapCardGuide.Run(match, match.Collection.Admiral, level.CardFace, level.Overlay, ct, "guide.admiral.fire",
+            "guide.admiral.aim");
     }
 
     // Where the ones still standing are, together; null once none are.

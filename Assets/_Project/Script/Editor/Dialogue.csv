@@ -1,0 +1,44 @@
+Key,en,vi
+speaker.radio,Dog Kingdom Radio,Đài Vương Quốc Chó
+speaker.deckhand,Deckhand,Thủy thủ
+dialogue.auto,Auto,Tự đọc
+dialogue.skip,Skip,Bỏ qua
+battle.ready,Ready,Sẵn sàng
+battle.go,Go!,Bắt đầu!
+opening.weather,"This is Dog Kingdom Radio! Blue skies, calm seas…","A lô, a lô! Đài Vương Quốc Chó xin báo tin! Trời xanh, biển lặng…"
+opening.safe,Absolutely nothing to worry about!,Chẳng có gì phải lo cả!
+opening.correction,Right. Scratch that last bit.,Ờ… Cho tôi xin rút lại câu vừa rồi.
+opening.flag,"Cat flags, three o'clock! They've got a fort out here!","Cờ mèo hướng ba giờ! Bọn chúng có cả căn cứ ở đây!"
+opening.escape,Those cats again! We'll have to silence that cannon to get through.,Lại là lũ mèo! Phải cho khẩu pháo kia im tiếng thì ta mới đi yên được.
+opening.orders,"Your orders, Admiral?","Đô đốc! Xin hãy ra lệnh!"
+opening.title,Choose your Admiral,Chọn Đô đốc
+opening.choose,Choose,Chọn
+opening.confirm,Confirm,Xác nhận
+opening.change,Change,Chọn lại
+opening.chief.name,Chieftain,Tù trưởng
+opening.chief.hint,Always brings the whole pack.,Ra trận là có cả đàn theo sau.
+opening.chief.reply,"ALL PAWS ON DECK! That means you too, sleepyhead!","ANH EM ĐÂU! Cả cậu đang ngủ kia nữa! Lên nào!"
+opening.bang.name,Guild Master,Bang chủ
+opening.bang.hint,A martial artist with a mighty palm strike.,Cao thủ võ lâm với chưởng lực phi phàm.
+opening.bang.reply,Let's see if their cannon hits harder than my palm!,Để ta xem pháo của chúng có mạnh bằng chưởng của ta không!
+opening.frost.name,Lady Frost,Bà Sương
+opening.frost.hint,An ice mage who keeps her cool.,Bậc thầy băng thuật lúc nào cũng ung dung.
+opening.frost.reply,A little correction to the forecast. Expect frost.,Tôi xin bổ sung bản tin thời tiết. Sắp có băng giá đấy.
+intro.radio.deploy,Send in the dogs! Let's clear a path to the enemy base.,Cho quân đổ bộ nào! Mở đường tới căn cứ của mèo!
+guide.deploy,Tap the {0} card to send it in,Chạm vào thẻ {0} để gọi quân
+guide.tower.build,Tap the {0} card to build a tower,Chạm vào thẻ {0} để xây tháp
+guide.admiral.fire,Tap the {0} card to fire it,Chạm vào thẻ {0} để khai hỏa
+guide.admiral.aim,Tap the cats to drop it on them,Chạm vào đám mèo để ngắm bắn
+guide.place,Tap a free spot on the grid to build it,Chạm vào một ô trống để xây
+guide.chest.open,Open your free chest,Mở rương miễn phí
+guide.chest.shop,A free chest is waiting! Open the Shop,Có rương miễn phí đấy! Vào cửa hàng nào!
+guide.level.play,Play Level 1,Vào màn 1
+guide.level.battle,Off to battle! Open Battle,Đến lúc ra trận rồi! Chạm vào Battle
+guide.tower.chest,Open the free tower chest,Mở rương tháp miễn phí
+guide.tower.shop,Towers are here! Open the Shop,Đã có tháp rồi! Vào cửa hàng nào!
+guide.tower.cards,Put the tower in your deck: open Cards,Vào Cards để thêm tháp vào bộ bài
+guide.tower.unlock,Unlock it,Mở khóa tháp
+guide.tower.select,Tap the tower card,Chạm vào thẻ tháp
+guide.tower.swap,Pick a deck card to swap it with,Chọn một thẻ trong bộ bài để đổi lấy tháp
+guide.tower.use,Put it in your deck,Thêm tháp vào bộ bài
+guide.tower.again,Tap it again to use it,Chạm lại vào thẻ để sử dụng

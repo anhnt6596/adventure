@@ -11,6 +11,6 @@ public class TrainingScript : ILevelScript
     {
         var match = level.Match;
         await UniTask.WaitUntil(() => match.State == MatchState.Playing, cancellationToken: ct);
-        await TapCardGuide.Run(match, Card, level.CardFace, level.Overlay, ct, "build a tower");
+        await TapCardGuide.Run(match, Card, level.CardFace, level.Overlay, ct, "guide.tower.build");
     }
 }

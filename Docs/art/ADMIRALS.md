@@ -66,8 +66,8 @@ chair with a small dip. Sitting down is the same run backwards. What hides the s
 - In the Gallery, tab Admirals: every starter in one and the same chair at one and the same table (the first
   chair's, `AdmiralChair`), the table laid with his own things, so the admirals are judged against the same
   furniture; the camera stays put from one admiral to the next. Stand up / Sit down plays the move.
-- In battle the chairs rise with the admirals seated: back chair Tù trưởng, then Bang chủ, then Bà Sương; each
-  table rises with his things. Lit as the ship's cloth (it takes the skin as its picture), casting shadows, taking
+- The default chair order is Tù trưởng, Bang chủ, Bà Sương. In battle the selected admiral takes the back
+  chair, swapping both seats and table items with its default occupant. Lit as the ship's cloth (it takes the skin as its picture), casting shadows, taking
   none.
 - The ship model's tables are bare; each admiral brings his own things.
 - Not in the game yet: the idles (the pieces are at rest); in battle the admirals stay seated.

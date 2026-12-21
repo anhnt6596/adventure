@@ -2,6 +2,7 @@ using System;
 using Cysharp.Threading.Tasks;
 using Core;
 using UnityEngine;
+using UnityEngine.Localization.Settings;
 using VContainer.Unity;
 
 // Boot flow: runs in LoadingScene, loads the game scene.
@@ -20,7 +21,10 @@ public class LoadingFlow : IStartable
     {
         var progress = new Progress<float>(p => Debug.Log($"[Loading] {p:P0}"));
 
-        // future steps go here (save load, config fetch, asset warmup) — each can report progress
+        var localization = LocalizationSettings.InitializationOperation;
+        await UniTask.WaitUntil(() => localization.IsDone);
+        if (localization.OperationException != null)
+            Debug.LogException(localization.OperationException);
 
         await _scenes.LoadAsync(GameSceneName, progress);
     }

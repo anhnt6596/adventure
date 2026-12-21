@@ -12,6 +12,6 @@ public sealed class FirstChestTutorial : HomeGuide
     protected override bool Done => !Cards.FirstChestDue;
 
     protected override (VisualElement, string) Next() => Home.OnShopPage
-        ? (Home.OpenButtonOf(_chest), "Open your free chest")
-        : (Home.ShopTab, "A free chest is waiting! Open the Shop");
+        ? (Home.OpenButtonOf(_chest), "guide.chest.open")
+        : (Home.ShopTab, "guide.chest.shop");
 }

@@ -10,6 +10,6 @@ public sealed class PlayLevelTutorial : HomeGuide
     protected override bool Done => Cards.LevelOpen(1);
 
     protected override (VisualElement, string) Next() => Home.OnBattlePage
-        ? (Home.PlayButton, "Play Level 1")
-        : (Home.BattleTab, "Off to battle! Open Battle");
+        ? (Home.PlayButton, "guide.level.play")
+        : (Home.BattleTab, "guide.level.battle");
 }

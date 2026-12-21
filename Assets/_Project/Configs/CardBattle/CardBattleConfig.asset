@@ -2456,7 +2456,7 @@ MonoBehaviour:
       kind: 2
       value: 0.1
   - id: admiral
-    displayName: Admiral
+    displayName: Chieftain
     cost: 0
     cooldown: 20
     kind: 11
@@ -2465,6 +2465,100 @@ MonoBehaviour:
     inChests: 0
     chestLevel: 4
     tower: 
+    artillery:
+      damage: 45
+      radius: 0.8
+      fallTime: 0.8
+      shrapnelDamage: 15
+      shrapnelRadius: 0.4
+      shrapnelFlight: 0.5
+      smokeDps: 8
+    colors: []
+    perks:
+    - level: 2
+      kind: 2
+      value: 0.1
+    - level: 3
+      kind: 2
+      value: 0.1
+    - level: 4
+      kind: 2
+      value: 0.1
+    - level: 5
+      kind: 2
+      value: 0.1
+    - level: 6
+      kind: 2
+      value: 0.1
+    - level: 7
+      kind: 2
+      value: 0.1
+    - level: 8
+      kind: 2
+      value: 0.1
+    - level: 9
+      kind: 2
+      value: 0.1
+    - level: 10
+      kind: 2
+      value: 0.1
+  - id: admiralBang
+    displayName: Guild Master
+    cost: 0
+    cooldown: 20
+    kind: 11
+    skill: 10
+    startStars: 2
+    inChests: 0
+    chestLevel: 4
+    tower:
+    artillery:
+      damage: 45
+      radius: 0.8
+      fallTime: 0.8
+      shrapnelDamage: 15
+      shrapnelRadius: 0.4
+      shrapnelFlight: 0.5
+      smokeDps: 8
+    colors: []
+    perks:
+    - level: 2
+      kind: 2
+      value: 0.1
+    - level: 3
+      kind: 2
+      value: 0.1
+    - level: 4
+      kind: 2
+      value: 0.1
+    - level: 5
+      kind: 2
+      value: 0.1
+    - level: 6
+      kind: 2
+      value: 0.1
+    - level: 7
+      kind: 2
+      value: 0.1
+    - level: 8
+      kind: 2
+      value: 0.1
+    - level: 9
+      kind: 2
+      value: 0.1
+    - level: 10
+      kind: 2
+      value: 0.1
+  - id: admiralFrost
+    displayName: Lady Frost
+    cost: 0
+    cooldown: 20
+    kind: 11
+    skill: 10
+    startStars: 2
+    inChests: 0
+    chestLevel: 4
+    tower:
     artillery:
       damage: 45
       radius: 0.8
