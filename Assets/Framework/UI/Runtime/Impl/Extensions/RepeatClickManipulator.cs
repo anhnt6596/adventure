@@ -14,6 +14,7 @@ namespace Core.UI
 
         private IVisualElementScheduledItem _schedule;
         private bool _pressing;
+        public bool IsPressing => _pressing;
         private int _activePointerId = -1;
 
         /// <param name="onClick">Action to invoke immediately, then repeatedly while pressed.</param>
@@ -34,6 +35,8 @@ namespace Core.UI
             target.RegisterCallback<PointerUpEvent>(OnPointerUp, TrickleDown.TrickleDown);
             target.RegisterCallback<PointerCancelEvent>(OnPointerCancel, TrickleDown.TrickleDown);
             target.RegisterCallback<PointerCaptureOutEvent>(OnPointerCaptureOut);
+            target.RegisterCallback<PointerMoveEvent>(OnPointerMove);
+            target.RegisterCallback<DetachFromPanelEvent>(OnDetach);
         }
 
         protected override void UnregisterCallbacksFromTarget()
@@ -43,13 +46,15 @@ namespace Core.UI
             target.UnregisterCallback<PointerUpEvent>(OnPointerUp, TrickleDown.TrickleDown);
             target.UnregisterCallback<PointerCancelEvent>(OnPointerCancel, TrickleDown.TrickleDown);
             target.UnregisterCallback<PointerCaptureOutEvent>(OnPointerCaptureOut);
+            target.UnregisterCallback<PointerMoveEvent>(OnPointerMove);
+            target.UnregisterCallback<DetachFromPanelEvent>(OnDetach);
 
             Cancel();
         }
 
         private void OnPointerDown(PointerDownEvent evt)
         {
-            if (!target.enabledInHierarchy)
+            if (_pressing || !target.enabledInHierarchy)
                 return;
 
             if (evt.button != 0)
@@ -64,6 +69,8 @@ namespace Core.UI
             target.CapturePointer(_activePointerId);
 
             Trigger();
+            evt.StopPropagation();
+            if (!_pressing) return;
 
             _schedule = target.schedule
                 .Execute(() =>
@@ -73,13 +80,12 @@ namespace Core.UI
                 .StartingIn(_delayMs)
                 .Every(_intervalMs);
 
-            evt.StopPropagation();
         }
 
         private void Trigger()
         {
             _onClick?.Invoke();
-            PlayTriggerEffect();
+            if (_pressing) PlayTriggerEffect();
         }
         private void PlayTriggerEffect()
         {
@@ -112,20 +118,29 @@ namespace Core.UI
 
         private void OnPointerCaptureOut(PointerCaptureOutEvent evt)
         {
-            Cancel();
+            if (evt.pointerId == _activePointerId) Cancel();
         }
 
-        private void Cancel()
+        private void OnPointerMove(PointerMoveEvent evt)
+        {
+            if (evt.pointerId == _activePointerId && !target.worldBound.Contains(evt.position)) Cancel();
+        }
+
+        private void OnDetach(DetachFromPanelEvent evt) => Cancel();
+
+        public void Cancel()
         {
             _pressing = false;
+            _triggerFxSchedule?.Pause();
+            target?.RemoveFromClassList(TriggerClass);
 
             _schedule?.Pause();
             _schedule = null;
 
-            if (target != null && _activePointerId != -1 && target.HasPointerCapture(_activePointerId))
-                target.ReleasePointer(_activePointerId);
-
+            int pointer = _activePointerId;
             _activePointerId = -1;
+            if (target != null && pointer != -1 && target.HasPointerCapture(pointer))
+                target.ReleasePointer(pointer);
         }
     }
 }

@@ -60,6 +60,12 @@ public class AdmiralFigure : MonoBehaviour
         set => _goal = value ? 1f : 0f;
     }
 
+    public void StandImmediately()
+    {
+        _goal = _k = 1f;
+        Pose(_k);
+    }
+
     void Update()
     {
         if (_k == _goal) return;

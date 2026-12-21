@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>UI V2</title>
+<style>
+  :root { --bg:#f6f3ec; --card:#fffdf8; --ink:#2a2620; --sub:#6d665a; --line:#e3ddd0; --now:#e08a1e; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; display:flex; flex-direction:column; background:var(--bg); color:var(--ink);
+         font:15px/1.4 "Segoe UI",system-ui,sans-serif; }
+  header { display:flex; align-items:center; gap:18px; padding:10px 18px 0; border-bottom:1px solid var(--line);
+           background:var(--card); }
+  h1 { margin:0 0 10px; font-size:18px; white-space:nowrap; }
+  nav { display:flex; gap:4px; overflow-x:auto; }
+  nav a { padding:8px 14px 9px; border:1px solid transparent; border-bottom:none; border-radius:8px 8px 0 0;
+          color:var(--sub); text-decoration:none; white-space:nowrap; font-weight:600; }
+  nav a:hover { color:var(--ink); background:var(--bg); }
+  nav a.active { color:var(--ink); background:var(--bg); border-color:var(--line); box-shadow:inset 0 3px 0 var(--now); }
+  .open { margin-left:auto; margin-bottom:10px; color:var(--sub); font-size:13px; white-space:nowrap; }
+  iframe { flex:1; width:100%; border:0; background:#fff; }
+  .variants { display:flex; align-items:center; gap:4px; padding:7px 18px; background:var(--card); border-bottom:1px solid var(--line); overflow:auto }
+  button { font:600 14px "Segoe UI",sans-serif; border:none; border-radius:8px; cursor:pointer; padding:7px 14px; color:var(--sub); background:var(--bg); white-space:nowrap }
+  button[aria-pressed=true]{background:#342838;color:#ffda83}
+  .variants a { margin-left:auto; color:var(--sub); white-space:nowrap }
+  @media(max-width:1250px){nav a{padding-inline:8px}}
+  @media(max-width:720px){header{gap:8px;padding-inline:8px} .variants{padding-inline:8px} button{padding-inline:9px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>UI V2</h1>
+  <nav id="tabs"></nav>
+  <a class="open" id="open" target="_blank">Mở riêng ↗</a>
+</header>
+<div class="variants">
+  <button data-skin="a">A · Bản gốc</button>
+  <button data-skin="b">B · Viền mềm</button>
+  <button data-skin="c">C · Nổi khối</button>
+  <a id="original" href="UI_HUB.html">UI đã chốt ↗</a>
+</div>
+<iframe title="Mẫu giao diện" id="view"></iframe>
+<script>
+  const pages = [
+    ["fonts", "Chữ"],
+    ["card", "Thẻ"],
+    ["troop-art", "Tranh thẻ"],
+    ["reward-slot", "Ô phần thưởng"],
+    ["buttons", "Nút"],
+    ["icons", "Icon"],
+    ["popup", "Popup"],
+    ["energy", "Năng lượng"],
+    ["menu", "Menu"],
+    ["quests", "Nhiệm vụ"],
+    ["achievements", "Thành tựu"],
+    ["lobby", "Lobby"],
+    ["prepare", "Vào trận"],
+    ["combat", "HUD combat"],
+    ["dialogue", "Hội thoại"],
+    ["deck", "Bộ bài"],
+    ["card-detail", "Thẻ chi tiết"],
+    ["celebrations", "Chúc mừng"],
+    ["results", "Kết trận"],
+  ];
+  const nav = document.getElementById("tabs");
+  const view = document.getElementById("view");
+  const open = document.getElementById("open");
+
+  for (const [id, label] of pages) {
+    const a = document.createElement("a");
+    a.href = "#" + id;
+    a.textContent = label;
+    a.dataset.id = id;
+    nav.appendChild(a);
+  }
+
+  const modes = document.querySelectorAll('[data-skin]');
+  let skin = new URLSearchParams(location.search).get('skin');
+  if (!['a','b','c'].includes(skin)) skin = 'c';
+  for (const mode of modes) mode.onclick = () => {
+    skin = mode.dataset.skin;
+    history.replaceState(null, '', '?skin='+skin+location.hash);
+    show();
+  };
+  function show() {
+    const id = pages.some(p => p[0] === location.hash.slice(1)) ? location.hash.slice(1) : "popup";
+    const src = "ui-mockups/" + id + ".html";
+    const url = src+'?skin='+skin + (id === 'card-detail' && selectedCard != null ? '&card='+selectedCard : '');
+    if (view.dataset.page !== id) {
+      view.dataset.page = id;
+      view.src = url;
+    } else view.contentWindow.postMessage({skin}, '*');
+    for (const mode of modes) mode.setAttribute('aria-pressed',mode.dataset.skin===skin);
+    open.href = url;
+    document.getElementById('original').href = 'UI_HUB.html#'+id;
+    document.getElementById('original').hidden = ['quests','achievements','energy','prepare','combat'].includes(id);
+    for (const a of nav.children) a.classList.toggle("active", a.dataset.id === id);
+    nav.querySelector('.active').scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+  let goals = null;
+  let selectedCard = null;
+  const trail = [];
+  addEventListener('message', event => {
+    if (event.source !== view.contentWindow) return;
+    const { page, goalState } = event.data || {};
+    if (goalState) goals = goalState;
+    if (Number.isInteger(event.data?.card)) selectedCard = event.data.card;
+    if (page === 'back') location.hash = trail.pop() || 'menu';
+    else if (pages.some(([id]) => id === page) && page !== view.dataset.page) {
+      trail.push(view.dataset.page);
+      location.hash = page;
+    }
+  });
+  nav.addEventListener('click', () => { trail.length = 0; selectedCard = null; });
+  view.onload = () => view.contentWindow.postMessage({skin,goals}, '*');
+  addEventListener("hashchange", show);
+  show();
+</script>
+</body>
+</html>

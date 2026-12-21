@@ -15,11 +15,10 @@ public class ChestPopup : BasePopup
     public override bool CloseOnEscape => false;
 
     // Off: once the lid is off, everything the chest gave shows at once instead of a card at a time.
-    const bool RevealOneByOne = false;
+    static readonly bool RevealOneByOne = false;
     const float ShakeDegrees = 5f;
     const float LidFlyTime = 0.35f;
     const float RevealZoom = 210f / CardFace.Width;
-    const float CelebrateZoom = 240f / CardFace.Width;
     const float SummaryZoom = 150f / CardFace.Width;
 
     readonly Label _name, _caption;
@@ -44,6 +43,7 @@ public class ChestPopup : BasePopup
         _summary = root.Q<VisualElement>("summary");
         _ok = root.Q<Button>("ok-button");
         _ok.clicked += Ok;
+        _ok.RegisterCallback<ClickEvent>(evt => evt.StopPropagation());
         _dimmer.RegisterCallback<ClickEvent>(_ => Next());
     }
 
@@ -53,7 +53,7 @@ public class ChestPopup : BasePopup
                      bool fromStore = false, string title = null)
     {
         _fromStore = fromStore;
-        _celebrated = false;
+        _nextReward = 0;
         _chest = chest;
         _drops = drops;
         _cards = cards;
@@ -69,7 +69,7 @@ public class ChestPopup : BasePopup
         _box = Chest(chest.color, 2f);
         _lid = _box.Q<VisualElement>("lid");
         _stage.Add(_box);
-        _caption.text = "Tap to open";
+        _caption.text = L.Text("cards.openChest");
         _tick?.Pause();
         _tick = Root.schedule.Execute(Animate).Every(16);
 
@@ -77,6 +77,7 @@ public class ChestPopup : BasePopup
 
     public override void OnHide()
     {
+        _dimmer.Q("card-reveal")?.RemoveFromHierarchy();
         _tick?.Pause();
         base.OnHide();
     }
@@ -127,14 +128,14 @@ public class ChestPopup : BasePopup
         holder.Add(CardFace.Card(card, _cards, RevealZoom));
         if (drop.fresh)
         {
-            var badge = new Label("NEW!");
+            var badge = new Label(L.Text("cards.new"));
             badge.AddToClassList("reveal-new");
             holder.Add(badge);
         }
         _stage.Add(holder);
         int left = _drops.Count - i - 1;
-        _caption.text = $"{card.displayName}  +{drop.shards} shard{(drop.shards == 1 ? "" : "s")}" +
-                        (left > 0 ? $"\n\nTap for the next ({left} left)" : "\n\nTap to see all");
+        _caption.text = L.Text(drop.shards == 1 ? "cards.oneShard" : "cards.shards", CardFace.NameOf(card), drop.shards) +
+                        "\n\n" + (left > 0 ? L.Text("cards.next", left) : L.Text("cards.all"));
     }
 
     void ShowAll()
@@ -148,13 +149,13 @@ public class ChestPopup : BasePopup
             var card = Def(drop.id);
             if (card == null) continue;
             var slot = CardFace.Slot(card, _cards, out _, SummaryZoom);
-            var got = new Label($"+{drop.shards}{(drop.fresh ? "  NEW" : "")}");
+            var got = new Label($"+{drop.shards}" + (drop.fresh ? "  " + L.Text("cards.new") : ""));
             got.AddToClassList("section-note");
             slot.Add(got);
             _summary.Add(slot);
         }
         _summary.style.display = DisplayStyle.Flex;
-        _ok.text = _fromStore && _cards.StoredChests > 0 ? $"Next chest ({_cards.StoredChests})" : "OK";
+        _ok.text = _fromStore && _cards.StoredChests > 0 ? L.Text("cards.nextChest", _cards.StoredChests) : L.Text("cards.ok");
         _ok.style.display = DisplayStyle.Flex;
     }
 
@@ -168,26 +169,20 @@ public class ChestPopup : BasePopup
 
     // A card the chest unlocked outright, not shards toward it: shown on its own, with what it means, before OK
     // closes. True while there was one to show.
-    bool _celebrated;
+    int _nextReward;
 
     bool Celebrate()
     {
-        if (_celebrated) return false;
-        _celebrated = true;
-        var drop = _drops.Find(d => d.fresh && _cards.Owns(d.id));
-        var card = drop.id != null ? Def(drop.id) : null;
-        if (card == null) return false;
-        _summary.Clear();
-        _summary.style.display = DisplayStyle.None;
-        _stage.Clear();
-        _stage.style.height = StyleKeyword.Null;
-        var holder = new VisualElement();
-        holder.Add(CardFace.Card(card, _cards, CelebrateZoom));
-        _stage.Add(holder);
-        _name.text = "New card!";
-        _caption.text = _cards.InDeck(card.id) ? $"{card.displayName} joins your deck!" : $"{card.displayName} is yours!";
-        _ok.text = "OK";
-        return true;
+        while (_nextReward < _drops.Count)
+        {
+            var drop = _drops[_nextReward++];
+            if (!drop.fresh || !_cards.Owns(drop.id)) continue;
+            var card = Def(drop.id);
+            if (card == null) continue;
+            CardFace.Celebrate(_dimmer, card, _cards, CardFace.Reward.Unlock, Ok);
+            return true;
+        }
+        return false;
     }
 
     CardDef Def(string id)

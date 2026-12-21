@@ -114,7 +114,7 @@ public sealed class OceanStage : MonoBehaviour
             var part = new VisualElement { pickingMode = PickingMode.Ignore };
             part.style.position = Position.Absolute;
             part.style.width = part.style.height = index == 0 ? 34 : 12 + index % 4 * 5;
-            part.style.backgroundColor = index == 0 ? new Color32(49, 40, 56, 255) :
+            part.style.backgroundColor = index == 0 ? (Color)new Color32(49, 40, 56, 255) :
                 index % 2 == 0 ? Color.white : new Color32(154, 231, 255, 255);
             part.style.borderTopLeftRadius = part.style.borderTopRightRadius =
                 part.style.borderBottomLeftRadius = part.style.borderBottomRightRadius = index == 0 ? 17 : 4;

@@ -1,30 +1,66 @@
-/* The decided UI kit (Docs/UI_DESIGN.md): fonts, icons, buttons, the page header and back button, the card face.
-   Sizes are the mockups' (Docs/ui-mockups, drawn on a 960x540 screen) doubled for the 1920x1080 panel. */
-
-/* ---- fonts: Bungee for the UI, Baloo 2 for body text, Quicksand for the big grade code ---- */
-.kit {
+/* Docs/ui-mockups/ui-v2.css, skin C. Double mockup pixels for the 1920 x 1080 panel.
+   Keep skin artwork behind text and outside flex layout. */
+.kit, .btn, .card, .tag, .pill {
     -unity-font-definition: url("../Fonts/Bungee-Regular.ttf");
     -unity-font-style: normal;
-    color: rgb(46, 36, 22);
 }
 
-.body-text {
+.kit { color: #2e2416; }
+
+.body-text, .body-text--strong {
     -unity-font-definition: url("../Fonts/Baloo2-Variable.ttf");
+    -unity-font-style: normal;
     white-space: normal;
 }
 
-/* ---- icons ---- */
-.icon--coin { background-image: url("../Icons/coin.svg"); }
-.icon--gem { background-image: url("../Icons/gem.svg"); }
-.icon--energy { background-image: url("../Icons/energy.svg"); }
-.icon--meat { background-image: url("../Icons/meat.svg"); }
-.icon--lock { background-image: url("../Icons/lock.svg"); }
+.body-text--strong { -unity-font-style: bold; }
 
-.icon--coin, .icon--gem, .icon--energy, .icon--meat, .icon--lock {
+/* Use icon--<filename> at the size set by the caller. */
+.icon--adrift { background-image: url("../Icons/adrift.svg"); }
+.icon--arrow-right { background-image: url("../Icons/arrow-right.svg"); }
+.icon--back { background-image: url("../Icons/back.svg"); }
+.icon--ball { background-image: url("../Icons/ball.svg"); }
+.icon--battle { background-image: url("../Icons/battle.svg"); }
+.icon--bone { background-image: url("../Icons/bone.svg"); }
+.icon--card-shards { background-image: url("../Icons/card-shards.svg"); }
+.icon--coin { background-image: url("../Icons/coin.svg"); }
+.icon--commander { background-image: url("../Icons/commander.svg"); }
+.icon--energy { background-image: url("../Icons/energy.svg"); }
+.icon--filter { background-image: url("../Icons/filter.svg"); }
+.icon--gem { background-image: url("../Icons/gem.svg"); }
+.icon--goal-cat { background-image: url("../Icons/goal-cat.svg"); }
+.icon--lock { background-image: url("../Icons/lock.svg"); }
+.icon--map { background-image: url("../Icons/map.svg"); }
+.icon--meat { background-image: url("../Icons/meat.svg"); }
+.icon--meat-outer { background-image: url("../Icons/meat-outer.svg"); }
+.icon--menu-cards { background-image: url("../Icons/menu-cards.svg"); }
+.icon--menu-chest { background-image: url("../Icons/menu-chest.svg"); }
+.icon--menu-quest { background-image: url("../Icons/menu-quest.svg"); }
+.icon--menu-shop { background-image: url("../Icons/menu-shop.svg"); }
+.icon--menu-trophy { background-image: url("../Icons/menu-trophy.svg"); }
+.icon--menu-wheel { background-image: url("../Icons/menu-wheel.svg"); }
+.icon--plus { background-image: url("../Icons/plus.svg"); }
+.icon--prize-star { background-image: url("../Icons/prize-star.svg"); }
+.icon--sea-chart { background-image: url("../Icons/sea-chart.svg"); }
+.icon--slipper { background-image: url("../Icons/slipper.svg"); }
+.icon--sort { background-image: url("../Icons/sort.svg"); }
+
+.icon--adrift, .icon--arrow-right, .icon--back, .icon--ball,
+.icon--battle, .icon--bone, .icon--card-shards, .icon--coin,
+.icon--commander, .icon--energy, .icon--filter, .icon--gem,
+.icon--goal-cat, .icon--lock, .icon--map, .icon--meat,
+.icon--meat-outer, .icon--menu-cards, .icon--menu-chest, .icon--menu-quest,
+.icon--menu-shop, .icon--menu-trophy, .icon--menu-wheel, .icon--plus,
+.icon--prize-star, .icon--sea-chart, .icon--slipper, .icon--sort {
     -unity-background-scale-mode: scale-to-fit;
 }
 
-/* ---- buttons: a flat color block, a dark outline, a thin darker strip along the bottom ---- */
+/* Shared face and frame highlights. A control with its own image can override this layer. */
+.btn, .tag, .pill, .pill .lobby-plus, .kit-popup, .refill-box, .page-header {
+    background-image: url("Gloss.svg");
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
 .btn {
     height: 82px;
     min-width: 220px;
@@ -34,9 +70,11 @@
     align-items: center;
     justify-content: center;
     border-width: 6px;
-    border-color: rgb(27, 27, 42);
-    border-radius: 8px;
+    border-radius: 20px;
     font-size: 36px;
+    text-shadow: 0 4px 0 rgba(35, 22, 50, 0.34);
+    -unity-text-outline-color: rgba(40, 20, 45, 0.39);
+    -unity-text-outline-width: 2px;
     -unity-text-align: middle-center;
     white-space: nowrap;
 }
@@ -46,31 +84,43 @@
     left: 0;
     right: 0;
     bottom: 0;
-    height: 4px;
+    height: 10px;
+    border-bottom-left-radius: 14px;
+    border-bottom-right-radius: 14px;
+    background-color: rgba(51, 21, 54, 0.275);
 }
 
-.btn--green { background-color: rgb(63, 201, 74); color: rgb(243, 253, 234); }
-.btn--green .btn__strip { background-color: rgb(35, 138, 44); }
-.btn--blue { background-color: rgb(74, 156, 255); color: rgb(242, 247, 255); }
-.btn--blue .btn__strip { background-color: rgb(42, 98, 192); }
-.btn--red { background-color: rgb(240, 71, 60); color: rgb(255, 243, 240); }
-.btn--red .btn__strip { background-color: rgb(181, 42, 34); }
-.btn--purple { background-color: rgb(179, 107, 255); color: rgb(248, 240, 255); }
-.btn--purple .btn__strip { background-color: rgb(122, 60, 200); }
-.btn--grey { background-color: rgb(189, 183, 170); color: rgb(241, 238, 231); }
-.btn--grey .btn__strip { background-color: rgb(148, 142, 130); }
+.btn--green { background-color: #3fc94a; border-color: #24512f; color: #f3fdea; }
+.btn--blue { background-color: #4a9cff; border-color: #203a70; color: #f2f7ff; }
+.btn--red { background-color: #f0473c; border-color: #7f252b; color: #fff3f0; }
+.btn--purple { background-color: #b36bff; border-color: #4f246f; color: #f8f0ff; }
+.btn--grey, .btn:disabled {
+    background-color: #bbb7af;
+    border-color: #605769;
+    color: #f1eee7;
+    opacity: 1;
+    -unity-text-outline-width: 0;
+}
 
-/* pressed: the face drops onto the bottom strip and the strip disappears */
+.btn--icon, .btn--small-icon, .pill .lobby-plus {
+    border-radius: 14px;
+}
+
+.btn--icon .btn__strip, .btn--small-icon .btn__strip {
+    height: 8px;
+    border-bottom-left-radius: 10px;
+    border-bottom-right-radius: 10px;
+    background-color: rgba(92, 45, 26, 0.27);
+}
+
 .btn:active:enabled {
     translate: 0 4px;
+    background-image: none;
+    text-shadow: 0 0 0 transparent;
 }
 
-.btn:active:enabled .btn__strip {
+.btn:active:enabled .btn__strip, .btn:disabled .btn__shine {
     display: none;
-}
-
-.btn:disabled {
-    opacity: 1;
 }
 
 .btn--medium {
@@ -117,6 +167,10 @@
     background-color: rgba(27, 27, 42, 0.25);
     border-radius: 8px;
 }
+
+.btn--medium .btn__price { height: 46px; margin-left: 12px; }
+.btn--medium .btn__icon { width: 36px; height: 36px; }
+.btn--medium .btn__amount { font-size: 26px; }
 
 .btn__icon {
     width: 44px;
@@ -167,7 +221,7 @@
     justify-content: space-between;
     background-color: rgb(255, 179, 71);
     border-bottom-width: 6px;
-    border-color: rgb(27, 27, 42);
+    border-color: #643322;
 }
 
 .page-header__strip {
@@ -187,9 +241,13 @@
 .page-header__title {
     margin: 0;
     padding: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     font-size: 48px;
     letter-spacing: 2px;
-    color: rgb(54, 34, 14);
+    color: #552515;
+    text-shadow: 0 4px 0 rgba(255, 255, 255, 0.4);
 }
 
 .page-header__extra {
@@ -199,11 +257,13 @@
 }
 
 .page-header__currencies {
+    flex-shrink: 0;
     flex-direction: row;
     align-items: center;
 }
 
 .pill {
+    flex-shrink: 0;
     height: 64px;
     margin-right: 16px;
     padding: 2px 8px 0 8px;
@@ -211,8 +271,8 @@
     align-items: center;
     background-color: rgb(255, 241, 208);
     border-width: 4px;
-    border-color: rgb(27, 27, 42);
-    border-radius: 8px;
+    border-color: #643322;
+    border-radius: 16px;
 }
 
 .pill__strip {
@@ -220,8 +280,10 @@
     left: 0;
     right: 0;
     bottom: 0;
-    height: 4px;
-    background-color: rgb(216, 194, 150);
+    height: 8px;
+    border-bottom-left-radius: 12px;
+    border-bottom-right-radius: 12px;
+    background-color: rgba(92, 45, 26, 0.27);
 }
 
 .pill__icon {
@@ -241,16 +303,33 @@
     width: 40px;
     height: 40px;
     padding: 0 0 2px 0;
-    border-radius: 6px;
+    border-radius: 12px;
     font-size: 26px;
 }
 
+.pill .lobby-plus { border-color: #24512f; }
+.pill__plus .btn__strip { height: 4px; }
+
 .menu-button {
+    overflow: visible;
     width: 80px;
     height: 80px;
     padding: 0;
     flex-direction: column;
     border-width: 6px;
+}
+
+.menu-button__notice {
+    display: none;
+    position: absolute;
+    top: -14px;
+    right: -14px;
+    width: 30px;
+    height: 30px;
+    border-radius: 15px;
+    border-width: 4px;
+    border-color: rgb(119, 29, 53);
+    background-color: rgb(255, 69, 72);
 }
 
 .menu-button .btn__strip {
@@ -277,11 +356,19 @@
     border-width: 0;
     border-top-width: 6px;
     border-left-width: 6px;
-    border-color: rgb(27, 27, 42);
+    border-color: #273665;
     border-top-left-radius: 28px;
+    background-image: url("../Icons/back.svg");
+    background-size: 92px 92px;
+    background-position: center;
+    background-repeat: no-repeat;
 }
 
+/* The goals page already supplies its own arrow child. */
+.goals-page .corner-back { background-image: none; }
+
 .corner-back .btn__strip {
+    border-radius: 0;
     height: 6px;
     background-color: rgb(42, 98, 192);
 }
@@ -298,20 +385,173 @@
     padding: 2px 20px 0 20px;
     background-color: rgb(255, 179, 71);
     border-width: 4px;
-    border-color: rgb(27, 27, 42);
-    border-radius: 8px;
+    border-color: #643322;
+    border-radius: 16px;
     font-size: 24px;
-    color: rgb(54, 34, 14);
+    color: #552515;
+    text-shadow: 0 4px 0 rgba(255, 255, 255, 0.4);
     -unity-text-align: middle-left;
+}
+
+/* Popup chrome. The title owns its band. Body rows determine the final height. */
+.kit-dimmer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(22, 24, 44, 0.86);
+}
+
+.kit-popup {
+    width: 840px;
+    max-width: 94%;
+    padding: 10px 10px 16px;
+    background-color: #ffb347;
+    border-color: #643322;
+    border-width: 6px;
+    border-bottom-width: 12px;
+    border-radius: 30px;
+}
+
+.kit-popup__title {
+    margin: 0;
+    padding: 0 16px;
+    min-height: 88px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+    color: #552515;
+    font-size: 46px;
+    letter-spacing: 2px;
+    text-shadow: 0 4px 0 rgba(255, 255, 255, 0.4);
+}
+
+.kit-popup__title--closable { padding: 0 80px; }
+
+.kit-popup__close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+}
+
+.kit-paper, .kit-popup__body, .refill-content, .gear-sources, .detail__pane {
+    background-color: #fff4d9;
+    background-image: url("Paper.svg");
+    -unity-background-scale-mode: stretch-to-fill;
+    border-color: #92481d;
+    border-width: 4px;
+    border-radius: 20px;
+}
+
+.kit-popup__body {
+    min-height: 436px;
+    padding: 72px 28px 44px;
+}
+
+.kit-popup__actions {
+    flex-direction: row;
+    justify-content: center;
+    margin-top: auto;
+    padding-top: 86px;
+}
+
+.kit-popup__actions > .btn { margin: 0 10px; }
+
+/* Single-panel popups have no separate inner element. Keep the combined horizontal
+   inset (border + padding) at 26 for the wheel family and 30 for chests. */
+.home .wheel-dimmer, #dimmer.dimmer {
+    background-color: rgba(22, 24, 44, 0.86);
+}
+
+.wheel-dimmer > .wheel-panel, .dimmer > .chest-popup {
+    background-color: #fff4d9;
+    background-image: url("Paper.svg");
+    -unity-background-scale-mode: stretch-to-fill;
+    border-width: 6px;
+    border-color: #643322;
+    border-radius: 30px;
+    padding: 20px;
+    -unity-font-definition: url("../Fonts/Baloo2-Variable.ttf");
+    color: #552515;
+}
+
+.dimmer > .chest-popup { padding: 24px; }
+
+.wheel-panel .wheel-title, .chest-popup .chest-title {
+    align-self: stretch;
+    background-color: #ffb347;
+    background-image: url("Gloss.svg");
+    -unity-background-scale-mode: stretch-to-fill;
+    margin: -12px -12px 16px -12px;
+    padding: 12px 8px;
+    border-radius: 16px;
+    color: #552515;
+    -unity-text-outline-width: 0;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("../Fonts/Bungee-Regular.ttf");
+    -unity-font-style: normal;
+    white-space: normal;
+    text-shadow: 0 4px 0 rgba(255, 255, 255, 0.4);
+}
+
+.wheel-panel .levelup-line, .wheel-panel .wheel-result, .chest-popup .chest-caption,
+.login-panel .login-day__number, .login-panel .login-day__prize {
+    color: #66371f;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.wheel-panel .levelup-level, .login-panel .login-day__tick { color: #25602e; }
+.login-panel .login-day__tick--missed { color: #a22e2e; }
+.login-panel .login-featured { color: #743693; }
+.login-panel .login-day { border-color: #b79b70; }
+.login-panel .login-day--today { border-color: #d7811d; }
+
+.wheel-panel .wheel-button, .wheel-panel .wheel-close, .chest-popup .chest-ok {
+    -unity-font-definition: url("../Fonts/Bungee-Regular.ttf");
+    -unity-font-style: normal;
+    background-image: url("Gloss.svg");
+    -unity-background-scale-mode: stretch-to-fill;
+    background-color: #3fc94a;
+    border-color: #24512f;
+    border-width: 4px;
+    border-radius: 14px;
+    color: #f3fdea;
+    text-shadow: 0 2px 0 rgba(35, 22, 50, 0.4);
+}
+
+.wheel-panel .wheel-button--ad {
+    background-color: #b36bff;
+    border-color: #4f246f;
+    font-size: 17px;
+}
+.wheel-panel .wheel-button, .chest-popup .chest-ok { width: auto; padding: 0 20px; }
+.wheel-panel .wheel-button { min-width: 320px; }
+.chest-popup .chest-ok { min-width: 220px; }
+.wheel-panel .wheel-close { background-color: #f0473c; border-color: #7f252b; }
+.wheel-panel .wheel-button:disabled { background-color: #bbb7af; border-color: #605769; }
+.wheel-panel .wheel-button:active, .wheel-panel .wheel-close:active, .chest-popup .chest-ok:active {
+    translate: 0 4px;
+    background-image: none;
+}
+
+.kit-frame, .card__frame {
+    background-image: url("Frame.svg");
+    -unity-background-scale-mode: stretch-to-fill;
+    border-width: 6px;
+    border-color: #32263e;
+    border-radius: 20px;
 }
 
 /* ---- shard bar: have/need toward the next star or unlocking ---- */
 .shard-bar {
     height: 40px;
-    background-color: rgb(58, 58, 70);
+    background-color: #554052;
     border-width: 4px;
-    border-color: rgb(27, 27, 42);
-    border-radius: 8px;
+    border-color: #332439;
+    border-radius: 20px;
     overflow: hidden;
 }
 
@@ -320,7 +560,9 @@
     left: 0;
     top: 0;
     bottom: 0;
-    background-color: rgb(95, 211, 90);
+    background-color: #5acc50;
+    border-top-width: 4px;
+    border-color: rgba(255, 255, 255, 0.46);
 }
 
 .shard-bar__fill-strip {
@@ -329,7 +571,7 @@
     right: 0;
     bottom: 0;
     height: 6px;
-    background-color: rgb(47, 154, 44);
+    background-color: rgba(38, 102, 54, 0.4);
 }
 
 .shard-bar__text {
@@ -368,13 +610,10 @@
     right: 0;
     bottom: 0;
     padding: 8px 8px 10px 8px;
-    border-width: 6px;
-    border-color: rgb(27, 27, 42);
-    border-radius: 6px;
 }
 
 /* with a cost the corner under the meat is rounded so it stays hidden */
-.card__frame--cost {
+.card__frame.card__frame--cost {
     border-top-left-radius: 36px;
 }
 
@@ -384,12 +623,15 @@
     right: 0;
     bottom: 0;
     height: 6px;
+    border-bottom-left-radius: 14px;
+    border-bottom-right-radius: 14px;
 }
 
 .card__art {
     flex-grow: 1;
     border-width: 4px;
     border-color: rgb(27, 27, 42);
+    border-radius: 10px;
     background-color: rgb(168, 228, 255);
     overflow: hidden;
 }
@@ -430,17 +672,18 @@
     position: absolute;
     left: 0;
     bottom: 0;
-    height: 38px;
+    height: 34px;
     min-width: 40px;
     margin: 0;
-    padding: 0 6px;
-    border-top-width: 4px;
-    border-right-width: 4px;
-    border-top-right-radius: 6px;
+    padding: 0 10px 0 8px;
+    background-color: rgba(39, 32, 58, 0.9);
+    border-top-right-radius: 20px;
     -unity-font-definition: url("../Fonts/Baloo2-Variable.ttf");
-    font-size: 28px;
+    -unity-font-style: bold;
+    font-size: 26px;
     -unity-text-align: middle-center;
-    color: rgb(253, 253, 253);
+    text-shadow: 0 2px 2px rgba(25, 18, 41, 0.53);
+    color: #fdfdfd;
 }
 
 .card__code {
@@ -453,12 +696,12 @@
     padding: 4px 6px 0 8px;
     border-top-width: 4px;
     border-left-width: 4px;
-    border-color: rgb(27, 27, 42);
-    border-top-left-radius: 8px;
+    border-top-left-radius: 18px;
     font-size: 20px;
     letter-spacing: -1px;
     -unity-text-align: middle-center;
-    color: rgb(27, 27, 42);
+    color: #261e35;
+    text-shadow: 0 2px 0 rgba(255, 255, 255, 0.38);
 }
 
 /* rank dots: a pocket hanging from the top-right corner, joined to the frame on its right */
@@ -471,7 +714,6 @@
     padding: 0 0 3px 4px;
     border-left-width: 4px;
     border-bottom-width: 4px;
-    border-color: rgb(27, 27, 42);
     border-bottom-left-radius: 14px;
 }
 
@@ -481,7 +723,7 @@
     margin: -5px 2px 0 0;
     translate: 2px 0;
     border-width: 4px;
-    border-color: rgb(27, 27, 42);
+    border-color: #603623;
     border-radius: 10px;
     background-color: rgb(255, 210, 58);
 }
@@ -507,12 +749,12 @@
     bottom: 0;
     margin: 0;
     padding: 4px 0 0 0;
-    font-size: 30px;
-    letter-spacing: -1px;
+    font-size: 40px;
+    letter-spacing: -1.6px;
     -unity-text-align: middle-center;
     color: rgb(255, 248, 239);
-    -unity-text-outline-width: 3px;
-    -unity-text-outline-color: rgb(27, 27, 42);
+    -unity-text-outline-width: 4px;
+    -unity-text-outline-color: #24182b;
 }
 
 /* locked: grey frame, greyed picture and meat, the padlock in color over it */
@@ -564,24 +806,25 @@
     height: 6px;
 }
 
-/* the color grades W G B P O: frame, then its darker tone, then the level box's edge a shade darker still */
-.card--g0 .card__frame, .card--g0 .card__dots, .card--g0 .card__code { background-color: rgb(238, 238, 238); }
-.card--g0 .card__strip, .card--g0 .card__level { background-color: rgb(168, 168, 168); }
-.card--g0 .card__level { border-color: rgb(131, 131, 131); }
-.card--g1 .card__frame, .card--g1 .card__dots, .card--g1 .card__code { background-color: rgb(95, 211, 90); }
-.card--g1 .card__strip, .card--g1 .card__level { background-color: rgb(47, 154, 44); }
-.card--g1 .card__level { border-color: rgb(37, 120, 34); }
-.card--g2 .card__frame, .card--g2 .card__dots, .card--g2 .card__code { background-color: rgb(74, 156, 255); }
-.card--g2 .card__strip, .card--g2 .card__level { background-color: rgb(42, 98, 192); }
-.card--g2 .card__level { border-color: rgb(33, 76, 150); }
-.card--g3 .card__frame, .card--g3 .card__dots, .card--g3 .card__code { background-color: rgb(179, 107, 255); }
-.card--g3 .card__strip, .card--g3 .card__level { background-color: rgb(122, 60, 200); }
-.card--g3 .card__level { border-color: rgb(95, 47, 156); }
-.card--g4 .card__frame, .card--g4 .card__dots, .card--g4 .card__code { background-color: rgb(255, 154, 46); }
-.card--g4 .card__strip, .card--g4 .card__level { background-color: rgb(200, 106, 16); }
-.card--g4 .card__level { border-color: rgb(156, 83, 12); }
-.card--locked .card__frame, .card--locked .card__dots { background-color: rgb(154, 154, 164); }
-.card--locked .card__strip { background-color: rgb(106, 106, 116); }
+/* Grade seams use the frame fill. Inner edges mix 45% dark grade with #291c36. */
+.card--g0 .card__frame, .card--g0 .card__dots, .card--g0 .card__code { background-color: #eeeeee; }
+.card--g0 .card__strip { background-color: #a8a8a8; }
+.card--g0 .card__art, .card--g0 .card__dots, .card--g0 .card__code { border-color: #625b69; }
+.card--g1 .card__frame, .card--g1 .card__dots, .card--g1 .card__code { background-color: #5fd35a; }
+.card--g1 .card__strip { background-color: #2f9a2c; }
+.card--g1 .card__art, .card--g1 .card__dots, .card--g1 .card__code { border-color: #2c5532; }
+.card--g2 .card__frame, .card--g2 .card__dots, .card--g2 .card__code { background-color: #4a9cff; }
+.card--g2 .card__strip { background-color: #2a62c0; }
+.card--g2 .card__art, .card--g2 .card__dots, .card--g2 .card__code { border-color: #293c74; }
+.card--g3 .card__frame, .card--g3 .card__dots, .card--g3 .card__code { background-color: #b36bff; }
+.card--g3 .card__strip { background-color: #7a3cc8; }
+.card--g3 .card__art, .card--g3 .card__dots, .card--g3 .card__code { border-color: #4d2a78; }
+.card--g4 .card__frame, .card--g4 .card__dots, .card--g4 .card__code { background-color: #ff9a2e; }
+.card--g4 .card__strip { background-color: #c86a10; }
+.card--g4 .card__art, .card--g4 .card__dots, .card--g4 .card__code { border-color: #713f25; }
+.card--locked .card__frame, .card--locked .card__dots, .card--locked .card__code { background-color: #9a9aa4; }
+.card--locked .card__strip { background-color: #6a6a74; }
+.card--locked .card__art, .card--locked .card__dots, .card--locked .card__code { border-color: #463f52; }
 
 /* a card with its shards toward the next star under it */
 .card-slot {

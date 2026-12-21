@@ -33,7 +33,7 @@ guide.place,Tap a free spot on the grid to build it,Chạm vào một ô trống
 guide.chest.open,Open your free chest,Mở rương miễn phí
 guide.chest.shop,A free chest is waiting! Open the Shop,Có rương miễn phí đấy! Vào cửa hàng nào!
 guide.level.play,Play Level 1,Vào màn 1
-guide.level.battle,Off to battle! Open Battle,Đến lúc ra trận rồi! Chạm vào Battle
+guide.level.battle,Off to battle! Tap Battle.,Đến lúc ra trận rồi! Chạm vào Đánh.
 guide.tower.chest,Open the free tower chest,Mở rương tháp miễn phí
 guide.tower.shop,Towers are here! Open the Shop,Đã có tháp rồi! Vào cửa hàng nào!
 guide.tower.cards,Put the tower in your deck: open Cards,Vào Cards để thêm tháp vào bộ bài
@@ -42,3 +42,290 @@ guide.tower.select,Tap the tower card,Chạm vào thẻ tháp
 guide.tower.swap,Pick a deck card to swap it with,Chọn một thẻ trong bộ bài để đổi lấy tháp
 guide.tower.use,Put it in your deck,Thêm tháp vào bộ bài
 guide.tower.again,Tap it again to use it,Chạm lại vào thẻ để sử dụng
+cards.rankUp,RANK UP,NÂNG SAO
+cards.promote,PROMOTE,THĂNG BẬC
+cards.gear,GEAR,ĐỒ
+cards.level,LEVEL,CẤP
+cards.cap,Card level can't exceed player level,Cấp thẻ không thể cao hơn cấp người chơi
+cards.passive,PASSIVE,BỊ ĐỘNG
+cards.unlock,UNLOCK,MỞ KHÓA
+cards.activeAdmiral,COMMANDER,THỦY SƯ
+cards.selectAdmiral,MAKE COMMANDER,LÀM THỦY SƯ
+cards.remove,REMOVE,GỠ
+cards.full,DECK IS FULL,BỘ BÀI ĐẦY
+cards.add,ADD TO DECK,THÊM VÀO BỘ
+cards.maxLevel,MAX LEVEL,CẤP TỐI ĐA
+cards.levelUp,LEVEL UP,NÂNG CẤP
+cards.noGear,This card takes no gear.,Thẻ này không dùng trang bị.
+cards.maxGear,Top color reached.,Thẻ đã đạt bậc cao nhất.
+cards.unlockGear,Unlock this card to equip items.,Mở khóa thẻ để lắp trang bị.
+cards.equip,EQUIP,LẮP
+cards.find,FIND,TÌM
+cards.troops,Troops,Số lính
+cards.health,Health,Máu
+cards.damage,Damage,Sát thương
+cards.damageEach,Damage per enemy,Sát thương mỗi mục tiêu
+cards.volley,Damage per volley,Sát thương mỗi loạt
+cards.range,Range,Tầm đánh
+cards.crit,Guaranteed critical hit every,Chu kỳ chí mạng
+cards.shrapnel,Shrapnel,Mảnh đạn
+cards.smoke,Smoke,Khói
+cards.tower,A tower,Tháp phòng thủ
+cards.roller,Rolls from the base over the bridge.,Lăn từ căn cứ qua cầu.
+cards.shell,"Hit any point on the field, including airborne targets.","Pháo kích một điểm bất kỳ, trúng cả mục tiêu trên không."
+cards.guard,Automatically guards a base post. Up to two guards.,Tự động canh gác căn cứ. Tối đa hai lính gác.
+cards.admiralSkill,Commander skill · Costs no meat. Use again after cooldown.,Kỹ năng Thủy sư · Không tốn thịt. Dùng lại khi hết hồi chiêu.
+cards.passiveInfo,Active automatically while in your deck.,Tự kích hoạt khi có trong bộ bài.
+cards.camp,Spawns a troop every {0}s.,Cứ {0} giây sinh một lính.
+cards.fish,Catch {0} meat every {1}s.,Cứ {1} giây câu được {0} thịt.
+cards.double,{0} chance of a double catch.,Có {0} cơ hội câu được gấp đôi.
+cards.gold,Start with {0} extra gold.,Nhận thêm {0} vàng đầu trận.
+cards.giant,{0} of thrown bones grow giant and deal {1}x damage.,"Xương ném ra có {0} cơ hội hóa khổng lồ, gây sát thương gấp {1} lần."
+cards.treasure,"Every {0}s, a chest with {1}–{2} gold lands on a bridge.","Cứ {0} giây, một rương chứa {1}–{2} vàng rơi xuống cầu."
+cards.poison,"Arrows poison enemies for {0}s, dealing {1} of max health per second.","Mũi tên gây độc trong {0} giây, mỗi giây mất {1} máu tối đa."
+cards.garrison,{0} troops emerge when base health drops below {1}.,"Khi máu căn cứ xuống dưới các mốc {1}, có {0} lính xuất trận."
+cards.base,Base health +{0},Máu căn cứ +{0}
+cards.editDeck,EDIT DECK,SỬA BỘ BÀI
+cards.title,CARDS,THẺ
+cards.admirals,ADMIRALS,ĐÔ ĐỐC
+cards.collection,CARDS,THẺ BÀI
+cards.swap,TAP A CARD IN YOUR DECK TO SWAP IT,CHỌN MỘT THẺ TRONG BỘ ĐỂ ĐỔI
+cards.cancel,CANCEL,HỦY
+cards.deck,DECK {0} ({1}),BỘ {0} ({1})
+cards.info,INFO,CHI TIẾT
+cards.use,USE,DÙNG
+cards.average,AVERAGE COST,THỊT TRUNG BÌNH
+cards.slotLevel,UNLOCK AT LV {0},MỞ Ở CẤP {0}
+cards.oneShard,{0}  +{1} shard,{0}  +{1} mảnh
+cards.shards,{0}  +{1} shards,{0}  +{1} mảnh
+cards.next,Tap for the next ({0} left),Chạm để xem tiếp (còn {0})
+cards.all,Tap to see all,Chạm để xem tất cả
+cards.joins,{0} joins your deck!,Đã thêm {0} vào bộ bài!
+cards.yours,{0} is yours!,Đã nhận {0}!
+cards.outside,Place {0} outside the red area,Đặt {0} ngoài vùng đỏ
+cards.pedestal,Place {0} on a pedestal or the brick,Đặt {0} lên bệ hoặc ô gạch
+cards.anywhere,Drop {0} anywhere on the field,Thả {0} ở bất cứ đâu trên sân
+cards.fishingSpot,Put {0} in a free fishing spot on the ship,Đặt {0} vào chỗ câu còn trống trên tàu
+cards.road,Place {0} on the road or your half of a bridge,Đặt {0} trên đường hoặc nửa cầu bên mình
+cards.brick,Place {0} on the brick,Đặt {0} lên ô gạch
+card.name.melee,Bone Basher,Cún Phang Xương
+card.name.mob,Spot Squad,Biệt Đội Đốm
+card.name.peadog,Pea Cannon,Pháo Đậu
+card.name.ranged,Bone Slinger,Cún Liệng Xương
+card.name.wizard,Violet Mage,Pháp Sư Tím
+card.name.guardian,Ground Pounder,Cún Nện Đất
+card.name.bomber,Bomb Head,Cún Đầu Bom
+card.name.goldmine,Reel Pup,Cún Giật Cần
+card.name.startgold,Start Gold,Vàng Khởi Đầu
+card.name.giantbone,Giant Bone,Xương Khổng Lồ
+card.name.treasurerain,Treasure Rain,Mưa Kho Báu
+card.name.armorup,Armor Up,Tăng Giáp
+card.name.poisonarrow,Poison Arrow,Mũi Tên Độc
+card.name.garrison,Garrison,Quân Tiếp Viện
+card.name.mobcamp,Spot Camp,Trại Cún Đốm
+card.name.arrow,Arrow Tower,Tháp Tên
+card.name.mortar,Mortar,Pháo Cối
+card.name.gatling,Gatling Gun,Súng Máy
+card.name.gust,Gust,Gió Lốc
+card.name.barrier,Barrier,Rào Chắn
+card.name.artillery,Artillery,Pháo Kích
+card.name.admiral,Chieftain,Tù Trưởng
+card.name.admiralBang,Guild Master,Bang Chủ
+card.name.admiralFrost,Lady Frost,Bà Sương
+card.name.wheel,Spike Wheel,Bánh Xe Gai
+card.name.towerguard,Tower Guard,Lính Gác Tháp
+item.name.bone,Chew Bone,Xương Gặm
+item.name.ball,Tennis Ball,Bóng Tennis
+item.name.slipper,Chewed Slipper,Dép Bị Gặm
+item.name.bowl,Food Bowl,Bát Ăn
+item.name.biscuit,Bone Biscuit,Bánh Xương
+item.name.bell,Little Bell,Chuông Nhỏ
+item.name.leash,Leash,Dây Dắt
+item.name.stick,Stick,Cành Cây
+item.name.frisbee,Frisbee,Đĩa Bay
+item.name.goggles,Swim Goggles,Kính Bơi
+item.name.boots,Rain Boots,Ủng Đi Mưa
+item.name.whistle,Whistle,Còi
+item.name.torch,Flashlight,Đèn Pin
+item.name.compass,Compass,La Bàn
+item.name.sausage,Sausage,Xúc Xích
+item.name.cap,Baseball Cap,Mũ Lưỡi Trai
+item.name.shield,Wooden Shield,Khiên Gỗ
+item.name.helmet,Iron Helmet,Mũ Sắt
+item.name.gloves,Leather Gloves,Găng Da
+item.name.sword,Wooden Sword,Kiếm Gỗ
+item.name.potion,Potion,Bình Thuốc
+item.name.map,Treasure Map,Bản Đồ Kho Báu
+item.name.key,Bronze Key,Chìa Khóa Đồng
+item.name.horn,Horn,Tù Và
+item.name.goldbone,Golden Bone,Xương Vàng
+item.name.crown,Crown,Vương Miện
+item.name.cup,Golden Cup,Cúp Vàng
+item.name.medal,Medal,Huy Chương
+item.name.dragonshield,Dragon Shield,Khiên Rồng
+item.name.gem,Spirit Gem,Ngọc Linh Hồn
+item.name.silversword,Silver Sword,Kiếm Bạc
+item.name.spellbook,Spell Book,Sách Phép
+lobby.level,LV {0},LV {0}
+lobby.captain,Golden Pup,Cún Vàng
+lobby.battle,Battle,Đánh
+lobby.map,Map,Bản đồ
+lobby.shop,Shop,Cửa hàng
+lobby.quests,Quests,Nhiệm vụ
+lobby.achievements,Achievements,Thành tựu
+lobby.daily,Daily gift,Quà ngày
+lobby.chests,Chests,Rương
+lobby.spin,Spin,Vòng quay
+lobby.freeGems,Free gems,Ngọc miễn phí
+lobby.skip,Skip,Bỏ qua
+lobby.deck,Your cards,Thẻ của bạn
+lobby.empty,Your deck is empty. Add cards in Cards.,Bộ bài trống. Hãy thêm thẻ trong mục Thẻ.
+lobby.noLevel,No level yet,Chưa có màn chơi
+lobby.addCoins,+1000 Dog Coins,+1000 xu Chó
+lobby.addGems,+100 Gems,+100 ngọc
+lobby.addShards,+10 shards each,+10 mảnh mỗi thẻ
+lobby.unlockAll,Unlock all,Mở khóa tất cả
+lobby.reset,Reset,Đặt lại
+kit.back,Back,Quay lại
+kit.close,Close,Đóng
+kit.menu,Menu,Menu
+kit.refill,Refill energy,Nạp năng lượng
+goals.quest.login,Log in,Đăng nhập
+goals.quest.chest1,Open 1 chest,Mở 1 rương
+goals.quest.spin1,Spin the wheel,Quay vòng quay 1 lần
+goals.quest.battles3,Play 3 battles,Tham gia 3 trận
+goals.quest.win3,Win 1 battle,Thắng 1 trận
+goals.quest.kill50,Defeat 30 cats,Hạ 30 mèo
+goals.quest.play30,Play 20 cards,Dùng 20 thẻ
+goals.quest.admiral2,Finish 2 battles with an admiral,Hoàn thành 2 trận với đô đốc
+goals.record.player,Reach player level {0},Đạt cấp người chơi {0}
+goals.record.levels,Clear stage {0},Vượt màn {0}
+goals.record.logins,Log in on {0} days,Đăng nhập {0} ngày
+goals.record.daily,Complete {0} daily quests,Xong {0} nhiệm vụ ngày
+goals.record.spins,Spin the wheel {0} times,Quay vòng quay {0} lần
+goals.record.chests,Open {0} chests,Mở {0} rương
+goals.record.cards,Own {0} distinct cards,Sở hữu {0} thẻ khác nhau
+goals.record.admirals,Own {0} admirals,Sở hữu {0} đô đốc
+goals.record.troops,Own {0} troop cards,Sở hữu {0} thẻ lính
+goals.record.spells,Own {0} spell cards,Sở hữu {0} thẻ phép
+goals.record.items,Collect {0} item types,Thu thập {0} loại đồ
+goals.record.coins,Earn {0} coins,Kiếm {0} xu
+goals.record.kills,Defeat {0} cats,Hạ {0} mèo
+goals.record.battles,Play {0} battles,Tham gia {0} trận
+goals.record.wins,Win {0} battles,Thắng {0} trận
+goals.record.played,Play {0} cards,Dùng {0} thẻ
+goals.record.streak,Win {0} battles in a row,Thắng liên tiếp {0} trận
+goals.record.captains,Win with {0} admirals,Thắng với {0} đô đốc
+goals.record.upgrades,Upgrade cards {0} times,Nâng cấp thẻ {0} lần
+goals.record.ranks,Rank up {0} times,Nâng sao {0} lần
+goals.record.crafted,Craft {0} items,Chế tạo {0} món đồ
+goals.record.promoted,Promote cards {0} times,Thăng bậc thẻ {0} lần
+goals.record.five,Get {0} cards to level 5,Có {0} thẻ đạt cấp 5
+goals.record.ten,Get {0} cards to level 10,Có {0} thẻ đạt cấp 10
+goals.daily,Daily quests,Nhiệm vụ ngày
+goals.records,Achievements,Thành tựu
+goals.reset,Resets in {0},Làm mới sau {0}
+goals.completed,Completed {0}/{1},Hoàn thành {0}/{1}
+goals.lifetime,Lifetime records,Thành tích trọn đời
+goals.ready,Ready to claim {0},Có thể nhận {0}
+goals.none,All rewards claimed,Đã nhận hết thưởng
+goals.tab.All,All,Tất cả
+goals.tab.Journey,Journey,Hành trình
+goals.tab.Collection,Collection,Bộ sưu tập
+goals.tab.Battles,Battles,Chiến đấu
+goals.tab.Upgrades,Upgrades,Nâng cấp
+goals.claim,Claim,Nhận
+goals.claimed,Claimed,Đã nhận
+refill.title,Refill energy,Nạp năng lượng
+refill.reward,+{0} energy,+{0} năng lượng
+refill.top,Full refill,Nạp đầy
+refill.left,{0}/{1} left today,Hôm nay còn {0}/{1} lượt
+refill.watch,Watch ad,Xem quảng cáo
+refill.empty,No ads left,Hết lượt
+refill.full,Energy full,Năng lượng đã đầy
+refill.need,Need {0} more gems,Thiếu {0} kim cương
+refill.reset,Ad views and prices reset at midnight,Lượt xem và giá nạp đặt lại lúc 0 giờ
+hud.resume,Resume,Tiếp tục
+hud.cancel,Cancel,Hủy
+hud.victory,Victory!,Chiến thắng!
+hud.defeat,Defeat,Thất bại
+hud.home,Home,Về đảo
+hud.replay,Replay,Đánh lại
+hud.stage,Stage {0},Màn {0}
+hud.first,Stage {0} · First win,Màn {0} · Thắng lần đầu
+hud.unlock,Stage {0} unlocked,Đã mở màn {0}
+hud.intro,First battle,Trận đầu
+hud.training,Training,Huấn luyện
+hud.level,Player level {0},Cấp người chơi {0}
+hud.chest.basic,Basic Chest,Rương thường
+hud.chest.tower,Tower Chest,Rương tháp
+hud.card,New card · {0},Thẻ mới · {0}
+hud.shards,{0} shards,Mảnh {0}
+hud.aim,Aim at groups of cats to hit them all with one shell.,Nhắm vào nhóm mèo để một phát pháo trúng cả bọn.
+hud.group,Send your dogs into battle together.,Cho các chú cún cùng xông lên tấn công.
+hud.upgrade,Use Dog Coins to level up your cards.,Dùng Xu Cún để nâng cấp thẻ.
+hud.poor,Not enough meat,Thiếu thịt
+cards.sort,Sort by,Sắp xếp
+cards.defaultOrder,Default,Mặc định
+cards.view,View,Hiển thị
+cards.grid,Grid,Lưới
+cards.list,List,Danh sách
+cards.locked,Locked,Chưa mở
+cards.enough,Enough shards,Đủ mảnh mở
+cards.max,MAX,TỐI ĐA
+cards.grade0,White,Trắng
+cards.grade1,Green,Xanh lá
+cards.grade2,Blue,Xanh dương
+cards.grade3,Purple,Tím
+cards.grade4,Orange,Cam
+cards.grade5,Red,Đỏ
+cards.transition,{0} → {1},{0} → {1}
+cards.promoted,Promoted!,Thăng bậc!
+cards.ranked,Rank up!,Nâng sao!
+cards.newCard,New card!,Thẻ mới!
+cards.admiral,Admiral,Đô đốc
+cards.continue,Tap to continue,Chạm để tiếp tục
+cards.openChest,Tap to open,Chạm để mở
+cards.new,NEW!,MỚI!
+cards.nextChest,Next chest ({0}),Rương tiếp theo ({0})
+cards.ok,OK,OK
+cards.equipment,Equipment,Trang bị
+cards.readyOne,{0} item ready to equip,Có {0} món sẵn sàng lắp
+cards.readyMany,{0} items ready to equip,Có {0} món sẵn sàng lắp
+cards.missing,Find {0} more to promote,Tìm thêm {0} món để thăng bậc
+cards.dropStages,May drop on stages {0},Có thể nhận ở màn {0}
+cards.recipe,Materials needed,Nguyên liệu cần có
+cards.craft,Craft,Ghép
+cards.noDrop,No stages drop this item yet.,Chưa có màn nào rơi món này.
+cards.close,Close,Đóng
+cards.interval,Attack interval,Chu kỳ đánh
+cards.speed,Move speed,Tốc chạy
+cards.armor,Armor,Giáp
+cards.charge,Charge time,Thời gian nạp
+cards.shooterInfo,Fires at enemies in range.,Bắn kẻ địch trong tầm.
+cards.strength,Push strength,Lực đẩy
+cards.duration,Duration,Thời gian
+cards.windInfo,Blows enemies back toward their base.,Thổi kẻ địch về phía căn cứ của chúng.
+cards.wallHealth,Health per segment,Máu mỗi đoạn
+cards.wallLength,Wall segments,Số đoạn tường
+cards.wallInfo,Blocks the path with a wall.,Dựng tường chắn đường.
+prep.fight,Battle,Giao tranh
+prep.edit,Edit,Sửa
+prep.play,Fight!,Vào trận
+prep.deck,Deck {0},Bộ bài {0}
+prep.done,Done,Xong
+prep.owned,Owned cards,Thẻ đã có
+prep.level,LV {0},Cấp {0}
+prep.pick,Select admirals,Chọn đô đốc
+prep.promote,Make commander,Làm Thủy sư
+prep.commander,Commander,Thủy sư
+prep.choose,Choose a seat for {0},Chọn ghế cho {0}
+prep.swap,Swap with {0},Đổi với {0}
+prep.empty,No reserve admirals,Chưa có đô đốc dự bị
+prep.stage,Stage {0},Màn {0}
+prep.objective,Destroy the cat base,Phá hủy căn cứ mèo
+prep.coins,Dog Coins,Xu Cún
+prep.xp,Experience,Kinh nghiệm
+prep.gems,Gems,Kim cương
+prep.random,Random card shards,Mảnh thẻ ngẫu nhiên
+prep.loot,Rewards,Phần thưởng

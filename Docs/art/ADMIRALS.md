@@ -24,7 +24,7 @@ to make him sit:
 | | Bang chủ (Kiều Phong) | Bà Sương | Tù trưởng |
 | --- | --- | --- | --- |
 | Build | broad shoulders (1.15 wide) | body short (0.65) | stock |
-| Fur | paler than the stock dog | white | darker than the stock dog, muzzle a little darker than his fur |
+| Fur | paler than the stock dog | white | warm brown fur, slightly lighter caramel muzzle, dark brown ears and a near-black nose |
 | Head | khăn xếp turban: black wrap in front, pale cloth round the rest, a soft bag on top; ears tucked under its edge; a stubble beard band | fluffy hat | headband with a fan of feathers; ears under the band |
 | Clothes | cream robe with striped cuffs; grey shawl in charcoal stripes, one seamless piece (seated it spreads over the lap and the seat); white trousers, brown boots | icy-blue coat edged in white fluff; a gown of three even steps from the hip down, no feet showing | fur mantle, fang necklace, hide skirt with tassels, bands on wrists and shins |
 | Held | nothing | umbrella (1.08 long), same paw both poses, seated the paw beside her chin so the shaft clears head and hat | staff (1.5 long, held 0.55 from its foot), paw out in front in both poses so it clears the chair |
@@ -66,8 +66,9 @@ chair with a small dip. Sitting down is the same run backwards. What hides the s
 - In the Gallery, tab Admirals: every starter in one and the same chair at one and the same table (the first
   chair's, `AdmiralChair`), the table laid with his own things, so the admirals are judged against the same
   furniture; the camera stays put from one admiral to the next. Stand up / Sit down plays the move.
-- The default chair order is Tù trưởng, Bang chủ, Bà Sương. In battle the selected admiral takes the back
-  chair, swapping both seats and table items with its default occupant. Lit as the ship's cloth (it takes the skin as its picture), casting shadows, taking
+- The default chair order is Tù trưởng, Bang chủ, Bà Sương. In battle the commander takes the central back
+  chair. Left and right officers occupy independent optional chairs. The models and table kits move together
+  and an empty chair stays down. Lit as the ship's cloth (it takes the skin as its picture), casting shadows, taking
   none.
 - The ship model's tables are bare; each admiral brings his own things.
 - Not in the game yet: the idles (the pieces are at rest); in battle the admirals stay seated.

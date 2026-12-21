@@ -80,11 +80,12 @@ Thẻ sau có thể cùng vai trò nhưng phải đổi lấy một điểm yế
 
 Đô đốc là con chó ngồi trên ngai của tàu.
 
-- Mỗi deck có đúng **một** Đô đốc, ở slot riêng. Deck không có Đô đốc là không hợp lệ. Đầu game người chơi chọn 1 trong 3 Đô đốc khởi đầu (xem [FTUE.md](FTUE.md)).
-- Mỗi Đô đốc có đúng **một skill**, là tác dụng duy nhất của nó trong trận.
+- Mỗi deck mang **1–3** Đô đốc khác nhau, ở các slot riêng. Deck không có Đô đốc là không hợp lệ. Đầu game người chơi chọn 1 trong 3 Đô đốc khởi đầu (xem [FTUE.md](FTUE.md)).
+- Mỗi bộ có một **Thủy sư** và tối đa hai Đô đốc phụ. Mọi Đô đốc trong đội đều đóng góp nội tại.
+- Trong bảng kĩ năng, dùng hai nhãn **Nội tại** và **Kĩ năng Thủy sư**. Chỉ Thủy sư được kích hoạt kĩ năng thứ hai.
 - Skill không tốn thịt, dùng lại được, chỉ có thời gian init và cooldown.
 - Skill không nằm trong danh sách thẻ đánh mà ở riêng góc phải màn hình.
-- Đổi Đô đốc là đổi skill. Về sau một deck có thể mang tối đa 3 Đô đốc, mỗi skill một ô.
+- Đổi Thủy sư sẽ đổi kĩ năng kích hoạt. Khi bổ nhiệm một Đô đốc phụ, Thủy sư cũ chuyển sang vị trí phụ của người đó.
 
 ### 3 Đô đốc khởi đầu
 
@@ -99,7 +100,7 @@ Mỗi con một hướng chơi. Chi tiết skill chốt khi thiết kế tướn
 ### Bang chủ
 
 - Con chó trong vai bang chủ một bang võ hiệp. Tên trong game là tên của mình, không dùng tên Kim Dung.
-- Skill **Chưởng Rồng**: luồng rồng chạy dọc đường chính từ tàu về phía mèo, gây sát thương và đẩy lùi.
+- Skill **Chưởng Rồng**: nhắm một vị trí trên bản đồ. Rồng bay từ tàu đến điểm đã chọn, gây sát thương và đẩy lùi tại đó.
 
 ### Đô đốc dự kiến
 

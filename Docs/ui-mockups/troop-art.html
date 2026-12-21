@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tranh thẻ · Đội quân Cún</title>
+<script src="ui-v2.js"></script>
+<style>
+@font-face{font-family:Baloo;src:url(../../Assets/_Project/UI/Fonts/Baloo2-Variable.ttf)}
+@font-face{font-family:Bungee;src:url(../../Assets/_Project/UI/Fonts/Bungee-Regular.ttf)}
+*{box-sizing:border-box}
+body{margin:0;color:#faf6e9;background:#101a2c;font:600 16px Baloo,sans-serif;--ink:#1b1b2a}
+main{max-width:840px;margin:auto;padding:24px 16px;text-align:center}
+header,nav,.pair,.controls{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:18px}
+h1,h2,p{margin:0}
+h1{font:23px Bungee}
+h2{font-size:23px;line-height:1.25}
+button{cursor:pointer;color:inherit;font:inherit;background:#25344c;border:0;border-radius:8px;padding:7px 16px}
+button[aria-pressed=true]{background:#ffcf57;color:var(--ink)}
+.pair{flex-wrap:nowrap;gap:clamp(12px,7vw,88px);padding:36px 6px 20px;border-radius:20px;background:radial-gradient(ellipse at 50% 110%,#4f9caa 0%,#275b80 56%,#203755 100%)}
+article{min-width:0}
+p{color:#c7edfe;font-size:15px}
+.slot{width:min(224px,39vw);aspect-ratio:4/5;margin:0 auto 14px;container-type:inline-size}
+.face{position:relative;width:100%;height:100%;font:9cqw Bungee;filter:drop-shadow(0 2cqw 0 #11233d66)}
+.frame{position:absolute;inset:0;background:#eee;border:2.68cqw solid var(--ink);border-radius:16cqw 2.68cqw 2.68cqw 2.68cqw;padding:3.57cqw 3.57cqw 4.46cqw;box-shadow:inset 0 -2.68cqw #aaa}
+.art{height:100%;position:relative;border:1.79cqw solid var(--ink);overflow:hidden;background:radial-gradient(white,#a8e4ff 80%)}
+.art img{width:100%;height:100%;object-fit:cover;display:block;object-position:var(--focus) center}
+.old img{object-fit:contain;transform:translateY(4%)}
+.cost,.face:before{content:"";position:absolute;left:-6.25cqw;top:-8.93cqw;width:44.64cqw;height:44.64cqw;background:center/contain no-repeat url(../../Assets/_Project/UI/Icons/meat-outer.svg)}
+.cost{background-image:url(../../Assets/_Project/UI/Icons/meat.svg);display:grid;place-items:center;font-size:13.4cqw;-webkit-text-stroke:2.5cqw var(--ink);paint-order:stroke}
+.level,.grade,.rank{position:absolute;display:grid;place-items:center;border:1.79cqw solid var(--ink);background:#eee;color:var(--ink)}
+.rank{top:6.25cqw;right:6.25cqw;border-width:0 0 1.79cqw 1.79cqw;border-bottom-left-radius:6cqw;padding:0 0 1.34cqw 1.79cqw}
+.rank:before{content:"";width:5.36cqw;height:5.36cqw;background:#ffd23a;border:1.79cqw solid var(--ink);border-radius:50%;margin-top:-2.23cqw}
+.level{bottom:0;left:0;width:18cqw;height:17cqw;background:#aaa;color:white;font:650 12.5cqw/1 Baloo;border-width:1.79cqw 1.79cqw 0 0;border-color:#838383;border-top-right-radius:3cqw}
+.grade{bottom:7.14cqw;right:6.25cqw;width:15.18cqw;height:15.18cqw;border-width:1.79cqw 0 0 1.79cqw;border-top-left-radius:3.57cqw}
+.hand{margin-top:12px;gap:12px;padding:22px 0 14px;background:linear-gradient(165deg,#90cd70,#65b268)}
+.hand.sea{background:linear-gradient(160deg,#56d6e4,#2283be)}
+.hand .slot{width:96px;margin:0}
+.controls{margin-top:18px;color:#bad1eb}
+.controls button{padding:4px 14px}
+dialog{padding:0;border:0;background:transparent;cursor:zoom-out}
+dialog::backdrop{background:#07101ee6}
+dialog img{display:block;max-height:88vh;max-width:92vw}
+.pair:first-of-type .slot{cursor:zoom-in}
+.admirals #gallery{gap:clamp(6px,2vw,24px)}
+.admirals #gallery .slot{width:min(224px,28vw)}
+.admirals .frame{border-radius:3cqw;background:#ffcf57;box-shadow:inset 0 -2.68cqw #ce8125}
+.admirals .face:before,.admirals .level,.admirals .grade,.admirals .rank,.admirals .cost{display:none}
+.admirals .hand{gap:1vw}
+.admirals .hand .slot{width:min(96px,29vw)}
+body:not(.admirals) #gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding-inline:12px}
+body:not(.admirals) #gallery .slot{width:min(100%,186px)}
+body:not(.admirals) h2{font-size:clamp(16px,2.5vw,21px)}
+.free .face:before,.free .cost{display:none}
+.free .frame{border-radius:2.68cqw}
+.rank{display:flex}
+.rank i{box-sizing:content-box;width:5.36cqw;height:5.36cqw;background:#ffd23a;border:1.79cqw solid var(--ink);border-radius:50%;margin:-2.23cqw 0 0 0.8cqw}
+@media(max-width:720px){
+  body:not(.admirals) #gallery{grid-template-columns:repeat(2,1fr);row-gap:26px}
+  body:not(.admirals) .hand{gap:1vw}
+  body:not(.admirals) .hand .slot{width:min(96px,21vw)}
+}
+@media(max-width:600px){header{justify-content:center}h2{font-size:17px}p{font-size:13px}main{padding:14px 8px}}
+</style>
+<main>
+  <header><h1>Đội quân Cún</h1><nav>
+    <button id="admirals" aria-pressed="false">Đô đốc</button>
+    <button id="newArt" aria-pressed="true">Tranh mới</button>
+    <button id="oldArt" aria-pressed="false">Ảnh cũ</button>
+  </nav></header>
+  <section class="pair" id="gallery"></section>
+  <div class="controls"><span id="sizeLabel">Trong trận · 96 px</span>
+    <button id="grass" aria-pressed="true">Đảo</button><button id="sea" aria-pressed="false">Biển</button>
+  </div>
+  <section class="pair hand" id="hand"></section>
+  <dialog id="zoom"><img alt=""></dialog>
+</main>
+<script>
+const cards = [
+  {id:'bone_basher', previous:'melee', name:'Cún Phang Xương', role:'Cận chiến', cost:10, focus:44},
+  {id:'bone_slinger', previous:'ranged', name:'Cún Liệng Xương', role:'Tầm xa', cost:12, focus:48},
+  {id:'ground_slam', previous:'guardian', name:'Cún Nện Đất', role:'Hộ pháp', cost:20, stars:3, count:1},
+  {id:'reel_pup', previous:'goldmine', name:'Cún Giật Cần', role:'Câu cá', count:1}
+]
+const admirals = [
+  {id:'admiral_bang',name:'Bang chủ'},
+  {id:'admiral_frost',name:'Bà Sương'},
+  {id:'admiral_chief',name:'Tù trưởng'}
+]
+const element = id => document.getElementById(id)
+function render(mode) {
+  const leaders = mode === 'admirals'
+  const old = mode === 'oldArt'
+  document.body.classList.toggle('admirals',leaders)
+  element('sizeLabel').textContent = 'Xem thẻ thu nhỏ'
+  for (const button of document.querySelectorAll('nav button')) button.setAttribute('aria-pressed',button.id === mode)
+  element('gallery').replaceChildren()
+  element('hand').replaceChildren()
+  for (const card of leaders ? admirals : cards) {
+    const file = old ? '../../Assets/_Project/Resources/CardPortraits/card_'+card.previous+'.png' : 'img/'+card.id+'.png'
+    const slot = document.createElement('div')
+    slot.className = card.cost ? 'slot' : 'slot free'
+    slot.style.setProperty('--focus',(card.focus ?? 50)+'%')
+    slot.innerHTML = `<div class="face"><div class="frame"><div class="art ${old?'old':''}">
+      <img src="${file}" alt="${card.name}"><span class="level">1</span></div></div>
+      <span class="grade">W</span><span class="rank">${'<i></i>'.repeat((card.stars ?? 1)-1)}</span><span class="cost">${card.cost ?? ''}</span></div>`
+    element('hand').append(slot.cloneNode(true))
+    const article = document.createElement('article')
+    article.innerHTML = `<h2>${card.name}</h2>`
+    if (!leaders) article.insertAdjacentHTML('beforeend',`<p>${card.role} · ${card.count ?? 2} cún</p>`)
+    slot.tabIndex = 0
+    slot.setAttribute('role','button')
+    slot.setAttribute('aria-label','Xem ảnh gốc '+card.name)
+    slot.onclick = () => {
+      const portrait = element('zoom').querySelector('img')
+      portrait.src = file
+      portrait.alt = card.name
+      element('zoom').showModal()
+    }
+    slot.onkeydown = event => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); slot.click() }
+    }
+    article.prepend(slot)
+    element('gallery').append(article)
+  }
+}
+function toggle(first,second,update) {
+  for(const id of [first,second]) element(id).onclick = () => {
+    element(first).setAttribute('aria-pressed',id===first)
+    element(second).setAttribute('aria-pressed',id===second)
+    update(id===second)
+  }
+}
+for (const button of document.querySelectorAll('nav button')) button.onclick = () => render(button.id)
+toggle('grass','sea',enabled => element('hand').classList.toggle('sea',enabled))
+element('zoom').onclick = () => element('zoom').close()
+render(location.hash === '#admirals' ? 'admirals' : 'newArt')
+</script>
+</html>

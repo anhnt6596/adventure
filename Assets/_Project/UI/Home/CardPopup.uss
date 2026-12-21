@@ -49,7 +49,7 @@
     position: absolute;
     left: 0;
     width: 960px;
-    top: 416px;
+    top: 320px;
     align-items: center;
 }
 
@@ -62,8 +62,24 @@
 }
 
 .detail__unit {
-    width: 340px;
-    height: 340px;
+    width: 420px;
+    height: 420px;
+}
+
+.detail__model--art {
+    top: 288px;
+    left: 252px;
+    width: 456px;
+    height: 456px;
+    overflow: hidden;
+    border-radius: 52px;
+    border-width: 8px;
+    border-color: #412538;
+}
+
+.detail__model--art .detail__unit {
+    width: 100%;
+    height: 100%;
 }
 
 /* rank: the earned stars, the shard bar or MAX, RANK UP or UNLOCK */
@@ -71,7 +87,7 @@
     position: absolute;
     left: 0;
     width: 960px;
-    top: 808px;
+    top: 782px;
     align-items: center;
 }
 
@@ -99,10 +115,28 @@
     background-color: rgb(224, 168, 26);
 }
 
-.detail__bar {
-    width: 520px;
+.detail__progress {
+    width: 340px;
+    margin-left: 64px;
     height: 56px;
+    flex-shrink: 0;
     margin-top: 16px;
+}
+
+.detail__bar {
+    width: 100%;
+    height: 100%;
+    border-radius: 0 14px 14px 0;
+}
+
+.detail__mini-card {
+    position: absolute;
+    left: -74px;
+    top: -12px;
+    width: 80px;
+    height: 80px;
+    background-image: url("../Icons/card-shards.svg");
+    -unity-background-scale-mode: scale-to-fit;
 }
 
 .detail__bar .shard-bar__text {
@@ -112,6 +146,10 @@
 .detail__rank-button {
     min-width: 360px;
     margin-top: 16px;
+}
+
+.detail__rank-button.detail__rank-up {
+    min-width: 324px;
 }
 
 /* the right half: the LEVEL and GEAR tabs over their panel */
@@ -132,7 +170,8 @@
     border-width: 6px;
     border-bottom-width: 0;
     border-color: rgb(27, 27, 42);
-    border-radius: 12px 12px 0 0;
+    border-radius: 24px 24px 0 0;
+    border-color: #643822;
     font-size: 30px;
     -unity-text-align: middle-center;
     color: rgb(90, 58, 18);
@@ -145,6 +184,36 @@
     color: rgb(54, 34, 14);
 }
 
+.detail__arrow {
+    position: absolute;
+    top: 50%;
+    margin-top: -54px;
+    width: 96px;
+    min-width: 96px;
+    height: 108px;
+    border-radius: 22px;
+    padding: 0;
+}
+
+.detail__arrow--previous { left: 36px; }
+.detail__arrow--next { right: 36px; }
+
+.detail__chevron {
+    width: 36px;
+    height: 36px;
+    border-color: white;
+    border-top-width: 10px;
+    border-right-width: 10px;
+    rotate: 45deg;
+    margin-right: 12px;
+}
+
+.detail__arrow--previous .detail__chevron {
+    rotate: -135deg;
+    margin-right: 0;
+    margin-left: 12px;
+}
+
 .detail__pane {
     position: absolute;
     left: 976px;
@@ -154,8 +223,8 @@
     padding: 28px 32px;
     background-color: rgb(255, 246, 224);
     border-width: 6px;
-    border-color: rgb(27, 27, 42);
-    border-radius: 12px;
+    border-color: #643822;
+    border-radius: 28px;
 }
 
 .detail__tab-page {
@@ -241,6 +310,19 @@
 
 .detail__actions .btn {
     margin: 0 8px;
+    min-width: 0;
+    flex-shrink: 1;
+    padding: 2px 14px;
+    font-size: 28px;
+}
+
+.detail__actions .btn__price {
+    margin-left: 10px;
+    padding: 0 10px;
+}
+
+.detail__actions .btn__amount {
+    font-size: 28px;
 }
 
 /* the bubble over the grey LEVEL UP: why it does nothing, fading out by itself */
@@ -293,7 +375,14 @@
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: center;
-    margin: 12px 0 0 0;
+    align-content: center;
+    flex-grow: 1;
+    margin: 24px 0 0 0;
+}
+
+.detail__slots--four {
+    width: 450px;
+    align-self: center;
 }
 
 .gear-slot {
@@ -302,23 +391,52 @@
     margin: 0 16px 28px 16px;
     background-color: rgb(233, 220, 188);
     border-width: 6px;
-    border-color: rgb(183, 166, 126);
-    border-radius: 12px;
+    border-color: #b79b70;
+    border-radius: 22px;
 }
 
 .gear-slot--in {
-    background-color: rgb(188, 217, 255);
-    border-color: rgb(27, 27, 42);
+    background-color: #d7ecff;
+    border-color: #6389ac;
 }
 
-.gear-slot__strip {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 8px;
-    background-color: rgb(143, 182, 234);
+.gear-header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 36px;
+    color: #643822;
 }
+
+.gear-count { color: #285a42; }
+.gear-slot--ready { border-color: #357843; }
+.gear-slot--ready .gear-slot__veil { background-color: rgba(16,56,35,0.6); }
+.gear-mark { width: 58px; height: 58px; align-items: center; justify-content: center; margin-bottom: 8px; }
+.gear-plus { width: 52px; height: 12px; background-color: #8bff7e; border-radius: 5px; }
+.gear-plus-bar { position: absolute; left: 23px; top: 3px; width: 12px; height: 52px; background-color: #8bff7e; border-radius: 5px; }
+.gear-slot--text .gear-slot__name { bottom: 64px; -unity-font-style: bold; }
+.gear-slot--text .gear-slot__veil { top: auto; height: 64px; flex-direction: row; border-radius: 0 0 14px 14px; }
+.gear-slot--text .gear-mark { scale: 0.55 0.55; margin: 0 -6px 0 -16px; }
+.gear-slot--text .gear-slot__action { font-size: 24px; color: white; }
+.gear-overlay {
+    position: absolute;
+    left: 0; right: 0; top: 0; bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(28,17,44,0.76);
+}
+.gear-sources {
+    width: 760px;
+    padding: 36px;
+    border-radius: 30px;
+    border-width: 6px;
+    border-color: #643822;
+    background-color: #fff6e0;
+    font-size: 36px;
+    color: #472518;
+}
+.gear-sources ScrollView { max-height: 440px; margin: 20px 0; }
+.gear-sources .btn { margin-top: 16px; }
 
 .gear-slot__icon {
     position: absolute;
@@ -351,7 +469,7 @@
     justify-content: center;
     align-items: center;
     background-color: rgba(18, 20, 38, 0.55);
-    border-radius: 6px;
+    border-radius: 16px;
 }
 
 .gear-slot__action {
@@ -363,6 +481,10 @@
 
 .detail__note {
     margin: 20px 0;
+    padding: 14px;
+    border-radius: 20px;
+    background-color: #ffebbf;
+    -unity-font-style: bold;
     font-size: 30px;
     -unity-text-align: middle-center;
     color: rgb(106, 83, 48);
@@ -383,10 +505,11 @@
     bottom: 0;
     margin: 0;
     padding: 4px 0 0 0;
-    font-size: 34px;
+    font-size: 40px;
+    letter-spacing: -1.6px;
     -unity-text-align: middle-center;
     color: rgb(255, 248, 239);
-    -unity-text-outline-width: 3px;
+    -unity-text-outline-width: 4px;
     -unity-text-outline-color: rgb(27, 27, 42);
 }
 

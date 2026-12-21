@@ -128,20 +128,21 @@ public class CardBattleMatch : IStartable, ITickable
         bool shipMap = BattleIsland.For(!string.IsNullOrEmpty(def.mapId) ? def.mapId : _config.mapId);
         foreach (var c in _config.deck)
         {
-            if (c == null || !Collection.InDeck(c.id)) continue;
+            if (c == null) continue;
+            bool officer = c.kind == CardKind.Admiral;
+            if (!Collection.InDeck(c.id) && !(officer &&
+                (c.id == Collection.Officer(Collection.ActiveDeck, CardCollection.Seat.Left) ||
+                 c.id == Collection.Officer(Collection.ActiveDeck, CardCollection.Seat.Right)))) continue;
             int cardLevel = Mathf.Max(1, Collection.Level(c.id));
             if (c.kind == CardKind.Guard) continue;   // mans a post of the keep (World.PlayerBaseGuards), not in the hand
-            if (c.kind == CardKind.Admiral)
-            {
-                deck.Insert(0, c.AsSkill());   // the admiral's skill, first in the hand
-                continue;
-            }
-            if (c.fisher && shipMap)
+            // All three seats contribute configured passives. Only the commander gets an active skill.
+            if (officer && c.id == Collection.Admiral) deck.Insert(0, c.AsSkill());
+            if (!officer && c.fisher && shipMap)
             {
                 deck.Add(c.AsFishing(_config.fishCardCost, _config.fishCardCooldown));
                 continue;
             }
-            if (c.kind != CardKind.Passive) { deck.Add(c); continue; }
+            if (!officer && c.kind != CardKind.Passive) { deck.Add(c); continue; }
             gold += c.StartGoldAt(cardLevel);
             if (c.giantBone > 0f)
             {
@@ -229,7 +230,10 @@ public class CardBattleMatch : IStartable, ITickable
         // The cats' first island in the new 3D look, its ship the player's base (BattleIsland).
         CatIsland island = BattleIsland.For(MapId) ? BattleIsland.Build(map, World.GuardHeight) : null;
         World.Ship = island != null ? island.Ship : null;
-        if (World.Ship != null) World.Ship.SeatCaptain(OpeningSequence.ModelFor(Collection.Admiral));
+        if (World.Ship != null)
+            World.Ship.SeatOfficers(OpeningSequence.ModelFor(Collection.Admiral),
+                OpeningSequence.ModelFor(Collection.Officer(Collection.ActiveDeck, CardCollection.Seat.Left)),
+                OpeningSequence.ModelFor(Collection.Officer(Collection.ActiveDeck, CardCollection.Seat.Right)));
         if (!World.Build(map, terrain)) return;
         if (terrain != null)
         {
@@ -340,9 +344,12 @@ public class CardBattleMatch : IStartable, ITickable
         State = MatchState.Playing;
     }
 
+    public bool FirstClear { get; private set; }
+    public bool Paused { get; set; }
+
     public void Tick()
     {
-        if (DialogueActive) return;
+        if (Paused || DialogueActive) return;
         if (_landing != null && (_landIn -= Time.deltaTime) <= 0f)
         {
             _landing.Landed = true;
@@ -442,7 +449,7 @@ public class CardBattleMatch : IStartable, ITickable
     public bool CanPlayOnPedestal(int slot)
     {
         var card = Hand.Get(slot);
-        return State == MatchState.Playing && card != null && card.kind == CardKind.Tower && Hand.Ready(slot)
+        return !Paused && State == MatchState.Playing && card != null && card.kind == CardKind.Tower && Hand.Ready(slot)
                && PickedPedestal >= 0 && World.CanPlayTower(card, PickedPedestal) && Economy.CanAfford(CostOf(card));
     }
 
@@ -492,6 +499,7 @@ public class CardBattleMatch : IStartable, ITickable
                 Collection.SpendEnergy(Collection.EnergyCost(LevelIndex));
                 var keep = World.PlayerBase != null ? World.PlayerBase.Health : null;
                 StarsWon = Collection.StarsFor(keep != null && keep.MaxHp > 0f ? keep.Hp / keep.MaxHp : 0f);
+                FirstClear = Collection.Stars(LevelIndex) == 0;
                 Collection.RecordStars(LevelIndex, StarsWon);
             }
             bool firstWin = won && !Collection.LevelOpen(LevelIndex + 1);

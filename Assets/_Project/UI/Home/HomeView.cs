@@ -9,19 +9,19 @@ using UnityEngine.UIElements;
 // The menu outside battle, laid out the way card games lay theirs: coins along the top, the tab bar along the
 // bottom. Battle shows the stage: its levels as a row of stops, cleared, open or locked, the one picked with the
 // cards it is played with, and the button into it. Cards is a full-screen page over both bars (UI_DESIGN Cards
-// page): the battle deck being edited, then the admirals and the other cards, owned first and the ones still to
+// page): the admirals and the other cards, owned first and the ones still to
 // unlock greyed after them; its back button returns to the page it was opened from.
 //
 // Shop holds the chests: each free once every few hours, or for gems meanwhile, opened there and then (ChestPopup),
 // its cards turned over one by one; while it is not free it shows how long is left.
 //
-// Tapping a card opens a small menu under it: Info (CardPopup), Use or Remove, and Upgrade when the shards and
+// In the deck editor a card opens a menu: Info (CardPopup), Use or Remove, and Upgrade when the shards and
 // coins are there. Use on a card outside a full deck asks for a deck card to swap with; the deck lights up until
 // one is tapped or the swap is cancelled.
 //
 // UXML/USS live next to this file and MUST be named HomeView.* (the registry matches by file name). Data is pushed
 // with Bind after Show, as the App-scope UISystem cannot resolve the battle scene's services.
-public class HomeView : UIView
+public partial class HomeView : UIView
 {
     public override UILayer DefaultLayer => UILayer.HUD;
 
@@ -41,7 +41,6 @@ public class HomeView : UIView
     readonly Label _questsReady, _achievementsReady;
     readonly Label _playerLevel, _wheelSpins, _loginReady, _cardsNotice, _adGemsLeft, _energyCount, _energyNext;
     readonly Button _skipButton;
-    readonly Label _battleCost;
     readonly Button _adGems;
     bool _adPlaying;   // an ad for gems is showing: the button waits for it
     readonly Label _storedCount;
@@ -60,7 +59,8 @@ public class HomeView : UIView
     readonly ScrollView _cardsScroll;
     readonly Dictionary<string, VisualElement> _collectionFaces = new Dictionary<string, VisualElement>();
     readonly Dictionary<string, VisualElement> _deckFaces = new Dictionary<string, VisualElement>();
-    readonly VisualElement _deckTabsBattle, _deckTabsCards;
+    readonly VisualElement _deckTabsBattle, _deckTabsCards, _deckEditor;
+    bool _editingDeck;
     HomeGuide _tutorial;
     readonly DeckDrag _drag;
     // Carrying cards in and out of the deck is off: taps misfired as drags. The card menu's Use/Remove does it.
@@ -101,6 +101,7 @@ public class HomeView : UIView
         _collectionGrid = root.Q<VisualElement>("collection-grid");
         _deckTabsBattle = root.Q<VisualElement>("deck-tabs-battle");
         _deckTabsCards = root.Q<VisualElement>("deck-tabs-cards");
+        _deckEditor = root.Q<VisualElement>("deck-editor");
         var scroll = _cardsScroll = root.Q<ScrollView>("cards-scroll");
         scroll.contentContainer.AddToClassList("cards-list__content");
         scroll.verticalScrollerVisibility = ScrollerVisibility.Hidden;
@@ -113,16 +114,7 @@ public class HomeView : UIView
         _levelPath = root.Q<VisualElement>("level-path");
         _levelName = root.Q<Label>("level-name");
         _battleButton = root.Q<Button>("battle-button");
-        // A level is played only with its energy in hand; short of it, the refills open instead.
-        _battleButton.clicked += () =>
-        {
-            if (_level < 0 || _cards == null) return;
-            if (_cards.CanAffordLevel(_level)) _battle?.Invoke(_level);
-            else _root.Add(new EnergyPopup(_cards));
-        };
-        _battleCost = new Label { pickingMode = PickingMode.Ignore };
-        _battleCost.AddToClassList("battle-cost");
-        _battleButton.Add(_battleCost);
+        _battleButton.clicked += OpenPreparation;
         _skipButton = root.Q<Button>("skip-button");
         _skipButton.clicked += Skip;
         _energyCount = root.Q<Label>("energy-count");
@@ -133,12 +125,11 @@ public class HomeView : UIView
         Kit.Dress(cancel, Kit.Role.Blue, Kit.Size.Medium);
         cancel.clicked += () => { _using = null; Rebuild(); };
 
-        // The Cards page's frame: header, the sort and filter placeholders, the corner back button.
+        // The Cards page's frame: header, sort and corner back button.
         var cardsPage = root.Q<VisualElement>("page-cards");
-        _cardsHeader = new PageHeader("CARDS", () => { if (_cards != null) _root.Add(new EnergyPopup(_cards)); });
+        _cardsHeader = new PageHeader("", () => { if (_cards != null) _root.Add(new EnergyPopup(_cards)); });
         cardsPage.Add(_cardsHeader);
         Kit.Dress(root.Q<Button>("sort-button"), Kit.Role.Blue, Kit.Size.Icon);
-        Kit.Dress(root.Q<Button>("filter-button"), Kit.Role.Blue, Kit.Size.Icon);
         cardsPage.Add(Kit.CornerBack(() => Show(_back)));
 
         _pages[Page.Battle] = (root.Q<Button>("tab-battle"), root.Q<VisualElement>("page-battle"));
@@ -165,9 +156,14 @@ public class HomeView : UIView
             if (_picked == null || e.target is VisualElement v && (v == _menu || _menu.Contains(v))) return;
             CloseMenu();
         }, TrickleDown.TrickleDown);
+        SetupLobby();
     }
 
     // training: starts the practice match, outside the stage.
+    // Battle results reload the scene before the lobby can open its requested tab.
+    static bool _shopOnNextBind;
+    internal static void RequestShopOnReturn() => _shopOnNextBind = true;
+
     public void Bind(CardCollection cards, CardBattleConfig config, IUISystem ui, Action<int> battle, Action training)
     {
         if (_cards != null) _cards.Changed -= Rebuild;
@@ -178,19 +174,30 @@ public class HomeView : UIView
         _training = training;
         _cards.Changed += Rebuild;
         Current = this;
-        Show(_page);
+        var initialPage = _shopOnNextBind ? Page.Shop : _page;
+        _shopOnNextBind = false;
+        Show(initialPage);
     }
 
     public override void OnHide()
     {
+        ClosePreparation();
         if (Current == this) Current = null;
         if (_cards != null) _cards.Changed -= Rebuild;
         base.OnHide();
     }
 
-    void Show(Page page)
+    void Show(Page page, bool editDeck = false)
     {
         if (page == Page.Cards && _page != Page.Cards) _back = _page;
+        _editingDeck = page == Page.Cards && editDeck;
+        _cardsHeader.Title = _editingDeck ? L.Text("cards.editDeck") : L.Text("cards.title");
+        _pages[Page.Cards].tab.text = L.Text("cards.title");
+        _admiralBand.parent.Q<Label>("admirals-title").text = L.Text("cards.admirals");
+        _admiralBand.parent.Q<Label>("collection-title").text = L.Text("cards.collection");
+        _swapBanner.Q<Label>("swap-text").text = L.Text("cards.swap");
+        _swapBanner.Q<Button>("swap-cancel").text = L.Text("cards.cancel");
+        if (page == Page.Cards) _cardsScroll.scrollOffset = Vector2.zero;
         _page = page;
         _using = null;
         CloseMenu();
@@ -205,9 +212,6 @@ public class HomeView : UIView
     void Rebuild()
     {
         if (_cards == null) return;
-        _coins.text = $"{_cards.DogCoins} Dog Coin";
-        _gems.text = $"{_cards.Gems} Gems";
-        _playerLevel.text = $"Lv {_cards.PlayerLevel}";
         _playerXp.style.width = Length.Percent(_cards.XpToNext > 0 ? 100f * _cards.Xp / _cards.XpToNext : 100f);
         BuildStored();
         _cardsNotice.style.display = _cards.AnyActionable() ? DisplayStyle.Flex : DisplayStyle.None;
@@ -229,10 +233,25 @@ public class HomeView : UIView
         BuildStage();
         BuildShop();
         BuildDeckTabs(_deckTabsBattle, false);
-        BuildDeckTabs(_deckTabsCards, true);
+        var edit = new Button(() => OpenPreparation(true)) { text = L.Text("cards.editDeck") };
+        edit.AddToClassList("deck-tab");
+        _deckTabsBattle.Add(edit);
 
         _cardsHeader.Show(_cards);
-        _deckAverage.text = $"{_cards.Deck.Count}/{_cards.DeckSize}  ·  AVERAGE COST {_cards.AverageCost(_config):0.#}";
+        bool showDeck = _editingDeck || _using != null;
+        _deckEditor.style.display = showDeck ? DisplayStyle.Flex : DisplayStyle.None;
+        _deckFaces.Clear();
+        if (showDeck) BuildDeckEditor();
+        BuildCollection();
+        _swapBanner.EnableInClassList("swap-banner--shown", _using != null);
+        RefreshLobby();
+        _preparation?.Refresh();
+    }
+
+    void BuildDeckEditor()
+    {
+        BuildDeckTabs(_deckTabsCards, true);
+        _deckAverage.text = $"{_cards.Deck.Count}/{_cards.DeckSize}  ·  {L.Text("cards.average")} {_cards.AverageCost(_config):0.#}";
         _admiralSlot.Clear();
         var admiral = Def(_cards.Admiral);
         if (admiral != null)
@@ -242,7 +261,6 @@ public class HomeView : UIView
             _admiralSlot.Add(view);
         }
         _deckGrid.Clear();
-        _deckFaces.Clear();
         for (int i = 0; i < _cards.DeckSize; i++)
         {
             int slot = i;
@@ -272,7 +290,7 @@ public class HomeView : UIView
             var locked = new VisualElement();
             locked.AddToClassList("deck-hole");
             locked.AddToClassList("deck-hole--locked");
-            var text = new Label(reached ? $"UNLOCK\n{next.coins}\nDOG COIN" : $"UNLOCK AT\nLV {next.level}");
+            var text = new Label(reached ? $"{L.Text("cards.unlock")}\n{next.coins}\nDOG COIN" : L.Text("cards.slotLevel", next.level));
             text.AddToClassList("slot-lock");
             text.EnableInClassList("slot-lock--ready", reached && _cards.CanOpenSlot());
             locked.Add(text);
@@ -280,16 +298,26 @@ public class HomeView : UIView
             _deckGrid.Add(locked);
         }
 
+    }
+
+    void BuildCollection()
+    {
+        PrepareCollection();
         // The list: admirals on their band, then the other cards. Each section owned first, by rank, then color,
         // then level, highest first; then the ones not had yet, the closest to unlocking first. A card not had and
         // without a shard of it does not show.
         _admiralBand.Clear();
         _collectionGrid.Clear();
         _collectionFaces.Clear();
+        foreach (var card in VisibleCards())
+            AddToList(card.kind == CardKind.Admiral ? _admiralBand : _collectionGrid, card);
+    }
+
+    IEnumerable<CardDef> VisibleCards()
+    {
         var shown = _config.deck.Where(c => c != null && (_cards.Owns(c.id) || _cards.Shards(c.id) > 0)).ToList();
-        foreach (var c in Ordered(shown.Where(c => c.kind == CardKind.Admiral))) AddToList(_admiralBand, c);
-        foreach (var c in Ordered(shown.Where(c => c.kind != CardKind.Admiral))) AddToList(_collectionGrid, c);
-        _swapBanner.EnableInClassList("swap-banner--shown", _using != null);
+        return Ordered(shown.Where(c => c.kind == CardKind.Admiral))
+            .Concat(Ordered(shown.Where(c => c.kind != CardKind.Admiral)));
     }
 
     IEnumerable<CardDef> Ordered(IEnumerable<CardDef> cards)
@@ -306,11 +334,23 @@ public class HomeView : UIView
 
     void AddToList(VisualElement row, CardDef card)
     {
-        var face = CardFace.Card(card, _cards, unlock: () => _cards.Unlock(card));
-        face.RegisterCallback<ClickEvent>(_ => OpenMenu(card, face));
-        if (_cards.Owns(card.id) && _using == null) Draggable(face, face, card, 1f);
+        bool guided = _tutorial is TowerTutorial guide && guide.panel != null && guide.Guides(card);
+        float zoom = _collectionRows ? 172f / CardFace.Width : 0.94f;
+        Action unlock = null;
+        if (!_collectionRows && !guided && _cards.CanUnlock(card))
+            unlock = () => CardFace.Unlock(_pages[Page.Cards].page, card, _cards);
+        var face = CardFace.Card(card, _cards, zoom, unlock);
+        var cell = _collectionRows ? CollectionRow(card, face) : face;
+        cell.RegisterCallback<ClickEvent>(_ =>
+        {
+            if (_using != null) return;
+            if (_editingDeck || _tutorial is TowerTutorial tower && tower.panel != null && tower.Guides(card))
+                OpenMenu(card, face);
+            else OpenDetails(card);
+        });
+        if (_editingDeck && _cards.Owns(card.id) && _using == null) Draggable(face, face, card, zoom);
         _collectionFaces[card.id] = face;
-        row.Add(face);
+        row.Add(cell);
     }
 
     // The shop: each chest with what is in it, and Open while it is free, else the time left; then the bundles.
@@ -473,7 +513,7 @@ public class HomeView : UIView
     internal void PlayTraining() => _training?.Invoke();
     internal bool OnBattlePage => _page == Page.Battle;
     internal VisualElement BattleTab => _pages[Page.Battle].tab;
-    internal VisualElement PlayButton => _battleButton;
+    internal VisualElement PlayButton => _preparation?.PlayButton ?? _battleButton;
     // Scrolled into view, when it is on the Cards page's list (the menu, say, is not: ScrollTo would throw).
     internal void Reveal(VisualElement e)
     {
@@ -499,7 +539,7 @@ public class HomeView : UIView
         for (int i = 0; i < _cards.DeckCount; i++)
         {
             int deck = i;
-            var tab = new Button(() => { _using = null; _cards.SelectDeck(deck); }) { text = $"DECK {i + 1}  ({_cards.DeckAt(i).Count})" };
+            var tab = new Button(() => { _using = null; _cards.SelectDeck(deck); }) { text = L.Text("cards.deck", i + 1, _cards.DeckAt(i).Count) };
             if (kit) Kit.Dress(tab, i == _cards.ActiveDeck ? Kit.Role.Green : Kit.Role.Blue, Kit.Size.Medium);
             else
             {
@@ -595,7 +635,8 @@ public class HomeView : UIView
 
         _battleDeck.Clear();
         var def = _level >= 0 ? _config.levels[_level] : null;
-        _levelName.text = def != null ? def.name : "No level yet";
+        _levelName.text = def == null ? L.Text("lobby.noLevel") :
+            def.name == "Level " + (_level + 1) ? L.Text("prep.stage", _level + 1) : def.name;
         int count = 0;
         foreach (var id in _cards.Deck.Prepend(_cards.Admiral))
         {
@@ -607,13 +648,17 @@ public class HomeView : UIView
             count++;
         }
         _battleEmpty.style.display = count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
-        _battleButton.SetEnabled(def != null && count > 0);
-        int cost = _cards.EnergyCost(_level);
-        _battleCost.text = $"{cost} energy";
+        _battleButton.SetEnabled(def != null);
         bool skippable = def != null && _cards.Stars(_level) >= 3;
         _skipButton.style.display = skippable ? DisplayStyle.Flex : DisplayStyle.None;
         _skipButton.SetEnabled(skippable && _cards.CanSkip(_level));
         ShowEnergy();
+    }
+
+    void OpenDetails(CardDef card)
+    {
+        CloseMenu();
+        _ui?.Show<CardPopup>()?.Bind(card, _cards, _config, () => Show(Page.Shop), VisibleCards().ToList());
     }
 
     // The menu under a tapped card: what the card can do from here.
@@ -624,27 +669,23 @@ public class HomeView : UIView
         face.AddToClassList("card--picked");
         _menu.Clear();
 
-        MenuButton("INFO", "menu-button--info", Kit.Role.Blue, true, () =>
-        {
-            CloseMenu();
-            _ui?.Show<CardPopup>()?.Bind(card, _cards, _config, () => Show(Page.Shop));
-        });
+        MenuButton(L.Text("cards.info"), "menu-button--info", Kit.Role.Blue, true, () => OpenDetails(card));
         if (!_cards.Owns(card.id))
-            MenuButton($"UNLOCK {_cards.Shards(card.id)}/{_cards.UnlockShards(card)} · {_config.unlockCoins}", "menu-button--upgrade",
+            MenuButton($"{L.Text("cards.unlock")} {_cards.Shards(card.id)}/{_cards.UnlockShards(card)} · {_config.unlockCoins}", "menu-button--upgrade",
                 Kit.Role.Green, _cards.CanUnlock(card), () => { CloseMenu(); _cards.Unlock(card); });
         else
         {
             // The admiral in use has no way out of its slot, only another admiral taking it.
             bool inDeck = _cards.InDeck(card.id);
             if (inDeck && !_cards.IsAdmiral(card.id))
-                MenuButton("REMOVE", "menu-button--remove", Kit.Role.Blue, true, () => { CloseMenu(); _cards.ToggleDeck(card.id); });
+                MenuButton(L.Text("cards.remove"), "menu-button--remove", Kit.Role.Blue, true, () => { CloseMenu(); _cards.ToggleDeck(card.id); });
             else if (!inDeck)
-                MenuButton("USE", "menu-button--use", Kit.Role.Green, true, () => Use(card));
+                MenuButton(L.Text("cards.use"), "menu-button--use", Kit.Role.Green, true, () => Use(card));
             if (_cards.NextCost(card, out int coins))
-                MenuButton($"LEVEL UP {coins}", "menu-button--upgrade", Kit.Role.Green, _cards.CanUpgrade(card),
+                MenuButton($"{L.Text("cards.levelUp")} {coins}", "menu-button--upgrade", Kit.Role.Green, _cards.CanUpgrade(card),
                     () => { CloseMenu(); _cards.Upgrade(card); });
             if (_cards.NextRankShards(card, out int shards))
-                MenuButton($"STAR UP {_cards.Shards(card.id)}/{shards}", "menu-button--upgrade", Kit.Role.Green, _cards.CanRankUp(card),
+                MenuButton($"{L.Text("cards.rankUp")} {_cards.Shards(card.id)}/{shards}", "menu-button--upgrade", Kit.Role.Green, _cards.CanRankUp(card),
                     () => { CloseMenu(); _cards.RankUp(card); });
         }
 
@@ -680,6 +721,7 @@ public class HomeView : UIView
         if (_cards.IsAdmiral(card.id) || _cards.Deck.Count < _cards.DeckSize) { _cards.ToggleDeck(card.id); return; }
         _using = card;
         Rebuild();
+        _cardsScroll.scrollOffset = Vector2.zero;
     }
 
     void SwapInto(int slot)

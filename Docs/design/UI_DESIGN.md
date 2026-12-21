@@ -136,6 +136,18 @@ full-screen level-up popup).
 - **Dimmer**: a full-screen layer behind the popup, dark navy (rgb 22,24,44) at 86% opacity.
 - **Close button**: the reward popup has none. A popup that has one uses a red button with a white X.
 
+## Energy refill
+
+See [V2 energy preview](../UI_HUB_V2.html#energy). Open from the energy plus or when Replay needs
+more energy. Show current/maximum energy and gem balance above two choices.
+
+- Each completed ad grants 30 energy, up to three times a day. In this preview, keep any excess over the cap.
+- Gems refill to the cap. Highlight the current price in the sequence 10 → 50 → 100. Further refills cost 100.
+- Reset both counters independently at local midnight. Disable both actions when full, and disable
+  individual actions when the player runs out of ad views or cannot afford the current price.
+- The HTML demo simulates ads and purchases. Unity allows three daily +30 ad refills and charges
+  10, 50, then 100 gems for full refills. The last price repeats. The current ad service simulates completion.
+
 ## Buttons
 
 Mockup: `ui-mockups/buttons.html`. Decided. Tabs are not designed yet; they come later.
@@ -161,7 +173,7 @@ Mockup: `ui-mockups/buttons.html`. Decided. Tabs are not designed yet; they come
   stacked accents (Ể, Ẫ, Ổ, which rise 0.58em above Bungee's capitals) stay inside the outline.
 - **Pressed**: the face drops 2px onto the bottom strip, and the strip disappears.
 - **Invite** (free special actions: unlock, rank up, promote): the same button, with a white light sweeping across
-  the face every 2.2 s, the face flushing brighter while it passes. No bounce, no glow halo. Paid buttons never
+  the face every 1.76 s, with a 0.44 s pause and a 0.88 s sweep. No bounce, no glow halo. Paid buttons never
   use it.
 
 ## Player level-up
@@ -187,7 +199,7 @@ A full-screen popup. Mockup: the second part of `ui-mockups/popup.html`.
 Mockup: `ui-mockups/lobby.html`. Decided. The lobby screen is a 3D island, the dog kingdom, that the player can rotate.
 
 - **Layout**: currencies and the menu button at the top-right, player info at the bottom-left, the Battle button
-  at the bottom-right. Cards, Quest, Shop and the other core features have no lobby button; they are reached from
+  at the bottom-right. Cards, Quests and Achievements have no lobby button and are reached from
   the menu (see Menu). Daily things (daily gift, spin, free gems, chest) are labels on island objects, with red
   dots.
 - **Player info**:
@@ -222,7 +234,8 @@ flags are unlocked (shop, achievements, events) is not decided.
 Mockup: `ui-mockups/menu.html`. Decided.
 
 - **Menu button**: a blue icon button with three bars (☰), at the far right of the top-right currency row, in the
-  lobby and in full-screen pages.
+  lobby and in full-screen pages. Show one red dot while any menu feature has a dot or positive count.
+  Opening or closing the ring preserves the dot. Ignore notifications exclusive to the island.
 - **Navigation popup**: tapping ☰ opens a popup over the current screen. The screen underneath does not move or
   resize. The popup holds buttons to the core features, laid on a circle around a bone in the center:
   - behind the buttons is a dark round band, a ring with a hollow middle, so the bone sits on the lighter center;
@@ -232,40 +245,147 @@ Mockup: `ui-mockups/menu.html`. Decided.
   - tapping outside the band, or ☰ again, closes the popup.
 - **Opening animation**: the band grows in, all buttons pop out from the center together, and the bone spins in
   while scaling up. The bone stops spinning when the buttons finish (0.35 s), and it stops lying horizontal.
-- **Which features are in the ring** is not decided. The mockup's six are placeholders.
-- **Icons**: the emoji in the mockup are placeholders. The game is international, so the feature icons will be
-  researched and redrawn to read without text.
+- **Ring layout**: Cards at the top, Quests at lower right and Achievements at lower left.
+  Reserve the three alternating positions as empty, non-interactive circles without labels or badges.
+- **Icons**: V2 uses SVGs in `ui-mockups/icons/menu-*.svg`. Each name sits directly on the dark band
+  in cream text. The icon and name share a single tap target.
 - **Back button**: every full-screen page has a back button glued to the bottom-right corner of the screen, with
   only its top-left corner rounded. It is the page's close button: it returns to the previous screen. Its icon is a
   U-turn arrow (`ui-mockups/icons/back.svg`): it goes right, curves down, and comes back left.
 - Watch out: the lobby's Battle button is also at the bottom-right. Repeated back taps can land on Battle once the
   player reaches the lobby.
 
+## Daily quests and achievements
+
+V2 proposals in `ui-mockups/quests.html` and `ui-mockups/achievements.html`.
+
+- Swipe vertically anywhere on a row to scroll the list with inertia. A drag starting on Claim must
+  scroll without collecting the reward. Keep taps on Claim responsive.
+
+- Daily quests use a vertically scrolling two-column grid. Keep the completed count, time
+  until local midnight and back button fixed. Count completed tasks even before their rewards are claimed.
+- Provisional playtest targets are eight fixed quests a day, all achievable in 15–20 minutes of ordinary play.
+  Log in, open one chest, spin once, play three battles, win once, defeat 30 cats, play 20 cards and finish
+  two battles with an admiral. One battle can advance several quests. Replaying old stages counts.
+- Each daily quest has its own reward. There are no extra completion milestones. Reward amounts are provisional.
+  Check that a free chest and spin are available daily and no quest requires a purchase, ad, specific card
+  or new stage. Test whether the admiral task feels redundant with playing three battles.
+- Achievements use a scrolling list with filters for journey, collection, battles and upgrades. Track player level
+  separately from campaign stage. Count unique owned cards separately from shards.
+- Show only the current objective, progress toward that objective and the reward. The badge number is the
+  number of milestones already claimed. Leave it blank before the first claim. Never show the total number
+  of tiers, future targets or a maximum rank. Claiming advances one milestone and preserves lifetime progress.
+- Put claimable rewards first, ongoing tasks next and finished entries last. Use a green Claim button
+  only when the player can collect a reward. The menu dot clears once no feature has an action available.
+
+## Combat HUD preview
+
+[V2 combat](../UI_HUB_V2.html#combat) uses a static battlefield to review HUD spacing. The HUD
+appears at Ready. Siege shows both base health bars. Defense shows wave progress and major waves.
+Keep the middle clear for combat. The hand shares card faces with the deck editor, with meat on
+the left and the commander's skill centered vertically on the right. Dim unaffordable cards and show cooldowns over used slots.
+Omit the numbered wave label for now. Pause and the ×1/×2 toggle share the top left corner. Start
+each battle at ×1. Speed affects battle timers and cooldowns. Keep intro and UI timing independent.
+
+The preview starts with eight cards. Test 6, 8 and 10 cards in 16:9 and both simulated iPhone
+orientations. Keep the controls within the device safe area while the battlefield fills the screen.
+Catch simulates a successful fishing event.
+The prototype uses the same deck landing zone for every card to test drag feedback. Real targeting
+depends on the card. Skill effects and combat are outside this HTML preview.
+
+## Pre-battle selection
+
+[V2 preview](../UI_HUB_V2.html#prepare). Battle opens the stage overview with the objective, rewards,
+selected cards, energy cost and the selected admirals standing on deck. Center 1–3 small models in
+the left portion of the scene. Reserve the right side for future enemy details. Keep all card slots in
+one compact row along the bottom, with the deck selector opening upward. Use a small back arrow
+in the overview header and a large Battle button with the energy cost at bottom right.
+The overview header shows energy only. The editor shows admiral portraits and card slots without
+count labels or average meat cost.
+Edit opens the card and admiral editor without a header or back button. Done returns to the overview
+with edits saved, including when the deck is empty or energy is low.
+
+- Keep rewards within the width of Battle. Up to six fit. For longer lists, show five rewards
+  and a rounded square with three dots. Tapping it opens the complete list in a small scrollable
+  dialog with the same item tooltips.
+- Show the applicable win rewards above Battle. The HTML preview uses a demo switch for first win
+  and replay. In game this follows stage completion. Tap an icon for a tooltip with the item name
+  and, on a second line, the probability of receiving at least one. Omit the second line for
+  guaranteed rewards. With two independent first-win rolls this is
+  `1 - (1 - p)²`. Replay uses one roll.
+
+- Both screens share a dropdown showing only each deck name and its 1–3 admiral portraits. Allow more
+  entries by scrolling. Additional preset purchases are undecided. Remember the active deck and its edits.
+- Tap the admiral row to select 1–3 distinct owned admirals per deck. The first saved admiral is
+  the commander (Thủy sư), displayed in the middle with a crown. Promoting a support admiral
+  swaps the two roles. Keep the active seats fixed above a horizontally scrolling row of reserves.
+  Save left and right support seats separately. Removing an admiral leaves that seat empty. If both
+  are empty, selecting a reserve highlights both seats until the player chooses a side. Fill a single
+  vacancy immediately. Preserve the side in the editor, preset list, battle overview and ready screen.
+  With a full lineup, select a reserve and then the seat to replace. Hide promotion controls while
+  choosing a seat. Keep portrait sizes and positions fixed and use the same glow and gentle
+  shake as card replacement. Tapping the reserve again cancels. Admirals use no card slots.
+- Inactive deck positions use a muted lock with the required player level. When the next position is eligible,
+  show its coin cost. This is separate from purchasing additional saved presets.
+- Show all owned cards without filters. A check marks cards in use. Tap to add or remove. At capacity,
+  picking an incoming card keeps the replaceable slots glowing and gently shaking until the swap is
+  confirmed or dismissed. Use only the glow with reduced motion. Tap a slot to replace it or tap the incoming
+  card again to deselect it. Done discards any unconfirmed replacement.
+- Keep the selected cards and Done button visible while the collection scrolls.
+  Check energy before battle. In the preview the Ready screen ends the interaction without spending energy.
+
 ## Cards page (deck list)
 
-Mockup: `ui-mockups/deck.html`. Decided. The deck slots (Admiral + 8 cards) are not designed yet.
+Mockup: `ui-mockups/deck.html`. See [pre-battle selection](../UI_HUB_V2.html#prepare) for the deck editor.
 
 - Full-screen page: title THẺ, currencies and ☰ in the header, the corner back button.
-- **One scrolling list**, centered, with equal side margins (96px at the mockup's scale). The right margin keeps
+- **One scrolling list** with room for controls on the left. The right margin keeps
   the list clear of the back button; the list runs down to the bottom edge. No frame or border around it.
-- **Two sections**, each with its own tag title (no totals in the titles):
+- **Two sections** with left-aligned headings followed by a small diamond and a thin horizontal rule. Keep the headings flat, without a button frame or totals.
   - **Admirals** (Đô đốc) in their own row at the top, on a slightly darker band.
   - **Cards** (Thẻ bài) below.
-- 6 cards per row; the card face is the decided one, scaled to fill the width.
+- Grid view fits six cards per row. List view fits two per row. Use a square portrait with a colored rim,
+  the meat cost on the top left and grade code or lock on the bottom right. Place the name, level,
+  gold rank dots and shard progress beside the portrait.
 - **Locked cards** sit at the end of their section, greyed, their meat cost greyed too. They show their start
   star(s) like an owned card, and a shard bar `have/need` at the bottom, where need is the start star's entry in
   the star table (PROGRESSION.md, e.g. 0/50 for a 3★ start). With enough shards the bar becomes an UNLOCK Invite button. A locked card with 0 shards is not shown at all.
   A gold padlock icon (`icons/lock.svg`) sits in the middle, in color over the greyed picture.
 - **Default order** in both sections: owned cards by rank, then color (sub-step counts: B1 above B), then level,
   highest first. Locked cards follow, the one with the fewest shards still missing first.
-- No "in use" mark on Admirals (decks may hold up to 3 Admirals later).
-- Sort and filter: two square buttons left of the list. Placeholders, designed later.
+- No "in use" mark on Admirals (decks may hold up to 3 Admirals).
+- Left controls show the default order and grid/list buttons. No filter.
+  Keep the selected layout highlighted in gold and remember the selection on return.
 - The list scrolls by drag with momentum, like a finger swipe.
+
+## Card celebrations and battle results
+
+Approved designs in [Card celebrations](../UI_HUB.html#celebrations) and [Battle results](../UI_HUB.html#results).
+The HTML previews are the visual reference for all five states. Unity integration is pending.
+
+- Card ranks use round gold dots. Show only the earned dots. Unlock reveals the portrait, type, name and starting rank.
+  Rank Up adds one glowing dot to the existing row.
+- Promotion keeps a single card centered. Light travels upward across the frame, replacing the previous
+  grade color and code in place. The portrait stays still during the change.
+- Victory shows three dim five-pointed star slots immediately for every score. Animate only the earned
+  gold stars over those slots, from left to right. Show first-win rewards or replay rewards and
+  indicate the newly opened stage when applicable. Place Replay beside Home and show the stage's energy
+  cost inside Replay. Keep current and maximum energy at the top right. If short, open the refill popup.
+  The HTML demo simulates a repeat win. In battle the energy charge happens only on victory.
+- Defeat shows earned rewards and one recommended card with its portrait, name and action. Equip and
+  Promote open Gear. Level Up and Rank Up open Level. Opening the popup never spends resources or
+  changes the card. Back returns to the same defeat screen. Both results offer Home and Replay in the
+  same positions, with identical energy checks. A defeat costs no energy.
 
 ## Card detail
 
 Mockup: `ui-mockups/card-detail.html`. Decided. Opened by tapping a card.
 
+- Side arrows follow the visible collection order at the time the page opens. Hide the previous arrow
+  on the first card and the next arrow on the last. Keep the selected tab when switching cards.
+- Tapping Level Up buys one level. Holding repeats after 400 ms, then every 160 ms. Check cost and
+  player level each time. Stop on release, drag off, navigation, cap or insufficient coins. Running out of
+  coins during a hold leaves the player on the current card.
 - **Header**: the card's name as the page title, followed by its cost (meat icon, amount on it, like the card face)
   or a "Passive" tag for passive cards.
 - **Background**: the whole page under the header takes the card's color grade (light around the model, deeper at
@@ -273,6 +393,7 @@ Mockup: `ui-mockups/card-detail.html`. Decided. Opened by tapping a card.
 - **Left half**:
   - The unit's 3D model, no pedestal, draggable to rotate ("drag to rotate" hint under it). A card without a model
     shows its 2D art (the picture inside the card, not the whole card) in the same spot; nothing else changes.
+  - The 170 × 28 shard bar uses the shared 40 × 40 paw card icon over its square left edge. Only the right end is rounded.
   - **Color grade** (B1, G...): a big slim code (Quicksand) in white, half transparent, low in the bottom-right of
     the model side, behind everything; the model, bars and panel overlap it.
   - **Rank**, anchored at the bottom: the earned stars only (never empty placeholders, so the max rank stays

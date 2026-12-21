@@ -331,7 +331,8 @@ MonoBehaviour:
   levelEnergy: 6
   bossLevelEnergy: 10
   energyRefillGems: 0a0000003200000064000000
-  energyAdsPerDay: 2
+  energyAdsPerDay: 3
+  energyAdReward: 30
   twoStarBaseHealth: 0.5
   adGems: 10
   adGemsPerDay: 5
@@ -559,396 +560,1021 @@ MonoBehaviour:
   - mortar
   goalsAfterLevels: 1
   quests:
-  - id: win3
-    displayName: Win {n} battles
-    stat: 2
-    target: 3
-    prizes:
-    - kind: 0
-      amount: 200
-      chest: 
-      stars: 1
-      card: 
-    - kind: 1
-      amount: 5
-      chest: 
-      stars: 1
-      card: 
-  - id: kill50
-    displayName: Defeat {n} cats
-    stat: 0
-    target: 50
-    prizes:
-    - kind: 0
-      amount: 150
-      chest: 
-      stars: 1
-      card: 
-  - id: play30
-    displayName: Play {n} cards
-    stat: 3
-    target: 30
+  - id: login
+    icon: sea-chart
+    displayName: goals.quest.login
+    stat: 13
+    target: 1
     prizes:
     - kind: 0
       amount: 100
-      chest: 
       stars: 1
-      card: 
   - id: chest1
-    displayName: Open {n} chest
+    icon: menu-chest
+    displayName: goals.quest.chest1
     stat: 4
     target: 1
     prizes:
     - kind: 1
       amount: 5
-      chest: 
       stars: 1
-      card: 
   - id: spin1
-    displayName: Spin the wheel
+    icon: menu-wheel
+    displayName: goals.quest.spin1
     stat: 8
     target: 1
     prizes:
     - kind: 0
       amount: 100
-      chest: 
       stars: 1
-      card: 
-  - id: upgrade1
-    displayName: Level up {n} card
-    stat: 5
+  - id: battles3
+    icon: battle
+    displayName: goals.quest.battles3
+    stat: 1
+    target: 3
+    prizes:
+    - kind: 0
+      amount: 180
+      stars: 1
+  - id: win3
+    icon: menu-trophy
+    displayName: goals.quest.win3
+    stat: 2
     target: 1
     prizes:
     - kind: 0
-      amount: 150
-      chest: 
+      amount: 200
       stars: 1
-      card: 
-  achievements:
-  - id: kills
-    displayName: Defeat {n} cats
+    - kind: 1
+      amount: 5
+      stars: 1
+  - id: kill50
+    icon: goal-cat
+    displayName: goals.quest.kill50
     stat: 0
-    milestones:
-    - target: 10
-      prizes:
-      - kind: 1
-        amount: 5
-        chest: 
-        stars: 1
-        card: 
-    - target: 50
-      prizes:
-      - kind: 1
-        amount: 10
-        chest: 
-        stars: 1
-        card: 
-    - target: 100
-      prizes:
-      - kind: 1
-        amount: 20
-        chest: 
-        stars: 1
-        card: 
-    - target: 500
-      prizes:
-      - kind: 1
-        amount: 30
-        chest: 
-        stars: 1
-        card: 
-    - target: 1000
-      prizes:
-      - kind: 1
-        amount: 50
-        chest: 
-        stars: 1
-        card: 
-    - target: 5000
-      prizes:
-      - kind: 1
-        amount: 80
-        chest: 
-        stars: 1
-        card: 
-    - target: 10000
-      prizes:
-      - kind: 1
-        amount: 100
-        chest: 
-        stars: 1
-        card: 
-    - target: 50000
-      prizes:
-      - kind: 1
-        amount: 150
-        chest: 
-        stars: 1
-        card: 
-    - target: 100000
-      prizes:
-      - kind: 1
-        amount: 200
-        chest: 
-        stars: 1
-        card: 
-    - target: 500000
-      prizes:
-      - kind: 1
-        amount: 300
-        chest: 
-        stars: 1
-        card: 
-    - target: 1000000
-      prizes:
-      - kind: 1
-        amount: 500
-        chest: 
-        stars: 1
-        card: 
-    - target: 5000000
-      prizes:
-      - kind: 1
-        amount: 800
-        chest: 
-        stars: 1
-        card: 
-    - target: 10000000
-      prizes:
-      - kind: 1
-        amount: 1000
-        chest: 
-        stars: 1
-        card: 
-  - id: levels
-    displayName: Win level {n}
-    stat: 11
+    target: 30
+    prizes:
+    - kind: 0
+      amount: 150
+      stars: 1
+  - id: play30
+    icon: menu-cards
+    displayName: goals.quest.play30
+    stat: 3
+    target: 20
+    prizes:
+    - kind: 0
+      amount: 100
+      stars: 1
+  - id: admiral2
+    icon: battle
+    displayName: goals.quest.admiral2
+    stat: 14
+    target: 2
+    prizes:
+    - kind: 0
+      amount: 150
+      stars: 1
+  achievements:
+  - id: player
+    icon: menu-trophy
+    displayName: goals.record.player
+    stat: 15
+    group: 0
     milestones:
     - target: 5
       prizes:
       - kind: 1
         amount: 5
-        chest: 
         stars: 1
-        card: 
     - target: 10
       prizes:
       - kind: 1
         amount: 10
-        chest: 
         stars: 1
-        card: 
     - target: 15
       prizes:
       - kind: 1
         amount: 20
-        chest: 
         stars: 1
-        card: 
     - target: 20
       prizes:
       - kind: 1
         amount: 30
-        chest: 
         stars: 1
-        card: 
     - target: 25
       prizes:
       - kind: 1
         amount: 50
-        chest: 
         stars: 1
-        card: 
     - target: 30
       prizes:
       - kind: 1
         amount: 80
-        chest: 
         stars: 1
-        card: 
-    - target: 35
-      prizes:
-      - kind: 1
-        amount: 100
-        chest: 
-        stars: 1
-        card: 
     - target: 40
       prizes:
       - kind: 1
-        amount: 150
-        chest: 
+        amount: 100
         stars: 1
-        card: 
-    - target: 45
-      prizes:
-      - kind: 1
-        amount: 200
-        chest: 
-        stars: 1
-        card: 
     - target: 50
       prizes:
       - kind: 1
-        amount: 300
-        chest: 
+        amount: 150
         stars: 1
-        card: 
-    - target: 55
-      prizes:
-      - kind: 1
-        amount: 500
-        chest: 
-        stars: 1
-        card: 
     - target: 60
       prizes:
       - kind: 1
-        amount: 800
-        chest: 
+        amount: 200
         stars: 1
-        card: 
-    - target: 65
-      prizes:
-      - kind: 1
-        amount: 1000
-        chest: 
-        stars: 1
-        card: 
-    - target: 70
-      prizes:
-      - kind: 1
-        amount: 1500
-        chest: 
-        stars: 1
-        card: 
-    - target: 75
-      prizes:
-      - kind: 1
-        amount: 2000
-        chest: 
-        stars: 1
-        card: 
     - target: 80
       prizes:
       - kind: 1
-        amount: 2500
-        chest: 
+        amount: 300
         stars: 1
-        card: 
-    - target: 85
-      prizes:
-      - kind: 1
-        amount: 3000
-        chest: 
-        stars: 1
-        card: 
-    - target: 90
-      prizes:
-      - kind: 1
-        amount: 4000
-        chest: 
-        stars: 1
-        card: 
-    - target: 95
-      prizes:
-      - kind: 1
-        amount: 5000
-        chest: 
-        stars: 1
-        card: 
     - target: 100
       prizes:
       - kind: 1
-        amount: 6000
-        chest: 
+        amount: 500
         stars: 1
-        card: 
-  - id: wins
-    displayName: Win {n} battles
-    stat: 2
-    milestones:
-    - target: 10
-      prizes:
-      - kind: 1
-        amount: 5
-        chest: 
-        stars: 1
-        card: 
-    - target: 50
-      prizes:
-      - kind: 1
-        amount: 10
-        chest: 
-        stars: 1
-        card: 
-    - target: 100
-      prizes:
-      - kind: 1
-        amount: 20
-        chest: 
-        stars: 1
-        card: 
-    - target: 500
-      prizes:
-      - kind: 1
-        amount: 30
-        chest: 
-        stars: 1
-        card: 
-    - target: 1000
-      prizes:
-      - kind: 1
-        amount: 50
-        chest: 
-        stars: 1
-        card: 
-    - target: 5000
-      prizes:
-      - kind: 1
-        amount: 80
-        chest: 
-        stars: 1
-        card: 
-  - id: upgrades
-    displayName: Level up cards {n} times
-    stat: 5
+  - id: levels
+    icon: sea-chart
+    displayName: goals.record.levels
+    stat: 11
+    group: 0
     milestones:
     - target: 5
       prizes:
       - kind: 1
         amount: 5
-        chest: 
         stars: 1
-        card: 
-    - target: 20
+    - target: 10
       prizes:
       - kind: 1
         amount: 10
-        chest: 
         stars: 1
-        card: 
-    - target: 50
+    - target: 15
       prizes:
       - kind: 1
         amount: 20
-        chest: 
         stars: 1
-        card: 
+    - target: 20
+      prizes:
+      - kind: 1
+        amount: 30
+        stars: 1
+    - target: 25
+      prizes:
+      - kind: 1
+        amount: 50
+        stars: 1
+    - target: 30
+      prizes:
+      - kind: 1
+        amount: 80
+        stars: 1
+    - target: 35
+      prizes:
+      - kind: 1
+        amount: 100
+        stars: 1
+    - target: 40
+      prizes:
+      - kind: 1
+        amount: 150
+        stars: 1
+    - target: 45
+      prizes:
+      - kind: 1
+        amount: 200
+        stars: 1
+    - target: 50
+      prizes:
+      - kind: 1
+        amount: 300
+        stars: 1
+    - target: 55
+      prizes:
+      - kind: 1
+        amount: 500
+        stars: 1
+    - target: 60
+      prizes:
+      - kind: 1
+        amount: 800
+        stars: 1
+    - target: 65
+      prizes:
+      - kind: 1
+        amount: 1000
+        stars: 1
+    - target: 70
+      prizes:
+      - kind: 1
+        amount: 1500
+        stars: 1
+    - target: 75
+      prizes:
+      - kind: 1
+        amount: 2000
+        stars: 1
+    - target: 80
+      prizes:
+      - kind: 1
+        amount: 2500
+        stars: 1
+    - target: 85
+      prizes:
+      - kind: 1
+        amount: 3000
+        stars: 1
+    - target: 90
+      prizes:
+      - kind: 1
+        amount: 4000
+        stars: 1
+    - target: 95
+      prizes:
+      - kind: 1
+        amount: 5000
+        stars: 1
+    - target: 100
+      prizes:
+      - kind: 1
+        amount: 6000
+        stars: 1
+  - id: logins
+    icon: sea-chart
+    displayName: goals.record.logins
+    stat: 13
+    group: 0
+    milestones:
+    - target: 3
+      prizes:
+      - kind: 1
+        amount: 5
+        stars: 1
+    - target: 7
+      prizes:
+      - kind: 1
+        amount: 10
+        stars: 1
+    - target: 14
+      prizes:
+      - kind: 1
+        amount: 20
+        stars: 1
+    - target: 30
+      prizes:
+      - kind: 1
+        amount: 30
+        stars: 1
+    - target: 60
+      prizes:
+      - kind: 1
+        amount: 50
+        stars: 1
+    - target: 100
+      prizes:
+      - kind: 1
+        amount: 80
+        stars: 1
+    - target: 200
+      prizes:
+      - kind: 1
+        amount: 100
+        stars: 1
+    - target: 365
+      prizes:
+      - kind: 1
+        amount: 150
+        stars: 1
+  - id: daily
+    icon: menu-quest
+    displayName: goals.record.daily
+    stat: 16
+    group: 0
+    milestones:
+    - target: 10
+      prizes:
+      - kind: 1
+        amount: 5
+        stars: 1
+    - target: 30
+      prizes:
+      - kind: 1
+        amount: 10
+        stars: 1
+    - target: 60
+      prizes:
+      - kind: 1
+        amount: 20
+        stars: 1
     - target: 100
       prizes:
       - kind: 1
         amount: 30
-        chest: 
         stars: 1
-        card: 
+    - target: 300
+      prizes:
+      - kind: 1
+        amount: 50
+        stars: 1
+    - target: 500
+      prizes:
+      - kind: 1
+        amount: 80
+        stars: 1
+    - target: 1000
+      prizes:
+      - kind: 1
+        amount: 100
+        stars: 1
+  - id: spins
+    icon: menu-wheel
+    displayName: goals.record.spins
+    stat: 8
+    group: 0
+    milestones:
+    - target: 5
+      prizes:
+      - kind: 1
+        amount: 5
+        stars: 1
+    - target: 10
+      prizes:
+      - kind: 1
+        amount: 10
+        stars: 1
+    - target: 25
+      prizes:
+      - kind: 1
+        amount: 20
+        stars: 1
+    - target: 50
+      prizes:
+      - kind: 1
+        amount: 30
+        stars: 1
+    - target: 100
+      prizes:
+      - kind: 1
+        amount: 50
+        stars: 1
+    - target: 200
+      prizes:
+      - kind: 1
+        amount: 80
+        stars: 1
+  - id: chests
+    icon: menu-chest
+    displayName: goals.record.chests
+    stat: 4
+    group: 0
+    milestones:
+    - target: 5
+      prizes:
+      - kind: 1
+        amount: 5
+        stars: 1
+    - target: 20
+      prizes:
+      - kind: 1
+        amount: 10
+        stars: 1
+    - target: 50
+      prizes:
+      - kind: 1
+        amount: 20
+        stars: 1
+    - target: 100
+      prizes:
+      - kind: 1
+        amount: 30
+        stars: 1
     - target: 200
       prizes:
       - kind: 1
         amount: 50
-        chest: 
         stars: 1
-        card: 
+    - target: 500
+      prizes:
+      - kind: 1
+        amount: 80
+        stars: 1
+  - id: cards
+    icon: menu-cards
+    displayName: goals.record.cards
+    stat: 17
+    group: 1
+    milestones:
+    - target: 5
+      prizes:
+      - kind: 1
+        amount: 5
+        stars: 1
+    - target: 10
+      prizes:
+      - kind: 1
+        amount: 10
+        stars: 1
+    - target: 20
+      prizes:
+      - kind: 1
+        amount: 20
+        stars: 1
+    - target: 25
+      prizes:
+      - kind: 1
+        amount: 30
+        stars: 1
+  - id: admirals
+    icon: menu-trophy
+    displayName: goals.record.admirals
+    stat: 18
+    group: 1
+    milestones:
+    - target: 1
+      prizes:
+      - kind: 1
+        amount: 5
+        stars: 1
+    - target: 2
+      prizes:
+      - kind: 1
+        amount: 10
+        stars: 1
+    - target: 3
+      prizes:
+      - kind: 1
+        amount: 20
+        stars: 1
+  - id: troops
+    icon: menu-cards
+    displayName: goals.record.troops
+    stat: 19
+    group: 1
+    milestones:
+    - target: 3
+      prizes:
+      - kind: 1
+        amount: 5
+        stars: 1
+    - target: 5
+      prizes:
+      - kind: 1
+        amount: 10
+        stars: 1
+    - target: 8
+      prizes:
+      - kind: 1
+        amount: 20
+        stars: 1
+    - target: 10
+      prizes:
+      - kind: 1
+        amount: 30
+        stars: 1
+  - id: spells
+    icon: menu-cards
+    displayName: goals.record.spells
+    stat: 20
+    group: 1
+    milestones:
+    - target: 2
+      prizes:
+      - kind: 1
+        amount: 5
+        stars: 1
+    - target: 4
+      prizes:
+      - kind: 1
+        amount: 10
+        stars: 1
+    - target: 6
+      prizes:
+      - kind: 1
+        amount: 20
+        stars: 1
+    - target: 8
+      prizes:
+      - kind: 1
+        amount: 30
+        stars: 1
+  - id: items
+    icon: menu-chest
+    displayName: goals.record.items
+    stat: 21
+    group: 1
+    milestones:
+    - target: 5
+      prizes:
+      - kind: 1
+        amount: 5
+        stars: 1
+    - target: 10
+      prizes:
+      - kind: 1
+        amount: 10
+        stars: 1
+    - target: 15
+      prizes:
+      - kind: 1
+        amount: 20
+        stars: 1
+    - target: 20
+      prizes:
+      - kind: 1
+        amount: 30
+        stars: 1
+    - target: 25
+      prizes:
+      - kind: 1
+        amount: 50
+        stars: 1
+    - target: 30
+      prizes:
+      - kind: 1
+        amount: 80
+        stars: 1
+  - id: coins
+    icon: coin
+    displayName: goals.record.coins
+    stat: 22
+    group: 1
+    milestones:
+    - target: 1000
+      prizes:
+      - kind: 1
+        amount: 5
+        stars: 1
+    - target: 5000
+      prizes:
+      - kind: 1
+        amount: 10
+        stars: 1
+    - target: 10000
+      prizes:
+      - kind: 1
+        amount: 20
+        stars: 1
+    - target: 50000
+      prizes:
+      - kind: 1
+        amount: 30
+        stars: 1
+    - target: 100000
+      prizes:
+      - kind: 1
+        amount: 50
+        stars: 1
+    - target: 500000
+      prizes:
+      - kind: 1
+        amount: 80
+        stars: 1
+  - id: kills
+    icon: goal-cat
+    displayName: goals.record.kills
+    stat: 0
+    group: 2
+    milestones:
+    - target: 10
+      prizes:
+      - kind: 1
+        amount: 5
+        stars: 1
+    - target: 50
+      prizes:
+      - kind: 1
+        amount: 10
+        stars: 1
+    - target: 100
+      prizes:
+      - kind: 1
+        amount: 20
+        stars: 1
+    - target: 500
+      prizes:
+      - kind: 1
+        amount: 30
+        stars: 1
+    - target: 1000
+      prizes:
+      - kind: 1
+        amount: 50
+        stars: 1
+    - target: 5000
+      prizes:
+      - kind: 1
+        amount: 80
+        stars: 1
+    - target: 10000
+      prizes:
+      - kind: 1
+        amount: 100
+        stars: 1
+    - target: 50000
+      prizes:
+      - kind: 1
+        amount: 150
+        stars: 1
+    - target: 100000
+      prizes:
+      - kind: 1
+        amount: 200
+        stars: 1
+    - target: 500000
+      prizes:
+      - kind: 1
+        amount: 300
+        stars: 1
+    - target: 1000000
+      prizes:
+      - kind: 1
+        amount: 500
+        stars: 1
+    - target: 5000000
+      prizes:
+      - kind: 1
+        amount: 800
+        stars: 1
+    - target: 10000000
+      prizes:
+      - kind: 1
+        amount: 1000
+        stars: 1
+  - id: battles
+    icon: battle
+    displayName: goals.record.battles
+    stat: 1
+    group: 2
+    milestones:
+    - target: 5
+      prizes:
+      - kind: 1
+        amount: 5
+        stars: 1
+    - target: 20
+      prizes:
+      - kind: 1
+        amount: 10
+        stars: 1
+    - target: 50
+      prizes:
+      - kind: 1
+        amount: 20
+        stars: 1
+    - target: 100
+      prizes:
+      - kind: 1
+        amount: 30
+        stars: 1
+    - target: 200
+      prizes:
+      - kind: 1
+        amount: 50
+        stars: 1
+    - target: 500
+      prizes:
+      - kind: 1
+        amount: 80
+        stars: 1
+    - target: 1000
+      prizes:
+      - kind: 1
+        amount: 100
+        stars: 1
+  - id: wins
+    icon: menu-trophy
+    displayName: goals.record.wins
+    stat: 2
+    group: 2
+    milestones:
+    - target: 10
+      prizes:
+      - kind: 1
+        amount: 5
+        stars: 1
+    - target: 50
+      prizes:
+      - kind: 1
+        amount: 10
+        stars: 1
+    - target: 100
+      prizes:
+      - kind: 1
+        amount: 20
+        stars: 1
+    - target: 500
+      prizes:
+      - kind: 1
+        amount: 30
+        stars: 1
+    - target: 1000
+      prizes:
+      - kind: 1
+        amount: 50
+        stars: 1
+    - target: 5000
+      prizes:
+      - kind: 1
+        amount: 80
+        stars: 1
+  - id: played
+    icon: menu-cards
+    displayName: goals.record.played
+    stat: 3
+    group: 2
+    milestones:
+    - target: 50
+      prizes:
+      - kind: 1
+        amount: 5
+        stars: 1
+    - target: 100
+      prizes:
+      - kind: 1
+        amount: 10
+        stars: 1
+    - target: 500
+      prizes:
+      - kind: 1
+        amount: 20
+        stars: 1
+    - target: 1000
+      prizes:
+      - kind: 1
+        amount: 30
+        stars: 1
+    - target: 5000
+      prizes:
+      - kind: 1
+        amount: 50
+        stars: 1
+    - target: 10000
+      prizes:
+      - kind: 1
+        amount: 80
+        stars: 1
+  - id: streak
+    icon: battle
+    displayName: goals.record.streak
+    stat: 23
+    group: 2
+    milestones:
+    - target: 3
+      prizes:
+      - kind: 1
+        amount: 5
+        stars: 1
+    - target: 5
+      prizes:
+      - kind: 1
+        amount: 10
+        stars: 1
+    - target: 10
+      prizes:
+      - kind: 1
+        amount: 20
+        stars: 1
+    - target: 15
+      prizes:
+      - kind: 1
+        amount: 30
+        stars: 1
+    - target: 20
+      prizes:
+      - kind: 1
+        amount: 50
+        stars: 1
+  - id: captains
+    icon: menu-trophy
+    displayName: goals.record.captains
+    stat: 24
+    group: 2
+    milestones:
+    - target: 1
+      prizes:
+      - kind: 1
+        amount: 5
+        stars: 1
+    - target: 2
+      prizes:
+      - kind: 1
+        amount: 10
+        stars: 1
+    - target: 3
+      prizes:
+      - kind: 1
+        amount: 20
+        stars: 1
+  - id: upgrades
+    icon: menu-cards
+    displayName: goals.record.upgrades
+    stat: 5
+    group: 3
+    milestones:
+    - target: 5
+      prizes:
+      - kind: 1
+        amount: 5
+        stars: 1
+    - target: 20
+      prizes:
+      - kind: 1
+        amount: 10
+        stars: 1
+    - target: 50
+      prizes:
+      - kind: 1
+        amount: 20
+        stars: 1
+    - target: 100
+      prizes:
+      - kind: 1
+        amount: 30
+        stars: 1
+    - target: 200
+      prizes:
+      - kind: 1
+        amount: 50
+        stars: 1
+  - id: ranks
+    icon: menu-trophy
+    displayName: goals.record.ranks
+    stat: 12
+    group: 3
+    milestones:
+    - target: 1
+      prizes:
+      - kind: 1
+        amount: 5
+        stars: 1
+    - target: 5
+      prizes:
+      - kind: 1
+        amount: 10
+        stars: 1
+    - target: 10
+      prizes:
+      - kind: 1
+        amount: 20
+        stars: 1
+    - target: 25
+      prizes:
+      - kind: 1
+        amount: 30
+        stars: 1
+    - target: 50
+      prizes:
+      - kind: 1
+        amount: 50
+        stars: 1
+    - target: 100
+      prizes:
+      - kind: 1
+        amount: 80
+        stars: 1
+  - id: crafted
+    icon: menu-chest
+    displayName: goals.record.crafted
+    stat: 7
+    group: 3
+    milestones:
+    - target: 5
+      prizes:
+      - kind: 1
+        amount: 5
+        stars: 1
+    - target: 10
+      prizes:
+      - kind: 1
+        amount: 10
+        stars: 1
+    - target: 20
+      prizes:
+      - kind: 1
+        amount: 20
+        stars: 1
+    - target: 50
+      prizes:
+      - kind: 1
+        amount: 30
+        stars: 1
+    - target: 100
+      prizes:
+      - kind: 1
+        amount: 50
+        stars: 1
+    - target: 200
+      prizes:
+      - kind: 1
+        amount: 80
+        stars: 1
+  - id: promoted
+    icon: menu-cards
+    displayName: goals.record.promoted
+    stat: 6
+    group: 3
+    milestones:
+    - target: 1
+      prizes:
+      - kind: 1
+        amount: 5
+        stars: 1
+    - target: 5
+      prizes:
+      - kind: 1
+        amount: 10
+        stars: 1
+    - target: 10
+      prizes:
+      - kind: 1
+        amount: 20
+        stars: 1
+    - target: 25
+      prizes:
+      - kind: 1
+        amount: 30
+        stars: 1
+    - target: 50
+      prizes:
+      - kind: 1
+        amount: 50
+        stars: 1
+  - id: five
+    icon: menu-cards
+    displayName: goals.record.five
+    stat: 25
+    group: 3
+    milestones:
+    - target: 1
+      prizes:
+      - kind: 1
+        amount: 5
+        stars: 1
+    - target: 3
+      prizes:
+      - kind: 1
+        amount: 10
+        stars: 1
+    - target: 5
+      prizes:
+      - kind: 1
+        amount: 20
+        stars: 1
+    - target: 10
+      prizes:
+      - kind: 1
+        amount: 30
+        stars: 1
+    - target: 15
+      prizes:
+      - kind: 1
+        amount: 50
+        stars: 1
+    - target: 20
+      prizes:
+      - kind: 1
+        amount: 80
+        stars: 1
+  - id: ten
+    icon: menu-cards
+    displayName: goals.record.ten
+    stat: 26
+    group: 3
+    milestones:
+    - target: 1
+      prizes:
+      - kind: 1
+        amount: 5
+        stars: 1
+    - target: 3
+      prizes:
+      - kind: 1
+        amount: 10
+        stars: 1
+    - target: 5
+      prizes:
+      - kind: 1
+        amount: 20
+        stars: 1
+    - target: 10
+      prizes:
+      - kind: 1
+        amount: 30
+        stars: 1
+    - target: 15
+      prizes:
+      - kind: 1
+        amount: 50
+        stars: 1
+    - target: 20
+      prizes:
+      - kind: 1
+        amount: 80
+        stars: 1
   firstWinXp: 100
   winXp: 20
   lossXp: 30

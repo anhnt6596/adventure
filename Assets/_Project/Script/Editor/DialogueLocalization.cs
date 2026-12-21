@@ -30,7 +30,8 @@ public static class DialogueLocalization
         }
         var collection = LocalizationEditorSettings.GetStringTableCollection(L.DefaultTable);
         if (LocalizationEditorSettings.ActiveLocalizationSettings == null || collection == null ||
-            collection.SharedData.GetEntry("battle.ready") == null)
+            File.ReadLines(Source).Skip(1).Where(line => !string.IsNullOrWhiteSpace(line))
+                .Any(line => collection.SharedData.GetEntry(line.Split(',')[0]) == null))
             Import();
     }
 

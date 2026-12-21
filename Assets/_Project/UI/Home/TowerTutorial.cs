@@ -18,6 +18,8 @@ public sealed class TowerTutorial : HomeGuide
 
     protected override bool Done => Cards.Owns(_tower.id) && Cards.InDeck(_tower.id);
 
+    internal bool Guides(CardDef card) => card == _tower;
+
     protected override void Finished() => Home.PlayTraining();
 
     protected override (VisualElement, string) Next()

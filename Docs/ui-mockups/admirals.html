@@ -2,7 +2,9 @@
 <html lang="vi"><head><meta charset="utf-8"><title>admirals</title>
 <style>
   body { margin:0; background:#9fd3ee; font-family:"Segoe UI",system-ui,sans-serif; overflow:hidden; }
-  .bar { position:absolute; left:12px; top:12px; display:flex; gap:8px; }
+  .bar { position:absolute; left:12px; top:12px; display:flex; gap:8px; flex-wrap:wrap; }
+  .bar button[aria-pressed=true] { background:#ffd36a }
+  #portrait { position:absolute; right:2vw; top:50%; transform:translateY(-50%); width:min(25vw,42vh); border:4px solid #ffe298; border-radius:12px; pointer-events:none }
   .bar button { font:600 14px "Segoe UI",system-ui,sans-serif; color:#1f3a4a; background:#e7f4fb; border:2px solid #5d8aa3; border-radius:8px; padding:6px 12px; cursor:pointer; }
   .name { position:absolute; transform:translate(-50%,0); color:#1f3a4a; font-size:14px; font-weight:600; white-space:nowrap; pointer-events:none; }
 </style></head><body>
@@ -28,7 +30,8 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 
 // ---------- scene, as ship.html ----------
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fd3ee);
-const renderer = new THREE.WebGLRenderer({ antialias:true, preserveDrawingBuffer:true });
+const previewKey = new URLSearchParams(location.search).get('standee');
+const renderer = new THREE.WebGLRenderer({ antialias:true, preserveDrawingBuffer:true, alpha:!!previewKey });
 renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true;
 document.body.appendChild(renderer.domElement);
 const camera = new THREE.PerspectiveCamera(35, innerWidth/innerHeight, 0.05, 120);
@@ -124,18 +127,23 @@ function mist(parent, at, ph, sc = 1) {
 // The stand-in's colours (as ship-model.js has them).
 const Fur=[0.86,0.66,0.42], Ear=[0.48,0.3,0.16], Cream=[0.95,0.92,0.82], Dark=[0.08,0.07,0.07], Boot=[0.1,0.08,0.08],
       Gold=[1,0.8,0.2], Wood=[0.4,0.25,0.12], Pink=C('#ff9fb4');
-const BangFur=[0.94,0.8,0.62], ChiefFur=[0.74,0.53,0.32];                   // each admiral his own fur: Bang chủ paler, the chief darker than the stock dog
+const BangFur=C('#ffb44b'), ChiefFur=C('#bd6133');
 // The stand-in's head (ship-model.js head()), its faces and muzzle optionally painted; wink: the left eye shut.
 let lastHead = null, lastProp = null;                                           // lastProp: the held prop (umbrella, staff), shared by both poses too                                                           // the last head made (the stand/sit swap lines them up)
 function head(parent, at, pitch, o) {
   const h = pivot(parent, at, [pitch, 0, 0]);
   tpart(h, [0,0,0], [0.46,0.36,0.38], o.fur || Fur, o.faces || {});
   tpart(h, [0,-0.06,0.22], [0.2,0.12,0.12], o.cream || Cream, o.muzzle ? { pz: o.muzzle } : {});
-  part(h, [0,-0.02,0.285], [0.08,0.05,0.03], Dark);
+  part(h, [0,-0.02,0.285], [0.08,0.05,0.03], o.nose || Dark);
   for (const x of [-1,1]) {
     const et = o.earTop ?? 0.15;                                               // the ear's top (lower to keep it under a hat)
-    if (!o.noEars) part(h, [x*0.25,(et-0.09)/2,0], [0.06,et+0.09,0.16], o.ear || Ear);
-    if (!(o.wink && x < 0)) part(h, [x*0.11,0.04,0.19], [0.06,0.07,0.02], Dark);
+    if (o.droop) {
+      const ear = pivot(h, [x*0.242, et, 0.016], [0,0,x*7]);
+      part(ear,[0,-o.droop/2,0],[0.076,o.droop,0.192],o.ear);
+      part(ear,[0,-o.droop-0.014,0.012],[0.064,0.031,0.154],o.ear);
+    } else if (!o.noEars) part(h, [x*0.25,(et-0.09)/2,0], [0.06,et+0.09,0.16], o.ear || Ear);
+    if (o.eye) tpart(h,[x*0.11,0.04,0.19],[0.072,0.078,0.02],Dark,{pz:o.eye});
+    else if (!(o.wink && x < 0)) part(h, [x*0.11,0.04,0.19], [0.06,0.07,0.02], Dark);
     if (o.smug) part(h, [x*0.11,0.065,0.198], [0.075,0.035,0.02], o.fur || Fur);
   }
   if (o.smug) part(h, [0.03,-0.11,0.215], [0.1,0.015,0.02], [0.3,0.1,0.1], [0, 0, 12]);
@@ -156,9 +164,9 @@ function limb(parent, at, dir, o) {
 function seated(g, o) {
   if (o.gown) {
     // As the standing gown: three even steps from the hip down, the hip as standing, the lower two pressed out wider by sitting, the hem most.
-    part(g, [0,0.08,0.105], [0.4,0.15,0.27], o.gown);
-    part(g, [0,0.019,0.2], [0.5,0.102,0.14], o.gown);
-    part(g, [0,-0.083,0.21], [0.62,0.102,0.18], o.gown);
+    o.gown(g,[0,0.08,0.105],[0.4,0.15,0.27]);
+    o.gown(g,[0,0.019,0.2],[0.5,0.102,0.14]);
+    o.gown(g,[0,-0.083,0.21],[0.62,0.102,0.18],true);
   } else if (o.apart && o.wideLegs) for (const x of [-1,1]) {   // wide trousers, flush with the body, a slit between
     part(g, [x*0.1,0.06,0.14], [0.19,0.12,0.28], o.pants); part(g, [x*0.1,-0.08,0.27], [0.19,0.22,0.12], o.pants); part(g, [x*0.1,-0.185,0.31], [0.14,0.05,0.18], o.boot || Boot);   // the boots as standing (0.14 wide), inside the trouser legs
   } else if (o.apart) for (const x of [-1,1]) {           // both feet down, a little apart
@@ -198,7 +206,7 @@ function seatedIdle(f, ph, look = 18) {
 function standing(g, o) {
   const st = 1.25, hip = 0.26*st, shin = hip - 0.04, sleeve = 0.18*st, nk = 0.34*st*(o.torsoK || 1);
   if (o.gown) {
-    [[0.4,0.3],[0.46,0.34],[0.52,0.38]].forEach(([w, d], k) => part(g, [0, hip - (k+0.5)*hip/3 + 0.005, 0], [w, hip/3 + 0.01, d], o.gown));
+    [[0.4,0.3],[0.46,0.34],[0.52,0.38]].forEach(([w, d], k) => o.gown(g, [0, hip - (k+0.5)*hip/3 + 0.005, 0], [w, hip/3 + 0.01, d], k === 2));
   } else for (const x of [-1,1]) {
     const leg = pivot(g, [x*(o.stance || 0.1), hip, 0]);
     part(leg, [0, -shin/2, 0], [0.13, shin, 0.15], o.pants); part(leg, [0, -hip+0.025, 0.02], [0.14, 0.05, 0.18], o.boot || Boot);
@@ -215,25 +223,63 @@ function standing(g, o) {
 // Lady Frost, the cute one: white fur; an icy light-blue coat edged in white fluff and a stepped gown, a fluffy hat
 // with a pompom, pink cheeks; a teacup on its saucer in one paw, a snow-capped umbrella over her in the other. Idle: a soft
 // bounce, her head tilting, now and then a sip; the umbrella turning slowly.
-const IceBlue=C('#8fd8ff'), IcePale=C('#bfe9ff'), Snow=C('#ffffff'), SnowFur=C('#fbfdff'), SnowEar=C('#dff1ff'), Ice=C('#c8f4ff');
+const IceBlue=C('#8fd8ff'), FrostBlue=C('#528ce1'), Snow=C('#ffffff'), SnowFur=C('#fff9f7'), SnowEar=C('#f6edef'), Ice=C('#c8f4ff');
+const Royal=C('#285dbb'), Trim=C('#ffba3e'), Coal=C('#261d28');
+function paintedEye(key,iris) {
+  return skin(key,0.072,0.078,Coal,paint=>{
+    paint.rect(iris,0.06,0.36,0.88,0.59);
+    paint.oval(Coal,0.5,0.39,0.32,0.4);
+    paint.oval(Snow,0.28,0.24,0.14,0.13);
+  });
+}
+function frostGown(parent,center,size,hem=false) {
+  const [width,height,depth]=size;
+  const panel = span=>skin('frostGown'+span+'-'+height+'-'+hem,span,height,Royal,paint=>{
+    paint.rect(FrostBlue,0,0.78,1,0.22);
+    if (hem) {
+      paint.rect(Snow,0,0.56,1,0.44);
+      fluff(paint,0.56,9,0.06);
+    }
+  });
+  tpart(parent,center,size,Royal,{pz:panel(width),nz:panel(width),px:panel(depth),nx:panel(depth)});
+}
 const fluff = (P, y, n, r) => { for (let i = 0; i <= n; i++) P.oval(Snow, i/n, y, r, r*1.4); };
 function frostAdmiral(g, stand, ph) {
   const coatFaces = (w, h, d) => ({
-    pz: skin(`frostF${w}`, w, h, IceBlue, P => {
-      for (const [x, y] of [[0.2,0.35],[0.78,0.5],[0.25,0.72],[0.7,0.82],[0.8,0.25]]) P.oval(Snow, x, y, 0.025, 0.025*w/h);
-      P.rect(Snow, 0.45, 0, 0.1, 1); fluff(P, 1, 6, 0.08); P.rect(Snow, 0, 0, 1, 0.1); fluff(P, 0.1, 6, 0.07);
+    pz: skin('frostFront',w,h,Royal,paint=>{
+      paint.rect(Snow,0.44,0,0.12,1);
+      for (const side of [-1,1]) {
+        paint.line(Snow,[[0.5+side*0.42,0],[0.5,0.38]],0.19);
+        for (const offset of [0.16,0.28,0.4]) paint.oval(Snow,0.5+side*offset,0.38-offset,0.098,0.13);
+      }
+      for (const height of [0.42,0.72]) paint.oval(Trim,0.5,height,0.069,0.09);
     }),
-    px: skin(`frostS${d}`, d, h, IceBlue, P => { fluff(P, 1, 4, 0.12); P.rect(Snow, 0, 0, 1, 0.1); fluff(P, 0.1, 4, 0.1); }),
-    nz: skin(`frostB${w}`, w, h, IceBlue, P => { fluff(P, 1, 6, 0.08); P.rect(Snow, 0, 0, 1, 0.1); }),
-    py: skin('frostT', w, d, Snow, () => {}),
+    ...Object.fromEntries(['px','nx','nz'].map(face=>[face,skin('frostCollar',d,h,Royal,paint=>paint.rect(Snow,0,0,1,0.18))])),
+    py: mat(Snow)
   });
-  const sleeve = (l) => sides(skin(`frostSl${l}`, 0.12, l, IceBlue, P => { P.rect(Snow, 0, 0.8, 1, 0.2); fluff(P, 0.8, 2, 0.2); }));
-  const cheeks = skin('frostFace', 0.46, 0.36, SnowFur, P => { for (const x of [0.15, 0.85]) P.oval(Pink, x, 0.6, 0.07, 0.07*0.46/0.36); });
+  const sleeve = length=>sides(skin('frostSleeve',0.12,length,Royal,paint=>{
+    paint.rect(Trim,0,0,1,0.19);
+    for (const start of [0.04,0.38,0.72]) paint.rect(Trim,start,0.17,0.24,0.15);
+    paint.rect(Snow,0,0.78,1,0.22);
+    fluff(paint,0.8,3,0.15);
+  }));
+  const cheeks = skin('frostFace',0.46,0.36,SnowFur,paint=>{
+    for (const side of [-1,1]) {
+      paint.oval(Pink,0.5+side*0.35,0.59,0.085,0.082);
+      paint.line(Coal,[[0.5+side*0.27,0.32],[0.5+side*0.36,0.27]],0.033);
+      paint.line(C('#735551'),[[0.5+side*0.16,0.22],[0.5+side*0.25,0.18],[0.5+side*0.32,0.19]],0.026);
+    }
+  });
   const hat = (h) => {
     const p = pivot(h, [0, 0.2, 0], [0, 0, 6]);
-    const s = skin('frostHat', 0.52, 0.18, IceBlue, P => { P.rect(Snow, 0, 0.6, 1, 0.4); fluff(P, 0.6, 6, 0.06); });
-    tpart(p, [0, 0.05, 0], [0.52, 0.18, 0.44], IceBlue, sides(s));
-    part(p, [0, 0.19, 0], [0.13, 0.11, 0.13], Snow);
+    const brim = skin('frostHat',0.52,0.18,FrostBlue,paint=>{
+      paint.rect(Snow,0,0.55,1,0.45);
+      fluff(paint,0.55,6,0.073);
+    });
+    tpart(p,[0,0.05,0],[0.52,0.18,0.44],FrostBlue,sides(brim));
+    part(p,[0,0.19,0],[0.13,0.11,0.13],Snow);
+    part(p,[0,0.004,0.22],[0.53,0.064,0.048],Snow);
+    part(p,[0.026,-0.043,0.203],[0.128,0.063,0.064],SnowFur,[0,0,12]);
   };
   // Her teacup on its saucer, steam rising; at: the saucer's centre.
   const cup = (p, at) => {
@@ -259,7 +305,8 @@ function frostAdmiral(g, stand, ph) {
     part(top, [0, 0.035, 0], [0.026, 0.07, 0.026], Shaft, [0, 22.5, 0]);
     return wobble(p);
   };
-  const o = { gown: IcePale, boot: IceBlue, coat: IceBlue, coatFaces, sleeve, fur: SnowFur, ear: SnowEar, cream: Snow, faces: { pz: cheeks }, torsoK: 0.65 };   // her body short, sitting or standing
+  const o = { gown:frostGown, coat:Royal, coatFaces, sleeve, fur:SnowFur, ear:SnowEar, cream:Snow,
+    earTop:0.11, droop:0.205, nose:Coal, eye:paintedEye('frostEye',C('#2086ef')), faces:{pz:cheeks}, torsoK:0.65 };
   if (!stand) {
     // Her right paw on the armrest; her left (the umbrella hand, as standing) up beside her chin, out past the
     // head's side, a little forward, holding the same umbrella, the same length, upright (her body's lean undone),
@@ -307,7 +354,7 @@ const snowGeo = (() => {
   g.computeVertexNormals(); return g;
 })();
 let canopyM = null, snowM = null;
-const canopyMat = () => canopyM || (canopyM = new THREE.MeshLambertMaterial({ color: new THREE.Color(...IceBlue), side: THREE.DoubleSide, flatShading: true }));
+const canopyMat = () => canopyM || (canopyM = new THREE.MeshLambertMaterial({ color: new THREE.Color(...FrostBlue), side: THREE.DoubleSide, flatShading: true }));
 const snowMat = () => snowM || (snowM = new THREE.MeshLambertMaterial({ color: new THREE.Color(...Snow), side: THREE.DoubleSide, flatShading: true }));
 
 // The chief (grey-green slate): a grave tribal chief, readable from his silhouette alone. A great fan of eleven
@@ -316,7 +363,7 @@ const snowMat = () => snowM || (snowM = new THREE.MeshLambertMaterial({ color: n
 // tassels at its head; a curved horn in the other paw. Tribal pattern painted on the blocks, war paint on his cheeks.
 // Idle: breathing, a slow nod, and now and then the horn raised.
 const Slate=C('#7d9a96'), SlateDeep=C('#56716d'), Bone=C('#fff3d6'), Clay=C('#c4522e'), Ochre=C('#e6aa3a'), Ink=C('#2b2420'),
-      Pelt=C('#7a5a3a'), PeltDark=C('#54391f'), Hide=C('#b8925e'), Staff=C('#6b4a2a');
+      Pelt=C('#c3894f'), PeltDark=C('#804125'), Hide=C('#b8925e'), Staff=C('#6b4a2a');
 function chief(g, stand, ph) {
   const tribal = (P, w) => {
     const n = Math.max(4, Math.round(w / 0.06));
@@ -324,29 +371,48 @@ function chief(g, stand, ph) {
     P.rect(Bone, 0, 0.64, 1, 0.025);
   };
   const coatFaces = (w, h, d) => ({
+    py: mat(Pelt),
     pz: skin(`chiefF${w}`, w, h, Slate, P => tribal(P, w)), nz: skin(`chiefF${w}`, w, h, Slate, P => tribal(P, w)),
     px: skin(`chiefS${d}`, d, h, Slate, P => tribal(P, d)), nx: skin(`chiefS${d}`, d, h, Slate, P => tribal(P, d)),
   });
   const sleeve = (l) => sides(skin(`chiefSl${l}`, 0.12, l, Slate, () => {}));
-  const front = skin('chiefFace', 0.46, 0.36, ChiefFur, P => { for (const x of [0.17, 0.83]) { P.rect(Clay, x - 0.08, 0.58, 0.16, 0.045); P.rect(Bone, x - 0.08, 0.66, 0.16, 0.035); } });
-  const pelt = skin('chiefPelt', 0.5, 0.12, Pelt, P => { for (let i = 0; i < 16; i++) P.rect(PeltDark, (i+0.3)/16, 0.15 + (i % 3)*0.2, 0.02, 0.55); });
+  const front = skin('chiefFace',0.46,0.36,ChiefFur,paint=>{
+    for (const side of [-1,1]) paint.line(C('#50271c'),[[0.5+side*0.12,0.35],[0.5+side*0.34,0.29]],0.066);
+  });
+  function profile(points) {
+    const outline = new THREE.Shape(points.map(point=>new THREE.Vector2(...point)));
+    return new THREE.ExtrudeGeometry(outline,{depth:1,bevelEnabled:false}).translate(0,0,-0.5);
+  }
+  const plume = profile([[-0.28,0],[-0.5,0.58],[-0.38,0.8],[0,1],[0.38,0.8],[0.5,0.58],[0.28,0]]);
+  const fang = profile([[-0.48,0.36],[-0.34,-0.14],[0,-0.55],[0.34,-0.14],[0.48,0.36],[0.29,0.5],[-0.29,0.5]]);
+  const collar = profile([[-0.5,0],[-0.32,0.07],[0,0.05],[0.32,0.07],[0.5,0],[0.5,-0.75],[0.37,-0.57],[0.3,-0.86],[0.2,-0.69],[0,-1],[-0.2,-0.69],[-0.3,-0.86],[-0.37,-0.57],[-0.5,-0.75]]);
   // On the head: a thick headband, and the fan of feathers rising behind it.
   const crown = (h) => {
-    const band = skin('chiefBand', 0.5, 0.09, SlateDeep, P => { for (let i = 0; i < 9; i++) P.poly(Ochre, [[i/9 + 0.01, 0.85], [(i+0.5)/9, 0.15], [(i+1)/9 - 0.01, 0.85]]); });
+    const band = skin('chiefBand', 0.5, 0.09, Clay, P => { for (let i = 0; i < 9; i++) P.poly(Ochre, [[i/9 + 0.01, 0.85], [(i+0.5)/9, 0.15], [(i+1)/9 - 0.01, 0.85]]); });
     tpart(h, [0, 0.12, 0], [0.5, 0.09, 0.42], SlateDeep, sides(band));
-    const p = pivot(h, [0, 0.12, -0.12]), cols = [Slate, Bone, Ochre];
-    for (let i = 0; i < 11; i++) {
-      const a = (i - 5) * 15, f = pivot(p, [Math.sin(a*D)*0.2, Math.cos(a*D)*0.02, -i*0.006], [-15, 0, -a]), c = cols[i % 3];
-      tpart(f, [0, 0.2, 0], [0.085, 0.42, 0.025], c, { pz: skin(`chiefFeather${i % 3}`, 0.085, 0.42, c, P => { P.rect(Ink, 0, 0, 1, 0.14); P.rect(SlateDeep, 0.42, 0.14, 0.16, 0.86); }) });
+    const colors = [Ochre,Bone,C('#2399b4'),Ochre];
+    for (let index=-3;index<=3;index++) {
+      const layer = Math.abs(index);
+      const feather = new THREE.Mesh(plume,mat(colors[layer]));
+      place(feather,h,[index*0.043,0.13,-0.08-layer*0.032],[0.116,0.302-layer*0.019,0.022],[-16,0,-index*15]);
     }
   };
   // Over the shoulders: the fur mantle with its tufts; the fangs on the chest. top: the torso's top; w, d: its size.
   const adorn = (t, top, w, d) => {
-    tpart(t, [0, top - 0.03, -0.01], [w + 0.16, 0.12, d + 0.08], Pelt, { ...sides(pelt), py: pelt });
-    for (const x of [-1, 1]) for (const z of [-0.09, 0, 0.09]) part(t, [x * (w/2 + 0.05), top - 0.13, z], [0.06, 0.1, 0.06], PeltDark);
-    for (let i = -3; i <= 3; i++) {
-      const y = top - 0.12 - (1 - (Math.abs(i)/3) ** 2) * 0.05;
-      part(t, [i * 0.045, y, d/2 + 0.045], [0.028, 0.075, 0.025], Bone, [0, 0, i * 9]);
+    const mantle = new THREE.Mesh(collar,mat(Pelt));
+    place(mantle,t,[0,top-0.006,0],[w+0.19,0.142,d+0.064],[0,0,0]);
+    for (const side of [-1,1]) {
+      for (const layer of [0,1]) {
+        const tuft = new THREE.Mesh(fang,mat(layer ? C('#ffd395') : C('#e8aa68')));
+        place(tuft,t,[side*(0.214-layer*0.016),top-0.108+layer*0.052,d/2+0.03+layer*0.019],
+          [0.088,0.172,0.048],[0,0,side*52]);
+      }
+    }
+    for (let index=-2;index<=2;index++) {
+      const offset = Math.abs(index);
+      const tooth = new THREE.Mesh(fang,mat(Bone));
+      place(tooth,t,[index*0.06,top-0.167+offset*offset*0.014,d/2+0.064],
+        [0.054,0.117-offset*0.012,0.038],[0,0,index*11]);
     }
   };
   const horn = (p) => { let seg = p; for (let i = 0; i < 4; i++) { const s = 0.04 + i*0.025; part(seg, [0, 0.05, 0], [s, 0.1, s], Bone); seg = pivot(seg, [0, 0.085, 0], [0, 0, -18]); } };
@@ -363,7 +429,8 @@ function chief(g, stand, ph) {
     for (let i = 0; i < 7; i++) part(t, [-w/2 + (i+0.5)*w/7, y, z0], [0.035, 0.15, 0.02], i % 2 ? Hide : Clay);
     for (const x of [-1, 1]) for (let i = 0; i < 3; i++) part(t, [x*(w/2 + 0.01), y, -d/2 + (i+0.5)*d/3], [0.02, 0.15, 0.035], Hide);
   };
-  const o = { pants: SlateDeep, boot: PeltDark, coat: Slate, coatFaces, sleeve, fur: ChiefFur, cream: ChiefFur.map(v => v * 0.86), earTop: 0.065, faces: { pz: front } };
+  const o = { pants:SlateDeep, boot:PeltDark, coat:Slate, coatFaces, sleeve, fur:ChiefFur, cream:C('#df8852'),
+    ear:C('#602719'), earTop:0.065, droop:0.172, nose:C('#211a20'), eye:paintedEye('chiefEye',C('#a65924')), faces:{pz:front} };
   o.cuff = (arm) => part(arm, [0, -0.2, 0], [0.13, 0.05, 0.15], SlateDeep);    // wrist bands, seated or standing
   if (!stand) {
     // Not mirrored (a mirrored frame turns a handed-over prop inside out): the staff in his left (x < 0), as standing.
@@ -425,7 +492,7 @@ function bangChu(g, stand, ph) {
   // the muzzle (the muzzle itself left bare), round both sides and the back of the head, and under the chin. Its top
   // edge sits at one height round the sides and back and meets the face's at the corners; fine stubble dots, the same
   // size and density on every face. Nothing else below the nose.
-  const Beard = BangFur.map(v => v * 0.74), BeardDot = BangFur.map(v => v * 0.6), Edge = 0.55;
+  const Beard = C('#8f4929'), BeardDot = C('#593021'), Edge = 0.55;
   const beard = (P, w, h, top) => {
     const pts = []; for (let i = 0; i <= 20; i++) pts.push([i / 20, top(i / 20)]);
     P.poly(Beard, [...pts, [1, 1], [0, 1]]);
@@ -444,6 +511,7 @@ function bangChu(g, stand, ph) {
   const jawL = skin('bangJawL', 0.38, 0.36, BangFur, P => beard(P, 0.38, 0.36, x => behind(1 - x)));
   const nape = skin('bangNape2', 0.46, 0.36, BangFur, P => beard(P, 0.46, 0.36, () => 0));
   const o = { pants: Ivory, boot: BootBrown, coat: Ivory, coatFaces, sleeve, fur: BangFur, stance: 0.1,  // legs inside the trousers, same white if the sway shows them
+    ear:C('#eb9433'), cream:C('#ffe1ab'), nose:Coal, eye:paintedEye('bangEye',C('#8d4823')),
     faces: { pz: front, px: jawR, nx: jawL, nz: nape, ny: skin('bangChin2', 0.46, 0.38, Beard, P => beard(P, 0.46, 0.38, () => 0)) } };
   o.arms = { [-1]: [-0.2, -1, 0.3], [1]: [0.2, -1, 0.3] };                    // at rest, even
   // The robe below the waist: long, to just above the boots, a slit up the middle.
@@ -740,7 +808,68 @@ if (Qs.has('cam')) { camera.position.sub(controls.target).applyAxisAngle(V([0, 1
 if (Qs.has('seat')) { M.ship.updateMatrixWorld(true); const h = M.ship.getObjectByName('Admiral' + Qs.get('seat')).getWorldPosition(new THREE.Vector3()); const d = camera.position.clone().sub(controls.target); controls.target.copy(h); camera.position.copy(h).add(d.multiplyScalar(0.7)); controls.update(); }   // ?seat=i: close on chair i
 if (Qs.has('table')) { M.ship.updateMatrixWorld(true); const h = mockTables[+Qs.get('table')].localToWorld(V([0, TopY, 0])); const d = camera.position.clone().sub(controls.target).setLength(0.45); controls.target.copy(h); camera.position.copy(h).add(d); controls.update(); }   // ?table=i: close on table i's top
 if (Qs.has('zoom')) { camera.position.lerp(controls.target, 1 - 1 / +Qs.get('zoom')); controls.update(); }
-renderer.setAnimationLoop(() => {
+if (previewKey) {
+  const slot = slots.find(entry=>entry.key===previewKey);
+  slot.k = 1;
+  pose(slot);
+  for (const idle of slot.standIdles) idle(0);
+  const studio = new THREE.Scene();
+  const model = slot.stand;
+  studio.add(model);
+  model.position.set(0,0,0);
+  model.rotation.set(0,Math.PI-0.22,0);
+  model.scale.z = -1;
+  const light = new THREE.DirectionalLight(0xfff1da,2.2);
+  light.position.set(-3,5,4);
+  studio.add(light,new THREE.HemisphereLight(0xffffff,0xffd7bd,1.9));
+  const bounds = new THREE.Box3().setFromObject(model,true);
+  const center = bounds.getCenter(new THREE.Vector3());
+  const size = bounds.getSize(new THREE.Vector3());
+  const radius = Math.max(size.x,size.y)*.53;
+  const lens = new THREE.OrthographicCamera(-radius,radius,radius,-radius,.001,100);
+  lens.position.copy(center).add(new THREE.Vector3(0,1,9));
+  lens.lookAt(center);
+  renderer.setPixelRatio(1);
+  renderer.setSize(512,512);
+  renderer.render(studio,lens);
+  document.body.dataset.rendered = previewKey;
+} else if (!Qs.has('export')) {
+  const portrait = document.createElement('img');
+  portrait.id = 'portrait';
+  portrait.hidden = true;
+  document.body.append(portrait);
+  const overview = camera.position.clone(), target = controls.target.clone();
+  const buttons = new Map();
+  let selected = '';
+  function focusAdmiral(key) {
+    selected = key;
+    const slot = slots.find(entry=>entry.key === key);
+    portrait.hidden = !slot;
+    if (slot) {
+      portrait.src = 'img/admiral_'+key+'.png';
+      portrait.alt = slot.label.textContent;
+      slot.s.getWorldPosition(controls.target);
+      controls.target.y += 0.34;
+      camera.position.copy(controls.target).addScaledVector(face,standing_ ? 2.96 : 2.62);
+      camera.position.y += 0.89;
+    } else {
+      camera.position.copy(overview);
+      controls.target.copy(target);
+    }
+    controls.update();
+    for (const [id,button] of buttons) button.setAttribute('aria-pressed',id===key);
+  }
+  for (const [key,,label] of Adms) {
+    const button = document.createElement('button');
+    button.textContent = document.getElementById(label).textContent;
+    button.onclick = ()=>focusAdmiral(selected===key ? '' : key);
+    buttons.set(key,button);
+    bar.append(button);
+  }
+  bar.firstElementChild.addEventListener('click',()=>{ if (selected) focusAdmiral(selected) });
+  if (buttons.has(Qs.get('compare'))) focusAdmiral(Qs.get('compare'));
+}
+if (!previewKey) renderer.setAnimationLoop(() => {
   const dt = clock.getDelta(), t = stillT ?? clock.elapsedTime;
   M.update(dt, t, false);
   F.update(t);

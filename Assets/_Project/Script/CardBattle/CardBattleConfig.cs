@@ -652,13 +652,17 @@ public struct Prize
 public enum GoalStat
 {
     Kills, Battles, Wins, CardsPlayed, ChestsOpened, CardUpgrades, ColorsUp, ItemsCrafted, WheelSpins, AdsWatched,
-    Skips, Levels, RankUps
+    Skips, Levels, RankUps, LoginDays, AdmiralBattles, PlayerLevel, DailyClaims, CardsOwned, AdmiralsOwned,
+    TroopsOwned, SpellsOwned, ItemTypes, CoinsEarned, BestStreak, WinningAdmirals, CardsAtFive, CardsAtTen
 }
+
+public enum GoalGroup { Journey, Collection, Battles, Upgrades }
 
 // A daily quest: something to do so many times in a local day, and its prizes. The count starts over each day.
 [Serializable]
 public class QuestDef
 {
+    public string icon;
     public string id;
     [Tooltip("Shown on the quest. {n} is replaced by its target.")]
     public string displayName;
@@ -671,6 +675,8 @@ public class QuestDef
 [Serializable]
 public class AchievementDef
 {
+    public GoalGroup group;
+    public string icon;
     public string id;
     [Tooltip("Shown on the achievement. {n} is replaced by its next milestone.")]
     public string displayName;
@@ -833,8 +839,8 @@ public class CardBattleConfig : ScriptableObject
     [Min(0)] public int bossLevelEnergy = 10;
     [Tooltip("Gems for each refill to the top bought in a day, in order; past the last, the last again.")]
     public int[] energyRefillGems = { 10, 50, 100 };
-    [Tooltip("Refills to the top a day for watching an ad.")]
-    [Min(0)] public int energyAdsPerDay = 2;
+    [Min(0)] public int energyAdsPerDay = 3;
+    [Min(1)] public int energyAdReward = 30;
     [Tooltip("A level won with the base still at this share of its health or more gets two stars; untouched, three.")]
     [Range(0f, 1f)] public float twoStarBaseHealth = 0.5f;
 

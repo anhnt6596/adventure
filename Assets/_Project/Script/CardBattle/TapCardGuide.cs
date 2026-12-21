@@ -22,7 +22,7 @@ public static class TapCardGuide
         if (slot < 0 || face == null) return;
 
         match.Hand.MakeReady(slot);
-        string tapHint = L.Text(tapKey, match.Hand.Get(slot).displayName);
+        string tapHint = L.Text(tapKey, CardFace.NameOf(match.Hand.Get(slot)));
         string placeHint = L.Text(placeKey);
 
         var dim = new DimmerCutout { pickingMode = PickingMode.Position };
@@ -49,7 +49,7 @@ public static class TapCardGuide
         try
         {
             // The card can move as the HUD lays out: keep the cut-out on it until it is tapped.
-            while (!played)
+            while (!played && match.State == MatchState.Playing)
             {
                 if (match.Selected == slot)
                 {
@@ -62,7 +62,7 @@ public static class TapCardGuide
                 dim.style.display = arrow.style.display = DisplayStyle.Flex;
                 hint.Text = tapHint;
                 Rect r = face.worldBound;
-                Rect local = new Rect(root.WorldToLocal(r.position), r.size);
+                Rect local = root.WorldToLocal(r);
                 dim.SetCutout(new Rect(local.x - 6f, local.y - 6f, local.width + 12f, local.height + 12f), 12f);
                 float bob = Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f)) * 10f;
                 arrow.style.left = local.center.x;
@@ -76,7 +76,7 @@ public static class TapCardGuide
             dim.RemoveFromHierarchy();
             hint.RemoveFromHierarchy();
             arrow.RemoveFromHierarchy();
-            Time.timeScale = timeScale;
+            Time.timeScale = match.State == MatchState.Playing ? timeScale : 1f;
         }
     }
 }

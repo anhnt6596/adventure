@@ -21,6 +21,8 @@ public partial class CardCollection : ISavable
     List<string> Current => _decks[_active];   // the deck in use
     // Each deck's admiral, in its own slot apart from the deck's cards; empty when none was picked for it.
     readonly List<string> _admirals = new List<string>();
+    readonly List<string[]> _supports = new();
+    public enum Seat { Left, Commander, Right }
 
     public string SaveKey => "cards";
     public int DogCoins { get; private set; }   // the permanent currency, kept between matches
@@ -41,10 +43,12 @@ public partial class CardCollection : ISavable
     {
         _decks.Clear();
         _admirals.Clear();
+        _supports.Clear();
         for (int i = 0; i < Mathf.Max(1, _config.deckPresets); i++)
         {
             _decks.Add(new List<string>());
             _admirals.Add("");
+            _supports.Add(new string[2]);
         }
         _active = 0;
     }
@@ -160,19 +164,33 @@ public partial class CardCollection : ISavable
     // admiral owned.
     public bool IsAdmiral(string id) => Def(id)?.kind == CardKind.Admiral;
 
-    public string Admiral
+    public string Admiral => Officer(_active, Seat.Commander);
+
+    public string Officer(int deck, Seat seat)
     {
-        get
-        {
-            string picked = _admirals[_active];
-            if (Owns(picked) && IsAdmiral(picked)) return picked;
-            return _config.deck.FirstOrDefault(c => c != null && c.kind == CardKind.Admiral && Owns(c.id))?.id;
-        }
+        if (deck < 0 || deck >= DeckCount || seat < Seat.Left || seat > Seat.Right) return null;
+        if (seat != Seat.Commander) return _supports[deck][seat == Seat.Left ? 0 : 1];
+        string picked = _admirals[deck];
+        if (!string.IsNullOrEmpty(picked) && Owns(picked) && IsAdmiral(picked)) return picked;
+        return _config.deck.FirstOrDefault(c => c != null && c.kind == CardKind.Admiral && Owns(c.id))?.id;
+    }
+
+    public void AssignOfficer(Seat seat, string id)
+    {
+        if (seat < Seat.Left || seat > Seat.Right) return;
+        if (seat == Seat.Commander) { SetAdmiral(id); return; }
+        if (id != null && (!Owns(id) || !IsAdmiral(id) || id == Admiral || _supports[_active].Contains(id))) return;
+        if (Officer(_active, seat) == id || Admiral == null) return;
+        _admirals[_active] = Admiral;
+        _supports[_active][seat == Seat.Left ? 0 : 1] = id;
+        Flush();
     }
 
     public void SetAdmiral(string id)
     {
-        if (!Owns(id) || !IsAdmiral(id)) return;
+        if (string.IsNullOrEmpty(id) || !Owns(id) || !IsAdmiral(id)) return;
+        int side = System.Array.IndexOf(_supports[_active], id);
+        if (side >= 0) _supports[_active][side] = Admiral;
         _admirals[_active] = id;
         Flush();
     }
@@ -182,9 +200,10 @@ public partial class CardCollection : ISavable
         if (!IsAdmiral(id)) throw new System.ArgumentException($"Unknown admiral card: {id}", nameof(id));
         if (TutorialDone(OpeningSequence.Id) && Admiral != null) return;
         if (!Owns(id)) _owned[id] = (1, Shards(id));
-        _admirals[_active] = id;
         _tutorials.Add(OpeningSequence.Id);
-        Flush();
+        for (int i = 0; i < DeckCount; i++)
+            if (string.IsNullOrEmpty(_admirals[i]) && !_supports[i].Contains(id)) _admirals[i] = id;
+        SetAdmiral(id);
     }
 
     // A save from before admirals owns none: it is given the starting one.
@@ -282,6 +301,9 @@ public partial class CardCollection : ISavable
 
     // In the deck or out of it; a full deck takes no more.
     public bool InDeck(string id) => Current.Contains(id) || id == Admiral;
+
+    public bool CanSwapInto(int slot, string id) => slot >= 0 && slot < Current.Count &&
+        Owns(id) && !IsAdmiral(id) && !InDeck(id) && GuardRoom(Current, id, slot);
 
     // Put a card into the deck in place of the one in a slot; the one it replaces goes back to the collection.
     public void Swap(int slot, string id)
@@ -696,8 +718,13 @@ public partial class CardCollection : ISavable
         _energyAt = System.DateTime.UtcNow.Ticks;
     }
 
-    // Refills to the top: bought with gems, dearer each time in a day, or for an ad, so many a day.
+    // Gem purchases fill to capacity. Ads add a fixed amount, even past capacity.
     int _refillDay, _refillsBought, _refillAds;
+
+    public int RefillAdReward => _config.energyAdReward;
+    public int RefillAdsDaily => _config.energyAdsPerDay;
+    public IReadOnlyList<int> RefillPrices => _config.energyRefillGems;
+    public int RefillTier { get { RefillsToday(); return Mathf.Min(_refillsBought, RefillPrices.Count - 1); } }
 
     void RefillsToday()
     {
@@ -710,9 +737,8 @@ public partial class CardCollection : ISavable
     {
         get
         {
-            RefillsToday();
-            var prices = _config.energyRefillGems;
-            return prices.Length == 0 ? 0 : prices[Mathf.Min(_refillsBought, prices.Length - 1)];
+            int tier = RefillTier;
+            return tier < 0 ? 0 : RefillPrices[tier];
         }
     }
 
@@ -721,7 +747,7 @@ public partial class CardCollection : ISavable
     public bool BuyRefill()
     {
         int price = RefillGems;
-        if (Gems < price) return false;
+        if (Energy >= EnergyMax || RefillTier < 0 || price < 0 || Gems < price) return false;
         Gems -= price;
         _refillsBought++;
         FillEnergy();
@@ -730,11 +756,14 @@ public partial class CardCollection : ISavable
     }
 
     // An ad watched to the end: a refill, counted against today's.
-    public bool AdRefill()
+    public bool AdRefill() => Energy < EnergyMax && CompleteRefillAd();
+
+    // A view begun below capacity still earns its reward if natural recovery finishes during playback.
+    internal bool CompleteRefillAd()
     {
         if (RefillAdsLeft <= 0) return false;
         _refillAds++;
-        FillEnergy();
+        _energy = Energy + RefillAdReward;
         Count(GoalStat.AdsWatched);
         Flush();
         return true;
@@ -1062,6 +1091,7 @@ public partial class CardCollection : ISavable
         bag.Set("decks", string.Join("|", _decks.Select(d => string.Join(",", d))));
         bag.Set("activeDeck", _active);
         bag.Set("admirals", string.Join("|", _admirals));
+        bag.Set("admiralSupports", string.Join("|", _supports.Select(pair => string.Join(",", pair))));
         bag.Set("chests", string.Join(";", _chestFreeAt.Select(c => $"{c.Key}:{c.Value}")));
         bag.Set("stored", string.Join(",", _stored));
         bag.Set("levels", OpenLevels);
@@ -1153,6 +1183,8 @@ public partial class CardCollection : ISavable
         if (login.Length == 3 && long.TryParse(login[0], out long start) && int.TryParse(login[1], out int claimed))
             (_loginStart, _loginClaimed, _loginCard) = (start, claimed, login[2]);
         LoadGoals(bag);
+        DogCoins = bag.Get("coins", 0);
+        Gems = bag.Get("gems", 0);
         string owned = bag.Get("owned", "");
         if (string.IsNullOrEmpty(owned))
         {
@@ -1162,10 +1194,9 @@ public partial class CardCollection : ISavable
                 _owned[id] = (1, 0);
                 Current.Add(id);
             }
+            if (TutorialDone(IntroScript.Id) || LevelOpen(1)) GiveStarterAdmiral();
             return;
         }
-        DogCoins = bag.Get("coins", 0);
-        Gems = bag.Get("gems", 0);
         foreach (var entry in owned.Split(';'))
         {
             var p = entry.Split(':');
@@ -1182,6 +1213,19 @@ public partial class CardCollection : ISavable
         var admirals = bag.Get("admirals", "").Split('|');
         for (int d = 0; d < admirals.Length && d < _admirals.Count; d++) _admirals[d] = admirals[d];
         if (TutorialDone(IntroScript.Id) || LevelOpen(1)) GiveStarterAdmiral();
+        // Pin legacy fallback choices before another card unlock can change their order.
+        for (int i = 0; i < DeckCount; i++) _admirals[i] = Officer(i, Seat.Commander) ?? "";
+        var supports = bag.Get("admiralSupports", "").Split('|');
+        for (int preset = 0; preset < DeckCount && preset < supports.Length; preset++)
+        {
+            var pair = supports[preset].Split(',');
+            for (int index = 0; index < 2 && index < pair.Length; index++)
+            {
+                var id = pair[index];
+                if (Owns(id) && IsAdmiral(id) && id != Officer(preset, Seat.Commander) && !_supports[preset].Contains(id))
+                    _supports[preset][index] = id;
+            }
+        }
         // A save from before guards went in the deck: its guard slots' cards join the active deck where there is room.
         foreach (var id in bag.Get("guards", "").Split(','))
             if (Owns(id) && !IsAdmiral(id) && !Current.Contains(id) && Current.Count < DeckSize && GuardRoom(Current, id)) Current.Add(id);

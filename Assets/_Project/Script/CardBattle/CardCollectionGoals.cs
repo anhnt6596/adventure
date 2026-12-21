@@ -12,13 +12,24 @@ public partial class CardCollection
     readonly HashSet<string> _questsClaimed = new HashSet<string>();
     readonly Dictionary<string, int> _milestones = new Dictionary<string, int>();
     int _goalsDay;
+    int _lastCoins, _streak;
+    readonly HashSet<string> _winningAdmirals = new();
+    readonly HashSet<string> _collectedItems = new();
 
     void GoalsToday()
     {
-        if (_goalsDay == Today) return;
-        _goalsDay = Today;
-        _today.Clear();
-        _questsClaimed.Clear();
+        int day = Today;
+        if (_goalsDay != day)
+        {
+            _goalsDay = day;
+            _today.Clear();
+            _questsClaimed.Clear();
+        }
+        if (TodayCount(GoalStat.LoginDays) == 0)
+        {
+            _today[GoalStat.LoginDays] = 1;
+            _lifetime[GoalStat.LoginDays] = Lifetime(GoalStat.LoginDays) + 1;
+        }
     }
 
     public bool GoalsOpen => OpenLevels > _config.goalsAfterLevels;
@@ -34,14 +45,38 @@ public partial class CardCollection
 
     long TodayCount(GoalStat stat) => _today.TryGetValue(stat, out long n) ? n : 0;
 
-    public long Lifetime(GoalStat stat) =>
-        stat == GoalStat.Levels ? OpenLevels - 1 : _lifetime.TryGetValue(stat, out long n) ? n : 0;
+    public long Lifetime(GoalStat stat) => stat switch
+    {
+        GoalStat.Levels => OpenLevels - 1,
+        GoalStat.PlayerLevel => PlayerLevel,
+        GoalStat.CardsOwned => _owned.Values.Count(c => c.level > 0),
+        GoalStat.AdmiralsOwned => OwnedOfKind(CardKind.Admiral),
+        GoalStat.TroopsOwned => OwnedOfKind(CardKind.Troop, CardKind.Shooter),
+        GoalStat.SpellsOwned => OwnedOfKind(CardKind.Wind, CardKind.Barrier, CardKind.Artillery, CardKind.Roller),
+        GoalStat.CardsAtFive => _owned.Values.Count(c => c.level >= 5),
+        GoalStat.CardsAtTen => _owned.Values.Count(c => c.level >= 10),
+        GoalStat.WinningAdmirals => _winningAdmirals.Count,
+        GoalStat.ItemTypes => _collectedItems.Count,
+        _ => _lifetime.TryGetValue(stat, out long n) ? n : 0
+    };
+
+    int OwnedOfKind(params CardKind[] kinds) =>
+        _config.deck.Count(c => c != null && Owns(c.id) && kinds.Contains(c.kind));
 
     // A match played through, won or lost: its enemies downed and cards played counted, and the battle.
     public void CountBattle(bool won, int kills, int cardsPlayed)
     {
         Count(GoalStat.Battles);
-        if (won) Count(GoalStat.Wins);
+        string admiral = Admiral;
+        if (!string.IsNullOrEmpty(admiral)) Count(GoalStat.AdmiralBattles);
+        if (won)
+        {
+            Count(GoalStat.Wins);
+            if (!string.IsNullOrEmpty(admiral)) _winningAdmirals.Add(admiral);
+            _streak++;
+            _lifetime[GoalStat.BestStreak] = Math.Max(_streak, Lifetime(GoalStat.BestStreak));
+        }
+        else _streak = 0;
         Count(GoalStat.Kills, kills);
         Count(GoalStat.CardsPlayed, cardsPlayed);
         Flush();
@@ -68,6 +103,7 @@ public partial class CardCollection
         var given = new List<(Prize, string)>();
         if (!QuestReady(quest)) return given;
         _questsClaimed.Add(quest.id);
+        Count(GoalStat.DailyClaims);
         foreach (var p in quest.prizes) given.Add((p, Give(p)));
         Flush();
         return given;
@@ -117,12 +153,23 @@ public partial class CardCollection
     {
         _lifetime.Clear();
         _milestones.Clear();
+        _winningAdmirals.Clear();
+        _collectedItems.Clear();
+        _streak = 0;
         Flush();
     }
 
     // "stat:n" joined by ';' for the counts, "id:n" for the milestones; today's with its day and claimed ids.
     void SaveGoals(SaveBag bag)
     {
+        GoalsToday();
+        // Each currency transaction flushes. Spending must never subtract from total earnings.
+        Count(GoalStat.CoinsEarned, DogCoins - _lastCoins);
+        _lastCoins = DogCoins;
+        _collectedItems.UnionWith(_items.Where(p => p.Value > 0).Select(p => p.Key));
+        bag.Set("goalItems", string.Join(",", _collectedItems));
+        bag.Set("goalAdmirals", string.Join(",", _winningAdmirals));
+        bag.Set("goalStreak", _streak);
         bag.Set("goalsDay", _goalsDay);
         bag.Set("goalsToday", string.Join(";", _today.Select(s => $"{s.Key}:{s.Value}")));
         bag.Set("questsClaimed", string.Join(",", _questsClaimed));
@@ -135,9 +182,17 @@ public partial class CardCollection
         _goalsDay = bag.Get("goalsDay", 0);
         ReadCounts(bag.Get("goalsToday", ""), _today);
         ReadCounts(bag.Get("lifetime", ""), _lifetime);
+        _lastCoins = bag.Get("coins", 0);
+        _streak = bag.Get("goalStreak", 0);
+        _winningAdmirals.Clear();
+        _winningAdmirals.UnionWith(bag.Get("goalAdmirals", "").Split(',').Where(id => id.Length > 0));
+        _collectedItems.Clear();
+        _collectedItems.UnionWith(bag.Get("goalItems", "").Split(',').Where(id => id.Length > 0));
+        _collectedItems.UnionWith(_items.Where(p => p.Value > 0).Select(p => p.Key));
         _questsClaimed.Clear();
         foreach (var id in bag.Get("questsClaimed", "").Split(','))
             if (!string.IsNullOrEmpty(id)) _questsClaimed.Add(id);
+        GoalsToday();
         _milestones.Clear();
         foreach (var entry in bag.Get("milestones", "").Split(';'))
         {

@@ -1,0 +1,60 @@
+.energy-preview {margin:0;padding:22px 32px;background:#1d1d1f;color:#ddd;font:15px "Segoe UI",sans-serif}
+.energy-preview nav {display:flex;width:960px;gap:8px;margin-bottom:16px}
+.energy-preview nav button,.energy-reopen {padding:8px 14px;color:white;background:#44434b;font:600 15px "Segoe UI",sans-serif;border:0;border-radius:9px;cursor:pointer}
+.energy-preview nav button:last-child {margin-left:auto;color:#382619;background:#ffcf57}
+.energy-preview nav button:hover {filter:brightness(1.15)}
+.energy-preview .stage {position:relative;width:960px;height:540px;overflow:hidden;border-radius:7px;background:#80c7ee url(img/lobby-island.png) center/cover}
+.energy-reopen {position:absolute;right:16px;top:14px;display:flex;gap:6px;align-items:center;font:16px Bungee,sans-serif;background:#fff2ce;color:#3a241a;border:3px solid #322333;padding:2px 9px}
+.energy-reopen img {width:26px}
+html[data-skin] .cur .pill:has(img[src="icons/energy.svg"]) .plus {cursor:pointer}
+.refill-overlay,.refill-overlay * {box-sizing:border-box}
+.refill-overlay {
+  position:absolute;inset:0;display:grid;place-items:center;z-index:300;background:rgba(22,24,44,.86);
+  font:16px/1.2 Bungee,sans-serif;color:#482816;text-align:center;
+}
+.refill-box {
+  width:580px;position:relative;padding:0 8px 11px;border:4px solid #351d30;border-radius:21px;
+  background:linear-gradient(#ffd36a,#ffa931 60px,#ffb334);
+  box-shadow:inset 0 4px #fff2ac,inset 0 -5px #cd6626,0 7px #140c2790;
+  animation:refill-in .24s cubic-bezier(.2,1.5,.4,1);
+}
+.refill-heading {font-size:26px;padding:14px 0 11px;text-shadow:0 2px #ffe88c}
+.refill-overlay button {border:3px solid #492439;border-radius:11px;padding:0;cursor:pointer;font:16px/1.2 Bungee,sans-serif;color:white}
+.refill-overlay button:focus-visible {outline:3px solid white;outline-offset:2px}
+.refill-overlay .refill-close {
+  position:absolute;right:-13px;top:-12px;width:45px;height:45px;
+  background:linear-gradient(#ff7973,#ef403e 60%);box-shadow:inset 0 3px #ffa196,inset 0 -5px #bf2436,0 2px #341e31;
+}
+.refill-close::before,.refill-close::after {content:"";position:absolute;width:25px;height:6px;border-radius:5px;left:7px;top:15px;background:white;transform:rotate(45deg)}
+.refill-close::after {transform:rotate(-45deg)}
+.refill-content {background:#fff2cd;border:3px solid #9a5225;border-radius:12px;padding:13px 16px 10px;box-shadow:inset 0 3px #f6d696}
+.refill-wallet,.refill-wallet>div,.refill-prices,.refill-option button {display:flex;align-items:center;justify-content:center}
+.refill-wallet {gap:27px;font-size:19px;letter-spacing:.3px}
+.refill-wallet>div {gap:6px}
+.refill-wallet>div+div {border-left:2px solid #dbaf67;padding-left:28px}
+.refill-wallet img {width:33px;height:33px}
+.refill-options {display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:12px 0 11px}
+.refill-option {
+  border:2px solid #b5793c;border-radius:14px;background:linear-gradient(#fff9e6,#ffe5ac);
+  box-shadow:inset 0 3px #fff,inset 0 -4px #f4c270;padding:10px 13px 17px;
+}
+.refill-art {display:grid;place-items:center;height:92px;isolation:isolate;position:relative}
+.refill-art::before {content:"";position:absolute;inset:-6px 0;background:repeating-conic-gradient(#ffab2580 0deg,transparent 11deg 27deg);mask-image:radial-gradient(ellipse,#000,transparent 70%)}
+.refill-art img {position:relative;grid-area:1/1;width:86px;filter:drop-shadow(0 4px #c6853855)}
+.refill-art img:nth-child(2),.refill-art img:nth-child(3) {width:60px;z-index:-1}
+.refill-art img:nth-child(2) {transform:translate(-37px,6px) rotate(-21deg)}
+.refill-art img:nth-child(3) {transform:translate(36px,6px) rotate(19deg)}
+.refill-reward {font-size:19px}
+.refill-note,.refill-prices {color:#855126;height:37px;line-height:37px;font-size:14px}
+.refill-prices {gap:9px;color:#97734e}
+.refill-prices i {width:8px;height:8px;transform:rotate(45deg);border:solid #ac7941;border-width:2px 2px 0 0}
+.refill-prices .current {color:#1459ba;font-size:17px}
+.refill-option button {width:100%;height:47px;gap:8px;margin-top:6px;padding-bottom:3px;paint-order:stroke fill;-webkit-text-stroke:3px #194b30;background:#46ce50;border-color:#225129;background-image:var(--shine,none);box-shadow:inset 0 3px #fff8,inset 0 -5px #10763b88,0 2px #21442c,0 5px #40222238}
+.refill-option button svg {width:29px}
+.refill-option .refill-buy {font-size:21px;background-color:#489eff;border-color:#243766;-webkit-text-stroke-color:#203665;box-shadow:inset 0 3px #fff8,inset 0 -5px #2440ac88,0 2px #21396c,0 5px #40222238}
+.refill-buy img {width:30px}
+.refill-option button:disabled {filter:grayscale(.95);opacity:.72;cursor:default}
+.refill-overlay button:active:enabled {transform:translateY(2px);box-shadow:inset 0 3px #301f4633}
+.refill-status {font:600 16px/22px "Segoe UI",sans-serif!important;color:#71431f}
+@keyframes refill-in {from{opacity:0;transform:scale(.92)}}
+@media (prefers-reduced-motion:reduce) {.refill-box {animation:none}}

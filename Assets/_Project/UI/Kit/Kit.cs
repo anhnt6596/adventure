@@ -1,10 +1,9 @@
 using System;
+using Core.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// The decided UI kit (Docs/design/UI_DESIGN.md, Buttons and Menu): flat buttons with a dark outline and a darker strip
-// along the bottom, colored by role; the price button; the Invite light sweep; a full-screen page's header and its
-// corner back button. Styled by Kit.uss, which every sheet showing these pulls in.
+// Shared V2 controls. Screen-owned text is already localized by the caller.
 public static class Kit
 {
     public enum Role { Green, Blue, Red, Purple, Grey }
@@ -25,8 +24,10 @@ public static class Kit
     {
         b.RemoveFromClassList(UnityEngine.UIElements.Button.ussClassName);
         b.AddToClassList("btn");
+        foreach (var cls in SizeClasses) b.RemoveFromClassList(cls);
         b.AddToClassList(SizeClasses[(int)size]);
         SetRole(b, role);
+        if (b.Q(className: "btn__strip") != null) return;
         var strip = new VisualElement { pickingMode = PickingMode.Ignore };
         strip.AddToClassList("btn__strip");
         b.Add(strip);
@@ -59,14 +60,18 @@ public static class Kit
         b.Add(box);
     }
 
-    // Invite (free special actions): a white light sweeps across the face every 2.2 s, the face flushing brighter
+    // Invite (free special actions): a white light sweeps across the face every 1.76 s, the face flushing brighter
     // while it passes.
-    public static void Invite(VisualElement b) => new InviteSweep(b);
+    public static void Invite(VisualElement b)
+    {
+        if (b.ClassListContains("btn--price") || b.ClassListContains("btn--invite")) return;
+        new InviteSweep(b);
+    }
 
     sealed class InviteSweep
     {
-        const float Period = 2.2f;
-        const float Flush = 0.4f;   // how far toward white the face goes at the flush's peak
+        const float Period = 1.76f;
+        static readonly Color Peak = new Color32(124, 236, 106, 255);
 
         readonly VisualElement _button, _shine;
         Color _face;
@@ -85,24 +90,24 @@ public static class Kit
 
         void Tick()
         {
-            float p = Time.realtimeSinceStartup % Period / Period;
+            bool active = _button.enabledInHierarchy && !_button.ClassListContains("btn--price");
+            float p = active ? Time.realtimeSinceStartup % Period / Period : 0f;
             float width = _button.resolvedStyle.width;
-            float x = Mathf.Lerp(-160f, width + 160f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 0.85f, p)));
+            float x = Mathf.Lerp(-160f, width + 160f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3125f, 0.8125f, p)));
             _shine.style.translate = new Translate(x, 0f);
 
-            // The flush: 0-40% still, up to its peak at 65%, back down by the end, as the mockup's keyframes.
-            float k = p < 0.4f ? 0f
-                : p < 0.65f ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.4f, 0.65f, p))
-                : Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(0.65f, 1f, p));
+            float k = p < 0.25f ? 0f
+                : p < 0.5625f ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.25f, 0.5625f, p))
+                : Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(0.5625f, 1f, p));
             if (k <= 0f)
             {
                 if (_flushing) _button.style.backgroundColor = StyleKeyword.Null;
-                else _face = _button.resolvedStyle.backgroundColor;
                 _flushing = false;
                 return;
             }
+            if (!_flushing) _face = _button.resolvedStyle.backgroundColor;
             _flushing = true;
-            _button.style.backgroundColor = Color.Lerp(_face, Color.white, k * Flush);
+            _button.style.backgroundColor = Color.Lerp(_face, Peak, k);
         }
     }
 
@@ -112,10 +117,36 @@ public static class Kit
         var b = new Button(onClick);
         b.RemoveFromClassList(UnityEngine.UIElements.Button.ussClassName);
         b.AddToClassList("corner-back");
+        b.tooltip = L.Text("kit.back");
         var strip = new VisualElement { pickingMode = PickingMode.Ignore };
         strip.AddToClassList("btn__strip");
         b.Add(strip);
         return b;
+    }
+
+    // Returns the overlay. The caller owns dismissal and supplies the body, including any action row.
+    public static VisualElement Popup(string title, VisualElement content, Action close = null)
+    {
+        var overlay = new VisualElement();
+        overlay.AddToClassList("kit");
+        overlay.AddToClassList("kit-dimmer");
+        var frame = new VisualElement();
+        frame.AddToClassList("kit-popup");
+        overlay.Add(frame);
+        var heading = new Label(title);
+        heading.AddToClassList("kit-popup__title");
+        frame.Add(heading);
+        content.AddToClassList("kit-popup__body");
+        frame.Add(content);
+        if (close != null)
+        {
+            heading.AddToClassList("kit-popup__title--closable");
+            var x = Button("X", Role.Red, Size.Icon, close);
+            x.tooltip = L.Text("kit.close");
+            x.AddToClassList("kit-popup__close");
+            frame.Add(x);
+        }
+        return overlay;
     }
 
     // A soft round light, white in the middle fading to nothing at the edge; tinted where it is used.
@@ -164,6 +195,7 @@ public static class Kit
 public sealed class PageHeader : VisualElement
 {
     readonly Label _title, _energy, _coins, _gems;
+    readonly VisualElement _menuNotice;
     CardCollection _cards;
 
     public VisualElement TitleExtra { get; }
@@ -171,6 +203,7 @@ public sealed class PageHeader : VisualElement
     // energy: what the energy pill's "+" opens.
     public PageHeader(string title, Action energy)
     {
+        AddToClassList("kit");
         AddToClassList("page-header");
         var strip = new VisualElement { pickingMode = PickingMode.Ignore };
         strip.AddToClassList("page-header__strip");
@@ -193,12 +226,16 @@ public sealed class PageHeader : VisualElement
         _gems = Pill(right, "icon--gem", null);
         var menu = Kit.Button("", Kit.Role.Blue, Kit.Size.Icon);
         menu.AddToClassList("menu-button");
+        menu.tooltip = L.Text("kit.menu");
         for (int i = 0; i < 3; i++)
         {
             var bar = new VisualElement { pickingMode = PickingMode.Ignore };
             bar.AddToClassList("menu-button__bar");
             menu.Add(bar);
         }
+        _menuNotice = new VisualElement { pickingMode = PickingMode.Ignore };
+        _menuNotice.AddToClassList("menu-button__notice");
+        menu.Add(_menuNotice);
         right.Add(menu);
         Add(right);
 
@@ -219,6 +256,8 @@ public sealed class PageHeader : VisualElement
         _energy.text = $"{_cards.Energy}/{_cards.EnergyMax}";
         _coins.text = _cards.DogCoins.ToString();
         _gems.text = _cards.Gems.ToString();
+        bool hasNotice = _cards.AnyQuestReady || _cards.AnyAchievementReady || _cards.AnyActionable();
+        _menuNotice.style.display = hasNotice ? DisplayStyle.Flex : DisplayStyle.None;
     }
 
     static Label Pill(VisualElement row, string icon, Action plus)
@@ -237,6 +276,7 @@ public sealed class PageHeader : VisualElement
         pill.Add(value);
         var add = Kit.Button("+", Kit.Role.Green, Kit.Size.SmallIcon, plus);
         add.AddToClassList("pill__plus");
+        if (plus != null) add.tooltip = L.Text("kit.refill");
         pill.Add(add);
         row.Add(pill);
         return value;

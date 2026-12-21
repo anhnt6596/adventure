@@ -5,10 +5,8 @@ using UnityEngine.UIElements;
 using Core.UI;
 using VContainer;
 
-// The prototype HUD, built in code on the scene's UIDocument: hand, resources, base health,
-// barracks timer, result screen and a debug strip.
 [RequireComponent(typeof(UIDocument))]
-public class CardBattleHUD : MonoBehaviour
+public partial class CardBattleHUD : MonoBehaviour
 {
     CardBattleMatch _match;
     CameraRig _cameraRig;
@@ -18,12 +16,16 @@ public class CardBattleHUD : MonoBehaviour
     VisualElement _screen, _root, _header;
     bool _hudShown;
     const float HandZoom = 96f / CardFace.Width;
-    readonly VisualElement[] _cards = new VisualElement[CardCollection.MaxDeck];
-    readonly CooldownPie[] _cooldowns = new CooldownPie[CardCollection.MaxDeck];
-    Label _rewards, _gold, _bases, _result, _bannerText;
+    readonly VisualElement[] _cards = new VisualElement[CardCollection.MaxDeck + 1];
+    readonly CooldownPie[] _cooldowns = new CooldownPie[CardCollection.MaxDeck + 1];
+    Label _gold, _bannerText, _toast;
+    float _toastUntil;
     VisualElement _ghost;
     CardDef _ghostCard;
-    StarRow _endStars;
+    VisualElement _safe, _pauseCover;
+    Button _speed;
+    bool _fast;
+    readonly Label[] _seconds = new Label[CardCollection.MaxDeck + 1];
     VisualElement _waveFill;
     float _waveEnd;
     readonly System.Collections.Generic.List<WaveFlag> _flags = new System.Collections.Generic.List<WaveFlag>();
@@ -37,13 +39,14 @@ public class CardBattleHUD : MonoBehaviour
 
     const float TagLift = 0.3f;     // just above the top of the structure, over its health bar
     const float TagBarWidth = 64f;
-    const float BaseBarWidth = 300f;
+    const float BaseBarWidth = 394f;
     const float BaseBarLag = 0.6f;     // the pale chunk a hit leaves behind drains away at this share a second
 
     // One side's base health at the top of the screen: the fill drains toward the middle, a pale chunk trailing it.
     class BaseBar
     {
         public VisualElement fill, lag;
+        public Label hp;
         public float shown = 1f;
     }
     BaseBar _playerBar, _enemyBar;
@@ -87,6 +90,13 @@ public class CardBattleHUD : MonoBehaviour
         _screen.pickingMode = PickingMode.Ignore;
 
         var cards = _match.Collection;
+        if (_replayLevel is int level)
+        {
+            _replayLevel = null;
+            if (level == -1) _match.BeginTraining();
+            else if (level >= 0 && level < _config.levels.Length && cards.CanAffordLevel(level)) _match.Begin(level);
+            if (_match.Hand != null) return;
+        }
         if (!cards.TutorialDone(IntroScript.Id) && !cards.LevelOpen(1))
             StartIntro().Forget();
         else _ui.Show<HomeView>()?.Bind(_match.Collection, _config, _ui, _match.Begin, _match.BeginTraining);
@@ -139,16 +149,19 @@ public class CardBattleHUD : MonoBehaviour
         _root.AddToClassList("kit");
         _root.style.display = DisplayStyle.None;
         _screen.Insert(0, _root);
+        _root.styleSheets.Add(Resources.Load<StyleSheet>("CombatHUD"));
+        _safe = new VisualElement { pickingMode = PickingMode.Ignore };
+        _root.Add(_safe);
         _header = new VisualElement { pickingMode = PickingMode.Ignore };
         _header.StretchToParentSize();
-        _root.Add(_header);
+        _safe.Add(_header);
         BuildTop();
         BuildHand();
-        BuildDebug();
+        if (Debug.isDebugBuild) BuildDebug();
         BuildPlacementBanner();
         BuildCountdown();
         BuildPedestalPanel();
-        BuildEndScreen();
+        BuildPause();
         _match.IsOverUi = OverUi;
         var level = new LevelContext(_match, _match.LevelIndex,
             !_match.Training && _match.Collection.LevelOpen(_match.LevelIndex + 1), FaceOf, _screen, RevealHud);
@@ -179,11 +192,79 @@ public class CardBattleHUD : MonoBehaviour
         }
     }
 
+    // Keep world-space labels in panel coordinates. Only the controls use the safe, scaled canvas.
+    Rect _lastSafe, _lastPanel;
+    void FitControls()
+    {
+        Rect area = Screen.safeArea;
+        if (_lastSafe == area && _lastPanel == _root.worldBound) return;
+        _lastSafe = area;
+        _lastPanel = _root.worldBound;
+        var panel = _root.panel;
+        var min = _root.WorldToLocal(RuntimePanelUtils.ScreenToPanel(panel, new Vector2(area.xMin, Screen.height - area.yMax)));
+        var max = _root.WorldToLocal(RuntimePanelUtils.ScreenToPanel(panel, new Vector2(area.xMax, Screen.height - area.yMin)));
+        float scale = Mathf.Min((max.x - min.x) / 1920f, (max.y - min.y) / 1080f);
+        if (!(scale > 0f)) return;
+        _safe.style.position = Position.Absolute;
+        _safe.style.left = min.x;
+        _safe.style.top = min.y;
+        _safe.style.width = (max.x - min.x) / scale;
+        _safe.style.height = (max.y - min.y) / scale;
+        _safe.style.transformOrigin = new TransformOrigin(0, 0);
+        _safe.style.scale = new Scale(new Vector3(scale, scale, 1));
+    }
+
+    bool CanControl => _match.State == MatchState.Playing && !_match.DialogueActive
+        && !_match.Paused && Time.timeScale > 0 && _pressSlot < 0;
+
+    void BuildPause()
+    {
+        _pauseCover = new VisualElement();
+        _pauseCover.StretchToParentSize();
+        _pauseCover.AddToClassList("pause-cover");
+        _pauseCover.style.display = DisplayStyle.None;
+        var resume = Kit.Button(L.Text("hud.resume"), Kit.Role.Green, Kit.Size.Large, () => SetPaused(false));
+        resume.AddToClassList("resume");
+        _pauseCover.Add(resume);
+        _root.Add(_pauseCover);
+    }
+
+    void SetPaused(bool paused)
+    {
+        if (paused && !CanControl) return;
+        _match.Paused = paused;
+        Time.timeScale = paused ? 0 : _fast ? 2 : 1;
+        _pauseCover.style.display = paused ? DisplayStyle.Flex : DisplayStyle.None;
+        if (paused) _pauseCover.BringToFront();
+    }
+
+    void OnDestroy()
+    {
+        if (_listening != null) _listening.GoldMade -= PopGold;
+        if (_fast || _match?.Paused == true) Time.timeScale = 1f;
+    }
+
     void BuildTop()
     {
-        var top = Panel(_header, Position.Absolute);
-        top.style.top = 8; top.style.left = 8;
-        _bases = AddLabel(top, 16);
+        var pause = Kit.Button("", Kit.Role.Blue, Kit.Size.Icon, () => SetPaused(true));
+        pause.AddToClassList("hud-pause");
+        for (int i = 0; i < 2; i++)
+        {
+            var line = new VisualElement { pickingMode = PickingMode.Ignore };
+            line.AddToClassList("pause-line");
+            pause.Add(line);
+        }
+        _header.Add(pause);
+        _speed = Kit.Button("×1", Kit.Role.Blue, Kit.Size.Icon, () =>
+        {
+            if (!CanControl) return;
+            _fast = !_fast;
+            Time.timeScale = _fast ? 2 : 1;
+            _speed.text = _fast ? "×2" : "×1";
+            _speed.EnableInClassList("fast", _fast);
+        });
+        _speed.AddToClassList("hud-speed");
+        _header.Add(_speed);
 
         var level = _match.Level;
         if (level.mode == LevelMode.Defend)
@@ -195,21 +276,21 @@ public class CardBattleHUD : MonoBehaviour
         // A versus strip across the top middle: the player's base on the left, the enemy's on the right.
         var strip = new VisualElement { pickingMode = PickingMode.Ignore };
         strip.style.position = Position.Absolute;
-        strip.style.top = 10; strip.style.left = 0; strip.style.right = 0;
+        strip.style.top = 22; strip.style.left = 0; strip.style.right = 0;
         strip.style.flexDirection = FlexDirection.Row;
         strip.style.justifyContent = Justify.Center;
         strip.style.alignItems = Align.Center;
         _header.Add(strip);
-        SideName(strip, "DOGS");
-        _playerBar = MakeBaseBar(strip, BattleColors.PlayerStructure, anchorLeft: true);
-        var vs = AddLabel(strip, 18);
+        _playerBar = MakeBaseBar(strip, new Color32(81, 199, 67, 255), true);
+        var vs = AddLabel(strip, 46);
         vs.text = "VS";
-        vs.style.marginLeft = vs.style.marginRight = 10;
-        _enemyBar = MakeBaseBar(strip, BattleColors.EnemyStructure, anchorLeft: false);
-        SideName(strip, "CATS");
+        vs.style.color = (Color)new Color32(255, 223, 103, 255);
+        vs.AddToClassList("combat-number");
+        vs.style.width = 88;
+        _enemyBar = MakeBaseBar(strip, new Color32(237, 72, 55, 255), false);
     }
 
-    const float WaveTrackWidth = 420f, FlagRaise = 12f, FlagRaiseTime = 0.35f;
+    const float WaveTrackWidth = 740f, FlagRaise = 12f, FlagRaiseTime = 0.35f;
 
     // A defend level's track across the top middle, in place of the bases' health: how far its waves have come, with
     // a flag at each huge wave that is raised as the wave comes.
@@ -220,25 +301,22 @@ public class CardBattleHUD : MonoBehaviour
 
         var holder = new VisualElement { pickingMode = PickingMode.Ignore };
         holder.style.position = Position.Absolute;
-        holder.style.top = 30; holder.style.left = 0; holder.style.right = 0;
+        holder.style.top = 44; holder.style.left = 0; holder.style.right = 0;
         holder.style.alignItems = Align.Center;
         _header.Add(holder);
 
         var track = new VisualElement { pickingMode = PickingMode.Ignore };
         track.style.width = WaveTrackWidth;
-        track.style.height = 16;
-        track.style.backgroundColor = new Color(0f, 0f, 0f, 0.6f);
-        track.style.borderTopWidth = track.style.borderBottomWidth = track.style.borderLeftWidth =
-            track.style.borderRightWidth = 2;
-        track.style.borderTopColor = track.style.borderBottomColor = track.style.borderLeftColor =
-            track.style.borderRightColor = Color.white;
+        track.AddToClassList("combat-bar");
+        track.style.height = 34;
         holder.Add(track);
 
         _waveFill = new VisualElement { pickingMode = PickingMode.Ignore };
         _waveFill.style.position = Position.Absolute;
         _waveFill.style.left = 0; _waveFill.style.top = 0; _waveFill.style.bottom = 0;
         _waveFill.style.width = 0;
-        _waveFill.style.backgroundColor = BattleColors.EnemyStructure;
+        _waveFill.style.backgroundColor = (Color)new Color32(107, 218, 70, 255);
+        _waveFill.AddToClassList("combat-fill");
         track.Add(_waveFill);
 
         foreach (var w in waves.list)
@@ -288,24 +366,12 @@ public class CardBattleHUD : MonoBehaviour
         }
     }
 
-    static void SideName(VisualElement parent, string text)
-    {
-        var l = AddLabel(parent, 16);
-        l.text = text;
-        l.style.marginLeft = l.style.marginRight = 8;
-    }
-
     // The fill hangs from the bar's outer end (anchorLeft for the left-hand bar) and drains toward the middle.
     static BaseBar MakeBaseBar(VisualElement parent, Color color, bool anchorLeft)
     {
         var frame = new VisualElement { pickingMode = PickingMode.Ignore };
         frame.style.width = BaseBarWidth;
-        frame.style.height = 18;
-        frame.style.backgroundColor = new Color(0f, 0f, 0f, 0.6f);
-        frame.style.borderTopWidth = frame.style.borderBottomWidth = frame.style.borderLeftWidth =
-            frame.style.borderRightWidth = 2;
-        frame.style.borderTopColor = frame.style.borderBottomColor = frame.style.borderLeftColor =
-            frame.style.borderRightColor = Color.white;
+        frame.AddToClassList("combat-bar");
         parent.Add(frame);
 
         var bar = new BaseBar();
@@ -316,16 +382,24 @@ public class CardBattleHUD : MonoBehaviour
             part.style.top = 0; part.style.bottom = 0;
             if (anchorLeft) part.style.left = 0; else part.style.right = 0;
             part.style.width = Length.Percent(100);
+            part.AddToClassList("combat-fill");
             frame.Add(part);
         }
         bar.lag.style.backgroundColor = new Color(1f, 0.95f, 0.8f);
         bar.fill.style.backgroundColor = color;
+        var shine = new VisualElement { pickingMode = PickingMode.Ignore };
+        shine.AddToClassList("combat-shine");
+        bar.fill.Add(shine);
+        bar.hp = AddLabel(frame, 32);
+        bar.hp.AddToClassList("combat-number");
+        bar.hp.StretchToParentSize();
         return bar;
     }
 
     static void ShowBase(BaseBar bar, BattleStructure s)
     {
         float k = s == null || s.Health == null || s.Health.MaxHp <= 0f ? 0f : Mathf.Clamp01(s.Health.Hp / s.Health.MaxHp);
+        bar.hp.text = (k > 0 ? Mathf.CeilToInt(s.Health.Hp) : 0).ToString("N0").Replace(",", " ");
         bar.shown = k >= bar.shown ? k : Mathf.Max(k, bar.shown - BaseBarLag * Time.deltaTime);
         bar.fill.style.width = Length.Percent(100f * k);
         bar.lag.style.width = Length.Percent(100f * bar.shown);
@@ -333,36 +407,42 @@ public class CardBattleHUD : MonoBehaviour
 
     void BuildHand()
     {
-        var bar = new VisualElement { pickingMode = PickingMode.Ignore };
-        bar.style.position = Position.Absolute;
-        bar.style.bottom = 12; bar.style.left = 0; bar.style.right = 0;
-        bar.style.alignItems = Align.Center;
-        _root.Add(bar);
+        var food = new VisualElement { pickingMode = PickingMode.Ignore };
+        food.AddToClassList("hud-food");
+        _safe.Add(food);
+        var meat = new VisualElement { pickingMode = PickingMode.Ignore };
+        meat.AddToClassList("icon--meat");
+        food.Add(meat);
+        _gold = AddLabel(food, 48);
+        _gold.AddToClassList("combat-number");
 
-        _gold = new Label();
-        _gold.style.minWidth = 220;
-        _gold.style.backgroundColor = new Color(0f, 0f, 0f, 0.6f);
-        _gold.style.marginBottom = 6;
-        _gold.style.paddingLeft = _gold.style.paddingRight = 10;
-        _gold.style.unityTextAlign = TextAnchor.MiddleCenter;
-        _gold.style.fontSize = 16;
-        _gold.style.color = BattleColors.Of(ResourceKind.Gold);
-        bar.Add(_gold);
-
-        // A big deck wraps onto a second row of eight.
-        var row = new VisualElement();
-        row.style.flexDirection = FlexDirection.Row;
-        row.style.flexWrap = Wrap.Wrap;
-        row.style.justifyContent = Justify.Center;
-        row.style.maxWidth = 8 * (CardFace.Width * HandZoom + 8);
-        bar.Add(row);
-
-        var barSlots = _match.Hand.BarSlots;
-        for (int i = 0; i < barSlots.Count && i < _cards.Length; i++)
+        var row = new VisualElement { pickingMode = PickingMode.Ignore };
+        row.AddToClassList("hud-hand");
+        _safe.Add(row);
+        _toast = Caption(_safe, "", "combat-toast");
+        _toast.style.display = DisplayStyle.None;
+        var slots = _match.Hand.BarSlots;
+        string commander = _match.Collection.Admiral;
+        int count = slots.Count(i => _match.Hand.Get(i).id != commander);
+        int columns = Mathf.Max(1, count > 10 ? (count + 1) / 2 : count);
+        float gap = columns >= 10 ? 16 : 22;
+        float width = Mathf.Min(count > 10 ? 124 : 181, (1408 - gap * (columns - 1)) / columns);
+        row.style.width = columns * (width + gap) + 1;
+        for (int i = 0; i < slots.Count && i < _cards.Length; i++)
         {
-            var card = BattleCard(_match.Hand.Get(barSlots[i]), out _cooldowns[i]);
-            WireDrag(card, barSlots[i]);
-            row.Add(card);
+            var def = _match.Hand.Get(slots[i]);
+            bool skill = def.id == commander;
+            var card = BattleCard(def, out _cooldowns[i], width / CardFace.Width, skill);
+            if (skill) _safe.Add(card);
+            else
+            {
+                card.style.marginLeft = card.style.marginRight = gap / 2;
+                row.Add(card);
+            }
+            _seconds[i] = AddLabel(_cooldowns[i].parent, 42);
+            _seconds[i].AddToClassList("combat-number");
+            _seconds[i].StretchToParentSize();
+            WireDrag(card, slots[i]);
             _cards[i] = card;
         }
     }
@@ -373,14 +453,30 @@ public class CardBattleHUD : MonoBehaviour
         return face;
     }
 
-    VisualElement BattleCard(CardDef card, out CooldownPie cooldown)
+    VisualElement BattleCard(CardDef card, out CooldownPie cooldown, float zoom = HandZoom, bool skill = false)
     {
-        var face = SharedFace(card);
-        face.style.marginLeft = face.style.marginRight = 4;
-        face.style.marginTop = 12;
+        var face = skill ? new VisualElement() : CardFace.Card(card, _match.Collection, zoom);
+        if (skill)
+        {
+            face.AddToClassList("hud-skill");
+            face.Add(new Image { image = CardPortrait.For(card), scaleMode = ScaleMode.ScaleToFit,
+                pickingMode = PickingMode.Ignore, style = { width = 148, height = 148 } });
+            if (_match.CostOf(card) > 0)
+            {
+                var price = AddLabel(face, 32);
+                price.AddToClassList("skill-cost");
+                price.text = _match.CostOf(card).ToString();
+            }
+        }
+        else
+        {
+            face.style.marginLeft = face.style.marginRight = 4;
+            face.style.marginTop = 12;
+        }
         var overlay = new VisualElement { pickingMode = PickingMode.Ignore };
         overlay.StretchToParentSize();
         overlay.style.overflow = Overflow.Hidden;
+        overlay.AddToClassList(skill ? "skill-mask" : "hand-mask");
         cooldown = new CooldownPie();
         overlay.Add(cooldown);
         face.Add(overlay);
@@ -395,7 +491,14 @@ public class CardBattleHUD : MonoBehaviour
     {
         card.RegisterCallback<PointerDownEvent>(e =>
         {
-            if (_match.State != MatchState.Playing || _match.DialogueActive) return;
+            if (_match.State != MatchState.Playing || _match.DialogueActive || _match.Paused || _pressSlot >= 0) return;
+            if (!_match.Economy.CanAfford(_match.CostOf(_match.Hand.Get(slot))))
+            {
+                _toast.text = L.Text("hud.poor");
+                _toastUntil = Time.unscaledTime + 1.2f;
+                _toast.style.display = DisplayStyle.Flex;
+                return;
+            }
             _pressSlot = slot;
             _pressAt = e.position;
             _dragging = false;
@@ -418,8 +521,8 @@ public class CardBattleHUD : MonoBehaviour
         });
         card.RegisterCallback<PointerCaptureOutEvent>(_ =>
         {
-            if (_pressSlot != slot || !_dragging) return;
-            _match.EndDrag();
+            if (_pressSlot != slot) return;
+            if (_dragging) _match.Select(-1);
             ResetDrag();
         });
     }
@@ -453,16 +556,16 @@ public class CardBattleHUD : MonoBehaviour
 
     void BuildPlacementBanner()
     {
-        _banner = Panel(_root, Position.Absolute);
-        _banner.style.top = 8;
+        _banner = Panel(_safe, Position.Absolute);
+        _banner.style.bottom = _match.Hand.BarSlots.Count > 10 ? 380 : 300;
         _banner.style.left = Length.Percent(50);
         _banner.style.translate = new Translate(Length.Percent(-50), 0);
         _banner.style.flexDirection = FlexDirection.Row;
         _banner.style.alignItems = Align.Center;
-        _bannerText = AddLabel(_banner, 16);
+        _bannerText = AddLabel(_banner, 34);
         _bannerText.AddToClassList("body-text");
         _bannerText.style.marginRight = 12;
-        AddButton(_banner, "Cancel", () => _match.Select(-1));
+        _banner.Add(Kit.Button(L.Text("hud.cancel"), Kit.Role.Blue, Kit.Size.Medium, () => _match.Select(-1)));
         _banner.style.display = DisplayStyle.None;
 
         _ghost = new VisualElement();
@@ -475,7 +578,7 @@ public class CardBattleHUD : MonoBehaviour
 
     void BuildDebug()
     {
-        var strip = Panel(_root, Position.Absolute);
+        var strip = Panel(_safe, Position.Absolute);
         strip.style.top = 8; strip.style.right = 8;
         AddLabel(strip, 12).text = "DEBUG";
         AddButton(strip, "+50 gold", () => _match.DebugAddGold(50f));
@@ -536,28 +639,6 @@ public class CardBattleHUD : MonoBehaviour
         _countdown.style.display = start ? DisplayStyle.Flex : DisplayStyle.None;
     }
 
-    void BuildEndScreen()
-    {
-        _endScreen = new VisualElement();
-        _endScreen.style.position = Position.Absolute;
-        _endScreen.style.left = 0; _endScreen.style.right = 0; _endScreen.style.top = 0; _endScreen.style.bottom = 0;
-        _endScreen.style.backgroundColor = new Color(0f, 0f, 0f, 0.6f);
-        _endScreen.style.alignItems = Align.Center;
-        _endScreen.style.justifyContent = Justify.Center;
-        _endScreen.style.display = DisplayStyle.None;
-        _result = AddLabel(_endScreen, 48);
-        _endStars = new StarRow(40f);
-        _endStars.style.marginBottom = 8;
-        _endScreen.Add(_endStars);
-        _rewards = AddLabel(_endScreen, 18);
-        _rewards.AddToClassList("body-text");
-        _rewards.style.whiteSpace = WhiteSpace.Normal;
-        _rewards.style.unityTextAlign = TextAnchor.MiddleCenter;
-        _rewards.style.marginBottom = 12;
-        AddButton(_endScreen, "Home", _match.Restart);
-        _root.Add(_endScreen);
-    }
-
     void Update()
     {
         if (_match == null || _screen == null) return;
@@ -571,16 +652,22 @@ public class CardBattleHUD : MonoBehaviour
             if (_match.Intro || _match.State == MatchState.Preparing) return;
             RevealHud(destroyCancellationToken).Forget();
         }
+        FitControls();
+        if (_endScreen != null) return;
+        if (_match.State == MatchState.Won || _match.State == MatchState.Lost)
+        {
+            ShowResults();
+            return;
+        }
+        if (_match.Paused) return;
+        if (Time.unscaledTime >= _toastUntil) _toast.style.display = DisplayStyle.None;
         var eco = _match.Economy;
 
         var world = _match.World;
-        _gold.text = $"Gold {Mathf.FloorToInt(eco.Gold)}    +{(world != null ? world.GoldRate : 0f):0.#}/s";
+        _gold.text = Mathf.FloorToInt(eco.Gold).ToString();
+        _gold.style.fontSize = _gold.text.Length > 3 ? 34 : 48;
         UpdateGoldPops(world);
         ShowCountdown();
-        _bases.text = world == null ? "Loading…"
-            : !world.Waves.Started ? "Get ready"
-            : world.Waves.Over ? "Last wave sent"
-            : $"{(world.Waves.NextIsBig ? "BIG wave" : "Wave")} {world.Waves.Next} in {world.Waves.TimeToNext:0}s";
         if (world != null)
         {
             ShowWaveTrack(world.Waves);
@@ -595,50 +682,27 @@ public class CardBattleHUD : MonoBehaviour
             var card = _match.Hand.Get(i);
             var button = _cards[b];
             _cooldowns[b].Fraction = _match.Hand.CooldownFraction(i);
-            bool playable = card != null && _match.Hand.Ready(i) && eco.CanAfford(_match.CostOf(card));
-            button.style.opacity = playable ? 1f : 0.45f;
+            int left = Mathf.CeilToInt(_match.Hand.CooldownLeft(i));
+            _seconds[b].text = left > 0 ? left.ToString() : "";
+            button.EnableInClassList("hud-poor", !eco.CanAfford(_match.CostOf(card)));
             button.EnableInClassList("battle-card-selected", i == _match.Selected);
         }
         var picked = _match.Hand.Get(_match.Selected);
-        _banner.style.display = picked != null ? DisplayStyle.Flex : DisplayStyle.None;
+        _banner.style.display = picked != null && Time.unscaledTime >= _toastUntil ? DisplayStyle.Flex : DisplayStyle.None;
         if (picked != null)
-            _bannerText.text = picked.kind == CardKind.Troop ? $"Place {picked.displayName} outside the red area"
-                : picked.kind == CardKind.Tower ? $"Place {picked.displayName} on a pedestal or the brick"
-                : picked.kind == CardKind.Artillery ? $"Drop {picked.displayName} anywhere on the field"
-                : picked.kind == CardKind.Fishing ? $"Put {picked.displayName} in a free fishing spot on the ship"
+            _bannerText.text = picked.kind == CardKind.Troop ? L.Text("cards.outside", CardFace.NameOf(picked))
+                : picked.kind == CardKind.Tower ? L.Text("cards.pedestal", CardFace.NameOf(picked))
+                : picked.kind == CardKind.Artillery ? L.Text("cards.anywhere", CardFace.NameOf(picked))
+                : picked.kind == CardKind.Fishing ? L.Text("cards.fishingSpot", CardFace.NameOf(picked))
                 : picked.kind == CardKind.Shooter || picked.kind == CardKind.Barrier
-                    ? $"Place {picked.displayName} on the road or your half of a bridge"
-                : $"Place {picked.displayName} on the brick";
+                    ? L.Text("cards.road", CardFace.NameOf(picked))
+                : L.Text("cards.brick", CardFace.NameOf(picked));
 
         UpdatePedestalPanel();
         UpdateStructureTags(world);
         UpdateCatchCountdown(world);
 
-        bool over = _match.State == MatchState.Won || _match.State == MatchState.Lost;
-        _endScreen.style.display = over ? DisplayStyle.Flex : DisplayStyle.None;
-        if (over)
-        {
-            bool won = _match.State == MatchState.Won;
-            _result.text = won ? "Victory" : "Defeat";
-            _endStars.Show(_match.StarsWon);
-            _endStars.style.display = won && !_match.Training ? DisplayStyle.Flex : DisplayStyle.None;
-            var text = new System.Text.StringBuilder();
-            if (_match.UnlockedNext) text.Append($"Level {_match.LevelIndex + 2} unlocked!\n");
-            if (_match.GrantedCard != null)
-                text.Append($"New card: {NameOf(_match.GrantedCard)}! (added to your deck)\n");
-            foreach (var (prize, card) in _match.FirstWinPrizes) text.Append($"+ {PrizeText.Full(prize, _config, card)}\n");
-            if (_match.GrantedChest != null) text.Append($"+1 {_match.GrantedChest.displayName}! (open it on the home screen)\n");
-            if (_match.PlayerLevelsGained > 0) text.Append($"Player level {_match.Collection.PlayerLevel}!\n");
-            foreach (var (prize, card) in _match.LevelRewards) text.Append($"+ {PrizeText.Full(prize, _config, card)}\n");
-            if (_match.XpWon > 0) text.Append($"+{_match.XpWon} XP\n");
-            if (_match.GemsWon > 0) text.Append($"+{_match.GemsWon} Gems\n");
-            foreach (var id in _match.ItemsWon) text.Append($"+1 {_match.Collection.Item(id)?.displayName ?? id}\n");
-            if (_match.DogCoinsWon > 0) text.Append($"+{_match.DogCoinsWon} Dog Coin");
-            if (!won && !_match.Training) text.Append($"\n\nTip: {DefeatTip.For(_match.Collection, _config)}");
-            _rewards.text = text.ToString();
-        }
     }
-
 
     const float PanelLift = 24f;   // a world panel sits this far above the point it is opened on
 
@@ -729,7 +793,7 @@ public class CardBattleHUD : MonoBehaviour
         pop.style.fontSize = 22;
         pop.style.unityTextOutlineColor = new Color(0.25f, 0.18f, 0f);
         pop.style.unityTextOutlineWidth = 1f;
-        _root.Add(pop);
+        _root.Insert(0, pop);
         _pops.Add((pop, at, 0f));
     }
 
@@ -870,12 +934,6 @@ public class CardBattleHUD : MonoBehaviour
         for (int b = 0; b < bar.Count && b < _cards.Length; b++)
             if (_match.Hand.Get(bar[b])?.id == id) return _cards[b];
         return null;
-    }
-
-    string NameOf(string id)
-    {
-        foreach (var c in _config.deck) if (c != null && c.id == id) return c.displayName;
-        return id;
     }
 
     static Label AddLabel(VisualElement parent, int size)

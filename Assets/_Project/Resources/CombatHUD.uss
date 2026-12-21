@@ -1,0 +1,163 @@
+.combat-number, .skill-cost, .result-stage, .prize-amount, .ribbon-title {
+    margin: 0;
+    padding: 0;
+    color: white;
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 4px;
+    -unity-text-outline-color: #192238;
+}
+.hud-speed, .hud-pause {
+    position: absolute;
+    top: 30px;
+    height: 102px;
+    border-width: 6px;
+    border-radius: 24px;
+    padding-bottom: 8px;
+    overflow: hidden;
+}
+.hud-pause { left: 32px; width: 104px; background-color: #ffb543; border-color: #452432; }
+.hud-pause .btn__strip { height: 10px; background-color: #ca6725; }
+.pause-line { width: 14px; height: 42px; background-color: #673320; border-radius: 4px; margin: 0 5px; }
+.hud-speed { left: 156px; width: 132px; background-color: #325884; font-size: 44px; }
+.hud-speed .btn__strip { height: 10px; background-color: #203554; }
+.hud-speed.fast { background-color: #4ec361; }
+.hud-speed.fast .btn__strip { background-color: #217e46; }
+.combat-bar { height: 58px; border-width: 6px; border-color: #1a263a; border-radius: 36px; background-color: #1a3047; }
+.combat-fill { border-radius: 28px; overflow: hidden; }
+.combat-shine { height: 45%; background-color: rgba(255,255,255,0.28); }
+.hud-food {
+    position: absolute;
+    left: 54px;
+    bottom: 74px;
+    width: 172px;
+    height: 94px;
+    background-color: #243150;
+    border-width: 6px;
+    border-color: #261d33;
+    border-radius: 50px;
+    padding-left: 50px;
+    justify-content: center;
+}
+.hud-food .icon--meat { position: absolute; width: 112px; height: 112px; left: -48px; top: -15px; rotate: -10deg; }
+.hud-hand {
+    position: absolute;
+    bottom: 32px;
+    left: 50%;
+    translate: -50% 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+.hand-mask { border-radius: 16px; }
+.hud-hand .battle-card-selected { top: -20px; }
+.hud-hand .battle-card-selection { border-radius: 16px; border-width: 6px; border-color: #fff498; }
+.hud-poor .card__art, .hud-poor.hud-skill > Image { opacity: 0.45; }
+.hud-poor .card__cost, .hud-poor .skill-cost { color: #ff8170; }
+.hud-skill {
+    position: absolute;
+    right: 38px;
+    top: 50%;
+    margin-top: -82px;
+    width: 164px;
+    height: 164px;
+    border-width: 8px;
+    border-color: #ffdc79;
+    background-color: #275887;
+    border-radius: 82px;
+    overflow: hidden;
+}
+.hud-skill.battle-card-selected { border-color: white; background-color: #64ae51; }
+.hud-skill > .battle-card-selection, .skill-mask { border-radius: 82px; }
+.skill-cost { position: absolute; left: 0; right: 0; bottom: 0; background-color: rgba(15,20,42,0.6); }
+.pause-cover { background-color: rgba(12,20,47,0.78); justify-content: center; align-items: center; }
+.resume { height: 134px; font-size: 64px; padding: 0 60px; }
+.victory { background-color: #16265b; overflow: hidden; }
+.defeat { background-color: #201c3b; overflow: hidden; }
+.result-glow { position: absolute; left: -20%; right: -20%; top: -35%; bottom: -25%; -unity-background-image-tint-color: #279dd4; }
+.defeat .result-glow { -unity-background-image-tint-color: #72729e; }
+.rays { position: absolute; left: 50%; top: 50%; width: 3600px; height: 3600px; translate: -50% -50%; }
+.result { align-items: center; justify-content: center; }
+.ribbon, .result-stars, .result-actions, .result-tip, .result-unlock {
+    position: absolute;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+.ribbon { top: 23%; }
+.ribbon-tail { width: 160px; height: 130px; margin: 62px -24px 0 -24px; background-color: #c04c27; border-width: 9px; border-color: #301939; rotate: -6deg; }
+.ribbon-title {
+    min-width: 744px;
+    padding: 0 64px 10px 64px;
+    height: 164px;
+    background-color: #ff9636;
+    border-width: 8px;
+    border-bottom-width: 16px;
+    border-color: #301939;
+    border-radius: 32px;
+    font-size: 78px;
+    color: #fff9cb;
+    -unity-text-outline-color: #49203a;
+    -unity-text-outline-width: 7px;
+}
+.defeat .ribbon-title { background-color: #dc6464; }
+.defeat .ribbon-tail { background-color: #933253; }
+.result-stars { top: 4%; align-items: flex-end; }
+.result-star { width: 184px; height: 184px; background-image: url("../UI/Icons/prize-star.svg"); transition: scale 0.28s ease-out-back; }
+.result-star.middle { width: 228px; height: 228px; }
+.adrift { position: absolute; top: 0; width: 448px; height: 260px; background-image: url("../UI/Icons/adrift.svg"); -unity-background-scale-mode: scale-to-fit; }
+.result-stage { position: absolute; top: 40%; color: #fff8d0; font-size: 38px; }
+.prize-scroll { position: absolute; left: 4%; right: 4%; top: 48%; height: 230px; }
+.prize-row { flex-direction: row; flex-grow: 1; align-items: center; justify-content: center; }
+.result-prize {
+    flex-shrink: 0;
+    width: 174px;
+    height: 174px;
+    background-color: #ffda75;
+    border-radius: 28px;
+    border-width: 7px;
+    border-color: #321d37;
+    margin: 0 16px 16px 16px;
+    align-items: center;
+    justify-content: center;
+    padding-bottom: 28px;
+}
+.reward-gem { background-color: #71b8ff; }
+.reward-chest, .reward-card { background-color: #c593ff; }
+.reward-xp { background-color: #85ea87; }
+.prize-art { width: 112px; height: 112px; -unity-background-scale-mode: scale-to-fit; }
+.result-prize .icon--chest { background-image: url("../UI/Icons/menu-chest.svg"); }
+.named-prize { width: 268px; }
+.named-prize .prize-art { height: 74px; }
+.named-prize .body-text { font-size: 26px; -unity-text-align: middle-center; color: #281734; }
+.prize-amount { position: absolute; bottom: -12px; font-size: 44px; }
+.prize-xp { font-size: 62px; color: #184c35; }
+.defeat .prize-scroll { top: 46%; height: 154px; }
+.defeat .result-prize { flex-direction: row; height: 118px; width: 220px; padding: 0; }
+.defeat .named-prize { width: 410px; }
+.defeat .prize-art { width: 78px; height: 78px; }
+.defeat .prize-amount { position: relative; bottom: 0; font-size: 38px; }
+.defeat .prize-xp { font-size: 46px; }
+.result-unlock { top: 70%; }
+.chart { width: 68px; height: 68px; background-image: url("../UI/Icons/sea-chart.svg"); }
+.result-unlock .body-text, .result-tip .body-text { color: white; font-size: 40px; margin: 0 28px; -unity-text-align: middle-center; }
+.result-tip { top: 62%; background-color: rgba(23,20,51,0.78); border-radius: 32px; padding: 14px 32px; max-width: 1300px; min-height: 140px; }
+.tip-picture { width: 125px; height: 125px; -unity-background-scale-mode: scale-to-fit; }
+.result-actions { bottom: 5%; }
+.result-actions .btn { min-width: 370px; height: 110px; border-radius: 24px; margin: 0 20px; font-size: 44px; overflow: hidden; }
+.result-actions .btn__label { font-size: 44px; }
+.result-energy { position: absolute; top: 32px; right: 42px; height: 84px; border-radius: 42px; background-color: #212040; }
+.result-energy .btn__strip { display: none; }
+.result-energy .icon--energy { width: 70px; height: 70px; }
+.energy-plus { background-color: #42cb4e; border-radius: 14px; font-size: 42px; width: 56px; -unity-text-align: middle-center; }
+.energy-held { font-size: 32px; margin: 0 14px; }
+.combat-toast {
+    position: absolute;
+    bottom: 364px;
+    left: 50%;
+    translate: -50% 0;
+    background-color: rgba(20,44,76,0.86);
+    color: white;
+    padding: 16px 36px;
+    border-radius: 40px;
+    font-size: 34px;
+}

@@ -1,0 +1,63 @@
+body {margin:0;padding:24px 32px;background:#1d1d1f;color:#eee;font:16px "Segoe UI",sans-serif}
+h2 {margin:0 0 18px;font-size:22px}
+.reset-demo {margin-left:10px;border:0;border-radius:8px;background:#424249;color:white;font:600 14px "Segoe UI",sans-serif;padding:5px 12px;cursor:pointer}
+.stage {width:960px;height:540px;position:relative;overflow:hidden;border-radius:6px;color:#442518;background:#ffe2a8;font:15px/1.3 Bungee,sans-serif}
+.stage * {box-sizing:border-box}
+button {font:inherit;cursor:pointer;padding:0}
+header,h1,.pill,.summary,.loot,.check,output {display:flex;align-items:center}
+header {height:60px;gap:8px;padding:0 10px 0 16px;background:#ffb347;border-bottom:3px solid #412238;box-shadow:inset 0 -3px #d0811a}
+h1 {gap:9px;font-size:23px;margin:0 auto 0 0;letter-spacing:1px}
+h1 img {width:41px}
+.pill {background:#fff1d0;height:32px;border:2px solid #412238;border-radius:7px;padding:0 9px 0 3px;gap:4px}
+.pill img {width:24px}
+.menu,.cornerback {display:grid;place-content:center;background:#4a9cff;border:3px solid #273665;border-radius:8px}
+.menu {width:40px;height:40px;gap:4px}
+.menu i {width:20px;height:3.5px;background:white;border-radius:2px}
+.cornerback {position:absolute;right:0;bottom:0;width:84px;height:70px;border-width:3px 0 0 3px;border-radius:14px 0 0}
+.cornerback img {width:46px}
+.summary {height:46px;gap:14px;margin:0 96px;color:#77451f;font-size:14px}
+.summary strong {font-weight:400}
+.summary div {height:2px;background:#e4b46d;flex:1}
+.summary span {font-size:13px}
+section {
+  display:grid;align-content:start;margin:0 86px 0 96px;padding:0 4px 10px 0;gap:10px;
+  height:434px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  scrollbar-color:#b47643 #edc587;overflow-anchor:none;
+  touch-action:pan-y pinch-zoom;user-select:none;cursor:grab;
+}
+section.dragging,section.dragging button {cursor:grabbing}
+.dailies {grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(120px,auto)}
+.categories {height:42px;margin:0 96px;display:flex;align-items:start;justify-content:space-between}
+.categories button {color:#79421d;font-size:14px;position:relative;border:0;background:none;padding:2px 9px 6px}
+.categories [aria-pressed=true] {color:#422137;border-bottom:4px solid #d36a1e}
+.categories button.notice::after {content:"";position:absolute;right:-3px;top:0;width:8px;height:8px;border-radius:50%;background:#ff4548;border:2px solid #771d35}
+.milestones {grid-auto-rows:minmax(95px,auto);height:392px}
+article {
+  display:grid;align-items:center;position:relative;gap:6px 12px;padding:10px 15px;
+  background:linear-gradient(#fff7dc,#ffeabd);border:2px solid #b47643;border-radius:15px;
+  box-shadow:inset 0 3px #fff9ed,inset 0 -4px #edc587,0 2px #bd79444a;
+}
+article.ready {order:-1;border-color:#985320;background:linear-gradient(#fff9db,#ffe598);box-shadow:inset 0 0 0 3px #ffca55,0 2px #bd79444a}
+article.received {order:1;filter:saturate(.55);background:#f2deb4;box-shadow:inset 0 2px #6c483120;border-color:#c69d60}
+.dailies article {grid-template-columns:58px 1fr 102px;grid-template-rows:minmax(56px,auto) 40px;padding:7px 15px}
+.emblem {display:grid;place-items:center;position:relative}
+.emblem img {width:56px;filter:drop-shadow(0 2px #65321a40)}
+.dailies .objective {grid-column:2/-1}
+h3 {font-size:16px;font-weight:400;margin:0 0 7px}
+.meter {position:relative;height:20px;background:#594154;border:2px solid #3e2836;box-shadow:inset 0 3px #24152e66,0 1px white;border-radius:10px;overflow:hidden}
+.meter div {background:#44befe;box-shadow:inset 0 3px #ffffff6b,inset 0 -3px #33287442;height:100%}
+:is(.ready,.received) .meter div {background:#6bda44}
+.meter span {position:absolute;inset:0;text-align:center;line-height:16px;font-size:13px;color:#fff;paint-order:stroke fill;-webkit-text-stroke:3px #322637}
+.loot {gap:5px;font-size:17px}
+.loot img {width:32px}
+.loot img+img {margin-left:10px}
+.dailies .loot {grid-column:1/3}
+.claim {height:40px;background:#46cc4c;color:white;border:3px solid #285220;border-radius:10px;font-size:16px}
+.check {justify-content:center;gap:4px;font:800 16px "Segoe UI",sans-serif;color:#426434}
+.milestones article {grid-template-columns:76px 1fr 112px 104px;gap:20px;padding:7px 20px}
+.milestones .emblem {width:72px;height:72px;background:linear-gradient(#fff8bc,#ffb52d);border:3px solid #744021;border-radius:50%;box-shadow:inset 0 0 0 3px #ffda62,inset 0 0 0 5px #de8831}
+.milestones .emblem img {width:48px;margin-bottom:6px}
+.emblem span {position:absolute;bottom:-4px;padding:0 8px;background:#306fc4;border:2px solid #382547;color:white;font-size:13px;border-radius:10px}
+.milestones .loot {justify-content:center}
+output:not(:empty) {position:absolute;right:14px;top:68px;background:#2d2239ef;color:#fff5b5;padding:6px 14px;gap:6px;border-radius:16px;pointer-events:none}
+output img {width:26px}

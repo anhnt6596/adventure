@@ -1,4 +1,6 @@
 using System;
+using Core.UI;
+using UnityEngine.Localization.Settings;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -10,6 +12,135 @@ public static class CardFace
 {
     public const float Width = 224f, Height = 280f;
     const int MaxDots = 6;
+
+    public static void Unlock(VisualElement host, CardDef card, CardCollection cards)
+    {
+        if (!cards.CanUnlock(card)) return;
+        cards.Unlock(card);
+        Celebrate(host, card, cards, Reward.Unlock);
+    }
+
+    public enum Reward { Unlock, Rank, Promote }
+
+    static string GradeName(CardDef card, int step)
+    {
+        string suffix = card.ColorCode(step).Substring(1);
+        return L.Text("cards.grade" + card.Grade(step)) + (suffix.Length == 0 ? "" : " +" + suffix);
+    }
+
+    // The host outlives collection rebuilds. Detaching the overlay stops its animation.
+    public static void Celebrate(VisualElement host, CardDef card, CardCollection cards, Reward reward, Action done = null)
+    {
+        var stage = new VisualElement { name = "card-reveal" };
+        stage.styleSheets.Add(Resources.Load<StyleSheet>("CardViews"));
+        stage.AddToClassList("kit");
+        stage.AddToClassList("card-reveal");
+        bool promote = reward == Reward.Promote;
+        bool rank = reward == Reward.Rank;
+        stage.EnableInClassList("reveal-promote", promote);
+        stage.EnableInClassList("reveal-rank", rank);
+        host.Add(stage);
+        Light(stage, "reveal-glow");
+        var rays = Add(stage, "reveal-rays");
+        for (int i = 0; i < 9; ++i)
+            Add(rays, "reveal-ray").style.rotate = new Rotate(i * 20f);
+        var sparks = new VisualElement[32];
+        for (int i = 0; i < sparks.Length; ++i)
+        {
+            var spark = sparks[i] = Add(stage, "reveal-spark");
+            spark.style.left = Length.Percent(i * 71 % 99);
+            spark.style.top = Length.Percent(i * 37 % 97);
+            spark.style.width = spark.style.height = 6 + (i % 4) * 4;
+        }
+        var ribbon = Add(stage, "reveal-ribbon");
+        Add(ribbon, "reveal-tail");
+        ribbon.Add(Text(L.Text(promote ? "cards.promoted" : rank ? "cards.ranked" : "cards.newCard"), "reveal-title"));
+        var holder = Add(stage, "reveal-holder");
+        var portrait = Card(card, cards, 1.62f);
+        portrait.pickingMode = PickingMode.Ignore;
+        holder.Add(portrait);
+        var frame = portrait.Q(className: "card__face");
+        var code = portrait.Q<Label>(className: "card__code");
+        int step = cards.Color(card.id);
+        void SetGrade(int at)
+        {
+            frame.RemoveFromClassList(GradeClass(card, step));
+            frame.RemoveFromClassList(GradeClass(card, step - 1));
+            frame.AddToClassList(GradeClass(card, at));
+            code.text = card.ColorCode(at);
+        }
+        if (promote) SetGrade(step - 1);
+        var identity = Add(stage, "reveal-identity");
+        if (!rank && !promote && card.kind == CardKind.Admiral)
+            identity.Add(Text(L.Text("cards.admiral"), "reveal-caption"));
+        var name = Text(NameOf(card), "reveal-name");
+        if (!rank) identity.Add(name);
+        var dots = Add(identity, "reveal-dots");
+        if (promote)
+            identity.Add(Text(L.Text("cards.transition", GradeName(card, step - 1), GradeName(card, step)), "reveal-caption"));
+        else
+            for (int i = 0; i < cards.Rank(card.id); ++i) Add(dots, "collection-dot");
+        if (rank) identity.Add(name);
+        var hint = Text(L.Text("cards.continue"), "reveal-continue");
+        hint.AddToClassList("body-text");
+        stage.Add(hint);
+
+        float t = 0;
+        bool landed = false;
+        static Scale Pop(float x)
+        {
+            float u = Mathf.Clamp01(x) - 1;
+            float scale = 1 + u * u * (2.6f * u + 1.6f);
+            return new Scale(new Vector3(scale, scale, 1));
+        }
+        holder.style.scale = ribbon.style.scale = Pop(0);
+        hint.style.opacity = identity.style.opacity = 0;
+        stage.schedule.Execute(timer =>
+        {
+            t += timer.deltaTime * 0.001f;
+            rays.style.rotate = new Rotate(t * 7.2f);
+            for (int i = 0; i < sparks.Length; ++i)
+            {
+                float phase = (t * 0.33f + i * 0.17f) % 1f;
+                sparks[i].style.translate = new Translate(0, -120 * phase);
+                sparks[i].style.opacity = Mathf.Sin(phase * Mathf.PI);
+            }
+            if (landed) return;
+            ribbon.style.scale = Pop(t / 0.42f);
+            holder.style.scale = Pop((t - 0.12f) / 0.52f);
+            identity.style.opacity = Mathf.Clamp01((t - 0.4f) * 3);
+            for (int i = 0; i < dots.childCount; i++)
+                dots[i].style.scale = Pop((t - 0.45f - i * 0.12f) / 0.43f);
+            if (promote && t >= 1.05f && code.text != card.ColorCode(step)) SetGrade(step);
+            hint.style.opacity = Mathf.Clamp01((t - (promote ? 1.05f : 0.72f)) * 4);
+            landed = t >= 2.2f;
+        }).Every(33);
+        stage.RegisterCallback<ClickEvent>(evt =>
+        {
+            evt.StopPropagation();
+            stage.RemoveFromHierarchy();
+            done?.Invoke();
+        });
+    }
+
+    public static string NameOf(CardDef card) => LocalizedName("card.name." + card.id, card.displayName);
+
+    public static string ItemName(string id, string fallback) => LocalizedName("item.name." + id, fallback);
+
+    public static bool HasItemArt(ItemDef item) =>
+        item != null && (item.icon != null || item.id is "ball" or "bone" or "slipper");
+
+    public static void ApplyItemArt(VisualElement view, ItemDef item)
+    {
+        if (item.icon != null) view.style.backgroundImage = new StyleBackground(item.icon);
+        else view.AddToClassList("icon--" + item.id);
+    }
+
+    static string LocalizedName(string key, string fallback)
+    {
+        var entry = LocalizationSettings.StringDatabase.GetTable(L.DefaultTable)?.GetEntry(key);
+        return string.IsNullOrEmpty(entry?.LocalizedValue) ? fallback : entry.LocalizedValue;
+    }
     const int Grades = 5;   // W G B P O: the grades the face has colors for
 
     // zoom: the face's size against its full one. unlock: given, a locked card with enough shards shows UNLOCK in
@@ -38,11 +169,17 @@ public static class CardFace
         var portrait = CardPortrait.For(card);
         if (portrait != null)
         {
-            var picture = new Image { image = portrait, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
+            bool illustrated = CardPortrait.HasIllustration(card);
+            var picture = new Image { image = portrait, scaleMode = illustrated ? ScaleMode.ScaleAndCrop : ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
+            if (illustrated) picture.style.top = picture.style.bottom = 0;
             picture.AddToClassList("card__portrait");
             art.Add(picture);
         }
-        else art.Add(Text(string.IsNullOrEmpty(card.displayName) ? "?" : card.displayName.Substring(0, 1), "card__glyph"));
+        else
+        {
+            string name = NameOf(card);
+            art.Add(Text(string.IsNullOrEmpty(name) ? "?" : name.Substring(0, 1), "card__glyph"));
+        }
         if (owned) art.Add(Text(cards.Level(card.id).ToString(), "card__level"));
         else
         {
@@ -60,7 +197,7 @@ public static class CardFace
             int have = cards.Shards(card.id), need = cards.UnlockShards(card);
             if (unlock != null && have >= need)
             {
-                var button = Kit.Button("UNLOCK", Kit.Role.Green, Kit.Size.Medium, unlock);
+                var button = Kit.Button(L.Text("cards.unlock"), Kit.Role.Green, Kit.Size.Medium, unlock);
                 button.AddToClassList("card__unlock");
                 Kit.Invite(button);
                 // A tap on UNLOCK is not a tap on the card.
@@ -106,7 +243,7 @@ public static class CardFace
         var fill = Add(bar, "shard-bar__fill");
         fill.style.width = Length.Percent(need > 0 ? Mathf.Clamp01(have / (float)need) * 100f : 100f);
         Add(fill, "shard-bar__fill-strip");
-        bar.Add(Text(need > 0 ? $"{have}/{need}" : "MAX", "shard-bar__text"));
+        bar.Add(Text(need > 0 ? $"{have}/{need}" : L.Text("cards.max"), "shard-bar__text"));
         return bar;
     }
 

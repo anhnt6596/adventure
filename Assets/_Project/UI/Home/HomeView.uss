@@ -8,16 +8,368 @@
     flex-direction: column;
 }
 
-/* ---- top bar: test cheats on the left, the coins on the right ---- */
-.topbar {
-    height: 64px;
-    padding: 0 24px;
+/* Lobby art and island markers share the mockup's 960 x 540 coordinate system. */
+.lobby-island {
+    background-image: url("lobby-island.png");
+    background-size: 100% 100%;
+    background-color: #7cc8ec;
+}
+
+.lobby-wallet {
+    position: absolute;
+    top: 20px;
+    right: 20px;
     flex-direction: row;
     align-items: center;
-    justify-content: space-between;
-    background-color: rgb(22, 40, 74);
-    border-bottom-width: 3px;
-    border-color: rgb(14, 27, 51);
+}
+.lobby-wallet .pill { margin: 0 16px 0 0; }
+.lobby-plus {
+    margin: 0;
+    padding: 0;
+    width: 40px;
+    height: 40px;
+    border-width: 4px;
+    border-color: #1b1b2a;
+    border-radius: 7px;
+    background-color: #3fc94a;
+    color: white;
+    font-size: 26px;
+    -unity-text-align: middle-center;
+}
+.refill-time {
+    position: absolute;
+    top: 58px;
+    color: white;
+    font-size: 22px;
+    align-self: center;
+    -unity-text-outline-width: 3px;
+    -unity-text-outline-color: #1b1b2a;
+}
+.lobby-wallet .pill:active { background-color: #ffda93; }
+
+.island-tag {
+    position: absolute;
+    translate: -50% -100%;
+    flex-direction: row;
+    align-items: center;
+    height: 56px;
+    margin: 0;
+    padding: 0 16px 0 10px;
+    background-color: #fff1d0;
+    border-width: 4px;
+    border-color: #402339;
+    border-radius: 16px;
+    overflow: visible;
+}
+.island-tag:hover { background-color: #fffbe6; }
+.island-tag:active { scale: 0.96 0.96; }
+.island-tail {
+    position: absolute;
+    left: 50%;
+    bottom: -12px;
+    margin-left: -10px;
+    width: 20px;
+    height: 20px;
+    rotate: 45deg;
+    background-color: #fff1d0;
+    border-bottom-width: 4px;
+    border-right-width: 4px;
+    border-color: #402339;
+}
+.island-icon {
+    width: 36px;
+    height: 36px;
+    margin-right: 8px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+.island-text {
+    margin: 0;
+    padding: 0;
+    color: #36220e;
+    font-size: 22px;
+    white-space: nowrap;
+}
+#daily-login { left: 17.19%; top: 55.56%; }
+#lucky-wheel { left: 83.33%; top: 61.11%; }
+#ad-gems { left: 71.88%; top: 74.07%; }
+#stored-chests { left: 26.04%; top: 80%; }
+#tab-shop { left: 33%; top: 37%; }
+#stored-icon > * { display: none; }
+.menu-wheel { background-image: url("../Icons/menu-wheel.svg"); }
+.menu-shop { background-image: url("../Icons/menu-shop.svg"); }
+.menu-chest { background-image: url("../Icons/menu-chest.svg"); }
+.daily-gift {
+    height: 30px;
+    margin-top: 4px;
+    background-color: #ff5643;
+    border-width: 3px;
+    border-color: #402339;
+    border-radius: 5px;
+    align-items: center;
+    rotate: -10deg;
+}
+.gift-lid {
+    position: absolute;
+    top: -5px;
+    width: 42px;
+    height: 13px;
+    border-width: 3px;
+    border-color: #402339;
+    border-radius: 4px;
+    background-color: #ff7861;
+}
+.gift-ribbon {
+    position: absolute;
+    top: -7px;
+    bottom: 0;
+    width: 9px;
+    background-color: #ffda45;
+}
+.menu-cards { background-image: url("../Icons/menu-cards.svg"); }
+.menu-quest { background-image: url("../Icons/menu-quest.svg"); }
+.menu-trophy { background-image: url("../Icons/menu-trophy.svg"); }
+
+.lobby-badge {
+    position: absolute;
+    right: -18px;
+    top: -18px;
+    margin: 0;
+    padding: 0 7px;
+    min-width: 42px;
+    height: 42px;
+    border-radius: 22px;
+    border-width: 4px;
+    border-color: #771d35;
+    background-color: #ff4548;
+    color: white;
+    font-size: 23px;
+    -unity-text-align: middle-center;
+}
+#login-ready, .ring-disc .lobby-badge {
+    right: -9px;
+    top: -9px;
+    min-width: 30px;
+    height: 30px;
+    padding: 0;
+}
+
+.captain {
+    position: absolute;
+    left: 28px;
+    bottom: 28px;
+    height: 176px;
+    justify-content: flex-end;
+}
+.captain-plate {
+    margin: 0 0 24px 96px;
+    padding: 0 28px 0 96px;
+    height: 106px;
+    justify-content: center;
+    background-color: #ffb347;
+    border-width: 6px;
+    border-color: #402339;
+    border-radius: 14px;
+}
+.captain-rim {
+    position: absolute;
+    width: 176px;
+    height: 176px;
+    border-radius: 88px;
+    border-width: 6px;
+    border-color: #402339;
+    background-color: #ffcf43;
+    align-items: center;
+    justify-content: center;
+}
+.captain-face {
+    width: 142px;
+    height: 142px;
+    border-radius: 71px;
+    overflow: hidden;
+    border-width: 6px;
+    border-color: #402339;
+    background-color: #ffb347;
+    background-image: url("../../Resources/CardPortraits/figure_Puppy.png");
+    background-size: cover;
+}
+.captain-name {
+    font-size: 30px;
+    color: #fff8ef;
+    -unity-text-outline-color: #1b1b2a;
+    -unity-text-outline-width: 4px;
+}
+.captain-progress { flex-direction: row; align-items: center; }
+.captain-level { font-size: 24px; color: #36220e; margin-right: 12px; }
+.captain-track {
+    width: 192px;
+    height: 22px;
+    background-color: #3a3a46;
+    border-width: 4px;
+    border-radius: 6px;
+    border-color: #1b1b2a;
+    overflow: hidden;
+}
+.captain-fill { height: 100%; background-color: #5fd35a; }
+
+.lobby-actions {
+    position: absolute;
+    bottom: 44px;
+    right: 32px;
+    align-items: flex-end;
+}
+.lobby-actions .lobby-map {
+    width: 128px;
+    height: 120px;
+    margin-bottom: 24px;
+    flex-direction: column;
+    font-size: 20px;
+}
+.chart-icon {
+    width: 68px;
+    height: 68px;
+    background-image: url("../Icons/sea-chart.svg");
+    -unity-background-scale-mode: scale-to-fit;
+}
+.lobby-actions .lobby-play {
+    flex-direction: column;
+    width: 388px;
+    height: 160px;
+    padding: 0 0 6px 0;
+    color: #fff8ef;
+    border-radius: 18px;
+    overflow: hidden;
+    -unity-text-outline-color: #1b1b2a;
+    -unity-text-outline-width: 5px;
+}
+.lobby-play .btn__strip { height: 10px; border-radius: 8px; }
+.lobby-play:disabled { opacity: 0.68; }
+.lobby-stage, .lobby-battle {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+.lobby-stage { height: 42px; font-size: 28px; }
+.stage-dot {
+    width: 20px;
+    height: 20px;
+    margin: 0 12px;
+    background-color: #fff8ef;
+    border-width: 4px;
+    border-color: #1b1b2a;
+    border-radius: 10px;
+}
+.lobby-battle { height: 84px; font-size: 64px; }
+.battle-icon {
+    width: 84px;
+    height: 84px;
+    background-image: url("../Icons/battle.svg");
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.lobby-overlay {
+    display: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(16, 24, 50, 0.52);
+    align-items: center;
+    justify-content: center;
+}
+.lobby-overlay.lobby-open { display: flex; }
+.map-board {
+    align-items: center;
+    padding: 44px 52px;
+    background-color: #28426a;
+    border-color: #1b1b2a;
+    border-width: 6px;
+    border-radius: 24px;
+}
+.map-board .level-path { margin: 22px 0 50px 0; }
+.map-board .hint { font-size: 24px; }
+.map-board .cheats { margin-top: 20px; }
+.map-board .deck-tab { height: 54px; font-size: 23px; }
+.lobby-back, .cards-page > .corner-back {
+    background-image: url("../Icons/back.svg");
+    background-size: 92px 92px;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+.quick-ring {
+    width: 880px;
+    height: 880px;
+    align-items: center;
+    justify-content: center;
+}
+.ring-band {
+    position: absolute;
+    width: 880px;
+    height: 880px;
+    border-width: 248px;
+    border-color: rgba(34, 33, 60, 0.93);
+    border-radius: 440px;
+}
+.ring-bone {
+    width: 292px;
+    height: 146px;
+    background-image: url("../Icons/bone.svg");
+    -unity-background-scale-mode: scale-to-fit;
+}
+.empty-slot {
+    position: absolute;
+    width: 144px;
+    height: 144px;
+    background-color: rgba(16, 14, 36, 0.18);
+    border-width: 4px;
+    border-color: rgba(255, 244, 214, 0.16);
+    border-radius: 72px;
+}
+.empty-left { left: 94px; top: 210px; }
+.empty-right { right: 94px; top: 210px; }
+.empty-bottom { left: 368px; top: 684px; }
+.ring-item {
+    position: absolute;
+    width: 300px;
+    height: 192px;
+    padding: 0;
+    margin: 0;
+    border-width: 0;
+    background-color: transparent;
+    align-items: center;
+    justify-content: flex-start;
+    overflow: visible;
+}
+#tab-cards { left: 290px; top: 28px; }
+#quests { right: 16px; top: 502px; }
+#achievements { left: 16px; top: 502px; }
+.ring-disc {
+    width: 144px;
+    height: 144px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 72px;
+    border-color: #402339;
+    border-width: 6px;
+    background-color: #ffdf99;
+}
+.ring-item:hover .ring-disc { background-color: #fffbe6; translate: 0 -4px; }
+.ring-item:active .ring-disc { translate: 0 4px; }
+.ring-icon {
+    width: 108px;
+    height: 108px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+.ring-label {
+    margin: 10px 0 0 0;
+    padding: 0;
+    font-size: 28px;
+    color: #fff5d6;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 3px;
+    -unity-text-outline-color: #110f25;
 }
 
 .cheats {
@@ -35,101 +387,6 @@
     border-radius: 8px;
 }
 
-.coins {
-    flex-direction: row;
-    align-items: center;
-    padding: 4px 16px 4px 6px;
-    background-color: rgba(0, 0, 0, 0.45);
-    border-radius: 16px;
-}
-
-.wallet {
-    flex-direction: row;
-}
-
-.wallet .coins {
-    margin-left: 10px;
-}
-
-/* The player's level, and the XP toward the next under it. */
-.player {
-    align-items: center;
-    margin-right: 16px;
-}
-
-.player__level {
-    font-size: 20px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-}
-
-.player__bar {
-    width: 90px;
-    height: 8px;
-    margin-top: 2px;
-    background-color: rgba(0, 0, 0, 0.5);
-    border-radius: 4px;
-    overflow: hidden;
-}
-
-.player__fill {
-    height: 100%;
-    width: 0;
-    background-color: rgb(120, 220, 90);
-}
-
-/* Chests won and not opened yet: the chest with how many, a tap opens them one after another. */
-.stored {
-    width: 64px;
-    height: 52px;
-    margin: 0;
-    padding: 0;
-    align-items: center;
-    justify-content: center;
-    background-color: rgba(0, 0, 0, 0);
-    border-width: 0;
-}
-
-.stored__count {
-    position: absolute;
-    top: -2px;
-    right: 0;
-    min-width: 24px;
-    padding: 0 6px;
-    font-size: 16px;
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
-    color: rgb(255, 255, 255);
-    background-color: rgb(220, 60, 60);
-    border-radius: 12px;
-}
-
-.gem-icon {
-    width: 22px;
-    height: 22px;
-    margin: 0 10px 0 4px;
-    background-color: rgb(80, 210, 255);
-    border-width: 2px;
-    border-color: rgb(30, 120, 200);
-    rotate: 45deg;
-}
-
-.coin-icon {
-    width: 26px;
-    height: 26px;
-    margin-right: 8px;
-    border-radius: 13px;
-    background-color: rgb(255, 204, 51);
-    border-width: 2px;
-    border-color: rgb(204, 140, 25);
-}
-
-.coin-count {
-    font-size: 22px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-}
-
 /* ---- pages, one at a time between the bars ---- */
 .page {
     flex-grow: 1;
@@ -138,11 +395,6 @@
 
 .page--shown {
     display: flex;
-}
-
-.page--battle {
-    align-items: center;
-    justify-content: center;
 }
 
 .game-title {
@@ -225,29 +477,6 @@
     margin-bottom: 26px;
 }
 
-.battle-button {
-    width: 340px;
-    height: 90px;
-    font-size: 40px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-    -unity-text-outline-width: 2px;
-    -unity-text-outline-color: rgb(120, 70, 0);
-    background-color: rgb(255, 179, 26);
-    border-width: 0;
-    border-bottom-width: 7px;
-    border-color: rgb(204, 115, 0);
-    border-radius: 18px;
-}
-
-.battle-button:hover {
-    background-color: rgb(255, 196, 77);
-}
-
-.battle-button:disabled {
-    opacity: 0.4;
-}
-
 .section-note {
     font-size: 16px;
     color: rgb(204, 220, 245);
@@ -310,50 +539,6 @@
     background-color: rgb(60, 160, 80);
     border-width: 0;
     border-radius: 10px;
-}
-
-/* ---- tab bar ---- */
-.tabbar {
-    height: 78px;
-    flex-direction: row;
-    justify-content: center;
-    background-color: rgb(22, 40, 74);
-    border-top-width: 3px;
-    border-color: rgb(14, 27, 51);
-}
-
-.tab {
-    width: 220px;
-    margin: 0;
-    font-size: 22px;
-    -unity-font-style: bold;
-    color: rgb(150, 170, 205);
-    background-color: rgba(0, 0, 0, 0);
-    border-width: 0;
-    border-radius: 0;
-}
-
-.tab--selected {
-    color: rgb(255, 255, 255);
-    background-color: rgb(56, 98, 165);
-    border-top-width: 5px;
-    border-color: rgb(255, 204, 51);
-}
-
-/* ---- lucky wheel ---- */
-.wheel-open {
-    height: 44px;
-    margin: 0 8px 0 0;
-    padding: 0 16px;
-    background-color: rgb(230, 120, 40);
-    border-width: 0;
-    border-radius: 12px;
-}
-
-.wheel-open__text {
-    font-size: 18px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
 }
 
 .wheel-dimmer {
@@ -625,26 +810,6 @@
     color: rgb(255, 255, 255);
 }
 
-/* ---- notices: something to do here ---- */
-.tab__notice {
-    position: absolute;
-    width: 26px;
-    height: 26px;
-    font-size: 18px;
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
-    color: rgb(255, 255, 255);
-    background-color: rgb(230, 50, 50);
-    border-width: 2px;
-    border-color: rgb(255, 255, 255);
-    border-radius: 13px;
-}
-
-.tab__notice {
-    top: 6px;
-    right: 40px;
-}
-
 /* ---- home tutorials: the arrow over what to tap ---- */
 
 .tutorial-arrow {
@@ -689,72 +854,11 @@
     border-color: rgb(255, 204, 51);
 }
 
-/* ---- energy ---- */
-.energy {
-    border-width: 0;
-    margin-top: 0;
-    margin-bottom: 0;
-}
-
-.energy-icon {
-    width: 16px;
-    height: 26px;
-    margin: 0 8px 0 4px;
-    background-color: rgb(255, 225, 60);
-    border-width: 2px;
-    border-color: rgb(200, 140, 20);
-    border-radius: 3px;
-    rotate: 20deg;
-}
-
-.energy-next {
-    font-size: 14px;
-    margin-left: 6px;
-    color: rgba(255, 255, 255, 0.75);
-}
-
-/* PLAY, and SKIP beside it for a level won with three stars */
-.battle-row {
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-}
-
-.skip-button {
-    height: 90px;
-    margin-left: 12px;
-    padding: 0 24px;
-    font-size: 28px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-    background-color: rgb(70, 120, 220);
-    border-width: 0;
-    border-bottom-width: 7px;
-    border-color: rgb(40, 80, 160);
-    border-radius: 18px;
-}
-
-.skip-button:disabled {
-    opacity: 0.4;
-}
-
 /* a level's best stars, under its stop on the stage */
 .level-stars {
     position: absolute;
     bottom: -18px;
     align-self: center;
-}
-
-/* the energy a level costs, small under PLAY */
-.battle-cost {
-    position: absolute;
-    bottom: 4px;
-    left: 0;
-    right: 0;
-    font-size: 16px;
-    -unity-text-align: middle-center;
-    -unity-text-outline-width: 0;
-    color: rgba(255, 255, 255, 0.9);
 }
 
 /* ---- the Cards page (UI_DESIGN Cards page): full screen over the bars, one scrolling list ---- */
@@ -777,6 +881,35 @@
 
 .cards-list__content {
     padding: 20px 24px 28px 24px;
+}
+
+.collection-heading {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    height: 48px;
+    margin: 0 12px 20px 12px;
+}
+
+.collection-heading__title {
+    margin: 0;
+    padding: 0;
+    font-size: 30px;
+    color: rgb(101, 58, 34);
+}
+
+.collection-heading__diamond {
+    margin-left: 24px;
+    width: 12px;
+    height: 12px;
+    rotate: 45deg;
+    background-color: rgb(191, 131, 70);
+}
+
+.collection-heading__line {
+    flex-grow: 1;
+    height: 4px;
+    background-color: rgb(223, 180, 119);
 }
 
 .card-grid {

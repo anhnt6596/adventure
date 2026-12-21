@@ -26,11 +26,19 @@ public static class CardPortrait
     public const string BakedFolder = "CardPortraits";
     public static string CardFile(CardDef card) => "card_" + Safe(card.id);
     public static string FigureFile(TroopFigure figure) => "figure_" + figure;
+    static string Illustration(string id) => id switch
+    {
+        "melee" => "bone_basher", "ranged" => "bone_slinger", "guardian" => "ground_slam", "goldmine" => "reel_pup",
+        "admiral" => "admiral_chief", "admiralBang" => "admiral_bang", "admiralFrost" => "admiral_frost",
+        _ => null
+    };
+    public static bool HasIllustration(CardDef card) => Illustration(card?.id) != null;
     public static Texture2D For(CardDef card)
     {
         if (card == null) return null;
         if (Shots.TryGetValue(card.id, out var shot) && shot != null) return shot;
-        shot = Baked(CardFile(card)) ?? Fresh(card);
+        var illustration = Illustration(card.id);
+        shot = (illustration == null ? null : Baked(illustration)) ?? Baked(CardFile(card)) ?? Fresh(card);
         if (shot != null) Shots[card.id] = shot;
         return shot;
     }

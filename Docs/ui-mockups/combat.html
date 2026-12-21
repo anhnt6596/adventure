@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HUD combat</title>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="card-face.css">
+<link rel="stylesheet" href="combat.css">
+<script src="ui-v2.js"></script>
+<script src="deck-data.js"></script>
+<script src="battle-faces.js"></script>
+<script defer src="combat.js"></script>
+<body>
+<nav><h2>HUD combat</h2><button id="device">16:9</button><button id="mode"></button><button id="size"></button><button id="fish"></button><button id="reset"></button><button id="lang">English</button></nav>
+<div id="viewport">
+<main class="stage">
+  <svg id="field" viewBox="0 0 960 540" aria-hidden="true">
+    <defs>
+      <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#168cbe"/><stop offset=".55" stop-color="#41d9e5"/><stop offset="1" stop-color="#147fb4"/></linearGradient>
+      <pattern id="waves" width="164" height="93" patternUnits="userSpaceOnUse"><path fill="#c4ffff" opacity=".38" d="M18 13h31l-8 4H10zm84 48h42l-11 4H97zm-37-8h9v3h-9z"/></pattern>
+      <pattern id="wood" width="51" height="22" patternUnits="userSpaceOnUse"><path fill="#eea860" d="M0 0h51v22H0z"/><path stroke="#c77c42" stroke-width="2" d="M0 0h51M2 11h18"/></pattern>
+      <pattern id="plank" width="29" height="150" patternUnits="userSpaceOnUse"><rect width="29" height="150" fill="#94532c"/><rect width="26" height="150" fill="#efb06a"/><path stroke="#ffc984" stroke-width="4" d="M3 0v150"/><path stroke="#ca8346" stroke-width="3" d="M16 30v42m-3 30v24"/></pattern>
+      <g id="palm"><ellipse rx="47" ry="13" fill="#477a53" opacity=".28"/><path d="M-7 0l4-48-12-50h18l9 51L5 0" fill="#995738"/><path d="M-6-87q-39-50-65 1l37-4-32 33 38-9 21-17 18 37 13-33 38 11-15-22 24 1q-38-40-77 2" fill="#237949"/><path d="M-6-96q-38-43-63 6l49-8-39 32 55-23 16 31 3-36 39 17-19-23 29 6q-37-32-70-2" fill="#80cc3c"/></g>
+      <g id="pup">
+        <ellipse rx="27" ry="8" fill="#5b3229" opacity=".3"/>
+        <path fill="#81492a" d="M-15 0v-24h29V0H4v-9h-9v9z"/>
+        <rect x="-17" y="-29" width="34" height="17" rx="4" fill="#3378ce"/>
+        <rect x="-23" y="-60" width="46" height="35" rx="6" fill="#df8732"/>
+        <path fill="#864629" d="M-25-60h14v25h-17zm40 0h8l2 13H14z"/>
+        <path fill="#fff0c8" d="M1-40h27v14H1z"/><path fill="#36212a" d="M3-49h5v8H3zm14 0h4v8h-4zm0 10h10v5H17z"/>
+        <path stroke="#405467" stroke-width="5" d="M18-18l22-20"/><path stroke="#fffbec" stroke-width="9" d="M18-15l24-23m-33 16L22-9m12-36 15 15"/>
+      </g>
+      <g id="kitty">
+        <ellipse rx="27" ry="8" fill="#4a2c24" opacity=".3"/>
+        <path fill="#4a4357" d="M-15 0v-23h29V0H4v-9h-9v9z"/>
+        <rect x="-17" y="-29" width="34" height="17" rx="4" fill="#d94f3c"/>
+        <path fill="#605a72" d="M-23-27v-43l15 13H9l15-13v43z"/>
+        <path fill="#eee5ee" d="M-22-38H4v11h-26z"/><path fill="#ffcc57" d="M-20-50l7 3v5h-7zm17 4 9-4v8h-9z"/>
+        <path fill="#442d44" d="M-15-37h7l-4 5z"/><path stroke="#654932" stroke-width="6" d="M-13-14l-27-33"/><path fill="#cdd8e6" d="M-30-27l-22-32 32 24z"/>
+      </g>
+    </defs>
+    <rect x="-300" width="1560" height="540" fill="url(#sea)"/><rect x="-300" width="1560" height="540" fill="url(#waves)"/>
+    <path d="M-25 85h80v316h-80l-49-53V140z" fill="#693624"/>
+    <path d="M950 56l118 43 70 220-68 107-120 24" fill="#ffdb86"/>
+    <path d="M950 63l113 48 61 197-72 99H950" fill="#85c84f"/>
+    <path d="M960 68H770L655 145 591 295 718 433 960 455" stroke="#b4f6ec" stroke-width="17" fill="#bd8142" stroke-linejoin="round"/>
+    <path d="M960 50H759L650 142 595 268 707 399 960 430" fill="#ffdb86"/>
+    <path d="M960 62H772l-99 87-46 114 91 116 242 28" fill="#85c84f" stroke="#6dae45" stroke-width="6"/>
+    <use href="#palm" x="723" y="204"/><use href="#palm" x="950" y="191"/><use href="#palm" x="900" y="389"/>
+    <path d="M659 238l192-25v77l-191 24" fill="#dbbc6b"/>
+    <g transform="translate(778 143)">
+      <path fill="#7b5545" d="M0 123V0h111l28 31v92z"/><path fill="#c7895c" d="M0 0h111v116H0z"/>
+      <path fill="#513242" d="M25 120V69l14-14h29l12 14v51z"/>
+      <path fill="#a93633" d="M-12 12L8-23h104l39 41v14H-12z"/><path fill="#ee6346" d="M-12 15L8-23h86l27 38z"/>
+      <path fill="#fff0b9" d="M39-6v-19l9 7h14l10-7v21l-9 8H48z"/><path fill="#633245" d="M46-12h5v6h-5zm15 0h5v6h-5z"/>
+    </g>
+    <path fill="#693624" stroke="#a5f3ee" stroke-width="9" d="M-22 115h244l86 62v155l-82 81H-22z"/>
+    <path fill="url(#wood)" stroke="#8f4928" stroke-width="10" d="M-18 97h235l85 68v134l-84 83H-18z"/>
+    <path fill="#d38346" stroke="#884429" stroke-width="7" d="M-9 123h164v161H-9z"/>
+    <path fill="#3d2c39" d="M63 282v-66a30 30 0 0 1 60 0v66z"/>
+    <path fill="#215685" d="M-8 85h142l41 54v19H-8z"/><path fill="#428cd7" d="M-8 85h142l41 54H-8z"/>
+    <image href="icons/bone.svg" x="49" y="95" width="63" height="34"/>
+    <path fill="#794327" d="M277 223h396v107H277z"/><path fill="url(#plank)" d="M275 209h400v107H275z"/>
+    <path stroke="#713c28" stroke-width="7" stroke-dasharray="11 62" d="M272 213h411M272 311h411"/>
+    <use href="#pup" x="342" y="255"/><use href="#pup" x="431" y="285"/><use href="#kitty" x="531" y="269"/><use href="#kitty" x="614" y="293"/>
+    <use href="#kitty" x="716" y="264"/>
+    <rect class="target" x="165" y="171" width="108" height="145" rx="12"/>
+  </svg>
+  <div id="layers">
+    <div class="tools"><button id="pause" aria-label="Pause"><i></i><i></i></button><button id="speed" aria-pressed="false">×1</button></div>
+    <div class="versus"><div class="health">3 240</div><b>VS</b><div class="health enemy">2 150</div></div>
+    <div id="track"><div></div><i></i><i></i><i></i></div>
+    <div id="food"><img src="icons/meat.svg" alt=""><span></span></div>
+    <section id="hand"></section><section id="skills"></section>
+    <output hidden></output>
+  </div>
+  <div id="cover" hidden><button></button></div>
+</main>
+</div>
+<p id="hint"></p>
+</body></html>

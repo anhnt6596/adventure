@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<title>Giao tranh</title>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="card-face.css">
+<link rel="stylesheet" href="energy.css">
+<link rel="stylesheet" href="prepare.css">
+<script src="ui-v2.js"></script>
+<script src="deck-data.js"></script>
+<script src="battle-faces.js"></script>
+<script defer src="energy.js"></script>
+<script defer src="drag-scroll.js"></script>
+<script defer src="prepare.js"></script>
+<body class="preparation">
+<nav><h2>Chọn thẻ vào trận</h2><button id="low">Thiếu năng lượng</button><button id="reset">Đặt lại demo</button><button id="lang">English</button></nav>
+<main class="stage">
+  <header>
+    <img src="icons/battle.svg" alt=""><h1></h1><div class="stage-no">2-12</div>
+    <button class="balance" aria-label="Năng lượng"><img src="icons/energy.svg" alt=""><span></span><b>+</b></button>
+    <div class="balance"><img src="icons/coin.svg" alt=""><span>1.250</span></div>
+    <div class="balance"><img src="icons/gem.svg" alt=""><span id="gems"></span></div>
+  </header>
+  <section class="lineup">
+    <button id="preset" class="b blue" aria-expanded="false" aria-controls="presets"></button>
+    <div id="presets" hidden></div>
+    <button id="captain" aria-haspopup="dialog"></button>
+    <button id="edit" class="b blue"></button>
+    <div id="slots"></div>
+    <div class="loot"><div id="rewards"></div></div>
+    <button class="b green" id="fight"></button>
+    <button class="b green" id="done" hidden></button>
+  </section>
+  <section class="briefing">
+    <div class="sky"></div><div class="rail"></div>
+    <h2></h2><div id="objective"></div>
+    <div id="formation"></div>
+  </section>
+  <section class="library" hidden>
+    <div class="collection-label"><h2></h2><div></div><small></small></div>
+    <div id="roster"></div>
+  </section>
+  <button class="cornerback"><img src="icons/back.svg" alt=""></button>
+  <div class="shade" hidden><div class="picker" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <h2 id="modal-title"></h2><div id="choices"></div><button id="dismiss" class="b blue"></button>
+  </div></div>
+  <div id="drop-tip" role="tooltip" hidden></div>
+</main>
+<p id="note"></p>
+</body>
+</html>

@@ -1,0 +1,31 @@
+.g0 { --fr:#eeeeee; --dk:#a8a8a8; } .g1 { --fr:#5fd35a; --dk:#2f9a2c; } .g2 { --fr:#4a9cff; --dk:#2a62c0; } .g3 { --fr:#b36bff; --dk:#7a3cc8; } .g4 { --fr:#ff9a2e; --dk:#c86a10; }
+.cell { position:relative; display:flex; flex-direction:column; align-items:center; }
+.tc { zoom:1; width:112px; height:140px; position:relative; background:var(--fr); border:3px solid #1b1b2a; border-radius:3px; padding:4px 4px 5px; box-shadow:inset 0 -3px 0 var(--dk); }
+.tc * { font-family:"Arial Black","Segoe UI Black",Impact,sans-serif; }
+.tc:has(> .meat) { border-top-left-radius:18px; }
+.art { position:relative; height:100%; border:2px solid #1b1b2a; overflow:hidden; background:radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--sky) 55%, #fff) 0 28%, var(--sky) 62%, color-mix(in srgb, var(--sky) 70%, #000) 100%); }
+.fig { position:absolute; left:0; right:0; top:50%; transform:translateY(-46%); text-align:center; font-size:74px; line-height:1; filter:drop-shadow(0 3px 0 rgba(0,0,0,.18)); }
+.w-grass { --sky:#a8e4ff; } .w-snow { --sky:#cfe3ff; } .w-sand { --sky:#ffe3a8; } .w-night { --sky:#3a4a8a; }
+.tc .lv { position:absolute; bottom:0; left:0; height:19px; min-width:20px; padding:0 3px; background:var(--dk); color:#fff; font-family:"Segoe UI",Arial,sans-serif; font-weight:600; font-size:14px; display:flex; align-items:center; justify-content:center; border-top:2px solid color-mix(in srgb, var(--dk) 78%, #000); border-right:2px solid color-mix(in srgb, var(--dk) 78%, #000); border-top-right-radius:3px; }
+.grade { position:absolute; right:4px; bottom:5px; z-index:2; min-width:17px; height:17px; padding:2px 3px 0 4px; background:var(--fr); border-top:2px solid #1b1b2a; border-left:2px solid #1b1b2a; border-top-left-radius:4px; color:#1b1b2a; font-size:11px; line-height:1; letter-spacing:-.5px; display:flex; align-items:center; justify-content:center; }
+.dots { position:absolute; top:4px; right:4px; z-index:3; display:flex; gap:1px; align-items:flex-start; background:var(--fr); border:2px solid #1b1b2a; border-top:none; border-right:none; border-radius:0 0 0 7px; padding:0 0 1.5px 2px; }
+.dot { position:relative; left:1px; margin-top:-2.5px; width:10px; height:10px; border-radius:50%; background:#ffd23a; border:2px solid #1b1b2a; }
+.meat { position:absolute; z-index:4; width:50px; height:50px; left:-10px; top:-13px; }
+.meat img { position:absolute; inset:0; width:100%; height:100%; }
+.meat .outer { clip-path:path(evenodd, "M-20 -20H80V80H-20Z M10 200V31A18 18 0 0 1 28 13H200V200Z"); }
+.meat span { position:absolute; left:50%; top:52%; transform:translate(-50%,-50%); font-family:"Bungee",sans-serif; font-size:15px; line-height:1; color:#fff8ef; -webkit-text-stroke:3px #1b1b2a; paint-order:stroke fill; letter-spacing:-.5px; }
+.locked .tc { --fr:#9a9aa4; --dk:#6a6a74; }
+.locked .art { filter:grayscale(1) brightness(.75); }
+/* outside the greyed picture so it keeps its color */
+.lock { position:absolute; z-index:2; left:50%; top:44%; width:46px; height:46px; transform:translate(-50%,-50%); }
+.locked .meat { filter:grayscale(1) brightness(.85); }
+/* enough shards: the bar becomes an Unlock button, a free action, so a light sweeps across it and it flushes */
+.unlock { position:absolute; left:11px; right:11px; bottom:4px; z-index:3; height:28px; padding:0 0 3px; display:flex; align-items:center; justify-content:center; overflow:hidden; background:#3fc94a; border:2px solid #1b1b2a; border-radius:4px; box-shadow:inset 0 -3px 0 #238a2c; font-family:"Bungee",sans-serif; font-size:13px; color:#fff; -webkit-text-stroke:3px #1b1b2a; paint-order:stroke fill; cursor:pointer; animation:hypeflare 2.2s ease-in-out infinite; }
+.unlock::after { content:""; position:absolute; top:-10px; bottom:-10px; left:0; width:22px; background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.75), rgba(255,255,255,0)); transform:translateX(-40px) skewX(-20deg); animation:hypeshine 2.2s ease-in-out infinite; pointer-events:none; }
+.unlock:active { box-shadow:none; padding:2px 0 1px; }
+@keyframes hypeflare { 0%, 40%, 100% { background-color:#3fc94a; } 65% { background-color:#7cec6a; } }
+@keyframes hypeshine { 0%, 45% { transform:translateX(-40px) skewX(-20deg); } 85%, 100% { transform:translateX(130px) skewX(-20deg); } }
+/* shards toward unlocking: a bar across the bottom of the picture */
+.shard { position:absolute; left:8px; right:8px; bottom:10px; z-index:2; height:20px; background:#3a3a46; border:2px solid #1b1b2a; border-radius:4px; overflow:hidden; }
+.shard i { position:absolute; left:0; top:0; bottom:0; background:#5fd35a; box-shadow:inset 0 -3px 0 #2f9a2c; }
+.shard span { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding-top:1px; font-family:"Bungee",sans-serif; font-size:12px; color:#fff; -webkit-text-stroke:3px #1b1b2a; paint-order:stroke fill; }

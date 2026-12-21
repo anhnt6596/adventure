@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><title>deck</title>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&display=swap" rel="stylesheet">
+<script src="ui-v2.js"></script>
+<link rel="stylesheet" href="energy.css">
+<script defer src="energy.js"></script>
+<script src="deck-data.js"></script>
+<link rel="stylesheet" href="card-face.css">
 <style>
   body { margin:0; padding:24px 32px; background:#1d1d1f; color:#e8e8ea; font-family:"Segoe UI",system-ui,sans-serif; }
   h2 { margin:0 0 6px; font-size:22px; } h3 { font-size:16px; margin:30px 0 4px; }
@@ -36,95 +41,103 @@
   .tools { left:14px; top:76px; display:flex; flex-direction:column; gap:10px; }
   .tools .b { width:46px; height:46px; }
   .tools .b img { width:28px; height:28px; }
+  .view-tools,.card-summary {display:none}
   /* admirals: their own row at the top, owned first, locked at the row's end */
   .admrow { grid-column:1 / -1; display:grid; grid-template-columns:repeat(6, 112px); gap:14px 12px; margin:-6px -6px 4px; padding:6px 6px 14px; background:#f1dfb4; border-radius:6px; }
   .sep { grid-column:1 / -1; height:16px; display:flex; align-items:center; gap:8px; color:#9a8a68; font-size:11px; }
   .sep::before, .sep::after { content:""; flex:1; height:2px; background:#e0d0aa; }
 
-  /* card face, copied from card.html (decided), shown at 0.7 = the battle hand size on this half-scale screen */
-  .g0 { --fr:#eeeeee; --dk:#a8a8a8; } .g1 { --fr:#5fd35a; --dk:#2f9a2c; } .g2 { --fr:#4a9cff; --dk:#2a62c0; } .g3 { --fr:#b36bff; --dk:#7a3cc8; } .g4 { --fr:#ff9a2e; --dk:#c86a10; }
-  .cell { position:relative; display:flex; flex-direction:column; align-items:center; }
-  .tc { zoom:1; width:112px; height:140px; position:relative; background:var(--fr); border:3px solid #1b1b2a; border-radius:3px; padding:4px 4px 5px; box-shadow:inset 0 -3px 0 var(--dk); }
-  .tc * { font-family:"Arial Black","Segoe UI Black",Impact,sans-serif; }
-  .tc:has(> .meat) { border-top-left-radius:18px; }
-  .art { position:relative; height:100%; border:2px solid #1b1b2a; overflow:hidden; background:radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--sky) 55%, #fff) 0 28%, var(--sky) 62%, color-mix(in srgb, var(--sky) 70%, #000) 100%); }
-  .fig { position:absolute; left:0; right:0; top:50%; transform:translateY(-46%); text-align:center; font-size:74px; line-height:1; filter:drop-shadow(0 3px 0 rgba(0,0,0,.18)); }
-  .w-grass { --sky:#a8e4ff; } .w-snow { --sky:#cfe3ff; } .w-sand { --sky:#ffe3a8; } .w-night { --sky:#3a4a8a; }
-  .tc .lv { position:absolute; bottom:0; left:0; height:19px; min-width:20px; padding:0 3px; background:var(--dk); color:#fff; font-family:"Segoe UI",Arial,sans-serif; font-weight:600; font-size:14px; display:flex; align-items:center; justify-content:center; border-top:2px solid color-mix(in srgb, var(--dk) 78%, #000); border-right:2px solid color-mix(in srgb, var(--dk) 78%, #000); border-top-right-radius:3px; }
-  .grade { position:absolute; right:4px; bottom:5px; z-index:2; min-width:17px; height:17px; padding:2px 3px 0 4px; background:var(--fr); border-top:2px solid #1b1b2a; border-left:2px solid #1b1b2a; border-top-left-radius:4px; color:#1b1b2a; font-size:11px; line-height:1; letter-spacing:-.5px; display:flex; align-items:center; justify-content:center; }
-  .dots { position:absolute; top:4px; right:4px; z-index:3; display:flex; gap:1px; align-items:flex-start; background:var(--fr); border:2px solid #1b1b2a; border-top:none; border-right:none; border-radius:0 0 0 7px; padding:0 0 1.5px 2px; }
-  .dot { position:relative; left:1px; margin-top:-2.5px; width:10px; height:10px; border-radius:50%; background:#ffd23a; border:2px solid #1b1b2a; }
-  .meat { position:absolute; z-index:4; width:50px; height:50px; left:-10px; top:-13px; }
-  .meat img { position:absolute; inset:0; width:100%; height:100%; }
-  .meat .outer { clip-path:path(evenodd, "M-20 -20H80V80H-20Z M10 200V31A18 18 0 0 1 28 13H200V200Z"); }
-  .meat span { position:absolute; left:50%; top:52%; transform:translate(-50%,-50%); font-family:"Bungee",sans-serif; font-size:15px; line-height:1; color:#fff8ef; -webkit-text-stroke:3px #1b1b2a; paint-order:stroke fill; letter-spacing:-.5px; }
-  .locked .tc { --fr:#9a9aa4; --dk:#6a6a74; }
-  .locked .art { filter:grayscale(1) brightness(.75); }
-  /* outside the greyed picture so it keeps its color */
-  .lock { position:absolute; z-index:2; left:50%; top:44%; width:46px; height:46px; transform:translate(-50%,-50%); }
-  .locked .meat { filter:grayscale(1) brightness(.85); }
-  /* enough shards: the bar becomes an Unlock button, a free action, so a light sweeps across it and it flushes */
-  .unlock { position:absolute; left:11px; right:11px; bottom:4px; z-index:3; height:28px; padding:0 0 3px; display:flex; align-items:center; justify-content:center; overflow:hidden; background:#3fc94a; border:2px solid #1b1b2a; border-radius:4px; box-shadow:inset 0 -3px 0 #238a2c; font-family:"Bungee",sans-serif; font-size:13px; color:#fff; -webkit-text-stroke:3px #1b1b2a; paint-order:stroke fill; cursor:pointer; animation:hypeflare 2.2s ease-in-out infinite; }
-  .unlock::after { content:""; position:absolute; top:-10px; bottom:-10px; left:0; width:22px; background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.75), rgba(255,255,255,0)); transform:translateX(-40px) skewX(-20deg); animation:hypeshine 2.2s ease-in-out infinite; pointer-events:none; }
-  .unlock:active { box-shadow:none; padding:2px 0 1px; }
-  @keyframes hypeflare { 0%, 40%, 100% { background-color:#3fc94a; } 65% { background-color:#7cec6a; } }
-  @keyframes hypeshine { 0%, 45% { transform:translateX(-40px) skewX(-20deg); } 85%, 100% { transform:translateX(130px) skewX(-20deg); } }
-  /* shards toward unlocking: a bar across the bottom of the picture */
-  .shard { position:absolute; left:8px; right:8px; bottom:10px; z-index:2; height:20px; background:#3a3a46; border:2px solid #1b1b2a; border-radius:4px; overflow:hidden; }
-  .shard i { position:absolute; left:0; top:0; bottom:0; background:#5fd35a; box-shadow:inset 0 -3px 0 #2f9a2c; }
-  .shard span { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding-top:1px; font-family:"Bungee",sans-serif; font-size:12px; color:#fff; -webkit-text-stroke:3px #1b1b2a; paint-order:stroke fill; }
 
 </style>
 </head><body>
 <h2>Trang Thẻ: danh sách</h2>
-<p class="subtitle">Đã chốt. Hai danh sách. Đô đốc có hàng riêng trên cùng, nền sẫm hơn; thẻ bài từ hàng dưới. Thẻ chưa mở xám, nằm cuối danh sách, hiện sao khởi đầu, thanh mảnh có/cần (cần = số mảnh của sao khởi đầu); chưa có mảnh nào thì không hiện. Thẻ phóng to để mỗi hàng vừa 6 thẻ. Chưa có ô bộ bài.</p>
+<p class="subtitle">Đô đốc ở trên, thẻ bài ở dưới. Trong V2, chọn lưới để xem tranh thẻ hoặc danh sách để so sánh cấp, sao và số mảnh. Thẻ chưa mở nằm cuối mỗi nhóm.</p>
 <div class="stage">
   <div class="abs head"></div><div class="abs title">THẺ</div>
   <div class="abs cur"><div class="pill"><img src="icons/energy.svg"><span class="v">48/60</span><span class="plus">+</span></div><div class="pill"><img src="icons/coin.svg"><span class="v">1.250</span><span class="plus">+</span></div><div class="pill"><img src="icons/gem.svg"><span class="v">85</span><span class="plus">+</span></div><div class="b menu"><i></i><i></i><i></i></div></div>
-  <div class="abs tools"><div class="b"><img src="icons/sort.svg"></div><div class="b"><img src="icons/filter.svg"></div></div>
+  <div class="abs tools">
+    <div class="b old-sort"><img src="icons/sort.svg"></div>
+    <label class="view-tools">Sắp xếp
+      <select class="b" aria-label="Sắp xếp"><option>Mặc định</option></select>
+    </label>
+    <div class="view-tools">Hiển thị</div>
+    <div class="view-tools modes" role="group" aria-label="Hiển thị">
+      <button class="b" data-layout="grid" title="Lưới" aria-label="Lưới" aria-controls="cards">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/></svg>
+      </button>
+      <button class="b" data-layout="rows" title="Danh sách" aria-label="Danh sách" aria-controls="cards">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 2h7v9H1zm10 1h12v3H11zm0 5h9v2h-9zM1 13h7v9H1zm10 1h12v3H11zm0 5h9v2h-9z"/></svg>
+      </button>
+    </div>
+  </div>
   <div class="abs panel cards"><div class="list" id="cards"></div></div>
   <div class="abs cornerback"><img src="icons/back.svg"></div>
 </div>
 <script>
-const W = ['w-grass','w-sand','w-snow','w-night'];
-function card(c, i, cls = '') {
-  if (c.locked) return `<div class="cell locked ${cls}"><div class="tc">${c.cost ? `<div class="meat"><img class="outer" src="icons/meat-outer.svg"><img src="icons/meat.svg"><span>${c.cost}</span></div>` : ''}<div class="art ${W[i % 4]}"><div class="fig">${c.f}</div></div><div class="dots">${'<div class="dot"></div>'.repeat(c.st)}</div><img class="lock" src="icons/lock.svg">${c.sh >= need(c) ? '<div class="unlock">MỞ KHÓA</div>' : `<div class="shard"><i style="width:${c.sh / need(c) * 100}%"></i><span>${c.sh}/${need(c)}</span></div>`}</div></div>`;
-  const dots = '<div class="dot"></div>'.repeat(c.r);
-  return `<div class="cell ${cls}"><div class="tc g${c.g}">${c.cost ? `<div class="meat"><img class="outer" src="icons/meat-outer.svg"><img src="icons/meat.svg"><span>${c.cost}</span></div>` : ''}<div class="art ${W[i % 4]}"><div class="fig">${c.f}</div><div class="lv">${c.lv}</div></div><div class="dots">${dots}</div><div class="grade">${c.gr}</div></div></div>`;
-}
-const sep = t => `<div class="sep">${t}</div>`;
-const adm = [
-  {f:'🐕', g:1, lv:6, r:2, gr:'G'}, {f:'🦮', g:0, lv:3, r:1, gr:'W'},
-  {locked:true, f:'🐩', st:1, sh:4}, {locked:true, f:'🐺', st:2, sh:13}, {locked:true, f:'🐕‍🦺', st:1, sh:0},
-];
-const cards = [
-  {f:'🐶',cost:3,g:2,lv:7,r:3,gr:'B1'}, {f:'🏹',cost:4,g:1,lv:5,r:2,gr:'G'}, {f:'🛡️',cost:5,g:1,lv:5,r:2,gr:'G1'}, {f:'⛏️',g:1,lv:4,r:2,gr:'G'},
-  {f:'💣',cost:6,g:3,lv:9,r:4,gr:'P'}, {f:'🗼',cost:4,g:0,lv:3,r:1,gr:'W'}, {f:'🧱',cost:2,g:0,lv:2,r:1,gr:'W'}, {f:'🐕',cost:2,g:2,lv:6,r:3,gr:'B'},
-  {f:'🦴',cost:3,g:1,lv:4,r:2,gr:'G'}, {f:'🐾',cost:1,g:0,lv:2,r:1,gr:'W'}, {f:'🔥',cost:5,g:4,lv:11,r:5,gr:'O'}, {f:'🌰',cost:3,g:0,lv:1,r:1,gr:'W'},
-  {f:'🏰',cost:7,g:2,lv:6,r:2,gr:'B'}, {f:'🎯',cost:4,g:1,lv:3,r:1,gr:'G'},
-];
-const locked = ['🐲','🦅','🐻','🦊','🐘','🦏','🐍','🦂','🐊','🦍'].map((f, i) => ({locked:true, f, cost:3 + i % 4, st:[1,2,1,3,1,1,2,3,1,2][i], sh:[7,12,0,30,2,9,0,41,0,6][i]}));
-locked.push({locked:true, f:'🦄', cost:4, st:2, sh:20});
-// a locked card unlocks straight at its start star, for that star's shards only (PROGRESSION.md)
-const STAR_SHARDS = [10, 20, 50, 100, 150, 200];
-const need = c => STAR_SHARDS[c.st - 1];
-const shown = list => list.filter(c => !c.locked || c.sh > 0);
-// default order: owned by rank, then color (with its sub-step), then level, highest first;
-// locked after them, the ones closest to unlocking (fewest shards still needed) first
-const colorRank = c => c.g * 10 + (+c.gr.slice(1) || 0);
-const byDefault = (a, b) => a.locked !== b.locked ? (a.locked ? 1 : -1)
-  : a.locked ? (need(a) - a.sh) - (need(b) - b.sh)
-  : b.r - a.r || colorRank(b) - colorRank(a) || b.lv - a.lv;
-const sorted = list => shown(list).sort(byDefault);
-document.getElementById('cards').innerHTML = '<div class="lbl">ĐÔ ĐỐC</div>' + `<div class="admrow">${sorted(adm).map((c, i) => card(c, i)).join('')}</div>`
-  + '<div class="lbl">THẺ BÀI</div>' + sorted([...cards, ...locked]).map((c, i) => card(c, i)).join('');
+document.getElementById('cards').innerHTML = '<div class="lbl">ĐÔ ĐỐC</div>' + `<div class="admrow">${admirals.map((c, i) => card(c, i)).join('')}</div>`
+  + '<div class="lbl">THẺ BÀI</div>' + collection.map((c, i) => card(c, i)).join('');
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (!document.documentElement.dataset.skin) return;
+  const cells = [...list.querySelectorAll('.cell')];
+  cells.forEach((cell,index) => {
+    const entry = entries[index];
+    const {title,target,count,rank} = entry;
+    cell.setAttribute('role','button');
+    cell.setAttribute('aria-label',title);
+    cell.tabIndex = 0;
+    function openCard() {
+      if (parent !== window) parent.postMessage({page:'card-detail',card:index},'*');
+      else location.href = 'card-detail.html?skin='+document.documentElement.dataset.skin+'&card='+index;
+    }
+    cell.addEventListener('click',event => {
+      if (!event.target.closest('.unlock')) openCard();
+    });
+    cell.addEventListener('keydown',event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openCard();
+      }
+    });
+    const status = entry.locked ? (count >= target ? 'Đủ mảnh mở' : 'Chưa mở') : 'Cấp '+entry.lv;
+    cell.insertAdjacentHTML('beforeend',`<div class="card-summary">
+      <strong>${title}</strong>
+      <div class="card-stats">${status}<span aria-label="${rank} sao">${'<i></i>'.repeat(rank)}</span>
+      </div>
+      <div class="fragments"><img src="icons/menu-cards.svg" alt="Mảnh">
+        <div><i style="width:${Math.min(100,100*count/target)}%"></i><span>${count} / ${target}</span></div>
+      </div></div>`);
+  });
+  const storageKey = 'adventure.deck.layout';
+  const modes = document.querySelectorAll('[data-layout]');
+  function setLayout(mode) {
+    cancelAnimationFrame(raf);
+    const top = list.getBoundingClientRect().top;
+    const anchor = list.scrollTop > 0 && cells.find(cell => cell.getBoundingClientRect().bottom > top + 12);
+    list.classList.toggle('rows',mode === 'rows');
+    for (const button of modes) button.setAttribute('aria-pressed',String(button.dataset.layout === mode));
+    if (anchor) list.scrollTop += anchor.getBoundingClientRect().top - top - 12;
+  }
+  let saved;
+  try { saved = localStorage.getItem(storageKey); } catch {}
+  setLayout(saved === 'rows' ? 'rows' : 'grid');
+  for (const button of modes) button.onclick = () => {
+    if (button.getAttribute('aria-pressed') === 'true') return;
+    setLayout(button.dataset.layout);
+    try { localStorage.setItem(storageKey,button.dataset.layout); } catch {}
+  };
+});
 
 // drag to scroll, with a little momentum, like a finger swipe on the phone
 const list = document.getElementById('cards');
 let dragY = null, startTop = 0, lastY = 0, lastT = 0, vel = 0, raf = 0;
-list.addEventListener('pointerdown', e => { cancelAnimationFrame(raf); dragY = lastY = e.clientY; lastT = performance.now(); startTop = list.scrollTop; vel = 0; list.setPointerCapture(e.pointerId); });
+list.addEventListener('pointerdown', e => { cancelAnimationFrame(raf); dragY = lastY = e.clientY; lastT = performance.now(); startTop = list.scrollTop; vel = 0; });
 list.addEventListener('pointermove', e => {
   if (dragY === null) return;
+  if (!list.hasPointerCapture(e.pointerId)) {
+    if (Math.abs(dragY - e.clientY) < 6) return;
+    list.setPointerCapture(e.pointerId);
+  }
   const now = performance.now();
   vel = (lastY - e.clientY) / Math.max(1, now - lastT);
   lastY = e.clientY; lastT = now;
@@ -139,5 +152,6 @@ const release = () => {
 };
 list.addEventListener('pointerup', release);
 list.addEventListener('pointercancel', release);
+list.addEventListener('pointerleave', release);
 </script>
 </body></html>

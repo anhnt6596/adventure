@@ -32,6 +32,7 @@
   const pages = [
     ["fonts", "Chữ"],
     ["card", "Thẻ"],
+    ["troop-art", "Tranh thẻ"],
     ["reward-slot", "Ô phần thưởng"],
     ["buttons", "Nút"],
     ["icons", "Icon"],
@@ -41,6 +42,8 @@
     ["dialogue", "Hội thoại"],
     ["deck", "Bộ bài"],
     ["card-detail", "Thẻ chi tiết"],
+    ["celebrations", "Chúc mừng"],
+    ["results", "Kết trận"],
   ];
   const nav = document.getElementById("tabs");
   const view = document.getElementById("view");
@@ -60,7 +63,12 @@
     if (view.getAttribute("src") !== src) view.setAttribute("src", src);
     open.href = src;
     for (const a of nav.children) a.classList.toggle("active", a.dataset.id === id);
+    nav.querySelector('.active').scrollIntoView({block:'nearest',inline:'nearest'});
   }
+  addEventListener('message', event => {
+    if (event.source !== view.contentWindow || !['celebrations','results'].includes(location.hash.slice(1))) return;
+    if (['deck','card-detail','lobby'].includes(event.data?.page)) location.hash = event.data.page;
+  });
   addEventListener("hashchange", show);
   show();
 </script>

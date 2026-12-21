@@ -113,6 +113,7 @@ public class DogShip : MonoBehaviour
     bool _atWheel;
     float _helmAt, _helmSpeed, _helmWait, _helmDoorOpen, _helmLength;
     int _admirals = 1;
+    int _occupiedSeats = 1;
 
     // The fishing row: the deck along the ship's port side (the right-hand side as the battle camera sees it), four
     // slots in a line along it (the model's Fish0-3, on the deck, no turn), each facing out over the rail. A slot is
@@ -161,7 +162,11 @@ public class DogShip : MonoBehaviour
     public int Admirals
     {
         get => _admirals;
-        set => _admirals = Mathf.Clamp(value, 1, _thrones.Count);
+        set
+        {
+            _admirals = Mathf.Clamp(value, 1, _thrones.Count);
+            _occupiedSeats = (1 << _admirals) - 1;
+        }
     }
 
     // Landed: sails stowed, masts down, ramp out, anchors down, as in battle. Changing it plays the landing (or the
@@ -583,6 +588,7 @@ public class DogShip : MonoBehaviour
     {
         public Lift Chair, Table;
         public Transform Figure, Kit;
+        public Transform FigureAnchor, KitAnchor;
     }
 
     Lift LiftOf(string name)
@@ -709,21 +715,27 @@ public class DogShip : MonoBehaviour
         var seat = Spot("Admiral" + who, Part("Admiral" + i), throne.Chair.Up, _root.TransformDirection(Vector3.back));
         throne.Figure = AdmiralFigure.Create(who, seat)?.transform;
         throne.Kit = AdmiralFigure.Model("Admiral" + who + "Kit", Spot("Admiral" + who + "Kit", throne.Table.Up, throne.Table.Up, _root.TransformDirection(Vector3.forward)))?.transform;
+        throne.FigureAnchor = throne.Figure?.parent;
+        throne.KitAnchor = throne.Kit?.parent;
     }
 
-    public void SeatCaptain(string model)
+    public void SeatOfficers(string commander, string left, string right)
     {
-        int index = System.Array.IndexOf(Starters, model);
-        if (index <= 0 || index >= _thrones.Count) return;
-        Swap(_thrones[0].Figure, _thrones[index].Figure);
-        Swap(_thrones[0].Kit, _thrones[index].Kit);
-
-        static void Swap(Transform first, Transform other)
+        var lineup = new[] { commander, left, right };
+        _occupiedSeats = _admirals = 0;
+        for (int index = 0; index < _thrones.Count; index++)
         {
-            if (first == null || other == null) return;
-            var home = first.parent;
-            first.SetParent(other.parent, false);
-            other.SetParent(home, false);
+            var actor = _thrones[index];
+            int seat = System.Array.IndexOf(lineup, Starters[index]);
+            bool present = seat >= 0 && seat < _thrones.Count;
+            if (actor.Figure != null) actor.Figure.gameObject.SetActive(present);
+            if (actor.Kit != null) actor.Kit.gameObject.SetActive(present);
+            if (!present) continue;
+            _occupiedSeats |= 1 << seat;
+            _admirals++;
+            var target = _thrones[seat];
+            if (actor.Figure != null && target.FigureAnchor != null) actor.Figure.SetParent(target.FigureAnchor, false);
+            if (actor.Kit != null && target.KitAnchor != null) actor.Kit.SetParent(target.KitAnchor, false);
         }
     }
 
@@ -989,7 +1001,7 @@ public class DogShip : MonoBehaviour
         float roofOpen = Span(r, 0.5f, 0.6f), rise = Span(r, 0.58f, 0.88f);
         for (int i = 0; i < _thrones.Count; i++)
         {
-            float up = i < _admirals ? 1f : 0f;
+            float up = (_occupiedSeats & (1 << i)) != 0 ? 1f : 0f;
             foreach (var lift in new[] { _thrones[i].Chair, _thrones[i].Table })
             {
                 foreach (var (hinge, e) in lift.Doors) hinge.localRotation = Quaternion.Euler(0f, 0f, e * roofOpen * up * 110f);
