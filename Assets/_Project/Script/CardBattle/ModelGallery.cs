@@ -59,7 +59,6 @@ public class ModelGallery : MonoBehaviour
     Light _sun;
     float _sunIntensity, _ambientIntensity, _noonPitch, _noonYaw;
     Color _ambientSky, _ambientEquator, _ambientGround;
-    System.Action _restoreDaylight;
     float _yaw = 200f, _pitch = 20f, _distance = 4f;
     Vector3 _focus = Vector3.up * 0.5f;
     Target _target;
@@ -190,7 +189,7 @@ public class ModelGallery : MonoBehaviour
         {
             BattleView();
             EdgeFog(true);
-            if (_sun != null && _restoreDaylight == null) _sun.shadowStrength = CatIsland.ShadowStrength;
+            if (_sun != null) _sun.shadowStrength = CatIsland.ShadowStrength;
             _island.ShotDone += BattleView;
         }
     }
@@ -219,9 +218,9 @@ public class ModelGallery : MonoBehaviour
         Shader.SetGlobalVector("_MapEdgeRect", new Vector4(-m, -m, CatIsland.MapSize + 2f * m, CatIsland.MapSize + 2f * m));
         Shader.SetGlobalVector("_MapEdgeAxis", new Vector4(1f, 0f, 0f, 1f));
         Shader.SetGlobalFloat("_MapEdgeBand", 0f);   // no fog at the map's edge: the island fogs by distance from the camera only
-        Shader.SetGlobalFloat("_GameFogCurve", on && _restoreDaylight == null ? 1f : 0f);
+        Shader.SetGlobalFloat("_GameFogCurve", on ? 1f : 0f);
         var cull = new float[32];
-        if (on && _restoreDaylight == null) cull[CatIsland.DetailLayer] = CatIsland.DetailCullDistance;
+        if (on) cull[CatIsland.DetailLayer] = CatIsland.DetailCullDistance;
         _cam.layerCullDistances = cull;
     }
 
@@ -550,60 +549,10 @@ public class ModelGallery : MonoBehaviour
 
     // Live tuning of the daylight the hour dims from: the light at the top of its arc, the ambient and the fog. The
     // hour is applied again on every change, and Log prints the values to copy into the scene.
-    // Preview the lobby lighting without changing the scene asset or the battle.
-    void ToggleIslandLight()
-    {
-        if (_restoreDaylight != null)
-        {
-            _restoreDaylight();
-            _restoreDaylight = null;
-        }
-        else
-        {
-            var hour = _hour;
-            var sun = (_noonPitch, _noonYaw, _sunIntensity, _sun.color, _sun.shadows, _sun.shadowStrength);
-            var ambient = (_ambientSky, _ambientEquator, _ambientGround, _ambientIntensity);
-            var fog = (RenderSettings.fog, RenderSettings.fogStartDistance, RenderSettings.fogEndDistance, RenderSettings.fogColor);
-            _restoreDaylight = () =>
-            {
-                _hour = hour;
-                (_noonPitch, _noonYaw, _sunIntensity, _sun.color, _sun.shadows, _sun.shadowStrength) = sun;
-                (_ambientSky, _ambientEquator, _ambientGround, _ambientIntensity) = ambient;
-                (RenderSettings.fog, RenderSettings.fogStartDistance, RenderSettings.fogEndDistance, RenderSettings.fogColor) = fog;
-            };
-            // Mirror Three's Z and point the light from the sun to the origin.
-            _hour = (sunriseHour + sunsetHour) * .5f;
-            var angles = Quaternion.LookRotation(new Vector3(36f, -58f, 30f)).eulerAngles;
-            _noonPitch = angles.x;
-            _noonYaw = angles.y;
-            _sunIntensity = 1.6f / Mathf.PI;
-            _sun.color = Color.white;
-            _sun.shadows = LightShadows.Soft;
-            _sun.shadowStrength = 1f;
-            _ambientIntensity = 1f;
-            var sky = Color.white * (1.1f / Mathf.PI);
-            var ground = new Color32(136, 170, 119, 255);
-            Color soil = ((Color)ground).linear * (1.1f / Mathf.PI);
-            sky.a = soil.a = 1f;
-            _ambientSky = sky.gamma;
-            _ambientGround = soil.gamma;
-            _ambientEquator = Color.Lerp(sky, soil, .5f).gamma;
-            RenderSettings.fog = true;
-            RenderSettings.fogStartDistance = 125f;
-            RenderSettings.fogEndDistance = 265f;
-            RenderSettings.fogColor = new Color32(159, 211, 238, 255);
-        }
-        EdgeFog(_island != null);
-        _litHour = -1f;
-        Dim();
-    }
-
     void LightingPanel()
     {
         GUILayout.BeginArea(new Rect(ViewWidth - 2f * PanelWidth, 0f, PanelWidth, ViewHeight), GUI.skin.box);
         _lightScroll = GUILayout.BeginScrollView(_lightScroll);
-        if (_sun != null && GUILayout.Button(_restoreDaylight == null ? "Dog Island" : "Restore lighting"))
-            ToggleIslandLight();
         Retune(() =>
         {
             GUILayout.Label("Sun (at the top of its arc)");
