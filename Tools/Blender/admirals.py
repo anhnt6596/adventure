@@ -66,7 +66,8 @@ def build(name):
     bpy.ops.object.mode_set(mode='OBJECT')
 
     # Bake every material's base colour (no light) onto the skin.
-    img = bpy.data.images.new(name + "Skin", SKIN, SKIN, alpha=False)
+    size = 256 if name.startswith("Hound") and not name.endswith(("Head", "Body")) else SKIN
+    img = bpy.data.images.new(name + "Skin", size, size, alpha=False)
     for m in ob.data.materials:
         if not (m and m.use_nodes):
             continue

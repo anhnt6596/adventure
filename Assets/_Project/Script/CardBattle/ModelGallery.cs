@@ -43,9 +43,15 @@ public class ModelGallery : MonoBehaviour
     bool _lighting;
     Transform _stage;
     BlockFigure _figure;
+    SmokeBomb _smoke;
+    HoundFigure[] _hounds;
+    bool _thirdHound;
     IBossSkills _boss;
     DogShip _ship;
     AdmiralFigure _admiral;
+    DragonPalmVisual _dragon;
+    int _fragments = 5;
+    bool _followDragon = true;
     CatIsland _island;
     GameObject _floor;
     Camera _cam;
@@ -53,6 +59,7 @@ public class ModelGallery : MonoBehaviour
     Light _sun;
     float _sunIntensity, _ambientIntensity, _noonPitch, _noonYaw;
     Color _ambientSky, _ambientEquator, _ambientGround;
+    System.Action _restoreDaylight;
     float _yaw = 200f, _pitch = 20f, _distance = 4f;
     Vector3 _focus = Vector3.up * 0.5f;
     Target _target;
@@ -116,8 +123,25 @@ public class ModelGallery : MonoBehaviour
                 kit.SetParent(seat, false);
                 kit.SetLocalPositionAndRotation(_admiral.Table.position, _admiral.Table.rotation);
                 AdmiralFigure.Model("Admiral" + who + "Kit", kit);
+                if (who == "Bang") _dragon = _admiral.gameObject.AddComponent<DragonPalmVisual>();
                 return chair != null ? Bounds(chair.transform) : Bounds(seat);
             }));
+        _lists[5].Add(new Entry("Chưởng Rồng · Island", parent =>
+        {
+            var island = CatIsland.Create(parent, GuardHeight());
+            island.Ship.SeatOfficers("Bang", "Frost", "Chief");
+            foreach (var actor in island.Ship.GetComponentsInChildren<AdmiralFigure>(true))
+                if (actor.name == "AdmiralBang") _dragon = actor.gameObject.AddComponent<DragonPalmVisual>();
+            return new Bounds(CatIsland.BridgeMiddle, Vector3.one);
+        }));
+        _lists[5].Add(new Entry("Tù trưởng · Chó săn", parent =>
+        {
+            _hounds = new HoundFigure[3];
+            for (int i = 0; i < _hounds.Length; i++)
+                _hounds[i] = HoundFigure.Create((HoundFigure.Coat)i, parent, .558f);
+            ArrangeHounds(false);
+            return new Bounds(parent.position + Vector3.up * .4f, new Vector3(2.25f, 1f, 1.65f));
+        }));
         // The dogs' ship at the base's battle size (1.8 tiles of 2 units), at sea.
         _lists[4].Add(new Entry("DogShip", parent =>
         {
@@ -166,7 +190,7 @@ public class ModelGallery : MonoBehaviour
         {
             BattleView();
             EdgeFog(true);
-            if (_sun != null) _sun.shadowStrength = CatIsland.ShadowStrength;
+            if (_sun != null && _restoreDaylight == null) _sun.shadowStrength = CatIsland.ShadowStrength;
             _island.ShotDone += BattleView;
         }
     }
@@ -195,9 +219,9 @@ public class ModelGallery : MonoBehaviour
         Shader.SetGlobalVector("_MapEdgeRect", new Vector4(-m, -m, CatIsland.MapSize + 2f * m, CatIsland.MapSize + 2f * m));
         Shader.SetGlobalVector("_MapEdgeAxis", new Vector4(1f, 0f, 0f, 1f));
         Shader.SetGlobalFloat("_MapEdgeBand", 0f);   // no fog at the map's edge: the island fogs by distance from the camera only
-        Shader.SetGlobalFloat("_GameFogCurve", on ? 1f : 0f);
+        Shader.SetGlobalFloat("_GameFogCurve", on && _restoreDaylight == null ? 1f : 0f);
         var cull = new float[32];
-        if (on) cull[CatIsland.DetailLayer] = CatIsland.DetailCullDistance;
+        if (on && _restoreDaylight == null) cull[CatIsland.DetailLayer] = CatIsland.DetailCullDistance;
         _cam.layerCullDistances = cull;
     }
 
@@ -210,13 +234,31 @@ public class ModelGallery : MonoBehaviour
         return Troop.FigureHeight(0.28f);
     }
 
+    void ArrangeHounds(bool third)
+    {
+        _thirdHound = third;
+        for (int i = 0; i < _hounds.Length; i++)
+        {
+            var dog = _hounds[i];
+            dog.transform.localPosition = i == 2 ? Vector3.forward * .25f :
+                Vector3.right * ((i == 0 ? -1f : 1f) * (third ? .84f : .48f));
+            dog.Show(false, false);
+            dog.gameObject.SetActive(i < 2 || third);
+            if (dog.gameObject.activeSelf) dog.Show(true);
+        }
+    }
+
     void Clear()
     {
+        if (_dragon != null) _dragon.EndShot();
         for (int i = _stage.childCount - 1; i >= 0; i--) Destroy(_stage.GetChild(i).gameObject);
         _figure = null;
+        _smoke = null;
+        _hounds = null;
         _boss = null;
         _ship = null;
         _admiral = null;
+        _dragon = null;
         _island = null;
         EdgeFog(false);
         _floor.SetActive(true);
@@ -316,6 +358,7 @@ public class ModelGallery : MonoBehaviour
     void Update()
     {
         Dim();
+        if (_dragon != null && _dragon.Following) return;
         var mouse = Mouse.current;
         if (mouse != null)
         {
@@ -398,10 +441,29 @@ public class ModelGallery : MonoBehaviour
 #if UNITY_EDITOR
         if (GUILayout.Button("Export portraits")) ExportPortraits();
 #endif
+        if (_hounds != null)
+        {
+            bool third = GUILayout.Toggle(_thirdHound, "Nâng cấp · 3 chó");
+            if (third != _thirdHound) ArrangeHounds(third);
+            bool run = GUILayout.Toggle(_hounds[0].Running, "Chạy");
+            foreach (var dog in _hounds) dog.Running = run;
+            bool shown = _hounds[0].Shown;
+            if (GUILayout.Button(shown ? "Thu về" : "Gọi ra"))
+                foreach (var dog in _hounds)
+                    if (dog.gameObject.activeSelf) dog.Show(!shown);
+            if (shown && GUILayout.Button("Vồ cắn"))
+                foreach (var dog in _hounds) dog.Bite();
+        }
         if (_figure != null)
         {
             GUILayout.Space(8f);
             GUILayout.Label("Moves");
+            if (GUILayout.Button(_figure.gameObject.activeSelf ? "Smoke · Hide" : "Smoke · Show"))
+            {
+                if (!_smoke) _smoke = SmokeBomb.Attach(_figure.gameObject, _figure.transform.lossyScale.y);
+                _smoke.Show(!_figure.gameObject.activeSelf);
+            }
+            GUI.enabled = _figure.gameObject.activeSelf;
             Vector3 ahead = _figure.transform.forward;
             if (GUILayout.Button("Wind-up")) _figure.WindUp(ahead, 0.4f);
             if (GUILayout.Button("Strike")) _figure.Strike(ahead);
@@ -411,14 +473,35 @@ public class ModelGallery : MonoBehaviour
             if (GUILayout.Button("Fall")) _figure.Fall();
             if (GUILayout.Button("Detonate"))
                 _figure.Detonate(DeathBlast.FuseTime, at => BlastMark.Show(at, 1f, new Color(1f, 0.55f, 0.15f)));
+            GUI.enabled = true;
+        }
+        if (_dragon != null)
+        {
+            GUILayout.Label("Dragon Palm");
+            _followDragon = GUILayout.Toggle(_followDragon, "Theo chiêu");
+            if (!_followDragon) _dragon.EndShot();
+            _fragments = new[] { 0, 3, 5 }[GUILayout.SelectionGrid(_fragments == 0 ? 0 : _fragments == 3 ? 1 : 2,
+                new[] { "Off", "3", "5" }, 3)];
+            GUI.enabled = _admiral == null || _admiral.Seated;
+            if (GUILayout.Button("Tung chưởng"))
+            {
+                var at = _island != null ? _island.transform.TransformPoint(new Vector3(40, .07f, 42))
+                    : _dragon.transform.position + _dragon.transform.forward * 8f;
+                _dragon.Cast(at, _fragments, _followDragon ? _cam : null, _distance);
+            }
+            if (GUILayout.Button("Rồng bay dọc")) _dragon.Pass(0);
+            _dragon.Repeat = GUILayout.Toggle(_dragon.Repeat, "Auto 3s");
+            GUI.enabled = true;
         }
         if (_admiral != null && _ship == null)
         {
             GUILayout.Space(8f);
             GUILayout.Label("Admiral");
+            GUI.enabled = _dragon == null || (!_dragon.Busy && !_dragon.Repeat);
             if (GUILayout.Button(_admiral.Standing ? "Sit down" : "Stand up")) _admiral.Standing = !_admiral.Standing;
+            GUI.enabled = true;
         }
-        if (_ship != null)
+        if (_ship != null && _dragon == null)
         {
             GUILayout.Space(8f);
             GUILayout.Label("Ship");
@@ -440,9 +523,13 @@ public class ModelGallery : MonoBehaviour
         {
             GUILayout.Space(8f);
             GUILayout.Label("Island");
-            if (GUILayout.Button("Docking shot (camera)")) PlayShot();
-            if (GUILayout.Button("Ship arrives")) _island.Arrive();
-            if (GUILayout.Button("Battle camera")) BattleView();
+            if (_dragon == null && GUILayout.Button("Docking shot (camera)")) PlayShot();
+            if (_dragon == null && GUILayout.Button("Ship arrives")) _island.Arrive();
+            if (GUILayout.Button("Battle camera"))
+            {
+                if (_dragon != null) _dragon.EndShot();
+                BattleView();
+            }
             if (GUILayout.Button(_island.CombatOnly ? "Show dressing" : "Combat strip only")) _island.CombatOnly = !_island.CombatOnly;
         }
         if (_boss != null)
@@ -463,10 +550,60 @@ public class ModelGallery : MonoBehaviour
 
     // Live tuning of the daylight the hour dims from: the light at the top of its arc, the ambient and the fog. The
     // hour is applied again on every change, and Log prints the values to copy into the scene.
+    // Preview the lobby lighting without changing the scene asset or the battle.
+    void ToggleIslandLight()
+    {
+        if (_restoreDaylight != null)
+        {
+            _restoreDaylight();
+            _restoreDaylight = null;
+        }
+        else
+        {
+            var hour = _hour;
+            var sun = (_noonPitch, _noonYaw, _sunIntensity, _sun.color, _sun.shadows, _sun.shadowStrength);
+            var ambient = (_ambientSky, _ambientEquator, _ambientGround, _ambientIntensity);
+            var fog = (RenderSettings.fog, RenderSettings.fogStartDistance, RenderSettings.fogEndDistance, RenderSettings.fogColor);
+            _restoreDaylight = () =>
+            {
+                _hour = hour;
+                (_noonPitch, _noonYaw, _sunIntensity, _sun.color, _sun.shadows, _sun.shadowStrength) = sun;
+                (_ambientSky, _ambientEquator, _ambientGround, _ambientIntensity) = ambient;
+                (RenderSettings.fog, RenderSettings.fogStartDistance, RenderSettings.fogEndDistance, RenderSettings.fogColor) = fog;
+            };
+            // Mirror Three's Z and point the light from the sun to the origin.
+            _hour = (sunriseHour + sunsetHour) * .5f;
+            var angles = Quaternion.LookRotation(new Vector3(36f, -58f, 30f)).eulerAngles;
+            _noonPitch = angles.x;
+            _noonYaw = angles.y;
+            _sunIntensity = 1.6f / Mathf.PI;
+            _sun.color = Color.white;
+            _sun.shadows = LightShadows.Soft;
+            _sun.shadowStrength = 1f;
+            _ambientIntensity = 1f;
+            var sky = Color.white * (1.1f / Mathf.PI);
+            var ground = new Color32(136, 170, 119, 255);
+            Color soil = ((Color)ground).linear * (1.1f / Mathf.PI);
+            sky.a = soil.a = 1f;
+            _ambientSky = sky.gamma;
+            _ambientGround = soil.gamma;
+            _ambientEquator = Color.Lerp(sky, soil, .5f).gamma;
+            RenderSettings.fog = true;
+            RenderSettings.fogStartDistance = 125f;
+            RenderSettings.fogEndDistance = 265f;
+            RenderSettings.fogColor = new Color32(159, 211, 238, 255);
+        }
+        EdgeFog(_island != null);
+        _litHour = -1f;
+        Dim();
+    }
+
     void LightingPanel()
     {
         GUILayout.BeginArea(new Rect(ViewWidth - 2f * PanelWidth, 0f, PanelWidth, ViewHeight), GUI.skin.box);
         _lightScroll = GUILayout.BeginScrollView(_lightScroll);
+        if (_sun != null && GUILayout.Button(_restoreDaylight == null ? "Dog Island" : "Restore lighting"))
+            ToggleIslandLight();
         Retune(() =>
         {
             GUILayout.Label("Sun (at the top of its arc)");

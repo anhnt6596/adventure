@@ -1,0 +1,85 @@
+﻿<!doctype html>
+<html lang="vi">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tù trưởng · Đàn chó săn</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#9cd5de;font:600 14px system-ui;color:#fff}
+header,nav{position:fixed;z-index:1}header{left:4vw;top:4vh;pointer-events:none;text-shadow:0 2px 6px #103b4770}
+small{font-size:12px;letter-spacing:3px}h1{margin:3px 0;font-size:clamp(24px,4vw,44px);letter-spacing:-1px}
+nav{bottom:4vh;left:50%;transform:translateX(-50%);max-width:96vw;width:max-content;display:flex;gap:6px;padding:8px;border-radius:16px;background:#142b34ef;box-shadow:0 6px 16px #20373740;flex-wrap:wrap;justify-content:center}
+button{border:0;border-radius:9px;padding:10px 14px;font:inherit;background:#31505b;color:white;cursor:pointer}
+button:hover{background:#46707c}button[aria-pressed=true]{background:#ffca63;color:#412914}button:focus-visible{outline:2px solid #fff}
+@media(max-width:700px){button{padding:7px;font-size:12px}}
+</style>
+<header><small>TÙ TRƯỞNG</small><h1>Đàn chó săn</h1></header>
+<nav><button data-view="both">2 chó</button><button data-view="all">3 chó</button><button data-view="ember">Đốm Lửa</button><button data-view="flint">Đá Xám</button><button data-view="patch">Đốm Kem</button>
+<button data-view="battle">Góc trận</button><button id="run">Chạy</button><button id="bite">Vồ cắn</button><button id="summon">Thu về</button><button id="pause">Dừng</button></nav>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+<script src="smoke-bomb.js"></script><script src="chief-hounds.js"></script>
+<script type="module">
+import * as T from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(27,1,.05,100);
+scene.background=new T.Color(0x99dae5);scene.fog=new T.Fog(0x99dae5,10,24);
+const renderer=new T.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=T.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.minDistance=1.5;controls.maxDistance=15;controls.maxPolarAngle=Math.PI*.495;controls.enablePan=false;
+scene.add(new T.HemisphereLight(0xfff9ef,0xc0d7ce,1.85));
+const sun=new T.DirectionalLight(0xffe2b0,2.15);
+sun.position.set(-4,7,3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:1,far:20});
+sun.shadow.normalBias=.008;sun.shadow.bias=-.00022;scene.add(sun);
+const rim=new T.DirectionalLight(0xbbecff,1.2);rim.position.set(2,4,-5);scene.add(rim);
+const {dogs,group,box,bindActions}=buildHounds(T,scene);
+const v=(...a)=>new T.Vector3(...a);
+const ground=group(scene);
+function tile(c,x,y,z,w,h,d){const m=box(ground,c,x,y,z,w,h,d);m.receiveShadow=true;return m}
+tile(0x379fb2,0,-.55,0,100,.05,100);
+for(let i=0;i<88;i++)tile(i%2?0x67c5c9:0x42b2bf,Math.sin(i*1.7)*11,-.516,-9+18*(i%23)/23,.36+.7*(i%3),.012,.08);
+tile(0xd3a362,0,-.36,0,6.4,.39,4.6);
+tile(0x7d9942,0,-.153,0,5.9,.244,4.13);
+tile(0x9fc359,0,-.037,0,5.95,.074,4.17);
+for(let i=0;i<48;i++){
+ const x=Math.sin(i*3.13+i*i)*2.74,z=Math.cos(i*4.351)*1.85;
+ if(Math.abs(x)<1.83&&Math.abs(z)<1.32)continue;
+ tile(i%2?0xafca60:0x93b850,x,.003,z,.19,.009,.111);
+ if(i%4)continue;
+ for(let j=-1;j<=1;j++)tile(j?0x629245:0x80ad38,x+j*.072,.06,z,.066,.16,.086).rotation.z=-j*.41;
+}
+const params=new URLSearchParams(location.search);
+let view=params.get('view')||'all',run=params.has('run'),paused=params.has('t'),t=+params.get('t')||0;
+let upgraded=view!=='both';
+const $=id=>document.getElementById(id);
+function frame(){
+ const index=['ember','flint','patch'].indexOf(view),solo=index>=0,battle=view==='battle';
+ if(view==='both'||view==='all')upgraded=view==='all';
+ dogs.forEach(({root},i)=>{
+  root.visible=solo?i===index:upgraded||i<2;
+  if(solo)root.position.set(0,0,0);
+  else if(upgraded)root.position.set([-1.46,1.46,0][i],0,[.16,-.28,.28][i]);
+  else root.position.set(i?.94:-.94,0,i?-.18:.18);
+  root.rotation.y=solo?-.52:battle?0:(i?-.53:-.23);
+ });
+ camera.aspect=innerWidth/innerHeight;camera.fov=battle?20:27;
+ camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
+ const dist=(solo?4.5:battle?10:upgraded?6.15:5.42)*Math.max(1,(solo?1.05:1.67)/camera.aspect);
+ controls.target.set(0,.54,0);
+ camera.position.copy(battle?v(.612,.5,-.612):v(.32,.29,1)).setLength(dist).add(controls.target);
+ controls.update();
+ document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));
+}
+const resetPack=bindActions($('bite'),$('summon'),()=>paused=false);
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{resetPack();view=b.dataset.view;frame()});
+$('run').onclick=()=>{run=!run;paused=false};
+$('pause').onclick=()=>paused=!paused;
+addEventListener('resize',frame);frame();
+const clock=new T.Clock();
+renderer.setAnimationLoop(()=>{
+ const dt=clock.getDelta();if(!paused)t+=Math.min(.08,dt);
+ dogs.forEach((d,i)=>d.update(t+i*.7,run,paused?0:Math.min(.08,dt)));
+ $('run').setAttribute('aria-pressed',run);$('pause').textContent=paused?'Phát':'Dừng';
+ controls.update();renderer.render(scene,camera);
+});
+</script></html>

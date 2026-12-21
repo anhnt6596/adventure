@@ -66,9 +66,17 @@ chair with a small dip. Sitting down is the same run backwards. What hides the s
 - In the Gallery, tab Admirals: every starter in one and the same chair at one and the same table (the first
   chair's, `AdmiralChair`), the table laid with his own things, so the admirals are judged against the same
   furniture; the camera stays put from one admiral to the next. Stand up / Sit down plays the move.
-- The default chair order is Tù trưởng, Bang chủ, Bà Sương. In battle the commander takes the central back
+- The default chair order is Tù trưởng, Bang chủ, Bà Sương. In battle the commander takes the central front
   chair. Left and right officers occupy independent optional chairs. The models and table kits move together
   and an empty chair stays down. Lit as the ship's cloth (it takes the skin as its picture), casting shadows, taking
   none.
 - The ship model's tables are bare; each admiral brings his own things.
-- Not in the game yet: the idles (the pieces are at rest); in battle the admirals stay seated.
+- In Gallery → Admirals, Bang chủ shows the casting pose close up. Chưởng Rồng · Island shows the full
+  flight, impact, optional split (3 or 5), and the small dragon pass. Theo chiêu follows a cast and returns
+  to the previous camera. These are visual previews. In battle the admirals stay seated.
+- Rebuild the Dragon Palm preview with `node Tools/Mockup/dragon-palm.js`, then export its pieces with
+  `node Tools/Blender/admirals_export.js --dragon`. Keep the shoulder scale above the arm pivots.
+  The head stays shared with the regular figure. The cast and flight samples are relative to the seat.
+- Gallery → Admirals → Tù trưởng · Chó săn previews two or three hounds, their run, shared bite and smoke
+  transitions. Rebuild with `node Tools/Blender/admirals_export.js --hounds`. Each coat uses six skinned
+  pieces and twelve leg blocks, animated from the local poses sampled in `chief-hounds.js`.

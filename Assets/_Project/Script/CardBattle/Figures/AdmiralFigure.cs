@@ -21,6 +21,14 @@ public class AdmiralFigure : MonoBehaviour
     Transform _seat, _stand, _head, _prop;
     float _k, _goal;
 
+    internal bool Seated => _k == 0f && _goal == 0f;
+    internal Transform HeadPiece => _head;
+    internal void ShowCast(bool active)
+    {
+        if (active) _seat.gameObject.SetActive(false);
+        else Pose(_k);
+    }
+
     // The admiral called who ("Chief", "Bang", "Frost") under parent; null if his models are missing.
     public static AdmiralFigure Create(string who, Transform parent)
     {
@@ -97,7 +105,7 @@ public class AdmiralFigure : MonoBehaviour
         if (_prop != null) Set(_prop, _track.prop, i, t);
     }
 
-    static void Set(Transform piece, float[] v, int i, float t)
+    internal static void Set(Transform piece, float[] v, int i, float t)
     {
         int a = i * 10, b = a + 10;
         piece.localPosition = Vector3.Lerp(new Vector3(v[a], v[a + 1], v[a + 2]), new Vector3(v[b], v[b + 1], v[b + 2]), t);

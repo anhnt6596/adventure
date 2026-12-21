@@ -95,12 +95,14 @@ Mỗi con một hướng chơi. Chi tiết skill chốt khi thiết kế tướn
 | --- | --- | --- | --- |
 | Gây sát thương | Bang chủ | Chưa chọn | **Chưởng Rồng** (xem dưới) |
 | Khống chế | Bà Sương | Xanh nhạt | Đóng băng quân địch trong một vùng |
-| Gọi quân | Tù trưởng | Xanh xám | Gọi ra 2 chó thổ dân đi 4 chân |
+| Gọi quân | Tù trưởng | Xanh xám | Gọi 2 chó săn đi bốn chân. Sau khi mở khóa nâng cấp kỹ năng, mỗi lần gọi được 3 con. |
 
 ### Bang chủ
 
 - Con chó trong vai bang chủ một bang võ hiệp. Tên trong game là tên của mình, không dùng tên Kim Dung.
 - Skill **Chưởng Rồng**: nhắm một vị trí trên bản đồ. Rồng bay từ tàu đến điểm đã chọn, gây sát thương và đẩy lùi tại đó.
+- **Nội tại 1**: khi Chưởng Rồng chạm đất, rồng lớn vỡ thành 5 rồng con văng ngẫu nhiên ra xung quanh điểm rơi.
+- **Nội tại 2**: định kỳ bắn một rồng nhỏ từ chỗ Bang chủ ngồi về nhà chính đối thủ. Vừa qua mép mái khoang, rồng chọn làn ngẫu nhiên và liệng xuống làn đó. Khi xuống ngang tầm lính, rồng bay thẳng dọc bản đồ. Mỗi khi chạm mục tiêu, rồng gây sát thương. Nếu đòn đó kết liễu mục tiêu, rồng bay tiếp. Nếu mục tiêu sống sót, rồng phát nổ tại chỗ.
 
 ### Đô đốc dự kiến
 

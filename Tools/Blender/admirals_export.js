@@ -12,13 +12,15 @@ const GLBS = path.join(__dirname, 'admirals'), MODELS = path.join(ROOT, 'Assets'
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const BLENDER = process.env.BLENDER || 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe';
 
-const page = 'file:///' + path.join(ROOT, 'Docs', 'ui-mockups', 'admirals.html').replace(/\\/g, '/').replace(/ /g, '%20') + '?export';
+const hounds = process.argv[2] === '--hounds';
+const dragon = hounds || process.argv[2] === '--dragon';
+const page = 'file:///' + path.join(ROOT, 'Docs', 'ui-mockups', dragon ? 'dragon-palm.html' : 'admirals.html').replace(/\\/g, '/').replace(/ /g, '%20') + '?export';
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'admirals-'));   // a fresh profile: never a cached page
 const html = execFileSync(CHROME, ['--headless=new', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
-  '--virtual-time-budget=20000', `--user-data-dir=${profile}`, '--dump-dom', page], { maxBuffer: 1 << 30, encoding: 'utf8' });
+  '--virtual-time-budget=20000', `--user-data-dir=${profile}`, '--dump-dom', page+(hounds?'&hounds':'')], { maxBuffer: 1 << 30, encoding: 'utf8' });
 fs.rmSync(profile, { recursive: true, force: true });
 const m = html.match(/<pre id="out">([^<]*)<\/pre>/);
-if (!m) throw new Error('admirals.html?export wrote nothing: open the page and look at its console');
+if (!m) throw new Error(html.match(/<pre id="export-error">([^<]*)/)?.[1] || page+' wrote nothing: open the page and look at its console');
 const out = JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
 
 const changed = [];
@@ -28,7 +30,8 @@ for (const [file, b64] of Object.entries(out)) {
   fs.writeFileSync(to, bytes);
   if (file.endsWith('.glb')) changed.push(file.slice(0, -4));
 }
-const names = process.argv.length > 2 ? process.argv.slice(2) : changed;
+const requested = process.argv.slice(dragon ? 3 : 2);
+const names = requested.length ? requested : changed;
 console.log('pieces:', Object.keys(out).length, ' to build:', names.join(' ') || 'none');
 if (names.length)
-  execFileSync(BLENDER, ['-b', '-P', path.join(__dirname, 'admirals.py'), '--', ...names], { stdio: 'inherit', cwd: ROOT });
+  execFileSync(BLENDER, ['-b', '--python-exit-code', '1', '-P', path.join(__dirname, 'admirals.py'), '--', ...names], { stdio: 'inherit', cwd: ROOT });
