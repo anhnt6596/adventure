@@ -298,10 +298,15 @@ const thrones = [];
 // The walled keep's terrace is shallower: its chairs (and admirals) a little smaller, SeatSize, so the three hatches
 // fit apart (back one behind the front pair, their rims clear), each table as far from its chair as before, scaled.
 const SeatSize = KeepStyle === 'wall' ? 0.65 : ThroneSize, SeatHatch = ChairHatch.map(v => v * SeatSize);
-const ThronesAt = KeepStyle === 'wall' ? [[0, 0.305], [-0.25, 0.058], [0.25, 0.058]]
+// The comparison and cast previews use movable mounts starting at the legacy positions.
+// Bake the approved forward formation directly into the game ship, including hatch rims.
+const forwardSeats = KeepStyle === 'wall' && !opts.seatMounts;
+const ThronesAt = forwardSeats ? [[0,-.005],[-.27,.29],[.27,.29]]
+  : KeepStyle === 'wall' ? [[0, 0.305], [-0.25, 0.058], [0.25, 0.058]]
   : KeepStyle === 'step' ? [[0, 0.215], [-0.25, -0.03], [0.25, -0.03]] : Thrones;
 const TablesAt = KeepStyle === 'wall'
-  ? ThronesAt.map((c, i) => [0, 1].map(a => c[a] + (Tables[i][a] - Thrones[i][a]) * SeatSize / ThroneSize))
+  ? ThronesAt.map((c, i) => [0, 1].map(a => c[a] + (Tables[i][a] - Thrones[i][a]) * SeatSize / ThroneSize
+      - (forwardSeats && i && a===1 ? .02 : 0)))
   : KeepStyle === 'step' ? [[0.23, 0.215], [-0.36, 0.17], [0.36, 0.17]] : Tables;
 
 (function hull() {
@@ -704,7 +709,11 @@ function wallKeep(k, H, top) {
   // The chair comes up for battle only: a hatch in the roof, its doors hinged at the sides, and the chair on a lift
   // under it with the admiral already in it. The chair: a red seat on gold legs, a tall gold back, arms either side.
   // A hatch w by d in the roof at (x, z), its doors hinged at the sides, and the lift under it.
+  // In the seating preview, each lift and its whole hatch travel together.
+  const roof = k;
   const lift = (name, x, z, w, d) => {
+    const k = opts.seatMounts ? pivot(roof) : roof;
+    if (opts.seatMounts) opts.seatMounts.set(name, k);
     const hole = takes(part(k, [x, top + 0.037, z], [w, 0.004, d], [0.04, 0.03, 0.03]));
     hole.name = `${name}Hole`;
     const doors = [];
@@ -731,6 +740,15 @@ function wallKeep(k, H, top) {
     part(chair, [0, 0.19, 0.09], [0.296, 0.16, 0.03], Gold, [-10, 0, 0]);   // a hair narrower than the seat: no shared side
     part(chair, [0, 0.195, 0.073], [0.23, 0.11, 0.01], Red, [-10, 0, 0]);
     for (const lx of [-1, 1]) part(chair, [lx * 0.15, 0.18, 0.0225], [0.035, 0.03, 0.165], Gold);
+    if (forwardSeats && i===0) {
+      const gilt = new THREE.Color(0xffc449).toArray(), velvet = new THREE.Color(0xba252a).toArray();
+      part(chair,[0,.173,.114],[.31,.212,.032],gilt,[-10,0,0]);
+      part(chair,[0,.176,.135],[.255,.158,.015],velvet,[-10,0,0]);
+      for (const side of [-1,1]) {
+        part(chair,[side*.148,.202,.10],[.032,.24,.035],gilt,[-10,0,0]);
+        part(chair,[side*.148,.336,.079],[.043,.043,.043],gilt,[0,0,45]);
+      }
+    }
     dog(chair, [0, 0.13, -0.015], AdmiralHeight, 180, Fur, true).name = `Admiral${i}`;
     // The table: a gold-rimmed top on one leg, its top at 0.141.
     const t = lift(`Table${i}`, TablesAt[i][0], TablesAt[i][1], TableHatch, TableHatch), table = t.up;

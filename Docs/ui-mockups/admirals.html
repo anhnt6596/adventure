@@ -4,6 +4,10 @@
   body { margin:0; background:#9fd3ee; font-family:"Segoe UI",system-ui,sans-serif; overflow:hidden; }
   .bar { position:absolute; left:12px; top:12px; display:flex; gap:8px; flex-wrap:wrap; }
   .bar button[aria-pressed=true] { background:#ffd36a }
+  .bar {z-index:2;right:12px}
+  .name.commander {color:#fff2a3;background:#50301c;border:2px solid #ffcc55;border-radius:10px;padding:3px 9px}
+  .name.commander::before {content:'♛ Thủy sư · '}
+  .name.support {background:#16304bd9;border-radius:8px;padding:3px 9px;color:white}
   #portrait { position:absolute; right:2vw; top:50%; transform:translateY(-50%); width:min(25vw,42vh); border:4px solid #ffe298; border-radius:12px; pointer-events:none }
   .bar button { font:600 14px "Segoe UI",system-ui,sans-serif; color:#1f3a4a; background:#e7f4fb; border:2px solid #5d8aa3; border-radius:8px; padding:6px 12px; cursor:pointer; }
   .name { position:absolute; transform:translate(-50%,0); color:#1f3a4a; font-size:14px; font-weight:600; white-space:nowrap; pointer-events:none; }
@@ -41,9 +45,14 @@ const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-6, 10, 
 sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; Object.assign(sun.shadow.camera, { left:-9, right:9, top:9, bottom:-9 }); scene.add(sun);
 addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 const world = new THREE.Group(); world.scale.set(1, 1, -1); scene.add(world);
-const M = DogShipModel(THREE, world, { keep: 'wall' });
+// Use the source ship for this layout trial. Its hatch trim can move independently of the roof.
+// Keep the regular portrait comparison and all export paths on the baked ship.
+const layoutQuery = new URLSearchParams(location.search);
+const trial = layoutQuery.has('formation') && !previewKey && !layoutQuery.has('export');
+const mounts = trial ? new Map() : null;
+const M = DogShipModel(THREE, world, { keep: 'wall', seatMounts:mounts });
 const { Bow, RampLength, Width, WaterY, box, mat: shipMat } = M;
-const F = DogShipFbx(THREE, GLTFLoader, M);
+const F = trial ? null : DogShipFbx(THREE, GLTFLoader, M);
 const waterMat = new THREE.MeshLambertMaterial({ color:0x3f9bd0, transparent:true, opacity:0.8, side:THREE.DoubleSide, depthWrite:false });
 const water = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), waterMat); water.rotation.x = -Math.PI/2; water.position.y = WaterY * Width; world.add(water);
 const shoreZ = (Bow - RampLength) * Width, landH = 0.75;
@@ -867,12 +876,59 @@ if (previewKey) {
     bar.append(button);
   }
   bar.firstElementChild.addEventListener('click',()=>{ if (selected) focusAdmiral(selected) });
-  if (buttons.has(Qs.get('compare'))) focusAdmiral(Qs.get('compare'));
+  const toggle = document.createElement('button');
+  toggle.id = 'formation-toggle';
+  bar.append(toggle);
+  if (trial) {
+    let front = Qs.get('formation') !== 'rear';
+    const throne = M.ship.getObjectByName('Throne0');
+    const trim = pivot(throne);
+    const gilt = C('#ffc449'), velvet = C('#ba252a');
+    part(trim,[0,.173,.114],[.31,.212,.032],gilt,[-10,0,0]);
+    part(trim,[0,.176,.135],[.255,.158,.015],velvet,[-10,0,0]);
+    for (const side of [-1,1]) {
+      part(trim,[side*.148,.202,.10],[.032,.24,.035],gilt,[-10,0,0]);
+      part(trim,[side*.148,.336,.079],[.043,.043,.043],gilt,[0,0,45]);
+    }
+    // Shift the same rigs, including each admiral's animated body, chair, table and personal kit.
+    function arrange() {
+      focusAdmiral('');
+      for (let i=0;i<3;i++) {
+        const dx = [0,-.02,.02][i];
+        const dz = i===0 ? -.31 : .232;
+        for (const type of ['Throne','Table']) {
+          const mount = mounts.get(type+i);
+          const clearance = i && type==='Table' ? -.02 : 0;
+          mount.position.set(front?dx:0,0,front?dz+clearance:0);
+        }
+      }
+      trim.visible = front;
+      M.ship.updateMatrixWorld(true);
+      toggle.textContent = front ? 'Xem ghế cũ' : 'Thủy sư lên trước';
+      toggle.setAttribute('aria-pressed',String(front));
+      document.body.dataset.formation = front?'front':'rear';
+    }
+    toggle.onclick = ()=>{ front = !front; arrange(); };
+    // A high oblique view keeps both rear seats visible behind the commander.
+    target.copy(mid).add(V([0,.23,0]));
+    overview.copy(target).addScaledVector(face,3.75).add(V([.38,2.52,0]));
+    arrange();
+  } else {
+    toggle.textContent = 'Thủy sư lên trước';
+    toggle.onclick = ()=>{
+      const url = new URL(location.href);
+      url.searchParams.set('formation','front');
+      url.searchParams.set('lineup',lineup);
+      if (standing_) url.searchParams.set('stand','1'); else url.searchParams.delete('stand');
+      location.href = url;
+    };
+    if (buttons.has(Qs.get('compare'))) focusAdmiral(Qs.get('compare'));
+  }
 }
 if (!previewKey) renderer.setAnimationLoop(() => {
   const dt = clock.getDelta(), t = stillT ?? clock.elapsedTime;
   M.update(dt, t, false);
-  F.update(t);
+  F?.update(t);
   for (const f of idles) f(t);
   for (const sl of slots) {
     const goal = standing_ ? 1 : 0;
@@ -893,7 +949,11 @@ if (!previewKey) renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
   for (const sl of slots) {
     const s = sl.k >= 0.4 ? sl.stand : sl.seat, el = sl.label; el.style.display = '';
-    s.getWorldPosition(p); p.y -= 0.12; p.project(camera);
+    if (trial) {
+      el.className = sl===slots[0] ? 'name commander' : 'name support';
+      if (!document.getElementById('portrait').hidden) { el.style.display='none'; continue; }
+    }
+    s.getWorldPosition(p); p.y -= trial && sl.k < .4 ? .36 : .12; p.project(camera);
     el.style.left = ((p.x + 1) / 2 * innerWidth) + 'px'; el.style.top = ((1 - p.y) / 2 * innerHeight) + 'px';
   }
 });

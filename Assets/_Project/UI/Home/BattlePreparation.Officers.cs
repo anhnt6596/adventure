@@ -10,6 +10,15 @@ sealed partial class BattlePreparation
     readonly VisualElement[] _portraits = new VisualElement[3];
     readonly List<Button> _promote = new();
     bool _moving;
+    Seat? _preferredSeat;
+
+    void OpenOfficers(Seat? preferred)
+    {
+        _preferredSeat = preferred;
+        _picker = true;
+        _pending = null;
+        Refresh();
+    }
 
     VisualElement Portrait(VisualElement parent, string id, bool captain, string cls)
     {
@@ -43,6 +52,7 @@ sealed partial class BattlePreparation
             var column = Box(row, "pr-column");
             bool commander = seat == Seat.Commander;
             var frame = _portraits[(int)seat] = Portrait(column, id, commander, "pr-officer");
+            if (seat == _preferredSeat && id == null) Box(frame, "pr-glow");
             if (_pending != null)
             {
                 if (!vacancies || id == null)
@@ -72,7 +82,9 @@ sealed partial class BattlePreparation
             item.RegisterCallback<ClickEvent>(_ =>
             {
                 if (_moving) return;
-                if ((At(Seat.Left) == null) != (At(Seat.Right) == null))
+                if (_preferredSeat is Seat preferred && At(preferred) == null)
+                    Assign(preferred, card.id);
+                else if ((At(Seat.Left) == null) != (At(Seat.Right) == null))
                     Assign(At(Seat.Left) == null ? Seat.Left : Seat.Right, card.id);
                 else
                 {
@@ -87,6 +99,7 @@ sealed partial class BattlePreparation
         {
             if (_moving) return;
             _picker = false;
+            _preferredSeat = null;
             _pending = null;
             Refresh();
         });
@@ -96,6 +109,7 @@ sealed partial class BattlePreparation
     {
         if (_moving) return;
         _pending = null;
+        _preferredSeat = null;
         _cards.AssignOfficer(seat, id);
     }
 

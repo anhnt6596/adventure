@@ -157,8 +157,7 @@ public class DogShip : MonoBehaviour
 
     public float Height { get; private set; }
 
-    // How many admirals sit on the keep's roof in battle, 1 to 3: the first in the middle at the back, the second
-    // in front of him to port, the third to starboard. Only their chairs come up.
+    // The commander sits forward in the middle. Both supports sit aft on independent lifts.
     public int Admirals
     {
         get => _admirals;

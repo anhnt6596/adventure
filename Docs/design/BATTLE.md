@@ -16,8 +16,8 @@ Luật trong trận. Vì sao luật như vậy: [GAME.md](GAME.md). Các con s�
 | Action | Người chơi chủ động dùng bằng thịt | Viện binh, triệu hồi tức thời, hỏa cầu, hồi máu, cuồng nộ |
 
 - Nhóm thẻ đang thiết kế lại.
-- Deck baseline 10 thẻ.
-- Ô deck mở dần: có sẵn 4, mở thêm ở level người chơi 5, 10, 20, 30... bằng Dog Coin.
+- Mặc định mang tối đa 6 thẻ hành động. Chỉnh giới hạn bằng `actionDeckLimit`. Thẻ passive cũ vẫn giữ trong save, không đưa vào bộ bài mới. Nội tại của Đô đốc vẫn hoạt động.
+- Cún Giật Cần là thẻ xây tại điểm câu cá, tốn 5 thịt và hồi 10 giây ở cấu hình hiện tại.
 - Tối đa 2 thẻ thủ thành trong một deck.
 - Không trùng thẻ trong một deck.
 - Mọi thẻ trong deck luôn nằm trên thanh thẻ: không draw, không shuffle.

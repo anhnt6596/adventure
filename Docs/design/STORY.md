@@ -32,6 +32,10 @@ Trên biển, tàu chó bị pháo kích từ một căn cứ mèo. Thủy thủ
 
 Sau chiến thắng, người chơi lần đầu thấy đảo nhà. Đại lục xưa chỉ còn một hòn đảo lớn, tài nguyên cạn dần. Nước đã tràn đến nhà bô lão. Ông kể về vùng đất mình còn nhớ từ nhỏ và ngày mèo cướp bảo vật. Chỉ vài năm nữa, ngay cả vùng đất linh thiêng cũng sẽ biến mất. Đô đốc và thủy thủ đoàn quyết tâm mang 12 mảnh về.
 
+Ở bến, thủy thủ tìm Đốm, cậu bạn lần nào cũng chạy ra đón tàu đầu tiên. Bô lão kể nhà Đốm đã dong buồm về phía đông sau khi biển nuốt mất thửa ruộng cuối cùng. Nhiều gia đình cũng phải rời đảo tìm đất sống. Ông chỉ rạn đá ngoài khơi, nơi hồi nhỏ còn có thể chạy bộ tới từ thềm nhà. Thủy thủ muốn tìm đủ mười hai mảnh để Đốm có ngày trở về chạy đua như đã hẹn.
+
+Có thể gặp lại những gia đình này trên đường đi. Để người chơi tự khám phá nơi họ đến.
+
 ### Hành trình qua các đảo
 
 Trên đảo có giữ bảo vật, mảnh rất lớn được trưng ngay sau căn cứ mèo. Lãnh chúa thua trận giao lại chiến lợi phẩm. Mỗi mảnh mang về hiện trên bệ ở đảo chó. Người chơi nhìn thấy cả tiến độ lẫn kết quả qua cảnh vật, từ bãi đá nhô khỏi mặt nước đến căn nhà bô lão không còn bị ngập.

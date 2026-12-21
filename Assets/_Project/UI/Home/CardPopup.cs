@@ -292,7 +292,7 @@ public class CardPopup : BasePopup
         _levelHold = null;
         _levelActions.Clear();
         if (!owned) return;
-        _levelActions.Add(DeckButton());
+        if (_card.kind == CardKind.Admiral || _cards.CanEquipCard(_card)) _levelActions.Add(DeckButton());
         _levelActions.Add(LevelButton());
     }
 
@@ -562,15 +562,18 @@ public class CardPopup : BasePopup
                 if (reach != 1f) stats.Add((L.Text("cards.range"), $"+{reach - 1f:P0}"));
                 if (critEvery > 0f) stats.Add((L.Text("cards.crit"), $"{critEvery:0.#}s, {card.critDamage:0.#}x"));
                 return L.Text("cards.tower");
-            case CardKind.Passive:
+            case CardKind.Fishing:
                 float twice = card.Perk(level, PerkKind.DoubleYield);
+                stats.Add((L.Text("cards.cooldown"), $"{card.CooldownAt(level):0.##}s"));
+                return Lines(L.Text("cards.fishingSpot", CardFace.NameOf(card)),
+                    L.Text("cards.fish", _config.fishMeat,
+                        (_config.fishInterval * (1f - card.Perk(level, PerkKind.Interval))).ToString("0.##")),
+                    twice > 0f ? L.Text("cards.double", twice.ToString("P0")) : null);
+            case CardKind.Passive:
                 if (card.ArmorUpAt(level) > 0)
                     stats.Add((L.Text("cards.armor"), $"+{card.ArmorUpAt(level):0.##}"));
                 return Lines(L.Text("cards.passiveInfo"),
                     !string.IsNullOrEmpty(card.baseCamp) ? L.Text("cards.camp", card.camp.interval.ToString("0.#")) : null,
-                    card.fisher ? L.Text("cards.fish", _config.fishMeat,
-                        (_config.fishInterval * (1f - card.Perk(level, PerkKind.Interval))).ToString("0.##")) : null,
-                    card.fisher && twice > 0f ? L.Text("cards.double", twice.ToString("P0")) : null,
                     card.startGold > 0 ? L.Text("cards.gold", card.StartGoldAt(level)) : null,
                     card.giantBone > 0f ? L.Text("cards.giant", card.GiantBoneAt(level).ToString("P0"),
                         card.GiantBoneDamageAt(level).ToString("0.##")) : null,

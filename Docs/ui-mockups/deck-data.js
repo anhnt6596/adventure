@@ -34,7 +34,7 @@ const samplesByIcon = {
   '🐶':['bone_basher','Cún Phang Xương','Bone Basher',10],
   '🏹':['bone_slinger','Cún Liệng Xương','Bone Slinger',12],
   '🛡️':['ground_slam','Cún Nện Đất','Ground Pounder',20],
-  '⛏️':['reel_pup','Cún Giật Cần','Reel Pup']
+  '⛏️':['reel_pup','Cún Giật Cần','Reel Pup',5]
 };
 const admiralIcons = {
   '🐕':['admiral_bang','Bang Chủ','Guild Master'],

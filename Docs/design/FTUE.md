@@ -37,7 +37,7 @@ Tàu đã có người chỉ huy. Khi thủy thủ hỏi “Đô đốc! Xin hã
 
 - Cảnh tàu cập cảng đảo vương quốc chó.
 - Camera lùi lại để thấy cả hòn đảo to. Đây là lần đầu người chơi thấy đảo.
-- Gặp bô lão, thấy nhà sát mép nước và bệ bảo vật trống. Xem hoặc bỏ qua lời kể đều dẫn tới rương đầu tiên.
+- Gặp bô lão, thấy nhà sát mép nước và bệ bảo vật trống. Thủy thủ hỏi thăm Đốm và biết nhiều gia đình đã phải rời đảo. Xem hết hoặc bỏ qua lời kể đều lưu mốc `story.homecoming` rồi dẫn tới rương đầu tiên.
 
 ### 5. Rương đầu tiên
 

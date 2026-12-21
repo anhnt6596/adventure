@@ -137,9 +137,9 @@ public class CardBattleMatch : IStartable, ITickable
             if (c.kind == CardKind.Guard) continue;   // mans a post of the keep (World.PlayerBaseGuards), not in the hand
             // All three seats contribute configured passives. Only the commander gets an active skill.
             if (officer && c.id == Collection.Admiral) deck.Insert(0, c.AsSkill());
-            if (!officer && c.fisher && shipMap)
+            if (c.kind == CardKind.Fishing && !shipMap)
             {
-                deck.Add(c.AsFishing(_config.fishCardCost, _config.fishCardCooldown));
+                fishing = c; // Legacy maps without a ship have no fishing row.
                 continue;
             }
             if (!officer && c.kind != CardKind.Passive) { deck.Add(c); continue; }
@@ -156,7 +156,6 @@ public class CardBattleMatch : IStartable, ITickable
             }
             if (c.GarrisonAt(cardLevel) > 0) garrison = c;
             if (c.treasureEvery > 0f) treasure = c;
-            if (c.fisher) fishing = c;
             if (!string.IsNullOrEmpty(c.baseCamp)) baseCamp = c;
             foreach (var id in c.armorFor)
                 _armorUp[id] = (_armorUp.TryGetValue(id, out float had) ? had : 0f) + c.ArmorUpAt(cardLevel);
@@ -172,7 +171,9 @@ public class CardBattleMatch : IStartable, ITickable
         Level = def;
         Training = level < 0;
         Economy = new MatchEconomy(gold);
-        Hand = new Hand(deck.ToArray(), CooldownOf);
+        // Preserve the commander's slot for the tutorial and match the briefing order for all actions.
+        var ordered = Collection.CardOrder(deck.Where(c => c.id != Collection.Admiral));
+        Hand = new Hand(deck.Where(c => c.id == Collection.Admiral).Concat(ordered).ToArray(), CooldownOf);
         _cardsPlayed = 0;
         Hand.Played += _ => _cardsPlayed++;
         State = MatchState.Preparing;

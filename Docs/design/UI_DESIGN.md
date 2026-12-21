@@ -229,6 +229,14 @@ flags are unlocked (shop, achievements, events) is not decided.
   palette, a light streak along the top edge.
 - A flag must still read at castle-top size, so emblems stay big and simple.
 
+## Lucky wheel
+
+[V2 preview](../UI_HUB_V2.html#wheel). The lobby wheel opens a full-screen view with equal-sized
+prize sectors. Keep reward weights internal. Omit the odds button, percentages and probability tooltips.
+Show only the free spin action first. After that, the same button shows the video icon and remaining
+ad spins (5/5 down to 0/5). Spend a turn only after a completed ad. Show the local midnight countdown
+only when all turns are spent. The collection saves the reward before animation. Claim dismisses the result.
+
 ## Menu
 
 Mockup: `ui-mockups/menu.html`. Decided.
@@ -295,15 +303,15 @@ depends on the card. Skill effects and combat are outside this HTML preview.
 
 ## Pre-battle selection
 
-[V2 preview](../UI_HUB_V2.html#prepare). Battle opens the stage overview with the objective, rewards,
-selected cards, energy cost and the selected admirals standing on deck. Center 1–3 small models in
-the left portion of the scene. Reserve the right side for future enemy details. Keep all card slots in
-one compact row along the bottom, with the deck selector opening upward. Use a small back arrow
-in the overview header and a large Battle button with the energy cost at bottom right.
-The overview header shows energy only. The editor shows admiral portraits and card slots without
-count labels or average meat cost.
-Edit opens the card and admiral editor without a header or back button. Done returns to the overview
-with edits saved, including when the deck is empty or energy is low.
+[Quick selection](../UI_HUB_V2.html#quick-deck). Battle opens the stage overview. Show energy
+in the header, 1–3 admirals on the left and stage name, rewards and Battle cost on the right.
+Tap an admiral or a vacant seat (+) to open the picker. Save edits to the active preset immediately.
+
+- Use the full bottom row for horizontally scrolling action cards. Group selected cards first.
+  Within each group sort by stars, color and level, all descending. Mark selections with an animated
+  green frame that leaves the illustration clear. Tap to add or remove a card. At the default limit
+  of six, remove a card before adding another. Keep at least one card to start battle.
+- The [older editor](../UI_HUB_V2.html#prepare) remains available separately. Done closes it.
 
 - Keep rewards within the width of Battle. Up to six fit. For longer lists, show five rewards
   and a rounded square with three dots. Tapping it opens the complete list in a small scrollable
@@ -325,9 +333,7 @@ with edits saved, including when the deck is empty or energy is low.
   With a full lineup, select a reserve and then the seat to replace. Hide promotion controls while
   choosing a seat. Keep portrait sizes and positions fixed and use the same glow and gentle
   shake as card replacement. Tapping the reserve again cancels. Admirals use no card slots.
-- Inactive deck positions use a muted lock with the required player level. When the next position is eligible,
-  show its coin cost. This is separate from purchasing additional saved presets.
-- Show all owned cards without filters. A check marks cards in use. Tap to add or remove. At capacity,
+- In the older editor, a check marks cards in use. Tap to add or remove. At capacity,
   picking an incoming card keeps the replaceable slots glowing and gently shaking until the swap is
   confirmed or dismissed. Use only the glow with reduced motion. Tap a slot to replace it or tap the incoming
   card again to deselect it. Done discards any unconfirmed replacement.

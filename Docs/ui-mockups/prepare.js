@@ -2,7 +2,12 @@
   const find = selector => document.querySelector(selector)
   const text = (vi,en) => english ? en : vi
   const icon = id => `<img src="icons/${id}.svg" alt="">`
-  const { available, face } = battleFaces
+  const params = new URLSearchParams(location.search)
+  const quick = params.has('quick')
+  const { face } = battleFaces
+  // Only playable actions have a positive meat cost in this preview's roster.
+  const available = battleFaces.available.filter(entry => !quick || entry.cost > 0)
+  if (quick) available.sort(byDefault)
   const byId = new Map(available.map(entry => [entry.id,entry]))
   const seatOrder = [1,0,2]
   const leaders = admirals.filter(entry => !entry.locked || entry.portrait==='admiral_chief')
@@ -17,18 +22,20 @@
   const leaderById = new Map([...leaders,...samples].map(entry=>[entry.portrait,entry]))
   const tenAdmirals = new URLSearchParams(location.search).get('admirals')==='10'
   const previewCount = 10
-  const capacity = 6
+  const capacity = quick && params.get('quick')==='5' ? 5 : 6
   const price = 6
-  const storageKey = tenAdmirals ? 'adventure.prepare.ten.v1' : 'adventure.prepare.v1'
+  const storageKey = quick ? 'adventure.quick.v1.'+capacity : tenAdmirals ? 'adventure.prepare.ten.v1' : 'adventure.prepare.v1'
   const seed = () => ({active:0,decks:[
-    {leaders:['admiral_bang','admiral_frost','admiral_chief'],ids:['bone_basher','bone_slinger','ground_slam','reel_pup','barrier','artillery']},
+    {leaders:['admiral_bang','admiral_frost','admiral_chief'],ids:quick
+      ? ['bone_basher','bone_slinger','ground_slam','barrier','artillery','bomber'].slice(0,capacity)
+      : ['bone_basher','bone_slinger','ground_slam','reel_pup','barrier','artillery']},
     {leaders:['admiral_frost',null,null],ids:['wizard','mob','bomber','arrow','bone_basher']},
     {leaders:['admiral_bang',null,null],ids:[]}
   ]})
   let state = seed()
   let english = false
   let pending = null
-  let editing = tenAdmirals
+  let editing = !quick && tenAdmirals
   let manyLeaders = tenAdmirals
   const previewLeaders = button(find('nav'),' ',()=>{
     manyLeaders = !manyLeaders
@@ -161,7 +168,17 @@
       state = saved
     }
   } catch {}
+  // Use the collection order in both groups, including previously saved decks and the Ready preview.
+  function sortActions() {
+    if (!quick) return
+    for (const team of state.decks) {
+      const picked = new Set(team.ids)
+      team.ids = available.filter(entry=>picked.has(entry.id)).map(entry=>entry.id)
+    }
+  }
+  sortActions()
   function save() {
+    sortActions()
     try { localStorage.setItem(storageKey,JSON.stringify(state)) } catch {}
   }
   function button(parent,caption,action) {
@@ -177,11 +194,13 @@
     find('#preset').setAttribute('aria-expanded',String(open))
   }
   function hideModal() {
+    find('.briefing').inert = false
     hideTip()
     find('.shade').hidden = true
     find('.lineup').inert = find('.library').inert = find('header').inert = find('.cornerback').inert = false
   }
   function modal(title,caption) {
+    find('.briefing').inert = true
     setDropdown(false)
     find('.shade').hidden = false
     find('.lineup').inert = find('.library').inert = find('header').inert = find('.cornerback').inert = true
@@ -216,7 +235,7 @@
       if (event.animationName==='crown-land') grid.classList.remove('promoting')
     })
   }
-  function changeLeader(focusId,incoming=null,offset=0) {
+  function changeLeader(focusId,incoming=null,offset=0,preferredSeat=null) {
     const selected = deck().leaders
     const choices = modal(text('Chọn đô đốc','Choose admirals'),text('Xong','Done'))
     const ordered = [...samples].sort((first,second)=>Number(selected.includes(second.portrait))-Number(selected.includes(first.portrait)))
@@ -257,6 +276,7 @@
         })
         empty.disabled = !placing
         empty.className = 'vacant'
+        empty.classList.toggle('preferred',position===preferredSeat)
         empty.textContent = '+'
         continue
       }
@@ -295,8 +315,8 @@
       const id = leader.portrait
       const title = text(leader.title,leader.english)
       const item = button(reserve,title,()=>{
-        if (openSeats.length===1) {
-          selected[openSeats[0]] = id
+        if (preferredSeat!==null || openSeats.length===1) {
+          selected[preferredSeat ?? openSeats[0]] = id
           commit(id)
         } else changeLeader(id,incoming===id?null:id,reserve.scrollLeft)
       })
@@ -356,16 +376,20 @@
     find('#captain').hidden = !editing
     const hasSample = state.decks.some(team=>team.leaders.some(id=>leaderById.get(id)?.image))
     if (hasSample) manyLeaders = true
-    previewLeaders.hidden = !editing || hasSample
+    previewLeaders.hidden = (!editing && !quick) || hasSample
     previewLeaders.textContent = text('Thử ','Try ')+(manyLeaders?leaders.length:previewCount)+text(' đô đốc',' admirals')
-    find('#edit').hidden = editing
+    find('#edit').hidden = editing || quick
     find('#edit').textContent = text('Sửa','Edit')
     find('h1').textContent = editing ? text('Sửa bộ bài','Edit deck') : text('Giao tranh','Battle')
     find('nav h2').textContent = find('h1').textContent
     find('.briefing h2').textContent = text('Vịnh Móng Vuốt','Claw Bay')
     find('#objective').textContent = text('Phá hủy căn cứ mèo','Destroy the cat base')
     renderRewards()
-    find('#formation').innerHTML = seats(team).map(id=>{
+    find('#formation').innerHTML = seats(team).map((id,index)=>{
+      if (!id && quick) {
+        const label = index===0 ? text('Thêm đô đốc bên trái','Add left admiral') : text('Thêm đô đốc bên phải','Add right admiral')
+        return `<button class="seat-gap" data-seat="${seatOrder[index]}" aria-label="${label}" aria-haspopup="dialog">${icon('plus')}</button>`
+      }
       if (!id) return '<span class="seat-gap" aria-hidden="true"></span>'
       const leader = leaderById.get(id)
       const main = id===team.leaders[0]
@@ -391,6 +415,28 @@
       const leader = leaderById.get(id)
       return leader ? roleName(index===0)+' '+text(leader.title,leader.english) : ''
     }).filter(Boolean).join(', ')
+    if (quick) renderQuick()
+    else renderEditor(ids)
+    const go = find('#fight')
+    go.hidden = editing
+    find('#done').hidden = !editing
+    find('#done').textContent = text('Xong','Done')
+    find('header').hidden = editing
+    find('.cornerback').hidden = editing
+    go.disabled = !ids.length
+    go.innerHTML = icon('battle')+text('Vào trận','Battle')+`<span>${icon('energy')}${price}</span>`
+    find('#note').textContent = editing
+      ? text('Chạm thẻ để thêm hoặc bỏ. Khi bộ đầy, chọn thẻ mới rồi chạm thẻ muốn thay. Mỗi bộ tự lưu riêng.',
+        'Tap a card to add or remove it. When full, pick a new card and tap the one to replace. Each deck saves automatically.')
+      : quick ? text('Vuốt ngang để xem thẻ hành động. Chạm để chọn hoặc bỏ. Chạm đô đốc để đổi đội hình. Mỗi bộ tự lưu riêng.',
+        'Swipe to browse actions. Tap to select or remove. Tap the admirals to change the lineup. Each deck saves separately.')
+      : text('Chạm vào quà để xem tỉ lệ rơi. Bấm Sửa để chọn thẻ và đô đốc.',
+        'Switch decks from the dropdown or edit the deck to choose cards and admirals.')
+    find('.cornerback').ariaLabel = text('Về đảo','Home')
+    find('button.balance').ariaLabel = text('Năng lượng','Energy')
+    refreshEnergy()
+  }
+  function renderEditor(ids) {
     const slots = find('#slots')
     slots.inert = !editing
     slots.replaceChildren()
@@ -429,21 +475,105 @@
     find('.stage').classList.toggle('swapping',!!pending)
     find('.collection-label h2').textContent = text('Thẻ đã có','Owned cards')
     find('.collection-label small').textContent = available.length
-    const go = find('#fight')
-    go.hidden = editing
-    find('#done').hidden = !editing
-    find('#done').textContent = text('Xong','Done')
-    find('header').hidden = editing
-    find('.cornerback').hidden = editing
-    go.disabled = !ids.length
-    go.innerHTML = icon('battle')+text('Vào trận','Battle')+`<span>${icon('energy')}${price}</span>`
-    find('#note').textContent = text('Chạm thẻ để thêm hoặc bỏ. Khi bộ đầy, chọn thẻ mới rồi chạm thẻ muốn thay. Mỗi bộ tự lưu riêng.',
-      'Tap a card to add or remove it. When full, pick a new card and tap the one to replace. Each deck saves automatically.')
-    if (!editing) find('#note').textContent = text('Chạm vào quà để xem tỉ lệ rơi. Bấm Sửa để chọn thẻ và đô đốc.',
-      'Switch decks from the dropdown or edit the deck to choose cards and admirals.')
-    find('.cornerback').ariaLabel = text('Về đảo','Home')
-    find('button.balance').ariaLabel = text('Năng lượng','Energy')
-    refreshEnergy()
+  }
+  const strip = find('#slots')
+  const picks = find('#picks')
+  const browse = find('#browse')
+  const feedback = find('#pick-feedback')
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  let sizeSwitch, lastDeck, messageTimeout
+  function scrollCards(left) {
+    strip.scrollTo({left,behavior:reduced.matches?'instant':'smooth'})
+  }
+  function updateArrow() {
+    const end = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 2
+    browse.classList.toggle('back',end)
+    browse.ariaLabel = end ? text('Về đầu danh sách','Back to start') : text('Xem thêm thẻ','More cards')
+  }
+  function toggleAction(id) {
+    const ids = deck().ids
+    const index = ids.indexOf(id)
+    if (index < 0 && ids.length===capacity) {
+      scrollCards(0)
+      feedback.textContent = text('Bộ đã đầy · Bỏ tích một thẻ','Deck full · Uncheck a card')
+      clearTimeout(messageTimeout)
+      messageTimeout = setTimeout(()=>feedback.textContent='',2200)
+      if (!reduced.matches) picks.animate([{scale:1},{scale:1.15},{scale:1}],{duration:350})
+      return
+    }
+    const before = new Map([...strip.children].map(b=>[b.dataset.id,b.getBoundingClientRect().left]))
+    if (index>=0) ids.splice(index,1)
+    else ids.push(id)
+    save()
+    renderQuick()
+    find('#fight').disabled = !ids.length
+    const changed = strip.querySelector('[data-id="'+id+'"]')
+    if (!reduced.matches) for (const card of strip.children) {
+      const dx = before.get(card.dataset.id)-card.getBoundingClientRect().left
+      if (dx) card.animate([{translate:dx+'px 0'},{translate:'0 0'}],{duration:240,easing:'ease-out'})
+    }
+    if (index<0 && ids.length===capacity) scrollCards(0)
+    if (changed.matches(':focus-visible')) changed.scrollIntoView({block:'nearest',inline:'nearest'})
+  }
+  function renderQuick() {
+    const ids = deck().ids
+    feedback.textContent = ''
+    sizeSwitch.title = sizeSwitch.ariaLabel = sizeSwitch.textContent = text('Thử ','Try ')+(capacity===6?5:6)+text(' thẻ',' cards')
+    find('nav h2').textContent = text('Chọn nhanh','Quick deck')
+    find('#formation').ariaLabel = text('Chọn đô đốc','Choose admirals')
+    const manage = button(find('#formation'),find('#formation').ariaLabel,null)
+    manage.className = 'manage-crew'
+    manage.setAttribute('aria-haspopup','dialog')
+    picks.ariaLabel = text('Đã chọn ','Selected ')+ids.length+'/'+capacity+text(' · Về đầu',' · Back to start')
+    picks.innerHTML = Array.from({length:capacity},(_,i)=>i<ids.length?'<i class="on"></i>':'<i></i>').join('')
+    const ordered = [...ids.map(id=>byId.get(id)),...available.filter(e=>!ids.includes(e.id))]
+    strip.classList.toggle('resizing',lastDeck===deck())
+    if (lastDeck!==deck()) {
+      lastDeck=deck()
+      strip.scrollLeft=0
+      strip.replaceChildren()
+    }
+    // Keep the same buttons while reordering so keyboard focus and swipe position survive.
+    ordered.forEach((entry,i)=>{
+      let item = strip.querySelector('[data-id="'+entry.id+'"]')
+      if (!item) {
+        item = button(strip,name(entry),()=>toggleAction(entry.id))
+        item.dataset.id = entry.id
+        item.append(face(entry))
+      }
+      item.style.order = i
+      item.classList.toggle('party-end',i===ids.length-1)
+      item.title = item.ariaLabel = name(entry)
+      item.setAttribute('aria-pressed',String(i<ids.length))
+    })
+    sizeParty()
+  }
+  function sizeParty() {
+    const end = strip.querySelector('.party-end')
+    strip.style.setProperty('--party-width',end ? (end.offsetLeft+end.offsetWidth+8)+'px' : '0px')
+    strip.style.setProperty('--party-visible',end ? 1 : 0)
+    updateArrow()
+  }
+  if (quick) {
+    document.body.classList.add('quick-deck')
+    sizeSwitch = button(find('nav'),' ',()=>{
+      const url = new URL(location.href)
+      url.searchParams.set('quick',capacity===6?'5':'6')
+      location.href = url
+    })
+    find('nav').insertBefore(sizeSwitch,previewLeaders)
+    picks.hidden = browse.hidden = false
+    enableDragScroll(strip,'horizontal')
+    new ResizeObserver(sizeParty).observe(strip)
+    strip.addEventListener('scroll',updateArrow,{passive:true})
+    picks.onclick = ()=>scrollCards(0)
+    browse.onclick = ()=>scrollCards(browse.classList.contains('back')?0:strip.scrollLeft+strip.clientWidth*.8)
+    const formation = find('#formation')
+    formation.setAttribute('role','group')
+    formation.onclick = e=>{
+      const gap = e.target.closest('[data-seat]')
+      changeLeader(deck().leaders[0],null,0,gap ? Number(gap.dataset.seat) : null)
+    }
   }
   find('#preset').onclick = () => setDropdown(find('#presets').hidden)
   enableDragScroll(find('#roster'))

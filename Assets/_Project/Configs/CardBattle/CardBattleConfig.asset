@@ -29,6 +29,7 @@ MonoBehaviour:
   - melee
   - admiral
   deckPresets: 3
+  actionDeckLimit: 6
   startDeckSlots: 4
   deckSlots:
   - level: 5
@@ -2271,14 +2272,13 @@ MonoBehaviour:
       value: 0.1
   - id: goldmine
     displayName: Fishing Dog
-    cost: 0
-    cooldown: 0
-    kind: 6
+    cost: 5
+    cooldown: 10
+    kind: 12
     startStars: 1
     inChests: 1
     chestLevel: 1
     tower: 
-    fisher: 1
     troop:
       count: 1
       hp: 100

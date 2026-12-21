@@ -4,7 +4,7 @@ using UnityEngine;
 // Guard: never played, like a passive card; it sits in the deck (two at most, one to each post of the keep) and mans
 // a post of the keep for the whole match.
 // Passive: never played; it sits in the deck and does its part from the start of the match.
-// Fishing: the Fishing Dog card as it plays on the ship, built into a slot of the fishing row (CardDef.AsFishing).
+// Fishing: build the Fishing Dog in an empty fishing slot on the ship.
 // Never set on a card in the config: there the card stays Passive, as it still plays on maps without the ship.
 public enum CardKind { Troop, Mine, Tower, Camp, Roller, Guard, Passive, Shooter, Wind, Barrier, Artillery, Admiral, Fishing }
 
@@ -127,8 +127,6 @@ public class CardDef
     [Min(0f)] public float critEvery;
     [Tooltip("Times a shot's damage a crit does.")]
     [Min(1f)] public float critDamage = 2f;
-    [Tooltip("Passive card: the Fishing Dog, landing meat at the player's base every Fish Interval seconds.")]
-    public bool fisher;
     [Tooltip("Passive card: the id of the troop card whose troop, at that card's level, the player's base turns out " +
              "one at a time every Camp interval; empty for none.")]
     public string baseCamp;
@@ -230,16 +228,6 @@ public class CardDef
         return card;
     }
 
-    // The Fishing Dog as it plays on the ship: the same card, built into a slot of the fishing row for this cost and
-    // cooldown (its level perks still apply on top) instead of fishing from the start.
-    public CardDef AsFishing(int playCost, float playCooldown)
-    {
-        var card = (CardDef)MemberwiseClone();
-        card.kind = CardKind.Fishing;
-        card.cost = playCost;
-        card.cooldown = playCooldown;
-        return card;
-    }
     public int StartGoldAt(int level) => Mathf.Max(0, startGold + Mathf.RoundToInt(Perk(level, PerkKind.StartGold)));
     public float GiantBoneAt(int level) => Mathf.Clamp01(giantBone + Perk(level, PerkKind.GiantBone));
     public float GiantBoneDamageAt(int level) => giantBoneDamage + Perk(level, PerkKind.GiantBoneDamage);
@@ -803,10 +791,6 @@ public class CardBattleConfig : ScriptableObject
     [Tooltip("The Fishing Dog's catch is worth this much meat, one every Fish Interval seconds.")]
     [Min(1)] public int fishMeat = 5;
     [Min(0.1f)] public float fishInterval = 10f;
-    [Tooltip("On the ship the Fishing Dog is played into a slot of the fishing row rather than fishing from the " +
-             "start: its cost there, in gold, and its cooldown, in seconds (its level perks still apply on top).")]
-    [Min(0)] public int fishCardCost = 5;
-    [Min(0f)] public float fishCardCooldown = 10f;
     [Tooltip("The more fishers on the ship, the less each one lands: each one's catch comes every Fish Interval " +
              "times (1 + this x (fishers - 1)) seconds. 0 for no falloff.")]
     [Min(0f)] public float fishCrowding = 0.25f;
@@ -816,6 +800,8 @@ public class CardBattleConfig : ScriptableObject
     public string[] starterCards = { "melee" };
     [Tooltip("Decks the player keeps, to switch between quickly; one is taken into battle.")]
     [Min(1)] public int deckPresets = 3;
+    [Tooltip("Fixed action slots per preset. Zero restores the old progressive deck slot rules.")]
+    [Range(0, CardCollection.MaxDeck)] public int actionDeckLimit = 6;
     [Tooltip("Deck slots a new player has.")]
     [Min(1)] public int startDeckSlots = 3;
     [Tooltip("The deck slots after those, in order: each opened for Dog Coin once the player reaches its level.")]

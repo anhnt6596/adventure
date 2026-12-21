@@ -19,6 +19,7 @@
   apply(initial)
   function navigate(page) {
     if (parent !== window) parent.postMessage({page},'*')
+    else if (page==='quick-deck') location.href='prepare.html?quick=6&skin='+root.dataset.skin
     else if (page === 'back' && history.length > 1) history.back()
     else location.href = (page === 'back' ? 'menu' : page)+'.html?skin='+root.dataset.skin
   }
@@ -39,9 +40,17 @@
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelector('.goals .cornerback')?.addEventListener('click',() => navigate('back'))
     if (root.dataset.page === 'lobby') {
+      const wheel = document.querySelector('[data-lucky-wheel]')
+      if (wheel) {
+        wheel.style.cursor = 'pointer'
+        wheel.addEventListener('click',()=>navigate('wheel'))
+        wheel.addEventListener('keydown',e=>{
+          if (e.key==='Enter' || e.key===' ') { e.preventDefault(); wheel.click() }
+        })
+      }
       for (const play of document.querySelectorAll('.bt .go')) {
         play.style.cursor = 'pointer'
-        play.addEventListener('click',() => navigate('prepare'))
+        play.addEventListener('click',() => navigate('quick-deck'))
       }
     }
     document.querySelector('.preparation .cornerback')?.addEventListener('click',() => navigate('lobby'))

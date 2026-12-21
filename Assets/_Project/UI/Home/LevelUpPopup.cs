@@ -25,8 +25,9 @@ public sealed class LevelUpPopup : VisualElement
                 if (reward.level != lv || reward.prizes == null) continue;
                 foreach (var prize in reward.prizes) Line(panel, $"+ {PrizeText.Full(prize, config)}");
             }
-            foreach (var slot in config.deckSlots)
-                if (slot.level == lv) Line(panel, $"A new deck slot can be opened ({slot.coins} Dog Coin)");
+            if (!cards.ActionsOnly)
+                foreach (var slot in config.deckSlots)
+                    if (slot.level == lv) Line(panel, $"A new deck slot can be opened ({slot.coins} Dog Coin)");
         }
 
         var ok = new Button(() =>

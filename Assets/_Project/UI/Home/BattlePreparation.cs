@@ -136,14 +136,18 @@ sealed partial class BattlePreparation : VisualElement
     void Charge()
     {
         if (_charge != null) _charge.text = $"{_cards.Energy}/{_cards.EnergyMax}  +";
+        PlayButton?.Q<Label>(className: "btn__amount")?.EnableInClassList("btn__amount--short", !_cards.CanAffordLevel(_level));
     }
 
     public void Refresh()
     {
+        if (_changingAction) return;
         var roster = _roster?.scrollOffset ?? Vector2.zero;
         var slots = _slots?.scrollOffset ?? Vector2.zero;
         var reserve = _reserve?.scrollOffset ?? Vector2.zero;
         _targets.Clear();
+        _slide?.Pause();
+        _noticeTimer?.Pause();
         _canvas.Clear();
         _charge = null;
         PlayButton = null;
@@ -152,11 +156,12 @@ sealed partial class BattlePreparation : VisualElement
         {
             ReleaseStudio();
             Editor();
-            if (_picker) Picker();
         }
         else Briefing();
+        if (_picker) Picker();
         Restore(_roster, roster);
-        Restore(_slots, slots);
+        if (_edit || _shownDeck == _cards.ActiveDeck) Restore(_slots, slots);
+        _shownDeck = _cards.ActiveDeck;
         Restore(_reserve, reserve);
     }
 
@@ -178,15 +183,13 @@ sealed partial class BattlePreparation : VisualElement
         Stage();
         var footer = Box(_canvas, "pr-footer");
         Presets(footer);
-        ButtonAt(footer, "pr-edit", L.Text("prep.edit"), () => { _edit = true; Refresh(); });
-        Slots(footer);
-        Rewards(footer);
+        Rewards(_canvas);
         var play = PlayButton = Kit.Button("", Kit.Role.Green, Kit.Size.Large, _play);
         play.AddToClassList("pr-play");
         Box(play, "pr-battle-icon");
         Kit.Price(play, L.Text("prep.play"), "icon--energy", _cards.EnergyCost(_level), !_cards.CanAffordLevel(_level));
-        play.SetEnabled(_cards.Deck.Count > 0);
-        footer.Add(play);
+        _canvas.Add(play);
+        QuickHand(footer);
     }
 
     void Presets(VisualElement parent)
@@ -196,7 +199,7 @@ sealed partial class BattlePreparation : VisualElement
             var shade = Box(_canvas, "pr-shade");
             shade.RegisterCallback<ClickEvent>(_ => shade.RemoveFromHierarchy());
             var list = Box(shade, "pr-options");
-            list.style.top = _edit ? 148 : 700 - 108 * Mathf.Min(_cards.DeckCount, 5);
+            list.style.top = _edit ? 148 : 689 - 108 * Mathf.Min(_cards.DeckCount, 5);
             var options = Scroll(list, "pr-options-scroll");
             options.contentContainer.RemoveFromClassList("pr-grid");
             for (int i = 0; i < _cards.DeckCount; i++)
@@ -225,13 +228,12 @@ sealed partial class BattlePreparation : VisualElement
         var page = Box(_canvas, "pr-editor");
         var panel = Box(page, "pr-left");
         Presets(panel);
-        var band = Box(panel, "pr-band", () => { _picker = true; _pending = null; Refresh(); });
+        var band = Box(panel, "pr-band", () => OpenOfficers(null));
         foreach (var seat in Seats)
             Portrait(band, At(seat), seat == Seat.Commander, "pr-round");
         Slots(panel);
         ButtonAt(panel, "pr-done", L.Text("prep.done"), () => { _edit = false; _pending = null; Refresh(); }, true);
-        var owned = _config.deck.Where(c => c != null && c.kind != CardKind.Admiral && _cards.Owns(c.id))
-            .OrderByDescending(c => _cards.Level(c.id)).ThenByDescending(c => _cards.Rank(c.id)).ToList();
+        var owned = OwnedActions().ToList();
         Text(page, "pr-owned", L.Text("prep.owned") + "     ·     " + owned.Count);
         _roster = Scroll(page, "pr-roster");
         foreach (var card in owned)
@@ -239,7 +241,7 @@ sealed partial class BattlePreparation : VisualElement
             var cell = Box(_roster, "pr-cell", () => SelectCard(card.id));
             var frame = Box(cell, "pr-frame");
             frame.Add(CardFace.Card(card, _cards, .79f));
-            if (_cards.InDeck(card.id)) Box(Box(frame, "pr-check"), "pr-tick");
+            if (_cards.InDeck(card.id)) Box(frame, "pr-check");
             frame.EnableInClassList("pr-focus", _pending == card.id);
             if (_pending == card.id) Box(frame, "pr-glow");
             Text(cell, "pr-caption", CardFace.NameOf(card)).AddToClassList("body-text");
@@ -263,7 +265,7 @@ sealed partial class BattlePreparation : VisualElement
     void Slots(VisualElement parent)
     {
         _slots = Scroll(parent, _edit ? "pr-edit-slots" : "pr-hand", !_edit);
-        int count = Mathf.Max(8, _cards.DeckSize + (_cards.NextSlot(out _) ? 1 : 0));
+        int count = _cards.ActionsOnly ? _cards.DeckSize : Mathf.Max(8, _cards.DeckSize + (_cards.NextSlot(out _) ? 1 : 0));
         for (int i = 0; i < Mathf.Min(count, CardCollection.MaxDeck); i++)
         {
             int index = i;

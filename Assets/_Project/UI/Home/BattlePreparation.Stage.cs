@@ -39,13 +39,19 @@ sealed partial class BattlePreparation
         }
         foreach (var seat in Seats)
         {
-            if (At(seat) == null) continue;
             int index = (int)seat;
             bool main = index == 1;
             int x = 327 + 274 * index;
+            if (At(seat) == null)
+            {
+                var add = Box(sky, "pr-add-seat", () => OpenOfficers(seat));
+                add.style.left = x - 56;
+                Box(add, "icon--plus").AddToClassList("pr-seat-plus");
+                continue;
+            }
             var shadow = Box(sky, "pr-shadow");
             shadow.style.left = x - 99;
-            shadow.style.top = main ? 534 : 515;
+            shadow.style.top = main ? 504 : 485;
             if (_places[index] == null)
             {
                 var image = Portrait(sky, At(seat), main, "pr-round");
@@ -55,7 +61,7 @@ sealed partial class BattlePreparation
             }
             var tag = Box(sky, "pr-tag");
             tag.style.left = x - 136;
-            tag.style.top = main ? 572 : 554;
+            tag.style.top = main ? 542 : 524;
             if (main) Box(tag, "pr-tag-crown");
             Text(tag, main ? "pr-gold" : "pr-white", CardFace.NameOf(Def(At(seat))));
         }
@@ -65,6 +71,11 @@ sealed partial class BattlePreparation
             view.AddToClassList("pr-preview");
             sky.Add(view);
         }
+        foreach (var seat in Seats)
+            if (At(seat) != null)
+                Box(sky, "pr-seat-hit", () => OpenOfficers(null)).style.left = 190 + 274 * (int)seat;
+        if (At(Seat.Left) != null && At(Seat.Right) != null)
+            Box(sky, "pr-crew-edit", () => OpenOfficers(null));
     }
 
     // One transparent camera for the whole lineup, isolated from the world and the portrait studio.

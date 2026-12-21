@@ -52,7 +52,16 @@ public partial class CardCollection : ISavable
         }
         _active = 0;
     }
-    public int DeckSize => Mathf.Min(_config.startDeckSlots + _slotsOpened, MaxDeck);
+    public bool ActionsOnly => _config.actionDeckLimit > 0;
+    public int DeckSize => Mathf.Min(ActionsOnly ? _config.actionDeckLimit : _config.startDeckSlots + _slotsOpened, MaxDeck);
+
+    public bool CanEquipCard(CardDef card) => card != null && card.kind != CardKind.Admiral &&
+        (!ActionsOnly || (card.kind != CardKind.Guard && card.kind != CardKind.Passive));
+
+    public IOrderedEnumerable<CardDef> CardOrder(IEnumerable<CardDef> cards) =>
+        cards.OrderByDescending(c => Rank(c.id)).ThenByDescending(c => Color(c.id)).ThenByDescending(c => Level(c.id));
+
+    string _legacyDecks;
 
     // Deck slots past the first ones, opened one at a time in order, each for Dog Coin once its level is reached.
     int _slotsOpened;
@@ -60,7 +69,7 @@ public partial class CardCollection : ISavable
     public bool NextSlot(out DeckSlotDef slot)
     {
         slot = default;
-        if (DeckSize >= MaxDeck || _slotsOpened >= _config.deckSlots.Length) return false;
+        if (ActionsOnly || DeckSize >= MaxDeck || _slotsOpened >= _config.deckSlots.Length) return false;
         slot = _config.deckSlots[_slotsOpened];
         return true;
     }
@@ -303,13 +312,13 @@ public partial class CardCollection : ISavable
     public bool InDeck(string id) => Current.Contains(id) || id == Admiral;
 
     public bool CanSwapInto(int slot, string id) => slot >= 0 && slot < Current.Count &&
-        Owns(id) && !IsAdmiral(id) && !InDeck(id) && GuardRoom(Current, id, slot);
+        Owns(id) && CanEquipCard(Def(id)) && !InDeck(id) && GuardRoom(Current, id, slot);
 
     // Put a card into the deck in place of the one in a slot; the one it replaces goes back to the collection.
     public void Swap(int slot, string id)
     {
         if (IsAdmiral(id)) { SetAdmiral(id); return; }
-        if (!Owns(id) || InDeck(id) || slot < 0 || !GuardRoom(Current, id, slot)) return;
+        if (!Owns(id) || !CanEquipCard(Def(id)) || InDeck(id) || slot < 0 || !GuardRoom(Current, id, slot)) return;
         if (slot < Current.Count) Current[slot] = id;
         else if (Current.Count < DeckSize) Current.Add(id);
         else return;
@@ -344,7 +353,7 @@ public partial class CardCollection : ISavable
     {
         if (IsAdmiral(id)) { SetAdmiral(id); return; }
         if (Current.Remove(id)) { Flush(); return; }
-        if (!Owns(id) || Current.Count >= DeckSize || !GuardRoom(Current, id)) return;
+        if (!Owns(id) || !CanEquipCard(Def(id)) || Current.Count >= DeckSize || !GuardRoom(Current, id)) return;
         Current.Add(id);
         Flush();
     }
@@ -378,7 +387,7 @@ public partial class CardCollection : ISavable
     {
         bool fresh = !Owns(id);
         if (fresh) _owned[id] = (1, Shards(id));
-        if (IsAdmiral(id)) { Flush(); return fresh; }
+        if (!CanEquipCard(Def(id))) { Flush(); return fresh; }
         if (!Current.Contains(id) && Current.Count < DeckSize && GuardRoom(Current, id)) Current.Add(id);
         Flush();
         return fresh;
@@ -1089,6 +1098,7 @@ public partial class CardCollection : ISavable
         bag.Set("gems", Gems);
         bag.Set("owned", string.Join(";", _owned.Select(o => $"{o.Key}:{o.Value.level}:{o.Value.shards}")));
         bag.Set("decks", string.Join("|", _decks.Select(d => string.Join(",", d))));
+        if (_legacyDecks != null) bag.Set("legacyDecks", _legacyDecks);
         bag.Set("activeDeck", _active);
         bag.Set("admirals", string.Join("|", _admirals));
         bag.Set("admiralSupports", string.Join("|", _supports.Select(pair => string.Join(",", pair))));
@@ -1186,13 +1196,14 @@ public partial class CardCollection : ISavable
         DogCoins = bag.Get("coins", 0);
         Gems = bag.Get("gems", 0);
         string owned = bag.Get("owned", "");
+        _legacyDecks = bag.Get("legacyDecks", "");
         if (string.IsNullOrEmpty(owned))
         {
             foreach (var id in _config.starterCards)
             {
                 if (IsAdmiral(id)) continue;
                 _owned[id] = (1, 0);
-                Current.Add(id);
+                if (CanEquipCard(Def(id)) && Current.Count < DeckSize) Current.Add(id);
             }
             if (TutorialDone(IntroScript.Id) || LevelOpen(1)) GiveStarterAdmiral();
             return;
@@ -1204,11 +1215,16 @@ public partial class CardCollection : ISavable
                 _owned[p[0]] = (level, shards);
         }
         // A save from before there were several decks keeps its one deck as the first.
-        var saved = bag.Get("decks", bag.Get("deck", "")).Split('|');
+        var previous = bag.Get("decks", bag.Get("deck", ""));
+        var saved = previous.Split('|');
         for (int d = 0; d < saved.Length && d < _decks.Count; d++)
             foreach (var id in saved[d].Split(','))
-                if (Owns(id) && !IsAdmiral(id) && !_decks[d].Contains(id) && _decks[d].Count < DeckSize && GuardRoom(_decks[d], id))
+            {
+                if (!Owns(id) || _decks[d].Contains(id)) continue;
+                if (CanEquipCard(Def(id)) && _decks[d].Count < DeckSize && GuardRoom(_decks[d], id))
                     _decks[d].Add(id);
+                else if (ActionsOnly && string.IsNullOrEmpty(_legacyDecks)) _legacyDecks = previous;
+            }
         _active = Mathf.Clamp(bag.Get("activeDeck", 0), 0, _decks.Count - 1);
         var admirals = bag.Get("admirals", "").Split('|');
         for (int d = 0; d < admirals.Length && d < _admirals.Count; d++) _admirals[d] = admirals[d];
@@ -1228,6 +1244,6 @@ public partial class CardCollection : ISavable
         }
         // A save from before guards went in the deck: its guard slots' cards join the active deck where there is room.
         foreach (var id in bag.Get("guards", "").Split(','))
-            if (Owns(id) && !IsAdmiral(id) && !Current.Contains(id) && Current.Count < DeckSize && GuardRoom(Current, id)) Current.Add(id);
+            if (Owns(id) && CanEquipCard(Def(id)) && !Current.Contains(id) && Current.Count < DeckSize && GuardRoom(Current, id)) Current.Add(id);
     }
 }

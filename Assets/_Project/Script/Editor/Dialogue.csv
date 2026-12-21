@@ -1,6 +1,13 @@
 Key,en,vi
 speaker.radio,Dog Kingdom Radio,Đài Vương Quốc Chó
 speaker.deckhand,Deckhand,Thủy thủ
+speaker.elder,Elder,Bô lão
+homecoming.pier,"Where's Spot? He always beats us to the pier!","Đốm đâu rồi ạ? Lần nào tàu về nó cũng chạy ra bến đầu tiên mà!"
+homecoming.leaving,"His family sailed east last month. The sea took their last field. Many others had to leave too.","Nhà Đốm đi về phía đông rồi. Biển nuốt mất thửa ruộng cuối cùng. Nhiều nhà cũng phải rời đảo như thế."
+homecoming.yard,"See that reef? When I was a pup, we used to race from my doorstep all the way out there.","Thấy rạn đá ngoài kia không? Hồi bé, ta vẫn chạy thi từ cửa nhà ra tận đấy."
+homecoming.raid,"Then the cats took our treasure. Its twelve pieces are scattered across their islands.","Rồi quân mèo đến cướp bảo vật. Mười hai mảnh giờ nằm rải rác trên các đảo mèo."
+homecoming.tide,"Our land's been shrinking ever since. Now the tide reaches my doorstep. In a few years, even our sacred ground will be gone.","Từ ấy, đất cứ hẹp dần. Giờ nước đã lên đến thềm nhà ta. Vài năm nữa, cả vùng đất thiêng cũng sẽ chìm mất."
+homecoming.promise,"Admiral, let's bring all twelve pieces back so Spot can come home! He still owes me a rematch!","Đô đốc, mình tìm đủ mười hai mảnh để Đốm còn được về nhà nhé! Nó còn nợ tôi một trận chạy đua!"
 dialogue.auto,Auto,Tự đọc
 dialogue.skip,Skip,Bỏ qua
 battle.ready,Ready,Sẵn sàng
@@ -78,6 +85,7 @@ cards.admiralSkill,Commander skill · Costs no meat. Use again after cooldown.,K
 cards.passiveInfo,Active automatically while in your deck.,Tự kích hoạt khi có trong bộ bài.
 cards.camp,Spawns a troop every {0}s.,Cứ {0} giây sinh một lính.
 cards.fish,Catch {0} meat every {1}s.,Cứ {1} giây câu được {0} thịt.
+cards.cooldown,Cooldown,Hồi chiêu
 cards.double,{0} chance of a double catch.,Có {0} cơ hội câu được gấp đôi.
 cards.gold,Start with {0} extra gold.,Nhận thêm {0} vàng đầu trận.
 cards.giant,{0} of thrown bones grow giant and deal {1}x damage.,"Xương ném ra có {0} cơ hội hóa khổng lồ, gây sát thương gấp {1} lần."
@@ -329,3 +337,11 @@ prep.xp,Experience,Kinh nghiệm
 prep.gems,Gems,Kim cương
 prep.random,Random card shards,Mảnh thẻ ngẫu nhiên
 prep.loot,Rewards,Phần thưởng
+prep.full,Deck full · Remove a card first,Bộ đã đầy · Bỏ một thẻ trước
+wheel.title,Lucky Wheel,Vòng quay may mắn
+wheel.free,Spin free,Quay miễn phí
+wheel.ad,Watch ad  {0}/{1},Xem QC  {0}/{1}
+wheel.spinning,Spinning…,Đang quay…
+wheel.reset,New spins in {0},Lượt mới sau {0}
+wheel.won,You won!,Bạn nhận được!
+wheel.great,Great Chest,Rương lớn

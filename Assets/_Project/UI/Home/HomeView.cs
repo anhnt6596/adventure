@@ -181,6 +181,7 @@ public partial class HomeView : UIView
 
     public override void OnHide()
     {
+        _homecoming?.Cancel();
         ClosePreparation();
         if (Current == this) Current = null;
         if (_cards != null) _cards.Changed -= Rebuild;
@@ -217,9 +218,7 @@ public partial class HomeView : UIView
         _cardsNotice.style.display = _cards.AnyActionable() ? DisplayStyle.Flex : DisplayStyle.None;
         ShowLevelUp();
         StartTutorial();
-        int spins = _cards.WheelFreeLeft + _cards.WheelAdsLeft;
-        _wheelSpins.text = spins.ToString();
-        _wheelSpins.style.display = spins > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+        UpdateWheelBadge();
         _loginReady.style.display = _cards.LoginReady ? DisplayStyle.Flex : DisplayStyle.None;
         var goals = _cards.GoalsOpen ? DisplayStyle.Flex : DisplayStyle.None;
         _quests.style.display = _achievements.style.display = goals;
@@ -323,10 +322,7 @@ public partial class HomeView : UIView
     IEnumerable<CardDef> Ordered(IEnumerable<CardDef> cards)
     {
         var list = cards.ToList();
-        var owned = list.Where(c => _cards.Owns(c.id))
-            .OrderByDescending(c => _cards.Rank(c.id))
-            .ThenByDescending(c => _cards.Color(c.id))
-            .ThenByDescending(c => _cards.Level(c.id));
+        var owned = _cards.CardOrder(list.Where(c => _cards.Owns(c.id)));
         var locked = list.Where(c => !_cards.Owns(c.id))
             .OrderBy(c => _cards.UnlockShards(c) - _cards.Shards(c.id));
         return owned.Concat(locked);
@@ -442,9 +438,17 @@ public partial class HomeView : UIView
         else Rebuild();
     }
 
+    void UpdateWheelBadge()
+    {
+        int spins = _cards.WheelFreeLeft + _cards.WheelAdsLeft;
+        _wheelSpins.text = spins.ToString();
+        _wheelSpins.style.display = spins > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+    }
+
     void RefreshOffers()
     {
         if (_cards == null) return;
+        UpdateWheelBadge();
         foreach (var (chest, timer, open) in _offers)
         {
             var wait = _cards.ChestWait(chest);
@@ -464,12 +468,46 @@ public partial class HomeView : UIView
         _ui?.Show<ChestPopup>()?.Bind(_cards.BundleChest(bundle), drops, _cards, _config, title: bundle.displayName);
     }
 
+    const string HomecomingId = "story.homecoming";
+    System.Threading.CancellationTokenSource _homecoming;
+
+    async UniTask PlayHomecoming()
+    {
+        using var source = new System.Threading.CancellationTokenSource();
+        _homecoming = source;
+        var cards = _cards;
+        try
+        {
+            await DialogueService.Play(_root, source.Token,
+                (TroopFigure.GuardDog, "speaker.deckhand", true, "homecoming.pier"),
+                (TroopFigure.WizardDog, "speaker.elder", false, "homecoming.leaving"),
+                (TroopFigure.WizardDog, "speaker.elder", false, "homecoming.yard"),
+                (TroopFigure.WizardDog, "speaker.elder", false, "homecoming.raid"),
+                (TroopFigure.WizardDog, "speaker.elder", false, "homecoming.tide"),
+                (TroopFigure.GuardDog, "speaker.deckhand", true, "homecoming.promise"));
+            source.Token.ThrowIfCancellationRequested();
+            cards.MarkTutorial(HomecomingId);
+        }
+        finally
+        {
+            _homecoming = null;
+        }
+        if (_cards == cards) StartTutorial();
+    }
+
     // Once the level-up popup is out of the way and no other guide is running: back from the intro, the guide to
     // the free chest that gives the first new card, then the one into Level 1.
     void StartTutorial()
     {
+        if (_homecoming != null) return;
         if (_tutorial != null && _tutorial.panel != null || _levelUp != null && _levelUp.panel != null) return;
         _tutorial = null;
+        if (_cards.TutorialDone(IntroScript.Id) && !_cards.TutorialDone(HomecomingId)
+            && !_cards.LevelOpen(1) && !_cards.TutorialDone(FirstChestTutorial.Id))
+        {
+            PlayHomecoming().Forget();
+            return;
+        }
         var free = Array.Find(_config.chests, c => c != null && c.inShop && c.commonPool);
         if (_cards.FirstChestDue && free != null) _tutorial = new FirstChestTutorial(this, _cards, free.id);
         else if (!_cards.LevelOpen(1) && !_cards.TutorialDone(PlayLevelTutorial.Id))
@@ -679,7 +717,7 @@ public partial class HomeView : UIView
             bool inDeck = _cards.InDeck(card.id);
             if (inDeck && !_cards.IsAdmiral(card.id))
                 MenuButton(L.Text("cards.remove"), "menu-button--remove", Kit.Role.Blue, true, () => { CloseMenu(); _cards.ToggleDeck(card.id); });
-            else if (!inDeck)
+            else if (!inDeck && (_cards.IsAdmiral(card.id) || _cards.CanEquipCard(card)))
                 MenuButton(L.Text("cards.use"), "menu-button--use", Kit.Role.Green, true, () => Use(card));
             if (_cards.NextCost(card, out int coins))
                 MenuButton($"{L.Text("cards.levelUp")} {coins}", "menu-button--upgrade", Kit.Role.Green, _cards.CanUpgrade(card),
