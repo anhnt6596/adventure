@@ -80,7 +80,7 @@ function render(){
  if(phase==='ad')popup.innerHTML=`<h2>${t('Rewarded ad','Quảng cáo')}</h2>${video}<p>${t('Simulated ad. Finish to spin once.','Quảng cáo mô phỏng. Xem hết để quay một lần.')}</p><button id="watch" class="b">${t('Finish ad','Xem hết')}</button>${close}`
  if(phase==='won'){
    const r=rewards[prize]
-   const art=card?.[0]==='guardian'?'img/ground_slam.png':card?'../../Assets/_Project/Resources/CardPortraits/card_'+card[0]+'.png':r.src
+   const art=({guardian:'img/ground_slam.png',wizard:'img/wizard_pup.png'})[card?.[0]]||(card?'../../Assets/_Project/Resources/CardPortraits/'+card[0]+'.png':r.src)
    popup.innerHTML=`<h2>${t('You won!','Bạn nhận được!')}</h2><div id="loot"><img class="${r.kind}" src="${art}" alt=""></div><p>${card?t('1 shard · '+card[1],'1 mảnh · '+card[2]):nameOf(r)}</p><button id="claim" class="b">${t('Claim','Nhận')}</button>`
  }
  if($('#close'))$('#close').onclick=()=>mode('ready')

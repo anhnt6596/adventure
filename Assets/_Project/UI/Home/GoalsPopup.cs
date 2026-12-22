@@ -26,7 +26,7 @@ public sealed class GoalsPopup : VisualElement
         _cards = cards;
         _config = config;
         _achievements = achievements;
-        styleSheets.Add(Resources.Load<StyleSheet>("GoalsPopup"));
+        styleSheets.Add(Kit.Style("GoalsPopup"));
         AddToClassList("kit");
         AddToClassList("goals-page");
         _header = new PageHeader(L.Text(achievements ? "goals.records" : "goals.daily"),

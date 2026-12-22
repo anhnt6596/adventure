@@ -77,9 +77,10 @@ public class Barracks : MonoBehaviour
     }
 
     // A group of a wave all out at once, side by side across the way out: brutes in the middle, armored before
-    // plain, raiders either side of them, the armored nearer the middle, then witches, flyers on the outside.
+    // plain, raiders either side of them, the armored nearer the middle, then those named by id, witches, flyers on
+    // the outside.
     public void SendGroup(int raiders, int brutes, int flyers, int armoredRaiders = 0, int armoredBrutes = 0,
-                          int wizards = 0, int flyingWizards = 0)
+                          int wizards = 0, int flyingWizards = 0, TroopCount[] troops = null)
     {
         if (_brute == null) brutes = 0;
         if (_flyer == null) flyers = 0;
@@ -91,18 +92,36 @@ public class Barracks : MonoBehaviour
         for (int i = 0; i < flyers / 2; i++) row.Add((_flyer, "Flyer"));
         for (int i = 0; i < flyingWizards / 2; i++) row.Add((_flyingWizard, "Flying Witch"));
         for (int i = 0; i < wizards / 2; i++) row.Add((_wizard, "Witch"));
+        AddHalf(row, troops, first: true);
         for (int i = 0; i < raiders / 2; i++) row.Add((_troop, "Raider"));
         for (int i = 0; i < armoredRaiders / 2; i++) row.Add((_armoredRaider, "Armored Raider"));
         for (int i = 0; i < armoredBrutes; i++) row.Add((_armoredBrute, "Armored Brute"));
         for (int i = 0; i < brutes; i++) row.Add((_brute, "Brute"));
         for (int i = armoredRaiders / 2; i < armoredRaiders; i++) row.Add((_armoredRaider, "Armored Raider"));
         for (int i = raiders / 2; i < raiders; i++) row.Add((_troop, "Raider"));
+        AddHalf(row, troops, first: false);
         for (int i = wizards / 2; i < wizards; i++) row.Add((_wizard, "Witch"));
         for (int i = flyingWizards / 2; i < flyingWizards; i++) row.Add((_flyingWizard, "Flying Witch"));
         for (int i = flyers / 2; i < flyers; i++) row.Add((_flyer, "Flyer"));
         for (int i = 0; i < row.Count; i++)
             Spawn(row[i].stats, row[i].name, (i - (row.Count - 1) * 0.5f) * BattleWorld.AbreastGap);
     }
+
+    void AddHalf(System.Collections.Generic.List<(TroopStats stats, string name)> row, TroopCount[] troops, bool first)
+    {
+        if (troops == null) return;
+        foreach (var t in troops)
+        {
+            int half = t.count / 2;
+            for (int i = first ? half : t.count - half; i > 0; i--) row.Add((_world.TroopById(t.id).stats, t.id));
+        }
+    }
+
+    // The creatures it can be asked for by id.
+    public System.Collections.Generic.IReadOnlyList<TroopDef> Known => _world.Troops;
+
+    // The level its troops come out at from now on.
+    public int EnemyLevel { get => _world.EnemyLevel; set => _world.EnemyLevel = value; }
 
     void Update()
     {
@@ -132,7 +151,7 @@ public class Barracks : MonoBehaviour
         }
     }
 
-    // The kinds of troop an enemy barracks sends, for the debug strip to call up one at a time.
+    // The kinds of troop an enemy barracks sends, for the cheat window to call up one at a time.
     public enum Kind { Raider, Archer, Brute, Bomber, Flyer }
 
     // Test cheat: one troop of a kind out now, as the waves would send it. False for a barracks that sends none.

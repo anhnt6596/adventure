@@ -10,10 +10,13 @@ Việc sắp làm và câu hỏi còn mở. Xong việc nào thì **xóa** khỏ
 3. **Skill Đô đốc đầu tiên** theo [BATTLE.md](../design/BATTLE.md#đô-đốc). Chờ người dùng ra lệnh bắt đầu.
 4. **UI**: theo [UI_PLAN.html](../UI_PLAN.html), mỗi buổi một nhóm nhỏ.
    - Màn hình game chính: lobby với đảo vương quốc chó xoay, khuôn trang (tiêu đề trang, tiền tệ).
+   - Tính năng bản đồ, mở từ chòi quan sát. Hiện bấm chòi chỉ hiện bảng "Sắp ra mắt".
+   - Đưa các đảo mèo từ Gallery vào trận, thay đảo cũ còn sàn ô xây.
    - Mockup bấm được cho chuỗi lên màu, có nút quay lại.
 5. Xóa thẻ Giant Bone, thành skill 2 của chó ném xương ([PROGRESSION.md](../design/PROGRESSION.md)).
 6. **Thiết kế lại hệ thẻ**: thẻ Setup đã bỏ; thẻ xây tháp cần chức năng mới (câu hỏi mở 2).
 7. **Thiết kế màn hình chọn thẻ trước trận** (mở từ nút Đánh). Lúc đó xem luôn quan hệ với trang Cards trong [UI_DESIGN.md](../design/UI_DESIGN.md).
+8. **Design lại lính chó.** Chính thức giữ 5 con: Cún Phang Xương, Cún Liệng Xương, Cún Nện Đất, Cún Giật Cần, Cún Phù Thủy. Các lính chó còn lại phải design lại. Xem và duyệt trên [troops.html](../ui-mockups/troops.html).
 
 ## Cảnh cần dựng
 
@@ -21,8 +24,6 @@ Theo [STORY.md](../design/STORY.md). Mỗi dòng là một đoạn người chơ
 
 | Đợt | Cảnh | Hình ảnh và điểm chuyển cần kiểm tra |
 | --- | --- | --- |
-| Đầu game | 01 · Tàu trên biển | Boong tàu, người dẫn chuyện, thủy thủ, đạn pháo rơi cạnh tàu. Chuyển camera về mũi tàu, chưa lộ đảo nhà. |
-| Đầu game | 02 · Chọn Đô đốc | Ba Đô đốc trên vòng xoay, chọn thử, xác nhận, phản ứng của người được chọn. Skip thoại vẫn phải chọn. |
 | Đầu game | 03 · Cập đảo mèo | Nối vào cảnh cập bến có sẵn, chuyển từ thoại sang hướng dẫn gọi quân và dùng skill. Thắng trận thì về cảng. |
 | Đầu game | 04 · Lần đầu về nhà | Cảng, camera kéo ra toàn đảo, bô lão, nhà sát nước, bãi đá ngập và bệ trống. Kết thúc tại hướng dẫn rương đầu tiên. |
 | Hành trình | 05 · Thu hồi mảnh | Dùng lại cảnh căn cứ có mảnh phía sau, trao mảnh, cập nhật bệ ở nhà và thay đổi đường bờ. Có trạng thái trước và sau để so sánh. |
@@ -44,3 +45,6 @@ Trước khi dựng chi tiết, chạy thử chuỗi 01–04 theo hai đường 
 2. **Thẻ xây tháp** đổi sang chức năng gì? Luật "tối đa 2 thẻ thủ thành trong deck" còn giữ không?
 3. **Deck**: baseline 10 thẻ, nhưng ô deck có sẵn 4 rồi mở dần. 10 là mức tối đa hay mức baseline để playtest?
 4. **Chưởng Rồng của Bang chủ** thay Đô đốc hỏa lực: còn giữ luật cũ của hỏa lực không (bấm nhắm địch đi xa nhất, kéo tay chọn chỗ, không có địch thì đánh nhà chính, thay thẻ thả bom)? Bang chủ màu gì? Đô đốc hỏa lực (cam) và boss mèo Cái Bang còn trong game không?
+5. **Mini game trên đảo**: phần nào của đảo có trò gì, làm phần nào trước? Quà xịn lần đầu trong ngày tính riêng từng trò hay chung cả đảo, mỗi lần bao nhiêu?
+6. **Sát thương lên địch bị đóng băng**, chọn một: (a) tỉ lệ thuộc về từng Đô đốc hay kỹ năng, nhiều nguồn cùng đóng băng một con thì lấy tỉ lệ cao nhất; (b) đóng băng luôn nhận gấp đôi sát thương, tăng cấp chỉ tăng thời gian đóng băng.
+7. **Nội tại Đô đốc**: điều kiện mở khóa là gì? Nội tại 1 của Bang chủ (Chưởng Rồng vỡ thành 5 rồng con) gắn với kĩ năng Thủy sư, mà nội tại chỉ chạy ở ghế sau: nó còn là nội tại hay thành nâng cấp của Chưởng Rồng?

@@ -72,7 +72,7 @@ function clip(nodes,bones,duration,fn){
     for(const b of bones){byte(1);sample(b)}
   }
 }
-animations({word,clip,joints});
+animations({word,num,id,clip,joints});
 const chunks=[];
 for(let i=0;i<cursor;i+=8192)chunks.push(String.fromCharCode(...new Uint8Array(buf,i,Math.min(cursor-i,8192))));
 document.getElementById('out').textContent=btoa(chunks.join(''));

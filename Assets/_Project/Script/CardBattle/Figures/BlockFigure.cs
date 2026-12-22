@@ -28,6 +28,36 @@ public class BlockFigure : MonoBehaviour, ISwingView
     // Both arms out in front opened wide to the sides, then swept in to meet.
     static readonly Pose SlapWindUp = new Pose(-80f, -80f, 75f, -4f);
     static readonly Pose SlapStrike = new Pose(-80f, -80f, -30f, 8f);
+    // A bat (a big bone, a stick) is carried upright at the right shoulder, drawn up over it with the body turned away
+    // and the weight on the back leg, then brought down level into the foe's middle with a step in behind it.
+    static readonly Pose BatRest = new Pose(-47f, float.NaN, 0f, 0f) { Out = 38f, Hand = -98f, Tilt = 10f };
+    static readonly Pose BatWindUp = new Pose(-110f, -65f, 0f, -14f)
+        { Out = 57f, OutL = 25f, Hand = -68f, Tilt = 11f, Twist = 12f, LegL = -24f, LegR = 16f, Ahead = -0.05f, Lift = -0.015f };
+    static readonly Pose BatStrike = new Pose(-81f, 40f, 0f, 18f)
+        { Out = 12f, OutL = 25f, Hand = -21f, Tilt = -25f, Twist = -3f, LegL = -36f, LegR = 34f, Ahead = 0.13f, Lift = -0.045f };
+    // A brute's fists: hung low and a little out, heaved up over the head with the body reared back, then driven into
+    // the ground ahead with its whole weight over them.
+    static readonly Pose PoundRest = new Pose(-8f, -8f, 0f, 0f) { Out = 7f, OutL = 7f };
+    static readonly Pose PoundWindUp = new Pose(-172f, -172f, 0f, -20f)
+        { Out = 36f, OutL = 36f, LegL = 12f, LegR = 12f, Ahead = -0.05f };
+    static readonly Pose PoundStrike = new Pose(-62f, -62f, 0f, 36f)
+        { Out = 6f, OutL = 6f, LegL = -30f, LegR = 30f, Ahead = 0.08f, Lift = -0.027f };
+    // A wand held up ahead of the face, pointing at the sky, then slammed down, the spell leaving its tip.
+    static readonly Pose CastRest = new Pose(float.NaN, float.NaN, 0f, 0f) { Hand = -50f };
+    static readonly Pose CastWindUp = new Pose(-79f, -30f, 0f, -16f)
+        { Out = 15f, OutL = 26f, Hand = -72f, Tilt = -8f, Twist = 10f, LegL = -18f, LegR = 14f, Ahead = -0.04f };
+    static readonly Pose CastStrike = new Pose(-68f, 32f, 0f, 20f)
+        { Out = 0f, OutL = 24f, Hand = -1f, Tilt = -13f, Twist = -2f, LegL = -30f, LegR = 28f, Ahead = 0.08f, Lift = -0.02f };
+    // A headbutt: rocked back, then the whole body thrown head first at the foe, and back on its foot.
+    static readonly Pose ButtWindUp = new Pose(float.NaN, float.NaN, 0f, -20f) { Ahead = -0.12f };
+    static readonly Pose ButtStrike = new Pose(float.NaN, float.NaN, 0f, 42f) { Ahead = 0.02f, Lift = 0.03f };
+    const float ButtTime = 0.1f, ButtHold = 0.08f, ButtRecover = 0.28f;
+    const float ButtHalfDepth = 0.165f;   // of the body that tips: its lower edge is lifted clear of the ground by it
+    const float ButtClear = 0.022f;       // with no feet to hide it, its base stands on the flagstones, which lie over the ground
+    const float ButtHeadTuck = 1f / 3f;   // the head bent on by this share of the lean
+    const float EyesOpenAt = 0.7f;        // of the way back
+    const float PoundHold = 0.2f;
+    const float CastHold = 0.22f;
     const float SlamTime = 0.07f;
     const float HoldTime = 0.08f;
     const float RecoverTime = 0.25f;
@@ -55,19 +85,45 @@ public class BlockFigure : MonoBehaviour, ISwingView
     enum Swing { None, WindUp, Strike, Recover }
 
     // How it attacks: clubs what the right paw holds overhead, levels a crossbow and shoots, or, bare-handed,
-    // slams both fists down from overhead or slaps in from both sides.
-    internal enum Hold { Club, Crossbow, Slam, Slap }
+    // slams both fists down from overhead or slaps in from both sides; with no arms, butts with its head.
+    internal enum Hold { Club, Crossbow, Slam, Slap, Bat, Pound, Cast, Butt }
 
-    // The arms and the torso's lean in one frame. A NaN arm is left as the walk has it.
+    // The arms, the legs and how the body stands in one frame. A NaN limb is left as the walk has it.
     struct Pose
     {
         public float R, L, Spread, Lean;
-        public Pose(float r, float l, float spread, float lean) { R = r; L = l; Spread = spread; Lean = lean; }
+        public float Out, OutL;      // each arm swung out to its own side
+        public float Hand;           // the grip's pitch against the arm, for a bat
+        public float Tilt;           // and its lean out to the side, which keeps the bat clear of a big head
+        public float Twist;          // the torso turned about its upright, the right shoulder back
+        public float LegL, LegR;
+        public float Ahead, Lift;    // the body moved off its spot, in body heights
 
-        public Pose Over(Pose rest) => new Pose(float.IsNaN(R) ? rest.R : R, float.IsNaN(L) ? rest.L : L, Spread, Lean);
+        public Pose(float r, float l, float spread, float lean) : this()
+        {
+            R = r; L = l; Spread = spread; Lean = lean;
+            LegL = LegR = float.NaN;
+        }
 
-        public static Pose Lerp(Pose a, Pose b, float k) => new Pose(Mathf.Lerp(a.R, b.R, k), Mathf.Lerp(a.L, b.L, k),
-            Mathf.Lerp(a.Spread, b.Spread, k), Mathf.Lerp(a.Lean, b.Lean, k));
+        public Pose Over(Pose rest)
+        {
+            var p = this;
+            if (float.IsNaN(R)) p.R = rest.R;
+            if (float.IsNaN(L)) p.L = rest.L;
+            if (float.IsNaN(LegL)) p.LegL = rest.LegL;
+            if (float.IsNaN(LegR)) p.LegR = rest.LegR;
+            return p;
+        }
+
+        public static Pose Lerp(Pose a, Pose b, float k) => new Pose
+        {
+            R = Mathf.Lerp(a.R, b.R, k), L = Mathf.Lerp(a.L, b.L, k),
+            Spread = Mathf.Lerp(a.Spread, b.Spread, k), Lean = Mathf.Lerp(a.Lean, b.Lean, k),
+            Out = Mathf.Lerp(a.Out, b.Out, k), OutL = Mathf.Lerp(a.OutL, b.OutL, k),
+            Hand = Mathf.Lerp(a.Hand, b.Hand, k), Tilt = Mathf.Lerp(a.Tilt, b.Tilt, k), Twist = Mathf.Lerp(a.Twist, b.Twist, k),
+            LegL = Mathf.Lerp(a.LegL, b.LegL, k), LegR = Mathf.Lerp(a.LegR, b.LegR, k),
+            Ahead = Mathf.Lerp(a.Ahead, b.Ahead, k), Lift = Mathf.Lerp(a.Lift, b.Lift, k),
+        };
     }
 
     static readonly Dictionary<Color, Material> Materials = new Dictionary<Color, Material>();
@@ -78,6 +134,8 @@ public class BlockFigure : MonoBehaviour, ISwingView
     internal Transform Body, Torso, Head, ArmL, ArmR, LegL, LegR, Tail, Grip;
     internal float Neck;   // top of the torso, in Torso's frame: where the head goes
     internal Hold Holding;
+    internal float LieLift = 0.14f;   // fallen flat on its back, how far its middle lies off the ground, in body heights
+    internal Transform EyesOpen, EyesShut;   // one that shuts its eyes for its blow: either pair
     internal Transform Muzzle;   // where a shot leaves what it holds
 
     // Runs after the figure has posed itself each frame, so whoever owns it can hold a pose of its own over the
@@ -194,6 +252,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
             case TroopFigure.LionCat: LionKingCat.Build(figure); break;
             case TroopFigure.NinjaCat: NinjaCat.Build(figure); break;
             case TroopFigure.SamuraiCat: SamuraiCat.Build(figure); break;
+            case TroopFigure.RecklessCat: Cat.BuildReckless(figure); break;
         }
     }
 
@@ -201,9 +260,9 @@ public class BlockFigure : MonoBehaviour, ISwingView
     // and down so that whatever it holds lands level in front at the end of a blow. The species adds the head,
     // the tail and what it carries; the head goes on Torso at (0, Neck, 0), and at stature 1 its top is at about 1.
     // Girth thins (below 1) or thickens the torso and limbs across; stature lengthens (above 1) the legs, torso
-    // and arms. Neither touches the head or the feet.
+    // and arms. Neither touches the head or the feet. Paw thickens the hands alone.
     internal void Frame(Color legs, Color feet, Color torso, Color sleeves, Color paws, float girth = 1f,
-                        float stature = 1f)
+                        float stature = 1f, float paw = 1f)
     {
         Body = Pivot("Body", null, Vector3.zero);
         Vector3 across = new Vector3(girth, 1f, girth);
@@ -228,10 +287,44 @@ public class BlockFigure : MonoBehaviour, ISwingView
         foreach (var arm in new[] { ArmL, ArmR })
         {
             Box(arm, new Vector3(0f, -sleeve * 0.5f, 0f), Vector3.Scale(new Vector3(0.11f, sleeve, 0.13f), across), sleeves);
-            Box(arm, new Vector3(0f, -sleeve - 0.035f, 0f), Vector3.Scale(new Vector3(0.1f, 0.08f, 0.11f), across), paws);
+            Box(arm, new Vector3(0f, -sleeve - 0.035f, 0f), Vector3.Scale(new Vector3(0.1f, 0.08f, 0.11f), across) * paw, paws);
         }
 
         Grip = Pivot("Grip", ArmR, new Vector3(0f, -sleeve - 0.04f, 0f), new Vector3(-50f, 0f, 0f));
+    }
+
+    // A brute's body in the same parts: legs short, chest far broader than the hips, arms that thicken down to great
+    // fists hanging by the ankles. The head goes on Torso at (0, Neck, BruteHeadAhead), sunk in front of the shoulders.
+    internal const float BruteHeadAhead = 0.15f;
+    internal void BruteFrame(Color fur, Color belly, Color paws, Color grooves)
+    {
+        const float hip = 0.2f;
+        Body = Pivot("Body", null, Vector3.zero);
+        Neck = 0.35f;
+        LegL = Pivot("LegL", Body, new Vector3(-0.13f, hip, 0f));
+        LegR = Pivot("LegR", Body, new Vector3(0.13f, hip, 0f));
+        foreach (var leg in new[] { LegL, LegR })
+        {
+            Box(leg, new Vector3(0f, -0.075f, 0f), new Vector3(0.18f, 0.17f, 0.2f), fur);
+            Box(leg, new Vector3(0f, -hip + 0.03f, 0.01f), new Vector3(0.19f, 0.06f, 0.215f), paws);
+        }
+
+        Torso = Pivot("Torso", Body, new Vector3(0f, hip, 0f));
+        Box(Torso, new Vector3(0f, 0.12f, 0f), new Vector3(0.46f, 0.25f, 0.32f), fur);
+        Box(Torso, new Vector3(0f, 0.325f, 0.005f), new Vector3(0.62f, 0.25f, 0.37f), fur);
+        Box(Torso, new Vector3(0f, 0.1f, 0.165f), new Vector3(0.3f, 0.17f, 0.08f), belly);
+
+        ArmL = Pivot("ArmL", Torso, new Vector3(-0.375f, 0.36f, 0.02f));
+        ArmR = Pivot("ArmR", Torso, new Vector3(0.375f, 0.36f, 0.02f));
+        foreach (var arm in new[] { ArmL, ArmR })
+        {
+            Box(arm, new Vector3(0f, -0.035f, 0f), new Vector3(0.19f, 0.23f, 0.23f), fur);
+            Box(arm, new Vector3(0f, -0.23f, 0f), new Vector3(0.215f, 0.18f, 0.25f), fur);
+            Box(arm, new Vector3(0f, -0.385f, 0.01f), new Vector3(0.24f, 0.15f, 0.28f), paws);
+            for (int side = -1; side <= 1; side += 2)
+                Box(arm, new Vector3(side * 0.042f, -0.41f, 0.151f), new Vector3(0.012f, 0.1f, 0.006f), grooves, shadow: false);
+        }
+        Grip = Pivot("Grip", ArmR, new Vector3(0f, -0.385f, 0f));
     }
 
     // The same kind dressed in armor, for those that have an armored look; any other as it is.
@@ -280,12 +373,12 @@ public class BlockFigure : MonoBehaviour, ISwingView
     }
 
     // A wand in the right paw, swung like a club to cast: its shots are spells from the glowing tip (Muzzle).
-    internal void Wand()
+    internal void Wand(float length = 0.26f)
     {
         Casts = true;
-        Box(Grip, new Vector3(0f, -0.12f, 0f), new Vector3(0.035f, 0.26f, 0.035f), WandWood);
-        Box(Grip, new Vector3(0f, -0.27f, 0f), new Vector3(0.07f, 0.07f, 0.07f), WandTip, shadow: false);
-        Muzzle = Pivot("Muzzle", Grip, new Vector3(0f, -0.29f, 0f));
+        Box(Grip, new Vector3(0f, 0.01f - length * 0.5f, 0f), new Vector3(0.035f, length, 0.035f), WandWood);
+        Box(Grip, new Vector3(0f, -0.01f - length, 0f), new Vector3(0.07f, 0.07f, 0.07f), WandTip, shadow: false);
+        Muzzle = Pivot("Muzzle", Grip, new Vector3(0f, -0.03f - length, 0f));
     }
 
     // A joint the boxes hang from, placed in its parent's frame.
@@ -386,7 +479,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
         go.transform.localScale = size;
         go.AddComponent<MeshFilter>().sharedMesh = AtlasMesh(faces);
         var r = go.AddComponent<MeshRenderer>();
-        if (_propsMaterial == null) _propsMaterial = Resources.Load<Material>("Look/PropsNoShadows");
+        if (_propsMaterial == null) _propsMaterial = AssetService.Get<Material>("Look/PropsNoShadows");
         r.sharedMaterial = _propsMaterial;
         r.shadowCastingMode = shadow ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
         r.receiveShadows = true;   // the material takes none (NoShadows)
@@ -463,6 +556,46 @@ public class BlockFigure : MonoBehaviour, ISwingView
         _reload = ReloadTime;
     }
 
+    // In ice: it stops as it is, turns the ice's colour and grows shards, which melt off once it is let go.
+    bool _frozen;
+    IceCrust _crust;
+    public bool Frozen
+    {
+        get => _frozen;
+        set
+        {
+            if (_frozen == value) return;
+            _frozen = value;
+            if (value && _crust == null) _crust = IceCrust.On(transform, BodyBounds());
+            if (_flash <= 0f) Paint(false);
+        }
+    }
+
+    // Its body in its own frame, what it holds left out.
+    Bounds BodyBounds()
+    {
+        var turned = transform.rotation;
+        transform.rotation = Quaternion.identity;
+        Bounds? all = null;
+        foreach (var r in GetComponentsInChildren<Renderer>())
+        {
+            if (Grip != null && r.transform.IsChildOf(Grip)) continue;
+            if (all is Bounds b) { b.Encapsulate(r.bounds); all = b; }
+            else all = r.bounds;
+        }
+        transform.rotation = turned;
+        float scale = 1f / transform.lossyScale.y;
+        return all is Bounds body ? new Bounds((body.center - transform.position) * scale, body.size * scale) : new Bounds(Vector3.up * .5f, Vector3.one);
+    }
+
+    // It died: no ice on the fallen.
+    void Shatter()
+    {
+        _frozen = false;
+        _crust?.Release();
+        _crust = null;
+    }
+
     public void Flash()
     {
         if (_falling >= 0f || _fuse >= 0f) return;
@@ -509,6 +642,24 @@ public class BlockFigure : MonoBehaviour, ISwingView
     {
         _swing = Swing.Strike;
         _swingT = 0f;
+        if (Holding == Hold.Pound) BreakGround();
+    }
+
+    static readonly Color[] Rubble = { new Color(0.36f, 0.17f, 0.09f), new Color(0.24f, 0.1f, 0.06f), new Color(1f, 0.6f, 0.12f) };
+
+    // Lumps of earth thrown up all round where the fists came down.
+    void BreakGround()
+    {
+        float tall = transform.lossyScale.y;
+        Vector3 at = transform.position + transform.forward * (0.5f * tall);
+        var rubble = Spray.Create(0.6f, 9f);
+        const int lumps = 11;
+        for (int i = 0; i < lumps; i++)
+        {
+            Vector3 way = Quaternion.Euler(0f, 360f * i / lumps, 0f) * Vector3.forward;
+            rubble.Add(at + way * (0.24f * tall), way * Random.Range(0.7f, 1.5f) + Vector3.up * Random.Range(1.4f, 2.7f),
+                Random.Range(0.07f, 0.15f) * tall, Rubble[i % Rubble.Length]);
+        }
     }
 
     // The unit is gone: the body leaves it, topples over backwards where it stood (dropping to the ground first if
@@ -516,6 +667,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
     public void Fall()
     {
         if (_falling >= 0f) return;
+        Shatter();
         _falling = 0f;
         _flash = 0f;
         Paint(false);
@@ -531,6 +683,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
     public void Detonate(float fuse, System.Action<Vector3> boom)
     {
         if (_fuse >= 0f || _falling >= 0f) return;
+        Shatter();
         _fuse = 0f;
         _fuseTime = Mathf.Max(0.01f, fuse);
         _boom = boom;
@@ -579,6 +732,8 @@ public class BlockFigure : MonoBehaviour, ISwingView
         if (_fuse >= 0f) { Fusing(dt); return; }
         if (_reload > 0f && (_reload -= dt) <= 0f) Grip.gameObject.SetActive(true);
         if (_falling >= 0f) { Falling(dt); return; }
+        if (_crust != null && !_crust.Tick(dt, _frozen) && !_frozen) Shatter();
+        if (_frozen) return;
 
         Vector3 facing = _unit != null ? _unit.FacingDir : _aim;
         if (facing.sqrMagnitude > 1e-6f)
@@ -593,20 +748,47 @@ public class BlockFigure : MonoBehaviour, ISwingView
         float t = Time.time + _seed;
 
         bool crossbow = Holding == Hold.Crossbow;
-        var pose = new Pose(crossbow ? AimArm : step * ArmSwing, crossbow ? BraceArm : -step * ArmSwing, 0f, 0f);
+        var pose = new Pose(crossbow ? AimArm : step * ArmSwing, crossbow ? BraceArm : -step * ArmSwing, 0f, 0f)
+            { LegL = step * LegSwing, LegR = -step * LegSwing };
+        bool bat = Holding == Hold.Bat;
+        if (bat)
+        {
+            pose = BatRest.Over(pose);
+            pose.R += step * ArmSwing * 0.3f;
+        }
+        else if (Holding == Hold.Cast) pose = CastRest.Over(pose);
+        else if (Holding == Hold.Pound)
+        {
+            pose = PoundRest.Over(pose);
+            pose.R += step * ArmSwing * 0.7f;
+            pose.L -= step * ArmSwing * 0.7f;
+        }
         SwingPose(dt, ref pose);
         float lean = pose.Lean;
+        bool butt = Holding == Hold.Butt;
+        // It tips from the ground up, walking too, not from a hip.
+        if (butt) pose.Lift += ButtHalfDepth * Mathf.Sin(Mathf.Abs(lean + WalkLean * _walk) * Mathf.Deg2Rad) + ButtClear + 0.01f * (1f - _walk);
+        if (EyesShut != null)
+        {
+            bool shut = _swing != Swing.None && !(_swing == Swing.Recover && _swingT >= ButtRecover * EyesOpenAt);
+            EyesOpen.gameObject.SetActive(!shut);
+            EyesShut.gameObject.SetActive(shut);
+        }
 
-        LegL.localRotation = Quaternion.Euler(step * LegSwing, 0f, 0f);
-        LegR.localRotation = Quaternion.Euler(-step * LegSwing, 0f, 0f);
-        ArmL.localRotation = Quaternion.Euler(pose.L, -pose.Spread, 0f);
-        ArmR.localRotation = Quaternion.Euler(pose.R, pose.Spread, 0f);
+        LegL.localRotation = Quaternion.Euler(pose.LegL, 0f, 0f);
+        LegR.localRotation = Quaternion.Euler(pose.LegR, 0f, 0f);
+        if (ThrowsBones) pose.Out += Mathf.Lerp(18f, 50f, (-60f - pose.R) / 130f);   // its bone swings clear of the body, and of the ears when raised
+        if (Casts && Holding == Hold.Club) pose.Out += Mathf.Lerp(0f, 45f, (-60f - pose.R) / 130f);   // the wand clears the hat's brim
+        ArmL.localRotation = Quaternion.Euler(pose.L, -pose.Spread, -pose.OutL);
+        ArmR.localRotation = Quaternion.Euler(pose.R, pose.Spread, pose.Out);
+        if (bat || Holding == Hold.Cast) Grip.localRotation = Quaternion.Euler(pose.Hand, 0f, pose.Tilt);
 
         float idle = 1f - _walk;
-        Body.localPosition = new Vector3(0f, Mathf.Abs(Mathf.Cos(_phase)) * Bob * _walk, 0f);
+        Body.localPosition = new Vector3(0f, Mathf.Abs(Mathf.Cos(_phase)) * Bob * _walk + pose.Lift, pose.Ahead);
         Torso.localPosition = _torsoRest + Vector3.up * (Mathf.Sin(t * 2.5f) * 0.01f * idle);
-        Torso.localRotation = Quaternion.Euler(lean + WalkLean * _walk, 0f, 0f);
-        Head.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 1.3f) * 3f * idle);
+        Torso.localRotation = Quaternion.Euler(lean + WalkLean * _walk, pose.Twist, 0f);
+        // The eyes stay on the foe however the body turns.
+        Head.localRotation = Quaternion.Euler(Holding == Hold.Pound ? -lean * 0.75f : butt ? Mathf.Max(0f, lean) * ButtHeadTuck : 0f, -pose.Twist, Mathf.Sin(t * 1.3f) * 3f * idle);
         if (Tail != null) Tail.localRotation = _tailRest * Quaternion.Euler(0f, Mathf.Sin(t * 3f) * 25f, 0f);
         Posing?.Invoke(this);
     }
@@ -622,6 +804,10 @@ public class BlockFigure : MonoBehaviour, ISwingView
         {
             case Hold.Slam: windUp = SlamWindUp; strike = SlamStrike; break;
             case Hold.Slap: windUp = SlapWindUp; strike = SlapStrike; break;
+            case Hold.Bat: windUp = BatWindUp; strike = BatStrike; break;
+            case Hold.Pound: windUp = PoundWindUp; strike = PoundStrike; break;
+            case Hold.Cast: windUp = CastWindUp; strike = CastStrike; break;
+            case Hold.Butt: windUp = ButtWindUp; strike = ButtStrike; break;
             default: windUp = ClubWindUp; strike = ClubStrike; break;
         }
         windUp = windUp.Over(rest);
@@ -629,6 +815,16 @@ public class BlockFigure : MonoBehaviour, ISwingView
 
         switch (_swing)
         {
+            // These come down over the wind-up's last moment, so they land just as the blow counts.
+            case Swing.WindUp when LandsOnTime:
+            {
+                float fall = Holding == Hold.Butt ? ButtTime : SlamTime;
+                float up = Mathf.Max(0.01f, _windTime - fall), down = Mathf.Clamp01((_swingT - up) / fall);
+                pose = down > 0f ? Pose.Lerp(windUp, strike, down * down)
+                    : Pose.Lerp(rest, windUp, Mathf.SmoothStep(0f, 1f, _swingT / (up * 0.8f)));
+                if (_swingT > _windTime + StaleWindUp) Recover(strike);
+                return;
+            }
             case Swing.WindUp:
             {
                 pose = Pose.Lerp(rest, windUp, Mathf.SmoothStep(0f, 1f, _swingT / _windTime));
@@ -645,23 +841,26 @@ public class BlockFigure : MonoBehaviour, ISwingView
             }
             case Swing.Strike:
             {
-                if (_swingT < SlamTime)
+                if (_swingT < SlamTime && !LandsOnTime)
                 {
                     pose = Pose.Lerp(windUp, strike, _swingT / SlamTime);
                     return;
                 }
                 pose = strike;
-                if (_swingT >= SlamTime + HoldTime) Recover(strike);
+                if (_swingT >= (Holding == Hold.Pound ? PoundHold : Holding == Hold.Cast ? CastHold : Holding == Hold.Butt ? ButtHold : SlamTime + HoldTime)) Recover(strike);
                 return;
             }
             case Swing.Recover:
             {
-                pose = Pose.Lerp(_from, rest, Mathf.SmoothStep(0f, 1f, _swingT / RecoverTime));
-                if (_swingT >= RecoverTime) _swing = Swing.None;
+                float back = Holding == Hold.Butt ? ButtRecover : RecoverTime;
+                pose = Pose.Lerp(_from, rest, Mathf.SmoothStep(0f, 1f, _swingT / back));
+                if (_swingT >= back) _swing = Swing.None;
                 return;
             }
         }
     }
+
+    bool LandsOnTime => Holding == Hold.Bat || Holding == Hold.Pound || Holding == Hold.Cast || Holding == Hold.Butt;
 
     void Recover(Pose from)
     {
@@ -676,9 +875,13 @@ public class BlockFigure : MonoBehaviour, ISwingView
         float k = Mathf.Clamp01(_falling / FallTime);
         k *= k;   // gathers speed as it goes over
         transform.rotation = _fallFrom * Quaternion.Euler(-90f * k, 0f, 0f);
+        // Caught in the middle of a step or a blow, it still ends stretched out flat.
+        foreach (var joint in new[] { Torso, Head, ArmL, ArmR, LegL, LegR })
+            if (joint != null) joint.localRotation = Quaternion.Slerp(joint.localRotation, Quaternion.identity, k);
+        Body.localPosition = Vector3.Lerp(Body.localPosition, Vector3.zero, k);
         // Lying down, half the body's depth would be under the ground: lift it as it tips.
         float drop = Mathf.Min(_fallPos.y - _ground, 0.5f * DropGravity * _falling * _falling);
-        transform.position = _fallPos + Vector3.up * (0.14f * _height * k - Mathf.Max(0f, drop));
+        transform.position = _fallPos + Vector3.up * (LieLift * _height * k - Mathf.Max(0f, drop));
 
         float gone = (_falling - FallTime - LieTime) / FadeTime;
         if (gone <= 0f) return;
@@ -696,10 +899,15 @@ public class BlockFigure : MonoBehaviour, ISwingView
 
     void Paint(bool white)
     {
-        if (_model != null) _model.Flash = white ? 1f : 0f;
+        bool ice = _frozen && !white;
+        if (_model != null)
+        {
+            _model.FlashColor = ice ? IceCrust.Ice : Color.white;
+            _model.Flash = white || ice ? 1f : 0f;
+        }
         for (int i = 0; i < _renderers.Count; i++)
             if (_renderers[i] != null)
-                _renderers[i].sharedMaterial = white ? Material(Color.white, false) : _paint[i];
+                _renderers[i].sharedMaterial = white ? Material(Color.white, false) : ice ? Material(IceCrust.Ice, false) : _paint[i];
     }
 
     // The colour a box material was made for.
@@ -717,7 +925,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
     {
         var made = takesShadows ? Materials : NoShadowMaterials;
         if (made.TryGetValue(color, out var m) && m != null) return m;
-        m = new Material(Resources.Load<Material>(takesShadows ? "Look/Block" : "Look/BlockNoShadows"));
+        m = new Material(AssetService.Get<Material>(takesShadows ? "Look/Block" : "Look/BlockNoShadows"));
         m.SetColor("_BaseColor", color);
         made[color] = m;
         return m;

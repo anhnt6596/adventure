@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lính hai phe</title>
+<style>
+@font-face{font-family:Baloo;src:url(../../Assets/_Project/UI/Fonts/Baloo2-Variable.ttf)}
+@font-face{font-family:Bungee;src:url(../../Assets/_Project/UI/Fonts/Bungee-Regular.ttf)}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#9fd3ee;color:#fff;font:600 15px/1.25 Baloo,sans-serif}
+canvas{display:block}
+aside,footer{position:fixed;background:#142b34ee}
+aside{left:0;top:0;bottom:0;width:236px;display:flex;flex-direction:column;padding:12px 0 0}
+#sides{display:flex;gap:6px;padding:0 12px 10px}
+#sides button{flex:1;padding:8px 2px}
+#list{flex:1;overflow:auto;padding:0 12px 12px}
+#list button{display:block;width:100%;text-align:left;margin-bottom:5px;padding:7px 12px}
+#list small{display:block;font-weight:500;opacity:.75;font-size:13px}
+button{border:0;border-radius:9px;background:#31505b;color:#fff;font:inherit;cursor:pointer}
+button:hover{background:#46707c}
+button[aria-pressed=true]{background:#ffca63;color:#412914}
+button:focus-visible{outline:2px solid #fff}
+header{position:fixed;left:260px;top:16px;pointer-events:none;text-shadow:0 2px 0 #1b3b4a}
+h1{margin:0;font:400 clamp(20px,2.6vw,34px)/1.1 Bungee}
+footer{left:236px;right:0;bottom:0;padding:10px 16px 12px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.row button{padding:8px 13px}
+#clips{margin-bottom:9px}
+#bar{flex:1;min-width:120px;accent-color:#ffca63}
+#time{font-variant-numeric:tabular-nums;min-width:104px;text-align:right}
+.gap{width:10px}[hidden]{display:none!important}
+@media(max-width:760px){
+ aside{right:0;bottom:auto;width:auto;padding:8px 0 0}
+ #list{display:flex;gap:5px;padding:0 8px 8px}#list button{width:auto;flex:none;margin:0;padding:6px 10px}#list small{display:none}
+ #sides{padding:0 8px 6px}
+ header{left:12px;top:104px}footer{left:0;padding:8px}.row button{padding:6px 9px}
+}
+</style>
+<script src="troops/index.js"></script><script src="troops/atlas.js"></script><script src="troops/trials.js"></script>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<aside><div id="sides"></div><div id="list"></div></aside>
+<header><h1 id="name"></h1><div id="role"></div></header>
+<footer>
+ <div class="row" id="clips"></div>
+ <div class="row">
+  <button id="play"></button><button id="back" title="Lùi một khung hình">‹</button><button id="next" title="Tới một khung hình">›</button>
+  <input id="bar" type="range" min="0" step="any" aria-label="Thời điểm"><span id="time"></span><span class="gap"></span>
+  <button data-rate="1">1×</button><button data-rate=".5">½×</button><button data-rate=".25">¼×</button><span class="gap"></span>
+  <span class="row" id="looks"><button data-look="">Bản cũ</button><button data-look=".trial">Bản thử</button><span class="gap"></span></span>
+  <button id="battle">Góc trận</button>
+ </div>
+</footer>
+<script type="module">
+// Plays what Tools/Mockup/troops/build.mjs recorded from the game's own code: every box, frame by frame.
+import * as T from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);
+const Sky=0x9fd3ee,BlendTime=.15,EndHold=.7;
+const SideNames={dog:'Phe chó',cat:'Phe mèo',boss:'Boss mèo'};
+
+const scene=new T.Scene();scene.background=new T.Color(Sky);scene.fog=new T.Fog(Sky,40,100);
+const camera=new T.PerspectiveCamera(28,1,.05,200);
+const renderer=new T.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enablePan=false;controls.maxPolarAngle=Math.PI*.495;controls.minDistance=.6;controls.maxDistance=40;
+// The game's daylight (Docs/art/RENDER.md).
+scene.add(new T.HemisphereLight(0xffffff,0x88aa77,1.1));
+const sun=new T.DirectionalLight(0xffffff,1.6);sun.position.set(-7,13,14);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.006;sun.shadow.bias=-.0003;scene.add(sun);
+
+// Troops face away from the camera's side as recorded: the stage is turned round so they face it.
+const stage=new T.Group();stage.rotation.y=Math.PI;scene.add(stage);
+const lawn=(()=>{
+ const c=document.createElement('canvas');c.width=c.height=128;
+ const g=c.getContext('2d');
+ for(let x=0;x<2;x++)for(let y=0;y<2;y++){g.fillStyle=(x+y)%2?'#a9cf62':'#9fc659';g.fillRect(x*64,y*64,64,64)}
+ const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(50,50);t.magFilter=T.NearestFilter;t.anisotropy=8;
+ const m=new T.Mesh(new T.PlaneGeometry(100,100),new T.MeshLambertMaterial({map:t}));
+ m.rotation.x=-Math.PI/2;m.receiveShadow=true;stage.add(m);return m;
+})();
+const flat=c=>new T.MeshLambertMaterial({color:c});
+const slab=(parent,c,x,y,z,w,h,d)=>{const m=new T.Mesh(shapes.cube,flat(c));m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=m.receiveShadow=true;parent.add(m);return m};
+const shapes={cube:new T.BoxGeometry(),sphere:new T.SphereGeometry(.5,20,14),cylinder:new T.CylinderGeometry(.5,.5,2,48)};
+// What gets hit: a straw post.
+const dummy=new T.Group();stage.add(dummy);
+slab(dummy,0x8a5a34,0,.06,0,.05,.12,.05);slab(dummy,0xe2c069,0,.27,0,.15,.3,.13);slab(dummy,0xc4453b,0,.27,0,.155,.05,.135);
+// The ship's side for the fisher.
+const quay=new T.Group();stage.add(quay);
+
+// ---------- what a renderer is drawn with ----------
+const solid=new Map(),glass=new Map(),figure=new Map();
+const paint=(into,c)=>{
+ if(!into.has(c)){const m=new T.MeshLambertMaterial();m.color.setRGB((c>>16)/255,(c>>8&255)/255,(c&255)/255);into.set(c,m)}
+ return into.get(c);
+};
+const clear=(c,a)=>{
+ const key=c+'/'+a;
+ if(!glass.has(key))glass.set(key,new T.MeshBasicMaterial({color:c,transparent:true,opacity:a,depthWrite:false,side:T.DoubleSide}));
+ return glass.get(key);
+};
+let atlas;
+// A box showing cells of the props' picture; a face with none is not drawn (BlockFigure.AtlasMesh).
+const Cells={bucketSide:[0,0],bucketFront:[1,0],bucketBack:[2,0],bucketTop:[3,0],lidFace:[0,1],lidEdge:[1,1],crateSide:[2,1],crateTop:[3,1]};
+function painted(faces){
+ if(!atlas){const t=new T.TextureLoader().load(window.TROOP_ATLAS);t.colorSpace=T.SRGBColorSpace;t.magFilter=T.NearestFilter;atlas=new T.MeshLambertMaterial({map:t})}
+ const g=new T.BoxGeometry(),uv=g.attributes.uv,n=faces.split('|'),index=[];
+ [n[0],n[1],n[2],n[3],n[5],n[4]].forEach((name,f)=>{   // front and back change places with z
+  if(!name)return;
+  const [cx,cy]=Cells[name];
+  for(let i=f*4;i<f*4+4;i++)uv.setXY(i,(cx+.016+uv.getX(i)*.968)/4,1-(cy+1-.016-uv.getY(i)*.968)/4);
+  for(let i=f*6;i<f*6+6;i++)index.push(g.index.getX(i));
+ });
+ g.setIndex(index);return g;
+}
+function skin(look,into){
+ if(look.k==='trail')return new T.Mesh(ribbon(),new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide}));
+ if(look.k==='ring'){const g=new T.RingGeometry(look.r-look.w/2,look.r+look.w/2,72);g.rotateX(-Math.PI/2);return new T.Mesh(g,clear(look.c,look.a))}
+ const m=look.k==='atlas'?new T.Mesh(painted(look.f),(skin.atlas=1,atlas)):new T.Mesh(shapes[look.k],look.a<1?clear(look.c,look.a):paint(into,look.c));
+ if(look.a>=1)m.castShadow=!!look.s;
+ return m;
+}
+
+// ---------- playing a recording ----------
+let troop,parts=[],clip,effects=[],at=0,rate=1,playing=true,blend=0,held=0,from=[];
+const rig=new T.Group(),air=new T.Group();stage.add(rig,air);
+const a4=new T.Quaternion();
+// One part's place at a frame (whole and share between it and the next): m is offset,count for place, turn and size.
+function put(o,m,i,k){
+ const {bin,unit}=troop,pick=(j,w)=>{const n=m[j+1];return [m[j]+Math.min(i,n-1)*w,m[j]+Math.min(i+1,n-1)*w]};
+ let [a,b]=pick(0,3);
+ o.position.set(bin[a]+(bin[b]-bin[a])*k,bin[a+1]+(bin[b+1]-bin[a+1])*k,bin[a+2]+(bin[b+2]-bin[a+2])*k).divideScalar(unit);
+ [a,b]=pick(2,4);
+ o.quaternion.set(bin[a],bin[a+1],bin[a+2],bin[a+3]).normalize();
+ if(a!==b&&k)o.quaternion.slerp(a4.set(bin[b],bin[b+1],bin[b+2],bin[b+3]).normalize(),k);
+ [a,b]=pick(4,3);
+ o.scale.set(bin[a]+(bin[b]-bin[a])*k,bin[a+1]+(bin[b+1]-bin[a+1])*k,bin[a+2]+(bin[b+2]-bin[a+2])*k).divideScalar(unit);
+ o.scale.set(Math.max(1e-4,o.scale.x),Math.max(1e-4,o.scale.y),Math.max(1e-4,o.scale.z));
+}
+// The last value noted at or before a frame: frame, value, frame, value...
+function noted(list,i,usual){
+ let v=usual;
+ if(list)for(let j=0;j<list.length&&list[j]<=i;j+=2)v=list[j+1];
+ return v;
+}
+function ribbon(){
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.BufferAttribute(new Float32Array(60*3),3));
+ g.setAttribute('color',new T.BufferAttribute(new Float32Array(60*4),4));
+ const index=[];for(let i=0;i<29;i++)index.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);
+ g.setIndex(index);return g;
+}
+function drawTrail(mesh,e,i){
+ const back=Math.min(29,Math.round(e.t*clip.fps),i),p=mesh.geometry.attributes.position,c=mesh.geometry.attributes.color;
+ const [r,g,b]=[(e.c>>16)/255,(e.c>>8&255)/255,(e.c&255)/255],q=[],eye=stage.worldToLocal(camera.position.clone());
+ for(let j=0;j<=back;j++){const o=e.m[0]+Math.min(i-j,e.m[1]-1)*3;q.push(new T.Vector3(troop.bin[o],troop.bin[o+1],troop.bin[o+2]).divideScalar(troop.unit))}
+ for(let j=0;j<=back;j++){
+  const fade=1-j/Math.max(1,back),side=q[Math.max(0,j-1)].clone().sub(q[Math.min(back,j+1)]).cross(eye.clone().sub(q[j])).normalize().multiplyScalar(e.w*fade/2);
+  for(const s of [0,1]){
+   p.setXYZ(j*2+s,q[j].x+side.x*(s*2-1),q[j].y+side.y*(s*2-1),q[j].z+side.z*(s*2-1));
+   c.setXYZW(j*2+s,r,g,b,e.a*fade);
+  }
+ }
+ p.needsUpdate=c.needsUpdate=true;mesh.geometry.setDrawRange(0,back*6);mesh.frustumCulled=false;
+}
+function pose(){
+ const f=Math.min(at*clip.fps,clip.n-1),i=Math.floor(f),k=f-i;
+ parts.forEach((o,j)=>{
+  put(o,clip.m[j],i,k);
+  // One move runs into the next, as the figure's own limbs do.
+  if(blend>0&&j&&from[j]){const w=blend/BlendTime;o.quaternion.slerp(from[j].q,w);o.position.lerp(from[j].p,w)}
+  if(!o.isMesh)return;
+  o.visible=!!noted(clip.v[j],i,1);
+  if(troop.nodes[j].k!=='atlas')o.material=paint(figure,noted(clip.cs[j],i,troop.nodes[j].c));
+ });
+ const fade=noted(clip.fade,i,1);
+ for(const m of figure.values()){const t=fade<1;if(m.transparent!==t){m.transparent=t;m.needsUpdate=true}m.opacity=fade}
+ for(const e of effects){
+  const n=i-e.at,on=n>=0&&n<e.n&&noted(e.v,n,1);
+  e.mesh.visible=!!on;
+  if(!on)continue;
+  if(e.k==='trail'){drawTrail(e.mesh,e,n);continue}
+  put(e.mesh,e.m,n,n<e.n-1?k:0);
+  if(e.cs)e.mesh.material=paint(solid,noted(e.cs,n,e.c));
+ }
+ lawn.material.map.offset.y=(rolled*.5)%1;
+}
+let rolled=0;
+
+// ---------- the camera ----------
+let size=1,middle=.5,top=1,battle=false,aimAt=new T.Vector3(),wantDistance=3,gliding=false,zoom=1;
+const Biggest=1.2;   // the view holds a troop this tall
+// Every troop is seen from the same place, so that their sizes compare; turn sets the camera back to the start.
+function frame(turn){
+ if(turn)zoom=1;else if(!gliding)zoom=camera.position.distanceTo(controls.target)/wantDistance;   // what was scrolled stays
+ const wide=innerWidth>760,w=innerWidth-(wide?236:0),h=innerHeight;
+ renderer.setSize(innerWidth,h);
+ camera.aspect=innerWidth/h;
+ // The middle of the picture is the middle of what the panels leave free.
+ camera.setViewOffset(innerWidth,h,wide?-118:0,wide?45:-20,innerWidth,h);
+ const far=clip?clip.far:0;
+ aimAt.set(0,far?top/2:middle,far*.36);   // a flyer and what it shoots at on the ground
+ camera.fov=battle?20:28;camera.updateProjectionMatrix();
+ wantDistance=battle?30:((far?Math.max(size,top):size)*3.5+far*1.5)*Math.max(1,1.25*h/w)*zoom;
+ if(turn){
+  const yaw=(battle?45:far>1?52:40)*Math.PI/180,pitch=(battle?30:15)*Math.PI/180;
+  camera.position.setFromSphericalCoords(wantDistance,Math.PI/2-pitch,yaw).add(aimAt);
+  controls.target.copy(aimAt);gliding=false;
+ }else gliding=true;
+}
+renderer.domElement.addEventListener('wheel',()=>gliding=false,{passive:true});
+
+// ---------- choosing ----------
+const loaded={},waiting={};
+window.TROOP=t=>{
+ t.bin=new Int16Array(Uint8Array.from(atob(t.data),c=>c.charCodeAt(0)).buffer);delete t.data;
+ loaded[t.id]=t;waiting[t.id]?.();
+};
+const fetchTroop=id=>loaded[id]?Promise.resolve(loaded[id]):new Promise((done,fail)=>{
+ waiting[id]=()=>done(loaded[id]);
+ const s=document.createElement('script');s.src='troops/'+id+'.js';s.onerror=fail;document.head.append(s);
+});
+const press=(list,on)=>list.forEach(b=>b.setAttribute('aria-pressed',on(b)));
+let side,chosen,wanted;
+function sides(){
+ $('sides').replaceChildren(...Object.entries(SideNames).map(([id,label])=>{
+  const b=document.createElement('button');b.textContent=label;b.dataset.side=id;
+  b.onclick=()=>choose(TROOPS.find(t=>t.side===id).id);return b;
+ }));
+}
+function lists(){
+ press($('sides').childNodes,b=>b.dataset.side===side);
+ $('list').replaceChildren(...TROOPS.filter(t=>t.side===side).map(t=>{
+  const b=document.createElement('button');b.dataset.id=t.id;
+  b.append(t.name,Object.assign(document.createElement('small'),{textContent:t.role}));
+  b.onclick=()=>choose(t.id);return b;
+ }));
+}
+let framed=false,look=params.has('cu')?'':'.trial';
+async function choose(id,first=0,swap=false){
+ const info=TROOPS.find(t=>t.id===id)||TROOPS[0];
+ wanted=info.id;
+ if(side!==info.side){side=info.side;lists()}
+ press($('list').childNodes,b=>b.dataset.id===info.id);
+ $('list').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+ const tried=TROOP_TRIALS.includes(info.id);
+ $('looks').hidden=!tried;press([...$('looks').querySelectorAll('button')],b=>b.dataset.look===look);
+ const t=await fetchTroop(info.id+(tried?look:''));
+ if(wanted!==info.id)return;
+ chosen=info;troop=t;
+ $('name').textContent=info.name;$('role').textContent=info.role;document.title=info.name+' · Lính hai phe';
+ rig.clear();figure.clear();parts=[];from=[];
+ for(const n of t.nodes){const o=n.k?skin(n,figure):new T.Group();parts.push(o);(n.p<0?rig:parts[n.p]).add(o)}
+ lawn.visible=t.water===undefined;
+ quay.clear();
+ if(t.water!==undefined){
+  const sea=slab(quay,0x3fa9c9,0,t.water-.05,0,200,.1,200);sea.castShadow=false;
+  slab(quay,0x7a4d2c,0,-.55,1.1,3,1.02,2.7);
+  for(let i=0;i<9;i++)slab(quay,i%2?0xc08a55:0xb98350,0,-.02,2.3-i*.3,3.1,.04,.292);
+ }
+ $('clips').replaceChildren(...t.clips.map((c,i)=>{
+  const b=document.createElement('button');b.textContent=c.name;b.onclick=()=>{play(i);setPlaying(true)};return b;
+ }));
+ clip=null;play(Math.min(first,t.clips.length-1));blend=0;pose();
+ // How big it stands, by its first frame.
+ stage.updateMatrixWorld(true);
+ const box=new T.Box3();
+ parts.forEach(o=>{if(o.isMesh&&o.visible)box.expandByObject(o)});
+ const tall=t.water!==undefined?2.5:Math.max(box.max.y-Math.max(0,box.min.y),(box.max.x-box.min.x)*.8),own=t.water!==undefined?.75:(box.max.y+box.min.y)/2;
+ size=t.water!==undefined?tall:Biggest;middle=t.water!==undefined||box.min.y>.3?own:Biggest/2;   // a flyer is looked up at, from as far away
+ top=box.max.y;
+ const reach=tall*2.2+3;Object.assign(sun.shadow.camera,{left:-reach,right:reach,top:reach,bottom:-reach,near:1,far:45});sun.shadow.camera.updateProjectionMatrix();
+ pose();if(!framed)frame(true);else if(!swap)frame(false);
+ framed=true;
+}
+function play(i){
+ const next=troop.clips[i],lookedFar=clip?.far;
+ if(clip)from=parts.map(o=>o.isMesh?null:{q:o.quaternion.clone(),p:o.position.clone()});
+ effects=[];air.clear();
+ clip=next;at=0;held=0;blend=from.length?BlendTime:0;
+ effects=clip.fx.map(e=>{const mesh=skin(e,solid);mesh.visible=false;air.add(mesh);return Object.assign(e,{mesh})});
+ dummy.visible=clip.target!==undefined;if(dummy.visible)dummy.position.z=-clip.target;
+ press($('clips').childNodes,b=>b===$('clips').childNodes[i]);
+ $('bar').max=clip.n/clip.fps;
+ const u=new URL(location);u.search='?con='+chosen.id+(i?'&anim='+i:'');
+ try{history.replaceState(null,'',u)}catch{}
+ if(lookedFar!==undefined&&lookedFar!==clip.far)frame(false);
+}
+function setPlaying(on){playing=on;$('play').textContent=on?'Dừng':'Chạy'}
+function seek(t){setPlaying(false);blend=0;at=Math.max(0,Math.min(t,(clip.n-1)/clip.fps))}
+$('play').onclick=()=>setPlaying(!playing);
+$('back').onclick=()=>seek((Math.round(at*60)-1)/60);
+$('next').onclick=()=>seek((Math.round(at*60)+1)/60);
+$('bar').oninput=()=>seek(+$('bar').value);
+// The other look at the same moment of the same move, seen from the same place.
+$('looks').querySelectorAll('button').forEach(b=>b.onclick=async()=>{
+ const t=at;look=b.dataset.look;
+ await choose(chosen.id,troop.clips.indexOf(clip),true);at=t;pose();
+});
+$('battle').onclick=()=>{battle=!battle;$('battle').setAttribute('aria-pressed',battle);frame(true)};
+document.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>{rate=+b.dataset.rate;press(document.querySelectorAll('[data-rate]'),x=>x===b)});
+addEventListener('keydown',e=>{
+ if(!clip||e.target===$('bar'))return;
+ const i=TROOPS.indexOf(chosen);
+ if(e.key==='ArrowLeft')$('back').click();else if(e.key==='ArrowRight')$('next').click();
+ else if(e.key==='ArrowUp'&&i>0)choose(TROOPS[i-1].id);else if(e.key==='ArrowDown'&&i<TROOPS.length-1)choose(TROOPS[i+1].id);
+ else if(e.key===' '&&e.target.tagName!=='BUTTON')setPlaying(!playing);else return;
+ if(e.key!==' '||e.target.tagName!=='BUTTON')e.preventDefault();
+});
+addEventListener('resize',()=>frame(false));
+
+const clock=new T.Clock();
+function tick(dt){
+ if(!clip)return;
+ if(playing){
+  dt*=rate;
+  blend=Math.max(0,blend-dt);rolled+=clip.speed*dt;
+  const end=clip.n/clip.fps;
+  if(clip.once&&at+dt>=end){at=(clip.n-1)/clip.fps;if((held+=dt)>EndHold){at=held=0;blend=0}}
+  else if((at+=dt)>=end){from=parts.map(o=>o.isMesh?null:{q:o.quaternion.clone(),p:o.position.clone()});blend=clip.fps===30?BlendTime:0;at%=end}
+ }
+ pose();
+ $('bar').value=at;$('time').textContent=at.toFixed(2)+' / '+(clip.n/clip.fps).toFixed(2)+' s';
+ if(gliding){
+  const k=1-Math.exp(-dt*7),arm=camera.position.clone().sub(controls.target),d=arm.length()+(wantDistance-arm.length())*k;
+  controls.target.lerp(aimAt,k);camera.position.copy(controls.target).add(arm.setLength(d));
+  if(Math.abs(d-wantDistance)<.01&&controls.target.distanceTo(aimAt)<.01)gliding=false;
+ }
+ controls.update();renderer.render(scene,camera);
+}
+sides();setPlaying(true);document.querySelector('[data-rate="1"]').click();
+await choose(params.get('con'),+params.get('anim')||0);
+if(params.has('t')){seek(+params.get('t'));frame(true)}   // ?t= stops at that second
+renderer.setAnimationLoop(()=>tick(Math.min(.05,clock.getDelta())));
+</script>
+</body></html>

@@ -1,0 +1,79 @@
+/* Collection and reward screens, in 1920 x 1080 panel units. */
+.cards-page .cards-list { left: 290px; right: 176px; }
+.cards-page .cards-list__content { padding: 20px 18px 28px 18px; }
+.cards-page .admiral-band { background-color: rgba(176, 98, 37, 0.12); border-radius: 24px; }
+.cards-page .page-tools { width: 248px; align-items: center; }
+.page-tools > Label { font-size: 28px; color: #643822; margin: 0 0 14px 0; }
+.page-tools .page-tool { width: 244px; height: 76px; border-radius: 18px; font-size: 26px; margin-bottom: 52px; }
+.collection-modes { flex-direction: row; }
+.collection-modes .btn { width: 92px; height: 92px; margin: 0 10px; border-radius: 22px; border-width: 6px; }
+.collection-mode-block { position: absolute; background-color: white; border-radius: 2px; }
+.collection-row {
+    flex-direction: row;
+    align-items: center;
+    width: 48%;
+    margin: 0 1% 20px 1%;
+    padding: 16px 24px 18px 20px;
+    background-color: #fff3d5;
+    border-color: #bd8149;
+    border-width: 4px;
+    border-bottom-width: 10px;
+    border-radius: 26px;
+}
+.collection-row:active { background-color: #ffe4a0; }
+.collection-row .card__face { height: 224px; }
+.collection-row .card__meat, .collection-row .card__meat-outer { scale: 0.8 0.8; transform-origin: 0 0; }
+.collection-row .card__code { height: 46px; min-width: 46px; font-size: 28px; }
+.collection-row .card__frame { overflow: hidden; }
+.collection-row .card__level, .collection-row .card__dots, .collection-row .card__shards,
+.card-reveal .card__level, .card-reveal .card__dots, .card-reveal .card__meat,
+.card-reveal .card__meat-outer { display: none; }
+.collection-row .card__lock { left: auto; top: auto; right: 4px; bottom: 4px; translate: 0 0; width: 58px; height: 58px; }
+.cards-page .card__frame, .card-reveal .card__frame { border-radius: 24px; border-color: #412538; }
+.cards-page .card__art, .card-reveal .card__art { border-radius: 14px; border-color: #412538; }
+.collection-summary { flex-grow: 1; flex-basis: 0; min-width: 0; margin-left: 28px; }
+.collection-name { font-size: 32px; color: #472518; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; padding: 0; }
+.collection-stats { flex-direction: row; align-items: center; margin: 10px 0; }
+.collection-stats Label { margin: 0 16px 0 0; padding: 0; font-size: 24px; color: #74432c; }
+.collection-dot { width: 24px; height: 24px; border-radius: 12px; border-color: #502037; border-width: 3px; background-color: #ffd23a; margin: 0 2px; }
+.collection-progress { margin: 6px 0 4px 48px; border-radius: 10px; }
+.collection-shard { position: absolute; bottom: -2px; width: 54px; height: 54px; background-image: url("../../UI/Icons/card-shards.svg"); -unity-background-scale-mode: scale-to-fit; }
+
+.card-reveal {
+    position: absolute;
+    top: 0; bottom: 0; left: 0; right: 0;
+    background-color: #231856;
+    overflow: hidden;
+    align-items: center;
+    justify-content: center;
+    --flag: #ff9636;
+    --shade: #c04c27;
+}
+.reveal-promote { background-color: #132b56; --flag: #49d6c2; --shade: #057683; }
+.reveal-rank { background-color: #351956; }
+.reveal-glow {
+    position: absolute; width: 140%; height: 160%; left: -20%; top: -34%;
+    -unity-background-image-tint-color: #43ecff;
+}
+.reveal-promote .reveal-glow { -unity-background-image-tint-color: #a0ffdb; }
+.reveal-rank .reveal-glow { -unity-background-image-tint-color: #ef86df; }
+.reveal-rays { position: absolute; left: 50%; top: 46%; width: 0; height: 0; }
+.reveal-ray { position: absolute; left: -1200px; top: -22px; width: 2400px; height: 44px; background-color: rgba(255,249,207,0.11); }
+.reveal-spark { position: absolute; rotate: 45deg; background-color: #fff9a1; }
+.reveal-ribbon { position: absolute; top: 5%; align-items: center; }
+.reveal-tail { position: absolute; top: 38px; left: -110px; right: -110px; height: 134px; border-width: 9px; border-color: #301939; border-radius: 18px; background-color: var(--shade); }
+.reveal-title {
+    min-width: 744px; margin: 0; padding: 12px 70px;
+    background-color: var(--flag); border-radius: 32px; border-width: 8px; border-color: #301939;
+    border-bottom-width: 14px; font-size: 80px; color: #fff9cb;
+    -unity-text-align: middle-center; -unity-text-outline-width: 7px; -unity-text-outline-color: #49203a;
+}
+.reveal-holder { position: absolute; top: 22%; }
+.card-reveal .card__code { font-size: 27px; height: 46px; min-width: 54px; }
+.card-reveal .card__frame, .card-reveal .card__code { transition-property: background-color; transition-duration: 0.6s; }
+.reveal-identity { position: absolute; top: 66%; align-items: center; }
+.reveal-name { font-size: 60px; color: #fff9dd; -unity-text-outline-width: 6px; -unity-text-outline-color: #2b1745; }
+.reveal-caption { font-size: 32px; color: #b1ffef; -unity-text-outline-width: 3px; -unity-text-outline-color: #132046; }
+.reveal-dots { flex-direction: row; }
+.reveal-dots .collection-dot { width: 48px; height: 48px; border-radius: 24px; margin: 6px; border-width: 5px; }
+.reveal-continue { position: absolute; bottom: 3%; color: #fffded; font-size: 36px; -unity-font-style: bold; }

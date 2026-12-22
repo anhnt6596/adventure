@@ -28,6 +28,14 @@ public class Hand
         BarSlots = bar;
     }
 
+    // The slot of a card, by id; -1 when it is not at hand.
+    public int SlotOf(string id)
+    {
+        for (int i = 0; i < _deck.Length; i++)
+            if (_deck[i] != null && _deck[i].id == id) return i;
+        return -1;
+    }
+
     public CardDef Get(int slot) => slot >= 0 && slot < _deck.Length ? _deck[slot] : null;
 
     public float CooldownLeft(int slot) => slot >= 0 && slot < _cooldown.Length ? _cooldown[slot] : 0f;

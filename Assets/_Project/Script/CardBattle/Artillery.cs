@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 // An artillery card's shell: it drops straight out of the sky onto the spot it was called on, a ring on the ground
@@ -14,7 +13,6 @@ public class Artillery : MonoBehaviour
     static readonly Color ShellColor = new Color(0.15f, 0.15f, 0.17f);
     static readonly Color ShrapnelColor = new Color(1f, 0.6f, 0.2f);
     static readonly Color SmokeColor = new Color(0.4f, 0.4f, 0.43f);
-    static readonly List<IDamageable> Buffer = new List<IDamageable>();
 
     ArtilleryStats _stats;
     float _scale;     // the card's level and gear on its damage
@@ -67,7 +65,7 @@ public class Artillery : MonoBehaviour
         if (_tick <= 0f)
         {
             _tick = SmokeTick;
-            Hurt(_at, _stats.smokeDps * SmokeTick * _scale, _stats.radius * BattleWorld.Tile);
+            Harm.Area(_at, _stats.radius * BattleWorld.Tile, _team, _stats.smokeDps * SmokeTick * _scale, DamageKind.Physical);
         }
         _puff -= dt;
         if (_puff <= 0f)
@@ -94,13 +92,5 @@ public class Artillery : MonoBehaviour
                 _stats.shrapnelDamage * _scale, _stats.shrapnelRadius * BattleWorld.Tile, _team, ShrapnelColor, null,
                 hitsAir: true);
         }
-    }
-
-    void Hurt(Vector3 at, float damage, float radius)
-    {
-        CombatWorld.Instance.Rebuild();
-        CombatWorld.Instance.Overlap(at, radius, _team, Buffer);
-        foreach (var d in Buffer)
-            if (d != null && d.Team != Teams.Universal) Harm.Deal(d, damage, DamageKind.Physical, null);
     }
 }

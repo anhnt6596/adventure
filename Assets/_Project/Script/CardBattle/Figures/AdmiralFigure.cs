@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 // An admiral (Docs/art/ADMIRALS.md) built from his pieces, models made from the admirals' mockup
@@ -23,20 +23,31 @@ public class AdmiralFigure : MonoBehaviour
 
     internal bool Seated => _k == 0f && _goal == 0f;
     internal Transform HeadPiece => _head;
+    internal Transform PropPiece => _prop;
     internal void ShowCast(bool active)
     {
         if (active) _seat.gameObject.SetActive(false);
-        else Pose(_k);
+        else
+        {
+            if (_prop != null) _prop.gameObject.SetActive(true);
+            Pose(_k);
+        }
     }
+
+    // An admiral has one id, his card's, his pictures' and his models' alike: "Admiral" and his name. Null for no admiral's.
+    const string Prefix = "Admiral";
+    public static string CardOf(string who) => Prefix + who;
+    public static string NameOf(string cardId) =>
+        cardId != null && cardId.StartsWith(Prefix, System.StringComparison.Ordinal) ? cardId.Substring(Prefix.Length) : null;
 
     // The admiral called who ("Chief", "Bang", "Frost") under parent; null if his models are missing.
     public static AdmiralFigure Create(string who, Transform parent)
     {
-        string name = "Admiral" + who;
-        var json = Resources.Load<TextAsset>("Models/" + name + "Move");
+        string name = CardOf(who);
+        var json = AssetService.Get<TextAsset>(ModelKey.Of(name + "Move"));
         if (json == null)
         {
-            Debug.LogError($"[AdmiralFigure] no move 'Resources/Models/{name}Move'.");
+            Debug.LogError($"[AdmiralFigure] no move '{name}Move'.");
             return null;
         }
         var go = new GameObject(name) { layer = parent.gameObject.layer };
@@ -141,9 +152,9 @@ public class AdmiralFigure : MonoBehaviour
     static Material Skin(string name)
     {
         if (Skins.TryGetValue(name, out var m) && m != null) return m;
-        var picture = Resources.Load<Texture2D>("Models/" + name + "Skin");
-        if (picture == null) Debug.LogError($"[AdmiralFigure] no skin 'Resources/Models/{name}Skin'.");
-        m = new Material(Resources.Load<Material>("Look/ClothNoShadows")) { name = name + "Skin" };
+        var picture = AssetService.Get<Texture2D>(ModelKey.Of(name + "Skin"));
+        if (picture == null) Debug.LogError($"[AdmiralFigure] no skin '{name}Skin'.");
+        m = new Material(AssetService.Get<Material>("Look/ClothNoShadows")) { name = name + "Skin" };
         m.SetTexture("_BaseMap", picture);
         m.SetColor("_BaseColor", Color.white);
         return Skins[name] = m;

@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-12-22 — Cat islands share only the base and its road
+
+- **Fixed on every cat island**: the main base and the road from it to the bridge. The courtyard floor and its build
+  slots are gone; that ground belongs to each island's own landscape.
+- **Fishing jetty**: no longer on every island. Only the fishing islands have one, each its own.
+- **Hạ Long**: rock towers grow out of the main island too, and all of them are copies of a few shared rocks.
+- **Cat houses**: a house style is a set of house models, and each island uses one set. Every house has the same
+  footprint, so any one can stand in any place.
+
 ## 2026-12-19 — Dog ship and cat island: the looks settled for the game
 
 Reviewed on the mockups (ship.html, cat-island.html) and chosen by the user:

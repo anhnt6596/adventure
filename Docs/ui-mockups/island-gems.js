@@ -1,10 +1,11 @@
 // Local demo only. Anchor each pickup in the water, using the lobby's gem icon.
-function islandGems(T,host,canvas,camera,world,water,balloon,boats,mooring){
+function islandGems(T,host,canvas,camera,world,water,balloon,boats,mooring,landmarks){
   const purse=host.querySelector('#purse'),count=host.querySelector('#gems');
   const shores=[[-36,2],[-33,14],[-23,23],[-10,22],[4,24],[18,21],[31,16],
     [37,5],[36,-8],[29,-16],[20,-24],[6,-26],[-6,-23],[-20,-25],[-35,-21]];
   const drops=new Set(),point=new T.Vector3(),ray=new T.Raycaster();
-  const blockers=world.children.filter(o=>o.isMesh && !o.isSkinnedMesh);
+  const blockers=[...world.children,...Object.values(landmarks).flatMap(o=>o.children)]
+    .filter(o=>o.isMesh && !o.isSkinnedMesh);
   let next=2.5,press=null,previous=null;
   const screen=new T.Vector3(),obstacle=new T.Vector3();
   function overlaps(object,height,radius,w,h){
@@ -36,16 +37,20 @@ function islandGems(T,host,canvas,camera,world,water,balloon,boats,mooring){
   function collect(d){
     if(!drops.has(d)||d.button.hidden) return;
     remove(d);
+    earn(1,d.x,d.y);
+  }
+  // A gem flies from a point on the stage to the purse, which then holds `n` more.
+  function earn(n,x,y){
     const icon=document.createElement('img');
     icon.className='reward';
     icon.src='icons/gem.svg';
     icon.alt='';
     host.append(icon);
     const target=purse.getBoundingClientRect(),bounds=host.getBoundingClientRect();
-    const dx=target.left-bounds.left+20-d.x,dy=target.top-bounds.top+target.height/2-d.y;
-    icon.style.left=(d.x-17)+'px';
-    icon.style.top=(d.y-22)+'px';
-    count.value=String(Number(count.value)+1);
+    const dx=target.left-bounds.left+20-x,dy=target.top-bounds.top+target.height/2-y;
+    icon.style.left=(x-17)+'px';
+    icon.style.top=(y-22)+'px';
+    count.value=String(Number(count.value)+n);
     icon.animate([{transform:'scale(1)'},{transform:'translateY(-18px) scale(1.35)',offset:.23},
       {transform:'translate('+dx+'px,'+dy+'px) scale(.6)'}],
       {duration:520,easing:'ease-in-out'}).onfinish=()=>{
@@ -72,7 +77,7 @@ function islandGems(T,host,canvas,camera,world,water,balloon,boats,mooring){
     if(press&&press.id===e.pointerId&&hit(e)===press.d) collect(press.d);
     press=null;canvas.style.cursor='';
   });
-  return time=>{
+  function update(time){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(time>=next && drops.size<3){
       const start=Math.floor(Math.random()*shores.length);
@@ -103,5 +108,6 @@ function islandGems(T,host,canvas,camera,world,water,balloon,boats,mooring){
       d.button.hidden=!inside||!d.clear;
       d.button.style.transform='translate('+(d.x-24)+'px,'+(d.y-30)+'px)';
     }
-  };
+  }
+  return Object.assign(update,{hit,earn});
 }

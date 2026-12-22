@@ -12,6 +12,9 @@ public static class Kit
     static readonly string[] RoleClasses = { "btn--green", "btn--blue", "btn--red", "btn--purple", "btn--grey" };
     static readonly string[] SizeClasses = { "btn--large", "btn--medium", "btn--icon", "btn--small-icon" };
 
+    // A screen's style sheet, by its name in Resources/Styles.
+    public static StyleSheet Style(string name) => AssetService.Get<StyleSheet>("Styles/" + name);
+
     public static Button Button(string text, Role role, Size size, Action onClick = null)
     {
         var b = new Button(onClick) { text = text };

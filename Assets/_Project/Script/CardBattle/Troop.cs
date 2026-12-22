@@ -89,7 +89,7 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
     public bool Flying => _stats != null && _stats.flying;
     // In a fight: striking its target, or mid-swing.
     public bool Fighting => _locked || (_attack != null && _attack.Swinging);
-    const float FlyHeight = 0.8f;
+    public const float FlyHeight = 0.8f;
 
     public static bool IsFlying(IDamageable d) => d is Component c && c.GetComponent<Troop>() is Troop t && t.Flying;
     // How far above its Position a target's body is drawn: what shots aim at it add this.
@@ -178,10 +178,35 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
         return troop;
     }
 
+    float _frozen, _frozenHurt;   // seconds left in ice, and the share of damage it takes on top meanwhile
+    public bool Frozen => _frozen > 0f;
+
+    // It stops as it is for so many seconds, mid-blow too, and every blow it takes hurts extraDamage more. Frozen again
+    // meanwhile, the longer time and the greater share hold.
+    public void Freeze(float seconds, float extraDamage)
+    {
+        if (seconds <= 0f) return;
+        _frozenHurt = Frozen ? Mathf.Max(_frozenHurt, extraDamage) : extraDamage;
+        _frozen = Mathf.Max(_frozen, seconds);
+        if (_figure != null) _figure.Frozen = true;
+    }
+
+    // How much of a blow it takes, before its defences.
+    public float HurtShare => Frozen ? 1f + _frozenHurt : 1f;
+
+    void Thaw(float dt)
+    {
+        _frozen -= dt;
+        if (!Frozen && _figure != null) _figure.Frozen = false;
+    }
+
     protected override void Update()
     {
         if (_stats != null && _self != null && _self.IsAlive && _world != null && _world.Playing)
-            Think();
+        {
+            if (Frozen) Thaw(Time.deltaTime);
+            else Think();
+        }
         base.Update();
         Climb();
     }
@@ -408,6 +433,44 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
     }
 
     static readonly float[] Once = { 1f }, BothWays = { 1f, -1f };
+
+    // Where it will be standing so many seconds from now, as far as can be told: it walks its way on, turns to what comes
+    // into its view, and stays where it gets to grips with it. Hostile troops are taken to keep walking as they do now.
+    const float ForecastStep = 0.2f;
+    public Vector3 PositionIn(float seconds)
+    {
+        Vector3 at = transform.position;
+        if (_perched || Fighting || _onBuilding && Valid(_target)) return at;
+        float range = _stats.range * BattleWorld.Tile;
+        Vector3? waypoint = _waypoint;
+        for (float t = Mathf.Max(0f, _deploying, _frozen); t < seconds; t += ForecastStep)
+        {
+            Vector3 toward = Vector3.zero;
+            float nearest = Sight;
+            void Look(IDamageable d, Vector3 moved)
+            {
+                if (d == null || !d.IsAlive || !Reachable(d)) return;
+                float gap = Gap(d, at - moved) - BodyRadius;
+                if (gap >= nearest) return;
+                nearest = gap;
+                toward = d.Position + moved - at;
+            }
+            foreach (var other in All)
+                if (other != null && other.Team != Team) Look(other._self, other.Velocity * t);
+            foreach (var s in _world.Structures)
+                if (s != null && !s.Barrier && s.Health.Team != Team && s.Health.Team != Teams.Universal) Look(s.Health, Vector3.zero);
+            if (nearest <= range) break;
+
+            if (waypoint.HasValue && new Vector2(waypoint.Value.x - at.x, waypoint.Value.z - at.z).magnitude <= WaypointReach) waypoint = null;
+            Vector2 way = nearest < Sight ? Flat(toward)
+                : _role != TroopRole.Offensive ? Vector2.zero
+                : waypoint.HasValue ? _world.RouteDirection(waypoint.Value, at, BodyRadius)
+                : _world.AdvanceDirection(Team, at, BodyRadius);
+            way = Vector2.ClampMagnitude(way, 1f);
+            at += new Vector3(way.x, 0f, way.y) * (MoveSpeed * Mathf.Min(ForecastStep, seconds - t));
+        }
+        return at;
+    }
 
     static float SquareHalf(IDamageable t) =>
         t is Component c && c.TryGetComponent<BattleStructure>(out var s) ? s.SquareHalf : 0f;

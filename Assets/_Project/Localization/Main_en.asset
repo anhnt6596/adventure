@@ -1,0 +1,1471 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9620f8c34305754d8cc9a7e49e852d9, type: 3}
+  m_Name: Main_en
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.StringTable
+  m_LocaleId:
+    m_Code: en
+  m_SharedData: {fileID: 11400000, guid: ae6bf7bc4b77783409f110b794a0019f, type: 2}
+  m_Metadata:
+    m_Items: []
+  m_TableData:
+  - m_Id: 1411809280
+    m_Localized: Dog Kingdom Radio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1445363712
+    m_Localized: Deckhand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1449558016
+    m_Localized: Elder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1449558017
+    m_Localized: Where's Spot? He always beats us to the pier!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752320
+    m_Localized: His family sailed east last month. The sea took their last field. Many others had to leave too.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752321
+    m_Localized: See that reef? When I was a pup, we used to race from my doorstep all the way out there.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752322
+    m_Localized: Then the cats took our treasure. Its twelve pieces are scattered across their islands.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752323
+    m_Localized: Our land's been shrinking ever since. Now the tide reaches my doorstep. In a few years, even our sacred ground will be gone.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752324
+    m_Localized: Admiral, let's bring all twelve pieces back so Spot can come home! He still owes me a rematch!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752325
+    m_Localized: Auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752326
+    m_Localized: Skip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752327
+    m_Localized: Ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752328
+    m_Localized: Go!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752329
+    m_Localized: "Morning report, everyone! Blue skies, calm seas, and the wind right behind us\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752330
+    m_Localized: You can all go back to sleep.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752331
+    m_Localized: Up! Get up! We're being shot at!!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752332
+    m_Localized: Guys! Cannon fire from the cat island, at our one-thirty!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752333
+    m_Localized: Those cats again. Somebody go get the Admiral!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752334
+    m_Localized: Admiral, do we fight or do we run?!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752335
+    m_Localized: Choose your Admiral
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752336
+    m_Localized: Choose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752337
+    m_Localized: Confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752338
+    m_Localized: Change
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752339
+    m_Localized: Chieftain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752340
+    m_Localized: Always brings the whole pack.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752341
+    m_Localized: ALL PAWS ON DECK! That means you too, sleepyhead!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752342
+    m_Localized: Guild Master
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752343
+    m_Localized: A martial artist with a mighty palm strike.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752344
+    m_Localized: Let's see if their cannon hits harder than my palm!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752345
+    m_Localized: Lady Frost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752346
+    m_Localized: An ice mage who keeps her cool.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752347
+    m_Localized: A little correction to the forecast. Expect frost.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752348
+    m_Localized: Send in the dogs! Let's clear a path to the enemy base.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752349
+    m_Localized: Tap the {0} card to send it in
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752350
+    m_Localized: Tap the {0} card to build a tower
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752351
+    m_Localized: Tap to activate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752352
+    m_Localized: Tap the cats to drop it on them
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752353
+    m_Localized: Tap a free spot on the grid to build it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752354
+    m_Localized: Open your free chest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752355
+    m_Localized: A free chest is waiting! Open the Shop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752356
+    m_Localized: Play Level 1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752357
+    m_Localized: Off to battle! Tap Battle.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752358
+    m_Localized: Open the free tower chest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752359
+    m_Localized: Towers are here! Open the Shop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752360
+    m_Localized: 'Put the tower in your deck: open Cards'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752361
+    m_Localized: Unlock it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752362
+    m_Localized: Tap the tower card
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752363
+    m_Localized: Pick a deck card to swap it with
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752364
+    m_Localized: Put it in your deck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752365
+    m_Localized: Tap it again to use it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752366
+    m_Localized: RANK UP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752367
+    m_Localized: PROMOTE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752368
+    m_Localized: GEAR
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752369
+    m_Localized: LEVEL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752370
+    m_Localized: Card level can't exceed player level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752371
+    m_Localized: PASSIVE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752372
+    m_Localized: UNLOCK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752373
+    m_Localized: COMMANDER
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752374
+    m_Localized: MAKE COMMANDER
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752375
+    m_Localized: REMOVE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752376
+    m_Localized: DECK IS FULL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752377
+    m_Localized: ADD TO DECK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752378
+    m_Localized: MAX LEVEL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752379
+    m_Localized: LEVEL UP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752380
+    m_Localized: This card takes no gear.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752381
+    m_Localized: Top color reached.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752382
+    m_Localized: Unlock this card to equip items.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752383
+    m_Localized: EQUIP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752384
+    m_Localized: FIND
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752385
+    m_Localized: Troops
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752386
+    m_Localized: Health
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752387
+    m_Localized: Damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752388
+    m_Localized: Damage per enemy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752389
+    m_Localized: Damage per volley
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752390
+    m_Localized: Range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752391
+    m_Localized: Guaranteed critical hit every
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752392
+    m_Localized: Shrapnel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752393
+    m_Localized: Smoke
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752394
+    m_Localized: A tower
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752395
+    m_Localized: Rolls from the base over the bridge.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752396
+    m_Localized: Hit any point on the field, including airborne targets.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752397
+    m_Localized: Automatically guards a base post. Up to two guards.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752398
+    m_Localized: "Commander skill \xB7 Costs no meat. Use again after cooldown."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752399
+    m_Localized: Active automatically while in your deck.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752400
+    m_Localized: Spawns a troop every {0}s.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752401
+    m_Localized: Catch {0} meat every {1}s.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752402
+    m_Localized: Cooldown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752403
+    m_Localized: '{0} chance of a double catch.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752404
+    m_Localized: Start with {0} extra gold.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752405
+    m_Localized: '{0} of thrown bones grow giant and deal {1}x damage.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752406
+    m_Localized: "Every {0}s, a chest with {1}\u2013{2} gold lands on a bridge."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752407
+    m_Localized: Arrows poison enemies for {0}s, dealing {1} of max health per second.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752408
+    m_Localized: '{0} troops emerge when base health drops below {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752409
+    m_Localized: Base health +{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752410
+    m_Localized: EDIT DECK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752411
+    m_Localized: CARDS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752412
+    m_Localized: ADMIRALS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752413
+    m_Localized: CARDS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752414
+    m_Localized: TAP A CARD IN YOUR DECK TO SWAP IT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752415
+    m_Localized: CANCEL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752416
+    m_Localized: DECK {0} ({1})
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752417
+    m_Localized: INFO
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752418
+    m_Localized: USE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752419
+    m_Localized: AVERAGE COST
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752420
+    m_Localized: UNLOCK AT LV {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752421
+    m_Localized: '{0}  +{1} shard'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752422
+    m_Localized: '{0}  +{1} shards'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752423
+    m_Localized: Tap for the next ({0} left)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752424
+    m_Localized: Tap to see all
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752425
+    m_Localized: '{0} joins your deck!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752426
+    m_Localized: '{0} is yours!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752427
+    m_Localized: Place {0} outside the red area
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752428
+    m_Localized: Place {0} on a pedestal or the brick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752429
+    m_Localized: Drop {0} on the battlefield
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752430
+    m_Localized: Put {0} in a free fishing spot on the ship
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752431
+    m_Localized: Place {0} on the road or your half of a bridge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752432
+    m_Localized: Place {0} on the brick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752433
+    m_Localized: Bone Basher
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752434
+    m_Localized: Spot Squad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752435
+    m_Localized: Pea Cannon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752436
+    m_Localized: Bone Slinger
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752437
+    m_Localized: Violet Mage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752438
+    m_Localized: Ground Pounder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752439
+    m_Localized: Bomb Head
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752440
+    m_Localized: Reel Pup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752441
+    m_Localized: Start Gold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752442
+    m_Localized: Giant Bone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752443
+    m_Localized: Treasure Rain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752444
+    m_Localized: Armor Up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752445
+    m_Localized: Poison Arrow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752446
+    m_Localized: Garrison
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752447
+    m_Localized: Spot Camp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752448
+    m_Localized: Arrow Tower
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752449
+    m_Localized: Mortar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752450
+    m_Localized: Gatling Gun
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752451
+    m_Localized: Gust
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752452
+    m_Localized: Barrier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752453
+    m_Localized: Artillery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752454
+    m_Localized: Chieftain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752455
+    m_Localized: Guild Master
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752456
+    m_Localized: Lady Frost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752457
+    m_Localized: Spike Wheel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752458
+    m_Localized: Tower Guard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752459
+    m_Localized: Chew Bone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752460
+    m_Localized: Tennis Ball
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752461
+    m_Localized: Chewed Slipper
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752462
+    m_Localized: Food Bowl
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752463
+    m_Localized: Bone Biscuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752464
+    m_Localized: Little Bell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752465
+    m_Localized: Leash
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752466
+    m_Localized: Stick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752467
+    m_Localized: Frisbee
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752468
+    m_Localized: Swim Goggles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752469
+    m_Localized: Rain Boots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752470
+    m_Localized: Whistle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752471
+    m_Localized: Flashlight
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752472
+    m_Localized: Compass
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752473
+    m_Localized: Sausage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752474
+    m_Localized: Baseball Cap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752475
+    m_Localized: Wooden Shield
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752476
+    m_Localized: Iron Helmet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752477
+    m_Localized: Leather Gloves
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752478
+    m_Localized: Wooden Sword
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752479
+    m_Localized: Potion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752480
+    m_Localized: Treasure Map
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752481
+    m_Localized: Bronze Key
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752482
+    m_Localized: Horn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752483
+    m_Localized: Golden Bone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752484
+    m_Localized: Crown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752485
+    m_Localized: Golden Cup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752486
+    m_Localized: Medal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752487
+    m_Localized: Dragon Shield
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752488
+    m_Localized: Spirit Gem
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752489
+    m_Localized: Silver Sword
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752490
+    m_Localized: Spell Book
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752491
+    m_Localized: LV {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752492
+    m_Localized: Golden Pup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752493
+    m_Localized: Battle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752494
+    m_Localized: Map
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752495
+    m_Localized: Shop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752496
+    m_Localized: Quests
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752497
+    m_Localized: Achievements
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752498
+    m_Localized: Daily gift
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752499
+    m_Localized: Chests
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752500
+    m_Localized: Spin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752501
+    m_Localized: Free gems
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752502
+    m_Localized: No turns left today. Come back tomorrow!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752503
+    m_Localized: Coming soon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752504
+    m_Localized: Skip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752505
+    m_Localized: Your cards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752506
+    m_Localized: Your deck is empty. Add cards in Cards.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752507
+    m_Localized: No level yet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752508
+    m_Localized: +1000 Dog Coins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752509
+    m_Localized: +100 Gems
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752510
+    m_Localized: +10 shards each
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946624
+    m_Localized: Unlock all
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946625
+    m_Localized: Reset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946626
+    m_Localized: Back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946627
+    m_Localized: Close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946628
+    m_Localized: Menu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946629
+    m_Localized: Refill energy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946630
+    m_Localized: Log in
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946631
+    m_Localized: Open 1 chest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946632
+    m_Localized: Spin the wheel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946633
+    m_Localized: Play 3 battles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946634
+    m_Localized: Win 1 battle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946635
+    m_Localized: Defeat 30 cats
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946636
+    m_Localized: Play 20 cards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946637
+    m_Localized: Finish 2 battles with an admiral
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946638
+    m_Localized: Reach player level {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946639
+    m_Localized: Clear stage {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946640
+    m_Localized: Log in on {0} days
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946641
+    m_Localized: Complete {0} daily quests
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946642
+    m_Localized: Spin the wheel {0} times
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946643
+    m_Localized: Open {0} chests
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946644
+    m_Localized: Own {0} distinct cards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946645
+    m_Localized: Own {0} admirals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946646
+    m_Localized: Own {0} troop cards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946647
+    m_Localized: Own {0} spell cards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946648
+    m_Localized: Collect {0} item types
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946649
+    m_Localized: Earn {0} coins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946650
+    m_Localized: Defeat {0} cats
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946651
+    m_Localized: Play {0} battles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946652
+    m_Localized: Win {0} battles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946653
+    m_Localized: Play {0} cards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946654
+    m_Localized: Win {0} battles in a row
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946655
+    m_Localized: Win with {0} admirals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946656
+    m_Localized: Upgrade cards {0} times
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946657
+    m_Localized: Rank up {0} times
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946658
+    m_Localized: Craft {0} items
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946659
+    m_Localized: Promote cards {0} times
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946660
+    m_Localized: Get {0} cards to level 5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946661
+    m_Localized: Get {0} cards to level 10
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946662
+    m_Localized: Daily quests
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946663
+    m_Localized: Achievements
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946664
+    m_Localized: Resets in {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946665
+    m_Localized: Completed {0}/{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946666
+    m_Localized: Lifetime records
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946667
+    m_Localized: Ready to claim {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946668
+    m_Localized: All rewards claimed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946669
+    m_Localized: All
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946670
+    m_Localized: Journey
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946671
+    m_Localized: Collection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946672
+    m_Localized: Battles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946673
+    m_Localized: Upgrades
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946674
+    m_Localized: Claim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946675
+    m_Localized: Claimed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946676
+    m_Localized: Refill energy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946677
+    m_Localized: +{0} energy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946678
+    m_Localized: Full refill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946679
+    m_Localized: '{0}/{1} left today'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946680
+    m_Localized: Watch ad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946681
+    m_Localized: No ads left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946682
+    m_Localized: Energy full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946683
+    m_Localized: Need {0} more gems
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946684
+    m_Localized: Ad views and prices reset at midnight
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946685
+    m_Localized: Resume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946686
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946687
+    m_Localized: Victory!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946688
+    m_Localized: Defeat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946689
+    m_Localized: Home
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946690
+    m_Localized: Replay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946691
+    m_Localized: Stage {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946692
+    m_Localized: "Stage {0} \xB7 First win"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946693
+    m_Localized: Stage {0} unlocked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946694
+    m_Localized: First battle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946695
+    m_Localized: Training
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946696
+    m_Localized: Player level {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946697
+    m_Localized: Basic Chest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946698
+    m_Localized: Tower Chest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946699
+    m_Localized: "New card \xB7 {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946700
+    m_Localized: '{0} shards'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946701
+    m_Localized: Aim at groups of cats to hit them all with one shell.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946702
+    m_Localized: Send your dogs into battle together.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946703
+    m_Localized: Use Dog Coins to level up your cards.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946704
+    m_Localized: Not enough meat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946705
+    m_Localized: Sort by
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946706
+    m_Localized: Default
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946707
+    m_Localized: View
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946708
+    m_Localized: Grid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946709
+    m_Localized: List
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946710
+    m_Localized: Locked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946711
+    m_Localized: Enough shards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946712
+    m_Localized: MAX
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946713
+    m_Localized: White
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946714
+    m_Localized: Green
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946715
+    m_Localized: Blue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946716
+    m_Localized: Purple
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946717
+    m_Localized: Orange
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946718
+    m_Localized: Red
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946719
+    m_Localized: "{0} \u2192 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946720
+    m_Localized: Promoted!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946721
+    m_Localized: Rank up!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946722
+    m_Localized: New card!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946723
+    m_Localized: Admiral
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946724
+    m_Localized: Tap to continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946725
+    m_Localized: Tap to open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946726
+    m_Localized: NEW!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946727
+    m_Localized: Next chest ({0})
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946728
+    m_Localized: OK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946729
+    m_Localized: Equipment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946730
+    m_Localized: '{0} item ready to equip'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946731
+    m_Localized: '{0} items ready to equip'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946732
+    m_Localized: Find {0} more to promote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946733
+    m_Localized: May drop on stages {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946734
+    m_Localized: Materials needed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946735
+    m_Localized: Craft
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946736
+    m_Localized: No stages drop this item yet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946737
+    m_Localized: Close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946738
+    m_Localized: Attack interval
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946739
+    m_Localized: Move speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946740
+    m_Localized: Armor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946741
+    m_Localized: Charge time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946742
+    m_Localized: Fires at enemies in range.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946743
+    m_Localized: Push strength
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946744
+    m_Localized: Duration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946745
+    m_Localized: Blows enemies back toward their base.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946746
+    m_Localized: Health per segment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946747
+    m_Localized: Wall segments
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946748
+    m_Localized: Blocks the path with a wall.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946749
+    m_Localized: Battle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946750
+    m_Localized: Edit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946751
+    m_Localized: Fight!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946752
+    m_Localized: Deck {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946753
+    m_Localized: Done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946754
+    m_Localized: Owned cards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946755
+    m_Localized: LV {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946756
+    m_Localized: Select admirals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946757
+    m_Localized: Make commander
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946758
+    m_Localized: Commander
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946759
+    m_Localized: Choose a seat for {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946760
+    m_Localized: Swap with {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946761
+    m_Localized: No reserve admirals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946762
+    m_Localized: Stage {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946763
+    m_Localized: Destroy the cat base
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946764
+    m_Localized: Dog Coins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946765
+    m_Localized: Experience
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946766
+    m_Localized: Gems
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946767
+    m_Localized: Random card shards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946768
+    m_Localized: Rewards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946769
+    m_Localized: "Deck full \xB7 Remove a card first"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946770
+    m_Localized: Lucky Wheel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946771
+    m_Localized: Spin free
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946772
+    m_Localized: Watch ad  {0}/{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946773
+    m_Localized: "Spinning\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946774
+    m_Localized: New spins in {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946775
+    m_Localized: You won!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946776
+    m_Localized: Great Chest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1189955928064
+    m_Localized: Navigator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1189976899584
+    m_Localized: Cat Gunner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1189981093888
+    m_Localized: Aw, crud. We're out of cannonballs!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170907602944
+    m_Localized: 'Drop {0} on the fight: the deck, the ramp, the bridge or before the cats'' house'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15948784762880
+    m_Localized: 'Camera follows skills: ON'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15948826705920
+    m_Localized: 'Camera follows skills: OFF'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28007391985664
+    m_Localized: Hey, three against one?! Admiral, heeelp!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28007488454656
+    m_Localized: Ganging up, are we? Nobody does that better than my pack!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28007488454657
+    m_Localized: Haha! Let me help. Watch this palm!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28007488454658
+    m_Localized: Three cats? How about three statues?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33189668487168
+    m_Localized: Come on, pack! Charge!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35143916355584
+    m_Localized: Freeze
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35143924744192
+    m_Localized: Damage to frozen enemies
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35143924744193
+    m_Localized: An umbrella flies over the enemy, freezing everyone under its ice rain.
+    m_Metadata:
+      m_Items: []
+  references:
+    version: 2
+    RefIds: []

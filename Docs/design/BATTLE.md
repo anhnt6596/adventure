@@ -51,6 +51,11 @@ bầy        = nhanh, đông, yếu, quấy rối và chiếm chỗ
 
 Thẻ sau có thể cùng vai trò nhưng phải đổi lấy một điểm yếu hay khả năng mới, không làm thẻ khởi đầu thành vô dụng.
 
+### Sức mạnh quân địch
+
+- Mỗi quân địch giống một thẻ: có chỉ số cơ bản ở level 1 và % tăng mỗi level đặt riêng cho nó. Level chỉ tăng máu và sát thương.
+- Mỗi stage đặt một level địch. Mọi quân địch trong stage đó ra trận ở level này.
+
 ### Hành vi và mục tiêu
 
 - Mỗi thẻ quân có một thứ tự ưu tiên mục tiêu khi có nhiều mục tiêu gần. Người chơi điều khiển kết quả qua việc chọn thẻ, vị trí và thời điểm, không qua điều khiển lính.
@@ -81,9 +86,10 @@ Thẻ sau có thể cùng vai trò nhưng phải đổi lấy một điểm yế
 Đô đốc là con chó ngồi trên ngai của tàu.
 
 - Mỗi deck mang **1–3** Đô đốc khác nhau, ở các slot riêng. Deck không có Đô đốc là không hợp lệ. Đầu game người chơi chọn 1 trong 3 Đô đốc khởi đầu (xem [FTUE.md](FTUE.md)).
-- Mỗi bộ có một **Thủy sư** và tối đa hai Đô đốc phụ. Mọi Đô đốc trong đội đều đóng góp nội tại.
+- Mỗi bộ có một **Thủy sư** và tối đa hai Đô đốc phụ. Nội tại phải mở khóa mới có, và chỉ chạy khi Đô đốc ngồi ghế sau (ghế phụ), không chạy ở ghế Thủy sư.
 - Trong bảng kĩ năng, dùng hai nhãn **Nội tại** và **Kĩ năng Thủy sư**. Chỉ Thủy sư được kích hoạt kĩ năng thứ hai.
 - Skill không tốn thịt, dùng lại được, chỉ có thời gian init và cooldown.
+- Người chơi có cài đặt **camera theo chiêu**, nằm ở màn tạm dừng. Bật (mặc định): camera bay theo mọi lần tung chiêu. Tắt: chỉ theo lần đầu tiên mỗi chiêu được tung ra. Chiêu xong thì camera về thẳng góc nhìn trận, không quay lại chỗ Đô đốc. Với Mưa băng, camera mở đầu nhìn ngang Bà Sương, xoay về đúng góc nhìn trận rồi chạy theo ô dọc đường.
 - Skill không nằm trong danh sách thẻ đánh mà ở riêng góc phải màn hình.
 - Đổi Thủy sư sẽ đổi kĩ năng kích hoạt. Khi bổ nhiệm một Đô đốc phụ, Thủy sư cũ chuyển sang vị trí phụ của người đó.
 
@@ -94,16 +100,29 @@ Mỗi con một hướng chơi. Chi tiết skill chốt khi thiết kế tướn
 | Hướng | Đô đốc | Màu | Skill |
 | --- | --- | --- | --- |
 | Gây sát thương | Bang chủ | Chưa chọn | **Chưởng Rồng** (xem dưới) |
-| Khống chế | Bà Sương | Xanh nhạt | Đóng băng quân địch trong một vùng |
+| Khống chế | Bà Sương | Xanh nhạt | **Mưa băng** (xem dưới) |
 | Gọi quân | Tù trưởng | Xanh xám | Gọi 2 chó săn đi bốn chân. Sau khi mở khóa nâng cấp kỹ năng, mỗi lần gọi được 3 con. |
 
 ### Bang chủ
 
 - Con chó trong vai bang chủ một bang võ hiệp. Tên trong game là tên của mình, không dùng tên Kim Dung.
-- Skill **Chưởng Rồng**: nhắm một vị trí trên bản đồ. Rồng bay từ tàu đến điểm đã chọn, gây sát thương và đẩy lùi tại đó.
+- Skill **Chưởng Rồng**: nhắm một vị trí trên bản đồ. Rồng bay từ tàu đến điểm đã chọn, gây sát thương tại đó, không đẩy lùi.
+  Chạm vào thẻ thì tự nhắm chỗ đông quân địch nhất, tính theo vị trí chúng sẽ đứng lúc rồng tới nơi. Kéo thẻ thì rơi đúng chỗ thả.
 - **Nội tại 1**: khi Chưởng Rồng chạm đất, rồng lớn vỡ thành 5 rồng con văng ngẫu nhiên ra xung quanh điểm rơi.
 - **Nội tại 2**: định kỳ bắn một rồng nhỏ từ chỗ Bang chủ ngồi về nhà chính đối thủ. Vừa qua mép mái khoang, rồng chọn làn ngẫu nhiên và liệng xuống làn đó. Khi xuống ngang tầm lính, rồng bay thẳng dọc bản đồ. Mỗi khi chạm mục tiêu, rồng gây sát thương. Nếu đòn đó kết liễu mục tiêu, rồng bay tiếp. Nếu mục tiêu sống sót, rồng phát nổ tại chỗ.
+
+### Bà Sương
+
+- Skill **Mưa băng**: Bà Sương vừa đứng dậy vừa tung chiếc ô lên trời. Ô bung to ra và bay từ phía mình sang phía đối thủ, mưa băng rơi dưới tán ô suốt đường bay, dừng khi mưa chạm nhà chính đối thủ. Quân địch dính mưa bị đóng băng vài giây, số giây tăng theo nâng cấp. Tới nơi, ô thu nhỏ rồi biến mất, hiện lại trên tay bà và bà ngồi xuống.
+- Quân địch đang bị đóng băng nhận thêm 100% sát thương (gấp đôi) khi Bà Sương ở cấp 1.
+- **Nội tại**: định kỳ bắn một tia băng vào kẻ địch gần cầu nhất, đóng băng nó.
+
+### Tù trưởng
+
+- Skill **Gọi chó săn**: Tù trưởng đứng dậy, chĩa gậy, đầu lâu trên gậy phun luồng khói ma thuật xuống boong. Mỗi chó săn hiện ra trong khói, chạy tới nhà chính đối thủ, cắn một cái rồi biến mất.
+- **Nội tại**: định kỳ thả một đám mây mù xuống chỗ đông quân địch nhất. Quân địch trong mây bị làm chậm và mất máu mỗi giây.
 
 ### Đô đốc dự kiến
 
 - Đô đốc năng lực trồng cây (màu chưa chọn).
+- Đô đốc có skill chính tăng sức cho cả đội (chưa chọn con nào).

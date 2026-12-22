@@ -6,9 +6,10 @@ const battleFaces = (() => {
   }
   const available = collection.filter(entry => !entry.locked).map(entry => {
     const [id,cost] = art[entry.f] || [entry.portrait,entry.cost]
-    const image = entry.portrait ? 'img/'+entry.portrait+'.png' : '../../Assets/_Project/Resources/CardPortraits/card_'+id+'.png'
+    const portrait = id==='wizard' ? 'wizard_pup' : entry.portrait
+    const image = portrait ? 'img/'+portrait+'.png' : '../../Assets/_Project/Resources/CardPortraits/'+id+'.png'
     const titles = id==='wizard' ? ['Pháp Sư Tím','Violet Mage'] : id==='artillery' ? ['Pháo Kích','Artillery'] : [entry.title,entry.english]
-    return {...entry,id,cost,image,titles}
+    return {...entry,portrait,id,cost,image,titles}
   })
   function face(entry) {
     const holder = document.createElement('div')

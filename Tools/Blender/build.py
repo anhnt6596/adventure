@@ -14,7 +14,7 @@ sys.path.insert(0, HERE)
 import nature
 
 # Figures with a script of their own, and the battle map's scenery (nature.py, one script for all of it).
-FIGURES = ["DogShip"] + list(nature.FIGURES)
+FIGURES = ["DogShip", "CatForts"] + list(nature.FIGURES)
 
 
 def module_of(figure):

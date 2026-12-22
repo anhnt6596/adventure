@@ -204,11 +204,12 @@
         bone_slinger:['Cún Liệng Xương',12],
         ground_slam:['Cún Nện Đất',20],
         reel_pup:['Cún Giật Cần'],
+        wizard_pup:['Cún Phù Thủy',15],
         admiral_bang:['Bang chủ'],
         admiral_frost:['Bà Sương'],
         admiral_chief:['Tù trưởng']
       }
-      const samples = {'🐱':'bone_slinger','🐶':'bone_basher','🧙':'bone_basher','🦁':'bone_slinger',
+      const samples = {'🐱':'bone_slinger','🐶':'bone_basher','🧙':'wizard_pup','🦁':'bone_slinger',
         '🐯':'ground_slam','⛏️':'reel_pup','🏹':'bone_slinger','🛡️':'ground_slam'}
       const admirals = {'🐕':'admiral_bang','🦮':'admiral_frost','🐺':'admiral_chief'}
       for (const figure of document.querySelectorAll('.tc .fig')) {

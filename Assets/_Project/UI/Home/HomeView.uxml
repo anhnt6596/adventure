@@ -77,11 +77,6 @@
                     <ui:Label name="battle-empty" class="hint" />
                     <ui:Button name="skip-button" />
                     <ui:VisualElement name="cheats" class="cheats">
-                        <ui:Button name="cheat-coins" class="cheat" />
-                        <ui:Button name="cheat-gems" class="cheat" />
-                        <ui:Button name="cheat-shards" class="cheat" />
-                        <ui:Button name="cheat-unlock" class="cheat" />
-                        <ui:Button name="cheat-reset" class="cheat" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>

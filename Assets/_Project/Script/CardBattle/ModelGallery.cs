@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
@@ -52,15 +52,29 @@ public class ModelGallery : MonoBehaviour
     DogShip _ship;
     AdmiralFigure _admiral;
     DragonPalmVisual _dragon;
+    ChiefSkills _chief;
+    FrostSkills _frost;
+    SkillCats _cats;
+    static readonly string[] Commanders = { "Bang", "Chief", "Frost" };
+    static readonly string[] CommanderLabels = { "Bang chủ", "Tù trưởng", "Bà Sương" };
+    string _commander = "Bang";
+    bool _reseat;
+    int _pack = 2, _freeze = 2;
     int _fragments = 5;
     bool _followDragon = true;
     CatIsland _island;
     DogIsland _preview;
+    CatIslandMix _mix;
+    IslandRecipe _recipe;
+    readonly bool[] _keep = new bool[IslandRecipe.Parts];   // the parts a roll leaves as they are
+    readonly System.Random _roll = new System.Random();
     bool _previewShip, _previewLight;
     Vector3 _overview;
     float _overviewWidth;
     UniversalRenderPipelineAsset _previewPipeline;
     float _savedShadowDistance;
+    CatFortPreview _fort;
+    Vector3 _fortFocus;
     GameObject _floor;
     Camera _cam;
     float _hour = 12f, _litHour = -1f;
@@ -92,7 +106,7 @@ public class ModelGallery : MonoBehaviour
         _floor.name = "Floor";
         Destroy(_floor.GetComponent<Collider>());
         _floor.transform.localScale = new Vector3(4f, 1f, 4f);
-        var floor = new Material(Resources.Load<Material>("Look/Ground"));
+        var floor = new Material(AssetService.Get<Material>("Look/Ground"));
         floor.SetColor("_BaseColor", new Color(0.55f, 0.62f, 0.48f));
         _floor.GetComponent<Renderer>().sharedMaterial = floor;
         _stage = new GameObject("Stage") { layer = BattleVisual.Layer }.transform;
@@ -134,12 +148,20 @@ public class ModelGallery : MonoBehaviour
                 if (who == "Bang") _dragon = _admiral.gameObject.AddComponent<DragonPalmVisual>();
                 return chair != null ? Bounds(chair.transform) : Bounds(seat);
             }));
-        _lists[5].Add(new Entry("Chưởng Rồng · Island", parent =>
+        // The three admirals on the island's ship, the one picked in the middle chair: only he casts the main skill;
+        // every one's passive can run. Practice cats walk down the main axis for the skills to hit.
+        _lists[5].Add(new Entry("Đô đốc · Island", parent =>
         {
             var island = CatIsland.Create(parent, GuardHeight());
-            island.Ship.SeatOfficers("Bang", "Frost", "Chief");
+            var sides = System.Array.FindAll(new[] { "Bang", "Frost", "Chief" }, who => who != _commander);
+            island.Ship.SeatOfficers(_commander, sides[0], sides[1]);
+            _cats = new SkillCats(island.transform) { Shown = true };
             foreach (var actor in island.Ship.GetComponentsInChildren<AdmiralFigure>(true))
+            {
                 if (actor.name == "AdmiralBang") _dragon = actor.gameObject.AddComponent<DragonPalmVisual>();
+                if (actor.name == "AdmiralChief") (_chief = actor.gameObject.AddComponent<ChiefSkills>()).Setup(island.transform, _cats);
+                if (actor.name == "AdmiralFrost") (_frost = actor.gameObject.AddComponent<FrostSkills>()).Setup(island.transform, _cats);
+            }
             return new Bounds(CatIsland.BridgeMiddle, Vector3.one);
         }));
         _lists[5].Add(new Entry("Tù trưởng · Chó săn", parent =>
@@ -164,22 +186,24 @@ public class ModelGallery : MonoBehaviour
             CatIsland.Create(parent, GuardHeight());
             return new Bounds(CatIsland.BridgeMiddle, Vector3.one);
         }));
+        for (int i = 0; i < CatFortPreview.Labels.Length; i++)
+        {
+            int number = i + 1;
+            _lists[4].Add(new Entry($"{number:00} · {CatFortPreview.Labels[i]}", parent =>
+            {
+                _fort = new CatFortPreview(parent, number);
+                return new Bounds(parent.position + Vector3.up * 2.1f, new Vector3(4, 4.8f, 4));
+            }));
+        }
         AddIsland("Đảo Chó", "DogIsland", new Vector3(-2,5,0), 82);
         AddIsland("Tàu Chó · Sơn hải quân", "DogShipPaint", new Vector3(0,.9f,0), 9);
-        string[] islands = { "Bến Cá", "Vịnh Trăng", "Sống Núi", "Quần đảo", "Thành Móng Vuốt",
-            "Vịnh Cá Mây", "Rừng Nấm Mơ", "Đảo Mèo Khối", "Tam Cốc" };
-        for (int i = 1; i <= islands.Length; i++)
-        {
-            var center = i switch
-            {
-                6 => new Vector3(25,3,51),
-                7 => new Vector3(54,3,51),
-                8 => new Vector3(31,4,52),
-                9 => new Vector3(44,2,55),
-                _ => new Vector3(40,2,51)
-            };
-            AddIsland($"{i:00} · {islands[i-1]}", $"CatMap{i:00}", center, i <= 3 ? 60 : 75);
-        }
+        if (CatIslandKit.Load())
+            foreach (var (label, recipe) in CatIslandKit.Presets)
+                _lists[6].Add(new Entry(label, parent =>
+                {
+                    System.Array.Clear(_keep, 0, _keep.Length);
+                    return Mix(parent, recipe);
+                }));
         Pick(0);
     }
 
@@ -196,6 +220,71 @@ public class ModelGallery : MonoBehaviour
             return new Bounds(_overview, Vector3.one);
         }));
     }
+
+    Bounds? Mix(Transform parent, IslandRecipe recipe)
+    {
+        _recipe = recipe;
+        _mix = CatIslandMix.Create(parent, recipe);
+        var (center, width) = CatIslandKit.Shapes[recipe.shape].Key switch
+        {
+            "dream" => (new Vector3(25, 3, 51), 75f),
+            "magic" => (new Vector3(54, 3, 51), 75f),
+            "cube" => (new Vector3(31, 4, 52), 75f),
+            "karst" => (new Vector3(44, 2, 55), 75f),
+            "tiny" => (new Vector3(40, 1.5f, 48), 40f),
+            "halong" => (new Vector3(41, 4, 56), 86f),
+            "mekong" => (new Vector3(47, 2, 54), 78f),
+            "basalt" => (new Vector3(44, 2, 52), 72f),
+            "bay" or "cove" or "ridge" => (new Vector3(40, 2, 51), 60f),
+            _ => (new Vector3(40, 2, 51), 75f),
+        };
+        _previewShip = false;
+        _overview = parent.TransformPoint(center);
+        _overviewWidth = width;
+        return new Bounds(_overview, Vector3.one);
+    }
+
+    // The camera stays where it is unless the island's shape changes.
+    void Remix(IslandRecipe recipe)
+    {
+        bool moved = recipe.shape != _recipe.shape;
+        if (_mix != null)
+        {
+            _mix.gameObject.SetActive(false);
+            Destroy(_mix.gameObject);
+        }
+        Mix(_stage, recipe);
+        if (moved) IslandOverview();
+    }
+
+    // The mockup's panel: each part with its choice and whether a roll keeps it, and the cats' base.
+    void MixPanel()
+    {
+        GUILayout.Label($"{_mix.TriangleCount:N0} tris");
+        var next = _recipe;
+        if (GUILayout.Button("Trộn ngẫu nhiên")) next = CatIslandKit.Roll(_roll, _recipe, _keep);
+        GUILayout.Label("Tích để giữ khi trộn");
+        for (int part = 0; part < IslandRecipe.Parts; part++)
+        {
+            _keep[part] = GUILayout.Toggle(_keep[part], CatIslandKit.PartNames[part]);
+            next[part] = Step(next[part], CatIslandKit.Count(part), CatIslandKit.Label(part, next[part]));
+        }
+        GUILayout.Label("Nhà chính");
+        next.fort = Step(next.fort, CatIslandKit.Forts.Length, CatIslandKit.Forts[next.fort]);
+        if (!next.Equals(_recipe)) Remix(next);
+    }
+
+    static int Step(int value, int count, string label)
+    {
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Button("‹", GUILayout.Width(28f))) value = (value + count - 1) % count;
+        GUILayout.Label(label);
+        if (GUILayout.Button("›", GUILayout.Width(28f))) value = (value + 1) % count;
+        GUILayout.EndHorizontal();
+        return value;
+    }
+
+    bool OnIsland => _preview != null || _mix != null;
 
     // Do not frame the sea mesh, which extends all the way to the horizon.
     void IslandOverview()
@@ -236,7 +325,7 @@ public class ModelGallery : MonoBehaviour
             _distance = Mathf.Max(1.5f, bounds.extents.magnitude * 3f);
         }
         _cam.fieldOfView = GalleryFov;
-        if (_preview != null)
+        if (OnIsland)
         {
             _floor.SetActive(false);
             IslandOverview();
@@ -245,6 +334,12 @@ public class ModelGallery : MonoBehaviour
                 ToggleIslandLight();
                 _previewLight = true;
             }
+        }
+        if (_fort != null)
+        {
+            _fortFocus = _focus;
+            _yaw = -26f;
+            _pitch = 20f;
         }
         if (_island != null)
         {
@@ -308,12 +403,23 @@ public class ModelGallery : MonoBehaviour
         }
     }
 
-    void Clear()
+    bool SkillCamera => (_dragon != null && _dragon.Following) || (_chief != null && _chief.Following) ||
+                        (_frost != null && _frost.Following);
+
+    void EndSkillShots()
     {
         if (_dragon != null) _dragon.EndShot();
+        if (_chief != null) _chief.EndShot();
+        if (_frost != null) _frost.EndShot();
+    }
+
+    void Clear()
+    {
+        EndSkillShots();
         if (_previewLight && _restoreDaylight != null) ToggleIslandLight();
         _previewLight = false;
         _preview = null;
+        _mix = null;
         // Destroy is deferred. Exclude outgoing models from this frame's component searches.
         for (int i = _stage.childCount - 1; i >= 0; i--)
         {
@@ -328,7 +434,11 @@ public class ModelGallery : MonoBehaviour
         _ship = null;
         _admiral = null;
         _dragon = null;
+        _chief = null;
+        _frost = null;
+        _cats = null;
         _island = null;
+        _fort = null;
         EdgeFog(false);
         _floor.SetActive(true);
     }
@@ -421,13 +531,24 @@ public class ModelGallery : MonoBehaviour
         sea.transform.SetParent(parent, false);
         sea.transform.localPosition = new Vector3(0f, y, 0f);
         sea.transform.localScale = new Vector3(20f, 1f, 20f);
-        sea.GetComponent<Renderer>().sharedMaterial = Resources.Load<Material>("Look/Sea");
+        sea.GetComponent<Renderer>().sharedMaterial = AssetService.Get<Material>("Look/Sea");
     }
 
     void Update()
     {
         Dim();
-        if (_dragon != null && _dragon.Following) return;
+        if (_fort != null)
+        {
+            _fort.Tick(Time.deltaTime);
+            if (_fort.Deployed)
+            {
+                _yaw -= _fort.CameraTurn;
+                _focus = Vector3.Lerp(_focus, _fort.Focus, 1f - Mathf.Exp(-7f * Time.deltaTime));
+            }
+        }
+        if (_reseat) { _reseat = false; Pick(_picked); }
+        _cats?.Tick(Time.deltaTime, _cam);
+        if (SkillCamera) return;
         var mouse = Mouse.current;
         if (mouse != null)
         {
@@ -438,11 +559,11 @@ public class ModelGallery : MonoBehaviour
             {
                 Vector2 d = mouse.delta.ReadValue();
                 _yaw += d.x * 0.3f;
-                _pitch = Mathf.Clamp(_pitch - d.y * 0.3f, _preview != null ? 12f : -10f, 85f);
+                _pitch = Mathf.Clamp(_pitch - d.y * 0.3f, OnIsland || _fort != null ? 12f : -10f, 85f);
             }
             float wheel = mouse.scroll.ReadValue().y;
             if (!overPanel && Mathf.Abs(wheel) > 0.01f)
-                _distance = Mathf.Clamp(_distance * (wheel > 0f ? 0.9f : 1.1f), 0.5f, _preview != null ? 340f : 60f);
+                _distance = Mathf.Clamp(_distance * (wheel > 0f ? 0.9f : 1.1f), 0.5f, OnIsland ? 340f : 60f);
         }
         if (_previewLight && _restoreDaylight != null)
         {
@@ -498,7 +619,7 @@ public class ModelGallery : MonoBehaviour
 
     void BeginIslandRender(ScriptableRenderContext context, Camera cam)
     {
-        if (cam != _cam || _preview == null || _previewPipeline != null) return;
+        if (cam != _cam || !OnIsland || _previewPipeline != null) return;
         _previewPipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
         if (_previewPipeline == null) return;
         _savedShadowDistance = _previewPipeline.shadowDistance;
@@ -548,17 +669,28 @@ public class ModelGallery : MonoBehaviour
         GUILayout.BeginArea(new Rect(w - PanelWidth, 0f, PanelWidth, h), GUI.skin.box);
         if (_picked >= 0 && _picked < list.Count) GUILayout.Label(_boss != null ? $"{_boss.Title}\n{list[_picked].Label}" : list[_picked].Label);
         if (GUILayout.Button("Rebuild")) Pick(_picked);
-        if (_preview != null)
+        if (_mix != null) MixPanel();
+        if (OnIsland)
         {
-            GUILayout.Label($"Baked mesh: {_preview.TriangleCount:N0} tris");
+            if (_preview != null) GUILayout.Label($"Baked mesh: {_preview.TriangleCount:N0} tris");
             if (GUILayout.Button(_previewShip ? "Toàn tàu" : "Toàn đảo")) IslandOverview();
             if (!_previewShip && GUILayout.Button("Cảng"))
             {
-                bool dog = _preview.name == "DogIsland";
+                bool dog = _preview != null;
                 _focus = dog ? new Vector3(26,.4f,0) : new Vector3(40,1,33);
                 _distance = dog ? 39f : 23f;
                 _yaw = dog ? -62f : -38f;
                 _pitch = 27f;
+            }
+        }
+        if (_fort != null && _fort.HasBoss && GUILayout.Button(_fort.Deployed ? "Đặt lại" : "Boss xuất trận"))
+        {
+            _fort.Toggle();
+            if (!_fort.Deployed)
+            {
+                _focus = _fortFocus;
+                _yaw = -26f;
+                _pitch = 20f;
             }
         }
 #if UNITY_EDITOR
@@ -598,7 +730,8 @@ public class ModelGallery : MonoBehaviour
                 _figure.Detonate(DeathBlast.FuseTime, at => BlastMark.Show(at, 1f, new Color(1f, 0.55f, 0.15f)));
             GUI.enabled = true;
         }
-        if (_dragon != null)
+        if (_cats != null) SkillsPanel();
+        if (_dragon != null && (_cats == null || _commander == "Bang"))
         {
             GUILayout.Label("Dragon Palm");
             _followDragon = GUILayout.Toggle(_followDragon, "Theo chiêu");
@@ -650,7 +783,7 @@ public class ModelGallery : MonoBehaviour
             if (_dragon == null && GUILayout.Button("Ship arrives")) _island.Arrive();
             if (GUILayout.Button("Battle camera"))
             {
-                if (_dragon != null) _dragon.EndShot();
+                EndSkillShots();
                 BattleView();
             }
             if (GUILayout.Button(_island.CombatOnly ? "Show dressing" : "Combat strip only")) _island.CombatOnly = !_island.CombatOnly;
@@ -669,6 +802,53 @@ public class ModelGallery : MonoBehaviour
         GUILayout.Label("Drag: turn   Wheel: zoom");
         GUILayout.EndArea();
         if (_lighting) LightingPanel();
+    }
+
+    // The island's admirals: who sits in the middle, his main skill, and the passives of all three.
+    void SkillsPanel()
+    {
+        GUILayout.Space(8f);
+        GUILayout.Label("Thủy sư (ghế giữa)");
+        int seated = System.Array.IndexOf(Commanders, _commander);
+        int pick = GUILayout.SelectionGrid(seated, CommanderLabels, 3);
+        if (pick != seated)
+        {
+            _commander = Commanders[pick];
+            _reseat = true;
+        }
+        if (_commander != "Bang") _followDragon = GUILayout.Toggle(_followDragon, "Theo chiêu");
+        var follow = _followDragon ? _cam : null;
+        if (_commander == "Chief" && _chief != null)
+        {
+            GUILayout.Label("Gọi chó săn · số chó");
+            _pack = GUILayout.SelectionGrid(_pack - 1, new[] { "1", "2", "3" }, 3) + 1;
+            GUI.enabled = !_chief.Busy;
+            if (GUILayout.Button("Tung chưởng")) _chief.Cast(_pack, follow);
+            GUI.enabled = true;
+        }
+        if (_commander == "Frost" && _frost != null)
+        {
+            GUILayout.Label("Mưa băng · đóng băng (giây)");
+            _freeze = GUILayout.SelectionGrid(_freeze - 2, new[] { "2", "3", "4" }, 3) + 2;
+            _cats.FreezeSeconds = _freeze;
+            GUI.enabled = !_frost.Busy;
+            if (GUILayout.Button("Tung chưởng")) _frost.Cast(follow);
+            GUI.enabled = true;
+        }
+        GUILayout.Label("Nội tại");
+        if (_dragon != null && _commander != "Bang") _dragon.Repeat = GUILayout.Toggle(_dragon.Repeat, "Rồng bay dọc · 3 giây/lần");
+        if (_chief != null)
+        {
+            _chief.FogAuto = GUILayout.Toggle(_chief.FogAuto, "Mây mù · 6 giây/lần");
+            if (_chief.FogAuto) GUILayout.Label("   " + _chief.FogInfo);
+        }
+        if (_frost != null)
+        {
+            _frost.BeamAuto = GUILayout.Toggle(_frost.BeamAuto, "Tia băng · 4 giây/lần");
+            if (_frost.BeamAuto) GUILayout.Label("   " + _frost.BeamInfo);
+        }
+        bool cats = GUILayout.Toggle(_cats.Shown, "Mèo mục tiêu");
+        if (cats != _cats.Shown) _cats.Shown = cats;
     }
 
     // Live tuning of the daylight the hour dims from: the light at the top of its arc, the ambient and the fog. The
@@ -790,13 +970,11 @@ public class ModelGallery : MonoBehaviour
     // takes it in place of shooting at run time. Run it again after a model changes, or the game keeps the old picture.
     void ExportPortraits()
     {
-        string folder = "Assets/_Project/Resources/" + CardPortrait.BakedFolder;
-        System.IO.Directory.CreateDirectory(folder);
         var written = new List<string>();
-        void Write(string file, Texture2D shot)
+        void Write(string folder, string id, Texture2D shot)
         {
             if (shot == null) return;
-            string path = $"{folder}/{file}.png";
+            string path = $"Assets/_Project/Resources/{folder}/{id}.png";
             System.IO.File.WriteAllBytes(path, shot.EncodeToPNG());
             Destroy(shot);
             written.Add(path);
@@ -804,10 +982,10 @@ public class ModelGallery : MonoBehaviour
         if (config != null)
         {
             foreach (var card in config.deck)
-                if (card != null) Write(CardPortrait.CardFile(card), CardPortrait.Fresh(card));
+                if (card != null) Write(CardPortrait.CardFolder, card.id, CardPortrait.Fresh(card));
         }
         foreach (TroopFigure kind in System.Enum.GetValues(typeof(TroopFigure)))
-            if (kind != TroopFigure.Capsule) Write(CardPortrait.FigureFile(kind), CardPortrait.FreshFigure(kind));
+            if (kind != TroopFigure.Capsule) Write(CardPortrait.FigureFolder, kind.ToString(), CardPortrait.FreshFigure(kind));
 
         UnityEditor.AssetDatabase.Refresh();
         foreach (var path in written)
@@ -819,7 +997,7 @@ public class ModelGallery : MonoBehaviour
                 importer.wrapMode = TextureWrapMode.Clamp;
                 importer.SaveAndReimport();
             }
-        Debug.Log($"[Gallery] exported {written.Count} portraits to {folder}");
+        Debug.Log($"[Gallery] exported {written.Count} portraits");
     }
 #endif
 

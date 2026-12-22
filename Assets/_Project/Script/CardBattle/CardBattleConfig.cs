@@ -5,8 +5,10 @@ using UnityEngine;
 // a post of the keep for the whole match.
 // Passive: never played; it sits in the deck and does its part from the start of the match.
 // Fishing: build the Fishing Dog in an empty fishing slot on the ship.
-// Never set on a card in the config: there the card stays Passive, as it still plays on maps without the ship.
-public enum CardKind { Troop, Mine, Tower, Camp, Roller, Guard, Passive, Shooter, Wind, Barrier, Artillery, Admiral, Fishing }
+// DragonPalm: the Guild Master's skill, a dragon flown from the ship to any spot (the card's artillery stats).
+// IceRain: Lady Frost's skill, her umbrella flown over the lane, freezing whoever its rain touches (the card's frost stats).
+// Fishing is never set on a card in the config: there the card stays Passive, as it still plays on maps without the ship.
+public enum CardKind { Troop, Mine, Tower, Camp, Roller, Guard, Passive, Shooter, Wind, Barrier, Artillery, Admiral, Fishing, DragonPalm, IceRain }
 
 public enum TowerKind { Arrow, Mortar, Gatling }
 
@@ -15,7 +17,7 @@ public enum TowerKind { Arrow, Mortar, Gatling }
 public enum TargetPriority { Nearest, UnitsFirst, StructuresFirst }
 
 // What a troop looks like. Capsule is the placeholder every troop falls back to.
-public enum TroopFigure { Capsule, StickCat, BoneDog, ThrowingDog, CrossbowDog, PlainDog, FishCat, GuardDog, FatCat, Puppy, BombCat, FlyingCat, CrossbowCat, BombDog, AnnouncerDog, PeaDog, ArmoredCat, ArmoredFatCat, WizardDog, ArmoredBoneDog, ArmoredGuardDog, WizardCat, FlyingWizardCat, PersianCat, BeggarCat, MonkCat, ZitherCat, LionCat, NinjaCat, SamuraiCat }
+public enum TroopFigure { Capsule, StickCat, BoneDog, ThrowingDog, CrossbowDog, PlainDog, FishCat, GuardDog, FatCat, Puppy, BombCat, FlyingCat, CrossbowCat, BombDog, AnnouncerDog, PeaDog, ArmoredCat, ArmoredFatCat, WizardDog, ArmoredBoneDog, ArmoredGuardDog, WizardCat, FlyingWizardCat, PersianCat, BeggarCat, MonkCat, ZitherCat, LionCat, NinjaCat, SamuraiCat, RecklessCat }
 
 // The beats of one attack: how long the swing takes before the blow lands, and how fast its shot flies
 // (0 = a melee blow that lands at the end of the swing).
@@ -113,6 +115,7 @@ public class CardDef
     public WindStats wind = new WindStats();
     public BarrierStats barrier = new BarrierStats();
     public ArtilleryStats artillery = new ArtilleryStats();
+    public FrostStats frost = new FrostStats();
     [Tooltip("Admiral card: its one skill, played as a card of this kind (with this card's stats) from the deck's " +
              "admiral slot. A deck holds exactly one admiral.")]
     public CardKind skill = CardKind.Artillery;
@@ -219,6 +222,9 @@ public class CardDef
     // Its cost and cooldown at a level, after the perks that change them.
     public int CostAt(int level) => Mathf.Max(0, cost + Mathf.RoundToInt(Perk(level, PerkKind.Cost)));
     public float CooldownAt(int level) => Mathf.Max(0f, cooldown + Perk(level, PerkKind.Cooldown));
+
+    // Called down on any spot of the field.
+    public bool Strikes => kind == CardKind.Artillery || kind == CardKind.DragonPalm;
 
     // An admiral as it plays in battle: the same card, its kind its skill's.
     public CardDef AsSkill()
@@ -357,6 +363,21 @@ public class ArtilleryStats
     [Min(0f)] public float smokeDps = 8f;
 }
 
+// Lady Frost's ice: whoever it freezes stands still, and every blow it takes meanwhile hurts it more. Her level and gear
+// lengthen the freezing.
+[Serializable]
+public class FrostStats
+{
+    [Tooltip("Seconds an enemy the ice rain touches stays frozen.")]
+    [Min(0f)] public float freeze = 2f;
+    [Tooltip("Share of damage a frozen enemy takes on top of the usual: 1 for twice as much.")]
+    [Min(0f)] public float extraDamage = 1f;
+    [Tooltip("Passive: seconds from one ice beam to the next.")]
+    [Min(1f)] public float beamEvery = 4f;
+    [Tooltip("Passive: seconds the enemy it strikes stays frozen.")]
+    [Min(0f)] public float beamFreeze = 2f;
+}
+
 // A wall set across the road or the player's half of a bridge, one row of build slots, in pieces a slot each with
 // health of their own. It stops the enemy only: an enemy goes round it when it can and bites it only when held up
 // by it; the player's troops climb over it, and fight across it. Flyers pass over.
@@ -468,6 +489,18 @@ public class TowerDef
     public TowerStats stats = new TowerStats();
 }
 
+// One creature, by id: its look and its own numbers. Whoever sends it out names the id.
+[Serializable]
+public class TroopDef
+{
+    public string id;
+    public string displayName;
+    [Tooltip("At level 1.")]
+    public TroopStats stats = new TroopStats();
+    [Tooltip("Health and damage it gains with each level above 1, as a share, each on top of the ones before (0.1 = +10%).")]
+    [Min(0f)] public float levelStats = 0.1f;
+}
+
 // One level of a stage: what the player has to fight with and how the enemy comes at them. Boss: the enemy base is
 // the boss (see BossCat), won by bringing it down.
 public enum LevelMode { Siege, Defend, Boss }
@@ -517,6 +550,11 @@ public class LevelDef
     public int startGold = -1;
     [Tooltip("Map prefab under Resources/Maps; empty for the config's map.")]
     public string mapId;
+    [Tooltip("The cats' island of this level, by its shape's name in the island kit: bay, cove, ridge, chain, boss, dream, " +
+             "magic, cube, karst, tiny, halong, mekong, basalt.")]
+    public string island = "bay";
+    [Tooltip("The level of every enemy troop here.")]
+    [Min(1)] public int enemyLevel = 1;
     [Tooltip("Whether the guards on the enemy base's towers fight.")]
     public bool enemyBaseGuards = true;
     [Tooltip("Items a win of this level may give: each rolls its own chance on every win, twice on the first.")]
@@ -543,6 +581,9 @@ public class LevelDef
     public float chestSpot = -1f;
     [Tooltip("The level's own script, by class name (an ILevelScript), run when the level starts; empty for none.")]
     public string script;
+    [Tooltip("Seconds before the match is on that the enemy already sets out, while the ship is still coming in; at most the " +
+             "whole of the arrival.")]
+    [Min(0f)] public float enemyHeadStart;
     public WaveSettings waves = new WaveSettings();
 }
 
@@ -615,6 +656,15 @@ public struct SpawnGroup
     [Min(0)] public int armoredBrutes;
     [Min(0)] public int wizards;
     [Min(0)] public int flyingWizards;
+    [Tooltip("Any other creatures, by their id in the config's Troops.")]
+    public TroopCount[] troops;
+}
+
+[Serializable]
+public struct TroopCount
+{
+    public string id;
+    [Min(1)] public int count;
 }
 
 // A prize handed out outside a match (the lucky wheel, the daily login): Dog Coin, Gems, chests put in the store,
@@ -832,7 +882,7 @@ public class CardBattleConfig : ScriptableObject
 
     [Header("Gems for ads")]
     [Tooltip("Gems for each ad watched to the end.")]
-    [Min(0)] public int adGems = 10;
+    [Min(0)] public int adGems = 20;
     [Tooltip("Ads a day that pay gems.")]
     [Min(0)] public int adGemsPerDay = 5;
 
@@ -922,7 +972,12 @@ public class CardBattleConfig : ScriptableObject
     [Tooltip("The card the first shop chest opened gives, by id: unlocked at once and put in the deck.")]
     public string firstChestCard;
 
+    [Tooltip("Creatures sent out by id (a wave's Troops).")]
+    public TroopDef[] troops = new TroopDef[0];
+
     [Header("Enemy")]
+    [Tooltip("What an enemy troop not listed in Troops gains with each level, as a creature's Level Stats.")]
+    [Min(0f)] public float enemyLevelStats = 0.1f;
     // The enemy fields the same units as the player: each is a deck card's stats, by card id, so a card's numbers
     // are the same on both sides.
     public string raiderCard = "melee";

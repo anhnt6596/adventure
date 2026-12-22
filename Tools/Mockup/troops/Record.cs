@@ -1,0 +1,490 @@
+// Plays each troop through its moves as a battle drives it (Troop.cs) and writes what every box does, frame by frame,
+// to one file per troop. Unity's axes are turned to three.js's here: z and the turns about x and y change sign.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
+using UnityEngine;
+
+static class Record
+{
+    const float Dt = 1f / 60f;
+    const float Unit = 2048f;      // lengths are written as whole numbers of 1/Unit
+
+    // One troop on its stage: what is recorded (Root), its figure, and what a clip asks of it.
+    sealed class Rig
+    {
+        public Transform Root;
+        public BlockFigure Figure;
+        public Damageable Self;
+        public DynamicUnit Mover;
+        public Action Catch, Gust;
+    }
+
+    sealed class Clip
+    {
+        public string Name;
+        public float Length, Speed, Far;   // Speed: how fast the ground goes by; Far: how far ahead there is something to see
+        public int Every = 1;
+        public bool Once;                  // plays to an end, with nothing to join its start to
+        public Vector3? Target;
+        public Func<Rig, Action<float>> Start;
+        public Func<bool> Done;            // ends it before Length
+    }
+
+    static readonly List<short> Data = new List<short>();
+    static string _config;
+
+    static void Main(string[] args)
+    {
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        _config = File.ReadAllText(args[0]).Replace("\r", "");
+        var index = new List<string>();
+        void Add(string side, string id, string name, string role, Func<Rig> build, params Clip[] clips)
+        {
+            if (args.Length > 2)   // a look on trial: only these, each beside its own
+            {
+                if (Array.IndexOf(args, id, 2) < 0) return;
+                id += ".trial";
+            }
+            string body = Write(id, build, clips, out string seen);
+            File.WriteAllText(Path.Combine(args[1], id + ".js"), body);
+            index.Add($"{{\"id\":\"{id}\",\"side\":\"{side}\",\"name\":\"{name}\",\"role\":\"{role}\"}}");
+            Console.WriteLine($"{id,-16} {body.Length / 1024,5} KB  {seen}");
+        }
+        void Soldier(string side, TroopFigure kind, string name, string role, TroopStats stats) =>
+            Add(side, kind.ToString(), name, role, () => Troop(kind, stats), Moves(stats));
+
+        var melee = Card("melee"); var ranged = Card("ranged");
+        var wizard = Card("wizard"); var guardian = Card("guardian"); var bomber = Card("bomber");
+        var flyer = Stats("\n  flyer:"); flyer.flying = true;
+        var witch = Card("wizard"); witch.flying = true;
+        float heavy = Number(_config, "armoredSpeed");
+        var armoredMelee = Card("melee"); armoredMelee.speed *= heavy;
+        var armoredGuardian = Card("guardian"); armoredGuardian.speed *= heavy;
+
+        Soldier("dog", TroopFigure.BoneDog, "Cún Phang Xương", "Cận chiến", melee);
+        Soldier("dog", TroopFigure.ThrowingDog, "Cún Liệng Xương", "Ném xa", ranged);
+        Soldier("dog", TroopFigure.GuardDog, "Cún Nện Đất", "Hộ pháp", guardian);
+        Soldier("dog", TroopFigure.WizardDog, "Cún Phù Thủy", "Phép", wizard);
+        Add("dog", "Fisher", "Cún Giật Cần", "Câu cá trên tàu", Fishing,
+            new Clip { Name = "Ngồi câu", Length = 8f, Every = 2, Start = _ => _ => { } },
+            new Clip { Name = "Giật cá", Length = FisherShip.CatchLength + 0.8f, Start = r => At(0.2f, r.Catch) });
+
+        Soldier("cat", TroopFigure.RecklessCat, "Mèo Liều", "Lính đảo đầu", Read(Block("RecklessCat")));
+        Soldier("cat", TroopFigure.StickCat, "Mèo Gậy", "Cận chiến", melee);
+        Soldier("cat", TroopFigure.FishCat, "Mèo Xiêm Ném Xương Cá", "Ném xa", ranged);
+        Soldier("cat", TroopFigure.FatCat, "Mèo Mập", "Hộ pháp", guardian);
+        Soldier("cat", TroopFigure.WizardCat, "Mèo Phù Thủy", "Phép", wizard);
+        Soldier("cat", TroopFigure.FlyingWizardCat, "Mèo Phù Thủy Cưỡi Chổi", "Phép, bay", witch);
+        Soldier("cat", TroopFigure.FlyingCat, "Mèo Bay", "Ném xa, bay", flyer);
+        Soldier("cat", TroopFigure.BombCat, "Mèo Đầu Bom", "Chết thì nổ", bomber);
+        Soldier("cat", TroopFigure.CrossbowCat, "Mèo Nỏ", "Đứng trên chòi", null);
+        Soldier("cat", TroopFigure.ArmoredCat, "Mèo Gậy mặc giáp", "Cận chiến", armoredMelee);
+        Soldier("cat", TroopFigure.ArmoredFatCat, "Mèo Mập mặc giáp", "Hộ pháp", armoredGuardian);
+
+        Add("boss", "PersianCat", "Mèo Ba Tư", "Boss ngồi thảm bay", Persian,
+            new Clip { Name = "Ngồi thảm", Length = 8f, Every = 2, Start = _ => _ => { } },
+            new Clip { Name = "Ném búi lông", Length = 4f, Far = 3f, Target = Vector3.forward * 3f, Start = _ => _ => { } },
+            new Clip { Name = "Thổi gió", Length = 2f, Far = 2.4f, Start = r => At(0.2f, r.Gust) }, Hurt());
+        foreach (var (kind, name) in new[] { (TroopFigure.BeggarCat, "Mèo Bang Chủ"), (TroopFigure.MonkCat, "Mèo Đại Sư"),
+                     (TroopFigure.ZitherCat, "Mèo Cầm Ma"), (TroopFigure.LionCat, "Mèo Sư Vương"), (TroopFigure.NinjaCat, "Mèo Ninja"),
+                     (TroopFigure.SamuraiCat, "Mèo Samurai") })
+        {
+            Scene.Clear(1);
+            var skills = Still(kind, 1f).Root.GetComponent<IBossSkills>().Skills.Select(s => s.Name).ToArray();
+            var clips = new List<Clip> { Idle() };
+            if (kind != TroopFigure.ZitherCat) clips.Add(Walk(1f));
+            for (int i = 0; i < skills.Length; i++)
+            {
+                int n = i;
+                BossMoves boss = null;
+                float over = -1f;
+                clips.Add(new Clip
+                {
+                    Name = skills[i], Length = 8f, Far = 3f,
+                    Start = r => { boss = r.Root.GetComponent<BossMoves>(); over = -1f; return At(0.2f, boss.Skills[n].Play); },
+                    // Over once the move has let go and its effects are gone (what he drank keeps him swaying a while).
+                    Done = () =>
+                    {
+                        if (Time.time < 0.3f || boss.Busy || Scene.Roots.Any(t => t.name.StartsWith("Fx") || t.name == "BlastMark")) return false;
+                        if (over < 0f) over = Time.time;
+                        return Time.time > over + (skills[n] == "Uống Rượu" ? 4f : 0.4f);
+                    },
+                });
+            }
+            clips.Add(Hurt());
+            clips.Add(Death(null));
+            Add("boss", kind.ToString(), name, "Boss", () => Still(kind, 1f), clips.ToArray());
+        }
+        if (args.Length == 2) File.WriteAllText(Path.Combine(args[1], "index.js"), "window.TROOPS=[\n" + string.Join(",\n", index) + "\n];\n");
+    }
+
+    // ---------- the cards' numbers ----------
+    static string Block(string id)
+    {
+        int at = _config.IndexOf($"\n  - id: {id}\n", StringComparison.Ordinal);
+        int end = Regex.Match(_config.Substring(at + 5), @"\n  (- id:|\w)").Index;   // the next one, or what follows the last
+        return end > 0 ? _config.Substring(at, end + 5) : _config.Substring(at);
+    }
+
+    static float Number(string text, string key)
+    {
+        var m = Regex.Match(text, $@"\n\s*{key}: (-?[\d.]+)");
+        if (!m.Success) throw new Exception("no " + key);
+        return float.Parse(m.Groups[1].Value);
+    }
+
+    static TroopStats Card(string id) => Read(Block(id).Substring(Block(id).IndexOf("\n    troop:", StringComparison.Ordinal)));
+    static TroopStats Stats(string heading) => Read(_config.Substring(_config.IndexOf(heading, StringComparison.Ordinal)));
+
+    static TroopStats Read(string text)
+    {
+        // A card with no splash or blast of its own writes none: only its own lines count.
+        int end = Regex.Match(text, @"\n    (camp|perks):").Index;
+        string own = end > 0 ? text.Substring(0, end) : text;
+        float Maybe(string key) => Regex.IsMatch(own, $@"\n\s*{key}: ") ? Number(own, key) : 0f;
+        return new TroopStats
+        {
+            attackInterval = Number(own, "attackInterval"), range = Number(own, "range"), speed = Number(own, "speed"),
+            bodyRadius = Number(own, "bodyRadius"), splash = Maybe("splash"), deathBlast = Maybe("deathBlast"),
+            deathBlastRadius = Maybe("deathBlastRadius"), hitsAir = Maybe("hitsAir") > 0f,
+            timing = new AttackTiming { windup = Number(own, "windup"), projectileSpeed = Number(own, "projectileSpeed") },
+        };
+    }
+
+    // ---------- the troops ----------
+    static BattleWorld World = new BattleWorld();
+    static Damageable _dummy;
+
+    static readonly TroopStats Archer = new TroopStats
+        { bodyRadius = 0.55f * 0.72f / 3.2f, range = 1f, attackInterval = 1.35f, timing = new AttackTiming { windup = 0.45f, projectileSpeed = 12f } };
+
+    static Rig Troop(TroopFigure kind, TroopStats stats)
+    {
+        stats ??= Archer;
+        var troop = new GameObject("Troop").AddComponent<Troop>();
+        troop.Stats = stats;
+        var self = troop.gameObject.AddComponent<Damageable>();
+        self.SetHitRadius(stats.bodyRadius);
+        var figure = BlockFigure.Create(kind, troop, stats.bodyRadius * 3.2f);
+        if (stats.flying) figure.transform.localPosition = Vector3.up * global::Troop.FlyHeight;
+        self.Damaged += _ => figure.Flash();
+        HitSpark.Watch(self, stats.bodyRadius * 1.6f + (stats.flying ? global::Troop.FlyHeight : 0f));
+        return new Rig { Root = figure.transform, Figure = figure, Self = self, Mover = troop };
+    }
+
+    static Rig Still(TroopFigure kind, float height)
+    {
+        var at = new GameObject("Spot");
+        var self = at.AddComponent<Damageable>();
+        self.SetHitRadius(height * 0.25f);
+        var figure = BlockFigure.Create(kind, at.transform, height);
+        self.Damaged += _ => figure.Flash();
+        HitSpark.Watch(self, height * 0.5f);
+        return new Rig { Root = figure.transform, Figure = figure, Self = self };
+    }
+
+    static BattleStructure Structure(float radius)
+    {
+        var s = new GameObject("Structure").AddComponent<BattleStructure>();
+        s.Health = s.gameObject.AddComponent<Damageable>();
+        s.Health.SetHitRadius(radius);
+        return s;
+    }
+
+    static Rig Persian()
+    {
+        var def = new BossDef();
+        var s = Structure(def.body.radius);
+        s.Health.Team = Teams.Player;   // whose foe the dummy is
+        World.Playing = true;
+        var boss = BossCat.Build(s, World, def, new TroopStats(), Vector3.forward);
+        HitSpark.Watch(s.Health, 0.7f);
+        return new Rig
+        {
+            Root = s.transform, Figure = s.GetComponentInChildren<BlockFigure>(), Self = s.Health,
+            Gust = () =>
+            {
+                var ahead = new GameObject("Ahead").AddComponent<Damageable>();
+                ahead.transform.position = Vector3.forward * 3f;
+                boss.StartCoroutine((IEnumerator)typeof(BossCat).GetMethod("Gust", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .Invoke(boss, new object[] { ahead }));
+            },
+        };
+    }
+
+    static Rig Fishing()
+    {
+        var at = new GameObject("Deck").transform;
+        var ship = FisherShip.Create(at);
+        return new Rig { Root = at, Figure = ship.Figure, Catch = ship.Catch };
+    }
+
+    // ---------- their moves ----------
+    static Action<float> At(float when, Action what)
+    {
+        bool done = false;
+        return t => { if (!done && t >= when) { done = true; what(); } };
+    }
+
+    static Clip Idle() => new Clip { Name = "Đứng yên", Length = 8f, Every = 2, Start = _ => _ => { } };
+
+    static Clip Walk(float speed, string name = "Đi") => new Clip
+    {
+        Name = name, Length = 4f, Every = 2, Speed = speed,
+        Start = r =>
+        {
+            if (r.Mover != null) r.Mover.Velocity = Vector3.forward * speed;
+            else r.Figure.Moving = Vector3.forward * speed;
+            return _ => { };
+        },
+    };
+
+    static Clip Hurt() => new Clip
+    {
+        Name = "Trúng đòn", Length = 1.2f,
+        Start = r => At(0.2f, () => r.Self.TakeDamage(1f, Striker())),
+    };
+
+    static Component Striker()
+    {
+        var t = new GameObject("Striker").transform;
+        t.position = Vector3.forward * 2f;
+        return t;
+    }
+
+    static Clip Death(TroopStats stats)
+    {
+        bool blast = stats != null && stats.deathBlast > 0f;
+        return new Clip
+        {
+            Name = blast ? "Chết rồi nổ" : "Chết", Length = blast ? 2.6f : 2f, Once = true, Far = blast ? 1f : 0f,
+            Start = r => At(0.3f, () =>
+            {
+                if (blast) r.Figure.Detonate(DeathBlast.FuseTime, at =>
+                    DeathBlast.Go(at, stats.deathBlast, stats.damageKind, stats.hitsAir, stats.deathBlastRadius * BattleWorld.Tile, Teams.Player));
+                else r.Figure.Fall();
+                // The troop goes with its last breath; its body stays behind and plays the fall (Troop.Spawn).
+                if (r.Mover != null) UnityEngine.Object.Destroy(r.Mover.gameObject);
+            }),
+        };
+    }
+
+    static Clip[] Moves(TroopStats given)
+    {
+        var stats = given ?? Archer;
+        bool shoots = stats.timing.projectileSpeed > 0f;
+        float reach = shoots ? 1.7f : stats.range * BattleWorld.Tile + stats.bodyRadius + 0.2f;
+        var clips = new List<Clip> { Idle() };
+        if (stats.flying) clips.Add(Walk(stats.speed, "Bay"));
+        else if (given != null) clips.Add(Walk(stats.speed));
+        clips.Add(new Clip
+        {
+            Name = "Đánh", Length = stats.attackInterval * 2f, Far = shoots ? reach : 0f, Target = Vector3.forward * reach,
+            Start = r => Attack(r, stats),
+        });
+        clips.Add(Hurt());
+        if (given != null) clips.Add(Death(stats));
+        return clips.ToArray();
+    }
+
+    // The troop's own attack beats (AttackRunner), wired as Troop.Spawn and ArcherHut wire them.
+    static Action<float> Attack(Rig r, TroopStats stats)
+    {
+        var f = r.Figure;
+        float speed = stats.timing.projectileSpeed;
+        Action<IDamageable> fire = null;
+        if (f.Holding == BlockFigure.Hold.Crossbow)
+        {
+            var bolt = (Action<Transform>)Delegate.CreateDelegate(typeof(Action<Transform>),
+                typeof(ArcherHut).GetMethod("Bolt", BindingFlags.Static | BindingFlags.NonPublic));
+            fire = t => ThrownProp.Launch(f.Muzzle.position, t, speed, 1f, r.Mover, bolt, f.transform.lossyScale.x,
+                tumble: false, grow: 2.5f, trail: new Color(1f, 1f, 1f, 0.6f));
+        }
+        else if (speed > 0f && f.Throws) fire = t => f.Throw(t, speed, 1f, r.Mover);
+        else if (speed > 0f && f.Casts) fire = t => MagicOrb.Launch(f.Muzzle.position, t, speed, 1f, r.Mover);
+        else if (stats.splash > 0f) fire = t => r.Mover.StartCoroutine(Smash(r, t, stats.splash * BattleWorld.Tile));
+        var runner = new AttackRunner(stats.timing, 1f, stats.attackInterval, Color.white, r.Mover, r.Mover.transform,
+            () => f.transform.position, f, fire);
+        return _ => runner.Tick(_dummy, true, Dt);
+    }
+
+    static IEnumerator Smash(Rig r, IDamageable target, float radius)
+    {
+        while (r.Figure.InBlow && !r.Figure.Landed) yield return null;
+        target.TakeDamage(1f, r.Mover);
+        BlastMark.Show(r.Figure.BlowPoint + Vector3.forward * 0.15f, radius, new Color(0.75f, 0.65f, 0.5f));
+    }
+
+    // ---------- the recording ----------
+    static string F(float v) => MathF.Round(v, 4).ToString("0.####");
+    static int Hex(Color c) => (Byte(c.r) << 16) | (Byte(c.g) << 8) | Byte(c.b);
+    static int Byte(float v) => (int)MathF.Round(Mathf.Clamp01(v) * 255f);
+
+    static void Put(List<short> to, float v, float unit)
+    {
+        float n = MathF.Round(v * unit);
+        if (MathF.Abs(n) > short.MaxValue) throw new Exception("too far to write: " + v);
+        to.Add((short)n);
+    }
+    static void Position(List<short> to, Vector3 p) { Put(to, p.x, Unit); Put(to, p.y, Unit); Put(to, -p.z, Unit); }
+    static void Turn(List<short> to, Quaternion q) { Put(to, -q.x, 32767f); Put(to, -q.y, 32767f); Put(to, q.z, 32767f); Put(to, q.w, 32767f); }
+    static void Size(List<short> to, Vector3 s) { Put(to, s.x, Unit); Put(to, s.y, Unit); Put(to, s.z, Unit); }
+
+    // Keeps a run of values, or only the first when nothing in it changes: "offset,count".
+    static string Keep(List<short> run, int width)
+    {
+        int count = run.Count / width;
+        bool still = true;
+        for (int i = width; i < run.Count && still; i++) still = run[i] == run[i - width];
+        if (still) count = 1;
+        int at = Data.Count;
+        Data.AddRange(run.Take(count * width));
+        return $"{at},{count}";
+    }
+
+    // What a renderer looks like: its shape, and for a trail or a ring what it is drawn with.
+    static string Look(Renderer r)
+    {
+        if (r is TrailRenderer t) return $"\"k\":\"trail\",\"w\":{F(t.startWidth)},\"t\":{F(t.time)},\"c\":{Hex(t.startColor)},\"a\":{F(t.startColor.a)}";
+        if (r is LineRenderer l) return $"\"k\":\"ring\",\"r\":{F(l.Radius)},\"w\":{F(l.startWidth)},\"c\":{Hex(l.startColor)},\"a\":{F(l.startColor.a)}";
+        var filter = r.GetComponent<MeshFilter>();
+        string kind = filter != null ? "atlas" : r.Shape.ToString().ToLowerInvariant();
+        string faces = filter != null ? $",\"f\":\"{filter.sharedMesh.name.Split(' ')[1]}\"" : "";
+        Color c = r.sharedMaterial != null ? r.sharedMaterial.color : Color.white;
+        return $"\"k\":\"{kind}\"{faces},\"c\":{Hex(c)},\"a\":{F(c.a)},\"s\":{(r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On ? 1 : 0)}";
+    }
+
+    static bool Shown(Renderer r) => !r.Dead() && r.enabled && r.gameObject.activeInHierarchy;
+    static bool Dead(this Renderer r) => r == null;
+    static int Paint(Renderer r) => r.sharedMaterial != null ? Hex(r.sharedMaterial.color) : 0xffffff;
+
+    sealed class Effect
+    {
+        public Renderer R;
+        public string Look;
+        public int From;
+        public readonly List<short> P = new List<short>(), Q = new List<short>(), S = new List<short>();
+        public readonly List<int> Colours = new List<int>(), Shows = new List<int>();
+        public int Colour, Frames;
+        public bool Show = true;
+    }
+
+    static string Write(string id, Func<Rig> build, Clip[] clips, out string seen)
+    {
+        Data.Clear();
+        string nodes = null;
+        var written = new List<string>();
+        var said = new StringBuilder();
+        int known = 0;
+        foreach (var clip in clips)
+        {
+            Scene.Clear(7);
+            CombatWorld.Instance.Bodies.Clear();
+            World = new BattleWorld();
+            var rig = build();
+            _dummy = null;
+            if (clip.Target is Vector3 at)
+            {
+                _dummy = new GameObject("Dummy").AddComponent<Damageable>();
+                _dummy.transform.position = at;
+                HitSpark.Watch(_dummy, 0.32f);
+                CombatWorld.Instance.Bodies.Add(_dummy);
+            }
+            var drive = clip.Start(rig);
+
+            // Every part of the figure, in the order it was built: the same in every clip.
+            var all = rig.Root.GetComponentsInChildren<Transform>(true);
+            var order = new Dictionary<Transform, int>();
+            for (int i = 0; i < all.Length; i++) order[all[i]] = i;
+            var skins = all.Select(t => t.GetComponent<Renderer>()).ToArray();
+            if (nodes == null)
+            {
+                known = all.Length;
+                nodes = string.Join(",\n", all.Select((t, i) => "{\"p\":" + (i == 0 ? -1 : order[t.parent]) +
+                    (skins[i] is null ? "" : "," + Look(skins[i])) + "}"));
+            }
+            if (all.Length != known) throw new Exception($"{id}/{clip.Name}: built differently from the first clip");
+
+            var p = all.Select(_ => new List<short>()).ToArray();
+            var q = all.Select(_ => new List<short>()).ToArray();
+            var s = all.Select(_ => new List<short>()).ToArray();
+            var colours = all.Select(_ => new List<int>()).ToArray();
+            var shows = all.Select(_ => new List<int>()).ToArray();
+            var fade = new List<string>();
+            float faded = 1f;
+            var effects = new Dictionary<Renderer, Effect>(ReferenceEqualityComparer.Instance);
+            var mine = new HashSet<Renderer>(skins.Where(r => r is not null), ReferenceEqualityComparer.Instance);
+
+            int frames = (int)MathF.Round(clip.Length / Dt), n = 0;
+            for (int frame = 0; frame < frames; frame++)
+            {
+                drive(Time.time);
+                Scene.Frame(Dt);
+                if (clip.Done != null && clip.Done()) break;
+                if (frame % clip.Every != 0) continue;
+                for (int i = 0; i < all.Length; i++)
+                {
+                    var t = all[i];
+                    Position(p[i], i == 0 ? t.position : t.localPosition);
+                    Turn(q[i], i == 0 ? t.rotation : t.localRotation);
+                    Size(s[i], i == 0 ? t.lossyScale : t.localScale);
+                    if (skins[i] is not Renderer r) continue;
+                    Change(shows[i], n, Shown(r) ? 1 : 0, 1);
+                    Change(colours[i], n, Paint(r), -1);
+                    if (r.Fade != faded) { faded = r.Fade; fade.Add($"{n},{F(faded)}"); }
+                }
+                foreach (var r in Scene.All())
+                {
+                    if (mine.Contains(r)) continue;
+                    if (!effects.TryGetValue(r, out var e))
+                    {
+                        if (!Shown(r)) continue;
+                        effects[r] = e = new Effect { R = r, Look = Look(r), From = n };
+                    }
+                    var t = r.transform;
+                    Position(e.P, t.position);
+                    Turn(e.Q, t.rotation);
+                    Size(e.S, t.lossyScale);
+                    Change(e.Shows, e.Frames, Shown(r) ? 1 : 0, 1);
+                    Change(e.Colours, e.Frames, Paint(r), -1);
+                    e.Frames++;
+                }
+                n++;
+            }
+
+            var tracks = Enumerable.Range(0, all.Length).Select(i =>
+                $"[{Keep(p[i], 3)},{Keep(q[i], 4)},{Keep(s[i], 3)}]");
+            string Events(List<int>[] lists) => string.Join(",", lists.Select((l, i) => (l, i)).Where(x => x.l.Count > 2 || x.l.Count == 2 && x.l[0] != 0 || lists == shows && x.l.Count > 0)
+                .Select(x => $"\"{x.i}\":[{string.Join(",", x.l)}]"));
+            var fx = effects.Values.Select(e => $"{{\"at\":{e.From},\"n\":{e.Frames},{e.Look},\"m\":[{Keep(e.P, 3)},{Keep(e.Q, 4)},{Keep(e.S, 3)}]" +
+                (e.Shows.Count > 0 ? $",\"v\":[{string.Join(",", e.Shows)}]" : "") +
+                (e.Colours.Count > 2 ? $",\"cs\":[{string.Join(",", e.Colours)}]" : "") + "}");
+            written.Add($"{{\"name\":\"{clip.Name}\",\"n\":{n},\"fps\":{60 / clip.Every},\"speed\":{F(clip.Speed)},\"far\":{F(clip.Far)},\"once\":{(clip.Once ? 1 : 0)}" +
+                (clip.Target is Vector3 d ? $",\"target\":{F(d.z)}" : "") +
+                $",\"m\":[{string.Join(",", tracks)}],\"v\":{{{Events(shows)}}},\"cs\":{{{Events(colours)}}},\"fade\":[{string.Join(",", fade)}],\n\"fx\":[{string.Join(",\n", fx)}]}}");
+            said.Append($"{clip.Name} {n * clip.Every / 60f:0.0}s/{effects.Count}  ");
+        }
+        seen = said.ToString();
+        string bytes = Convert.ToBase64String(MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(Data)));
+        return $"// Generated by Tools/Mockup/troops/build.mjs from the game's code.\nTROOP({{\"id\":\"{id}\",\"unit\":{F(Unit)}," +
+            (id == "Fisher" ? $"\"water\":{F(FisherShip.Water)}," : "") +
+            $"\"nodes\":[{nodes}],\n\"clips\":[{string.Join(",\n", written)}],\n\"data\":\"{bytes}\"}});\n";
+    }
+
+    // Notes a value at the frame it changes: frame, value, frame, value... usual: what it is taken to be at the start.
+    static void Change(List<int> to, int frame, int value, int usual)
+    {
+        int was = to.Count > 0 ? to[to.Count - 1] : usual;
+        if (value == was) return;
+        to.Add(frame);
+        to.Add(value);
+    }
+}

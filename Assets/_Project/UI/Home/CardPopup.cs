@@ -593,6 +593,10 @@ public class CardPopup : BasePopup
                 if (smoke > 0f) stats.Add((L.Text("cards.smoke"), $"{smoke:0.#}s, {card.artillery.smokeDps * boost:0}/s"));
                 return L.Text("cards.shell");
             }
+            case CardKind.IceRain:
+                stats.Add((L.Text("cards.freeze"), $"{card.frost.freeze * boost:0.##}s"));
+                stats.Add((L.Text("cards.frozenDamage"), $"+{card.frost.extraDamage:P0}"));
+                return L.Text("cards.iceRain");
             case CardKind.Guard:
                 return L.Text("cards.guard");
             default:

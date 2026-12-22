@@ -2,7 +2,7 @@ using Core.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// A home-screen tutorial: everything dims but the one thing to tap next, with an arrow on it and the guide dog
+// A home-screen tutorial: everything dims but the one thing to tap next, with an arrow on it and a box of text
 // saying what to do. What that is
 // comes from the screen as it stands each frame (Next), so a menu closed or a page changed just points back. Once
 // Done, it is marked played in the collection and goes.
@@ -72,9 +72,7 @@ public abstract class HomeGuide : VisualElement
             Home.Reveal(target);
         }
 
-        Rect r = target.worldBound;
-        Rect local = new Rect(this.WorldToLocal(r.position), r.size);
-        _dim.SetCutout(new Rect(local.x - 6f, local.y - 6f, local.width + 12f, local.height + 12f), 12f);
+        Rect local = _dim.CutAround(target);
         float bob = Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f)) * 10f;
         _dim.style.display = _speaker.style.display = _arrow.style.display = DisplayStyle.Flex;
         if (_hintKey != hintKey)
@@ -82,7 +80,7 @@ public abstract class HomeGuide : VisualElement
             _speaker.Text = L.Text(hintKey);
             _hintKey = hintKey;
         }
-        // The dog speaks from the half of the screen the target is not in.
+        // The hint stands in the half of the screen the target is not in.
         _speaker.Place(top: local.center.y > layout.height * 0.5f);
         // The arrow above the target, or below it when it sits too near the top.
         bool below = local.y < 110f;

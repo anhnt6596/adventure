@@ -60,6 +60,43 @@ public static class Cat
         Ear(f, f.Head, 1f, Fur);
     }
 
+    static readonly Color Milk = new Color(0.97f, 0.95f, 0.9f);
+    static readonly Color Scarf = new Color(0.82f, 0.2f, 0.16f);
+    static readonly Color Ink = new Color(0.03f, 0.013f, 0.037f);
+    static readonly Color NoseBrown = new Color(0.3f, 0.12f, 0.14f);
+
+    // The opening's gunner (OceanStage.BuildKitten), block for block, facing +z. It has no limbs, only their empty
+    // joints for the figure's own moves: it fights with its head, eyes shut.
+    public static void BuildReckless(BlockFigure f)
+    {
+        const float chin = 0.405f;
+        f.Body = f.Pivot("Body", null, Vector3.zero);
+        f.LegL = f.Pivot("LegL", f.Body, Vector3.zero);
+        f.LegR = f.Pivot("LegR", f.Body, Vector3.zero);
+        f.Torso = f.Pivot("Torso", f.Body, Vector3.zero);
+        f.Neck = chin;
+        f.ArmL = f.Pivot("ArmL", f.Torso, new Vector3(-0.2f, 0.34f, 0f));
+        f.ArmR = f.Pivot("ArmR", f.Torso, new Vector3(0.2f, 0.34f, 0f));
+        f.Grip = f.Pivot("Grip", f.ArmR, Vector3.zero);
+        f.Box(f.Torso, new Vector3(0f, 0.23f, 0f), new Vector3(0.38f, 0.46f, 0.33f), Milk);
+        f.Box(f.Torso, new Vector3(0f, 0.39f, 0f), new Vector3(0.41f, 0.1f, 0.35f), Scarf);
+
+        var head = f.Head = f.Pivot("Head", f.Torso, new Vector3(0f, chin, 0f));
+        f.Box(head, new Vector3(0f, 0.63f - chin, 0f), new Vector3(0.62f, 0.45f, 0.51f), Milk);
+        var open = f.EyesOpen = f.Pivot("EyesOpen", head, new Vector3(0f, 0.65f - chin, 0f));
+        var shut = f.EyesShut = f.Pivot("EyesShut", head, new Vector3(0f, 0.64f - chin, 0f));
+        for (int side = -1; side <= 1; side += 2)
+        {
+            f.Box(head, new Vector3(side * 0.21f, 0.9f - chin, 0f), new Vector3(0.17f, 0.2f, 0.23f), Milk, new Vector3(0f, 0f, side * 14f));
+            f.Box(open, new Vector3(side * 0.146f, 0f, 0.266f), new Vector3(0.065f, 0.11f, 0.035f), Ink, shadow: false);
+            f.Box(shut, new Vector3(side * 0.146f, 0f, 0.262f), new Vector3(0.13f, 0.03f, 0.03f), Ink, new Vector3(0f, 0f, side * 16f), shadow: false);
+        }
+        f.Box(head, new Vector3(0f, 0.56f - chin, 0.27f), new Vector3(0.084f, 0.057f, 0.05f), NoseBrown, shadow: false);
+        f.Holding = BlockFigure.Hold.Butt;
+        shut.gameObject.SetActive(false);
+        f.LieLift = 0.18f;   // its head, deeper than its body, a little into the ground
+    }
+
     static readonly Color Stock = new Color(0.55f, 0.36f, 0.2f);
     static readonly Color Limbs = new Color(0.35f, 0.22f, 0.12f);
 

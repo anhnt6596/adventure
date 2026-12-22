@@ -55,9 +55,9 @@
     -unity-background-scale-mode: scale-to-fit;
 }
 
-/* Shared face and frame highlights. A control with its own image can override this layer. */
+/* Shared face and frame highlights: bitmaps, as border-radius does not clip a vector background. A control with its own image can override this layer. */
 .btn, .tag, .pill, .pill .lobby-plus, .kit-popup, .refill-box, .page-header {
-    background-image: url("Gloss.svg");
+    background-image: url("Gloss.png");
     -unity-background-scale-mode: stretch-to-fill;
 }
 
@@ -438,7 +438,7 @@
 
 .kit-paper, .kit-popup__body, .refill-content, .gear-sources, .detail__pane {
     background-color: #fff4d9;
-    background-image: url("Paper.svg");
+    background-image: url("Paper.png");
     -unity-background-scale-mode: stretch-to-fill;
     border-color: #92481d;
     border-width: 4px;
@@ -467,7 +467,7 @@
 
 .wheel-dimmer > .wheel-panel, .dimmer > .chest-popup {
     background-color: #fff4d9;
-    background-image: url("Paper.svg");
+    background-image: url("Paper.png");
     -unity-background-scale-mode: stretch-to-fill;
     border-width: 6px;
     border-color: #643322;
@@ -482,7 +482,7 @@
 .wheel-panel .wheel-title, .chest-popup .chest-title {
     align-self: stretch;
     background-color: #ffb347;
-    background-image: url("Gloss.svg");
+    background-image: url("Gloss.png");
     -unity-background-scale-mode: stretch-to-fill;
     margin: -12px -12px 16px -12px;
     padding: 12px 8px;
@@ -512,7 +512,7 @@
 .wheel-panel .wheel-button, .wheel-panel .wheel-close, .chest-popup .chest-ok {
     -unity-font-definition: url("../Fonts/Bungee-Regular.ttf");
     -unity-font-style: normal;
-    background-image: url("Gloss.svg");
+    background-image: url("Gloss.png");
     -unity-background-scale-mode: stretch-to-fill;
     background-color: #3fc94a;
     border-color: #24512f;
@@ -538,7 +538,7 @@
 }
 
 .kit-frame, .card__frame {
-    background-image: url("Frame.svg");
+    background-image: url("Frame.png");
     -unity-background-scale-mode: stretch-to-fill;
     border-width: 6px;
     border-color: #32263e;

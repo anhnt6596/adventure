@@ -23,7 +23,7 @@ live `App`, `CardBattleScope` has no parent and nothing resolves.
 
 | Scope | Lifetime | Holds |
 | --- | --- | --- |
-| `App` | whole session | `ConfigRegistry`, `IEventBus`, `IUISystem`, `ISceneService`, `IInputGate`, save |
+| `App` | whole session | `ConfigRegistry`, `IEventBus`, `IUISystem`, `ISceneService`, `IInputGate`, `SaveService`, `SettingsService` |
 | `GameScope` | one scene | `MainCharStats` + its config, `GameController`, scene objects |
 
 **The rule that bites:** a child scope sees its parent; a parent **never** sees its child.
@@ -74,11 +74,18 @@ UI Toolkit. Two separate paths, on purpose:
 `BasePopup` expects `#dimmer` and `#popup` elements in its UXML. UI Toolkit animations run on
 unscaled time, so popup FX still play at `timeScale = 0`.
 
+### Editor-only UI
+
+A control on the game's screen that only the Unity editor shows (skip the story, a test button) is made with
+`EditorUi` (`UI/Kit/EditorUi.cs`), inside `#if UNITY_EDITOR`: flat grey, square, a plain font, marked `[EDITOR]`, so it is
+told from the game's own UI at a glance. Never dress one with `Kit` or localize it. Cheats do not go on the game's
+screen: they have their windows under DogvsCat/Cheats.
+
 ## Dialogue localization
 
 Edit `Assets/_Project/Script/Editor/Dialogue.csv` as UTF-8. Keep keys stable, quote cells containing commas,
 and preserve placeholders such as `{0}` (the card name shown on the HUD) in both languages.
-Run **DogvsCat > Localization > Import Dialogue CSV** after editing. CSV values replace the matching
+An edited sheet comes in by itself (while playing, once play stops); **DogvsCat > Localization > Import Dialogue CSV** forces it. CSV values replace the matching
 entries in Unity's `Main` String Table Collection. Keys absent from the CSV are retained.
 
 On first Editor load, `DialogueLocalization` sets up the settings, English and Vietnamese locales and
@@ -98,8 +105,58 @@ The startup selectors check the command line, saved preference, device language,
   `IGrid`, `GridTypes`, `PolygonZone`. Placement *views* live in `_Project` (they depend on the
   light system, so they're policy, not mechanism).
 
+## Assets: folders and names
+
+One kind of asset, one folder; the name says which one it is. The path in `Resources` is the asset's address
+(`CardPortraits/bone_basher`), so code finds it from an id by convention, and the same string can be its address when the
+game moves to Addressables.
+
+| Folder | Holds | Name |
+| --- | --- | --- |
+| `Resources/Models/Admirals/` | the admirals, their chair, kits, skins and moves | `Admiral<Who><Part>` |
+| `Resources/Models/Hounds/`, `Dragons/` | the hounds, the dragon | `Hound<Who><Part>`, `Dragon<Part>` |
+| `Resources/Models/CatForts/`, `Islands/`, `Ships/`, `Nature/` | bases, islands, ships, trees and rocks | begins with the kind: `CatFort01` |
+| `Resources/Models/Figures/` | troops and bosses | the figure's name (`BoneDog`) |
+| `Resources/Textures/` | textures code looks up | what it shows |
+| `Resources/CardArt/` | a card's drawn art, used first | the card's id |
+| `Resources/CardPortraits/`, `FigurePortraits/` | pictures shot from the models | the card's id, the figure's name |
+| `Resources/Flags/` | flag and sail pictures | the flag's id |
+| `Resources/Styles/` | a screen's style sheet (`Kit.Style`) | the screen's class |
+| `Resources/Stages/` | a cinematic's stage prefab | the stage's class |
+| `Prefabs/Resources/Maps/` | battle maps | the map's id |
+| `Rendering/Materials/Resources/Look/` | shared materials | the surface, then its variant: `FigureNoShadows` |
+| `UI/Icons/`, `UI/Kit/` | pictures only style sheets point at | what it shows, `kebab-case` |
+| `Configs/<System>/` | config assets | the config's class |
+
+- **Nothing lies loose in the root of a `Resources` folder.** A new kind of asset gets its own folder and a row here.
+- **Names** are English, no spaces, no accents, no `new`, `final`, `copy` or version numbers. From the general to the
+  particular, so relatives sort together: `<Kind><Who><Part>` (`AdmiralBangHead`, `HoundEmberJaw`), and an asset that
+  belongs to another repeats its name and adds what it is (`AdmiralBangHeadSkin`, `AdmiralBangMove`).
+- **One thing, one id, everywhere**: its card, models, pictures, texts and saves (`AdmiralBang`). The id gives the file by
+  itself; a table in code that joins two names of one thing means a name is wrong. Letter for letter: case counts in
+  a build.
+- **Renaming an id that saves hold**: add the old and new names to `CardCollection.Renamed`, or players lose the card.
+- **Only what code looks up by name goes in `Resources`**: everything in it ships, used or not. What a prefab, a style
+  sheet or a serialized field points at stays outside.
+- **`AssetService` is the only door**: `Get<T>(key)`, the key being the path in `Resources`. No other class calls
+  `Resources.Load`. On the web Addressables cannot be had at once, so what a scene needs is loaded beforehand with
+  `await AssetService.Preload<T>(keys)`; a development build lists what was not, when the scene goes.
+- **A folder says what a thing is, never what uses it.** No `Summons`, `Level1`, `Shop`, `Skill`: a hound called by a
+  skill today may be a card's troop tomorrow, and nothing about the file has changed. Who uses it is written in the
+  config. The test for a new folder: would the file still belong if the design changed? The same for names.
+- **Split by number, not ahead of time**: a kind gets its own folder when it has several files; no folder for one that
+  may come, and no more than two levels under `Models`.
+- **A model's folder comes from its name** through `ModelKey.Of(name)`. The table there is the only one; the export
+  scripts read it. A new kind of model: one line in it, and a row here.
+  Code asks by name alone, so moving a kind later is that line and the files, nothing else.
+- **Keep it sorted without being asked.** A folder that has gathered several kinds is split, with its loader and its
+  exporter, in the pass where you notice it.
+- Move or rename an asset together with its `.meta`, or every reference to it breaks.
+
 ## Conventions
 
+- **Work at the system level.** Anything new goes into the system that owns that job, reusing what is there; how, and
+  which system owns what: `.claude/skills/work-at-system-level/SKILL.md`.
 - **Fail loud at wiring boundaries.** A missing registry/gate/component logs an error naming the
   fix — never a silent no-op. (Most of one day's debugging came from silent nulls.)
 - **Explicit over scan.** Drag references; don't auto-discover. The exception is a list that is

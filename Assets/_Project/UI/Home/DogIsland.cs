@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 
 // The same merged batches as island.js. The bake excludes Three's viewer-only Z mirror.
 // Layer 28 and a separate camera keep the lobby out of the active battle.
-public sealed class DogIsland : MonoBehaviour
+public sealed partial class DogIsland : MonoBehaviour
 {
     const int Layer = 28;
     Vector4 _area = new(-64,-64,128,128);
@@ -84,7 +84,7 @@ public sealed class DogIsland : MonoBehaviour
     {
         if (kind == 2 || kind == 5)
         {
-            var water = Own(new Material(Resources.Load<Material>("Look/Sea")));
+            var water = Own(new Material(AssetService.Get<Material>("Look/Water")));
             if (kind == 5)
                 foreach (string property in new[] { "_Shallow", "_Mid", "_Deep" })
                     water.SetColor(property,new Color32(r.ReadByte(),r.ReadByte(),r.ReadByte(),255));
@@ -97,19 +97,19 @@ public sealed class DogIsland : MonoBehaviour
         }
         if (kind == 3)
         {
-            var beam = Own(new Material(Resources.Load<Material>("Look/Ground")));
+            var beam = Own(new Material(AssetService.Get<Material>("Look/Ground")));
             beam.SetColor("_BaseColor",new Color(1,.82f,.36f,.12f));
             return beam;
         }
         string suffix = receive ? "" : "NoShadows";
-        if (kind != 4) return Resources.Load<Material>("Look/Figure"+suffix);
+        if (kind != 4) return AssetService.Get<Material>("Look/Figure"+suffix);
         int index = r.ReadByte();
         if (index>0) return _cloth[index-1];
         int w=r.ReadUInt16(), h=r.ReadUInt16();
         var tex=Own(new Texture2D(w,h,TextureFormat.RGBA32,true){wrapMode=TextureWrapMode.Clamp});
-        tex.LoadRawTextureData(r.ReadBytes(w*h*4));
+        tex.SetPixelData(r.ReadBytes(w*h*4),0);   // the full-size picture only; Apply makes the smaller ones
         tex.Apply(true,true);
-        var cloth=Own(new Material(Resources.Load<Material>("Look/Cloth"+suffix)));
+        var cloth=Own(new Material(AssetService.Get<Material>("Look/Cloth"+suffix)));
         cloth.SetTexture("_BaseMap",tex);
         _cloth.Add(cloth);
         return cloth;
@@ -158,6 +158,7 @@ public sealed class DogIsland : MonoBehaviour
             // Courtyard brick UVs repeat across many tiles. Atlases stay clamped.
             if (repeat) material.GetTexture("_BaseMap").wrapMode=TextureWrapMode.Repeat;
         }
+        if (_eye && joints==0 && node.parent==all[0] && (kind==1 || kind==4)) _solid.Add((node,positions,indices));
         Renderer renderer;
         if (weights != null)
         {
@@ -209,16 +210,17 @@ public sealed class DogIsland : MonoBehaviour
         int clips=r.ReadUInt16();
         for(int i=0;i<clips;i++) _clips.Add(new Clip(r,all));
         foreach(var clip in _clips) clip.Play(0);
+        if(_eye) ReadSpots(r,all);
     }
 
     // Gallery owns the camera, floor and lighting. Use the same mesh reader and
     // animation playback without attaching the lobby UI or its render texture.
     public static DogIsland Preview(Transform parent, string resource, Vector4 area)
     {
-        var data=Resources.Load<TextAsset>("Models/"+resource);
+        var data=AssetService.Get<TextAsset>(ModelKey.Of(resource));
         if (!data)
         {
-            Debug.LogError($"[Gallery] Missing island bake Models/{resource}.bytes");
+            Debug.LogError($"[Gallery] Missing island bake {ModelKey.Of(resource)}.bytes");
             return null;
         }
         var root=Child(parent,resource);
@@ -230,15 +232,15 @@ public sealed class DogIsland : MonoBehaviour
 
     public static DogIsland Attach(VisualElement page)
     {
-        var data=Resources.Load<TextAsset>("Models/DogIsland");
+        var data=AssetService.Get<TextAsset>(ModelKey.Of("DogIsland"));
         if (!data) return null; // USS artwork remains available when previewing without the bake.
         var root=new GameObject("Dog Island") { layer=Layer };
         root.transform.position=new Vector3(0,-1200,0);
         var island=root.AddComponent<DogIsland>();
         try
         {
-            island.ReadScene(data);
             island.Setup(page);
+            island.ReadScene(data);
             return island;
         }
         catch(System.Exception error)
@@ -275,11 +277,14 @@ public sealed class DogIsland : MonoBehaviour
         {
             _last=e.position;
             _pointer=e.pointerId;
+            _pressAt=e.localPosition;
+            _press=SpotAt(_pressAt);
         }
         else if (e.pointerType==UnityEngine.UIElements.PointerType.touch && e.pointerId!=_pointer)
         {
             _other=e.position;
             _second=e.pointerId;
+            _press=null; // a pinch is never a tap
         }
         else return;
         _page.CapturePointer(e.pointerId);
@@ -298,6 +303,11 @@ public sealed class DogIsland : MonoBehaviour
             return;
         }
         if(e.pointerId!=_pointer) return;
+        if(_press!=null)
+        {
+            if(Vector2.Distance(e.localPosition,_pressAt)<=DragSlop) return;
+            _press=null;
+        }
         Vector2 delta=(Vector2)e.position-_last;
         _last=e.position;
         _yaw+=delta.x*.26f;
@@ -311,7 +321,12 @@ public sealed class DogIsland : MonoBehaviour
         e.StopPropagation();
     }
 
-    void Up(PointerUpEvent e) => Release(e.pointerId);
+    void Up(PointerUpEvent e)
+    {
+        var tapped=e.pointerId==_pointer ? _press : null;
+        Release(e.pointerId);
+        if(tapped!=null) Tap(tapped,e.localPosition);
+    }
     void Cancel(PointerCancelEvent e) => Release(e.pointerId);
     void Lost(PointerCaptureOutEvent e) => Release(e.pointerId);
     void Release(int id)
@@ -320,6 +335,7 @@ public sealed class DogIsland : MonoBehaviour
         if(id==_pointer)
         {
             _pointer=_second;
+            _press=null;
             _last=_other;
         }
         _second=-1;
@@ -343,7 +359,7 @@ public sealed class DogIsland : MonoBehaviour
         if(!_texture || _texture.width!=width || _texture.height!=height)
         {
             ReleaseTexture();
-            _texture=new RenderTexture(width,height,24){name="Dog Island"};
+            _texture=new RenderTexture(width,height,24){name="Dog Island",antiAliasing=4};
             _texture.Create();
             _eye.targetTexture=_texture;
             _page.style.backgroundImage=Background.FromRenderTexture(_texture);
@@ -354,6 +370,8 @@ public sealed class DogIsland : MonoBehaviour
         _eye.farClipPlane=radius+360;
         var rotation=Quaternion.Euler(_pitch,_yaw,0);
         _eye.transform.SetLocalPositionAndRotation(new Vector3(-2,5,0)+rotation*Vector3.back*radius,rotation);
+        MoveSpots(Mathf.Min(Time.unscaledDeltaTime,.06f));
+        PlaceTags();
     }
 
     void ReleaseTexture()

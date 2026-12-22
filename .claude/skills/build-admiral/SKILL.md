@@ -60,7 +60,7 @@ built with its pivot at the grip and set as `lastProp`; the head is built by `he
 After any change the user approved, rebuild everything that changed and wire nothing by hand:
 
 1. `node Tools/Blender/admirals_export.js`: the mockup's export (every piece, each admiral's move sampled) and
-   Blender for the pieces that changed → `Resources/Models/<Name>.fbx`, `<Name>Skin.png`, `<Who>Move.json`.
+   Blender for the pieces that changed → `Resources/Models/Admirals/<Name>.fbx`, `<Name>Skin.png`, `<Who>Move.json`.
    Open a skin PNG: its colours must be the mockup's (a dark or grey skin means a material went metallic).
 2. Changed the move (`pose`, `dress`)? Nothing else to do: the game plays the samples. New pieces need a matching
    line in the export block and in the game's admiral figure.

@@ -1,6 +1,7 @@
 Key,en,vi
-speaker.radio,Dog Kingdom Radio,Đài Vương Quốc Chó
 speaker.deckhand,Deckhand,Thủy thủ
+speaker.navigator,Navigator,Hoa tiêu
+speaker.gunner,Cat Gunner,Pháo thủ mèo
 speaker.elder,Elder,Bô lão
 homecoming.pier,"Where's Spot? He always beats us to the pier!","Đốm đâu rồi ạ? Lần nào tàu về nó cũng chạy ra bến đầu tiên mà!"
 homecoming.leaving,"His family sailed east last month. The sea took their last field. Many others had to leave too.","Nhà Đốm đi về phía đông rồi. Biển nuốt mất thửa ruộng cuối cùng. Nhiều nhà cũng phải rời đảo như thế."
@@ -9,15 +10,15 @@ homecoming.raid,"Then the cats took our treasure. Its twelve pieces are scattere
 homecoming.tide,"Our land's been shrinking ever since. Now the tide reaches my doorstep. In a few years, even our sacred ground will be gone.","Từ ấy, đất cứ hẹp dần. Giờ nước đã lên đến thềm nhà ta. Vài năm nữa, cả vùng đất thiêng cũng sẽ chìm mất."
 homecoming.promise,"Admiral, let's bring all twelve pieces back so Spot can come home! He still owes me a rematch!","Đô đốc, mình tìm đủ mười hai mảnh để Đốm còn được về nhà nhé! Nó còn nợ tôi một trận chạy đua!"
 dialogue.auto,Auto,Tự đọc
-dialogue.skip,Skip,Bỏ qua
 battle.ready,Ready,Sẵn sàng
 battle.go,Go!,Bắt đầu!
-opening.weather,"This is Dog Kingdom Radio! Blue skies, calm seas…","A lô, a lô! Đài Vương Quốc Chó xin báo tin! Trời xanh, biển lặng…"
-opening.safe,Absolutely nothing to worry about!,Chẳng có gì phải lo cả!
-opening.correction,Right. Scratch that last bit.,Ờ… Cho tôi xin rút lại câu vừa rồi.
-opening.flag,"Cat flags, three o'clock! They've got a fort out here!","Cờ mèo hướng ba giờ! Bọn chúng có cả căn cứ ở đây!"
-opening.escape,Those cats again! We'll have to silence that cannon to get through.,Lại là lũ mèo! Phải cho khẩu pháo kia im tiếng thì ta mới đi yên được.
-opening.orders,"Your orders, Admiral?","Đô đốc! Xin hãy ra lệnh!"
+opening.weather,"Morning report, everyone! Blue skies, calm seas, and the wind right behind us…","Báo cáo cả nhà! Hôm nay trời xanh, biển lặng, gió thuận chiều…"
+opening.safe,You can all go back to sleep.,Cứ yên tâm mà ngủ thôi.
+opening.correction,Up! Get up! We're being shot at!!,Dậy! Dậy đi! Bị bắn rồii!!
+opening.flag,"Guys! Cannon fire from the cat island, at our one-thirty!","Anh em ơi, pháo bắn từ đảo mèo ở hướng 1 rưỡi!"
+opening.escape,Those cats again. Somebody go get the Admiral!,"Lại là lũ mèo, ông nào gọi đô đốc hộ cái!"
+opening.empty,"Aw, crud. We're out of cannonballs!","Á đù, hết đạn rồi!"
+opening.orders,"Admiral, do we fight or do we run?!","Đô đốc ơi, giờ mình múc hay chạy ạ?!"
 opening.title,Choose your Admiral,Chọn Đô đốc
 opening.choose,Choose,Chọn
 opening.confirm,Confirm,Xác nhận
@@ -31,10 +32,14 @@ opening.bang.reply,Let's see if their cannon hits harder than my palm!,Để ta 
 opening.frost.name,Lady Frost,Bà Sương
 opening.frost.hint,An ice mage who keeps her cool.,Bậc thầy băng thuật lúc nào cũng ung dung.
 opening.frost.reply,A little correction to the forecast. Expect frost.,Tôi xin bổ sung bản tin thời tiết. Sắp có băng giá đấy.
-intro.radio.deploy,Send in the dogs! Let's clear a path to the enemy base.,Cho quân đổ bộ nào! Mở đường tới căn cứ của mèo!
+intro.crowd,"Hey, three against one?! Admiral, heeelp!","Ối, 3 đánh 1 à? Đô đốc ơi cíu em!"
+intro.chief,"Ganging up, are we? Nobody does that better than my pack!","Chơi hội đồng à? Trò này bọn ta rành hơn!"
+intro.bang,"Haha! Let me help. Watch this palm!","Haha! Để ta giúp, xem chưởng đây!"
+intro.frost,"Three cats? How about three statues?",Thế 3 bức tượng thì sao?
+intro.deploy,"Come on, pack! Charge!","Anh em, lên!"
 guide.deploy,Tap the {0} card to send it in,Chạm vào thẻ {0} để gọi quân
 guide.tower.build,Tap the {0} card to build a tower,Chạm vào thẻ {0} để xây tháp
-guide.admiral.fire,Tap the {0} card to fire it,Chạm vào thẻ {0} để khai hỏa
+guide.admiral.fire,Tap to activate,Bấm để kích hoạt
 guide.admiral.aim,Tap the cats to drop it on them,Chạm vào đám mèo để ngắm bắn
 guide.place,Tap a free spot on the grid to build it,Chạm vào một ô trống để xây
 guide.chest.open,Open your free chest,Mở rương miễn phí
@@ -93,6 +98,9 @@ cards.treasure,"Every {0}s, a chest with {1}–{2} gold lands on a bridge.","C�
 cards.poison,"Arrows poison enemies for {0}s, dealing {1} of max health per second.","Mũi tên gây độc trong {0} giây, mỗi giây mất {1} máu tối đa."
 cards.garrison,{0} troops emerge when base health drops below {1}.,"Khi máu căn cứ xuống dưới các mốc {1}, có {0} lính xuất trận."
 cards.base,Base health +{0},Máu căn cứ +{0}
+cards.freeze,Freeze,Đóng băng
+cards.frozenDamage,Damage to frozen enemies,Sát thương lên địch đóng băng
+cards.iceRain,"An umbrella flies over the enemy, freezing everyone under its ice rain.","Chiếc ô bay sang phía địch, mưa băng đóng băng mọi kẻ dính mưa."
 cards.editDeck,EDIT DECK,SỬA BỘ BÀI
 cards.title,CARDS,THẺ
 cards.admirals,ADMIRALS,ĐÔ ĐỐC
@@ -112,7 +120,7 @@ cards.joins,{0} joins your deck!,Đã thêm {0} vào bộ bài!
 cards.yours,{0} is yours!,Đã nhận {0}!
 cards.outside,Place {0} outside the red area,Đặt {0} ngoài vùng đỏ
 cards.pedestal,Place {0} on a pedestal or the brick,Đặt {0} lên bệ hoặc ô gạch
-cards.anywhere,Drop {0} anywhere on the field,Thả {0} ở bất cứ đâu trên sân
+cards.anywhere,Drop {0} on the battlefield,Thả {0} vào chiến trường
 cards.fishingSpot,Put {0} in a free fishing spot on the ship,Đặt {0} vào chỗ câu còn trống trên tàu
 cards.road,Place {0} on the road or your half of a bridge,Đặt {0} trên đường hoặc nửa cầu bên mình
 cards.brick,Place {0} on the brick,Đặt {0} lên ô gạch
@@ -137,9 +145,9 @@ card.name.gatling,Gatling Gun,Súng Máy
 card.name.gust,Gust,Gió Lốc
 card.name.barrier,Barrier,Rào Chắn
 card.name.artillery,Artillery,Pháo Kích
-card.name.admiral,Chieftain,Tù Trưởng
-card.name.admiralBang,Guild Master,Bang Chủ
-card.name.admiralFrost,Lady Frost,Bà Sương
+card.name.AdmiralChief,Chieftain,Tù Trưởng
+card.name.AdmiralBang,Guild Master,Bang Chủ
+card.name.AdmiralFrost,Lady Frost,Bà Sương
 card.name.wheel,Spike Wheel,Bánh Xe Gai
 card.name.towerguard,Tower Guard,Lính Gác Tháp
 item.name.bone,Chew Bone,Xương Gặm
@@ -184,16 +192,13 @@ lobby.achievements,Achievements,Thành tựu
 lobby.daily,Daily gift,Quà ngày
 lobby.chests,Chests,Rương
 lobby.spin,Spin,Vòng quay
-lobby.freeGems,Free gems,Ngọc miễn phí
+lobby.freeGems,Free gems,Kim cương miễn phí
+gems.tomorrow,No turns left today. Come back tomorrow!,"Hết lượt hôm nay, mai quay lại nhé!"
+lobby.soon,Coming soon,Sắp ra mắt
 lobby.skip,Skip,Bỏ qua
 lobby.deck,Your cards,Thẻ của bạn
 lobby.empty,Your deck is empty. Add cards in Cards.,Bộ bài trống. Hãy thêm thẻ trong mục Thẻ.
 lobby.noLevel,No level yet,Chưa có màn chơi
-lobby.addCoins,+1000 Dog Coins,+1000 xu Chó
-lobby.addGems,+100 Gems,+100 ngọc
-lobby.addShards,+10 shards each,+10 mảnh mỗi thẻ
-lobby.unlockAll,Unlock all,Mở khóa tất cả
-lobby.reset,Reset,Đặt lại
 kit.back,Back,Quay lại
 kit.close,Close,Đóng
 kit.menu,Menu,Menu
@@ -254,6 +259,8 @@ refill.full,Energy full,Năng lượng đã đầy
 refill.need,Need {0} more gems,Thiếu {0} kim cương
 refill.reset,Ad views and prices reset at midnight,Lượt xem và giá nạp đặt lại lúc 0 giờ
 hud.resume,Resume,Tiếp tục
+hud.skillCamera.on,Camera follows skills: ON,Camera theo chiêu: BẬT
+hud.skillCamera.off,Camera follows skills: OFF,Camera theo chiêu: TẮT
 hud.cancel,Cancel,Hủy
 hud.victory,Victory!,Chiến thắng!
 hud.defeat,Defeat,Thất bại

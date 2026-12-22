@@ -26,7 +26,7 @@ public sealed class LuckyWheel : VisualElement
     {
         _cards = cards;
         _config = config;
-        styleSheets.Add(Resources.Load<StyleSheet>("LuckyWheel"));
+        styleSheets.Add(Kit.Style("LuckyWheel"));
         AddToClassList("kit");
         AddToClassList("lucky");
         var canvas = Part(this, "lw-canvas");

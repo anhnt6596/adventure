@@ -98,7 +98,7 @@ sealed partial class BattlePreparation
         cam.allowHDR = false;
         foreach (var seat in Seats)
         {
-            string model = OpeningSequence.ModelFor(At(seat));
+            string model = AdmiralFigure.NameOf(At(seat));
             if (model == null) continue;
             int i = (int)seat;
             var place = new GameObject(model) { layer = BattleVisual.Layer }.transform;

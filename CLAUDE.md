@@ -16,6 +16,7 @@ Game card battle chó vs mèo trên đảo-tàu (Unity). Mục lục docs: [Docs
 ## Chỗ để đồ
 
 - Design: `Docs/design/` · Kế hoạch: `Docs/plan/` · Art/kỹ thuật: `Docs/art/`, `Docs/tech/`
+- Asset game: cùng loại cùng folder, tên theo quy ước, không để lẻ ở gốc `Resources`. Bảng folder và cách đặt tên: [ARCHITECTURE.md](Docs/tech/ARCHITECTURE.md), mục "Assets: folders and names".
 - Mockup: `Docs/ui-mockups/` · Skill: `.claude/skills/`
 
 ## Skill
@@ -24,11 +25,21 @@ Trước khi làm, chọn skill theo bảng này và đọc nó trước (hook `
 
 | Việc | Skill |
 |---|---|
+| **Bắt buộc với mọi session:** viết hay sửa bất kỳ code game nào (`Assets/**/*.cs`): tính năng, cài đặt, sửa lỗi, lưu dữ liệu, UI | `work-at-system-level` |
 | Bất kỳ model nào (lính, boss, công trình, tàu, cảnh, đảo), đường đưa mockup vào game, `Tools/Blender/`, `Resources/Models/`, `Figures/` | `build-model` |
 | Đô đốc: ngoại hình, tư thế, đồ cầm, bàn, idle, đứng lên ngồi xuống, đưa vào game (`admirals.html`, `admirals.py`, `AdmiralFigure`) | `build-admiral` (và `build-model`) |
 | User đưa ảnh tham khảo để dựng hay sửa nhân vật, trang phục, đồ | `figure-from-reference` |
 | Cảnh tĩnh (đảo, map, biển): tối ưu, cắt thứ không thấy (`cat-island.html`, `CatIsland.cs`) | `cut-unseen-geometry` |
 | Viết hay sửa một skill | description phải nói rõ lúc nào dùng (loại việc, file, lời user hay nói); thêm một dòng vào bảng này và vào hook |
+
+## Code
+
+Áp dụng cho mọi thứ mới vào game, kể cả một hàm nhỏ. Cách làm và bảng "việc gì thuộc hệ thống nào": skill `work-at-system-level`.
+
+- **Không vá.** Nghiên cứu code có sẵn trước, làm ở mức hệ thống, tái sử dụng: dùng luôn → thêm tham số (mặc định giữ như cũ) → thêm phương thức mới cạnh cái cũ → mới làm hệ thống mới.
+- **Thứ lặp lại nhiều** (hiệu ứng, đạn, quân) đi qua pool của hệ thống, không tạo rồi hủy liên tục.
+- **UI chỉ có trong Unity Editor** (nút bỏ qua cốt truyện, nút thử) làm bằng `EditorUi`, trong `#if UNITY_EDITOR`, nhìn thô sơ để biết ngay là của editor. Cheat không đặt trên màn hình game mà nằm ở cửa sổ DogvsCat/Cheats.
+- **Gặp code vá, trùng lặp, sai tầng:** dễ sửa thì sửa ngay rồi báo; phức tạp thì báo người dùng để quyết, không im lặng bỏ qua.
 
 ## Model
 

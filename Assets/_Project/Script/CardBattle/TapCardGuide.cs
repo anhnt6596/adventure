@@ -15,9 +15,7 @@ public static class TapCardGuide
                                     string placeKey = "guide.place")
     {
         await UniTask.WaitUntil(() => match.State == MatchState.Playing, cancellationToken: ct);
-        int slot = -1;
-        for (int i = 0; i < match.Hand.Size; i++)
-            if (match.Hand.Get(i)?.id == cardId) slot = i;
+        int slot = match.Hand.SlotOf(cardId);
         var face = faceOf(cardId);
         if (slot < 0 || face == null) return;
 
@@ -29,7 +27,7 @@ public static class TapCardGuide
         dim.style.position = Position.Absolute;
         dim.style.left = dim.style.right = dim.style.top = dim.style.bottom = 0;
         dim.SetAlpha(0.6f);
-        // The guide dog says it from the top of the screen, clear of the hand bar and of the field's build ground.
+        // The hint stands at the top of the screen, clear of the hand bar and of the field's build ground.
         var hint = new GuideSpeaker { Text = tapHint };
         hint.Place(top: true);
         var arrow = new Label("▼") { pickingMode = PickingMode.Ignore };
@@ -61,9 +59,7 @@ public static class TapCardGuide
                 }
                 dim.style.display = arrow.style.display = DisplayStyle.Flex;
                 hint.Text = tapHint;
-                Rect r = face.worldBound;
-                Rect local = root.WorldToLocal(r);
-                dim.SetCutout(new Rect(local.x - 6f, local.y - 6f, local.width + 12f, local.height + 12f), 12f);
+                Rect local = dim.CutAround(face);
                 float bob = Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f)) * 10f;
                 arrow.style.left = local.center.x;
                 arrow.style.top = local.y - 8f - bob;

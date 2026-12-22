@@ -32,7 +32,7 @@ public static class CardFace
     public static void Celebrate(VisualElement host, CardDef card, CardCollection cards, Reward reward, Action done = null)
     {
         var stage = new VisualElement { name = "card-reveal" };
-        stage.styleSheets.Add(Resources.Load<StyleSheet>("CardViews"));
+        stage.styleSheets.Add(Kit.Style("CardViews"));
         stage.AddToClassList("kit");
         stage.AddToClassList("card-reveal");
         bool promote = reward == Reward.Promote;

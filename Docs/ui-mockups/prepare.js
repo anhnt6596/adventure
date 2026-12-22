@@ -17,7 +17,7 @@
     ['AnnouncerDog','Milo'],['ThrowingDog','Lucky'],['ArmoredGuardDog','Vàng']
   ].map(([model,title])=>({
     portrait:'sample_'+model,title,english:title,
-    image:'../../Assets/_Project/Resources/CardPortraits/figure_'+model+'.png'
+    image:'../../Assets/_Project/Resources/FigurePortraits/'+model+'.png'
   }))
   const leaderById = new Map([...leaders,...samples].map(entry=>[entry.portrait,entry]))
   const tenAdmirals = new URLSearchParams(location.search).get('admirals')==='10'

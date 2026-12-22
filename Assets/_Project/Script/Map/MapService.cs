@@ -53,11 +53,12 @@ public class MapService : IMapService
         // one total that says "slow" without saying where.
         var watch = Stopwatch.StartNew();
 
-        var req = Resources.LoadAsync<GameObject>($"Maps/{mapId}");
-        await req;
+        string key = $"Maps/{mapId}";
+        await AssetService.Preload<GameObject>(key);
+        var prefab = AssetService.Get<GameObject>(key);
         long loadMs = watch.ElapsedMilliseconds;
 
-        if (req.asset is not GameObject prefab)
+        if (prefab == null)
         {
             Debug.LogError($"[MapService] no map prefab at Resources/Maps/{mapId} (kept the current map).");
             return;
@@ -70,6 +71,7 @@ public class MapService : IMapService
         // trap PlayerSystem.Spawn documents for the per-character scope.
         _current = Object.Instantiate(prefab);
         (into ?? _container).InjectGameObject(_current);
+        string oldMapId = CurrentMapId;
         CurrentMapId = mapId;
         long instantiateMs = watch.ElapsedMilliseconds - loadMs;
 
@@ -82,11 +84,12 @@ public class MapService : IMapService
         {
             old.SetActive(false);   // unregister its collision bodies before destroy
             Object.Destroy(old);
+            AssetService.Release<GameObject>($"Maps/{oldMapId}");
         }
         long destroyMs = watch.ElapsedMilliseconds - loadMs - instantiateMs - wireMs;
 
         Debug.Log($"[MapService] '{mapId}' loaded in {watch.ElapsedMilliseconds}ms " +
-                  $"(Resources.LoadAsync {loadMs}ms, Instantiate+inject {instantiateMs}ms, " +
+                  $"(load {loadMs}ms, Instantiate+inject {instantiateMs}ms, " +
                   $"wire+place {wireMs}ms, destroy old {destroyMs}ms).");
 
         // Freeing the old map's assets is deferred (small 2D maps + cut transition). If memory grows:

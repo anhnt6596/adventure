@@ -5,7 +5,10 @@
 ## Cách kể
 
 - Phiêu lưu vui nhộn, thoại ngắn, nhân vật có cá tính. Để cảnh vật kể những gì người chơi có thể tự nhìn ra.
-- Người chơi có thể bỏ qua toàn bộ hội thoại và phim cắt cảnh mà vẫn hiểu mục tiêu và chơi được. Chọn Đô đốc, thao tác tutorial, nhận thưởng và ghi nhận tiến độ độc lập với việc xem thoại.
+- Thoại tự nhiên như nói ngoài đời, tếu tếu và có cảm xúc. Nhân vật vẫn nói nghiêm túc, không làm lố. Đô đốc được nói trịnh trọng hơn lính.
+- Tiếng Việt dùng văn nói miền Bắc, kiểu anh em nói với nhau (“ông nào gọi đô đốc hộ cái!”). Giọng miền Nam chỉ dành cho một vài nhân vật riêng, chưa chọn ai.
+- Bang chủ và Tù trưởng xưng “ta”, không xưng “tôi”.
+- Người chơi không bỏ qua được hội thoại và phim cắt cảnh. Chọn Đô đốc, thao tác tutorial, nhận thưởng và ghi nhận tiến độ độc lập với việc xem thoại.
 - Phần lịch sử dưới đây dành cho người dựng cảnh. Đầu game chỉ kể những gì bô lão biết. Giữ bí mật về cái giá của việc phục dựng bảo vật cho đến chuyến về sau mảnh thứ 12.
 
 ## Lịch sử thế giới

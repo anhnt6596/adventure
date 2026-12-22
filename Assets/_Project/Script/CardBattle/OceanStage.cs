@@ -1,153 +1,243 @@
+using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
-using UnityEngine.UIElements;
 
-public sealed class OceanStage : MonoBehaviour
+// The opening's stage: the dogs' ship at sea, shot at from the cats' island, and the choice of the first admiral on her
+// foredeck, exactly as Docs/ui-mockups/opening.html draws it; its numbers are the mockup's (which counts z the other
+// way for the camera and the shots). OpeningSequence tells the story on it. The ship stays at the origin, bow to -z,
+// and the sea runs past her. All of it keeps the stage's own clock, so nothing falls out of step on a slow machine.
+public sealed partial class OceanStage : MonoBehaviour
 {
-    [SerializeField] Shader sea;
-    [SerializeField] Vector3 highEye, sailingEye, deckEye, deckCenter;
+    public enum Mood { Calm, Startled, Point, Salute }
 
-    const float Width = 3.6f;
+    // Where the camera stands, what it looks at, and its angle.
+    public sealed class Shot
+    {
+        public readonly Vector3 Eye, Aim;
+        public readonly float Fov;
+        public Shot(Vector3 eye, Vector3 aim, float fov) => (Eye, Aim, Fov) = (eye, aim, fov);
+    }
+
+    public static readonly Shot Sail = new(new(7f, 5.2f, -13.6f), new(.5f, .6f, -.2f), 38f);
+    public static readonly Shot Lookout = new(new(.35f, 1.5f, -1.55f), new(-13.4f, -3.4f, -19.6f), 42f);
+    public static readonly Shot Cannon = new(new(-30f, 5.6f, -44f), new(-52.5f, 1.9f, -48.2f), 36f);
+    public static readonly Shot Orders = new(new(-.1f, 1.5f, -7.1f), new(-1.5f, .35f, -3.6f), 36f);
+    public static readonly Shot Choice = new(new(0f, 1.75f, -8.7f), new(0f, .98f, -2.9f), 35f);
+    public static readonly Shot Reply = new(new(.8f, 1.2f, -7.2f), new(.05f, .5f, -3.8f), 33f);
+    // What the camera passes on its way to the lookout, over the deckhand's shoulder.
+    public static readonly Vector3 OverShoulder = new(.2f, 3.1f, -8.5f);
+
+    const float Width = 3.6f, Deck = .02f;             // the ship's hold width, and her deck in hold widths
+    const float SeaLevel = DogShip.WaterY * Width;
+    const float FarClip = 250f;                        // the sky's clouds stand past the fog
+    const float DescentTime = 6f, TurnFrom = 196f, TurnTo = 27f, DescentAway = 53f, DescentRise = 60f;
+    static readonly Vector3 Sunward = new(9f, 16f, -8f);
+    static readonly Vector3 Post = new(-.43f, Deck, -1.02f);   // the deckhand's, in hold widths
+    const float DeckhandHeight = .62f;
+
+    [SerializeField] Shader sea, vapour;
+
+    uint _seed = 5;
     Camera _view;
-    Material _water;
-    Mesh _surface;
-    Transform _ship;
-    float _started, _approach, _deck, _shake;
-    readonly Transform[] _places = new Transform[3];
-    float _rotation;
-    int _selected;
+    Transform _ship, _deckhand;
+    float _clock, _shake, _heel;
 
-    public void Open(Camera view)
+    Shot _goal = Sail;
+    Vector3 _eye = Sail.Eye, _aim = Sail.Aim, _fromEye = Sail.Eye, _fromAim = Sail.Aim;
+    Vector3? _past;
+    float _fov = Sail.Fov, _fromFov = Sail.Fov, _moved, _moving;
+    bool _descending;
+
+    Mood _mood;
+    float _moodAt, _yaw = 180f;
+    Vector2 _left, _right;   // the deckhand's arms: pitch, and out to the side
+
+    public void Open(Camera view, string[] admirals)
     {
         _view = view;
         BattleIsland.Light(view);
-        var water = new GameObject("Sea") { layer = BattleVisual.Layer };
-        water.transform.SetParent(transform, false);
-        water.transform.localPosition = Vector3.up * (DogShip.WaterY * Width);
-        _surface = new Mesh { name = "Open sea" };
-        _surface.vertices = new[]
-        {
-            new Vector3(-150f, 0f, -150f), new Vector3(-150f, 0f, 150f),
-            new Vector3(150f, 0f, 150f), new Vector3(150f, 0f, -150f)
-        };
-        _surface.triangles = new[] { 0, 1, 2, 0, 2, 3 };
-        water.AddComponent<MeshFilter>().sharedMesh = _surface;
-        _water = new Material(sea);
-        _water.SetVector("_Area", new Vector4(200f, 200f, 1f, 1f));
-        var renderer = water.AddComponent<MeshRenderer>();
-        renderer.sharedMaterial = _water;
-        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        RenderSettings.sun.transform.rotation = Quaternion.LookRotation(-Sunward);
+        view.farClipPlane = FarClip;
         _ship = DogShip.Create(transform, Width, BattleColors.PlayerStructure, Vector3.back).transform;
-        _started = Time.unscaledTime;
+        _deckhand = Pivot(_ship, Post);
+        _deckhand.localScale = Vector3.one / Width;
+        BlockFigure.Create(Dog.BuildHelmsman, _deckhand, DeckhandHeight, "Helmsman").Posing = PoseDeckhand;
+        BuildFort();
+        BuildSea();
+        BuildShot();
+        BuildAdmirals(admirals);
         LateUpdate();
-    }
-
-    void OnDestroy()
-    {
-        if (_surface != null) Destroy(_surface);
-        if (_water != null) Destroy(_water);
     }
 
     void LateUpdate()
     {
-        if (_view == null || _ship == null) return;
-        float elapsed = Time.unscaledTime - _started;
-        var course = Vector3.back * (32f * (1f - Mathf.Exp(-elapsed * 0.05f)));
-        _ship.localPosition = course + Vector3.up * (0.032f * Mathf.Sin(elapsed * 1.7f));
-        _ship.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(elapsed * 1.1f) * 0.75f);
-        var eye = Vector3.Lerp(Vector3.Lerp(highEye, sailingEye, _approach), deckEye, _deck);
-        var focus = Vector3.Lerp(Vector3.up * 0.38f, deckCenter + Vector3.up * 0.35f, _deck);
-        eye += new Vector3(Mathf.Sin(elapsed * 73f), Mathf.Cos(elapsed * 58f), 0f) * _shake;
-        _view.fieldOfView = Mathf.Lerp(43f, 35f, _deck);
-        _view.transform.SetPositionAndRotation(transform.position + course + eye, Quaternion.LookRotation(focus - eye));
-        if (_places[0] == null) return;
-        _rotation = Mathf.MoveTowardsAngle(_rotation, _selected * 120f, Time.unscaledDeltaTime * 320f);
-        for (int index = 0; index < _places.Length; index++)
+        if (_ship == null) return;
+        float dt = Mathf.Min(.05f, Time.unscaledDeltaTime);
+        _clock += dt;
+        _shake *= Mathf.Exp(-dt * 3.2f);
+        _heel *= Mathf.Exp(-dt * .9f);
+        _ship.localPosition = Vector3.up * (.032f * Mathf.Sin(_clock * 1.7f) + .13f * _heel * Mathf.Sin(_clock * 5f));
+        _ship.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(_clock * 1.1f) * .75f + _heel * 7f * Mathf.Sin(_clock * 4.2f));
+        Drift(dt);
+        TurnPlatform(dt);
+        MoveFort();
+        MoveDeckhand(dt);
+        MoveShot();
+        MoveCamera();
+        MoveClouds();
+        ShowSea();
+    }
+
+    // Cuts the shooting short, wherever it had got to, as the player skips to the choice.
+    public void SkipShots()
+    {
+        Sight();
+        _sailing = false;
+        _way = 0f;
+        foreach (var o in _passing) o.Gone = true;
+        _fired = -9f;
+        _struck = true;
+    }
+
+    // ---------- time ----------
+
+    public async UniTask During(float seconds, Action<float> step, CancellationToken token)
+    {
+        float start = _clock;
+        while (true)
         {
-            float angle = (index * 120f - _rotation) * Mathf.Deg2Rad;
-            var place = _places[index];
-            place.localPosition = (deckCenter + new Vector3(1.2f * Mathf.Sin(angle), 0f, -0.52f * Mathf.Cos(angle))) / Width;
-            place.localRotation = Quaternion.Euler(0f, 180f + 14f * Mathf.Sin(angle), 0f);
+            float k = seconds > 0f ? Mathf.Clamp01((_clock - start) / seconds) : 1f;
+            step?.Invoke(k);
+            if (k >= 1f) return;
+            await UniTask.Yield(PlayerLoopTiming.Update, token);
         }
     }
 
-    public void Arrange(string[] models)
-    {
-        for (int index = 0; index < models.Length; index++)
-        {
-            var place = new GameObject(models[index]) { layer = BattleVisual.Layer }.transform;
-            place.SetParent(_ship, false);
-            place.localScale = Vector3.one / Width;
-            var figure = AdmiralFigure.Create(models[index], place);
-            figure.Standing = true;
-            figure.transform.localPosition = -figure.StandingOrigin;
-            _places[index] = place;
-        }
-    }
+    public UniTask Later(float seconds, CancellationToken token) => During(seconds, null, token);
 
-    public bool Turning => Mathf.Abs(Mathf.DeltaAngle(_rotation, _selected * 120f)) > 0.1f;
-    public void Select(int index) => _selected = index;
-    public void Approach(float progress) => _approach = Mathf.SmoothStep(0f, 1f, progress);
-    public void FocusDeck(float progress) => _deck = Mathf.SmoothStep(0f, 1f, progress);
+    // ---------- the camera ----------
 
-    public void Solo()
+    // Down out of the sky and round the ship in one sweep: from over her wake, past her port side, to ahead of the bow.
+    // One curve for coming down and one for turning, so the speed never jumps; the turn starts a little after, once the
+    // clouds are aside. The distance shrinks by an even share, so the ship grows evenly in the picture.
+    public async UniTask Descend(Action<float> step, CancellationToken token)
     {
-        for (int index = 0; index < _places.Length; index++)
-            _places[index].gameObject.SetActive(index == _selected);
-    }
-
-    public Vector2 PanelPoint(VisualElement root, int index)
-    {
-        var world = _places[index].position + Vector3.up * 0.47f;
-        return root.WorldToLocal(RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, world, _view));
-    }
-
-    public async UniTask CannonSplash(VisualElement root, CancellationToken token)
-    {
-        var effects = new VisualElement { pickingMode = PickingMode.Ignore };
-        effects.StretchToParentSize();
-        root.Add(effects);
-        var bits = new VisualElement[19];
-        for (int index = 0; index < bits.Length; index++)
-        {
-            var part = new VisualElement { pickingMode = PickingMode.Ignore };
-            part.style.position = Position.Absolute;
-            part.style.width = part.style.height = index == 0 ? 34 : 12 + index % 4 * 5;
-            part.style.backgroundColor = index == 0 ? (Color)new Color32(49, 40, 56, 255) :
-                index % 2 == 0 ? Color.white : new Color32(154, 231, 255, 255);
-            part.style.borderTopLeftRadius = part.style.borderTopRightRadius =
-                part.style.borderBottomLeftRadius = part.style.borderBottomRightRadius = index == 0 ? 17 : 4;
-            effects.Add(part);
-            bits[index] = part;
-        }
+        float away = Sail.Eye.magnitude, rise = Mathf.Asin(Sail.Eye.y / away) * Mathf.Rad2Deg;
+        _descending = true;
         try
         {
-            float start = Time.unscaledTime;
-            while (Time.unscaledTime - start < 1.25f)
+            await During(DescentTime, k =>
             {
-                float elapsed = Time.unscaledTime - start;
-                float burst = (elapsed - 0.45f) / 0.8f;
-                var hit = _ship.position + new Vector3(4.8f, DogShip.WaterY * Width, -1f);
-                var center = root.WorldToLocal(RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, hit, _view));
-                bits[0].style.display = burst < 0f ? DisplayStyle.Flex : DisplayStyle.None;
-                bits[0].style.left = center.x + (1f - elapsed / 0.45f) * 590f;
-                bits[0].style.top = center.y - (1f - elapsed / 0.45f) * 740f;
-                _shake = burst < 0f ? 0f : 0.12f * Mathf.Clamp01(1f - burst * 2f);
-                for (int index = 1; index < bits.Length; index++)
-                {
-                    var part = bits[index];
-                    part.style.opacity = burst < 0f ? 0f : Mathf.Clamp01((1f - burst) * 3f);
-                    part.style.left = center.x + Mathf.Sin(index * 4.2f) * 155f * burst;
-                    part.style.top = center.y - (320f + index % 5 * 155f) * burst * (1f - burst);
-                }
-                await UniTask.Yield(PlayerLoopTiming.Update, token);
-            }
+                _parted = k;
+                step(k);
+                float down = Ease(k), round = Mathf.Lerp(TurnFrom, TurnTo, Ease((k - .1f) / .9f)) * Mathf.Deg2Rad;
+                float far = DescentAway * Mathf.Pow(away / DescentAway, down), up = Mathf.Lerp(DescentRise, rise, down) * Mathf.Deg2Rad;
+                _eye = new Vector3(Mathf.Sin(round) * Mathf.Cos(up), Mathf.Sin(up), -Mathf.Cos(round) * Mathf.Cos(up)) * far;
+                _aim = Sail.Aim * down;
+                _fov = Mathf.Lerp(43f, Sail.Fov, down);
+            }, token);
         }
         finally
         {
-            _shake = 0f;
-            effects.RemoveFromHierarchy();
+            _descending = false;
         }
+        Look(Sail, 0f, null);
     }
+
+    // Takes the camera to a shot (0 seconds: a straight cut); done once it has come to rest. Passing by a point, it
+    // turns its head the short way round while it travels the curve.
+    public async UniTask Travel(Shot shot, float seconds, CancellationToken token, Vector3? past = null)
+    {
+        if (_goal == shot && _clock - _moved >= _moving) return;
+        Look(shot, seconds, past);
+        await Later(seconds, token);
+    }
+
+    void Look(Shot shot, float seconds, Vector3? past)
+    {
+        (_goal, _past, _moved, _moving) = (shot, past, _clock, seconds);
+        (_fromEye, _fromAim, _fromFov) = (_eye, _aim, _fov);
+    }
+
+    void MoveCamera()
+    {
+        if (!_descending)
+        {
+            float k = _moving > 0f ? Ease((_clock - _moved) / _moving) : 1f;
+            if (_past is Vector3 past) Pan(past, k);
+            else (_eye, _aim) = (Vector3.Lerp(_fromEye, _goal.Eye, k), Vector3.Lerp(_fromAim, _goal.Aim, k));
+            _fov = Mathf.Lerp(_fromFov, _goal.Fov, k);
+        }
+        var eye = _eye + new Vector3(Mathf.Sin(_clock * .37f) * .12f + Mathf.Sin(_clock * 73f) * _shake,
+            Mathf.Sin(_clock * .51f) * .06f + Mathf.Cos(_clock * 58f) * _shake, 0f);
+        _view.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(_aim - eye));
+        _view.fieldOfView = _fov;
+    }
+
+    void Pan(Vector3 past, float k)
+    {
+        static (float turn, float up, float far) Facing(Vector3 way) =>
+            (Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg, Mathf.Asin(way.y / way.magnitude), way.magnitude);
+        var a = Facing(_fromAim - _fromEye);
+        var b = Facing(_goal.Aim - _goal.Eye);
+        float turn = Mathf.LerpAngle(a.turn, b.turn, k) * Mathf.Deg2Rad, up = Mathf.Lerp(a.up, b.up, k);
+        _eye = _fromEye * ((1f - k) * (1f - k)) + past * (2f * k * (1f - k)) + _goal.Eye * (k * k);
+        _aim = _eye + new Vector3(Mathf.Sin(turn) * Mathf.Cos(up), Mathf.Sin(up), Mathf.Cos(turn) * Mathf.Cos(up)) * Mathf.Lerp(a.far, b.far, k);
+    }
+
+    // ---------- the deckhand, dressed as the helmsman ----------
+
+    public void Act(Mood mood) => (_mood, _moodAt) = (mood, _clock);
+
+    void MoveDeckhand(float dt)
+    {
+        float since = _clock - _moodAt, k = Ease(since / .22f), sway = Mathf.Sin(_clock * 1.6f) * 4f;
+        float facing = _mood switch { Mood.Startled => -90f, Mood.Point => -180f + Bearing, Mood.Salute => 168f, _ => 180f };
+        _yaw = Mathf.MoveTowardsAngle(_yaw, facing, 480f * dt);
+        float hop = _mood == Mood.Startled ? Mathf.Sin(Mathf.Min(1f, since / .34f) * Mathf.PI) * .07f : 0f;
+        _deckhand.localPosition = Post + Vector3.up * Mathf.Max(0f, hop);
+        var (left, right, wide) = _mood switch
+        {
+            Mood.Startled => (-150f, -150f, 24f),
+            Mood.Point => (8f, -104f + 3f * Mathf.Sin(_clock * 7f), 30f),
+            Mood.Salute => (4f, -128f, 34f),
+            _ => (sway, -sway, 0f)
+        };
+        _left = Vector2.Lerp(_left, new Vector2(left, -wide), k);
+        _right = Vector2.Lerp(_right, new Vector2(right, wide), k);
+    }
+
+    void PoseDeckhand(BlockFigure figure)
+    {
+        figure.transform.localRotation = Quaternion.Euler(0f, _yaw, 0f);
+        figure.ArmL.localRotation = Quaternion.Euler(_left.x, 0f, _left.y);
+        figure.ArmR.localRotation = Quaternion.Euler(_right.x, 0f, _right.y);
+    }
+
+    // ---------- building ----------
+
+    static float Ease(float k) => Mathf.SmoothStep(0f, 1f, k);
+
+    // The mockup's own dice, thrown in its order, so every heap of cloud and drop of spray lies where it has it.
+    float Roll(float from, float to)
+    {
+        _seed = unchecked(_seed * 1664525u + 1013904223u);
+        return from + (to - from) * (_seed / 4294967296f);
+    }
+
+    static Transform Pivot(Transform parent, Vector3 at, Vector3 turn = default)
+    {
+        var pivot = new GameObject("Pivot") { layer = BattleVisual.Layer }.transform;
+        pivot.SetParent(parent, false);
+        pivot.SetLocalPositionAndRotation(at, Quaternion.Euler(turn));
+        return pivot;
+    }
+
+    static Transform Block(Transform parent, Vector3 at, Vector3 size, Color color, Vector3 turn = default, bool still = false) =>
+        BlockFigure.Cube(parent, at, size, color, turn, solo: true, takesShadows: still).transform;
+
+    // The mockups give a colour as its linear albedo, which is what the block materials take.
+    static Color Rgb(int hex) => Hex(hex).linear;
+    static Color Hex(int hex) => new Color32((byte)(hex >> 16), (byte)(hex >> 8), (byte)hex, 255);
 }

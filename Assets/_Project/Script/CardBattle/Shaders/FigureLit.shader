@@ -9,6 +9,7 @@ Shader "Battle/FigureLit"
     {
         _SideColor ("Side colour", Color) = (1, 1, 1, 1)
         _Flash ("Flash", Range(0, 1)) = 0
+        _FlashColor ("Flash colour", Color) = (1, 1, 1, 1)
         _Fade ("Fade", Range(0, 1)) = 1
     }
 
@@ -22,6 +23,7 @@ Shader "Battle/FigureLit"
         CBUFFER_START(UnityPerMaterial)
             half4 _SideColor;
             half _Flash;
+            half4 _FlashColor;
             half _Fade;
         CBUFFER_END
 
@@ -40,7 +42,7 @@ Shader "Battle/FigureLit"
             own = SRGBToLinear(own);
             #endif
             half3 color = lerp(_SideColor.rgb * own, own, step(0.5, input.color.a));
-            return lerp(color, half3(1, 1, 1), _Flash);
+            return lerp(color, _FlashColor.rgb, _Flash);
         }
 
         #include "BattleLitPasses.hlsl"

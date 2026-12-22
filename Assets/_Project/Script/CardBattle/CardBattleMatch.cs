@@ -36,6 +36,8 @@ public class CardBattleMatch : IStartable, ITickable
         new System.Collections.Generic.Dictionary<CardKind, GameObject>();
     Camera _view;
 
+    readonly SettingsService _settings;
+
     public MatchEconomy Economy { get; private set; }
     public Hand Hand { get; private set; }
     public CardCollection Collection { get; }
@@ -47,8 +49,10 @@ public class CardBattleMatch : IStartable, ITickable
     public Func<Vector2, bool> IsOverUi { get; set; }
 
     [Inject]
-    public CardBattleMatch(CardBattleConfig config, IObjectResolver resolver, CameraRig camera, CardCollection collection)
+    public CardBattleMatch(CardBattleConfig config, IObjectResolver resolver, CameraRig camera, CardCollection collection,
+        SettingsService settings)
     {
+        _settings = settings;
         _config = config;
         _resolver = resolver;
         _camera = camera;
@@ -105,6 +109,8 @@ public class CardBattleMatch : IStartable, ITickable
     // The game's first match, outside the stage like the practice match; won, it is not played again.
     public bool Intro { get; private set; }
     public bool DialogueActive { get; set; }
+    // The admiral's skill is on the screen, to be used.
+    public bool SkillShown { get; set; }
 
     public void BeginIntro()
     {
@@ -185,9 +191,10 @@ public class CardBattleMatch : IStartable, ITickable
 
     async UniTaskVoid Load()
     {
-        var req = Resources.LoadAsync<GameObject>($"Maps/{MapId}");
-        await req;
-        if (req.asset is not GameObject prefab)
+        string key = $"Maps/{MapId}";
+        await AssetService.Preload<GameObject>(key);
+        var prefab = AssetService.Get<GameObject>(key);
+        if (prefab == null)
         {
             Debug.LogError($"[CardBattle] no map prefab at Resources/Maps/{MapId}.");
             return;
@@ -213,6 +220,8 @@ public class CardBattleMatch : IStartable, ITickable
         World.PlayerBaseGuards = guards;
         World.LevelOf = card => Mathf.Max(1, Collection.Level(card.id));
         World.Gear = card => (Collection.GearStats(card) + Collection.RankStats(card), Collection.Color(card.id));
+        World.SkillCamera = card => _settings.FollowSkills || !Collection.SkillCast(card.id) ? Camera.main : null;
+        World.SkillCast += card => Collection.MarkSkillCast(card.id);
         World.GiantBone = _giantBone;
         World.GiantBoneDamage = _giantBoneDamage;
         World.Fishing = _fishing;
@@ -229,12 +238,13 @@ public class CardBattleMatch : IStartable, ITickable
         World.Garrison = _garrison;
         World.BaseHealthBoost = _baseHealth;
         // The cats' first island in the new 3D look, its ship the player's base (BattleIsland).
-        CatIsland island = BattleIsland.For(MapId) ? BattleIsland.Build(map, World.GuardHeight) : null;
+        CatIsland island = BattleIsland.For(MapId) ? BattleIsland.Build(map, World.GuardHeight, Level.island) : null;
         World.Ship = island != null ? island.Ship : null;
+        if (island != null) World.FortStyle = BattleIsland.Fort(Level.island);
         if (World.Ship != null)
-            World.Ship.SeatOfficers(OpeningSequence.ModelFor(Collection.Admiral),
-                OpeningSequence.ModelFor(Collection.Officer(Collection.ActiveDeck, CardCollection.Seat.Left)),
-                OpeningSequence.ModelFor(Collection.Officer(Collection.ActiveDeck, CardCollection.Seat.Right)));
+            World.Ship.SeatOfficers(AdmiralFigure.NameOf(Collection.Admiral),
+                AdmiralFigure.NameOf(Collection.Officer(Collection.ActiveDeck, CardCollection.Seat.Left)),
+                AdmiralFigure.NameOf(Collection.Officer(Collection.ActiveDeck, CardCollection.Seat.Right)));
         if (!World.Build(map, terrain)) return;
         if (terrain != null)
         {
@@ -295,6 +305,7 @@ public class CardBattleMatch : IStartable, ITickable
                 _landing.Settle();
                 _landIn = ShipHold;
                 _readyIn = ReadyAt;
+                HeadStart(ReadyAt + StartCountdown);
                 return;
             }
             // The game's first match (the tutorial): the ship sails in with the camera riding it, ending on the battle
@@ -313,9 +324,11 @@ public class CardBattleMatch : IStartable, ITickable
                     if (State == MatchState.Preparing) BeginPlay();
                 };
                 island.PlayShot(cam, _config.cameraPitch, _config.cameraYaw, _config.cameraDistance, _config.cameraFov, _pivot.position);
+                HeadStart(CatIsland.ShotLength);
                 return;
             }
         }
+        HeadStart(StartCountdown);
         Countdown = StartCountdown;
         State = MatchState.Starting;
     }
@@ -340,9 +353,23 @@ public class CardBattleMatch : IStartable, ITickable
     // The match is on: the enemy's waves, the towers, the cards' cooldowns.
     void BeginPlay()
     {
+        SetOut();
+        State = MatchState.Playing;
+    }
+
+    float _setOutIn = float.MaxValue;   // seconds until the enemy sets out, when it has a head start on the match
+
+    void SetOut()
+    {
+        if (World.Playing) return;
         World.Playing = true;
         World.Waves.Start();
-        State = MatchState.Playing;
+    }
+
+    // The match is on in so many seconds: the enemy sets out its head start before that.
+    void HeadStart(float beginsIn)
+    {
+        if (Level.enemyHeadStart > 0f) _setOutIn = beginsIn - Level.enemyHeadStart;
     }
 
     public bool FirstClear { get; private set; }
@@ -350,11 +377,21 @@ public class CardBattleMatch : IStartable, ITickable
 
     public void Tick()
     {
-        if (Paused || DialogueActive) return;
+        if (Paused) return;
+        if (DialogueActive)
+        {
+            CameraHeld();   // it comes to rest softly while they talk
+            return;
+        }
         if (_landing != null && (_landIn -= Time.deltaTime) <= 0f)
         {
             _landing.Landed = true;
             _landing = null;
+        }
+        if (World != null && (State == MatchState.Preparing || State == MatchState.Starting))
+        {
+            if ((_setOutIn -= Time.deltaTime) <= 0f) SetOut();
+            if (State == MatchState.Preparing && World.Playing) World.Tick();
         }
         if (State == MatchState.Preparing && _readyIn >= 0f && (_readyIn -= Time.deltaTime) <= 0f)
         {
@@ -404,12 +441,14 @@ public class CardBattleMatch : IStartable, ITickable
     // The troops a troop card just put out, for whatever wants to watch them (a level's script).
     public event Action<CardDef, System.Collections.Generic.IReadOnlyList<Troop>> TroopsDeployed;
 
-    // A troop, spike wheel or wind card is played the moment it is tapped: a troop comes out of the base, a wheel
-    // rolls out of it, a wind blows from it. Every other card is picked up and then placed on the map. On the ship a
+    // A troop, spike wheel, wind, Dragon Palm or ice rain card is played the moment it is tapped: a troop comes out of the
+    // base, a wheel rolls out of it, a wind blows from it, the rain crosses the lane, the dragon flies at the enemy's thickest spot (dragged, it lands
+    // where it is dropped). Every other card is picked up and then placed on the map. On the ship a
     // troop card can be dragged too (BeginDrag): onto the fore deck, or a ranged one onto a hut; the fishing card is
     // picked up and placed into a free slot of the ship's fishing row.
     static bool PlayedOnTap(CardDef card) =>
-        card.kind == CardKind.Troop || card.kind == CardKind.Roller || card.kind == CardKind.Wind;
+        card.kind == CardKind.Troop || card.kind == CardKind.Roller || card.kind == CardKind.Wind ||
+        card.kind == CardKind.DragonPalm || card.kind == CardKind.IceRain;
 
     public void Select(int slot)
     {
@@ -422,14 +461,17 @@ public class CardBattleMatch : IStartable, ITickable
             World?.ShowBuildGrid(false);
             if (State == MatchState.Playing && Playable(slot) && Economy.TrySpend(CostOf(tapped)))
             {
+                bool played = true;
                 if (tapped.kind == CardKind.Roller) World.RollWheel(tapped);
                 else if (tapped.kind == CardKind.Wind) World.Blow(tapped);
+                else if (tapped.kind == CardKind.DragonPalm) World.StrikeCrowd(tapped);
+                else if (tapped.kind == CardKind.IceRain) played = World.RainIce(tapped);
                 else
                 {
                     var troops = World.DeployFromBase(tapped);
                     TroopsDeployed?.Invoke(tapped, troops);
                 }
-                Hand.Play(slot);
+                if (played) Hand.Play(slot);
             }
             return;
         }
@@ -465,15 +507,6 @@ public class CardBattleMatch : IStartable, ITickable
     public void Restart() => SceneManager.LoadScene(SceneManager.GetActiveScene().name);
 
     public void DebugAddGold(float amount) => Economy.Add(ResourceKind.Gold, amount);
-    // A bomber out of one of the enemy's barracks, picked at random.
-    public void DebugSpawn(Barracks.Kind kind)
-    {
-        if (State != MatchState.Playing) return;
-        var all = UnityEngine.Object.FindObjectsOfType<Barracks>();
-        int start = UnityEngine.Random.Range(0, Mathf.Max(1, all.Length));
-        for (int i = 0; i < all.Length; i++)
-            if (all[(start + i) % all.Length].DebugSpawn(kind)) return;
-    }
     public void DebugEnd(bool won) { if (State == MatchState.Playing) End(won ? MatchState.Won : MatchState.Lost); }
 
     int _cardsPlayed;
@@ -537,7 +570,8 @@ public class CardBattleMatch : IStartable, ITickable
         var kb = Keyboard.current;
         if (kb == null) return;
         for (int i = 0; i < Hand.BarSlots.Count && i < 9; i++)
-            if (kb[UnityEngine.InputSystem.Key.Digit1 + i].wasPressedThisFrame) Select(Hand.BarSlots[i]);
+            if (kb[UnityEngine.InputSystem.Key.Digit1 + i].wasPressedThisFrame
+                && (SkillShown || Hand.Get(Hand.BarSlots[i]).id != Collection.Admiral)) Select(Hand.BarSlots[i]);
         if (kb.escapeKey.wasPressedThisFrame) Select(-1);
     }
 
@@ -548,7 +582,9 @@ public class CardBattleMatch : IStartable, ITickable
     // show what it wants seen.
     Func<Vector3?> _follow;
     float _followDistance;
-    const float FollowEase = 4f;
+    Vector3 _followAt, _followSpeed;
+    float _followZoom;
+    const float FollowTime = 0.5f;   // seconds it trails what it follows; it never starts, turns or stops at once
 
     public void FocusCamera(Vector3 at, float distance)
     {
@@ -564,19 +600,27 @@ public class CardBattleMatch : IStartable, ITickable
         if (_camera == null) return;
         _follow = target;
         _followDistance = distance;
-        _glide = Vector3.zero;
+        _followAt = _pivot.position;
+        _followSpeed = _glide = Vector3.zero;
+        _followZoom = 0f;
     }
 
-    public void ReleaseCamera() => _follow = null;
+    public void ReleaseCamera()
+    {
+        if (_follow == null) return;
+        _follow = null;
+        _glide = _followSpeed;   // slides to a stop, as after a drag
+    }
 
     // True while the camera is held by a follow.
     bool CameraHeld()
     {
         if (_follow == null) return false;
-        float k = 1f - Mathf.Exp(-FollowEase * Time.unscaledDeltaTime);
-        var at = _follow();
-        if (at.HasValue) _pivot.position = Framed(Vector3.Lerp(_pivot.position, new Vector3(at.Value.x, 0f, at.Value.z), k));
-        _camera.Distance = Mathf.Lerp(_camera.Distance, _followDistance, k);
+        float dt = Time.unscaledDeltaTime;
+        if (dt <= 0f) return true;
+        if (_follow() is Vector3 at) _followAt = new Vector3(at.x, 0f, at.z);
+        _pivot.position = Framed(Vector3.SmoothDamp(_pivot.position, _followAt, ref _followSpeed, FollowTime, Mathf.Infinity, dt));
+        _camera.Distance = Mathf.SmoothDamp(_camera.Distance, _followDistance, ref _followZoom, FollowTime, Mathf.Infinity, dt);
         return true;
     }
 
@@ -678,9 +722,10 @@ public class CardBattleMatch : IStartable, ITickable
         var card = Hand.Get(slot);
         if (PlayedOnTap(card))
         {
-            // Played by the tap itself (see Select); only a troop card on the ship is also dragged, picked here
-            // without being played, to be dropped on the fore deck or a hut.
-            if (card.kind != CardKind.Troop || World == null || !World.DeckDrops) return false;
+            // Played by the tap itself (see Select); a troop card on the ship and the Dragon Palm are also dragged,
+            // picked here without being played: the troop to the fore deck or a hut, the palm to any spot.
+            bool drags = card.kind == CardKind.DragonPalm || card.kind == CardKind.Troop && World != null && World.DeckDrops;
+            if (!drags) return false;
             Selected = slot;
             Focus(null);
             PickedPedestal = -1;
@@ -743,12 +788,12 @@ public class CardBattleMatch : IStartable, ITickable
         _preview.SetActive(active == _preview);
         foreach (var g in _ghosts.Values) g.SetActive(g == active);
         if (_rangeRing != null)
-            _rangeRing.SetActive(active != null && (card.kind == CardKind.Tower || card.kind == CardKind.Artillery));
+            _rangeRing.SetActive(active != null && (card.kind == CardKind.Tower || card.Strikes));
         if (active == null) return;
 
         active.transform.position = at + (active == _preview ? Vector3.up * 0.03f : Vector3.zero);
         if (card.kind == CardKind.Tower) ShowRange(card, at);
-        if (card.kind == CardKind.Artillery) ShowRing(card.artillery.radius * BattleWorld.Tile, at);
+        if (card.Strikes) ShowRing(card.artillery.radius * BattleWorld.Tile, at);
         if (card.kind == CardKind.Barrier && active != _preview)
         {
             var size = World.BarrierSize(card.barrier, at);
@@ -818,7 +863,8 @@ public class CardBattleMatch : IStartable, ITickable
             case CardKind.Camp: World.BuildCamp(card, at); break;
             case CardKind.Shooter: World.BuildShooter(card, at); break;
             case CardKind.Barrier: World.BuildBarrier(card, at); break;
-            case CardKind.Artillery: World.Strike(card, at); break;
+            case CardKind.Artillery:
+            case CardKind.DragonPalm: World.Strike(card, at); break;
             case CardKind.Troop when World.DeckDrops:
                 // Dragged onto the ship: up on a hut as a defender, or down on the fore deck where it was dropped.
                 int hut = HutUnder(screen);
@@ -878,7 +924,7 @@ public class CardBattleMatch : IStartable, ITickable
         }
         legal = card.kind == CardKind.Troop ? World.CanDeployTroop(at)
             : card.kind == CardKind.Barrier ? World.CanBarrier(card.barrier, at = World.SnapBarrier(card.barrier, at))
-            : card.kind == CardKind.Artillery ? World.CanStrike(at)
+            : card.Strikes ? World.CanStrike(at)
             : World.CanBuild(card.kind, at = World.SnapBuilding(card.kind, at));
         return true;
     }

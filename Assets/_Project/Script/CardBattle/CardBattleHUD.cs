@@ -16,6 +16,7 @@ public partial class CardBattleHUD : MonoBehaviour
     VisualElement _screen, _root, _header;
     bool _hudShown;
     const float HandZoom = 96f / CardFace.Width;
+    VisualElement _skill;   // the admiral's, among the cards
     readonly VisualElement[] _cards = new VisualElement[CardCollection.MaxDeck + 1];
     readonly CooldownPie[] _cooldowns = new CooldownPie[CardCollection.MaxDeck + 1];
     Label _gold, _bannerText, _toast;
@@ -66,9 +67,13 @@ public partial class CardBattleHUD : MonoBehaviour
     Vector3 _pressAt;
     bool _dragging;
 
+    SettingsService _settings;
+
     [Inject]
-    public void Construct(CardBattleMatch match, CardBattleConfig config, IUISystem ui, CameraRig cameraRig)
+    public void Construct(CardBattleMatch match, CardBattleConfig config, IUISystem ui, CameraRig cameraRig,
+        SettingsService settings)
     {
+        _settings = settings;
         _match = match;
         _config = config;
         _ui = ui;
@@ -90,6 +95,12 @@ public partial class CardBattleHUD : MonoBehaviour
         _screen.pickingMode = PickingMode.Ignore;
 
         var cards = _match.Collection;
+        if (_replayOpening)
+        {
+            _replayOpening = false;
+            StartIntro(replay: true).Forget();
+            return;
+        }
         if (_replayLevel is int level)
         {
             _replayLevel = null;
@@ -102,20 +113,20 @@ public partial class CardBattleHUD : MonoBehaviour
         else _ui.Show<HomeView>()?.Bind(_match.Collection, _config, _ui, _match.Begin, _match.BeginTraining);
     }
 
-    async UniTask StartIntro()
+    async UniTask StartIntro(bool replay = false)
     {
         var cards = _match.Collection;
         var token = destroyCancellationToken;
-        if (cards.TutorialDone(OpeningSequence.Id) && cards.Admiral != null)
+        if (!replay && cards.TutorialDone(OpeningSequence.Id) && cards.Admiral != null)
         {
             _match.BeginIntro();
             return;
         }
-        await OpeningSequence.Run(_screen, _cameraRig, cards, token);
+        await OpeningSequence.Run(_screen, _cameraRig, cards, _settings, token);
         token.ThrowIfCancellationRequested();
         var curtain = new VisualElement();
         curtain.StretchToParentSize();
-        curtain.style.backgroundColor = Color.white;
+        curtain.style.backgroundColor = Color.black;
         _screen.Add(curtain);
         try
         {
@@ -134,6 +145,19 @@ public partial class CardBattleHUD : MonoBehaviour
         }
     }
 
+    static bool _replayOpening;
+
+    public CardBattleMatch Match => _match;   // for the editor's cheat windows
+
+    // For the cheat window: the scene again from the opening, whatever is saved; the saved admiral stays.
+    public void DebugReplayOpening(bool askLanguage)
+    {
+        if (askLanguage) _settings.LanguageChosen = false;
+        _match.Collection.DebugForgetCasts();
+        _replayOpening = true;
+        _match.Restart();
+    }
+
     // Before the battle the menu (HomeView, on the UI system) is up; the battle HUD is built once the deck goes in.
     CardBattleConfig _config;
     IUISystem _ui;
@@ -145,11 +169,11 @@ public partial class CardBattleHUD : MonoBehaviour
         _ui.Hide<HomeView>();
         _root = new VisualElement { pickingMode = PickingMode.Ignore };
         _root.StretchToParentSize();
-        _root.styleSheets.Add(Resources.Load<StyleSheet>("BattleCards"));
+        _root.styleSheets.Add(Kit.Style("BattleCards"));
         _root.AddToClassList("kit");
         _root.style.display = DisplayStyle.None;
         _screen.Insert(0, _root);
-        _root.styleSheets.Add(Resources.Load<StyleSheet>("CombatHUD"));
+        _root.styleSheets.Add(Kit.Style("CombatHUD"));
         _safe = new VisualElement { pickingMode = PickingMode.Ignore };
         _root.Add(_safe);
         _header = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -157,14 +181,13 @@ public partial class CardBattleHUD : MonoBehaviour
         _safe.Add(_header);
         BuildTop();
         BuildHand();
-        if (Debug.isDebugBuild) BuildDebug();
         BuildPlacementBanner();
         BuildCountdown();
         BuildPedestalPanel();
         BuildPause();
         _match.IsOverUi = OverUi;
         var level = new LevelContext(_match, _match.LevelIndex,
-            !_match.Training && _match.Collection.LevelOpen(_match.LevelIndex + 1), FaceOf, _screen, RevealHud);
+            !_match.Training && _match.Collection.LevelOpen(_match.LevelIndex + 1), FaceOf, _screen, RevealHud, HideHand, RevealSkill);
         LevelScripts.Run(_match.Level.script, level, destroyCancellationToken).Forget();
     }
 
@@ -184,10 +207,41 @@ public partial class CardBattleHUD : MonoBehaviour
             _header.style.opacity = _gold.style.opacity = progress;
             for (int index = 0; index < count; index++)
             {
+                if (_cards[index] == _skill) continue;
                 float lift = Mathf.SmoothStep(0f, 1f, (elapsed - index * stagger) / 0.3f);
-                _cards[index].style.translate = new Translate(0, 320f * (1f - lift));
+                _cards[index].style.translate = new Translate(0, HandDrop * (1f - lift));
             }
             if (elapsed >= 0.3f + Mathf.Max(0, count - 1) * stagger) return;
+            await UniTask.Yield(PlayerLoopTiming.Update, token);
+        }
+    }
+
+    const float HandDrop = 320f;   // how far down a card is off the screen
+    async UniTask HideHand(System.Threading.CancellationToken token)
+    {
+        int count = Mathf.Min(_match.Hand.BarSlots.Count, _cards.Length);
+        for (float start = Time.unscaledTime, k = 0f; k < 1f;)
+        {
+            k = Mathf.Clamp01((Time.unscaledTime - start) / 0.3f);
+            for (int i = 0; i < count; i++)
+                if (_cards[i] != _skill) _cards[i].style.translate = new Translate(0, HandDrop * k * k);
+            await UniTask.Yield(PlayerLoopTiming.Update, token);
+        }
+        for (int i = 0; i < count; i++)
+            if (_cards[i] != _skill) _cards[i].style.display = DisplayStyle.None;
+    }
+
+    // The admiral's skill comes in from off the right edge.
+    const float SkillSlide = 260f, SkillSlideTime = 0.45f;
+    async UniTask RevealSkill(System.Threading.CancellationToken token)
+    {
+        if (_skill == null || _match.SkillShown) return;
+        _match.SkillShown = true;
+        _skill.style.display = DisplayStyle.Flex;
+        for (float start = Time.unscaledTime, k = 0f; k < 1f;)
+        {
+            k = Mathf.Clamp01((Time.unscaledTime - start) / SkillSlideTime);
+            _skill.style.translate = new Translate(SkillSlide * Mathf.Pow(1f - k, 3f), 0);
             await UniTask.Yield(PlayerLoopTiming.Update, token);
         }
     }
@@ -226,6 +280,20 @@ public partial class CardBattleHUD : MonoBehaviour
         var resume = Kit.Button(L.Text("hud.resume"), Kit.Role.Green, Kit.Size.Large, () => SetPaused(false));
         resume.AddToClassList("resume");
         _pauseCover.Add(resume);
+        Button camera = null;
+        void ShowCamera()
+        {
+            camera.text = L.Text(_settings.FollowSkills ? "hud.skillCamera.on" : "hud.skillCamera.off");
+            Kit.SetRole(camera, _settings.FollowSkills ? Kit.Role.Blue : Kit.Role.Grey);
+        }
+        camera = Kit.Button("", Kit.Role.Grey, Kit.Size.Large, () =>
+        {
+            _settings.FollowSkills = !_settings.FollowSkills;
+            ShowCamera();
+        });
+        camera.AddToClassList("pause-setting");
+        ShowCamera();
+        _pauseCover.Add(camera);
         _root.Add(_pauseCover);
     }
 
@@ -433,7 +501,12 @@ public partial class CardBattleHUD : MonoBehaviour
             var def = _match.Hand.Get(slots[i]);
             bool skill = def.id == commander;
             var card = BattleCard(def, out _cooldowns[i], width / CardFace.Width, skill);
-            if (skill) _safe.Add(card);
+            if (skill)
+            {
+                _skill = card;
+                card.style.display = DisplayStyle.None;   // until RevealSkill
+                _safe.Add(card);
+            }
             else
             {
                 card.style.marginLeft = card.style.marginRight = gap / 2;
@@ -576,22 +649,6 @@ public partial class CardBattleHUD : MonoBehaviour
         _root.Add(_ghost);
     }
 
-    void BuildDebug()
-    {
-        var strip = Panel(_safe, Position.Absolute);
-        strip.style.top = 8; strip.style.right = 8;
-        AddLabel(strip, 12).text = "DEBUG";
-        AddButton(strip, "+50 gold", () => _match.DebugAddGold(50f));
-        foreach (Barracks.Kind kind in System.Enum.GetValues(typeof(Barracks.Kind)))
-        {
-            var k = kind;
-            AddButton(strip, $"Enemy {k.ToString().ToLower()}", () => _match.DebugSpawn(k));
-        }
-        AddButton(strip, "Win", () => _match.DebugEnd(true));
-        AddButton(strip, "Lose", () => _match.DebugEnd(false));
-        AddButton(strip, "Restart", _match.Restart);
-    }
-
     // Big in the middle before the fight: Ready while it waits, then Go! for a moment once it is on.
     const float StartShown = CardBattleMatch.GoShown;
     Label _countdown;
@@ -651,6 +708,7 @@ public partial class CardBattleHUD : MonoBehaviour
         {
             if (_match.Intro || _match.State == MatchState.Preparing) return;
             RevealHud(destroyCancellationToken).Forget();
+            RevealSkill(destroyCancellationToken).Forget();
         }
         FitControls();
         if (_endScreen != null) return;
@@ -692,7 +750,7 @@ public partial class CardBattleHUD : MonoBehaviour
         if (picked != null)
             _bannerText.text = picked.kind == CardKind.Troop ? L.Text("cards.outside", CardFace.NameOf(picked))
                 : picked.kind == CardKind.Tower ? L.Text("cards.pedestal", CardFace.NameOf(picked))
-                : picked.kind == CardKind.Artillery ? L.Text("cards.anywhere", CardFace.NameOf(picked))
+                : picked.Strikes ? L.Text("cards.anywhere", CardFace.NameOf(picked))
                 : picked.kind == CardKind.Fishing ? L.Text("cards.fishingSpot", CardFace.NameOf(picked))
                 : picked.kind == CardKind.Shooter || picked.kind == CardKind.Barrier
                     ? L.Text("cards.road", CardFace.NameOf(picked))
@@ -943,11 +1001,5 @@ public partial class CardBattleHUD : MonoBehaviour
         l.style.color = Color.white;
         parent.Add(l);
         return l;
-    }
-
-    static void AddButton(VisualElement parent, string text, System.Action onClick)
-    {
-        var b = new Button(onClick) { text = text };
-        parent.Add(b);
     }
 }

@@ -30,6 +30,7 @@ Luật đi kèm: không draw/shuffle, không điều khiển lính, chiến trư
 
 ## Con tàu
 
+- Đảo mèo nào cũng có nhà chính và đường từ nhà chính ra cầu ở cùng một chỗ. Phần còn lại là cảnh riêng của từng đảo, không có ô xây.
 - Đảo là đảo, tàu là tàu. Đảo vương quốc chó là nhà (sảnh); người chơi ra trận bằng con tàu.
 - Dãy bên phải tàu là dãy câu cá (xem [BATTLE.md](BATTLE.md#câu-cá)).
 - Bốn con chó chèo tàu: chỉ là animation chuyển màn.

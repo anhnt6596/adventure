@@ -5,8 +5,12 @@ using UnityEngine.UIElements;
 
 public partial class HomeView
 {
-    const string LayoutKey = "adventure.deck.layout";
+    SettingsService _settings;
     bool _collectionRows;
+
+    [VContainer.Inject]
+    public void Construct(SettingsService settings) => _settings = settings;
+
     Button _gridMode, _rowMode, _orderButton;
     Label _sortCaption, _viewCaption;
 
@@ -15,8 +19,8 @@ public partial class HomeView
         if (_gridMode == null)
         {
             var page = _pages[Page.Cards].page;
-            page.styleSheets.Add(Resources.Load<StyleSheet>("CardViews"));
-            _collectionRows = PlayerPrefs.GetInt(LayoutKey) == 1;
+            page.styleSheets.Add(Kit.Style("CardViews"));
+            _collectionRows = _settings.CollectionRows;
             _orderButton = page.Q<Button>("sort-button");
             var tools = _orderButton.parent;
             tools.Insert(0, _sortCaption = new Label());
@@ -65,7 +69,7 @@ public partial class HomeView
                 entry.worldBound.yMax > top + 24 && entry.worldBound.yMin < _cardsScroll.contentViewport.worldBound.yMax)
             : null;
         _collectionRows = rows;
-        PlayerPrefs.SetInt(LayoutKey, rows ? 1 : 0);
+        _settings.CollectionRows = rows;
         BuildCollection();
         if (anchor == null) return;
         var face = CollectionFace(anchor.id);

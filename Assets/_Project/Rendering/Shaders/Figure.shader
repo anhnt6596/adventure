@@ -11,6 +11,7 @@ Shader "Game/Figure"
         _Metallic ("Metallic", Range(0, 1)) = 0
         _SideColor ("Side colour", Color) = (1, 1, 1, 1)
         _Flash ("Flash", Range(0, 1)) = 0
+        _FlashColor ("Flash colour", Color) = (1, 1, 1, 1)
         _Fade ("Fade", Range(0, 1)) = 1
     }
 
@@ -26,6 +27,7 @@ Shader "Game/Figure"
             half _Metallic;
             half4 _SideColor;
             half _Flash;
+            half4 _FlashColor;
             half _Fade;
         CBUFFER_END
 
@@ -41,7 +43,7 @@ Shader "Game/Figure"
         {
             half3 own = input.color.rgb;
             half3 color = lerp(GameAuthoredColor(_SideColor.rgb) * own, own, step(0.5, input.color.a));
-            return lerp(color, half3(1, 1, 1), _Flash);
+            return lerp(color, GameAuthoredColor(_FlashColor.rgb), _Flash);
         }
 
         #define GAME_SMOOTHNESS _Smoothness

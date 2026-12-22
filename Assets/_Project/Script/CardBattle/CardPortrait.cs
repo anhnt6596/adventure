@@ -21,24 +21,19 @@ public static class CardPortrait
     // Tower definitions by id, for a tower card to know which tower it shows; set by whoever holds the config.
     public static System.Func<string, TowerDef> Towers { get; set; }
 
-    // Pictures exported from the gallery (Export portraits) live here, under Resources, by these names. One that is
-    // there is used as it is; one that is not is shot at run time, as before there were any.
-    public const string BakedFolder = "CardPortraits";
-    public static string CardFile(CardDef card) => "card_" + Safe(card.id);
-    public static string FigureFile(TroopFigure figure) => "figure_" + figure;
-    static string Illustration(string id) => id switch
-    {
-        "melee" => "bone_basher", "ranged" => "bone_slinger", "guardian" => "ground_slam", "goldmine" => "reel_pup",
-        "admiral" => "admiral_chief", "admiralBang" => "admiral_bang", "admiralFrost" => "admiral_frost",
-        _ => null
-    };
-    public static bool HasIllustration(CardDef card) => Illustration(card?.id) != null;
+    // Each picture is named by the id of what it shows. A card's drawn art comes first, then its picture exported from the
+    // gallery (Export portraits), then one shot at run time.
+    const string ArtFolder = "CardArt";
+    public const string CardFolder = "CardPortraits", FigureFolder = "FigurePortraits";
+
+    public static Texture2D Art(string cardId) => Baked(ArtFolder, cardId);
+    public static bool HasIllustration(CardDef card) => card != null && Art(card.id) != null;
+
     public static Texture2D For(CardDef card)
     {
         if (card == null) return null;
         if (Shots.TryGetValue(card.id, out var shot) && shot != null) return shot;
-        var illustration = Illustration(card.id);
-        shot = (illustration == null ? null : Baked(illustration)) ?? Baked(CardFile(card)) ?? Fresh(card);
+        shot = Art(card.id) ?? Baked(CardFolder, card.id) ?? Fresh(card);
         if (shot != null) Shots[card.id] = shot;
         return shot;
     }
@@ -52,15 +47,7 @@ public static class CardPortrait
 
     public static Texture2D FreshFigure(TroopFigure figure) => Shot(Figure(figure));
 
-    static Texture2D Baked(string file) => Resources.Load<Texture2D>(BakedFolder + "/" + file);
-
-    static string Safe(string id)
-    {
-        var chars = (id ?? "").ToCharArray();
-        for (int i = 0; i < chars.Length; i++)
-            if (!char.IsLetterOrDigit(chars[i]) && chars[i] != '-' && chars[i] != '_') chars[i] = '_';
-        return new string(chars);
-    }
+    static Texture2D Baked(string folder, string id) => AssetService.Get<Texture2D>(folder + "/" + id);
 
     // What a card's portrait shows, built under parent for whatever else shows it (the model gallery); false when it
     // has none.
@@ -93,9 +80,17 @@ public static class CardPortrait
     {
         string key = "figure:" + figure;
         if (Shots.TryGetValue(key, out var shot) && shot != null) return shot;
-        shot = Baked(FigureFile(figure)) ?? FreshFigure(figure);
+        shot = Baked(FigureFolder, figure.ToString()) ?? FreshFigure(figure);
         Shots[key] = shot;
         return shot;
+    }
+
+    // As above for a character that is no troop, built by build: turned by yaw, seen from rise degrees above level.
+    public static Texture2D Of(string name, System.Action<Transform> build, float yaw = FigureYaw, float rise = FigureRise, float margin = 1.15f)
+    {
+        string key = "character:" + name;
+        if (Shots.TryGetValue(key, out var shot) && shot != null) return shot;
+        return Shots[key] = Shot(new Setup(s => { build(s); return All(s); }, yaw, rise, margin));
     }
 
     static Setup? Stage(CardDef card)
@@ -151,6 +146,10 @@ public static class CardPortrait
                 }, 25f, 15f);
             case CardKind.Artillery:
                 return new Setup(s => { CardEmblem.Shell(s); return All(s); }, 0f, 25f);
+            case CardKind.DragonPalm:
+                return new Setup(s => { AdmiralFigure.Model("DragonHead", Turned(s, 180f)); return All(s); }, 25f, 15f);
+            case CardKind.IceRain:
+                return new Setup(s => { AdmiralFigure.Model("AdmiralFrostProp", s); return All(s); }, 25f, 15f);
             case CardKind.Passive:
             case CardKind.Fishing:   // the Fishing Dog as played on the ship: the passive card's picture
                 return Passive(card, side);

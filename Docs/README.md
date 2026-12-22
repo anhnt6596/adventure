@@ -38,6 +38,7 @@ Mỗi chủ đề có đúng **một** file. Quy tắc giữ docs: xem [CLAUDE.m
 
 ## Skill (`.claude/skills/`)
 
+- `work-at-system-level`: bắt buộc trước khi viết hay sửa code game: tìm hệ thống có sẵn và làm ở đó.
 - `build-model`: làm hoặc sửa model 3D, mockup web.
 - `figure-from-reference`: từ ảnh tham khảo ra nhân vật khối hoàn chỉnh, tự đối chiếu ảnh trước khi báo.
 - `build-admiral`: từ yêu cầu ra đô đốc hoàn chỉnh: sửa mockup, kiểm hai tư thế, xuất model vào game.

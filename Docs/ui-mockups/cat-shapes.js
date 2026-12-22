@@ -1,5 +1,5 @@
 ﻿// Rows start at the landing (22). Spans may be disjoint, e.g. the fishing village
-// across the strait in the cove. Keep the landing and all battle cells at sea level.
+// across the strait in the cove. Keep the cat base and its road at sea level.
 const CatShapes = (() => {
   const inside=(rows,x,y)=>{const r=rows[y-22];return !!r && x>=r[0] && x<=r[1]};
   const gulf=[
@@ -19,7 +19,7 @@ const CatShapes = (() => {
   ];
   return {
     chain:{
-      label:'Quần đảo',
+      label:'Quần đảo',harbour:{length:8,roof:true,stalls:1},
       land(x,y){
         // Two straits running north-south, a cross-channel behind the keep.
         const central=inside([[17,22],[16,23],[16,23],[16,23],[16,23],[17,22]],x,y);
@@ -37,7 +37,7 @@ const CatShapes = (() => {
       }
     },
     cove:{
-      label:'Vịnh Trăng',
+      label:'Vịnh Trăng',harbour:{length:5,stalls:0},
       land:(x,y)=>inside(gulf,x,y)||inside(village,x,y),
       tier(x,y){
         if(x<12) return y<=24 ? 0 : y>=28&&x<=8 ? 2 : 1;

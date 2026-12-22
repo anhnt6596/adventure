@@ -14,13 +14,35 @@ public static class DialogueLocalization
     const string Folder = "Assets/_Project/Localization";
     const string Source = "Assets/_Project/Script/Editor/Dialogue.csv";
 
+    const string ImportedKey = "DogvsCat.DialogueCsv";   // the sheet's text as last imported, as a hash, on this machine
+
     [InitializeOnLoadMethod]
-    static void ScheduleSetup()
+    static void Watch()
     {
-        EditorApplication.delayCall += SetupIfMissing;
+        EditorApplication.playModeStateChanged += change =>
+        {
+            if (change == PlayModeStateChange.EnteredEditMode) ScheduleSetup();
+        };
+        ScheduleSetup();
     }
 
-    static void SetupIfMissing()
+    static void ScheduleSetup()
+    {
+        EditorApplication.delayCall += ImportIfChanged;
+    }
+
+    // An edited sheet comes in by itself; while playing, once play stops.
+    sealed class SheetWatcher : AssetPostprocessor
+    {
+        static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
+        {
+            if (imported.Contains(Source)) ScheduleSetup();
+        }
+    }
+
+    static string SheetHash() => Hash128.Compute(File.ReadAllText(Source)).ToString();
+
+    static void ImportIfChanged()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) return;
         if (EditorApplication.isCompiling || EditorApplication.isUpdating)
@@ -30,8 +52,7 @@ public static class DialogueLocalization
         }
         var collection = LocalizationEditorSettings.GetStringTableCollection(L.DefaultTable);
         if (LocalizationEditorSettings.ActiveLocalizationSettings == null || collection == null ||
-            File.ReadLines(Source).Skip(1).Where(line => !string.IsNullOrWhiteSpace(line))
-                .Any(line => collection.SharedData.GetEntry(line.Split(',')[0]) == null))
+            EditorPrefs.GetString(ImportedKey) != SheetHash())
             Import();
     }
 
@@ -71,6 +92,7 @@ public static class DialogueLocalization
         Csv.ImportInto(reader, collection, columns, removeMissingEntries: false);
         collection.SetPreloadTableFlag(true);
         AssetDatabase.SaveAssets();
+        EditorPrefs.SetString(ImportedKey, SheetHash());
     }
 
     static Locale EnsureLocale(string code)

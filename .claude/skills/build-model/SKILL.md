@@ -13,7 +13,7 @@ rules are in `Docs/art/MODELS.md` and `Docs/art/RENDER.md`; read the parts you t
 - **Web mockup first** for anything the user designs by eye (`Docs/ui-mockups/*.html`, three.js). The user looks at
   the demo, not at Unity. Unity copies the mockup block for block, never the other way round.
 - **Blender** (`Tools/Blender/`, `lib.py` helpers, one script per figure):
-  `blender -b -P Tools/Blender/build.py -- <Figure|all>` writes `Assets/_Project/Resources/Models/<Figure>.fbx` and a
+  `blender -b -P Tools/Blender/build.py -- <Figure|all>` writes `Assets/_Project/Resources/Models/<folder>/<Figure>.fbx` (the folder by the name's kind: `ModelKey.cs`) and a
   preview `Tools/Blender/previews/<Figure>.png`. Blender 5.3 is at
   `C:/Program Files/Blender Foundation/Blender 5.3/blender.exe`.
 - **Figures built in C#** (BlockFigure, structure classes): dumped to boxes in Unity (DogvsCat/Models/Dump figures,

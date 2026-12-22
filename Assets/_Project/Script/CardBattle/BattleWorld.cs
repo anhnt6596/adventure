@@ -113,6 +113,20 @@ public class BattleWorld
         return SnapToCell(at);
     }
 
+    // How far a spot is from the nearest bridge's deck, 0 on it.
+    public float ToBridge(Vector3 at)
+    {
+        float nearest = float.MaxValue;
+        foreach (var b in _bridges)
+        {
+            if (b == null || !(b.Shape is DeckRect deck)) continue;
+            Vector3 local = b.transform.InverseTransformPoint(at);
+            float x = Mathf.Max(0f, Mathf.Abs(local.x) - deck.width * 0.5f), z = Mathf.Max(0f, Mathf.Abs(local.z) - deck.length * 0.5f);
+            nearest = Mathf.Min(nearest, Mathf.Sqrt(x * x + z * z));
+        }
+        return nearest;
+    }
+
     Bridge DeckUnder(Vector3 at)
     {
         foreach (var b in _bridges)
@@ -143,6 +157,8 @@ public class BattleWorld
     // The island's ship, standing in for the player's keep on the island (BattleIsland); null on the flat maps. Set
     // before Build.
     public DogShip Ship { get; set; }
+    // The cat base's look on a mixed island (BattleIsland); the cardboard fort by default.
+    public CatFort.Style FortStyle { get; set; }
 
     // The level being played: its enemy waves. Set before Build.
     public LevelDef Level { get; set; } = new LevelDef();
@@ -179,6 +195,7 @@ public class BattleWorld
         _terrain = terrain;
         if (terrain != null) Tile = terrain.CellSize;
         Waves = new EnemyWaves(Level.waves);
+        EnemyLevel = Level.enemyLevel;
         var bridges = map.GetComponentsInChildren<Bridge>(true);
         _bridges = bridges;
         _chestsLaid = false;
@@ -240,7 +257,7 @@ public class BattleWorld
                     CatFort fort = null;
                     EnemyBase = Track(BattleStructure.Build("EnemyBase", m.Position,
                         Level.enemyBaseHp > 0f ? new StructureStats { hp = Level.enemyBaseHp, radius = _config.enemyBase.radius } : _config.enemyBase, EnemyTeam, _root,
-                        b => (fort = CatFort.Build(b, BaseSide, BattleColors.EnemyStructure, _playerBaseAt - m.Position, GuardHeight)).Height, ""));
+                        b => (fort = CatFort.Build(b, BaseSide, BattleColors.EnemyStructure, _playerBaseAt - m.Position, GuardHeight, FortStyle)).Height, ""));
                     EnemyBase.MakeSquare(_config.enemyBase.radius);
                     // In a level without them the guards are not there at all, not just idle.
                     if (!Level.enemyBaseGuards) fort.SendGuardsAway();
@@ -267,6 +284,7 @@ public class BattleWorld
         BuildPedestals(map.GetComponentInChildren<BattlePedestals>());
         BuildBastions(map.GetComponentsInChildren<BattleBridgeArt>());
         _bridgeFarEnd = BridgeEntry(bridges, _enemyBaseAt);
+        LayBattlefield();
         // A base stands on the corner its marker sits on and covers the 2x2 cells round it.
         foreach (var (ox, oz) in new[] { (-1, -1), (-1, 1), (1, -1), (1, 1) })
         {
@@ -289,6 +307,7 @@ public class BattleWorld
             r.field.Bind(terrain, () => exit);
         }
         GridPath.Bind(terrain);
+        _frost = IceRain.For(this, System.Array.Find(_config.deck, c => c != null && c.kind == CardKind.Admiral && c.skill == CardKind.IceRain));
         // The Fishing Dog is at his post from the start, before the Ready; he only counts once the match is on.
         StartFishing();
         return ok;
@@ -506,6 +525,15 @@ public class BattleWorld
         throw new System.ArgumentException($"[CardBattle] no deck card '{id}'");
     }
 
+    public System.Collections.Generic.IReadOnlyList<TroopDef> Troops => _config.troops;
+
+    public TroopDef TroopById(string id)
+    {
+        foreach (var t in _config.troops)
+            if (t != null && t.id == id) return t;
+        throw new System.ArgumentException($"[CardBattle] no troop '{id}'");
+    }
+
     public TowerDef Tower(string id)
     {
         foreach (var t in _config.towers)
@@ -535,6 +563,45 @@ public class BattleWorld
     // Enemy troops standing, in the order they came out.
     public IReadOnlyList<Troop> Enemies => _enemies;
     readonly List<Troop> _enemies = new List<Troop>();
+
+    // An admiral's strike played on a tap: at the enemy troops' thickest spot, the one whose burst would catch the most
+    // of them (nearest the player's base among equals); at the enemy's base when none is out. It takes a while to land, so
+    // the spot is where they will be by then, not where they are.
+    public void StrikeCrowd(CardDef card)
+    {
+        float reach = card.artillery.radius * Tile;
+        Vector3 best = EnemyBasePosition;
+        int most = 0;
+        float nearest = float.MaxValue;
+        var ahead = new List<Vector3>();
+        foreach (var enemy in _enemies)
+        {
+            if (enemy == null) continue;
+            Vector3 there = enemy.PositionIn(StrikeDelay(card, enemy.transform.position));
+            ahead.Add(enemy.PositionIn(StrikeDelay(card, there)));   // a nearer spot is reached sooner
+        }
+        foreach (var at in ahead)
+        {
+            if (!CanStrike(at)) continue;
+            int caught = 0;
+            foreach (var other in ahead)
+                if ((other - at).sqrMagnitude <= reach * reach) caught++;
+            float home = (at - PlayerBasePosition).sqrMagnitude;
+            if (caught < most || caught == most && home >= nearest) continue;
+            (best, most, nearest) = (at, caught, home);
+        }
+        Strike(card, best);
+    }
+
+    IceRain _frost;
+
+    // Lady Frost's skill. False when she is not there to cast it.
+    public bool RainIce(CardDef card)
+    {
+        if (_frost == null || !_frost.Cast(SkillCamera?.Invoke(card))) return false;
+        SkillCast?.Invoke(card);
+        return true;
+    }
 
     // A wind card: it blows from the player's base toward the enemy's for its seconds.
     public void Blow(CardDef card)
@@ -588,10 +655,38 @@ public class BattleWorld
         return armored;
     }
 
-    public bool IsBrute(Troop troop) => troop != null && troop.Stats == Card(_config.bruteCard).troop;
+    public bool IsBrute(Troop troop) => troop != null && troop.Stats == AtEnemyLevel(Card(_config.bruteCard).troop);
+
+    // The level the enemy's troops come out at: the stage level's own, from Build.
+    public int EnemyLevel
+    {
+        get => _enemyLevel;
+        set
+        {
+            _enemyLevel = Mathf.Max(1, value);
+            _grown.Clear();
+        }
+    }
+    int _enemyLevel = 1;
+    readonly Dictionary<TroopStats, TroopStats> _grown = new Dictionary<TroopStats, TroopStats>();   // by its level-1 stats
+
+    // An enemy troop's stats at that level, the same object every time.
+    TroopStats AtEnemyLevel(TroopStats plain)
+    {
+        if (_enemyLevel == 1) return plain;
+        if (_grown.TryGetValue(plain, out var grown)) return grown;
+        float share = _config.enemyLevelStats;
+        foreach (var t in _config.troops)
+            if (t != null && t.stats == plain) share = t.levelStats;
+        float factor = Mathf.Pow(1f + share, _enemyLevel - 1);
+        grown = plain.Scaled(factor);
+        grown.deathBlast *= factor;
+        return _grown[plain] = grown;
+    }
 
     public Troop SpawnTroop(string name, Vector3 at, TroopStats stats, int team, TroopRole role)
     {
+        if (team == EnemyTeam) stats = AtEnemyLevel(stats);
         var troop = Troop.Spawn(name, at, stats, team, role, this, _root);
         if (team == EnemyTeam)
         {
@@ -609,7 +704,7 @@ public class BattleWorld
     }
 
     // The player's card levels, from the collection outside the match: a card above level 1 puts out stronger
-    // troops, walls and wheels, and its towers start on the matching upgrade. The enemy's cards stay at level 1.
+    // troops, walls and wheels, and its towers start on the matching upgrade. The enemy's troops go by EnemyLevel.
     public System.Func<CardDef, int> LevelOf { get; set; } = _ => 1;
     // Chance each bone the player's troops throw flies giant, and the times an ordinary bone's damage it does,
     // from passive cards.
@@ -661,7 +756,7 @@ public class BattleWorld
     }
 
     // How much stronger what a card fields is: its level's, times its gear's (the items slotted and the colors reached).
-    float Boost(CardDef card) => card.StatsAt(LevelOf(card)) * (1f + (Gear != null ? Gear(card).stats : 0f));
+    public float Boost(CardDef card) => card.StatsAt(LevelOf(card)) * (1f + (Gear != null ? Gear(card).stats : 0f));
 
     // A card's troops as they go out: scaled to its level and its gear, and armored by its colors or a passive card
     // that dresses them, wrecking buildings harder for its colors.
@@ -682,6 +777,10 @@ public class BattleWorld
 
     // A card's gear: how much stronger its slotted items, colors and stars make its troops, as a share, and its color.
     public System.Func<CardDef, (float stats, int color)> Gear { get; set; }
+
+    // The camera that goes with a skill's cast, if it is to follow this one; and told of each cast made.
+    public System.Func<CardDef, Camera> SkillCamera { get; set; }
+    public event System.Action<CardDef> SkillCast;
 
     // Armor the passive cards add to troop cards' troops, by card id.
     public IReadOnlyDictionary<string, float> ArmorUp { get; set; } = new Dictionary<string, float>();
@@ -1287,14 +1386,77 @@ public class BattleWorld
     // Barely grown for the paths: a gap between barriers that a slim troop fits through reads as open.
     const float BarrierInflate = 0.05f;
 
-    // An artillery card: a shell called down on any spot of the field, its colors adding shrapnel and smoke.
-    public bool CanStrike(Vector3 at) => CellAt(at, out _);
+    // The battlefield: where the two sides fight, one rectangle of whole cells along the main axis, as wide as the
+    // bridge, from the front of the player's base (on the ship, the fore deck before the keep's door) over the ramp
+    // and the bridge to the front of the enemy's base. Laid once the map is built (LayBattlefield); every rule about
+    // where the fighting is asks this.
+    public RectInt Battlefield { get; private set; }
+
+    public bool OnBattlefield(Vector3 at) =>
+        _terrain != null && _terrain.WorldToCell(at, out int x, out int y)
+        && x >= Battlefield.xMin && x < Battlefield.xMax && y >= Battlefield.yMin && y < Battlefield.yMax;
+
+    void LayBattlefield()
+    {
+        Battlefield = default;
+        if (_terrain == null) return;
+        Vector3 toward = EnemyBasePosition - PlayerBasePosition;
+        toward.y = 0f;
+        if (toward.sqrMagnitude < 1e-6f) return;
+        Vector3 dir = toward.normalized, across = Vector3.Cross(Vector3.up, dir);
+        float laneHalf = Tile * 0.5f;
+        foreach (var b in _bridges)
+            if (b != null && b.Shape is DeckRect deck) laneHalf = Mathf.Max(laneHalf, deck.width * 0.5f);
+        float enemyHalf = EnemyBase != null ? EnemyBase.RectHalf.y : _config.enemyBase.radius;
+        Vector3 near = PlayerBasePosition + dir * PlayerFrontReach, far = EnemyBasePosition - dir * enemyHalf;
+        // Each corner a hair inside, so a side lying on a cell's edge takes the cell within and not the one past it.
+        const float Inside = 0.01f;
+        int x0 = int.MaxValue, y0 = int.MaxValue, x1 = int.MinValue, y1 = int.MinValue;
+        foreach (var end in new[] { near + dir * Inside, far - dir * Inside })
+        foreach (float side in new[] { -1f, 1f })
+        {
+            if (!_terrain.WorldToCell(end + across * side * (laneHalf - Inside), out int x, out int y)) continue;
+            (x0, y0, x1, y1) = (Mathf.Min(x0, x), Mathf.Min(y0, y), Mathf.Max(x1, x), Mathf.Max(y1, y));
+        }
+        if (x0 <= x1) Battlefield = new RectInt(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+    }
+
+    // Seen in a match through the cheat window: the battlefield's cells, tinted on the ground.
+    GameObject _battlefieldShown;
+    public void ShowBattlefield(bool on)
+    {
+        if (on && _battlefieldShown == null && _terrain != null && Battlefield.width > 0)
+        {
+            Vector3 a = _terrain.CellToWorld(Battlefield.xMin, Battlefield.yMin), b = _terrain.CellToWorld(Battlefield.xMax - 1, Battlefield.yMax - 1);
+            _battlefieldShown = BattleVisual.Plate(_root, new Vector2(Mathf.Abs(b.x - a.x) + Tile, Mathf.Abs(b.z - a.z) + Tile),
+                new Color(1f, 0.55f, 0.1f, 0.35f));
+            _battlefieldShown.transform.position = (a + b) * 0.5f + Vector3.up * 0.05f;
+        }
+        if (_battlefieldShown != null) _battlefieldShown.SetActive(on);
+    }
+    public bool BattlefieldShown => _battlefieldShown != null && _battlefieldShown.activeSelf;
+
+    // An artillery card or an admiral's strike lands on the battlefield, and only there. Its colors add shrapnel and
+    // smoke.
+    public bool CanStrike(Vector3 at) => OnBattlefield(at);
+
+    // Seconds from the play to the blow.
+    float StrikeDelay(CardDef card, Vector3 at) =>
+        (card.kind == CardKind.DragonPalm ? DragonPalm.Delay(Ship, at) : null) ?? card.artillery.fallTime;
 
     public void Strike(CardDef card, Vector3 at)
     {
         int color = Gear != null ? Gear(card).color : 0;
-        Artillery.Fire(at, card.artillery, Boost(card), Mathf.RoundToInt(card.ColorPerk(color, PerkKind.Shrapnel)),
-            card.ColorPerk(color, PerkKind.Smoke), Teams.Player, _root);
+        int shrapnel = Mathf.RoundToInt(card.ColorPerk(color, PerkKind.Shrapnel));
+        // The Guild Master casts from his chair, his colors breaking the dragon into small ones as they break a shell
+        // into shrapnel; on a map without the ship there is nobody to, and the shell falls.
+        if (card.kind == CardKind.DragonPalm && DragonPalm.Cast(Ship, at, card.artillery, shrapnel, Boost(card), Teams.Player, _root,
+                SkillCamera?.Invoke(card)))
+        {
+            SkillCast?.Invoke(card);
+            return;
+        }
+        Artillery.Fire(at, card.artillery, Boost(card), shrapnel, card.ColorPerk(color, PerkKind.Smoke), Teams.Player, _root);
     }
 
     // A shooter card's dog, planted where it was dropped. It stands in the way rather than blocking the road: the

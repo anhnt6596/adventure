@@ -7,43 +7,47 @@ body{margin:0;background:#102a36;color:white;font:600 14px system-ui;overflow:hi
 nav{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);width:min(570px,93vw);box-sizing:border-box;padding:12px 16px;border:1px solid #ffffff40;border-radius:18px;background:#102433ed;box-shadow:0 6px 30px #12233855}
 div{display:flex;align-items:center;gap:8px}b{flex:1;color:#ffda86}output{font-variant-numeric:tabular-nums}
 #seek{width:100%;margin:10px 0;accent-color:#ffbf47;cursor:pointer}
-#passive{display:flex;align-items:center;gap:4px;margin-left:auto}
-#passive label{position:relative;cursor:pointer}
-#passive input{position:absolute;opacity:0}
-#passive span{display:block;padding:4px 10px;border-radius:7px;background:#345064}
-#passive input:checked+span{background:#ffc853;color:#402706}
-#passive input:focus-visible+span{outline:2px solid white}
-#laneBar{margin-top:8px;flex-wrap:wrap;font-size:13px;color:#ffda86}
-#laneBar label{display:flex;align-items:center;gap:5px;cursor:pointer}
-#laneBar input{accent-color:#ffc853;width:17px;height:17px;margin:0}
-#laneInfo{margin-left:auto;color:#fff}
+.choice{display:flex;align-items:center;gap:4px;margin-left:auto}
+.choice label{position:relative;cursor:pointer}
+.choice input{position:absolute;opacity:0}
+.choice span{display:block;padding:4px 10px;border-radius:7px;background:#345064}
+.choice input:checked+span{background:#ffc853;color:#402706}
+.choice input:focus-visible+span{outline:2px solid white}
+#laneBar,#fogBar,#beamBar{margin-top:8px;flex-wrap:wrap;font-size:13px;color:#ffda86}
+#laneBar label,#fogBar label,#beamBar label{display:flex;align-items:center;gap:5px;cursor:pointer}
+#laneBar input,#fogBar input,#beamBar input{accent-color:#ffc853;width:17px;height:17px;margin:0}
+#laneInfo,#fogInfo,#beamInfo{margin-left:auto;color:#fff}
 #captain{position:fixed;left:14px;top:14px;background:#102433ed;padding:8px 10px;border-radius:13px;color:#ffda86}
 [hidden]{display:none!important}
-#crewTools,#houndTools{flex-wrap:wrap;justify-content:center}#crewTools a{color:#ffda86}
-#crewTools>button{white-space:nowrap;flex:1}
 button,select{font:inherit;color:white;border:0;border-radius:9px;background:#345064;padding:8px;cursor:pointer}button:first-child{color:#402706;background:#ffc853;flex:1}
 @media(max-width:510px){nav{padding:10px}div{gap:4px}button,select{font-size:12px;padding:7px 4px}}
 </style>
 <div id="captain"><label for="commander">Thủy sư</label>
 <select id="commander"><option value="bang">Bang chủ</option><option value="chief">Tù trưởng</option><option value="frost">Bà Sương</option></select></div>
-<nav><section id="palmTools"><div><b>Chưởng Rồng</b>
-<div id="passive" role="radiogroup" aria-label="Nội tại tách rồng">Tách rồng
+<nav><section id="skillTools"><div><b id="skillName">Chưởng Rồng</b>
+<div id="passive" class="choice" role="radiogroup" aria-label="Nội tại tách rồng">Tách rồng
 <label><input type="radio" name="young" value="0"><span>Tắt</span></label>
 <label><input type="radio" name="young" value="3"><span>3</span></label>
 <label><input type="radio" name="young" value="5" checked><span>5</span></label>
+</div>
+<div id="pack" class="choice" role="radiogroup" aria-label="Số chó gọi ra" hidden>Số chó
+<label><input type="radio" name="dogs" value="1"><span>1</span></label>
+<label><input type="radio" name="dogs" value="2" checked><span>2</span></label>
+<label><input type="radio" name="dogs" value="3"><span>3</span></label>
+</div>
+<div id="ice" class="choice" role="radiogroup" aria-label="Thời gian đóng băng" hidden>Đóng băng (giây)
+<label><input type="radio" name="ice" value="2" checked><span>2</span></label>
+<label><input type="radio" name="ice" value="3"><span>3</span></label>
+<label><input type="radio" name="ice" value="4"><span>4</span></label>
 </div></div>
 <div id="laneBar"><label><input id="lane" type="checkbox">Rồng bay dọc · 3 giây/lần</label><output id="laneInfo"></output></div>
-<div style="justify-content:space-between;margin-top:6px"><span id="phase">Đang dựng cảnh…</span><output id="time"></output></div>
+<div id="fogBar" hidden><label><input id="fog" type="checkbox">Mây mù · 6 giây/lần</label><output id="fogInfo"></output></div>
+<div id="beamBar" hidden><label><input id="beam" type="checkbox">Tia băng · 4 giây/lần</label><output id="beamInfo"></output></div>
+<div style="justify-content:space-between;margin-top:6px"><span id="phase">Đang dựng cảnh…</span><output id="iceInfo" style="margin-left:auto;margin-right:12px"></output><output id="time"></output></div>
 <input id="seek" aria-label="Tua chiêu" type="range" min="0" max="4.06" step=".001" value="0">
 <div><button id="cast">Tung chưởng</button><button id="aim">Chọn điểm</button><button id="play">Dừng</button>
-<select id="view" aria-label="Camera"><option value="auto">Theo chiêu</option><option value="close">Cận cảnh</option><option value="deck">Boong tàu</option><option value="wide">Toàn cảnh</option><option value="battle">Góc trận</option></select>
-<select id="rate" aria-label="Tốc độ"><option>1×</option><option>0.5×</option><option>0.25×</option></select></div></section>
-<div id="crewTools" hidden><button id="portrait">Thủy sư</button>
-<button id="deckView">Boong tàu</button>
-<div id="houndTools"><select id="packSize" aria-label="Kỹ năng gọi chó"><option value="2">2 chó</option><option value="3">3 chó · Nâng cấp</option></select>
-<button id="pair">Chó săn</button><button id="trot">Chạy</button>
-<button id="bite">Vồ cắn</button><button id="summon">Thu về</button>
-<a id="soloHounds" href="chief-hounds.html" target="_blank" rel="noopener">Xem riêng ↗</a></div></div></nav>
+<select id="view" aria-label="Camera"><option value="auto">Theo chiêu</option><option value="battle">Góc trận</option></select>
+<select id="rate" aria-label="Tốc độ"><option>1×</option><option>0.5×</option><option>0.25×</option></select></div></section></nav>
 <script>
 if(new URLSearchParams(location.search).has('export')){
   for(const event of ['error','unhandledrejection'])addEventListener(event,e=>{
@@ -1140,7 +1144,7 @@ M.ship.position.set(0, 0, 0);
 
 M.landed = true; M.admirals = 3; M.snap();
 function admirals(){
-  let rig,seatedRig;
+  let rig,seatedRig,chiefRig,chiefSeatRig,frostRig,frostSeatRig;
   // ---------- the admirals ----------
 // All three are the ship's stand-in admiral (ship-model.js dog()/head(), and sailor() standing): the same head, face,
 // proportions and pose, in their own colours, each with one costume and one thing in hand. Blocks only for the big
@@ -1399,7 +1403,7 @@ function frostAdmiral(g, stand, ph) {
     // head's side, a little forward, holding the same umbrella, the same length, upright (her body's lean undone),
     // its shaft clear of her head and hat.
     o.seatArms = { [-1]: [-0.13, 0.12, 0.22] };
-    const f = seated(g, o); hat(f.head); seatedIdle(f, ph, 12);
+    const f = frostSeatRig = seated(g, o); hat(f.head); seatedIdle(f, ph, 12);
     const top = umbrella(f.paws[-1], [0, 0, 0], [0.06, 1.0, 0.05], 1.08);
     idles.push(t => {
       const s = t + ph, c = s % 7, k = c < 0.8 ? ease(c / 0.8) : c < 2 ? 1 : ease((2.8 - c) / 0.8);
@@ -1411,7 +1415,7 @@ function frostAdmiral(g, stand, ph) {
   }
   const UA = [-0.08, 0.08, 0.15];                                               // the fist up at her chin
   o.arms = { [-1]: UA, [1]: [0.15, -1, 0.25] };                              // the right arm down at rest (her tea is on the table)
-  const f = standing(g, o);
+  const f = frostRig = standing(g, o);
   hat(f.head);
   const from = V([-0.235, f.nk - 0.05, 0]).addScaledVector(V(UA).normalize(), 0.225 + 0.05);
   const top = umbrella(f.torso, from.toArray(), [0.06, 0.95, -0.33], 1.08);    // up beside her head, never through it
@@ -1524,7 +1528,7 @@ function chief(g, stand, ph) {
     // Both feet down, a little apart; sitting up, leaning back only a little.
     o.apart = true; o.lean = -10; o.torsoK = 1; o.sink = 0.065;                 // the horn lies on his table; his body as standing, sunk into his lap
     o.seatArms = { [-1]: [-0.08, -0.13, 0.32] };
-    const f = seated(g, o);
+    const f = chiefSeatRig = seated(g, o);
     adorn(f.body, f.top, 0.36, 0.26);
     crown(f.head);
     part(g, [0, 0.135, 0.15], [0.42, 0.04, 0.38], Hide);                          // the hide over the lap
@@ -1537,7 +1541,7 @@ function chief(g, stand, ph) {
     return;
   }
   o.arms = { [-1]: [-0.15, -0.6, 0.8], [1]: [0.27, -1, 0.22] };   // the staff arm out in front (its foot on the deck), the other at rest
-  const f = standing(g, o);
+  const f = chiefRig = standing(g, o);
   adorn(f.torso, f.nk, 0.36, 0.26);
   crown(f.head);
   part(f.torso, [0, 0.0, 0], [0.42, 0.12, 0.32], Hide);                         // hide skirt at the hip
@@ -1816,7 +1820,7 @@ function pose(sl) {                                                             
 }
 for (let i = 0; i < 3; i++) { slots[i].k = standing_ ? 1 : 0; fillSlot(i); }
 
-  return {rig, seatedRig, slots, pose};
+  return {rig, seatedRig, chiefRig, chiefSeatRig, frostRig, frostSeatRig, slots, pose};
 }
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 let exportPieces;

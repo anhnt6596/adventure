@@ -11,7 +11,9 @@ Items have no 3D model: an item is a 2D icon (`ItemDef.icon`); until it has a pi
 - Scripts: `Tools/Blender/`. Shared helpers in `lib.py`, one script per figure.
 - Run headless: `blender -b -P Tools/Blender/build.py -- <Figure|all>`.
   Blender 5.3 is installed at `C:/Program Files/Blender Foundation/Blender 5.3/blender.exe`.
-- Output: `Assets/_Project/Resources/Models/<Figure>.fbx`. Unity loads it with `FigureModel.Spawn("<Figure>", ...)`.
+- Output: `Resources/Models/<folder>/<Figure>.fbx`, the folder by what the name begins with (`ModelKey.cs`, the one
+  table; the export scripts read it through `Tools/Blender/model_paths.py` and `.js`). A new kind of model gets a line
+  there. Unity loads it with `FigureModel.Spawn("<Figure>", ...)`.
 - Each script also renders `Tools/Blender/previews/<Figure>.png`, so the shape can be checked without Unity.
   This folder is not committed.
 
@@ -66,6 +68,18 @@ The admirals: made from their mockup, each model's look baked onto one texture (
 The ship: `blender -b -P Tools/Blender/build.py -- DogShip` rebuilds `DogShip.fbx`. Its ramp is 6 planks with gaps
 on 2 beams, still sliding in and out.
 
+## Cat forts
+
+The 18 bases in Gallery → Bases come from `Docs/ui-mockups/cat-forts.js` in the order of its selector.
+Run `blender -b --python-exit-code 1 -P Tools/Blender/build.py -- CatForts` to rebuild them and the shared practice
+shield. The dump uses Node and three.js r160 from `Temp/PortVerify/three.module.js` or unpkg. It reads the island's
+block and guard builders, then uses the ship's block matrices, face masks and Blender export helpers.
+Run `blender -b --python-exit-code 1 -P Tools/Blender/verify_cat_forts.py` to reimport the FBXs and compare pivots,
+faces, normals, colours and material slots with the mockup.
+
+The seated pose is the bind pose. The feet and arms rotate relative to 1.48 and 0.95 radians respectively.
+`CatFortPreview` plays the departure in Gallery only. The shield is spawned separately at `ShieldAt`.
+
 ## Figures dumped from their code
 
 The troops, bosses and structures are built in C# (BlockFigure and the structure classes) and made into models
@@ -73,7 +87,7 @@ block for block, so they look exactly as the code builds them:
 
 1. In Unity: DogvsCat/Gallery, Play, then DogvsCat/Models/Dump figures. Every figure is built in boxes and written to
    `Tools/Blender/blocks/<Figure>.json` (`BlockBake`; not in git).
-2. `blender -b -P Tools/Blender/build.py -- blocks` makes `Resources/Models/<Figure>.fbx` from each (`blocks.py`).
+2. `blender -b -P Tools/Blender/build.py -- blocks` makes `Resources/Models/Figures/<Figure>.fbx` from each (`blocks.py`).
 
 The code still builds every pivot and still animates them; with a model, `BlockFigure.Cube` builds no box and
 `FigureModel.Attach` hangs one mesh per pivot on it (`@<path>`), plus the boxes that cast a ground shadow
@@ -81,6 +95,12 @@ The code still builds every pivot and still animates them; with a model, `BlockF
 A model is what the code built when it was dumped: after changing a figure's code, dump and build again. Kept as
 boxes: anything built after the figure (shots, sprays), glowing fuse parts, the kennel's yard (built to the camp's
 size), palisades, item and card emblems.
+
+To look at the five dogs that stay, the cats and the bosses with their moves in a browser: `Docs/ui-mockups/troops.html`. It plays
+what `node Tools/Mockup/troops/build.mjs` records from the figures' own C# (no Unity needed); run that again after
+changing a figure's code or its card's numbers. The page is never the source: change the C#.
+A new look is tried first on copies of the figures' files in `Tools/Mockup/troops/trial/`: the page shows it beside the
+game's own (Bản cũ / Bản thử). Once approved, the copies go over the game's files and `trial/` goes.
 
 ## Scenery
 
@@ -90,13 +110,28 @@ colour, no moving parts. `build.py -- TreeOak` (or any of them) rebuilds one.
 
 ## Island previews
 
-Gallery → Islands lists the dog lobby, the painted flagship and nine cat maps. Run
-`python Tools/Blender/cat_islands.py` to export the cat maps and ship from the HTML presets. An optional
-directory argument supplies `three.module.js` and `OrbitControls.js` from Three r160 for offline builds.
-Run `python Tools/Blender/dog_island.py` with an optional path to `three.module.js` to rebuild the lobby.
-Both commands run from the repository root. They write compressed mesh, texture and motion data under
-`Resources/Models`. The preview reader keeps local pivots and uses the game water material. The battle
-scene still uses its own island and ship.
+Gallery → Islands lists the dog lobby, the painted flagship and the cat islands. Run
+`python Tools/Blender/dog_island.py` with an optional path to `three.module.js` to rebuild the lobby, and
+`python Tools/Blender/cat_islands.py` with an optional directory holding `three.module.js` and `OrbitControls.js`
+from Three r160 to rebuild the cat islands and the ship. Both run from the repository root and write compressed data
+under `Resources/Models`. The readers keep local pivots and use the game water material. The battle scene still uses
+its own island and ship.
+
+### Mixed cat islands
+
+An island is put together in Unity (`CatIslandMix`) from one choice of each part, as `cat-kit.js` lists them: shape,
+trees, houses, soil, paint, water, and one of the 18 bases. No combination is baked:
+
+- `CatIsland_<shape>`: the shape's land, sea and landmarks, then its trees of each kind and its houses of each style.
+  A block is stored as its place, turn, size and faces; Unity builds and merges the meshes.
+- `CatIslandForts`: the 18 bases, standing still. `CatIslandKit`: the choices, their names, the presets and the shared
+  pictures. `DogShipDock`: the ship at the bridge.
+- A colour is a swatch: the palette it follows (none, soil, paint or water) and its value under each choice. The bake
+  finds this by moving one palette at a time, and stops if a colour follows two.
+
+`CatIslandKit.Roll` gives a random island by the mockup's rules: kept parts stay, the rare shapes share one fifth of the
+rolls, the boss's shape is only picked by hand. After changing the mockup, run the bake again; it reads the
+mockup's own lists, so new shapes, trees, houses and colours need nothing else.
 
 ## The cat island
 

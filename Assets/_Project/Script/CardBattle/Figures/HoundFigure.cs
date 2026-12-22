@@ -31,7 +31,7 @@ public sealed class HoundFigure : MonoBehaviour
     public static HoundFigure Create(Coat coat, Transform parent, float scale)
     {
         string name = "Hound" + coat;
-        var motion = Clips[(int)coat] ??= JsonUtility.FromJson<Motion>(Resources.Load<TextAsset>("Models/" + name).text);
+        var motion = Clips[(int)coat] ??= JsonUtility.FromJson<Motion>(AssetService.Get<TextAsset>(ModelKey.Of(name)).text);
         var dog = new GameObject(name) { layer = BattleVisual.Layer }.AddComponent<HoundFigure>();
         dog.transform.SetParent(parent, false);
         dog.transform.localScale = Vector3.one * scale;

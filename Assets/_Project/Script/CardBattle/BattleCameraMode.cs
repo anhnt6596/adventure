@@ -24,7 +24,8 @@ public class BattleCameraMode : ICameraMode
 
     public (Vector3 position, Quaternion rotation) Solve(CameraRig rig, float dt)
     {
-        float k = dt > 0f ? 1f - Mathf.Exp(-Sharpness * dt) : 1f;
+        // On the real clock: it goes on easing while the world stands still, instead of jumping to where it was heading.
+        float k = 1f - Mathf.Exp(-Sharpness * Time.unscaledDeltaTime);
         _pivot = Vector3.Lerp(_pivot, rig.Pivot, k);
         _distance = Mathf.Lerp(_distance, rig.Distance, k);
 

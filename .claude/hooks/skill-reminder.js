@@ -5,6 +5,8 @@ const fs = require('fs'), os = require('os'), path = require('path');
 
 // [what the path looks like, the skill, why]
 const RULES = [
+  [/\.cs(?![\w.])/i,
+    'work-at-system-level', 'mandatory for all game code: use the game\'s own systems, no loose PlayerPrefs, statics or one-case patches'],
   [/Docs\/ui-mockups\/admirals\.html|Tools\/Blender\/admirals|Resources\/Models\/Admiral|AdmiralFigure\.cs/i,
     'build-admiral', 'an admiral (mockup, models, the move, the game)'],
   [/Tools\/Blender\/|Resources\/Models\/|Script\/CardBattle\/Figures\/|Docs\/ui-mockups\/[^\/]*(model|ship|figure|admiral|island)[^\/]*\.(html|js)/i,

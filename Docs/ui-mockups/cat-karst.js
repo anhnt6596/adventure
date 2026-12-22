@@ -1,4 +1,4 @@
-// Two low riverbanks frame an S bend. The fishing jetty occupies the wide mouth.
+// Two low riverbanks frame an S bend.
 const CatKarst = (() => {
   const banks = [
     [16,23,34,34],[14,24,33,35],[13,25,33,36],[12,25,32,36],

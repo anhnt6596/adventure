@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 // A troop that goes off when it dies (a bomber): after its fuse it hurts every hostile on the ground within the
@@ -7,7 +6,6 @@ using UnityEngine;
 public static class DeathBlast
 {
     public const float FuseTime = 1.2f;   // from the death to the bang
-    static readonly List<IDamageable> Buffer = new List<IDamageable>();
 
     static readonly Color Fire = new Color(1f, 0.55f, 0.15f);
     static readonly Color FireHot = new Color(1f, 0.9f, 0.45f);
@@ -17,10 +15,7 @@ public static class DeathBlast
     public static void Go(Vector3 at, float damage, DamageKind kind, bool hitsAir, float radius, int team)
     {
         at.y = 0f;
-        CombatWorld.Instance.Rebuild();
-        CombatWorld.Instance.Overlap(at, radius, team, Buffer);
-        foreach (var d in Buffer)
-            if (d != null && d.Team != Teams.Universal && (hitsAir || !Troop.IsFlying(d))) Harm.Deal(d, damage, kind, null);
+        Harm.Area(at, radius, team, damage, kind, null, hitsAir);
 
         BlastMark.Show(at, radius, Fire);
 

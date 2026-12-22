@@ -76,6 +76,9 @@
     border-right-width: 4px;
     border-color: #402339;
 }
+/* Hung under its building instead of over it: the tail points up. */
+.island-tag--below { translate: -50% 0; }
+.island-tag--below > .island-tail { bottom: auto; top: -12px; rotate: 225deg; }
 .island-icon {
     width: 36px;
     height: 36px;
@@ -153,6 +156,54 @@
     padding: 0;
 }
 
+/* The balloon's gems for ads, and the lookout's map */
+.free-gems { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.free-gems .kit-popup { width: 700px; }
+.free-gems .free-gems__body { min-height: 0; padding: 32px 40px 36px; align-items: center; }
+.free-gems__prize {
+    width: 420px;
+    align-items: center;
+    padding: 18px 0 10px;
+    background-color: #ffdf9f;
+    border-width: 5px;
+    border-color: #8a4d2c;
+    border-radius: 24px;
+}
+.free-gems__prize > .icon--gem { width: 180px; height: 180px; }
+.free-gems__amount {
+    margin: 0;
+    padding: 0;
+    font-size: 66px;
+    color: white;
+    -unity-text-outline-width: 4px;
+    -unity-text-outline-color: #273665;
+}
+.free-gems__turns { flex-direction: row; margin-top: 26px; }
+.free-gems__turn {
+    width: 54px;
+    height: 28px;
+    margin: 0 8px;
+    background-color: #b36bff;
+    border-width: 5px;
+    border-color: #442037;
+    border-radius: 14px;
+}
+.free-gems__turn--used { background-color: #d9bd8c; }
+.free-gems__note { margin: 14px 0 22px; padding: 0; font-size: 32px; color: #552515; }
+.free-gems .free-gems__watch { width: 100%; }
+.free-gems__play {
+    width: 50px;
+    height: 42px;
+    margin-right: 16px;
+    background-image: url("../Icons/refill-play.svg");
+    -unity-background-scale-mode: scale-to-fit;
+}
+.free-gems__label { margin: 0; padding: 0; }
+.free-gems__flying { position: absolute; width: 90px; height: 90px; translate: -50% -50%; }
+.kit-dimmer .lookout-map { min-height: 0; padding: 36px; align-items: center; }
+.lookout-map > .chart-icon { width: 330px; height: 330px; }
+.lookout-map > Label { font-size: 42px; color: #552515; }
+
 .captain {
     position: absolute;
     left: 28px;
@@ -189,7 +240,7 @@
     border-width: 6px;
     border-color: #402339;
     background-color: #ffb347;
-    background-image: url("../../Resources/CardPortraits/figure_Puppy.png");
+    background-image: url("../../Resources/FigurePortraits/Puppy.png");
     background-size: cover;
 }
 .captain-name {
@@ -374,17 +425,7 @@
 
 .cheats {
     flex-direction: row;
-}
-
-.cheat {
-    height: 32px;
-    margin: 0 6px 0 0;
-    padding: 0 10px;
-    font-size: 13px;
-    color: rgb(255, 255, 255);
-    background-color: rgb(140, 51, 51);
-    border-width: 0;
-    border-radius: 8px;
+    flex-wrap: wrap;
 }
 
 /* ---- pages, one at a time between the bars ---- */

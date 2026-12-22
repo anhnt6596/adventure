@@ -1,5 +1,5 @@
 # The code-built figures as models: for each Tools/Blender/blocks/<Figure>.json (written by Unity's
-# DogvsCat/Models/Dump figures, see BlockBake.cs) one Resources/Models/<Figure>.fbx, the same boxes the code builds.
+# DogvsCat/Models/Dump figures, see BlockBake.cs) one <Figure>.fbx in the game's folder for it (model_paths.py), the same boxes the code builds.
 # One mesh per pivot, named "@<path>" (the pivot's path from the figure's root, as BlockBake.Key writes it), its
 # vertices in that pivot's frame; and "#<path>", the boxes of that pivot that cast a ground shadow. Unity hangs each
 # on its pivot (FigureModel.Attach).
@@ -13,7 +13,7 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
-from lib import MODELS, ROOT, Figure, Frame, Obj, box, turn_for_unity, _lin
+from lib import ROOT, model_path, Figure, Frame, Obj, box, turn_for_unity, _lin
 
 BLOCKS = os.path.join(ROOT, "blocks")
 
@@ -74,8 +74,7 @@ def export(name, objs):
     if made:
         bpy.ops.object.shade_auto_smooth(angle=math.radians(40))
     turn_for_unity(made)
-    os.makedirs(MODELS, exist_ok=True)
-    path = os.path.join(MODELS, name + ".fbx")
+    path = model_path(name + ".fbx")
     bpy.ops.export_scene.fbx(
         filepath=path, use_selection=False, object_types={'EMPTY', 'MESH'},
         axis_forward='-Z', axis_up='Y', bake_space_transform=True, apply_scale_options='FBX_SCALE_ALL',

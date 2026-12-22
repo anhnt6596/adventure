@@ -65,7 +65,7 @@ public static class BlockBake
     static bool Exists(string name)
     {
         if (!HasModel.TryGetValue(name, out bool has))
-            HasModel[name] = has = Resources.Load<GameObject>("Models/" + name) != null;
+            HasModel[name] = has = AssetService.Get<GameObject>(ModelKey.Of(name)) != null;
         return has;
     }
 

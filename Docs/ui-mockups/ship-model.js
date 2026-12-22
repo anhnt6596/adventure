@@ -28,7 +28,7 @@ const Wood=[0.45,0.27,0.14], WoodMid=[0.52,0.32,0.17], WoodDark=[0.3,0.18,0.1], 
       Side=[0.25,0.5,0.88], SideDark=[0.16,0.33,0.62], Red=[0.75,0.16,0.14], Fur=[0.86,0.66,0.42], Bone=[0.96,0.93,0.82], Ear=[0.48,0.3,0.16];
 
 
-// Preview paint is opt-in. Preserve the default colour keys used by Blender.
+// The paint (fleet-paint.js) replaces the default swatches; the game's ship is built with it (ship_dump.html).
 if (opts.paint) {
   const swatches={Wood,WoodMid,WoodDark,Plank,PlankLight,Copper,CopperDark,Cream,Iron,Sail,SailShade,Glass,Rope,Gold,GoldDark,Side,SideDark,Red};
   for (const [key,rgb] of Object.entries(swatches))
@@ -224,13 +224,13 @@ function sailor(parent, at, height) {
   return { s, arms };
 }
 // A dog's head on parent at, pitched (negative = chin up); smug: eyelids half down over the eyes.
-function head(parent, at, pitch, fur, smug=false) {
+function head(parent, at, pitch, fur, smug=false, ears=Ear) {
   const h = pivot(parent, at, [pitch, 0, 0]);
   part(h, [0,0,0], [0.46,0.36,0.38], fur);
   part(h, [0,-0.06,0.22], [0.2,0.12,0.12], Cream);
   part(h, [0,-0.02,0.285], [0.08,0.05,0.03], [0.08,0.07,0.07]);
   for (const x of [-1,1]) {
-    part(h, [x*0.25,0.03,0], [0.06,0.24,0.16], Ear);
+    part(h, [x*0.25,0.03,0], [0.06,0.24,0.16], ears);
     part(h, [x*0.11,0.04,0.19], [0.06,0.07,0.02], [0.08,0.07,0.07]);
     if (smug) part(h, [x*0.11,0.065,0.198], [0.075,0.035,0.02], fur);
   }
@@ -242,7 +242,8 @@ function head(parent, at, pitch, fur, smug=false) {
 // figure, its arms (pivots at the shoulders) and the rod (pivot at his paws, pitched up) with its tip.
 function fisherDog(parent, at, height, yaw) {
   const s = pivot(parent, at, [0, yaw, 0]); extras.push(s); const g = pivot(s); g.scale.setScalar(height / Width);
-  const Straw = [0.93, 0.8, 0.45], Vest = [0.36, 0.45, 0.25], Pants = [0.35, 0.35, 0.5], Boot = [0.1, 0.08, 0.08], Bamboo = [0.72, 0.58, 0.3];
+  const Straw = [0.95, 0.8, 0.45], Vest = [0.33, 0.43, 0.2], Pants = [0.35, 0.35, 0.5], Boot = [0.1, 0.08, 0.08], Bamboo = [0.8, 0.62, 0.3];
+  const Gold = [0.96, 0.58, 0.18], DarkEar = [0.45, 0.24, 0.12];
   const seat = 0.2;
   // His seat: one crate, its plank lines and dark rim painted on (the props' atlas), no bottom.
   const Crate = { px: 'crateSide', nx: 'crateSide', py: 'crateTop', pz: 'crateSide', nz: 'crateSide' };
@@ -252,16 +253,16 @@ function fisherDog(parent, at, height, yaw) {
     part(g, [x * 0.1, (seat + 0.06) / 2, 0.21], [0.11, seat + 0.06, 0.11], Pants);
     part(g, [x * 0.1, 0.03, 0.24], [0.13, 0.06, 0.17], Boot);
   }
-  part(g, [0, seat + 0.2, -0.04], [0.34, 0.3, 0.24], Fur);
+  part(g, [0, seat + 0.2, -0.04], [0.34, 0.3, 0.24], Gold);
   part(g, [0, seat + 0.19, -0.04], [0.36, 0.26, 0.26], Vest);
-  const h = head(g, [0, seat + 0.53, 0], 0, Fur);
+  const h = head(g, [0, seat + 0.53, 0], 0, Gold, false, DarkEar);
   part(h, [0, 0.2, 0], [0.66, 0.025, 0.6], Straw);
   part(h, [0, 0.27, 0], [0.38, 0.12, 0.34], Straw);
   part(h, [0, 0.225, 0], [0.39, 0.03, 0.35], Red);
   const arms = [-1, 1].map(x => {
     const arm = pivot(g, [x * 0.22, seat + 0.3, -0.02], [-65, -x * 35, 0]);
     // The paw a little narrower than the sleeve it goes up into, as Unity's frame has it: no side in the sleeve's plane.
-    part(arm, [0, -0.12, 0], [0.11, 0.24, 0.13], Fur); part(arm, [0, -0.26, 0], [0.1, 0.08, 0.11], Cream);
+    part(arm, [0, -0.12, 0], [0.11, 0.24, 0.13], Gold); part(arm, [0, -0.26, 0], [0.1, 0.08, 0.11], Gold);
     return arm;
   });
   const rod = pivot(g, [0, seat + 0.18, 0.17], [-40, 0, 0]), Long = 2.4;
@@ -1004,15 +1005,14 @@ function sailFaceMat() {
 }
 function sail(parent, at, w, hgt) {
   const s = pivot(parent, at); sails.push(s);
-  // The export keeps the original single-sided design and cloth material slots.
+  // The picture is on the front face only (-z, toward the bow), the back plain cloth.
   const m = part(s, [0, -hgt / 2, 0], [w, hgt, 0.01], Sail); m.userData.picture = 'front';
   m.material = livery ? [m.material,sailFaceMat()] : [0,1,2,3,4].map(()=>m.material).concat(sailFaceMat());
   if(livery){
-    // Both faces carry the same device. Four narrow edges share one draw.
     m.geometry=box.clone();
     m.geometry.clearGroups();
-    m.geometry.addGroup(0,24,0);
-    m.geometry.addGroup(24,12,1);
+    m.geometry.addGroup(0,30,0);
+    m.geometry.addGroup(30,6,1);
   }
 }
 (function masts() {
@@ -1200,7 +1200,7 @@ const HelmDoorReach = 0.3, HelmDoorTime = 0.25, HelmLookAhead = 0.08;
 const helm = { at: -1, speed: 0, wait: 0, door: 0, phase: 0, yaw: Math.PI };
 return {
   get textures() { atlasMaterial(); return { hullBands, props: propsAtlas }; },
-  ship, KeepStyle, HullStyle, TowerStyle, Bow, Stern, RampLength, Width, WaterY, Deck, box, mat, D, extras, get ensign() { return ensignPivot; },
+  ship, KeepStyle, HullStyle, TowerStyle, Bow, Stern, RampLength, Width, WaterY, Deck, box, mat, D, extras, sailor, get ensign() { return ensignPivot; },
   get ready() { return ready; },
   get admirals() { return admirals; },
   get helmDoor() { return helm.door * helm.door * (3 - 2 * helm.door); },

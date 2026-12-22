@@ -1,0 +1,1476 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b11a58205ec3474ca216360e9fa74a8, type: 3}
+  m_Name: Main Shared Data
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.SharedTableData
+  m_TableCollectionName: Main
+  m_TableCollectionNameGuidString: ae6bf7bc4b77783409f110b794a0019f
+  m_Entries:
+  - m_Id: 1445363712
+    m_Key: speaker.deckhand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1189955928064
+    m_Key: speaker.navigator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1189976899584
+    m_Key: speaker.gunner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1449558016
+    m_Key: speaker.elder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1449558017
+    m_Key: homecoming.pier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752320
+    m_Key: homecoming.leaving
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752321
+    m_Key: homecoming.yard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752322
+    m_Key: homecoming.raid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752323
+    m_Key: homecoming.tide
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752324
+    m_Key: homecoming.promise
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752325
+    m_Key: dialogue.auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752327
+    m_Key: battle.ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752328
+    m_Key: battle.go
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752329
+    m_Key: opening.weather
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752330
+    m_Key: opening.safe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752331
+    m_Key: opening.correction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752332
+    m_Key: opening.flag
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752333
+    m_Key: opening.escape
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1189981093888
+    m_Key: opening.empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752334
+    m_Key: opening.orders
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752335
+    m_Key: opening.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752336
+    m_Key: opening.choose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752337
+    m_Key: opening.confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752338
+    m_Key: opening.change
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752339
+    m_Key: opening.chief.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752340
+    m_Key: opening.chief.hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752341
+    m_Key: opening.chief.reply
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752342
+    m_Key: opening.bang.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752343
+    m_Key: opening.bang.hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752344
+    m_Key: opening.bang.reply
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752345
+    m_Key: opening.frost.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752346
+    m_Key: opening.frost.hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752347
+    m_Key: opening.frost.reply
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28007391985664
+    m_Key: intro.crowd
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28007488454656
+    m_Key: intro.chief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28007488454657
+    m_Key: intro.bang
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28007488454658
+    m_Key: intro.frost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33189668487168
+    m_Key: intro.deploy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752349
+    m_Key: guide.deploy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752350
+    m_Key: guide.tower.build
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752351
+    m_Key: guide.admiral.fire
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752352
+    m_Key: guide.admiral.aim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752353
+    m_Key: guide.place
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752354
+    m_Key: guide.chest.open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752355
+    m_Key: guide.chest.shop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752356
+    m_Key: guide.level.play
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752357
+    m_Key: guide.level.battle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752358
+    m_Key: guide.tower.chest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752359
+    m_Key: guide.tower.shop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752360
+    m_Key: guide.tower.cards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752361
+    m_Key: guide.tower.unlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752362
+    m_Key: guide.tower.select
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752363
+    m_Key: guide.tower.swap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752364
+    m_Key: guide.tower.use
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752365
+    m_Key: guide.tower.again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752366
+    m_Key: cards.rankUp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752367
+    m_Key: cards.promote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752368
+    m_Key: cards.gear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752369
+    m_Key: cards.level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752370
+    m_Key: cards.cap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752371
+    m_Key: cards.passive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752372
+    m_Key: cards.unlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752373
+    m_Key: cards.activeAdmiral
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752374
+    m_Key: cards.selectAdmiral
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752375
+    m_Key: cards.remove
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752376
+    m_Key: cards.full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752377
+    m_Key: cards.add
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752378
+    m_Key: cards.maxLevel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752379
+    m_Key: cards.levelUp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752380
+    m_Key: cards.noGear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752381
+    m_Key: cards.maxGear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752382
+    m_Key: cards.unlockGear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752383
+    m_Key: cards.equip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752384
+    m_Key: cards.find
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752385
+    m_Key: cards.troops
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752386
+    m_Key: cards.health
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752387
+    m_Key: cards.damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752388
+    m_Key: cards.damageEach
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752389
+    m_Key: cards.volley
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752390
+    m_Key: cards.range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752391
+    m_Key: cards.crit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752392
+    m_Key: cards.shrapnel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752393
+    m_Key: cards.smoke
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752394
+    m_Key: cards.tower
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752395
+    m_Key: cards.roller
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752396
+    m_Key: cards.shell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752397
+    m_Key: cards.guard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752398
+    m_Key: cards.admiralSkill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752399
+    m_Key: cards.passiveInfo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752400
+    m_Key: cards.camp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752401
+    m_Key: cards.fish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752402
+    m_Key: cards.cooldown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752403
+    m_Key: cards.double
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752404
+    m_Key: cards.gold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752405
+    m_Key: cards.giant
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752406
+    m_Key: cards.treasure
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752407
+    m_Key: cards.poison
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752408
+    m_Key: cards.garrison
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752409
+    m_Key: cards.base
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35143916355584
+    m_Key: cards.freeze
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35143924744192
+    m_Key: cards.frozenDamage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35143924744193
+    m_Key: cards.iceRain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752410
+    m_Key: cards.editDeck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752411
+    m_Key: cards.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752412
+    m_Key: cards.admirals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752413
+    m_Key: cards.collection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752414
+    m_Key: cards.swap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752415
+    m_Key: cards.cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752416
+    m_Key: cards.deck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752417
+    m_Key: cards.info
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752418
+    m_Key: cards.use
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752419
+    m_Key: cards.average
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752420
+    m_Key: cards.slotLevel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752421
+    m_Key: cards.oneShard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752422
+    m_Key: cards.shards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752423
+    m_Key: cards.next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752424
+    m_Key: cards.all
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752425
+    m_Key: cards.joins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752426
+    m_Key: cards.yours
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752427
+    m_Key: cards.outside
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752428
+    m_Key: cards.pedestal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752429
+    m_Key: cards.anywhere
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752430
+    m_Key: cards.fishingSpot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752431
+    m_Key: cards.road
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752432
+    m_Key: cards.brick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752433
+    m_Key: card.name.melee
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752434
+    m_Key: card.name.mob
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752435
+    m_Key: card.name.peadog
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752436
+    m_Key: card.name.ranged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752437
+    m_Key: card.name.wizard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752438
+    m_Key: card.name.guardian
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752439
+    m_Key: card.name.bomber
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752440
+    m_Key: card.name.goldmine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752441
+    m_Key: card.name.startgold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752442
+    m_Key: card.name.giantbone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752443
+    m_Key: card.name.treasurerain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752444
+    m_Key: card.name.armorup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752445
+    m_Key: card.name.poisonarrow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752446
+    m_Key: card.name.garrison
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752447
+    m_Key: card.name.mobcamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752448
+    m_Key: card.name.arrow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752449
+    m_Key: card.name.mortar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752450
+    m_Key: card.name.gatling
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752451
+    m_Key: card.name.gust
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752452
+    m_Key: card.name.barrier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752453
+    m_Key: card.name.artillery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752454
+    m_Key: card.name.AdmiralChief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752455
+    m_Key: card.name.AdmiralBang
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752456
+    m_Key: card.name.AdmiralFrost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752457
+    m_Key: card.name.wheel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752458
+    m_Key: card.name.towerguard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752459
+    m_Key: item.name.bone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752460
+    m_Key: item.name.ball
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752461
+    m_Key: item.name.slipper
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752462
+    m_Key: item.name.bowl
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752463
+    m_Key: item.name.biscuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752464
+    m_Key: item.name.bell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752465
+    m_Key: item.name.leash
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752466
+    m_Key: item.name.stick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752467
+    m_Key: item.name.frisbee
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752468
+    m_Key: item.name.goggles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752469
+    m_Key: item.name.boots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752470
+    m_Key: item.name.whistle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752471
+    m_Key: item.name.torch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752472
+    m_Key: item.name.compass
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752473
+    m_Key: item.name.sausage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752474
+    m_Key: item.name.cap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752475
+    m_Key: item.name.shield
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752476
+    m_Key: item.name.helmet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752477
+    m_Key: item.name.gloves
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752478
+    m_Key: item.name.sword
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752479
+    m_Key: item.name.potion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752480
+    m_Key: item.name.map
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752481
+    m_Key: item.name.key
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752482
+    m_Key: item.name.horn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752483
+    m_Key: item.name.goldbone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752484
+    m_Key: item.name.crown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752485
+    m_Key: item.name.cup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752486
+    m_Key: item.name.medal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752487
+    m_Key: item.name.dragonshield
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752488
+    m_Key: item.name.gem
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752489
+    m_Key: item.name.silversword
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752490
+    m_Key: item.name.spellbook
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752491
+    m_Key: lobby.level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752492
+    m_Key: lobby.captain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752493
+    m_Key: lobby.battle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752494
+    m_Key: lobby.map
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752495
+    m_Key: lobby.shop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752496
+    m_Key: lobby.quests
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752497
+    m_Key: lobby.achievements
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752498
+    m_Key: lobby.daily
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752499
+    m_Key: lobby.chests
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752500
+    m_Key: lobby.spin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752501
+    m_Key: lobby.freeGems
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752502
+    m_Key: gems.tomorrow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752503
+    m_Key: lobby.soon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752504
+    m_Key: lobby.skip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752505
+    m_Key: lobby.deck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752506
+    m_Key: lobby.empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752507
+    m_Key: lobby.noLevel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946626
+    m_Key: kit.back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946627
+    m_Key: kit.close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946628
+    m_Key: kit.menu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946629
+    m_Key: kit.refill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946630
+    m_Key: goals.quest.login
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946631
+    m_Key: goals.quest.chest1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946632
+    m_Key: goals.quest.spin1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946633
+    m_Key: goals.quest.battles3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946634
+    m_Key: goals.quest.win3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946635
+    m_Key: goals.quest.kill50
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946636
+    m_Key: goals.quest.play30
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946637
+    m_Key: goals.quest.admiral2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946638
+    m_Key: goals.record.player
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946639
+    m_Key: goals.record.levels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946640
+    m_Key: goals.record.logins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946641
+    m_Key: goals.record.daily
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946642
+    m_Key: goals.record.spins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946643
+    m_Key: goals.record.chests
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946644
+    m_Key: goals.record.cards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946645
+    m_Key: goals.record.admirals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946646
+    m_Key: goals.record.troops
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946647
+    m_Key: goals.record.spells
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946648
+    m_Key: goals.record.items
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946649
+    m_Key: goals.record.coins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946650
+    m_Key: goals.record.kills
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946651
+    m_Key: goals.record.battles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946652
+    m_Key: goals.record.wins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946653
+    m_Key: goals.record.played
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946654
+    m_Key: goals.record.streak
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946655
+    m_Key: goals.record.captains
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946656
+    m_Key: goals.record.upgrades
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946657
+    m_Key: goals.record.ranks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946658
+    m_Key: goals.record.crafted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946659
+    m_Key: goals.record.promoted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946660
+    m_Key: goals.record.five
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946661
+    m_Key: goals.record.ten
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946662
+    m_Key: goals.daily
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946663
+    m_Key: goals.records
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946664
+    m_Key: goals.reset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946665
+    m_Key: goals.completed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946666
+    m_Key: goals.lifetime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946667
+    m_Key: goals.ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946668
+    m_Key: goals.none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946669
+    m_Key: goals.tab.All
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946670
+    m_Key: goals.tab.Journey
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946671
+    m_Key: goals.tab.Collection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946672
+    m_Key: goals.tab.Battles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946673
+    m_Key: goals.tab.Upgrades
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946674
+    m_Key: goals.claim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946675
+    m_Key: goals.claimed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946676
+    m_Key: refill.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946677
+    m_Key: refill.reward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946678
+    m_Key: refill.top
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946679
+    m_Key: refill.left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946680
+    m_Key: refill.watch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946681
+    m_Key: refill.empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946682
+    m_Key: refill.full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946683
+    m_Key: refill.need
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946684
+    m_Key: refill.reset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946685
+    m_Key: hud.resume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15948784762880
+    m_Key: hud.skillCamera.on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15948826705920
+    m_Key: hud.skillCamera.off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946686
+    m_Key: hud.cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946687
+    m_Key: hud.victory
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946688
+    m_Key: hud.defeat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946689
+    m_Key: hud.home
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946690
+    m_Key: hud.replay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946691
+    m_Key: hud.stage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946692
+    m_Key: hud.first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946693
+    m_Key: hud.unlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946694
+    m_Key: hud.intro
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946695
+    m_Key: hud.training
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946696
+    m_Key: hud.level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946697
+    m_Key: hud.chest.basic
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946698
+    m_Key: hud.chest.tower
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946699
+    m_Key: hud.card
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946700
+    m_Key: hud.shards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946701
+    m_Key: hud.aim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946702
+    m_Key: hud.group
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946703
+    m_Key: hud.upgrade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946704
+    m_Key: hud.poor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946705
+    m_Key: cards.sort
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946706
+    m_Key: cards.defaultOrder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946707
+    m_Key: cards.view
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946708
+    m_Key: cards.grid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946709
+    m_Key: cards.list
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946710
+    m_Key: cards.locked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946711
+    m_Key: cards.enough
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946712
+    m_Key: cards.max
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946713
+    m_Key: cards.grade0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946714
+    m_Key: cards.grade1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946715
+    m_Key: cards.grade2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946716
+    m_Key: cards.grade3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946717
+    m_Key: cards.grade4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946718
+    m_Key: cards.grade5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946719
+    m_Key: cards.transition
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946720
+    m_Key: cards.promoted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946721
+    m_Key: cards.ranked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946722
+    m_Key: cards.newCard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946723
+    m_Key: cards.admiral
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946724
+    m_Key: cards.continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946725
+    m_Key: cards.openChest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946726
+    m_Key: cards.new
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946727
+    m_Key: cards.nextChest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946728
+    m_Key: cards.ok
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946729
+    m_Key: cards.equipment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946730
+    m_Key: cards.readyOne
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946731
+    m_Key: cards.readyMany
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946732
+    m_Key: cards.missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946733
+    m_Key: cards.dropStages
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946734
+    m_Key: cards.recipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946735
+    m_Key: cards.craft
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946736
+    m_Key: cards.noDrop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946737
+    m_Key: cards.close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946738
+    m_Key: cards.interval
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946739
+    m_Key: cards.speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946740
+    m_Key: cards.armor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946741
+    m_Key: cards.charge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946742
+    m_Key: cards.shooterInfo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946743
+    m_Key: cards.strength
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946744
+    m_Key: cards.duration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946745
+    m_Key: cards.windInfo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946746
+    m_Key: cards.wallHealth
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946747
+    m_Key: cards.wallLength
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946748
+    m_Key: cards.wallInfo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946749
+    m_Key: prep.fight
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946750
+    m_Key: prep.edit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946751
+    m_Key: prep.play
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946752
+    m_Key: prep.deck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946753
+    m_Key: prep.done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946754
+    m_Key: prep.owned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946755
+    m_Key: prep.level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946756
+    m_Key: prep.pick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946757
+    m_Key: prep.promote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946758
+    m_Key: prep.commander
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946759
+    m_Key: prep.choose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946760
+    m_Key: prep.swap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946761
+    m_Key: prep.empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946762
+    m_Key: prep.stage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946763
+    m_Key: prep.objective
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946764
+    m_Key: prep.coins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946765
+    m_Key: prep.xp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946766
+    m_Key: prep.gems
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946767
+    m_Key: prep.random
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946768
+    m_Key: prep.loot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946769
+    m_Key: prep.full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946770
+    m_Key: wheel.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946771
+    m_Key: wheel.free
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946772
+    m_Key: wheel.ad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946773
+    m_Key: wheel.spinning
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946774
+    m_Key: wheel.reset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946775
+    m_Key: wheel.won
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946776
+    m_Key: wheel.great
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752326
+    m_Key: dialogue.skip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752508
+    m_Key: lobby.addCoins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752509
+    m_Key: lobby.addGems
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752510
+    m_Key: lobby.addShards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946624
+    m_Key: lobby.unlockAll
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946625
+    m_Key: lobby.reset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1411809280
+    m_Key: speaker.radio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752348
+    m_Key: intro.radio.deploy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170907602944
+    m_Key: cards.fight
+    m_Metadata:
+      m_Items: []
+  m_Metadata:
+    m_Items: []
+  m_KeyGenerator:
+    rid: 3051848959983616025
+  references:
+    version: 2
+    RefIds:
+    - rid: 3051848959983616025
+      type: {class: DistributedUIDGenerator, ns: UnityEngine.Localization.Tables, asm: Unity.Localization}
+      data:
+        m_CustomEpoch: 1797924990424

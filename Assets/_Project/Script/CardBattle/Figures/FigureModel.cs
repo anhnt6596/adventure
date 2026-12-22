@@ -1,14 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// A Blender figure (Resources/Models/<name>.fbx, see Docs/art/MODELS.md) put into the world on the Look materials it
+// A Blender figure (ModelKey, see Docs/art/MODELS.md) put into the world on the Look materials it
 // imported with (ModelImport), its side colour, hit flash and fade set per renderer through a property block.
 public class FigureModel : MonoBehaviour
 {
     static readonly int SideId = Shader.PropertyToID("_SideColor");
     static readonly int FlashId = Shader.PropertyToID("_Flash");
+    static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
     static readonly int FadeId = Shader.PropertyToID("_Fade");
-    static readonly Dictionary<string, GameObject> Loaded = new Dictionary<string, GameObject>();
 
     Renderer[] _renderers;
     readonly List<Renderer> _casters = new List<Renderer>();
@@ -18,11 +18,10 @@ public class FigureModel : MonoBehaviour
 
     public static FigureModel Spawn(string name, Transform parent, Color side)
     {
-        if (!Loaded.TryGetValue(name, out var source) || source == null)
-            Loaded[name] = source = Resources.Load<GameObject>("Models/" + name);
+        var source = AssetService.Get<GameObject>(ModelKey.Of(name));
         if (source == null)
         {
-            Debug.LogError($"[FigureModel] no model 'Resources/Models/{name}'.");
+            Debug.LogError($"[FigureModel] no model '{ModelKey.Of(name)}'.");
             return null;
         }
 
@@ -118,7 +117,15 @@ public class FigureModel : MonoBehaviour
     }
     Transform _flashOnly;
 
-    // 0 shows the model's own colours, 1 paints it white.
+    // What Flash paints it: white unless set.
+    public Color FlashColor
+    {
+        get => _flashColor;
+        set { _flashColor = value; Apply(); }
+    }
+    Color _flashColor = Color.white;
+
+    // 0 shows the model's own colours, 1 paints it over with the flash colour.
     public float Flash
     {
         get => _flash;
@@ -136,6 +143,7 @@ public class FigureModel : MonoBehaviour
     {
         _block.SetColor(SideId, _side);
         _block.SetFloat(FlashId, _flash);
+        _block.SetColor(FlashColorId, _flashColor);
         _block.SetFloat(FadeId, _fade);
         if (_flashOnly != null)
         {

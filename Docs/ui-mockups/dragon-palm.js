@@ -1,5 +1,5 @@
-﻿// Preview only. Coordinates here are Three world coordinates (the island mirrors Z).
-function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedRig,pose,tick,battleView,exportPieces}) {
+// Preview only. Coordinates here are Three world coordinates (the island mirrors Z).
+function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedRig,chiefRig,chiefSeatRig,frostRig,frostSeatRig,pose,tick,battleView,exportPieces}) {
   const v=(...a)=>new T.Vector3(...a), smooth=(a,b,t)=>T.MathUtils.smoothstep(t,a,b);
   const $=id=>document.getElementById(id), params=new URLSearchParams(location.search);
   const bang=slots.find(slot=>slot.key==='bang'), target=v(40,.07,-42);
@@ -166,20 +166,21 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
     return new T.CatmullRomCurve3([origin,point(.19,h*.81,.045*d),point(.51,h,-.045*d),point(.86,h*.77,-.045*d),target]);
   }
   const flick=new T.Quaternion().setFromUnitVectors(down,v(.14,-.16,1).normalize());
-  if(exportPieces){
+  // Keep each rotating part in its own local frame. In particular the arm inherits the
+  // torso's non-uniform scale, so decomposing its world matrix would skew the sleeve.
+  function exportPiece(glb,name,node,exclude=[]){
+    const copy=o=>{
+      const c=o.clone(false);
+      for(const child of o.children)if(!exclude.includes(child))c.add(copy(child));
+      return c;
+    };
+    const mesh=copy(node);
+    mesh.visible=true;mesh.position.setScalar(0);mesh.quaternion.identity();mesh.scale.setScalar(1);
+    const root=new T.Group();root.add(mesh);root.updateMatrixWorld(true);glb(root,name);
+  }
+  if(exportPieces && !params.has('casts')){
     exportPieces((glb,out)=>{
-      // Keep each rotating part in its own local frame. In particular the arm inherits the
-      // torso's non-uniform scale, so decomposing its world matrix would skew the sleeve.
-      function piece(name,node,exclude=[]){
-        const copy=o=>{
-          const c=o.clone(false);
-          for(const child of o.children)if(!exclude.includes(child))c.add(copy(child));
-          return c;
-        };
-        const mesh=copy(node);
-        mesh.visible=true;mesh.position.setScalar(0);mesh.quaternion.identity();mesh.scale.setScalar(1);
-        const root=new T.Group();root.add(mesh);root.updateMatrixWorld(true);glb(root,name);
-      }
+      const piece=(name,node,exclude)=>exportPiece(glb,name,node,exclude);
       if(params.has('hounds')){
         const {dogs}=buildHounds(T,new T.Group());
         dogs.forEach((dog,i)=>dog.exportDog(['HoundEmber','HoundFlint','HoundPatch'][i],piece,out));
@@ -226,6 +227,25 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
     });
     return;
   }
+  // A cat target at x and Unity z (the island mirrors Z), with an HP bar. Front faces the ship.
+  function dummy(x,z,hp){
+    const root=group(scene), fur=hp===1?0xe28752:0x727d95;
+    root.position.set(x,0,-z);
+    block(root,fur,0,.29,0,.43,.54,.37);
+    block(root,fur,0,.7,0,.65,.48,.5);
+    block(root,0xffebcf,0,.6,.25,.34,.16,.04);
+    block(root,0xac3332,0,.44,0,.54,.11,.42);
+    for(const s of [-1,1]){
+      block(root,fur,.22*s,.98,0,.17,.2,.19,0,-.18*s);
+      block(root,dark,.15*s,.74,.26,.07,.1,.04);
+      block(root,fur,.13*s,.07,.05,.19,.14,.37);
+    }
+    const bar=group(root);
+    bar.position.y=1.25;
+    block(bar,dark,0,0,0,.84,.14,.035);
+    const fill=block(bar,0x67e985,0,0,.03,.76,.08,.025);
+    return {root,bar,fill,x,z,max:hp,hp};
+  }
   // Independent of the seekable cast. Damage, HP and respawns are demo values.
   function lanePreview(){
     const toggle=$('lane'), info=$('laneInfo'), interval=3, damage=1;
@@ -235,24 +255,6 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
     scene.add(flash);
     const debris=Array.from({length:16},(_,i)=>block(scene,i%2?gold:ivory,0,0,0,1,1,1));
     // Stationary cat targets. The first row falls in one hit, the rear row can stop a dragon.
-    function dummy(x,z,hp){
-      const root=group(scene), fur=hp===1?0xe28752:0x727d95;
-      root.position.set(x,0,-z);
-      block(root,fur,0,.29,0,.43,.54,.37);
-      block(root,fur,0,.7,0,.65,.48,.5);
-      block(root,0xffebcf,0,.6,.25,.34,.16,.04);
-      block(root,0xac3332,0,.44,0,.54,.11,.42);
-      for(const s of [-1,1]){
-        block(root,fur,.22*s,.98,0,.17,.2,.19,0,-.18*s);
-        block(root,dark,.15*s,.74,.26,.07,.1,.04);
-        block(root,fur,.13*s,.07,.05,.19,.14,.37);
-      }
-      const bar=group(root);
-      bar.position.y=1.25;
-      block(bar,dark,0,0,0,.84,.14,.035);
-      const fill=block(bar,0x67e985,0,0,.03,.76,.08,.025);
-      return {root,bar,fill,x,z,max:hp,hp};
-    }
     const roofEdge=-M.ship.localToWorld(v(0,M.Deck,-.2)).z;
     const foreDeck=-M.ship.localToWorld(v(0,M.Deck,-.72)).z;
     const targets=[dummy(40,foreDeck,1),
@@ -433,32 +435,659 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
     });
     return p;
   }
-  const view=$('view'),seek=$('seek');
+  // The chief's cast: he stands, lifts the staff, points it at the deck and its skull shoots a stream of magic smoke
+  // to each hound's place; each hound appears in its puff. From then on a hound lives on its own clock, outside the
+  // seekable cast: it runs over the ramp and bridge to the cat house, bites it once and vanishes.
+  const chiefSlot=slots.find(slot=>slot.key==='chief'), up=v(0,1,0);
+  const houndScale=.558, deckSpot=v(40,0,-34.56), gateZ=-48.2-deckSpot.z;
+  const formations={1:[[0,0]],2:[[.48,-.05],[-.48,.05]],3:[[.84,.1],[-.84,.1],[0,-.25]]}, turns=[.14,-.28,.04];
+  const rise=.55, release=.95, stream=.45, stagger=.14, runSpeed=2.4, stride=2, biteZ=gateZ+.9;
+  const chiefArm=chiefRig.arms[-1], chiefRest=chiefArm.quaternion.clone();
+  const lift=new T.Quaternion().setFromUnitVectors(down,v(-.3,.8,.45).normalize());
+  const thrust=new T.Quaternion().setFromUnitVectors(down,v(-.1,.25,1).normalize());
+  const smokeMats=[0x58d8c8,0xeefff6,0x1d9aa6].map(c=>new T.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.55}));
+  const puffGeo=new T.IcosahedronGeometry(1,0), puffsPer=14;
+  const streams=[0,1,2].map(()=>({
+    puffs:Array.from({length:puffsPer},(_,j)=>{const m=new T.Mesh(puffGeo,smokeMats[j%3]);scene.add(m);return m}),
+    orb:block(scene,0xffc94a,0,0,0,1,1,1)}));
+  const wisps=Array.from({length:8},(_,i)=>{const m=new T.Mesh(puffGeo,smokeMats[i%2]);scene.add(m);return m});
+  const staffLight=new T.PointLight(0x5fe8d6,0,3);scene.add(staffLight);
+  let pack,dogs,plan=[],sitAt=0,castEnd=1,hounds=[];
+  const skull=()=>chiefSlot.prop.localToWorld(v(0,1.02,0));
+  function packCount(){return +$('pack').querySelector(':checked').value}
+  function planHounds(){
+    const n=packCount(), spots=formations[n];
+    plan=spots.map(([x,z],i)=>({i,x,z,start:release+i*stagger,arrive:release+i*stagger+stream}));
+    sitAt=plan.at(-1).arrive+.5;
+    castEnd=sitAt+rise+.2;
+    // The streams leave the skull where it is at the release.
+    chiefCast(release);
+    const from=skull();
+    for(const h of plan){
+      const to=deckSpot.clone().add(v(h.x,.32,h.z)), mid=from.clone().lerp(to,.5);
+      mid.y+=.7;mid.x+=(h.x||.2)*.9;
+      h.curve=new T.QuadraticBezierCurve3(from,mid,to);
+    }
+  }
+  function chiefCast(t){
+    chiefSlot.k=Math.min(1,t/rise,Math.max(0,(sitAt+rise-t)/rise));
+    pose(chiefSlot);
+    const raise=smooth(.3,.72,t), point=smooth(release-.16,release+.02,t), relax=smooth(sitAt-.45,sitAt+.05,t);
+    chiefArm.quaternion.copy(chiefRest).slerp(lift,raise).slerp(thrust,point).slerp(chiefRest,relax);
+    chiefRig.torso.rotation.x=(-.1*raise*(1-point)+.2*point)*(1-relax);
+    const prop=chiefSlot.prop;
+    if(!chiefSlot.stand.visible)return;
+    chiefSlot.s.updateMatrixWorld(true);
+    // Directions are turned into the paw's own frame through points: the island mirrors Z.
+    const parent=prop.parent, grip=prop.getWorldPosition(v()), base=parent.worldToLocal(grip.clone());
+    const toward=d=>new T.Quaternion().setFromUnitVectors(up,parent.worldToLocal(grip.clone().add(d)).sub(base).normalize());
+    const ahead=deckSpot.clone().sub(grip).setY(0).normalize();
+    const held=toward(up.clone().addScaledVector(ahead,.2).normalize());
+    const aim=toward(deckSpot.clone().add(v(0,.45,0)).sub(grip).normalize());
+    prop.quaternion.slerp(held,raise).slerp(aim,point).slerp(new T.Quaternion(),relax);
+  }
+  function chiefFrame(t){
+    chiefCast(t);
+    const charge=smooth(.4,release-.05,t)*(1-smooth(release,release+.25,t));
+    const tip=chiefSlot.stand.visible?skull():seat;
+    wisps.forEach((m,i)=>{
+      m.visible=charge>0;
+      if(!m.visible)return;
+      const a=i*Math.PI/4+t*7, r=.2-.08*charge;
+      m.position.copy(tip).add(v(Math.cos(a)*r,.05*Math.sin(a*2+i),Math.sin(a)*r));
+      m.scale.setScalar(.055*charge);
+    });
+    const flash=smooth(release-.05,release+.05,t)*(1-smooth(release+.1,release+.5,t));
+    staffLight.position.copy(tip);staffLight.intensity=1.5*charge+6*flash;
+    let focus=v(),seen=0;
+    streams.forEach((s,i)=>{
+      const h=plan[i];
+      s.orb.visible=false;
+      s.puffs.forEach((m,j)=>{
+        if(!h){m.visible=false;return}
+        const emitted=h.start+stream*j/puffsPer, age=t-emitted;
+        m.visible=age>=0 && age<.6;
+        if(!m.visible)return;
+        const a=j*1.7+age*6, r=.04+.16*age;
+        m.position.copy(h.curve.getPoint(j/puffsPer)).add(v(Math.cos(a)*r,.25*age+Math.sin(a)*r*.6,Math.sin(a)*r));
+        m.scale.setScalar(.06*(1+1.6*age)*(1-smooth(.25,.6,age)));
+      });
+      if(!h)return;
+      const u=(t-h.start)/stream;
+      s.orb.visible=u>=0 && u<1;
+      if(s.orb.visible){
+        s.orb.position.copy(h.curve.getPoint(u));
+        s.orb.rotation.set(t*9,t*7,0);s.orb.scale.setScalar(.08);
+      }
+    });
+  }
+  // One hound on its own: appear, run to the house, one bite, vanish. A new cast takes the same hound over.
+  function spawn({i,x,z}){
+    const dog=dogs[i];
+    dog.root.visible=true;dog.root.position.set(x,0,z);dog.root.rotation.y=Math.PI+turns[i];
+    dog.summon(false,false);dog.summon(true,true);
+    hounds[i]={dog,i,state:'appear',clock:0,run:0,z,gait:i*.7};
+  }
+  function advanceHounds(dt){
+    for(const h of hounds){
+      if(!h||h.state==='off')continue;
+      const {dog}=h;
+      h.clock+=dt;
+      if(h.state==='appear' && h.clock>=.55){h.state='run';h.clock=0}
+      if(h.state==='run'){
+        h.run+=dt;
+        const s=runSpeed*(h.run<.3?h.run*h.run/.6:h.run-.15);
+        h.s=s;dog.root.position.z=Math.max(biteZ,h.z-s);
+        dog.root.rotation.y=Math.PI+turns[h.i]*(1-smooth(0,.35,h.run));
+        if(dog.root.position.z<=biteZ){h.state='bite';h.clock=0;dog.attack()}
+      }
+      if(h.state==='bite' && h.clock>=.75){h.state='vanish';h.clock=0;dog.summon(false,true)}
+      if(h.state==='vanish' && h.clock>=.7){h.state='off';dog.root.visible=false}
+      h.gait+=dt*(h.state==='run'?stride:1);
+      dog.update(h.gait,h.state==='run',dt);
+    }
+  }
+  function clearHounds(){
+    for(const h of hounds)if(h){h.state='off';h.dog.summon(false,false);h.dog.root.visible=false}
+  }
+  let follow=0;
+  const followTo=4.5, packCentre=v();
+
+  // The chief's passive, independent of the cast. Interval, size, slow, damage and HP are demo values.
+  // Now and then the skull on his staff spits a ball of magic smoke at the densest group of cats; it lands as a low
+  // cloud that slows the cats inside and takes HP from them every second.
+  function fogPreview(){
+    const toggle=$('fog'), info=$('fogInfo');
+    const interval=6, flight=.8, last=4, radius=1.5, slow=.45, walk=.55, hp=4;
+    const fogMats=[0x6fe3d2,0xd9fff6,0x2a9fa8].map(c=>new T.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.35,
+      transparent:true,opacity:.55,depthWrite:false}));
+    // One tight group and a few strays, so the choice is visible.
+    const start=[[39.5,44],[40.3,44.4],[40.9,43.8],[40,45.1],[38.9,47.5],[41.2,49],[40,51]];
+    const cats=start.map(([x,z])=>({...dummy(x,z,hp),z0:z,dead:0}));
+    const ball=block(scene,0x9ff5e6,0,0,0,1,1,1), trail=Array.from({length:10},(_,i)=>{const m=new T.Mesh(puffGeo,fogMats[i%3]);scene.add(m);return m});
+    const cloud=Array.from({length:22},(_,i)=>{const m=new T.Mesh(puffGeo,fogMats[i%3]);scene.add(m);return m});
+    const edge=ring(0x55e0cc,true), at=v();
+    let clock,arc,phase,age,hits,gesture;
+    // Seated, he draws the staff back and thrusts it along the ball's launch line; the ball leaves the skull at the end of
+    // the thrust.
+    const windUp=.18, release=.3, settle=.75;
+    const seatArm=chiefSeatRig.arms[-1], seatRest=seatArm.quaternion.clone();
+    const drawBack=new T.Quaternion().setFromUnitVectors(down,v(-.25,.7,.5).normalize());
+    const lunge=new T.Quaternion().setFromUnitVectors(down,v(-.1,.35,1).normalize());
+    function staffGesture(){
+      if(gesture===undefined)return;
+      const draw=smooth(0,windUp,gesture), push=smooth(windUp,release,gesture), relax=smooth(release+.15,settle,gesture);
+      seatArm.quaternion.copy(seatRest).slerp(drawBack,draw).slerp(lunge,push).slerp(seatRest,relax);
+      chiefSlot.s.updateMatrixWorld(true);
+      const prop=chiefSlot.prop, parent=prop.parent, grip=prop.getWorldPosition(v()), base=parent.worldToLocal(grip.clone());
+      const toward=d=>new T.Quaternion().setFromUnitVectors(up,parent.worldToLocal(grip.clone().add(d)).sub(base).normalize());
+      prop.quaternion.identity().slerp(toward(v(0,1,.35).normalize()),draw).slerp(toward(grip.clone().lerp(at,.5).setY(at.y+2.6).sub(grip).normalize()),push).slerp(new T.Quaternion(),relax);
+      if(gesture>=settle){gesture=undefined;seatArm.quaternion.copy(seatRest);prop.quaternion.identity()}
+    }
+    function reset(){
+      clock=interval-1.5;phase='wait';age=0;
+      if(gesture!==undefined){gesture=settle;staffGesture()}
+      for(const c of cats){c.z=c.z0;c.hp=c.max;c.dead=0;c.root.visible=toggle.checked}
+      ball.visible=edge.visible=false;
+      for(const m of [...trail,...cloud])m.visible=false;
+      info.value=toggle.checked?'Đang chờ':'';
+    }
+    toggle.onchange=reset;
+    // The cat with the most others within the cloud's radius; ties go to the one nearest the ship.
+    function densest(){
+      let best=null,score=-1;
+      for(const c of cats){
+        if(!c.hp)continue;
+        const n=cats.filter(o=>o.hp && Math.hypot(o.x-c.x,o.z-c.z)<=radius).length-c.z*1e-3;
+        if(n>score){score=n;best=c}
+      }
+      return best;
+    }
+    function inCloud(c){return phase==='cloud' && c.hp && Math.hypot(c.x-at.x,-c.z-at.z)<=radius}
+    function advance(dt){
+      if(!toggle.checked)return;
+      clock+=dt;age+=dt;
+      if(phase==='wait' && clock>=interval){
+        const target=densest();
+        if(target){
+          at.set(target.x,.05,-target.z);
+          // Only from his chair at rest; while the cast has him standing the ball just leaves the skull.
+          const seated=chiefSlot.k===0 && chiefSlot.seat.visible;
+          gesture=seated?0:undefined;
+          phase='aim';age=seated?0:release;clock=0;info.value='Thả mây mù';
+        }
+      }
+      if(gesture!==undefined){gesture+=dt;staffGesture()}
+      if(phase==='aim' && age>=release){
+        const from=skull(), mid=from.clone().lerp(at,.5);mid.y+=2.6;
+        arc=new T.QuadraticBezierCurve3(from,mid,at.clone());
+        phase='fly';age=0;
+      }
+      // The cloud bursts open just before the ball touches down, swallowing it.
+      if(phase==='fly' && age>=flight-.12){phase='cloud';age=0;hits=new Set();edge.position.copy(at)}
+      if(phase==='cloud' && age>=last){phase='wait';age=0}
+      for(const c of cats){
+        if(!c.hp){
+          if((c.dead-=dt)<=0){c.hp=c.max;c.z=51}
+        }else{
+          const inside=inCloud(c);
+          if(inside){
+            hits.add(c);
+            // HP goes once per whole second spent inside.
+            c.fogTime=(c.fogTime||0)+dt;
+            while(c.fogTime>=1 && c.hp){c.fogTime-=1;c.hp--}
+            if(!c.hp)c.dead=2;
+          }else c.fogTime=0;
+          c.z-=walk*(inside?slow:1)*dt;
+          if(c.z<38.6)c.z=51;
+        }
+        c.root.visible=c.hp>0;
+        c.root.position.set(c.x,Math.abs(Math.sin(c.z*9))*.05,-c.z);
+        c.bar.quaternion.copy(camera.quaternion);
+        c.fill.scale.x=.76*c.hp/c.max;c.fill.position.x=(c.fill.scale.x-.76)/2;
+      }
+      ball.visible=phase==='fly';
+      trail.forEach((m,i)=>{
+        const u=age/flight-i*.035;
+        m.visible=phase==='fly' && u>0;
+        if(!m.visible)return;
+        m.position.copy(arc.getPoint(Math.min(1,u)));m.scale.setScalar(.09*(1-i/trail.length)+.03);
+      });
+      if(ball.visible){ball.position.copy(arc.getPoint(age/flight));ball.rotation.set(age*9,age*7,0);ball.scale.setScalar(.16)}
+      const show=phase==='cloud', grow=1-(1-Math.min(1,age/.22))**3, fade=1-smooth(last-.6,last,age);
+      edge.visible=show;edge.scale.setScalar(radius*grow);edge.material.opacity=.9*fade;
+      cloud.forEach((m,i)=>{
+        m.visible=show;
+        if(!show)return;
+        const a=i*2.4+age*.6*(i%2?1:-1), r=radius*(.2+.7*((i*7)%11)/10)*grow;
+        m.position.set(at.x+Math.cos(a)*r,.18+.22*((i*5)%3)/2+.05*Math.sin(age*2+i),at.z+Math.sin(a)*r);
+        m.scale.setScalar((.32+.14*((i*3)%4)/3)*grow*fade);
+      });
+      if(show)info.value='Trúng '+hits.size+' mèo';
+    }
+    reset();
+    // The thrust alone, seated, toward point (for the game's export).
+    function strike(g,point){at.copy(point);gesture=g;staffGesture()}
+    return {advance,reset,strike,settle};
+  }
+  const fogPassive=fogPreview();
+  const alive=()=>hounds.filter(h=>h && h.state!=='off');
+
+
+  // Lady Frost's cast: she tosses her umbrella up as she stands. It opens out huge over the bow and glides to the cat
+  // house with a rain falling under it; every cat the rain touches freezes for the upgrade's seconds. There it shrinks
+  // away, pops back into her paw and she sits. The cast is seekable; the cats live on their own clock. Sizes, times and HP are demo values.
+  const frostSlot=slots.find(slot=>slot.key==='frost');
+  const frostArm=frostRig.arms[-1], frostRest=frostArm.quaternion.clone();
+  const tossUp=new T.Quaternion().setFromUnitVectors(down,v(-.15,1,.25).normalize());
+  const toss=.45, apex=1.15, glideEnd=2.85, gone=3.1, back=3.3, frostEnd=4.05, rainOn=toss, rainOff=glideEnd;
+  // The rain's front edge stops at the face of the cat house (Unity z 48.2).
+  const skyY=4.6, canopyR=2.6, rainFall=.45, glideTo=-48.2+canopyR, thrownFrom=v();
+  const flyer=new T.Group();scene.add(flyer);flyer.visible=false;
+  let flyerBase=1, flyerTop=1;
+  // The umbrella in flight: a copy of the one in her paw, so the pose code keeps the real one.
+  function buildFlyer(){
+    const copy=frostSlot.prop.clone(true);
+    copy.position.set(0,0,0);copy.quaternion.identity();copy.scale.setScalar(1);
+    flyer.add(copy);
+    const box=new T.Box3().setFromObject(flyer), size=box.getSize(v());
+    flyerBase=Math.max(size.x,size.z)/2;flyerTop=box.max.y;
+  }
+  // Where the umbrella leaves her paw: run the cast to the toss once and read it.
+  function measureToss(){
+    frostFrame(toss);frostSlot.s.updateMatrixWorld(true);frostSlot.prop.getWorldPosition(thrownFrom);
+    frostFrame(0);
+  }
+  // Sleet: ice needles slanting in a cold wind, each shattering into a flat burst of chips where it lands.
+  const rainGeo=new T.OctahedronGeometry(1,0);
+  const rainMat=new T.MeshBasicMaterial({color:0xe4f7ff,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false});
+  const wind=.35, tilt=Math.atan2(wind,4);
+  const drops=new T.InstancedMesh(rainGeo,rainMat,320);drops.frustumCulled=false;scene.add(drops);drops.visible=false;
+  const dropPose=new T.Object3D();
+  const hash=n=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)};
+  // One unbroken flight from her paw (thrownFrom): up and forward together from the throw, rising fast and easing into
+  // the sky height, moving forward from the first moment and slowing over the cat house, where it shrinks away without lingering.
+  const ease=x=>.55*x+.45*Math.sin(x*Math.PI/2);
+  function umbrellaAt(t,out=v()){
+    const u=T.MathUtils.clamp((t-toss)/(glideEnd-toss),0,1), lift=T.MathUtils.clamp((t-toss)/(apex-toss),0,1);
+    return out.set(T.MathUtils.lerp(thrownFrom.x,40,1-(1-lift)**2),0,T.MathUtils.lerp(thrownFrom.z,glideTo,ease(u)));
+  }
+  function heightAt(t){
+    const lift=T.MathUtils.clamp((t-toss)/(apex-toss),0,1);
+    return T.MathUtils.lerp(thrownFrom.y,skyY,1-(1-lift)**3);
+  }
+  const raining=t=>t>=rainOn && t<rainOff;
+  // The share of drops falling: a few from the throw, building up as the canopy opens, thinning out before the end.
+  const density=t=>smooth(rainOn,apex+.25,t)*(1-smooth(rainOff-.5,rainOff,t));
+
+  // Frost effects, all driven by the cast time like the rain so seeking stays exact: a cold light under the canopy,
+  // a sparkle burst from her paw at the throw, a glittering trail behind the umbrella, snowflakes drifting down
+  // with the rain and a frosted patch on the ground beneath it.
+  const coldLight=new T.PointLight(0x9fe0ff,0,10);scene.add(coldLight);
+  const pawLight=new T.PointLight(0xc8f0ff,0,4);scene.add(pawLight);
+  const glowTex=(()=>{
+    const c=document.createElement('canvas');c.width=c.height=64;
+    const g=c.getContext('2d'), r=g.createRadialGradient(32,32,0,32,32,32);
+    r.addColorStop(0,'rgba(220,245,255,1)');r.addColorStop(.4,'rgba(140,210,255,.45)');r.addColorStop(1,'rgba(120,200,255,0)');
+    g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c);
+  })();
+  const glow=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:glowTex,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));
+  glow.visible=false;scene.add(glow);
+  const sparkMat=new T.MeshBasicMaterial({color:0xdff6ff,transparent:true,blending:T.AdditiveBlending,depthWrite:false});
+  const sparkGeo=new T.OctahedronGeometry(1,0);
+  const burst=new T.InstancedMesh(sparkGeo,sparkMat,26), trail=new T.InstancedMesh(sparkGeo,sparkMat,70);
+  const flakes=new T.InstancedMesh(new T.OctahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xffffff}),140);
+  for(const m of [burst,trail,flakes]){m.frustumCulled=false;scene.add(m)}
+  const frost=new T.Mesh(new T.CircleGeometry(1,40),new T.MeshBasicMaterial({color:0xd9f4ff,transparent:true,depthWrite:false}));
+  frost.rotation.x=-Math.PI/2;scene.add(frost);
+  const frostEdge=new T.Mesh(new T.RingGeometry(.988,1,64),new T.MeshBasicMaterial({color:0xeefaff,transparent:true,depthWrite:false}));
+  frostEdge.rotation.x=-Math.PI/2;scene.add(frostEdge);
+  // Patches of snow and ice left on the ground the rain has crossed, melting away one by one.
+  const patches=new T.InstancedMesh(new T.CircleGeometry(1,7),new T.MeshBasicMaterial({color:0xe8f7ff,transparent:true,opacity:.75,depthWrite:false}),48);
+  patches.frustumCulled=false;scene.add(patches);
+  const fxPose=new T.Object3D();
+  function put(mesh,i,x,y,z,size,spin=0){
+    fxPose.position.set(x,y,z);fxPose.rotation.set(spin,spin*1.3,0);fxPose.scale.set(size,size*1.6,size);
+    fxPose.updateMatrix();mesh.setMatrixAt(i,fxPose.matrix);
+  }
+  function frostFx(t){
+    const open=smooth(toss,apex,t)*(1-smooth(glideEnd-.1,gone,t)), at=umbrellaAt(t);
+    // The cold light sits in the hollow of the canopy and travels with it, with a soft glow there.
+    const hollow=v(at.x,heightAt(t)+flyerTop*.6*flyer.scale.y,at.z);
+    coldLight.intensity=6*open;coldLight.position.copy(hollow);
+    glow.visible=open>0;glow.position.copy(hollow);glow.quaternion.copy(camera.quaternion);glow.scale.setScalar(canopyR*1.3*open);glow.material.opacity=.75*open;
+    const flash=Math.max(0,1-Math.abs(t-toss-.05)/.35);
+    pawLight.intensity=2.2*flash;pawLight.position.copy(thrownFrom);
+    // Burst: shards fly out of her paw as the umbrella leaves it.
+    const a=(t-toss)/.7;
+    for(let i=0;i<burst.count;i++){
+      if(a<0||a>=1){put(burst,i,0,0,0,0);continue}
+      const th=hash(i+3)*6.283, ph=hash(i+9)*1.3, r=1.3*(1-(1-a)**2);
+      put(burst,i,thrownFrom.x+Math.cos(th)*Math.cos(ph)*r,thrownFrom.y+Math.sin(ph)*r-.3*a*a,thrownFrom.z+Math.sin(th)*Math.cos(ph)*r,.07*(1-a),a*9+i);
+    }
+    burst.instanceMatrix.needsUpdate=true;
+    // Trail: glitter left along the flight, each piece drifting down and fading.
+    for(let i=0;i<trail.count;i++){
+      const born=toss+(i/trail.count)*(glideEnd-toss), age=(t-born)/.7;
+      if(age<0||age>=1){put(trail,i,0,0,0,0);continue}
+      const c=umbrellaAt(born), j=hash(i*5)-.5, k=hash(i*7)-.5;
+      put(trail,i,c.x+j*1.4,heightAt(born)-.2-age*.8,c.z+k*1.4,.06*(1-age),age*7+i);
+    }
+    trail.instanceMatrix.needsUpdate=true;
+    // Snow: slower and wider than the rain, swaying as it falls.
+    const fall=1.5;
+    for(let i=0;i<flakes.count;i++){
+      const phase=hash(i+50)*fall, cycle=Math.floor((t-phase)/fall), born=cycle*fall+phase, age=(t-born)/fall;
+      if(!raining(born) || hash(i*13+cycle*7)>.7*density(born)){put(flakes,i,0,0,0,0);continue}
+      const c=umbrellaAt(born), th=hash(i*3+cycle*2)*6.283, r=canopyR*1.1*Math.sqrt(hash(i*17+cycle));
+      const sway=Math.sin(age*7+i)*.25;
+      put(flakes,i,c.x+Math.cos(th)*r+sway,(heightAt(born)-.5)*(1-age),c.z+Math.sin(th)*r+Math.cos(age*6+i)*.2,.045,age*10+i);
+    }
+    flakes.instanceMatrix.needsUpdate=true;
+    for(let i=0;i<patches.count;i++){
+      const born=rainOn+.3+(i/patches.count)*(rainOff-rainOn-.3), life=1.6+hash(i*19)*1.6, age=t-born;
+      if(age<0||age>=life){fxPose.scale.setScalar(0)}
+      else{
+        const c=umbrellaAt(born), th=hash(i*23)*6.283, r=canopyR*.9*Math.sqrt(hash(i*29));
+        const k=Math.min(1,age/.25)*(1-smooth(life-1,life,age)), size=(.25+hash(i*31)*.45)*k;
+        fxPose.position.set(c.x+Math.cos(th)*r,.025+i*1e-4,c.z+Math.sin(th)*r);
+        fxPose.rotation.set(-Math.PI/2,0,hash(i*37)*6.283);fxPose.scale.set(size,size*(.6+hash(i*41)*.4),1);
+      }
+      fxPose.updateMatrix();patches.setMatrixAt(i,fxPose.matrix);
+    }
+    patches.instanceMatrix.needsUpdate=true;
+    // Frost on the ground under the canopy.
+    const lay=density(t);
+    frost.visible=frostEdge.visible=lay>0;
+    frost.position.set(at.x,.03,at.z);frost.scale.setScalar(canopyR*1.05);frost.material.opacity=.22*lay;
+    frostEdge.position.set(at.x,.035,at.z);frostEdge.scale.setScalar(canopyR*1.05);frostEdge.material.opacity=.3*lay;
+  }
+  function frostFrame(t){
+    frostSlot.k=Math.min(1,t/rise,Math.max(0,(frostEnd-.15-t)/rise));
+    pose(frostSlot);
+    const up=smooth(toss-.12,toss+.06,t)*(1-smooth(toss+.5,toss+.95,t));
+    frostArm.quaternion.copy(frostRest).slerp(tossUp,up);
+    frostSlot.prop.visible=t<toss || t>=back;
+    // Back in her paw with a small overshoot.
+    if(t>=back){const u=Math.min(1,(t-back)/.28);frostSlot.prop.scale.setScalar(u<1?Math.sin(u*Math.PI/2)*(1+.25*Math.sin(u*Math.PI)):1)}
+    flyer.visible=t>=toss && t<gone;
+    if(flyer.visible){
+      const shrink=smooth(glideEnd-.1,gone,t);
+      flyer.position.copy(umbrellaAt(t)).setY(heightAt(t));
+      // Out of her paw it opens to full size on the way up; over the cat house it shrinks to nothing, spinning faster.
+      const size=T.MathUtils.lerp(1,canopyR/flyerBase,smooth(toss,apex-.1,t))*(1-shrink);
+      flyer.scale.setScalar(Math.max(1e-3,size));
+      flyer.rotation.set(0,t*3+shrink*shrink*8,0);
+    }
+    drops.visible=t>=rainOn && t<rainOff+rainFall;
+    if(drops.visible){
+      for(let i=0;i<drops.count;i++){
+        const phase=hash(i)*rainFall, cycle=Math.floor((t-phase)/rainFall), born=cycle*rainFall+phase, age=t-born;
+        if(!raining(born) || hash(i*11+cycle*5)>.55*density(born)){dropPose.scale.setScalar(0)}
+        else{
+          const c=umbrellaAt(born), a=hash(i*3+cycle)*6.283, r=canopyR*Math.sqrt(hash(i*7+cycle*13));
+          const u=age/rainFall, land=.86;
+          if(u<land){
+            const h=u/land;
+            dropPose.position.set(c.x+Math.cos(a)*r-wind*h,(heightAt(born)-.3)*(1-h),c.z+Math.sin(a)*r);
+            dropPose.rotation.set(0,0,-tilt);dropPose.scale.set(.028,.24,.028);
+          }else{
+            const k=(u-land)/(1-land);
+            dropPose.position.set(c.x+Math.cos(a)*r-wind,.04,c.z+Math.sin(a)*r);
+            dropPose.rotation.set(0,a,0);dropPose.scale.set(.03+.12*k,.012*(1-k),.03+.12*k);
+          }
+        }
+        dropPose.updateMatrix();drops.setMatrixAt(i,dropPose.matrix);
+      }
+      drops.instanceMatrix.needsUpdate=true;
+    }
+    frostFx(t);
+    return flyer.visible?flyer.position:frostSlot.prop.getWorldPosition(v());
+  }
+  // Cats walking toward the ship; a frozen one stops, turns ice blue and grows crystals.
+  const iceMat=new T.MeshLambertMaterial({color:0xc0e8ff,emissive:0x57b4ff,emissiveIntensity:.35});
+  const crystalMat=new T.MeshLambertMaterial({color:0xe6f7ff,emissive:0x5ec4ff,emissiveIntensity:.5,flatShading:true,transparent:true,opacity:.7,depthWrite:false});
+  const crystalGeo=new T.OctahedronGeometry(1,0);
+  const frostCats=[[39.2,44.2],[40.5,43.6],[41.3,45.5],[39.8,46.8],[38.6,48.6],[40.9,49.8],[40,51.2]].map(([x,z],i)=>{
+    const c={...dummy(x,z,3),z0:z,frozen:0,castHit:-1};
+    c.body=c.root.children.filter(m=>m!==c.bar);
+    c.mats=c.body.map(m=>m.material);
+    // Shards are placed and sized from the model's own bounds, so any troop size gets a fitting crust:
+    // [x,z across the half-width/depth, y up the height, tilt z, tilt x, length as a share of the height].
+    const box=new T.Box3();c.root.updateWorldMatrix(true,true);
+    for(const m of c.body)box.expandByObject(m,true);
+    box.applyMatrix4(c.root.matrixWorld.clone().invert());
+    const size=box.getSize(v()), mid=box.getCenter(v());
+    c.crystals=[[.8,.6,.3,-.7,.2,.28],[-.85,.5,.15,.8,-.1,.25],[.25,.97,-.15,.2,-.3,.33],[-.45,.92,.3,-.4,.4,.23],
+      [.3,.45,-.85,.2,-.9,.27],[-.4,.27,.8,-.3,.8,.2],[.75,.1,.4,-1,.3,.17],[-.75,.08,-.35,1,-.4,.18]].map(([x,y,z,rz,rx,len],i)=>{
+      const m=new T.Mesh(crystalGeo,crystalMat);c.root.add(m);
+      m.position.set(mid.x+x*size.x/2,box.min.y+y*size.y,mid.z+z*size.z/2);m.rotation.set(rx,0,rz);
+      m.userData={len:len*1.6*size.y,wide:.1*size.y,delay:i*.035};m.visible=false;return m;
+    });
+    c.ice=0;
+    c.root.visible=false;
+    return c;
+  });
+  let castId=0;
+  function freeze(c,on){
+    c.body.forEach((m,i)=>m.material=on?iceMat:c.mats[i]);
+  }
+  // Shards grow out one after another when frozen and sink back as the ice melts.
+  function growIce(c,dt){
+    c.ice=c.frozen>0?Math.min(1,c.ice+dt/.3):Math.max(0,c.ice-dt/.2);
+    for(const m of c.crystals){
+      const u=Math.max(0,Math.min(1,(c.ice-m.userData.delay)/(1-.25))), k=u<1?1-(1-u)**3*(1-1.7*u):1;
+      m.visible=u>0;m.scale.set(m.userData.wide*k,m.userData.len*k,m.userData.wide*k);
+    }
+  }
+  function frostCatsAdvance(dt,t){
+    const seconds=+$('ice').querySelector(':checked').value, centre=umbrellaAt(t);
+    let frozen=0;
+    for(const c of frostCats){
+      if(playing && raining(t) && c.castHit!==castId && Math.hypot(c.x-centre.x,-c.z-centre.z)<=canopyR){
+        c.castHit=castId;c.frozen=seconds;freeze(c,true);
+      }
+      if(c.frozen>0){
+        c.frozen-=dt;
+        if(c.frozen<=0)freeze(c,false);
+      }else{
+        c.z-=.55*dt;
+        if(c.z<38.6)c.z=51.5;
+      }
+      if(c.frozen>0)frozen++;
+      growIce(c,dt);
+      c.root.position.set(c.x,c.frozen>0?0:Math.abs(Math.sin(c.z*9))*.05,-c.z);
+      c.bar.quaternion.copy(camera.quaternion);
+    }
+    return frozen;
+  }
+  function frostCatsShow(on){
+    for(const c of frostCats){c.root.visible=on;c.frozen=0;c.castHit=-1;c.z=c.z0;freeze(c,false);c.ice=0;growIce(c,0)}
+  }
+
+  // Lady Frost's passive, independent of the cast: now and then a beam of ice from the tip of her umbrella freezes the
+  // cat nearest the bridge (on it, the one furthest across). Interval and freeze time are demo values.
+  function beamPreview(){
+    const toggle=$('beam'), info=$('beamInfo'), interval=4, charge=.35, shot=.3, hold=2;
+    const ray=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({color:0xe8fbff,transparent:true,opacity:.9}));
+    const core=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({color:0x7fd6ff,transparent:true,opacity:.55}));
+    const spark=new T.Mesh(crystalGeo,crystalMat), splash=ring(0xbfeaff,true);
+    scene.add(ray,core,spark);
+    let clock,phase,age,target,gesture;
+    // Seated, she levels the umbrella like a lance, its tip at the target, holds it through the shot and lifts it back.
+    const arm=frostSeatRig.arms[-1], armRest=arm.quaternion.clone(), settle=charge+shot+.45;
+    const reach=new T.Quaternion().setFromUnitVectors(down,v(-.12,.3,1).normalize());
+    function aimUmbrella(){
+      if(gesture===undefined)return;
+      const aim=smooth(0,charge-.05,gesture), relax=smooth(charge+shot,settle,gesture);
+      arm.quaternion.copy(armRest).slerp(reach,aim*(1-relax));
+      frostSlot.s.updateMatrixWorld(true);
+      const prop=frostSlot.prop, parent=prop.parent, grip=prop.getWorldPosition(v()), base=parent.worldToLocal(grip.clone());
+      const to=target.root.getWorldPosition(v()).setY(.65);
+      const point=new T.Quaternion().setFromUnitVectors(up,parent.worldToLocal(grip.clone().add(to.sub(grip).normalize())).sub(base).normalize());
+      prop.quaternion.identity().slerp(point,aim*(1-relax));
+      if(gesture>=settle){gesture=undefined;arm.quaternion.copy(armRest);prop.quaternion.identity()}
+    }
+    function hide(){ray.visible=core.visible=spark.visible=splash.visible=false}
+    function reset(){
+      if(gesture!==undefined && target){gesture=settle;aimUmbrella()}
+      clock=interval-1;phase='wait';age=0;target=null;gesture=undefined;hide();info.value=toggle.checked?'Đang chờ':'';
+    }
+    toggle.onchange=reset;
+    // Distance from the bridge (Unity x 38.24..41.76, z 38..44), then how far across it the cat has come.
+    function nearestBridge(){
+      let best=null,score=Infinity;
+      for(const c of frostCats){
+        if(c.frozen>0)continue;
+        const dx=Math.max(0,Math.abs(c.x-40)-1.76), dz=Math.max(0,38-c.z,c.z-44);
+        const d=Math.hypot(dx,dz)*100+c.z;
+        if(d<score){score=d;best=c}
+      }
+      return best;
+    }
+    const tip=()=>frostSlot.prop.localToWorld(v(0,1.08,0));
+    function advance(dt){
+      if(!toggle.checked)return;
+      clock+=dt;age+=dt;
+      if(phase==='wait' && clock>=interval){
+        target=nearestBridge();
+        // Only from her chair at rest; while the cast has her standing the beam just leaves the tip.
+        if(target){phase='charge';age=0;clock=0;gesture=frostSlot.k===0 && frostSlot.seat.visible?0:undefined}
+      }
+      if(gesture!==undefined){gesture+=dt;aimUmbrella()}
+      if(phase==='charge' && age>=charge){phase='shot';age=0;target.frozen=Math.max(target.frozen,hold);freeze(target,true);info.value='Trúng 1 mèo'}
+      if(phase==='shot' && age>=shot){phase='wait';age=0;info.value='Đang chờ'}
+      hide();
+      if(phase==='charge'){
+        spark.visible=true;spark.position.copy(tip());
+        spark.rotation.set(age*9,age*7,0);spark.scale.set(.05,.12,.05).multiplyScalar(.4+age/charge);
+      }
+      if(phase==='shot' && target){
+        const from=tip(), to=target.root.getWorldPosition(v()).setY(.65), len=from.distanceTo(to), u=age/shot;
+        for(const [m,w] of [[ray,.05],[core,.13]]){
+          m.visible=true;m.position.copy(from).lerp(to,.5);m.lookAt(to);
+          m.scale.set(w*(1-u*.6),w*(1-u*.6),len);
+        }
+        splash.visible=true;splash.position.copy(to).setY(.05);splash.scale.setScalar(.3+.9*u);splash.material.opacity=1-u;
+      }
+    }
+    reset();
+    // The levelled umbrella alone, seated, at a cat standing at point (for the game's export).
+    function aim(g,point){target={root:new T.Object3D()};target.root.position.copy(point);gesture=g;aimUmbrella()}
+    return {advance,reset,aim,settle,charge,shot};
+  }
+  const frostBeam=beamPreview();
+  if(exportPieces && params.has('casts')){exportCasts();return}
+
+  // Tù trưởng's and Lady Frost's casts and passive gestures into the game (node Tools/Blender/admirals_export.js --casts):
+  // each one's body cut where the cast moves it (seat, legs, torso, one arm model for both arms) and every move sampled
+  // in his seat's frame, in the ship model's units, as Bang chủ's cast is.
+  function exportCasts(){
+    exportPieces((glb,out)=>{
+      const who=[['Chief',chiefSlot,chiefRig,chiefSeatRig],['Frost',frostSlot,frostRig,frostSeatRig]];
+      for(const [name,sl,rig,seatRig] of who){
+        const loose=[sl.head,sl.prop];
+        exportPiece(glb,`Admiral${name}CastSeat`,sl.seat,[...loose,...Object.values(seatRig.arms)]);
+        exportPiece(glb,`Admiral${name}CastLegs`,sl.stand,[...loose,rig.torso]);
+        exportPiece(glb,`Admiral${name}CastTorso`,rig.torso,[...loose,...Object.values(rig.arms)]);
+        exportPiece(glb,`Admiral${name}CastArm`,rig.arms[-1],loose);
+      }
+      const sample=(values,matrix)=>{
+        const p=v(),q=new T.Quaternion(),s=v();
+        matrix.decompose(p,q,s);
+        values.push(...p.toArray(),...q.toArray(),...s.toArray());
+      };
+      // Every 1/60 s, and just either side of each swap between the seated and standing bodies.
+      function clip(sl,rig,seatRig,end,run){
+        const scale=sl.s.getWorldScale(v()).y/M.ship.getWorldScale(v()).y*M.ship.scale.y;
+        const standingAt=time=>{run(time);return sl.stand.visible};
+        const times=Array.from({length:Math.ceil(end*60)+1},(_,i)=>Math.min(end,i/60));
+        for(let i=1,n=times.length;i<n;i++){
+          let a=times[i-1],b=times[i];
+          if(standingAt(a)===standingAt(b))continue;
+          const was=standingAt(a);
+          for(let k=0;k<30;k++){const m=(a+b)/2;if(standingAt(m)===was)a=m;else b=m}
+          times.push(a,b);
+        }
+        const c={time:[],standing:[],shown:[],seat:[],legs:[],shoulders:[],head:[],prop:[],left:[],right:[]};
+        for(const time of [...new Set(times)].sort((x,y)=>x-y)){
+          run(time);sl.s.updateMatrixWorld(true);
+          const base=new T.Matrix4().makeScale(scale,scale,scale).multiply(sl.s.matrixWorld.clone().invert());
+          const standing=sl.stand.visible, r=standing?rig:seatRig;
+          c.time.push(time);c.standing.push(standing);c.shown.push(sl.prop.visible);
+          for(const [key,node] of [['seat',sl.seat],['legs',sl.stand],['shoulders',standing?rig.torso:seatRig.body],['head',sl.head],['prop',sl.prop]])
+            sample(c[key],base.clone().multiply(node.matrixWorld));
+          sample(c.left,r.arms[-1].matrix);sample(c.right,r.arms[1].matrix);
+        }
+        run(0);
+        return c;
+      }
+      const json=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o,(key,n)=>typeof n==='number'?+n.toFixed(6):n))));
+      // The chief: one cast per pack size, with each hound's timing and place on the deck (x across, z toward the bow,
+      // in tiles' units from the deck spot).
+      const casts=[1,2,3].map(n=>{
+        $('pack').querySelector(`[value="${n}"]`).checked=true;planHounds();
+        return {...clip(chiefSlot,chiefRig,chiefSeatRig,castEnd,chiefCast),sitAt,castEnd,
+          hounds:plan.map(h=>({start:h.start,arrive:h.arrive,x:h.x,z:-h.z}))};
+      });
+      $('pack').querySelector('[value="2"]').checked=true;planHounds();
+      out['AdmiralChiefCast.json']=json({release,rise,stream,casts});
+      // His thrust at a cloud landing on the bridge.
+      const cloudAt=v(40,.05,-44);
+      const seatedChief=g=>{chiefSlot.k=0;pose(chiefSlot);fogPassive.strike(Math.min(g,fogPassive.settle-1e-4),cloudAt)};
+      out['AdmiralChiefFog.json']=json({release:.3,...clip(chiefSlot,chiefRig,chiefSeatRig,fogPassive.settle-1e-4,seatedChief)});
+      fogPassive.reset();
+      buildFlyer();measureToss();
+      out['AdmiralFrostCast.json']=json({toss,apex,glideEnd,gone,back,frostEnd,...clip(frostSlot,frostRig,frostSeatRig,frostEnd,frostFrame)});
+      const seatedFrost=g=>{frostSlot.k=0;pose(frostSlot);frostBeam.aim(Math.min(g,frostBeam.settle-1e-4),v(40,0,-42))};
+      out['AdmiralFrostBeam.json']=json({charge:frostBeam.charge,shot:frostBeam.shot,...clip(frostSlot,frostRig,frostSeatRig,frostBeam.settle-1e-4,seatedFrost)});
+      frostBeam.reset();
+    });
+  }
+  function frostPhase(){
+    return t<toss?'Đứng dậy':t<apex?'Tung ô':t<glideEnd?'Mưa băng':t<back?'Ô tan biến':'Ngồi xuống';
+  }
+
+  const view=$('view'),seek=$('seek'),commander=$('commander');
   let t=Number(params.get('t'))||0,playing=false,manual=false,aiming=false;
-  view.value=params.get('view')||'battle';
+  view.value=params.get('view')==='auto'?'auto':'battle';
   camera.near=.05;
+  // Each admiral: the cast's own camera or the battle camera.
+  function place(target,offset,fov){
+    controls.target.copy(target);
+    camera.position.copy(target).add(offset.multiplyScalar(Math.max(1,1.48/camera.aspect)));
+    camera.fov=fov;camera.updateProjectionMatrix();
+  }
+  const closeOn=()=>[seat.clone().add(v(0,.02,.04)),v(.46,2.25,-3.75)];
   function shot(p){
     if(manual)return;
-    if(showPair){
-      controls.target.set(40,.32,-34.56);
-      camera.position.copy(controls.target).add(v(.89,1.08,-2.86).multiplyScalar(Math.max(1,1.4/camera.aspect)));
-      camera.fov=33;camera.updateProjectionMatrix();return;
-    }
+    const key=commander.value;
     if(view.value==='battle'){battleView();return}
-    if(view.value==='deck'){
-      controls.target.copy(M.ship.localToWorld(v(0,M.Deck+.16,-.69)));
-      camera.position.copy(controls.target).add(v(6,7,-6).multiplyScalar(Math.max(1,1.3/camera.aspect)));
-      camera.fov=36;camera.updateProjectionMatrix();return;
+    if(key==='frost'){
+      // Level with her from the side; as the umbrella leaves, round to the battle's own angle and along the lane with it;
+      // the rain over, on to the battle's view, the angle never changing again.
+      const f=smooth(toss-.1,apex+.25,t), b=smooth(glideEnd-.2,gone+.5,t), mix=T.MathUtils.lerp;
+      let z=0;
+      for(let i=-3;i<=3;i++)z+=umbrellaAt(t+i*.1).z/7;   // evened out, so the camera starts and stops softly
+      const her=frostSlot.s.getWorldPosition(v()).add(v(0,.35,0));
+      const focus=her.lerp(v(40,4,z),f).lerp(v(40,0,-38),b);
+      const yaw=mix(-90,-45,f)*Math.PI/180, pitch=mix(8,30,f)*Math.PI/180, far=mix(4*Math.pow(34/4,f),30,b);
+      place(focus,v(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(far),mix(34,20,f));
+      return;
     }
-    const wide=view.value==='wide', close=view.value==='close';
-    const f=wide?1:close?0:smooth(launch-.08,launch+.73,t)*(1-smooth(+seek.max-.63,+seek.max,t));
+    if(key==='chief'){
+      const [near,nearOff]=closeOn();
+      // The cast's own shot: from the chief out to the deck where the hounds appear. After it, a short follow of the
+      // pack (p), then held.
+      const f=smooth(release-.2,release+.5,t), front=v(2.2,2.6,-5.2), w=follow*follow*(3-2*follow);
+      const length=T.MathUtils.lerp(nearOff.length(),front.length(),f);
+      place(near.lerp(deckSpot.clone().lerp(seat,.35).setY(.6),f).lerp(p,w),nearOff.lerp(front,f).setLength(length),34);
+      return;
+    }
+    const f=smooth(launch-.08,launch+.73,t)*(1-smooth(+seek.max-.63,+seek.max,t));
     const focus=seat.clone().add(v(0,.02,.04));
-    const look=wide?origin.clone().lerp(target,.54).setY(1.85):p.clone().lerp(target,.14).setY(Math.max(.6,p.y-.68));
-    controls.target.copy(focus.lerp(look,f));
-    const offset=v(.46,2.25,-3.75).lerp(wide?v(22,15,12):v(12,6,4),f);
-    offset.multiplyScalar(Math.max(1,1.48/camera.aspect));
-    camera.position.copy(controls.target).add(offset);
-    camera.fov=34;camera.updateProjectionMatrix();
+    const look=p.clone().lerp(target,.14).setY(Math.max(.6,p.y-.68));
+    place(focus.lerp(look,f),v(.46,2.25,-3.75).lerp(v(12,6,4),f),34);
   }
   function playback(run){
     aiming=false;playing=run;
@@ -466,8 +1095,8 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
     $('play').textContent=run||$('play').disabled?'Dừng':'Tiếp tục';
   }
   $('aim').onclick=()=>{t=0;playback(false);manual=true;aiming=true};
-  function restart(){hintUntil=0;t=0;scatter();playback(true)}
-  $('cast').onclick=()=>{manual=false;restart()};
+  function restart(){hintUntil=0;t=0;if(commander.value==='bang')scatter();playback(true)}
+  $('cast').onclick=()=>{manual=false;follow=0;castId++;restart()};
   $('play').onclick=()=>playback(!playing);
   view.onchange=()=>{manual=false;aiming=false};
   seek.oninput=()=>{t=+seek.value;playback(false)};
@@ -489,37 +1118,17 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
     target.set(at.x,roof?2.3:.07,at.z);aim();restart();
   };
   let hintUntil=0;
-  const commander=$('commander');
   const places=slots.map(s=>({chair:s.s,table:s.kit.parent}));
-  const houndScale=.558;
-  const packSize=$('packSize');
-  packSize.value=params.get('dogs')==='3'?'3':'2';
-  function arrangeHounds(){
-    const upgraded=packSize.value==='3';
-    dogs.forEach(({root},i)=>{
-      root.visible=upgraded||i<2;
-      root.scale.setScalar(houndScale);
-      if(upgraded)root.position.set([.84,-.84,0][i],0,[.1,.1,-.25][i]);
-      else root.position.set(i?-.48:.48,0,i?.05:-.05);
-      root.rotation.y=Math.PI+[.14,-.28,.04][i];
-    });
-    $('soloHounds').href='chief-hounds.html?view='+(upgraded?'all':'both');
-  }
-  let resetPack;
-  packSize.onchange=()=>{arrangeHounds();resetPack(true)};
-  let pack,dogs,showPair=false,trot=false,previousView=view.value,previousLane=false;
-  function show(viewName){
-    manual=false;
-    showPair=viewName==='pair';
-    view.value=showPair?'deck':viewName;
-  }
+  const dogsParam=params.get('dogs');
+  if(['1','2','3'].includes(dogsParam))$('pack').querySelector(`[value="${dogsParam}"]`).checked=true;
+  $('pack').onchange=()=>{t=0;playback(false);planHounds();seek.max=castEnd};
+  let previousLane=false;
   function selectCommander(){
     const key=commander.value,chief=key==='chief',isBang=key==='bang';
-    if(!$('palmTools').hidden){
-      previousView=view.value;previousLane=$('lane').checked;
-      t=0;playback(false);frame(0);
-      $('lane').checked=false;$('lane').onchange();
-    }
+    if(!$('passive').hidden){previousLane=$('lane').checked;$('lane').checked=false;$('lane').onchange()}
+    t=0;playback(false);manual=false;aiming=false;frame(0);
+    if(pack){chiefFrame(0);clearHounds()}
+    follow=0;
     // Move the complete rig and personal table kit together, retaining the chair mounts.
     const first=slots.findIndex(s=>s.key===key);
     slots.forEach((s,i)=>{
@@ -528,49 +1137,78 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
       mount.table.add(s.kit);
       s.s=mount.chair;
     });
-    $('palmTools').hidden=!isBang;$('crewTools').hidden=isBang;$('houndTools').hidden=!chief;
+    const frost=key==='frost';
+    for(const id of ['passive','laneBar','aim'])$(id).hidden=!isBang;
+    $('fogBar').hidden=!chief;$('beamBar').hidden=!frost;
+    if(!frost){$('beam').checked=false;frostBeam.reset()}
+    if(!chief){$('fog').checked=false;fogPassive.reset()}
+    $('pack').hidden=!chief;$('ice').hidden=!frost;
+    $('skillName').textContent=isBang?'Chưởng Rồng':chief?'Gọi chó săn':'Mưa băng';
     marker.visible=edge.visible=isBang;
-    if(isBang){
-      $('lane').checked=previousLane;$('lane').onchange();
-    }
+    if(isBang){$('lane').checked=previousLane;$('lane').onchange()}
     if(chief && !pack){
       pack=new T.Group();scene.add(pack);
-      pack.position.set(40,0,-34.56);
-      const hounds=buildHounds(T,pack);
-      dogs=hounds.dogs;
-      resetPack=hounds.bindActions($('bite'),$('summon'),()=>{});
-      arrangeHounds();
+      pack.position.copy(deckSpot);
+      dogs=buildHounds(T,pack).dogs;
+      for(const dog of dogs){dog.root.scale.setScalar(houndScale);dog.summon(false,false);dog.root.visible=false}
     }
-    if(pack){pack.visible=chief;resetPack(chief)}
-    show(isBang?previousView:chief?'deck':'close');
-    document.title=commander.selectedOptions[0].textContent+' · '+(isBang?'Chưởng Rồng':chief?'Đàn chó săn':'Đô đốc');
+    if(pack)pack.visible=chief;
+    if(chief){planHounds();chiefFrame(0)}
+    if(frost && !flyer.children.length)buildFlyer();
+    if(frost)measureToss();
+    frostFrame(0);frostCatsShow(frost);
+    seek.max=chief?castEnd:frost?frostEnd:4.06;
+    document.title=commander.selectedOptions[0].textContent+' · '+$('skillName').textContent;
   }
   commander.onchange=selectCommander;
-  $('portrait').onclick=()=>show('close');
-  $('deckView').onclick=()=>show('deck');
-  $('pair').onclick=()=>show('pair');
-  $('trot').onclick=()=>{trot=!trot;$('trot').textContent=trot?'Đứng nghỉ':'Chạy'};
   commander.value='bang';
   if(['chief','frost'].includes(params.get('commander'))){
-    commander.value=params.get('commander');selectCommander();
+    const keep=t;commander.value=params.get('commander');selectCommander();t=keep;
+  }
+  function chiefPhase(){
+    return t<rise?'Đứng dậy':t<release?'Giơ gậy · Tụ khí':t<plan.at(-1).arrive?'Khói ma thuật':t<sitAt?plan.length+' chó săn hiện ra':'Ngồi xuống';
   }
   const clock=new T.Clock();
   renderer.setAnimationLoop(()=>{
     const delta=clock.getDelta(),dt=Math.min(.09,delta);
+    const rate=parseFloat($('rate').value), previous=t;
     if(playing){
-      t+=dt*parseFloat($('rate').value);
-      if(t>=+seek.max){t=0;playback(false)}
+      t+=dt*rate;
+      // The chief's cast stops on its last frame so its shot holds; Bang chủ's rewinds.
+      if(t>=+seek.max){t=commander.value==='chief'?+seek.max:0;playback(false)}
     }
     tick(dt,clock.elapsedTime);
-    if(commander.value!=='bang'){
-      if(pack?.visible)dogs.forEach((dog,i)=>dog.update(clock.elapsedTime+i*.7,trot,dt));
-      shot(origin);controls.update();renderer.render(scene,camera);return;
+    const key=commander.value;
+    if(key==='frost'){
+      shot(frostFrame(t));
+      frostBeam.advance(dt*rate);
+      const frozen=frostCatsAdvance(dt*rate,t);
+      $('iceInfo').value=frozen?'Đóng băng '+frozen+' mèo':'';
     }
-    const p=frame(t);shot(p);controls.update();
-    advanceLane(Math.min(delta,3)*parseFloat($('rate').value));
+    else if(key==='chief'){
+      chiefFrame(t);
+      if(playing)for(const h of plan)if(previous<h.arrive && t>=h.arrive)spawn(h);
+      advanceHounds(dt*rate);
+      fogPassive.advance(dt*rate);
+      // Follow from the moment the pack starts running, over its first stretch only.
+      const going=alive().filter(h=>h.state==='run');
+      if(going.length && going.some(h=>h.s<=followTo)){
+        follow=Math.min(1,follow+dt*rate*1.5);
+        packCentre.set(0,0,0);
+        for(const h of going)packCentre.add(h.dog.root.getWorldPosition(v()));
+        packCentre.divideScalar(going.length).setY(.6);
+      }
+      shot(packCentre);
+    }
+    else{
+      shot(frame(t));
+      advanceLane(Math.min(delta,3)*parseFloat($('rate').value));
+    }
+    controls.update();
     seek.value=t;$('time').value=t.toFixed(2)+' s';
     $('phase').textContent=aiming||performance.now()<hintUntil?'Chọn boong, cầu hoặc sân mèo':
-      !playing && t===0?'Sẵn sàng':t<launch?'Đứng dậy · Tụ khí':t<hit-.55?'Xuất chưởng':t<hit?'Bổ xuống':
+      key==='chief' && !playing && t>=+seek.max?(alive().length?'Chó săn tới nhà chính':'Kết thúc'):
+      !playing && t===0?'Sẵn sàng':key==='chief'?chiefPhase():key==='frost'?frostPhase():t<launch?'Đứng dậy · Tụ khí':t<hit-.55?'Xuất chưởng':t<hit?'Bổ xuống':
       t>=hit+1?'Kết thúc':count?count+' rồng con':'Chấn động';
     renderer.render(scene,camera);
   });

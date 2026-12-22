@@ -91,7 +91,7 @@ public class ArtProvider : IArtProvider
         if (string.IsNullOrEmpty(path)) return null;
         if (_cache.TryGetValue(path, out var cached)) return cached;
 
-        var sprite = Resources.Load<Sprite>(path);
+        var sprite = AssetService.Get<Sprite>(path);
         _cache[path] = sprite;
         return sprite;
     }

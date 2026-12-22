@@ -69,7 +69,8 @@ The card face is the same in the collection and in the battle hand. Mockup: `ui-
 
 - Card, figure and item pictures are shot from the in-game models.
 - The Model Gallery (DogvsCat/Gallery) has an **Export portraits** button that writes them as PNGs to
-  `Assets/_Project/Resources/CardPortraits/`.
+  `CardPortraits/` (cards) and `FigurePortraits/` (figures) under `Assets/_Project/Resources/`. A card's drawn art
+  is in `CardArt/` and is used first.
 - At run time, an exported PNG is used when one exists. Otherwise the picture is shot as before.
 - After a model changes, export again, or the game keeps showing the old picture.
 - **Sizes** (spec with pictures at the bottom of `ui-mockups/card.html`):
@@ -202,6 +203,14 @@ Mockup: `ui-mockups/lobby.html`. Decided. The lobby screen is a 3D island, the d
   at the bottom-right. Cards, Quests and Achievements have no lobby button and are reached from
   the menu (see Menu). Daily things (daily gift, spin, free gems, chest) are labels on island objects, with red
   dots.
+- **Tapping a building**: the castle opens the menu, the lucky wheel opens the wheel, the chest shop opens the
+  chests, the lookout tower opens the map, and the balloon opens the free gems. The building squashes and glows
+  under the finger and the feature opens at once; the camera stays where it is. A drag that starts on a building
+  only rotates the island. The camera can also fly to any one of these buildings and frame it; this is kept for the
+  tutorial. Mockup: `ui-mockups/island.html`.
+- **Free gems (the balloon)**: each ad watched to the end gives 20 gems, up to 5 times a day.
+- **Mini games (later)**: each part of the island gets its own mini game, opened from the island.
+  The first time a mini game is finished in a day it gives a fine gift (gems or energy); after that, only coins.
 - **Player info**:
   - A round portrait with a gold rim, light on top and darker at the bottom. The rim is its own layer, so it can
     later be swapped for an avatar frame.

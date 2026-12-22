@@ -1,7 +1,7 @@
 # The admirals as models (Docs/art/ADMIRALS.md): blender -b -P Tools/Blender/admirals.py [-- <Name> ...]
 # Run by Tools/Blender/admirals_export.js. Each Tools/Blender/admirals/<Name>.glb (a piece of an admiral from
 # Docs/ui-mockups/admirals.html?export: his seated or standing body, his head, his held prop, or his table's things) becomes
-# Resources/Models/<Name>.fbx, one mesh, and Resources/Models/<Name>Skin.png, its look: every face's paint (the
+# <Name>.fbx, one mesh, and <Name>Skin.png (in the game's folder for them, model_paths.py), its look: every face's paint (the
 # mockup's colours and painted pictures) baked onto one texture over a fresh UV layout. In Unity the mesh's one
 # material slot, ClothNoShadows, takes the skin as its picture (Game/Cloth: lit, casts, receives no shadow).
 # In the game the mockup's x, y, z are Unity's own x, y, z, as for the ship (dog_ship.py, through lib.py's u2b and
@@ -20,7 +20,7 @@ from mathutils import Matrix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from lib import MODELS
+from model_paths import model_path
 
 SRC = os.path.join(HERE, "admirals")
 SKIN = 1024          # the skin's size in pixels
@@ -93,8 +93,7 @@ def build(name):
     ob.select_set(True)
     bpy.context.view_layer.objects.active = ob
     bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'}, uv_layer=skin_uv)
-    os.makedirs(MODELS, exist_ok=True)
-    img.filepath_raw = os.path.join(MODELS, name + "Skin.png")
+    img.filepath_raw = model_path(name + "Skin.png")
     img.file_format = 'PNG'
     img.save()
 
@@ -104,7 +103,7 @@ def build(name):
     if painted:
         ob.data.uv_layers.remove(ob.data.uv_layers[painted])
 
-    path = os.path.join(MODELS, name + ".fbx")
+    path = model_path(name + ".fbx")
     bpy.ops.export_scene.fbx(
         filepath=path, use_selection=False, object_types={'MESH'},
         axis_forward='-Z', axis_up='Y', bake_space_transform=True, apply_scale_options='FBX_SCALE_ALL',

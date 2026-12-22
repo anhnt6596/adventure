@@ -69,9 +69,10 @@ public class DogShip : MonoBehaviour
     const float MastStowed = 0.3f;
     const string DefaultFlag = "Flags/default";
 
-    static readonly Color Rope = new Color(0.82f, 0.72f, 0.5f);
-    static readonly Color Iron = new Color(0.24f, 0.25f, 0.28f);
-    static readonly Color SailCloth = new Color(0.986f, 0.973f, 0.94f);   // the sheets' own colour, as the model has it
+    // The mockup's paint (fleet-paint.js), sRGB as it shows there.
+    static readonly Color Rope = new Color32(0xe5, 0xb9, 0x79, 0xff);
+    static readonly Color Iron = new Color32(0x34, 0x43, 0x63, 0xff);
+    static readonly Color SailCloth = new Color32(0xff, 0xf7, 0xda, 0xff);   // the sheets' own colour, as the model has it
     static readonly Color FishingLine = new Color(0.92f, 0.92f, 0.88f);
 
     // A mast with what hangs on it (the model's Mast<i>, Mast<i>_Yard<k>L/R, _Sail0/1, _Pennant, _Hole, _DoorL/R),
@@ -153,6 +154,7 @@ public class DogShip : MonoBehaviour
     readonly List<bool> _anchorWet = new List<bool>();
     FigureModel _model;
     readonly List<Renderer> _flag = new List<Renderer>();
+    Material _flagPaint;   // made by SetFlag; the one the model came with is an asset
     float _flash, _width, _ready, _target;
 
     public float Height { get; private set; }
@@ -280,8 +282,8 @@ public class DogShip : MonoBehaviour
     {
         if (picture == null || _flag.Count == 0) return;
         var m = ClothMaterial(picture);
-        var old = Picture(_flag[0]);
-        if (old != null && old != _sailPaint && old.shader == m.shader) Destroy(old);
+        if (_flagPaint != null) Destroy(_flagPaint);
+        _flagPaint = m;
         foreach (var sheet in _flag) SetPicture(sheet, m);
     }
 
@@ -289,13 +291,11 @@ public class DogShip : MonoBehaviour
     static Material ClothMaterial(Texture2D picture)
     {
         picture.wrapMode = TextureWrapMode.Clamp;
-        var m = new Material(Resources.Load<Material>("Look/ClothNoShadows"));
+        var m = new Material(AssetService.Get<Material>("Look/ClothNoShadows"));
         m.SetTexture("_BaseMap", picture);
         m.SetColor("_BaseColor", SailCloth);
         return m;
     }
-
-    static Material Picture(Renderer sheet) => sheet.sharedMaterials.Length > 1 ? sheet.sharedMaterials[1] : null;
 
     static void SetPicture(Renderer sheet, Material picture)
     {
@@ -314,7 +314,7 @@ public class DogShip : MonoBehaviour
 
     static Material SailMaterial()
     {
-        if (_sailPaint == null) _sailPaint = ClothMaterial(Resources.Load<Texture2D>(DefaultFlag));
+        if (_sailPaint == null) _sailPaint = ClothMaterial(AssetService.Get<Texture2D>(DefaultFlag));
         return _sailPaint;
     }
 
@@ -451,6 +451,7 @@ public class DogShip : MonoBehaviour
     void OnDestroy()
     {
         foreach (var s in _fishSlots) Unbind(s);
+        if (_flagPaint != null) Destroy(_flagPaint);
     }
 
     // Ends the landing or the putting to sea at once, as if it had played out: landed with the helmsman indoors, or at
@@ -530,7 +531,7 @@ public class DogShip : MonoBehaviour
                 rig.Yards.Add((Part($"Mast{i}_Yard{k}L"), -1));
                 rig.Yards.Add((Part($"Mast{i}_Yard{k}R"), 1));
                 var sail = Part($"Mast{i}_Sail{k}");
-                // The model has the sheet; its picture goes on both its faces.
+                // The model has the sheet; its picture goes on its front face, toward the bow.
                 SetPicture(sail.GetComponent<Renderer>(), SailMaterial());
                 rig.Sails.Add(sail);
             }
@@ -570,7 +571,7 @@ public class DogShip : MonoBehaviour
     {
         // The model has the flag's sheet; its picture goes on both its faces.
         _flag.Add(Part("Ensign").GetComponent<Renderer>());
-        SetFlag(Resources.Load<Texture2D>(DefaultFlag));
+        SetFlag(AssetService.Get<Texture2D>(DefaultFlag));
     }
 
     // Something that rises out of its own hatch in the keep's roof: an admiral's chair (the admiral in it), his table.

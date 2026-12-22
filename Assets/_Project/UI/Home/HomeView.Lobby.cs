@@ -65,6 +65,45 @@ public partial class HomeView
         if (_lobbyNav.parent != _root) _root.Add(_lobbyNav);
     }
 
+    // The 3D island behind the lobby: its buildings open the features, and the labels of three of them follow them.
+    void RaiseIsland()
+    {
+        _dogIsland = DogIsland.Attach(_pages[Page.Battle].page);
+        if (!_dogIsland) return;
+        _dogIsland.Hang(DogIsland.Building.Wheel, _root.Q("lucky-wheel"));
+        _dogIsland.Hang(DogIsland.Building.Chests, _pages[Page.Shop].tab);
+        _dogIsland.Hang(DogIsland.Building.Balloon, _adGems, below: true);
+        _dogIsland.Tapped += building =>
+        {
+            switch (building)
+            {
+                case DogIsland.Building.Castle: OpenLobbyMenu(); break;
+                case DogIsland.Building.Wheel: OpenWheel(); break;
+                case DogIsland.Building.Chests: Show(Page.Shop); break;
+                case DogIsland.Building.Lookout: OpenLookout(); break;
+                case DogIsland.Building.Balloon: OpenFreeGems(); break;
+            }
+        };
+    }
+
+    void OpenWheel() { if (_cards != null) _root.Add(new LuckyWheel(_cards, _config)); }
+    void OpenFreeGems() { if (_cards != null) _root.Add(new FreeGemsPopup(_cards, _config, _gems)); }
+
+    // Holds the place of the map until it is designed.
+    void OpenLookout()
+    {
+        var body = new VisualElement();
+        body.AddToClassList("lookout-map");
+        var chart = new VisualElement();
+        chart.AddToClassList("chart-icon");
+        body.Add(chart);
+        body.Add(new Label(L.Text("lobby.soon")));
+        VisualElement popup = null;
+        popup = Kit.Popup(L.Text("lobby.map"), body, () => popup.RemoveFromHierarchy());
+        popup.RegisterCallback<ClickEvent>(e => { if (e.target == popup) popup.RemoveFromHierarchy(); });
+        _root.Add(popup);
+    }
+
     // The original button callback has just appended the requested goals page.
     void BindGoalsMenu()
     {
@@ -132,12 +171,7 @@ public partial class HomeView
         Caption("daily-login-label", "lobby.daily");
         Caption("stored-chests-label", "lobby.chests");
         Caption("lucky-wheel-label", "lobby.spin");
-        Caption("ad-gems-label", "lobby.freeGems");
-        _root.Q<Button>("cheat-coins").text = L.Text("lobby.addCoins");
-        _root.Q<Button>("cheat-gems").text = L.Text("lobby.addGems");
-        _root.Q<Button>("cheat-shards").text = L.Text("lobby.addShards");
-        _root.Q<Button>("cheat-unlock").text = L.Text("lobby.unlockAll");
-        _root.Q<Button>("cheat-reset").text = L.Text("lobby.reset");
+        _root.Q<Label>("ad-gems-label").text = $"+{_config.adGems}";
         int size = Mathf.Max(1, _config.stageSize);
         _root.Q<Label>("stage-title").text = _level < 0 ? "-" : $"{1 + _level / size}-{1 + _level % size}";
         if (_page != Page.Battle || _tutorial != null) CloseStageMap();

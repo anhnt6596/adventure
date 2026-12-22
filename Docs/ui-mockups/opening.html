@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đầu game · Cảnh 1 và 2</title>
+<style>
+@font-face{font-family:Bungee;src:url(../../Assets/_Project/UI/Fonts/Bungee-Regular.ttf)}
+@font-face{font-family:Baloo;src:url(../../Assets/_Project/UI/Fonts/Baloo2-Variable.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#171a24;color:#f7f3e7;font:500 16px Baloo,sans-serif;min-height:100svh;display:grid;place-items:center}
+main{width:min(98vw,158vh)}
+footer,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+footer{justify-content:space-between;padding:10px 0}
+button{cursor:pointer;font:600 16px Baloo;color:inherit;background:#313646;border:0;border-radius:6px;padding:6px 14px}
+button:hover{filter:brightness(1.12)}
+button[aria-pressed=true]{background:#ffca52;color:#272033}
+#stage{position:relative;container-type:inline-size;aspect-ratio:16/9;overflow:hidden;background:#9fd3ee;user-select:none;--ink:#302335;--paper:#fff7df}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#veil{position:absolute;inset:0;background:#fff;pointer-events:none}
+/* Sizes as Dialogue.uss has them on its 1920-wide panel. */
+#talk{position:absolute;inset:auto 0 7%;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+#talk.right{flex-direction:row-reverse}
+#face{width:10.73cqw;height:10.73cqw;margin:0 2.2cqw;flex-shrink:0;border-radius:50%;border:.47cqw solid #ffbb39;background:#ffdd82;overflow:hidden;position:relative}
+#face img{position:absolute;width:135%;top:0;left:-21%;transform:scaleX(-1)}
+.right #face img{left:-10%;transform:none}
+#bubble{position:relative;width:58.9cqw;min-height:10.73cqw;display:flex;align-items:center;padding:2.2cqw 3.2cqw 1.25cqw 2.3cqw;text-wrap:balance;background:var(--paper);border:.26cqw solid var(--ink);border-radius:1.67cqw;font-size:1.95cqw;line-height:1.25}
+#bubble:before{content:"";position:absolute;left:-1.04cqw;top:50%;width:1.77cqw;height:1.77cqw;background:var(--paper);border:solid var(--ink);border-width:0 0 .26cqw .26cqw;transform:translateY(-50%) rotate(45deg)}
+.right #bubble:before{left:auto;right:-1.04cqw;transform:translateY(-50%) rotate(225deg)}
+#name{position:absolute;left:1.9cqw;top:-1.67cqw;transform:rotate(-2deg);font:1.46cqw Bungee;background:#ffbf35;border:.26cqw solid var(--ink);border-radius:.68cqw;padding:.36cqw 1.25cqw}
+.right #name{left:auto;right:1.9cqw;transform:rotate(2deg)}
+#next{position:absolute;right:1.7cqw;bottom:1.1cqw;border:.8cqw solid transparent;border-bottom:0;border-top:1cqw solid #bb592e;animation:bob .65s ease-in-out infinite alternate}
+@keyframes bob{to{translate:0 .35cqw}}
+#actions{position:absolute;top:3.3%;right:2.1cqw;display:flex;gap:.85cqw}
+#stage .act{font:1.46cqw Bungee;background:#24334c;color:#fff;border:.26cqw solid var(--ink);border-radius:.68cqw;padding:.36cqw 1.25cqw}
+#stage .act:active,#stage .act[aria-pressed=true]{background:#ffbf35;color:var(--ink)}
+#language{position:absolute;left:50%;top:50%;translate:-50% -50%;background:var(--paper);border:.26cqw solid var(--ink);border-radius:1.35cqw;padding:1.7cqw 2.4cqw;text-align:center;color:var(--ink);font:1.88cqw Bungee;animation:pop .28s ease-out}
+#language div{display:flex;gap:1.2cqw;justify-content:center}
+#stage #language .act{font-size:1.7cqw;padding:.7cqw 2cqw}
+@keyframes pop{from{scale:.7;opacity:0}}
+/* The choice of an admiral, as Dialogue.uss dresses the game's (.opening-heading, .opening-panel). */
+#choice{position:absolute;inset:0;pointer-events:none;color:var(--ink)}#choice button{pointer-events:auto}
+#heading{position:absolute;top:3%;left:50%;translate:-50% 0;margin:0;font:1.9cqw Bungee;background:#ffbf35;border:.26cqw solid var(--ink);border-radius:1.35cqw;padding:.6cqw 2cqw;animation:pop .28s ease-out}
+#card{position:absolute;left:0;top:0;width:max-content;max-width:46cqw;text-wrap:balance;background:var(--paper);border:.26cqw solid var(--ink);border-radius:1.35cqw;padding:.7cqw 1.8cqw .8cqw;text-align:center;font-size:1.75cqw;line-height:1.2;transition:opacity .15s,scale .2s;transform-origin:50% calc(100% + 1.2cqw)}
+#card b{display:block;font:1.9cqw Bungee;margin-bottom:.2cqw}
+#card:after{content:"";position:absolute;left:50%;bottom:-.95cqw;width:1.5cqw;height:1.5cqw;background:var(--paper);border:solid var(--ink);border-width:0 .26cqw .26cqw 0;transform:translateX(-50%) rotate(45deg)}
+#card.away{opacity:0;scale:.3}
+#buttons{position:absolute;bottom:3.5%;left:50%;translate:-50% 0;display:flex;gap:1.1cqw;align-items:center}
+#stage #buttons .act{font-size:1.9cqw;padding:.75cqw 2.6cqw;min-width:5cqw}
+#stage #buttons .turn{padding:.75cqw 1.4cqw}
+#stage #buttons .main{background:#ffbf35;color:var(--ink);min-width:15cqw}
+#stage #buttons .main.sure{background:#5fc24a;color:#fff}
+#face img.card{width:150%;left:-25%;top:-8%;transform:none}
+#fade{position:absolute;inset:0;background:#000;animation:darken .6s ease-in}
+@keyframes darken{from{opacity:0}}
+[hidden]{display:none!important}
+</style>
+<main>
+  <section id="stage" aria-label="Chạm để đọc tiếp">
+    <div id="veil"></div>
+    <div id="talk" hidden>
+      <div id="face"><img alt=""></div>
+      <div id="bubble"><span id="name"></span><span id="line"></span><span id="next"></span></div>
+    </div>
+    <div id="actions" hidden><button class="act" id="auto"></button><button class="act" id="skip"></button></div>
+    <div id="language" hidden><div><button class="act" data-lang="en">English</button><button class="act" data-lang="vi">Tiếng Việt</button></div></div>
+    <div id="choice" hidden>
+      <h2 id="heading"></h2>
+      <div id="card"><b></b><span></span></div>
+      <div id="buttons"><button class="act turn" id="back" aria-label="‹">‹</button><button class="act" id="change"></button><button class="act main" id="choose"></button><button class="act turn" id="on" aria-label="›">›</button></div>
+    </div>
+    <div id="fade" hidden></div>
+  </section>
+  <footer>
+    <nav id="beats" aria-label="Đoạn"></nav>
+    <nav><button id="known" aria-pressed="false">Vào lần sau (không hỏi ngôn ngữ)</button><button id="again">↻ Phát lại</button></nav>
+  </footer>
+</main>
+<script src="cloths.js"></script>
+<script src="ship-model.js"></script>
+<script src="scene-baked.js"></script>
+<script src="island-bay.js"></script>
+<script src="admirals-standing.js"></script>
+<script src="smoke-bomb.js"></script>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }</script>
+<script type="module">
+import * as T from 'three';
+const $=id=>document.getElementById(id),stage=$('stage');
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ease=k=>(k=clamp(k),k*k*(3-2*k)),mix=(a,b,k)=>a+(b-a)*k;
+const params=new URLSearchParams(location.search);
+
+// ---------- the words (Script/Editor/Dialogue.csv) ----------
+const Words={
+  navigator:['Navigator','Hoa tiêu'],deckhand:['Deckhand','Thủy thủ'],gunner:['Cat Gunner','Pháo thủ mèo'],
+  auto:['Auto','Tự đọc'],skip:['Skip','Bỏ qua'],
+  weather:['Morning report, everyone! Blue skies, calm seas, and the wind right behind us…','Báo cáo cả nhà! Hôm nay trời xanh, biển lặng, gió thuận chiều…'],
+  safe:["You can all go back to sleep.",'Cứ yên tâm mà ngủ thôi.'],
+  correction:["Up! Get up! We're being shot at!!",'Dậy! Dậy đi! Bị bắn rồii!!'],
+  flag:["Guys! Cannon fire from the cat island, at our one-thirty!",'Anh em ơi, pháo bắn từ đảo mèo ở hướng 1 rưỡi!'],
+  escape:['Those cats again. Somebody go get the Admiral!','Lại là lũ mèo, ông nào gọi đô đốc hộ cái!'],
+  empty:["Aw, crud. We're out of cannonballs!",'Á đù, hết đạn rồi!'],
+  orders:["Admiral, do we fight or do we run?!",'Đô đốc ơi, giờ mình múc hay chạy ạ?!'],
+  title:['Choose your Admiral','Chọn Đô đốc'],choose:['Choose','Chọn'],confirm:['Confirm','Xác nhận'],change:['Change','Chọn lại'],
+  chief:['Chieftain','Tù trưởng'],bang:['Guild Master','Bang chủ'],frost:['Lady Frost','Bà Sương'],
+  chiefHint:['Always brings the whole pack.','Ra trận là có cả đàn theo sau.'],
+  bangHint:['A martial artist with a mighty palm strike.','Cao thủ võ lâm với chưởng lực phi phàm.'],
+  frostHint:['An ice mage who keeps her cool.','Bậc thầy băng thuật lúc nào cũng ung dung.'],
+  chiefReply:['ALL PAWS ON DECK! That means you too, sleepyhead!','ANH EM ĐÂU! Cả cậu đang ngủ kia nữa! Lên nào!'],
+  bangReply:["Let's see if their cannon hits harder than my palm!",'Để ta xem pháo của chúng có mạnh bằng chưởng của ta không!'],
+  frostReply:['A little correction to the forecast. Expect frost.','Tôi xin bổ sung bản tin thời tiết. Sắp có băng giá đấy.'],
+};
+let lang=1;
+const say=key=>Words[key][lang];
+
+// ---------- the scene: the battle's daylight, fog and scale (Docs/art/RENDER.md) ----------
+const Sky=0x9fd3ee;
+T.ShaderChunk.fog_fragment=`
+#ifdef USE_FOG
+  float fogFactor = clamp((vFogDepth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
+  fogFactor *= fogFactor;
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
+#endif
+`;
+const scene=new T.Scene();scene.background=new T.Color(Sky);scene.fog=new T.Fog(Sky,40,100);
+const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const camera=new T.PerspectiveCamera(40,16/9,.1,400);
+const daylight=into=>{
+  into.add(new T.HemisphereLight(0xffffff,0x88aa77,1.1));
+  const sun=new T.DirectionalLight(0xffffff,1.6);sun.position.set(9,16,8);into.add(sun);return sun;
+};
+const sun=daylight(scene);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;
+Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:1,far:45});
+new ResizeObserver(()=>{
+  const w=stage.clientWidth,h=stage.clientHeight;
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+}).observe(stage);
+
+// Unity's axes: the world is mirrored on z once, so the bow (-z) points to the camera's +z and starboard is -x.
+const world=new T.Group();world.scale.z=-1;scene.add(world);
+const M=DogShipModel(T,world);
+const {ship,Width,Deck,D,box}=M,Sea=M.WaterY*Width;
+M.landed=false;M.snap();
+const rgb=c=>new T.Color(c).toArray();
+function pivot(parent,at=[0,0,0],turn=[0,0,0]){
+  const g=new T.Group();g.position.set(...at);g.rotation.set(turn[0]*D,turn[1]*D,turn[2]*D,'YXZ');parent.add(g);return g;
+}
+function part(parent,at,size,color,turn=[0,0,0]){
+  const m=new T.Mesh(box,M.mat(color));m.position.set(...at);m.scale.set(...size);
+  m.rotation.set(turn[0]*D,turn[1]*D,turn[2]*D,'YXZ');m.castShadow=m.receiveShadow=true;parent.add(m);return m;
+}
+
+// ---------- the deckhand, dressed as the helmsman ----------
+const Post=[-.43,Deck,-1.02],hand=M.sailor(ship,Post,.62);
+function picture(fill,from,at){
+  const room=new T.Scene();daylight(room).position.set(3,5,7);fill(room);
+  const eye=new T.PerspectiveCamera(24,1,.1,20);eye.position.set(...from);eye.lookAt(...at);
+  renderer.setSize(512,512,false);renderer.setClearColor(0,0);renderer.render(room,eye);
+  return renderer.domElement.toDataURL();
+}
+const Faces={chief:'img/admiral_chief.png',bang:'img/admiral_bang.png',frost:'img/admiral_frost.png',navigator:'../../Assets/_Project/Resources/FigurePortraits/AnnouncerDog.png',
+  deckhand:picture(room=>{M.sailor(room,[0,0,0],Width).s.rotation.y=-28*D},[0,1.05,3.3],[0,.83,0])};   // one body height tall, three quarters on
+renderer.setSize(stage.clientWidth,stage.clientHeight,false);
+
+// ---------- the three admirals, on a round platform that rises out of the foredeck ----------
+const Stand=[0,Deck,-2.95/Width],Ring=.86,Tall=1.12;
+const ringLift=pivot(ship,Stand),ring=pivot(ringLift);   // part of the ship: it rocks with her
+ringLift.scale.setScalar(1/Width);
+{
+  const disc=(r,h,y,c)=>{const m=new T.Mesh(new T.CylinderGeometry(r,r,h,32),M.mat(rgb(c)));m.position.y=y;m.castShadow=m.receiveShadow=true;ringLift.add(m)};
+  disc(1.42,.12,.04,0x6f4127);disc(1.36,.1,.09,0xffc23c);disc(1.27,.1,.1,0x2f62b8);disc(.5,.1,.105,0xffc23c);disc(.4,.1,.11,0x2f62b8);
+}
+const admirals=await(async()=>{
+  const {head,view,mesh}=await openBaked(T,BakedAdmirals),Order=['chief','bang','frost'],puff=smokeBombFactory(T);
+  const all=head.nodes.map(n=>({...n,g:pivot(ring),track:view(Float32Array,n.track,head.frames*10),fade:n.fade<0?null:view(Float32Array,n.fade,head.frames),looks:[]}));
+  const made=Order.map((key,i)=>{
+    const place=pivot(ring,[0,0,0],[0,i*120,0]),foot=pivot(place,[0,.15,-Ring]),hop=pivot(foot),root=pivot(hop);root.scale.setScalar(Tall/1.4);
+    const height=head.admirals.find(a=>a.key===key).height*Tall/1.4,smoke=puff(foot,hop,height);smoke.set(false,false);
+    return {key,hop,root,height,smoke};
+  });
+  const own=key=>made.find(a=>a.key===key).root;
+  for(const n of all){
+    const still=new T.Group();still.matrixAutoUpdate=false;still.matrix.fromArray(n.still);
+    (all[n.under]?.g??own(n.who)).add(still);still.add(n.g);
+  }
+  const plain=new Map();
+  for(const m of head.meshes){
+    const home=all[m.node]?.g??own(m.who),key=[m.who,m.node,m.two,m.cast,m.glow,m.opacity].join();
+    if(m.map>=0||m.opacity<1){const o=mesh(m);home.add(o);all[m.node]?.looks.push(o.material)}
+    else if(plain.has(key))plain.get(key).list.push(m);else plain.set(key,{home,list:[m]});
+  }
+  for(const {home,list} of plain.values())home.add(mesh(...list));
+  // The sampled idle, there and back again so it never jumps.
+  const p=[new T.Vector3(),new T.Vector3()],q=[new T.Quaternion(),new T.Quaternion()];
+  const idle=()=>{
+    const last=head.frames-1,t=(clock*head.rate)%(last*2),f=t>last?last*2-t:t,i=Math.min(last-1,Math.floor(f)),k=f-i;
+    for(const n of all){
+      for(const j of [0,1]){p[j].fromArray(n.track,(i+j)*10);q[j].fromArray(n.track,(i+j)*10+3)}
+      n.g.position.lerpVectors(p[0],p[1],k);n.g.quaternion.slerpQuaternions(q[0],q[1],k);n.g.scale.fromArray(n.track,i*10+7);
+      if(n.fade)for(const m of n.looks){m.transparent=true;m.opacity=n.fade[i]}
+    }
+  };
+  return {list:made,idle};
+})();
+
+// ---------- the cats' fort, off to starboard ----------
+const Wall=rgb(0xf4e8cf),CatRed=[.82,.2,.16],CatDark=[.3,.12,.14],Gold=[1,.8,.2],White=[.97,.95,.9],Ink=rgb(0x301e36);
+const Stone=rgb(0x8f959c),StoneDark=rgb(0x6d727b),Iron=[.24,.25,.28],Wood=[.45,.27,.14];
+// The island of the first battle (Tools/Mockup/island_scene.py), half past one off the bow. The ship is not there yet:
+// the base faces the course she sails, so from here the island is seen at an angle.
+const Away=78,Bearing=45,isle=pivot(world,[-Away*Math.sin(Bearing*D),0,-Away*Math.cos(Bearing*D)],[0,-90,0]),flags=[],spinners=[];
+const coast=pivot(isle,[-40,0,-50]);
+const island=await(async()=>{
+  const {head,view,mesh}=await openBaked(T,BakedIsland);
+  coast.position.y=Sea-head.waterY;
+  const nodes=head.nodes.map(({kind,p,q})=>{
+    const rest=pivot(coast,p);rest.quaternion.set(...q);
+    const turns=pivot(rest);(kind==='flag'?flags:spinners).push(turns);turns.name=kind;return turns;
+  });
+  for(const m of head.meshes)(nodes[m.node]??coast).add(mesh(m));
+  const d=head.depth,depth=new T.DataTexture(view(Uint8Array,d.at,d.n*d.n),d.n,d.n,T.RedFormat);
+  depth.magFilter=depth.minFilter=T.LinearFilter;depth.needsUpdate=true;
+  return {depth,area:new T.Vector3(d.x,d.z,d.size)};
+})();
+function kitten(parent,x,y,z,color,yaw=0){
+  const p=pivot(parent,[x,y,z],[0,yaw,0]);
+  part(p,[0,.23,0],[.38,.46,.33],color);part(p,[0,.39,0],[.41,.1,.35],CatRed);part(p,[0,.63,0],[.62,.45,.51],color);
+  for(const k of [-1,1]){part(p,[k*.21,.9,0],[.17,.2,.23],color,[0,0,k*14]);part(p,[k*.146,.65,-.266],[.065,.11,.035],Ink)}
+  part(p,[0,.56,-.27],[.084,.057,.05],CatDark);
+  return p;
+}
+function flag(at,h,size){
+  const p=pivot(isle,at);part(p,[0,h/2,0],[.12,h,.12],Wood);part(p,[0,h+.06,0],[.2,.14,.2],Gold);
+  const f=pivot(p,[0,h-.36*size,0]);f.scale.setScalar(size);flags.push(f);
+  part(f,[.55,0,0],[1.1,.68,.04],CatRed);part(f,[.55,-.03,0],[.36,.3,.06],White);
+  for(const k of [-1,1])part(f,[.55+k*.12,.16,0],[.11,.13,.06],White);
+}
+// The cannon stands on the shore beside the road, on its own stone platform, under two tall flags.
+const GunX=4.9,GunZ=-3.5,Poles=[-3.6,3.6],PoleZ=2.6;
+const battery=pivot(isle,[GunX,Sea+.72,GunZ],[0,-Bearing,0]);battery.scale.setScalar(1.25);
+part(battery,[0,.42,0],[2.7,.84,2.5],Stone);part(battery,[0,.88,0],[2.9,.12,2.7],StoneDark);
+const gun=pivot(battery,[0,1.75,.1],[17,0,0]);gun.scale.setScalar(1.3);
+for(const k of [-1,1])part(battery,[k*.68,1.32,.2],[.24,.8,1.7],Wood);
+part(gun,[0,0,.1],[.84,.84,1],Iron);part(gun,[0,0,-1.1],[.64,.64,1.6],Iron);part(gun,[0,0,-1.98],[.84,.84,.24],Gold);
+part(gun,[0,0,-2.105],[.46,.46,.02],[.05,.05,.06]);
+const gunner=pivot(isle,[GunX+3.1,Sea+.72,GunZ-.9]);gunner.scale.setScalar(1.5);kitten(gunner,0,0,0,White,-12);
+Faces.gunner=picture(room=>{kitten(room,0,0,0,White).rotation.y=(180+24)*D},[0,.72,3],[0,.6,0]);
+renderer.setSize(stage.clientWidth,stage.clientHeight,false);
+const muzzle=pivot(gun,[0,0,-2.25]);
+for(const x of Poles)flag([x,Sea+.72,PoleZ],8.6,2.7);
+
+// ---------- the sea: the cat island's open water, with the ship's wake ----------
+const water=new T.ShaderMaterial({
+  fog:true,transparent:true,
+  uniforms:T.UniformsUtils.merge([T.UniformsLib.fog,{
+    time:{value:0},run:{value:0},way:{value:1},hit:{value:new T.Vector3(0,0,-1)},
+    mid:{value:new T.Color(0x24a6d6)},deep:{value:new T.Color(0x14609e)},sky:{value:new T.Color(0xbfe6f7)},
+    shallow:{value:new T.Color(0x5fe3d6)},shore:{value:null},area:{value:new T.Vector3()},isle:{value:new T.Vector4()},rocks:{value:[...Array(3)].map(()=>new T.Vector3())},sun:{value:new T.Vector3(9,16,-8).normalize()},
+  }]),
+  vertexShader:`
+    varying vec3 vPos; varying vec3 vWorldPos;
+    #include <fog_pars_vertex>
+    void main(){
+      vPos=position; vWorldPos=(modelMatrix*vec4(position,1.)).xyz;
+      vec4 mvPosition=modelViewMatrix*vec4(position,1.);
+      gl_Position=projectionMatrix*mvPosition;
+      #include <fog_vertex>
+    }`,
+  fragmentShader:`
+    uniform float time,run,way; uniform vec3 hit,mid,deep,sky,shallow,sun; uniform vec4 isle; uniform vec3 area; uniform sampler2D shore; uniform vec3 rocks[3];
+    varying vec3 vPos; varying vec3 vWorldPos;
+    #include <fog_pars_fragment>
+    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+    float ripples(vec2 p,float t){return noise(p*.6+vec2(t*.3,t*.2))+.5*noise(p*1.3-vec2(t*.45,-t*.1))+.25*noise(p*2.9+vec2(-t*.2,t*.5));}
+    void main(){
+      vec2 at=vPos.xz,p=vec2(at.x,at.y-run); float t=time,e=.08,r=ripples(p,t);
+      vec3 n=normalize(vec3(-(ripples(p+vec2(e,0),t)-r)/e*.07,1.,-(ripples(p+vec2(0,e),t)-r)/e*.07));
+      vec3 N=vec3(n.x,n.y,-n.z),V=normalize(cameraPosition-vWorldPos),L=vec3(sun.x,sun.y,-sun.z);
+      vec3 col=mix(mid,deep,.42+.2*noise(p*.09));
+      // The island's own shallows: into its frame, then its depth as cat-island.html has it.
+      vec2 off=at-isle.xy; float c=cos(isle.z),s=sin(isle.z);
+      vec2 there=vec2(off.x*c-off.y*s,off.x*s+off.y*c)+vec2(40.,50.),uv=(there-area.xy)/area.z;
+      bool near=isle.w>0.&&all(greaterThan(uv,vec2(0.)))&&all(lessThan(uv,vec2(1.)));
+      float depth=near?texture2D(shore,uv).r*6.:6.,clear=smoothstep(.3,4.2,depth);
+      col=mix(shallow,col,smoothstep(.4,4.2,depth));
+      col=mix(col,sky,pow(1.-clamp(dot(N,V),0.,1.),4.)*.55);
+      col+=vec3(1.,.97,.9)*pow(max(dot(N,normalize(L+V)),0.),260.)*mix(.9,.22,smoothstep(12.,30.,cameraPosition.y));
+      // Foam: round the hull, the two arms of the bow wave, the churned track astern, crests here and there.
+      float x=abs(at.x),z=at.y,behind=z+4.3;
+      float beam=3.35-1.15*smoothstep(-1.5,-4.4,z)-1.3*smoothstep(2.6,4.8,z);
+      float side=max(max(x-beam,-4.35-z),z-4.75);
+      float lace=noise(p*2.2+t*.3)*.6+noise(p*5.)*.4,foam=0.;
+      foam=max(foam,(1.-smoothstep(.12*way,mix(.16,.5,way)+.3*lace*mix(.5,1.,way),side)));
+      if(behind>-.4){
+        float arm=(x-2.5-behind*.36)/(.24+behind*.05);
+        foam=max(foam,way*exp(-arm*arm*1.4)*exp(-behind*.075)*smoothstep(.44,.6,lace+.12*exp(-behind*.2)));
+      }
+      if(z>4.3)foam=max(foam,way*(1.-smoothstep(1.2,2.6+.05*z,x))*exp(-(z-4.3)*.07)*smoothstep(.36,.66,lace));
+      foam=max(foam,smoothstep(.8,.86,noise(p*vec2(.34,1.5)+t*.12))*smoothstep(.5,.8,noise(p*.12+7.))*.55);
+      foam=max(foam,1.-smoothstep(.05,.34+.08*sin(t*1.6+noise(at)*6.),depth));
+      for(int i=0;i<3;i++){
+        float reach=length(at-rocks[i].xy)/max(rocks[i].z,.01)+lace*.35;
+        foam=max(foam,(1.-smoothstep(1.25,1.75,reach))*.95);
+      }
+      if(hit.z>=0.){
+        float ring=length(at-hit.xy)-hit.z*4.2;
+        foam=max(foam,exp(-ring*ring*5.)*clamp(1.3-hit.z*.8,0.,1.));
+        foam=max(foam,(1.-smoothstep(.8,1.5+hit.z,length(at-hit.xy)+lace*.7))*clamp(1.6-hit.z*.6,0.,1.));
+      }
+      gl_FragColor=vec4(mix(col,vec3(.97,.99,1.),clamp(foam,0.,1.)*.92),max(mix(.12,1.,clear),clamp(foam,0.,1.)));
+      #include <colorspace_fragment>
+      #include <fog_fragment>
+    }`,
+});
+const surface=new T.Mesh(new T.PlaneGeometry(420,420).rotateX(-Math.PI/2),water);
+surface.position.y=Sea;surface.renderOrder=-1;world.add(surface);
+water.uniforms.shore.value=island.depth;water.uniforms.area.value=island.area;
+
+// ---------- clouds: banks over the ship that part as the camera comes down, and a few on the horizon ----------
+let seed=5;const rnd=(a=0,b=1)=>{seed=(seed*1664525+1013904223)>>>0;return a+(b-a)*seed/4294967296};
+const vapour=()=>new T.MeshLambertMaterial({color:0xdde8f0,emissive:0x8398aa,fog:false,transparent:true});
+// A heap of blocks, high in the middle and flat underneath, written into one drawn-at-once list.
+function heap(list,x,y,z,size){
+  for(let i=0;i<17;i++){
+    const a=i*2.4,out=Math.sqrt(i/17),block=(1.15-.55*out)*rnd(.85,1.15)*size;
+    list.push([x+Math.sin(a)*out*2.1*size,y+(1-out*out)*.95*size*rnd(.5,1)+block*.3,z+Math.cos(a)*out*1.35*size,block]);
+  }
+}
+function clouds(parent,list,material){
+  const m=new T.InstancedMesh(box,material,list.length),o=new T.Object3D();m.frustumCulled=false;
+  list.forEach(([x,y,z,s],i)=>{o.position.set(x,y,z);o.scale.set(s*1.25,s*.9,s);o.updateMatrix();m.setMatrixAt(i,o.matrix)});
+  parent.add(m);return m;
+}
+const banks=[[33,-18],[24,-12]].map(([y,z],i)=>{
+  const material=vapour();
+  return {material,sides:[-1,1].map(k=>{
+    const g=pivot(scene,[0,y,z]),list=[];
+    for(let j=0;j<28;j++)heap(list,k*(1.4+i*3+(j%4)*4.6+rnd(-1,1)),rnd(-1.5,1.5),-14+Math.floor(j/4)*4.4+rnd(-1,1),rnd(1.3,2));
+    clouds(g,list,material);return g;
+  })};
+});
+const far=vapour();
+for(const [x,y,z,s] of [[-62,9,-66,4],[-25,13,-96,5],[22,8,-92,4],[64,12,-52,4.4],[-74,12,57,4.2],[-32,8,81,3],[-55,16,67,4]]){const list=[];heap(list,x,y,z,s);clouds(scene,list,far)}
+
+// ---------- what the ship sails past: rocks standing in the sea, and things afloat ----------
+const Speed=2.2,Reach=84,passing=[];
+let way=1,sailing=true,run=0;   // she loses her way once shot at: with the island in sight, the sea stands still
+// Few and far between, so that each is something met on the way: kind, across (port is +), along, size.
+for(const [i,[kind,x,z,size]] of [
+  ['rock',-19,62,1.3],['rock',24,104,1.6],['rock',-27,150,1.1],
+  ['barrel',9.5,72,1],['planks',-10,112,.95],['crate',13,158,.9],
+].entries()){
+  const g=pivot(world),rock=kind==='rock',grey=[0x928591,0x7e858d,0x615972];
+  const block=(at,size,c,turn)=>part(g,at,size,rgb(c),turn);
+  if(rock){
+    block([0,.15,0],[1.9,1.5,1.6],grey[i%3],[0,rnd(0,90),5]);block([.85,-.05,.5],[1.1,.9,1],grey[(i+1)%3],[4,rnd(0,90),0]);
+    block([-.25,.85,-.1],[1,.7,.9],grey[i%3],[0,rnd(0,90),-7]);if(i%3)block([-.2,1.22,-.1],[.8,.1,.72],0x7fb851,[0,20,-7]);
+  }else if(kind==='barrel'){                              // a barrel on its side
+    block([0,.05,0],[.62,.62,1],0x9c6236);block([0,.05,0],[.7,.36,.8],0x9c6236);block([0,.05,0],[.36,.7,.8],0x9c6236);
+    for(const z of [-.3,.3])block([0,.05,z],[.72,.72,.1],0x4a4450);
+  }else if(kind==='crate'){                               // a crate
+    block([0,.12,0],[.9,.8,.9],0xd6a263,[9,0,12]);block([0,.12,0],[.96,.16,.96],0x9c6236,[9,0,12]);
+  }else{                                                  // planks of a wreck
+    block([0,0,0],[.34,.12,2.1],0xb98350,[0,14,0]);block([.42,.03,.2],[.32,.12,1.5],0xcf9a62,[0,-9,0]);block([.15,.12,-.2],[1.3,.1,.26],0x7c4c2a);
+  }
+  passing.push({g,x,size,rock,z,turn:rnd(0,360),slow:rock?1:rnd(.8,.92)});
+}
+const frame=new T.Frustum(),seenFrom=new T.Matrix4(),around=new T.Sphere();
+function drift(dt){
+  way+=clamp((sailing?1:0)-way,-dt*.7,dt*.7);run+=dt*Speed*way;
+  let n=0;
+  frame.setFromProjectionMatrix(seenFrom.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  for(const o of passing){
+    if(sailing)o.gone=false;
+    else if(!frame.intersectsSphere(around.set(o.g.getWorldPosition(around.center),3)))o.gone=true;   // never seen to vanish
+    o.g.visible=!o.gone;
+    const z=((o.z+run*o.slow)%(Reach*2))-Reach,edge=ease((Reach-Math.abs(z))/9),t=clock*1.3+o.turn;
+    o.g.position.set(o.x,Sea+(o.rock?0:.07*Math.sin(t)),z);o.g.scale.setScalar(Math.max(.001,o.size*edge));
+    o.g.rotation.set(o.rock?0:.09*Math.sin(t*.9),o.turn*D+(o.rock?0:clock*.12),o.rock?0:.12*Math.cos(t*1.1));
+    if(o.rock)water.uniforms.rocks.value[n++].set(o.x,z,o.gone?0:o.size*edge);
+  }
+}
+
+// ---------- shot, splash and smoke ----------
+const Drops=150,Column=80,drops=new T.InstancedMesh(box,new T.MeshLambertMaterial({color:0xffffff,emissive:0x3c6f8c}),Drops);
+drops.frustumCulled=false;scene.add(drops);
+const ball=new T.Mesh(new T.SphereGeometry(.34,14,10),new T.MeshLambertMaterial({color:0x26242e}));ball.castShadow=true;scene.add(ball);
+const puffs=[...Array(9)].map((_,i)=>{const m=new T.Mesh(box,new T.MeshLambertMaterial({color:i?0xf4f1e8:0xffc74a,emissive:i?0x555555:0xaa5500,transparent:true}));scene.add(m);return m});
+const bits=[...Array(Drops)].map((_,i)=>{const a=rnd(0,Math.PI*2),core=i<Column,up=core?rnd(3,11):rnd(4,8);drops.setColorAt(i,new T.Color([0xffffff,0xbdf0ff,0x62cdf0][i%3]));
+  return {a,up,out:core?rnd(0,1.15-up*.08):rnd(.8,3.1),size:core?rnd(.2,.46)-up*.012:rnd(.08,.2),spin:core?0:rnd(-6,6)}});
+const Flight=1.05,shot={at:-9,from:new T.Vector3(),to:new T.Vector3(),struck:true};
+const dummy=new T.Object3D(),spot=new T.Vector3();
+let clock=0,shake=0,heel=0,fired=-9;
+function fire(x,z,flown=0){          // where it falls, in the picture's axes; how much of the way it has already come
+  scene.updateMatrixWorld(true);muzzle.getWorldPosition(shot.from);
+  shot.to.set(x,Sea,z);shot.at=fired=clock-flown*Flight;shot.struck=false;
+}
+function shots(){
+  const since=clock-shot.at,k=since/Flight,burst=since-Flight;
+  ball.visible=k>=0&&k<1;
+  if(ball.visible){ball.position.lerpVectors(shot.from,shot.to,k);ball.position.y+=4*9*k*(1-k)}
+  if(burst>=0&&!shot.struck){
+    shot.struck=true;
+    const near=clamp(1.6-Math.abs(shot.to.x)/14);shake=.2*near;heel=near;
+    water.uniforms.hit.value.set(shot.to.x,-shot.to.z,0);
+  }
+  if(shot.struck)water.uniforms.hit.value.z=burst<3?burst:-1;
+  drops.visible=burst>=0&&burst<2.2;
+  if(drops.visible){
+    bits.forEach((b,i)=>{
+      const y=Sea+b.up*burst-5.6*burst*burst,s=y<Sea-.3?0:b.size*clamp(1.5-burst*.5);
+      dummy.position.set(shot.to.x+Math.sin(b.a)*b.out*(.3+burst),y,shot.to.z+Math.cos(b.a)*b.out*(.3+burst));
+      dummy.rotation.set(b.spin*burst,b.a,b.spin*burst);dummy.scale.set(s,i<Column?s*2.3:s,s);dummy.updateMatrix();drops.setMatrixAt(i,dummy.matrix);
+    });
+    drops.instanceMatrix.needsUpdate=true;
+  }
+  const age=clock-fired;
+  puffs.forEach((m,i)=>{
+    const life=i?1.6:.12;m.visible=age>=0&&age<life;if(!m.visible)return;
+    const q=age/life,a=i*2.4;
+    m.position.copy(shot.from).add(spot.set(.35+q*(.85+i*.16)+Math.cos(a)*.35*(.4+q),q*(.5+i*.16)+Math.sin(a)*.35*(.4+q),-.35-q*(.85+i*.16)+Math.cos(a)*.35*(.4+q)));
+    m.scale.setScalar(i?(.5+i%3*.14)*(.7+q*1.3):1.5);m.rotation.set(a,a+q,0);m.material.opacity=i?1-q*q:1;
+  });
+  gun.position.z=.1+.34*Math.exp(-age*7)*(age>=0?1:0);
+}
+
+// ---------- the camera ----------
+// Eye, what it looks at, and its angle; in the picture's axes (bow toward +z, starboard -x).
+const Shots={
+  sail:[[7,5.2,13.6],[.5,.6,.2],38],
+  lookout:[[.35,1.5,1.55],[-13.4,-3.4,19.6],42],
+  cannon:[[-30,5.6,44],[-52.5,1.9,48.2],36],
+  orders:[[-.1,1.5,7.1],[-1.5,.35,3.6],36],
+  choice:[[0,1.75,8.7],[0,.98,2.9],35],
+  reply:[[.8,1.2,7.2],[.05,.5,3.8],33],
+};
+const view={eye:new T.Vector3(),aim:new T.Vector3(),fov:40},from={eye:new T.Vector3(),aim:new T.Vector3(),fov:40};
+let goal=Shots.sail,was=goal,moved=0,moving=1,cut=false,past=null;
+// With a point to pass by, the camera pans: it turns its head the short way round while it travels the curve.
+function look(name,seconds,by=null){
+  was=goal;goal=Shots[name];past=by;from.eye.copy(view.eye);from.aim.copy(view.aim);from.fov=view.fov;moved=clock;moving=seconds;
+}
+const facing=(eye,aim)=>{const [x,y,z]=[aim.x-eye.x,aim.y-eye.y,aim.z-eye.z],far=Math.hypot(x,y,z);return {turn:Math.atan2(x,z),up:Math.asin(y/far),far}};
+const ending={eye:new T.Vector3(),aim:new T.Vector3()};
+function pan(k){
+  ending.eye.set(...goal[0]);ending.aim.set(...goal[1]);
+  const a=facing(from.eye,from.aim),b=facing(ending.eye,ending.aim),swing=Math.atan2(Math.sin(b.turn-a.turn),Math.cos(b.turn-a.turn));
+  const turn=a.turn+swing*k,up=mix(a.up,b.up,k),far=mix(a.far,b.far,k);
+  view.eye.copy(from.eye).multiplyScalar((1-k)*(1-k)).addScaledVector(spot.set(...past),2*k*(1-k)).addScaledVector(ending.eye,k*k);
+  view.aim.set(Math.sin(turn)*Math.cos(up),Math.sin(up),Math.cos(turn)*Math.cos(up)).multiplyScalar(far).add(view.eye);
+  view.fov=mix(from.fov,goal[2],k);
+}
+function lens(){
+  const k=moving?ease((clock-moved)/moving):1,[e,a,f]=goal;
+  if(!cut&&past)pan(k);
+  else if(!cut)view.eye.lerpVectors(from.eye,spot.set(...e),k),view.aim.lerpVectors(from.aim,spot.set(...a),k),view.fov=mix(from.fov,f,k);
+  camera.position.copy(view.eye);
+  camera.position.x+=Math.sin(clock*.37)*.12+Math.sin(clock*73)*shake;camera.position.y+=Math.sin(clock*.51)*.06+Math.cos(clock*58)*shake;
+  camera.lookAt(view.aim);
+  if(camera.fov!==view.fov){camera.fov=view.fov;camera.updateProjectionMatrix()}
+}
+
+// The sun's shadows fall round the ship, or over the island while it is the one looked at.
+function daylightOn(){
+  const k=(clock-moved)/moving,over=goal===Shots.cannon?k>.3:was===Shots.cannon&&k<.4,r=over?30:9;
+  if(sun.shadow.camera.right!==r){
+    Object.assign(sun.shadow.camera,{left:-r,right:r,top:r,bottom:-r,near:1,far:over?90:45});sun.shadow.camera.updateProjectionMatrix();
+    sun.target.position.set(over?isle.position.x:0,0,over?-isle.position.z:0);sun.position.set(9,16,8).multiplyScalar(over?2.4:1).add(sun.target.position);sun.target.updateMatrixWorld();
+  }
+}
+
+// ---------- one picture ----------
+let upset=-9,parted=0,seen=false,mood='calm',moodAt=0,yaw=180;
+const act=name=>{mood=name;moodAt=clock};
+function crew(dt){
+  const since=clock-moodAt,want={calm:180,startled:-90,point:-180+Bearing,salute:168}[mood];
+  yaw+=clamp(((want-yaw+540)%360)-180,-480*dt,480*dt);
+  hand.s.rotation.y=yaw*D;
+  const hop=mood==='startled'?Math.max(0,Math.sin(Math.min(1,since/.34)*Math.PI))*.07:0;
+  hand.s.position.set(Post[0],Post[1]+hop,Post[2]);
+  const [left,right]=hand.arms,k=ease(since/.22),sway=Math.sin(clock*1.6)*4;
+  const [l,r,out]={calm:[sway,-sway,0],startled:[-150,-150,24],point:[8,-104+3*Math.sin(clock*7),30],salute:[4,-128,34]}[mood];
+  left.rotation.set(mix(left.rotation.x,l*D,k),0,mix(left.rotation.z,-out*D,k));
+  right.rotation.set(mix(right.rotation.x,r*D,k),0,mix(right.rotation.z,out*D,k));
+}
+// The admirals' platform: up out of the deck, turning the short way to the chosen one, the others gone once he is confirmed.
+// They come and go in the smoke the hounds use.
+let raised=0,wanted=0,turned=0,chosen=0,alone=false;
+const settled=()=>Math.abs(turned-chosen*-120)<4;
+function stagecraft(dt){
+  raised+=clamp(wanted-raised,-dt/.5,dt/.5);
+  ringLift.visible=raised>0;if(!raised)return;
+  const back=k=>1+2.2*(k-1)**3+1.2*(k-1)**2;            // a small overshoot as it stops
+  ringLift.position.y=Stand[1]-2.2/Width*(1-(wanted?back(raised):raised));
+  const goal=chosen*-120;turned+=(goal-turned)*(1-Math.exp(-dt*7));ring.rotation.y=turned*D;
+  admirals.idle();
+  admirals.list.forEach((a,i)=>{
+    const front=((chosen%3)+3)%3===i;
+    const here=raised>.7&&(front||!alone);if(here!==a.smoke.shown)a.smoke.set(here);
+    a.smoke.tick(dt);a.hop.scale.setScalar(front?1.06:.94);
+    const away=((i*120+turned+540)%360+360)%360-180;a.root.rotation.y=(180-away*.85)*D;   // those behind look out to the front too
+  });
+}
+function draw(dt){
+  clock+=dt;shake*=Math.exp(-dt*3.2);heel*=Math.exp(-dt*.9);
+  M.update(dt,clock,false);
+  ship.position.y=.032*Math.sin(clock*1.7)+.13*heel*Math.sin(clock*5);
+  ship.rotation.z=(Math.sin(clock*1.1)*.75+heel*7*Math.sin(clock*4.2))*D;
+  water.uniforms.time.value=clock;water.uniforms.run.value=run;water.uniforms.way.value=way;water.uniforms.isle.value.set(isle.position.x,isle.position.z,isle.rotation.y,seen?1:0);drift(dt);daylightOn();
+  isle.visible=seen;
+  stagecraft(dt);
+  flags.forEach((f,i)=>f.rotation.y=(f.name?14:24)*Math.sin(clock*4+i*2)*D);
+  for(const s of spinners)s.rotation.y=s.name==='lamp'?clock*1.2:0;
+  {   // the gunner jumps, twice, finding no shot left
+    const k=(clock-upset)/.38,up=k>=0&&k<2?Math.abs(Math.sin(k*Math.PI)):0;
+    gunner.position.y=Sea+.72+.8*up;gunner.rotation.z=.16*Math.sin(k*Math.PI)*(up?1:0);
+  }
+  crew(dt);shots();lens();
+  banks.forEach((b,i)=>{
+    const k=ease((parted-.02-i*.03)/.27);   // aside before the camera comes to it
+    b.sides.forEach((g,j)=>g.position.x=(j?1:-1)*k*19);
+    b.material.opacity=1-ease((k-.7)/.3);
+    for(const g of b.sides)g.visible=b.material.opacity>.01;
+  });
+  label();
+  renderer.render(scene,camera);
+  for(const go of waiting.splice(0))go();
+}
+
+// ---------- the scene's course ----------
+// All of it runs on the picture's clock, so nothing falls out of step on a slow machine.
+let turn=0,automatic=false,tap=null,leave=null;
+const waiting=[];
+async function during(seconds,mine,step){
+  const start=clock;
+  for(;;){
+    const k=clamp((clock-start)/seconds);step(k);if(k>=1)return;
+    await new Promise(go=>waiting.push(go));if(mine!==turn)throw 'left';
+  }
+}
+const later=(seconds,mine)=>during(seconds,mine,()=>{});
+// Down out of the sky and round the ship in one sweep: from over its wake, past its port side, to ahead of the bow.
+// One curve each for coming down and for turning, no stages, so the speed never jumps; the turn starts a little after,
+// once the clouds are aside. The distance shrinks by an even share, so the ship grows evenly in the picture.
+const Descent=6,Turn=[196,27],Start={away:53,rise:60};
+async function descend(mine){
+  const [e,a,f]=Shots.sail,away=Math.hypot(...e),rise=Math.asin(e[1]/away)/D;
+  cut=true;
+  await during(Descent,mine,k=>{
+    parted=k;$('veil').style.opacity=clamp(1-k*9);
+    const down=ease(k),round=mix(...Turn,ease((k-.1)/.9))*D,far=Start.away*(away/Start.away)**down,up=mix(Start.rise,rise,down)*D;
+    view.eye.set(Math.sin(round)*Math.cos(up)*far,Math.sin(up)*far,Math.cos(round)*Math.cos(up)*far);
+    view.aim.set(a[0]*down,a[1]*down,a[2]*down);view.fov=mix(43,f,down);
+  });
+  cut=false;look('sail',0);
+}
+async function pickLanguage(){
+  $('language').hidden=false;
+  await new Promise((go,stop)=>{
+    for(const b of document.querySelectorAll('[data-lang]'))b.onclick=()=>{lang=b.dataset.lang==='vi'?1:0;go()};
+    leave=stop;
+  });
+  $('language').hidden=true;
+}
+// The three to turn between, by arrow, key or tap; Choose, then Confirm or Change.
+async function choose(mine){
+  const list=admirals.list,at=()=>list[((chosen%3)+3)%3];
+  let sure=false;
+  const show=()=>{
+    const {key}=at();$('card').firstElementChild.textContent=say(key);$('card').lastElementChild.textContent=say(key+'Hint');
+    $('heading').textContent=say('title');$('choose').textContent=say(sure?'confirm':'choose');$('change').textContent=say('change');
+    $('choose').classList.toggle('sure',sure);$('change').hidden=!sure;$('back').hidden=$('on').hidden=sure;
+  };
+  const step=n=>{if(!sure&&settled()){chosen+=n;show()}};
+  show();$('choice').hidden=false;
+  await new Promise((go,stop)=>{
+    leave=stop;
+    $('back').onclick=()=>step(-1);$('on').onclick=()=>step(1);$('change').onclick=()=>{sure=false;show()};
+    $('choose').onclick=()=>{if(!settled())return;if(sure)go();else{sure=true;show()}};
+    pickAt=(x,y)=>{
+      ray.setFromCamera(new T.Vector2(x,y),camera);
+      const hit=list.map((a,i)=>[i,ray.intersectObject(a.hop,true)[0]?.distance??1e9]).sort((a,b)=>a[1]-b[1])[0];
+      if(hit[1]<1e9)step([0,1,-1][(hit[0]-chosen%3+6)%3]);
+    };
+    turnBy=step;
+  }).finally(()=>{pickAt=turnBy=leave=null;$('choice').hidden=true});
+  return at().key;
+}
+let pickAt=null,turnBy=null;
+const ray=new T.Raycaster(),over=new T.Vector3();
+// The card floats over the head of the one in front.
+function label(){
+  if($('choice').hidden)return;
+  const a=admirals.list[((chosen%3)+3)%3];
+  a.hop.getWorldPosition(over);over.y+=a.height*1.06+.06;over.project(camera);
+  $('card').style.translate=`calc(${(over.x+1)*50}cqw - 50%) calc(${(1-over.y)*28.125-1.3}cqw - 100%)`;
+  $('card').className=settled()?'':'away';
+}
+// One line, typed out; a tap finishes it, the next one goes on.
+// The whole line is laid out at once and uncovered letter by letter, so no word jumps to the next row.
+const uncover=(text,n)=>{const rest=document.createElement('span');rest.style.visibility='hidden';rest.textContent=text.slice(n);$('line').replaceChildren(text.slice(0,n),rest)};
+async function speak(who,key,mine,canSkip=true){
+  const text=say(key);
+  $('talk').hidden=false;$('actions').hidden=!canSkip;$('talk').className=who==='deckhand'||who==='gunner'?'right':'';
+  $('face').firstElementChild.src=Faces[who];$('face').firstElementChild.className=who in {chief:1,bang:1,frost:1}?'card':'';$('name').textContent=say(who);$('next').hidden=true;
+  $('auto').textContent=say('auto');$('skip').textContent=say('skip')+' »';
+  await new Promise((go,stop)=>{
+    let shown=0,timer;const end=()=>{clearInterval(timer);shown=text.length;$('line').textContent=text;$('next').hidden=false;if(automatic)timer=setTimeout(done,2400)};
+    const done=()=>{clearTimeout(timer);clearInterval(timer);tap=leave=null;go()};
+    timer=setInterval(()=>{uncover(text,++shown);if(shown>=text.length)end()},26);
+    tap=()=>shown<text.length?end():done();
+    leave=why=>{clearTimeout(timer);clearInterval(timer);tap=null;stop(why)};
+    uncover(text,0);
+  });
+}
+const quiet=()=>{$('talk').hidden=true};
+// Nobody speaks while the camera is on its way: a move is seen through first, and starts only after the last line.
+async function travel(name,seconds,mine,by){
+  quiet();if(goal===Shots[name]&&clock-moved>=moving)return;
+  look(name,seconds,by);await later(seconds,mine);
+}
+const Beats=[
+  ['Mây mở',async mine=>{await descend(mine);if($('known').ariaPressed!=='true')await pickLanguage();await later(1,mine)}],   // a breath of open sea before anyone speaks
+  ['Biển lặng',async mine=>{act('calm');await travel('sail',1,mine);await speak('navigator','weather',mine);await speak('navigator','safe',mine)}],
+  ['Đạn rơi',async mine=>{
+    quiet();seen=true;await travel('sail',.6,mine);fire(-5.2,4.6,.7);await later(Flight*.3,mine);sailing=false;act('startled');await later(1.15,mine);
+    await speak('navigator','correction',mine);
+  }],
+  ['Căn cứ mèo',async mine=>{
+    act('point');await travel('lookout',1.9,mine,[.2,3.1,8.5]);fire(-14,23);await later(.35,mine);
+    await speak('deckhand','flag',mine);await speak('navigator','escape',mine);
+    await travel('cannon',1.9,mine);fire(-20,25);await later(1,mine);upset=clock;
+    await speak('gunner','empty',mine);
+  }],
+  // A straight cut back to the ship.
+  ['Xin lệnh',async mine=>{act('salute');await travel('orders',0,mine);await later(.3,mine);await speak('deckhand','orders',mine)}],
+  ['Chọn Đô đốc',async mine=>{
+    $('actions').hidden=true;act('salute');chosen=0;turned=0;alone=false;later(.25,mine).then(()=>wanted=1,()=>{});
+    await travel('choice',.9,mine);
+    const who=await choose(mine);
+    alone=true;await travel('reply',.8,mine);
+    await speak(who,who+'Reply',mine,false);
+    quiet();$('fade').hidden=false;                       // dark; the light comes back on the landing of the first battle
+  }],
+];
+const Choosing=5;
+async function play(first=0){
+  const mine=++turn;cut=false;leave?.('left');leave=null;
+  sailing=first<3;way=sailing?1:0;for(const o of passing)o.gone=!sailing;
+  quiet();$('actions').hidden=$('language').hidden=$('fade').hidden=true;wanted=raised=0;alone=false;for(const a of admirals.list)a.smoke.set(false,false);seen=first>1;$('veil').style.opacity=first?0:1;parted=first?1:0;act('calm');shot.at=fired=-9;shot.struck=true;water.uniforms.hit.value.z=-1;drops.visible=false;
+  try{
+    for(let i=first;i<Beats.length;i++){
+      [...$('beats').children].forEach((b,j)=>b.ariaPressed=String(i===j));
+      await Beats[i][1](mine);
+    }
+  }catch(why){if(why!=='left')throw why}
+}
+Beats.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=(i+1)+' · '+name;b.onclick=()=>play(i);$('beats').append(b)});
+$('again').onclick=()=>play();
+$('known').onclick=()=>{$('known').ariaPressed=String($('known').ariaPressed!=='true');play()};
+$('auto').onclick=()=>{automatic=!automatic;$('auto').ariaPressed=String(automatic);if(automatic&&!$('next').hidden)tap?.()};
+$('skip').onclick=()=>play(Choosing);
+stage.onclick=e=>{
+  if(e.target.closest('button'))return;
+  const r=stage.getBoundingClientRect();tap?.();pickAt?.((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);
+};
+document.onkeydown=e=>{if(e.code==='ArrowLeft')turnBy?.(-1);if(e.code==='ArrowRight')turnBy?.(1);if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();if(!e.repeat)tap?.()}};
+
+view.eye.set(...Shots.sail[0]);view.aim.set(...Shots.sail[1]);
+let last=0;
+renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;draw(dt)});
+play(clamp(+params.get('beat')||0,0,Beats.length-1));
+window.opening={renderer,pickAt:(x,y)=>pickAt?.(x,y),turn:n=>turnBy?.(n),draw,tap:()=>tap?.(),pick:()=>document.querySelector('[data-lang=vi]').click()};
+</script>
+</html>

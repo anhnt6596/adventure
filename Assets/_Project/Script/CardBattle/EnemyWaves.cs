@@ -167,7 +167,8 @@ public class EnemyWaves
         {
             if (_clock < _due[i].at) continue;
             if (_barracks.Count > 0) _barracks[0].SendGroup(_due[i].group.raiders, _due[i].group.brutes, _due[i].group.flyers,
-                _due[i].group.armoredRaiders, _due[i].group.armoredBrutes, _due[i].group.wizards, _due[i].group.flyingWizards);
+                _due[i].group.armoredRaiders, _due[i].group.armoredBrutes, _due[i].group.wizards, _due[i].group.flyingWizards,
+                _due[i].group.troops);
             _due.RemoveAt(i--);
         }
     }

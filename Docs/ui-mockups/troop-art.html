@@ -77,9 +77,10 @@ body:not(.admirals) h2{font-size:clamp(16px,2.5vw,21px)}
 </main>
 <script>
 const cards = [
-  {id:'bone_basher', previous:'melee', name:'Cún Phang Xương', role:'Cận chiến', cost:10, focus:44},
+  {id:'bone_basher', previous:'melee', name:'Cún Phang Xương', role:'Cận chiến', cost:10},
   {id:'bone_slinger', previous:'ranged', name:'Cún Liệng Xương', role:'Tầm xa', cost:12, focus:48},
   {id:'ground_slam', previous:'guardian', name:'Cún Nện Đất', role:'Hộ pháp', cost:20, stars:3, count:1},
+  {id:'wizard_pup', previous:'wizard', name:'Cún Phù Thủy', role:'Phép', cost:15, stars:2, focus:50},
   {id:'reel_pup', previous:'goldmine', name:'Cún Giật Cần', role:'Câu cá', count:1}
 ]
 const admirals = [
@@ -97,7 +98,7 @@ function render(mode) {
   element('gallery').replaceChildren()
   element('hand').replaceChildren()
   for (const card of leaders ? admirals : cards) {
-    const file = old ? '../../Assets/_Project/Resources/CardPortraits/card_'+card.previous+'.png' : 'img/'+card.id+'.png'
+    const file = old ? '../../Assets/_Project/Resources/CardPortraits/'+card.previous+'.png' : 'img/'+card.id+'.png'
     const slot = document.createElement('div')
     slot.className = card.cost ? 'slot' : 'slot free'
     slot.style.setProperty('--focus',(card.focus ?? 50)+'%')

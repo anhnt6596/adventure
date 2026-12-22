@@ -1,0 +1,103 @@
+// What the figures' code meets in a battle, cut down to a body to strike and a world that says "playing".
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+public static class Teams { public const int Universal = 0, Player = 1, Enemy = 3; }
+
+public interface IDamageable
+{
+    Vector3 Position { get; }
+    float HitRadius { get; }
+    bool IsAlive { get; }
+    int Team { get; }
+    void TakeDamage(float amount, object source);
+}
+
+public class Damageable : MonoBehaviour, IDamageable
+{
+    public Vector3 Position => transform.position;
+    public float HitRadius { get; private set; } = 0.2f;
+    public void SetHitRadius(float r) => HitRadius = r;
+    public bool IsAlive => true;
+    public int Team { get; set; } = Teams.Enemy;
+    public float Hp => 100f;
+    public float MaxHp => 100f;
+    public event Action<object> Damaged, Died;
+    public void TakeDamage(float amount, object source) => Damaged?.Invoke(source);
+    public void ApplyKnockback(Vector3 shove) { }
+}
+
+public abstract class DynamicUnit : MonoBehaviour
+{
+    public Vector3 FacingDir => Vector3.forward;
+    public Vector3 Velocity { get; set; }
+}
+
+public class Troop : DynamicUnit, IDealsDamage
+{
+    public const float FlyHeight = 0.8f;
+    public TroopStats Stats;
+    public DamageKind DamageKind => Stats.damageKind;
+    public static bool IsFlying(IDamageable d) => false;
+    public static float Lift(IDamageable d) => 0f;
+    public float HurtShare => 1f;
+}
+
+// Nothing is frozen in the demo.
+public sealed class IceCrust
+{
+    public static readonly Color Ice = Color.white;
+    public static IceCrust On(Transform body, Bounds bounds) => null;
+    public bool Tick(float dt, bool frozen) => false;
+    public void Release() { }
+}
+
+public class Watchtower : MonoBehaviour { public void Landed(IDamageable d) { } }
+
+public class BattleStructure : MonoBehaviour
+{
+    public Damageable Health;
+    public bool Loot;
+    public Vector2 RectHalf;
+}
+
+public class CombatWorld
+{
+    public static readonly CombatWorld Instance = new CombatWorld();
+    public readonly List<Damageable> Bodies = new List<Damageable>();
+    public void Rebuild() { }
+    public void Overlap(Vector3 at, float radius, int team, List<IDamageable> into)
+    {
+        into.Clear();
+        foreach (var b in Bodies)
+        {
+            Vector3 d = b.Position - at;
+            d.y = 0f;
+            if (b.Team != team && d.magnitude <= radius + b.HitRadius) into.Add(b);
+        }
+    }
+}
+
+public class CollisionSystem { public static CollisionSystem Instance => null; public bool IsWalkable(Vector3 at) => true; }
+
+public enum TroopRole { Offensive, Defensive }
+
+public class BattleWorld
+{
+    public const float Tile = 2f;
+    public class Clock { public bool Over; public void CallNext() { } }
+    public bool Playing = true;
+    public Clock Waves = new Clock();
+    public BattleStructure PlayerBase => null;
+    public Vector2 AdvanceDirection(int team, Vector3 at, float radius) => Vector2.zero;
+    public void SpawnTroop(string name, Vector3 at, TroopStats stats, int team, TroopRole role) { }
+}
+
+public static class BattleShot { public static void Launch(Vector3 from, IDamageable to, float speed, float damage, Color color, object source) { } }
+
+public static class BattleColors { public static Color ForTeam(Color c, int team) => c; }
+
+public static class CardCollection { public const int MaxDeck = 8; public static readonly string[] ColorNames = { "" }; }
+
+public static class AssetService { public static T Get<T>(string key) where T : UnityEngine.Object => Resources.Load<T>(key); }

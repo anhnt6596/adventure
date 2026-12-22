@@ -8,7 +8,6 @@ public class BattleShell : MonoBehaviour
     const float Size = 0.22f;
     const float ArcPerDistance = 0.4f;   // apex height for each unit of flight
     const float BurstTime = 0.25f;
-    static readonly List<IDamageable> Buffer = new List<IDamageable>();
 
     Vector3 _from, _to;
     float _time, _flight, _damage, _radius, _arc, _burst = -1f;
@@ -82,9 +81,6 @@ public class BattleShell : MonoBehaviour
             _ring.enabled = true;
         }
 
-        CombatWorld.Instance.Rebuild();
-        CombatWorld.Instance.Overlap(_to, _radius, _team, Buffer);
-        foreach (var d in Buffer)
-            if (d != null && d.Team != Teams.Universal && (_hitsAir || !Troop.IsFlying(d))) Harm.Deal(d, _damage, _source);
+        Harm.Area(_to, _radius, _team, _damage, Harm.KindOf(_source), _source, _hitsAir);
     }
 }

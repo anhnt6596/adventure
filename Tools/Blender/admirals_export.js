@@ -1,23 +1,24 @@
-// The admirals into the game, in one go: node Tools/Blender/admirals_export.js [<Name> ...]
+// The admirals into the game, in one go: node Tools/Blender/admirals_export.js [--dragon|--hounds|--casts] [<Name> ...]
+// (--dragon: Bang chủ's cast; --hounds: the chief's hounds; --casts: Tù trưởng's and Lady Frost's casts, from dragon-palm.html)
 // 1. Docs/ui-mockups/admirals.html?export in headless Chrome (--dump-dom) gives every piece as GLB and each admiral's
 //    stand-up move as JSON (see the export block at the end of that page).
-// 2. The GLBs go to Tools/Blender/admirals/, the moves to Assets/_Project/Resources/Models/.
+// 2. The GLBs go to Tools/Blender/admirals/, the moves to the game's folder for them (model_paths.js).
 // 3. Blender (Tools/Blender/admirals.py) makes each GLB that changed (or each <Name> given) into
-//    Resources/Models/<Name>.fbx and <Name>Skin.png.
+//    <Name>.fbx and <Name>Skin.png beside them.
 // Chrome and Blender at their usual Windows places, or as CHROME and BLENDER say.
 const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const GLBS = path.join(__dirname, 'admirals'), MODELS = path.join(ROOT, 'Assets', '_Project', 'Resources', 'Models');
+const GLBS = path.join(__dirname, 'admirals'), { modelPath } = require('./model_paths');
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const BLENDER = process.env.BLENDER || 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe';
 
-const hounds = process.argv[2] === '--hounds';
-const dragon = hounds || process.argv[2] === '--dragon';
+const hounds = process.argv[2] === '--hounds', casts = process.argv[2] === '--casts';
+const dragon = hounds || casts || process.argv[2] === '--dragon';
 const page = 'file:///' + path.join(ROOT, 'Docs', 'ui-mockups', dragon ? 'dragon-palm.html' : 'admirals.html').replace(/\\/g, '/').replace(/ /g, '%20') + '?export';
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'admirals-'));   // a fresh profile: never a cached page
 const html = execFileSync(CHROME, ['--headless=new', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
-  '--virtual-time-budget=20000', `--user-data-dir=${profile}`, '--dump-dom', page+(hounds?'&hounds':'')], { maxBuffer: 1 << 30, encoding: 'utf8' });
+  '--virtual-time-budget=20000', `--user-data-dir=${profile}`, '--dump-dom', page+(hounds?'&hounds':casts?'&casts':'')], { maxBuffer: 1 << 30, encoding: 'utf8' });
 fs.rmSync(profile, { recursive: true, force: true });
 const m = html.match(/<pre id="out">([^<]*)<\/pre>/);
 if (!m) throw new Error(html.match(/<pre id="export-error">([^<]*)/)?.[1] || page+' wrote nothing: open the page and look at its console');
@@ -25,7 +26,7 @@ const out = JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
 
 const changed = [];
 for (const [file, b64] of Object.entries(out)) {
-  const bytes = Buffer.from(b64, 'base64'), to = path.join(file.endsWith('.glb') ? GLBS : MODELS, file);
+  const bytes = Buffer.from(b64, 'base64'), to = file.endsWith('.glb') ? path.join(GLBS, file) : modelPath(file);
   if (fs.existsSync(to) && fs.readFileSync(to).equals(bytes)) continue;
   fs.writeFileSync(to, bytes);
   if (file.endsWith('.glb')) changed.push(file.slice(0, -4));

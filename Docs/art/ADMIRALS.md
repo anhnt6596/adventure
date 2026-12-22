@@ -71,12 +71,18 @@ chair with a small dip. Sitting down is the same run backwards. What hides the s
   and an empty chair stays down. Lit as the ship's cloth (it takes the skin as its picture), casting shadows, taking
   none.
 - The ship model's tables are bare; each admiral brings his own things.
-- In Gallery → Admirals, Bang chủ shows the casting pose close up. Chưởng Rồng · Island shows the full
-  flight, impact, optional split (3 or 5), and the small dragon pass. Theo chiêu follows a cast and returns
-  to the previous camera. These are visual previews. In battle the admirals stay seated.
+- In Gallery → Admirals, Bang chủ shows the casting pose close up. Đô đốc · Island seats the three on the island's
+  ship, the one picked in the middle chair: only he casts his main skill (Chưởng Rồng with its split of 3 or 5,
+  Gọi chó săn with 1 to 3 hounds, Mưa băng with 2 to 4 seconds of freeze); every admiral's passive can run (the small
+  dragon pass, Mây mù, Tia băng), on practice cats walking down the main axis. Theo chiêu follows a cast and returns
+  to the previous camera. These are visual previews. In battle Bang chủ, as the commander, casts Chưởng Rồng; the others stay seated.
 - Rebuild the Dragon Palm preview with `node Tools/Mockup/dragon-palm.js`, then export its pieces with
   `node Tools/Blender/admirals_export.js --dragon`. Keep the shoulder scale above the arm pivots.
   The head stays shared with the regular figure. The cast and flight samples are relative to the seat.
+- Tù trưởng's and Bà Sương's casts and passive gestures come from the same page: `node Tools/Blender/admirals_export.js
+  --casts` cuts each body where the cast bends it (seat, legs, torso, one arm model) and samples every move (the cast
+  for each pack size, the staff thrust, the umbrella toss, the levelled umbrella) relative to the seat. The effects
+  (smoke streams, fog cloud, sleet, snow, frost, beam, frozen cats' shards) are rebuilt in code from the page's numbers.
 - Gallery → Admirals → Tù trưởng · Chó săn previews two or three hounds, their run, shared bite and smoke
   transitions. Rebuild with `node Tools/Blender/admirals_export.js --hounds`. Each coat uses six skinned
   pieces and twelve leg blocks, animated from the local poses sampled in `chief-hounds.js`.

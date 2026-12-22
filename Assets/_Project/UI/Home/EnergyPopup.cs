@@ -14,7 +14,7 @@ public sealed class EnergyPopup : VisualElement
     public EnergyPopup(CardCollection cards)
     {
         _cards = cards;
-        styleSheets.Add(Resources.Load<StyleSheet>("EnergyPopup"));
+        styleSheets.Add(Kit.Style("EnergyPopup"));
         AddToClassList("kit");
         AddToClassList("refill-overlay");
         var box = Part(this, "refill-box");

@@ -51,7 +51,7 @@ h1{position:relative;z-index:1;font:38px/1.14 Bungee;margin:0;white-space:nowrap
 #loot:before{content:"";position:absolute;inset:-7px;border-radius:50%;background:repeating-conic-gradient(#ffb12666 0deg 12deg,transparent 12deg 30deg);animation:turn 12s linear infinite;mask-image:radial-gradient(black,transparent 72%)}
 @keyframes turn{to{rotate:360deg}}
 #loot img{position:relative;width:110px;height:110px;object-fit:contain;animation:bob 2s infinite}
-#loot img[src$="ground_slam.png"]{border-radius:18px;object-fit:cover}
+#loot img[src^="img/"]{border-radius:18px;object-fit:cover}
 #fx{pointer-events:none;z-index:5}
 #fx>*{position:absolute}
 nav{display:flex;align-items:center;gap:8px;margin-top:18px}

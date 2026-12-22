@@ -5,11 +5,12 @@
      -x, +x, -y, +y, -z, +z, none of them ever seen). Blocks are given in the ship's frame (hold
      widths, Unity axes); a named object is a moving part or attach point, the blocks under it belong to it. -->
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }</script>
+<script src="../../Docs/ui-mockups/fleet-paint.js"></script>
 <script src="../../Docs/ui-mockups/ship-model.js"></script>
 </head><body><pre id="out"></pre>
 <script type="module">
 import * as THREE from 'three';
-const M = DogShipModel(THREE, new THREE.Group());
+const M = DogShipModel(THREE, new THREE.Group(), { paint: FleetPaint });
 const ship = M.ship;
 ship.updateMatrixWorld(true);
 const inv = ship.matrixWorld.clone().invert();
@@ -24,7 +25,10 @@ ship.traverse(o => {
   if (isSpot(o.name)) { at.push({ name: o.name, at: new THREE.Vector3().setFromMatrixPosition(inShip(o)).toArray() }); return; }
   if (extra.has(o)) return;
   if (o.name) movers.push({ name: o.name, parent: named(o.parent), at: new THREE.Vector3().setFromMatrixPosition(inShip(o)).toArray() });
+  // A sail carries its picture on its front only.
   if (o.isMesh) parts.push({ mover: named(o), m: inShip(o).elements.map(v => +v.toFixed(6)), c: o.userData.col, p: o.userData.picture === 'front' ? 2 : o.userData.picture ? 1 : 0, u: o.userData.bands || 0, t: o.userData.takes ? 1 : 0, h: o.userData.hide || 0 });
 });
-document.getElementById('out').textContent = JSON.stringify({ movers, parts, spots: at });
+// The hull's band strip and the cloth's picture, for Unity (Art/Textures/HullBands.png, Resources/Flags/default.png).
+const textures = { hullBands: M.textures.hullBands.toDataURL(), flag: fleetSail(THREE).image.toDataURL() };
+document.getElementById('out').textContent = JSON.stringify({ movers, parts, spots: at, textures });
 </script></body></html>

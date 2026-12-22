@@ -106,13 +106,24 @@ public class CatIsland : MonoBehaviour
     // Only the combat strip, the bridge and the base: the dressing hidden.
     public bool CombatOnly { get => !_dressing.gameObject.activeSelf; set => _dressing.gameObject.SetActive(!value); }
 
-    public static CatIsland Create(Transform parent, float guardHeight)
+    // With art, the island and its sea are that mixed island's (CatIslandMix, as cat-island.html builds it), in the same
+    // frame; this class then only docks the ship and plays its arrival. Without, the island is built here as before.
+    public static CatIsland Create(Transform parent, float guardHeight, IslandRecipe? art = null)
     {
         var go = new GameObject("CatIsland") { layer = parent.gameObject.layer };
         go.transform.SetParent(parent, false);
         var island = go.AddComponent<CatIsland>();
-        island.Build(guardHeight);
+        if (art.HasValue) island.Mixed(art.Value);
+        else island.Build(guardHeight);
         return island;
+    }
+
+    void Mixed(IslandRecipe art)
+    {
+        _top = Group("Combat");
+        _dressing = Group("Dressing");
+        CatIslandMix.Create(_dressing, art, fort: false, ship: false);
+        DockShip();
     }
 
     // ---------- the build, in the mockup's order so the seeds lay it out the same ----------
@@ -246,8 +257,8 @@ public class CatIsland : MonoBehaviour
             if (!buckets.TryGetValue(key, out var list)) { buckets[key] = list = new List<(Matrix4x4, Color)>(); order.Add(key); }
             list.Add((m, b.Color));
         }
-        var shadows = Resources.Load<Material>("Look/Figure");
-        var noShadows = Resources.Load<Material>("Look/FigureNoShadows");
+        var shadows = AssetService.Get<Material>("Look/Figure");
+        var noShadows = AssetService.Get<Material>("Look/FigureNoShadows");
         foreach (var key in order)
         {
             var (group, cx, cz, detail, casts, takes) = key;
@@ -477,7 +488,7 @@ public class CatIsland : MonoBehaviour
             if (low < top - 1e-3f)
                 Quad(verts, normals, Vector3.forward, new Vector3(x1, low, z1), new Vector3(x0, low, z1), new Vector3(x0, top, z1), new Vector3(x1, top, z1));
         }
-        var mat = Resources.Load<Material>("Look/Figure");
+        var mat = AssetService.Get<Material>("Look/Figure");
         foreach (var (verts, normals, color, name) in walls)
         {
             if (verts.Count == 0) continue;
@@ -810,13 +821,13 @@ public class CatIsland : MonoBehaviour
         var r = bed.AddComponent<MeshRenderer>();
         // Lit as the figures, with the mockup's light rippling over the shallows (Game/Seabed); its depth is measured
         // from the water level in the mesh's own space. Look/Figure if the seabed material is missing.
-        var seabed = Resources.Load<Material>("Look/Seabed");
+        var seabed = AssetService.Get<Material>("Look/Seabed");
         if (seabed != null)
         {
             seabed = new Material(seabed);
             seabed.SetFloat("_WaterY", WaterY);
         }
-        r.sharedMaterial = seabed != null ? seabed : Resources.Load<Material>("Look/Figure");
+        r.sharedMaterial = seabed != null ? seabed : AssetService.Get<Material>("Look/Figure");
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
     }
 
@@ -1007,8 +1018,8 @@ public class CatIsland : MonoBehaviour
         mesh.SetUVs(0, uvs);
         mesh.SetTriangles(tris, 0);
         mesh.RecalculateBounds();
-        var mat = new Material(Resources.Load<Material>("Look/Ground")) { name = "CourtyardBricks" };
-        mat.SetTexture("_BaseMap", Resources.Load<Texture2D>("CourtyardBricks"));
+        var mat = new Material(AssetService.Get<Material>("Look/Ground")) { name = "CourtyardBricks" };
+        mat.SetTexture("_BaseMap", AssetService.Get<Texture2D>("Textures/CourtyardBricks"));
         mat.SetColor("_BaseColor", Color.white);
         var go = new GameObject("CourtyardBricks") { layer = gameObject.layer };
         go.transform.SetParent(_top, false);

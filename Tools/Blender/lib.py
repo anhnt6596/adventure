@@ -10,10 +10,10 @@ import bpy
 import math
 import os
 from mathutils import Matrix, Vector
+from model_paths import model_path
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.normpath(os.path.join(ROOT, "..", ".."))
-MODELS = os.path.join(PROJECT, "Assets", "_Project", "Resources", "Models")
 PREVIEWS = os.path.join(ROOT, "previews")
 
 SIDE = (1.0, 1.0, 1.0, 0.0)
@@ -205,14 +205,19 @@ def grid(fr, cols, rows, point, color_at, smooth=True):
 
 
 # ---------------------------------------------------------------- into Blender, out to FBX and a preview
-def finish(fig, views, out_dir=MODELS, preview_dir=PREVIEWS, water=None, glb_js=None):
+def finish(fig, views, preview_dir=PREVIEWS, water=None, glb_js=None, wound=False):
     """views: [(suffix, eye, aim)] in Unity axes and figure units; the first is <Figure>.png, the rest <Figure>-<suffix>.png.
-    glb_js: also write the model as GLB in a script (window.<Figure>Glb, base64) a mockup page can load from file://."""
+    glb_js: also write the model as GLB in a script (window.<Figure>Glb, base64) a mockup page can load from file://.
+    wound: every face is already wound outward. Needed by a model with faces left out: on an open shell Blender's own
+    guess turns some inward, and Unity does not draw those."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     mats = {}
     made = {}
     for o in fig.objects:
-        bmesh.ops.recalc_face_normals(o.bm, faces=o.bm.faces[:])
+        if wound:
+            o.bm.normal_update()
+        else:
+            bmesh.ops.recalc_face_normals(o.bm, faces=o.bm.faces[:])
         me = bpy.data.meshes.new(o.name)
         o.bm.to_mesh(me)
         o.bm.free()
@@ -244,8 +249,7 @@ def finish(fig, views, out_dir=MODELS, preview_dir=PREVIEWS, water=None, glb_js=
     bpy.ops.object.shade_auto_smooth(angle=math.radians(40))
     bpy.ops.object.select_all(action='DESELECT')
 
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, fig.name + ".fbx")
+    path = model_path(fig.name + ".fbx")
     # The FBX exporter's baked axes go wrong two levels down (a sail under its mast came out turned and misplaced), so
     # in the FBX every part hangs on the root, named <part><<parent>; FigureModel puts it back under its parent.
     nested = [(made[o], made[o.parent]) for o in fig.objects if o.parent is not None and o.parent is not fig.objects[0]]

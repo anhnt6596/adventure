@@ -1,0 +1,224 @@
+@import url("../../UI/Kit/Kit.uss");
+
+.dialogue {
+    position: absolute;
+    left: 0;
+    right: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    color: #302335;
+    padding: 24px 4% 0;
+}
+
+.dialogue--story { bottom: 7%; }
+.dialogue--right { flex-direction: row-reverse; }
+
+.dialogue-portrait {
+    width: 206px;
+    height: 206px;
+    flex-shrink: 0;
+    margin: 0 42px;
+    border-radius: 120px;
+    border-width: 9px;
+    border-color: #ffbb39;
+    background-color: #ffdd82;
+    overflow: hidden;
+}
+
+.dialogue-portrait > Image {
+    position: absolute;
+    width: 135%;
+    height: 135%;
+    top: 0;
+    left: -21%;
+    scale: -1 1;
+}
+
+.dialogue--right .dialogue-portrait > Image { left: -10%; scale: 1 1; }
+/* Drawn art, 1122 x 1402, all in one framing: as wide as the frame, head and shoulders, turned to the bubble. */
+.dialogue--card .dialogue-portrait > Image { width: 100%; height: 125%; left: 0; scale: 1 1; }
+.dialogue--card.dialogue--right .dialogue-portrait > Image { left: 0; scale: -1 1; }
+
+/* A guide's box is as wide as its text. */
+.dialogue-bubble {
+    max-width: 920px;
+    justify-content: center;
+    padding: 22px 44px;
+    background-color: #fff7df;
+    border-radius: 32px;
+    border-color: #302335;
+    border-width: 5px;
+}
+
+.dialogue--story .dialogue-bubble {
+    width: 1130px;
+    max-width: none;
+    min-height: 206px;
+    padding: 42px 78px 24px 44px;
+}
+
+.dialogue-tail {
+    position: absolute;
+    top: 50%;
+    left: -20px;
+    width: 34px;
+    height: 34px;
+    translate: 0 -50%;
+    rotate: 45deg;
+    background-color: #fff7df;
+    border-color: #302335;
+    border-width: 0 0 5px 5px;
+}
+
+.dialogue--right .dialogue-tail { left: auto; right: -20px; rotate: 225deg; }
+
+.dialogue-name, .dialogue-action {
+    font-size: 28px;
+    background-color: #ffbf35;
+    color: #302335;
+    border-color: #302335;
+    border-width: 5px;
+    border-radius: 13px;
+    padding: 7px 24px;
+}
+
+.dialogue-name {
+    position: absolute;
+    left: 36px;
+    top: -32px;
+    rotate: -2deg;
+}
+
+.dialogue--right .dialogue-name { left: auto; right: 36px; rotate: 2deg; }
+
+.dialogue-text {
+    font-size: 35px;
+    white-space: normal;
+    color: #302335;
+    -unity-text-align: middle-center;
+}
+
+.dialogue--story .dialogue-text { -unity-text-align: upper-left; }
+
+.dialogue-next {
+    position: absolute;
+    right: 32px;
+    bottom: 22px;
+    color: #bb592e;
+    font-size: 32px;
+}
+
+.dialogue-actions {
+    position: absolute;
+    top: 36px;
+    right: 40px;
+    flex-direction: row;
+}
+
+.dialogue-action {
+    margin-left: 16px;
+    background-image: none;
+    background-color: #24334c;
+    color: white;
+}
+
+.dialogue-action:active, .dialogue-action.enabled {
+    background-color: #ffbf35;
+    color: #302335;
+}
+
+.opening-heading, .opening-panel, .opening-card {
+    position: absolute;
+    left: 50%;
+    translate: -50% 0;
+    background-color: #fff7df;
+    border-color: #302335;
+    border-width: 5px;
+    border-radius: 26px;
+    color: #302335;
+}
+
+.opening-heading {
+    top: 3%;
+    padding: 12px 38px;
+    font-size: 36px;
+    background-color: #ffbf35;
+}
+
+.opening-panel {
+    top: 50%;
+    translate: -50% -50%;
+    align-items: center;
+    padding: 33px 46px;
+}
+
+.opening-retry {
+    font-size: 32px;
+    margin-bottom: 16px;
+}
+
+.opening-row { flex-direction: row; justify-content: center; }
+
+.opening-language {
+    margin: 0 11px;
+    padding: 13px 38px;
+    font-size: 33px;
+}
+
+/* The chosen admiral's name and line, over his head; it folds into the tip of its tail while they turn. */
+.opening-card {
+    left: 0;
+    top: 0;
+    translate: -50% -100%;
+    align-items: center;
+    max-width: 883px;
+    padding: 13px 35px 15px;
+    transition-property: scale, opacity;
+    transition-duration: 0.2s, 0.15s;
+}
+
+.opening-card--away { scale: 0.3; opacity: 0; }
+
+.opening-card__name { font-size: 36px; margin-bottom: 4px; }
+
+.opening-card__hint {
+    color: #302335;
+    font-size: 34px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.opening-card__tail {
+    position: absolute;
+    left: 50%;
+    bottom: -20px;
+    width: 29px;
+    height: 29px;
+    translate: -50% 0;
+    rotate: 45deg;
+    background-color: #fff7df;
+    border-color: #302335;
+    border-width: 0 5px 5px 0;
+}
+
+.opening-buttons {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 3.5%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.opening-button {
+    margin: 0 10px;
+    min-width: 96px;
+    padding: 14px 50px;
+    font-size: 36px;
+}
+
+.opening-button--turn { padding: 14px 27px; }
+.opening-button--main { min-width: 288px; background-color: #ffbf35; color: #302335; }
+.opening-button--sure { background-color: #5fc24a; color: white; }

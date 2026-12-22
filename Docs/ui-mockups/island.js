@@ -105,6 +105,19 @@ function buildDogIsland(T, OrbitControls) {
     }
     batches.clear();
   }
+  // A building the player can tap. It keeps its own meshes on a pivot at its foot, so it can bounce alone.
+  const landmarks={};
+  function landmark(id,x,y,z,angle,draw,s=1){
+    const shared=[...batches],mode=residentMode,group=landmarks[id]=new T.Group();
+    batches.clear();
+    residentMode='prop';
+    group.position.set(x,y,z);
+    at(0,0,0,angle,draw,s);
+    flush(group);
+    world.add(group);
+    for(const [key,b] of shared) batches.set(key,b);
+    residentMode=mode;
+  }
 
   // East inlet, low flooded shelf in the south-west and a separate western knoll.
   const sea=-.72;
@@ -280,7 +293,7 @@ function buildDogIsland(T, OrbitControls) {
       if(n>=6) flag(0,h+.36+n*.53,0,2.3);
     });
   }
-  at(0,summit,0,0,()=>{
+  landmark('castle',0,summit,0,0,()=>{
     wall(0,0,0,8.1,3.5,7.35,cream);
     for(let i=0;i<4;i++) gate(i*pi/2);
     tower(-3.83,-2.78,2.7,4.65,4);
@@ -345,7 +358,7 @@ function buildDogIsland(T, OrbitControls) {
   mooring.rotation.y=-pi/2;
 
   // Fortune wheel, village market, postbox and treasure chests.
-  at(-16,knoll,6,-.3,()=>{
+  landmark('wheel',-16,knoll,6,-.3,()=>{
     wall(0,0,0,4.7,.4,2.15,wood);
     box(0,.4,.36,.77,3.2,.68,red);
     for(let i=0;i<16;i++){
@@ -364,7 +377,7 @@ function buildDogIsland(T, OrbitControls) {
     }
     box(0,2.76,0,1.16,1.16,.84,navy,'prop',pi/4);
     box(0,2.99,-.54,.72,.72,.28,gold);
-  },.48);
+  },.72);
   function fruitCrate(x,y,z,c){
     box(x,y,z,1.13,.53,.84,wood);
     for(const i of [-1,0,1]) for(const k of [-1,1])
@@ -406,7 +419,7 @@ function buildDogIsland(T, OrbitControls) {
       box(0,.72,-.83,.16,.21,.06,dark);
     },s);
   }
-  at(shopX,plaza,shopZ,-.13,()=>{
+  landmark('chests',shopX,plaza,shopZ,-.13,()=>{
     wall(0,0,0,5.68,.18,4.45,0xffdf97);
     wall(0,.18,-.61,4.83,.64,1.28,wood);
     wall(0,.82,-.61,5.01,.15,1.45,0xe8a659);
@@ -765,7 +778,7 @@ function buildDogIsland(T, OrbitControls) {
   // The harbour lookout has an open timber frame so the island is still
   // visible through the tower on the eastward part of the orbit.
   const deckY=12.6;
-  at(20,plaza,10,-.27,()=>{
+  landmark('lookout',20,plaza,10,-.27,()=>{
     wall(0,0,0,4.3,.45,4.3,stone);
     for(const x of [-1.42,1.42]) for(const z of [-1.42,1.42]){
       wall(x,.45,z,.79,.84,.79,cream);
@@ -871,7 +884,8 @@ function buildDogIsland(T, OrbitControls) {
   }
   flush(world);
   residentMode='prop';
-  const landTris=world.children.reduce((n,m)=>n+(m.geometry?.index.count||0)/3,0);
+  let landTris=0;
+  world.traverse(m=>{landTris+=(m.geometry?.index.count||0)/3});
   if(new URLSearchParams(location.search).has('stats')){
     $('#stats').textContent='Đảo và dân trên bờ · '+landTris+' tam giác / '+full+' nếu dùng khối kín';
   }
@@ -902,6 +916,7 @@ function buildDogIsland(T, OrbitControls) {
     }
   }
   flush(balloon);
+  landmarks.balloon=balloon;
 
   const lantern=new T.Group();
   lantern.position.set(19,1.68+9.48,-16);
@@ -1079,7 +1094,7 @@ function buildDogIsland(T, OrbitControls) {
     [-31,.4,-9,-.92,.57,41],[-20,4.5,12,-2.76,.54,26],[-25,1,-18,-.5,.67,32],
     [-13.67,4.7,-2.48,-.43,.53,17],[-12,5,13,-2.95,.53,23],[-12.4,4.5,-8.53,-.45,.54,19],
     [0,7,-5,.23,.38,35],[0,7,6,pi,.43,32],[shopX,plaza+2,shopZ,.36,.33,17],
-    [27.75,1,-2.41,0,1.35,32],[-2,5,0,pi,.53,119]];
+    [27.75,1,-2.41,0,1.35,32],[0,summit+4.5,0,.24,.3,38],[-16,knoll+2.2,6,.3,.5,19],[-2,5,0,pi,.53,119]];
   if(location.hash==='#north') views[0]=views.pop();
   const buttons=[...host.querySelectorAll('nav button')];
   const place=$('#place');
@@ -1089,7 +1104,8 @@ function buildDogIsland(T, OrbitControls) {
     selected=i;
     place.selectedIndex=Math.max(0,i-buttons.length+1);
     buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
-    const [x,y,z,a,p,d]=views[i],target=new T.Vector3(x,y,-z);
+    const [x,y,z,a,p,d]=views[i];
+    const target=new T.Vector3(x,y,-z);
     const radius=d*Math.max(1,(i?1.22:1.58)/camera.aspect);
     controls.maxDistance=Math.max(180,radius*1.4);
     camera.far=Math.max(480,radius+300);
@@ -1117,10 +1133,16 @@ function buildDogIsland(T, OrbitControls) {
   function resize(){
     camera.aspect=host.clientWidth/host.clientHeight;
     renderer.setSize(host.clientWidth,host.clientHeight);
+    features?.resize();
     view(selected,true);
   }
+  let features;
   window.addEventListener('resize',resize);resize();
-  const updateGems=islandGems(T,host,renderer.domElement,camera,world,water,balloon,boats,mooring);
+  const updateGems=islandGems(T,host,renderer.domElement,camera,world,water,balloon,boats,mooring,landmarks);
+  features=islandFeatures(T,host,renderer.domElement,camera,world,landmarks,updateGems,{
+    castle:[12.5,12.5,12],wheel:[4.8,5,2.8],chests:[6.6,5,5.4],lookout:[5.6,20,5.6],
+    balloon:[7.8,12.4,7.8]
+  });
   const clock=new T.Clock();
   let lastPose=-1;
   function animate(){
@@ -1156,6 +1178,7 @@ function buildDogIsland(T, OrbitControls) {
     waterMat.uniforms.time.value=time;
     renderer.render(scene,camera);
     updateGems(time);
+    features.update(dt);
     requestAnimationFrame(animate);
   }
   animate();

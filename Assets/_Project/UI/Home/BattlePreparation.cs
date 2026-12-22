@@ -61,7 +61,7 @@ sealed partial class BattlePreparation : VisualElement
         _close = close;
         _play = play;
         _energy = energy;
-        styleSheets.Add(Resources.Load<StyleSheet>("Preparation"));
+        styleSheets.Add(Kit.Style("Preparation"));
         AddToClassList("kit");
         AddToClassList("prep");
         _canvas = Box(this, "pr-canvas");

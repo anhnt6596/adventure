@@ -27,7 +27,7 @@ MonoBehaviour:
   fishInterval: 10
   starterCards:
   - melee
-  - admiral
+  - AdmiralChief
   deckPresets: 3
   actionDeckLimit: 6
   startDeckSlots: 4
@@ -335,7 +335,7 @@ MonoBehaviour:
   energyAdsPerDay: 3
   energyAdReward: 30
   twoStarBaseHealth: 0.5
-  adGems: 10
+  adGems: 20
   adGemsPerDay: 5
   wheelFreePerDay: 1
   wheelAdsPerDay: 5
@@ -3081,7 +3081,7 @@ MonoBehaviour:
     - level: 10
       kind: 2
       value: 0.1
-  - id: admiral
+  - id: AdmiralChief
     displayName: Chieftain
     cost: 0
     cooldown: 20
@@ -3128,12 +3128,12 @@ MonoBehaviour:
     - level: 10
       kind: 2
       value: 0.1
-  - id: admiralBang
+  - id: AdmiralBang
     displayName: Guild Master
     cost: 0
     cooldown: 20
     kind: 11
-    skill: 10
+    skill: 13
     startStars: 2
     inChests: 0
     chestLevel: 4
@@ -3147,6 +3147,9 @@ MonoBehaviour:
       shrapnelFlight: 0.5
       smokeDps: 8
     colors: []
+    perks:
+      - kind: 16
+        value: 5
     perks:
     - level: 2
       kind: 2
@@ -3175,12 +3178,12 @@ MonoBehaviour:
     - level: 10
       kind: 2
       value: 0.1
-  - id: admiralFrost
+  - id: AdmiralFrost
     displayName: Lady Frost
     cost: 0
     cooldown: 20
     kind: 11
-    skill: 10
+    skill: 14
     startStars: 2
     inChests: 0
     chestLevel: 4
@@ -3193,6 +3196,11 @@ MonoBehaviour:
       shrapnelRadius: 0.4
       shrapnelFlight: 0.5
       smokeDps: 8
+    frost:
+      freeze: 2
+      extraDamage: 1
+      beamEvery: 4
+      beamFreeze: 2
     colors: []
     perks:
     - level: 2
@@ -3446,6 +3454,7 @@ MonoBehaviour:
     - item: ball
       chance: 0.6
     mapId: CardBattle_L1
+    island: bay
     mode: 0
     enemyBaseGuards: 0
     unlockCard: 
@@ -3462,16 +3471,22 @@ MonoBehaviour:
         big: 0
         groups:
         - after: 0
-          raiders: 1
+          raiders: 0
           brutes: 0
           flyers: 0
+          troops:
+          - id: RecklessCat
+            count: 1
       - at: 13
         big: 0
         groups:
         - after: 0
-          raiders: 2
+          raiders: 0
           brutes: 0
           flyers: 0
+          troops:
+          - id: RecklessCat
+            count: 2
       firstWaveAt: 5
       wavesPerRound: 3
       waveInterval: 13
@@ -3491,6 +3506,7 @@ MonoBehaviour:
     - item: bowl
       chance: 0.6
     mapId: CardBattle_L1
+    island: bay
     mode: 0
     enemyBaseGuards: 0
     unlockCard: 
@@ -3554,6 +3570,7 @@ MonoBehaviour:
     - item: leash
       chance: 0.6
     mapId: CardBattle_L1
+    island: bay
     mode: 0
     enemyBaseGuards: 0
     unlockCard: 
@@ -3666,6 +3683,7 @@ MonoBehaviour:
     - item: ball
       chance: 0.3
     mapId: CardBattle_L1
+    island: bay
     mode: 0
     enemyBaseGuards: 0
     unlockCard: 
@@ -3804,6 +3822,7 @@ MonoBehaviour:
     - item: frisbee
       chance: 0.15
     mapId: CardBattle_L1
+    island: bay
     mode: 0
     enemyBaseGuards: 0
     unlockCard: 
@@ -3945,6 +3964,7 @@ MonoBehaviour:
       chance: 0.1
     startGold: -1
     mapId: CardBattle_L1
+    island: bay
     mode: 1
     enemyBaseGuards: 0
     unlockCard: 
@@ -4066,6 +4086,7 @@ MonoBehaviour:
       chance: 0.15
     startGold: -1
     mapId: CardBattle_L1
+    island: bay
     mode: 1
     enemyBaseGuards: 0
     unlockCard: 
@@ -4200,6 +4221,7 @@ MonoBehaviour:
       chance: 0.1
     startGold: -1
     mapId: CardBattle_L1
+    island: bay
     mode: 1
     enemyBaseGuards: 0
     unlockCard: 
@@ -4334,6 +4356,7 @@ MonoBehaviour:
       chance: 0.06
     startGold: -1
     mapId: CardBattle_L1
+    island: bay
     mode: 1
     enemyBaseGuards: 0
     unlockCard: 
@@ -4468,6 +4491,7 @@ MonoBehaviour:
       chance: 0.06
     startGold: -1
     mapId: CardBattle_L1
+    island: bay
     mode: 2
     enemyBaseGuards: 0
     unlockCard: 
@@ -4590,6 +4614,7 @@ MonoBehaviour:
     name: Training
     startGold: 60
     mapId: CardBattle_L1
+    island: bay
     mode: 1
     enemyBaseGuards: 0
     unlockCard: 
@@ -4652,6 +4677,7 @@ MonoBehaviour:
     startGold: 12
     itemDrops: []
     mapId: CardBattle_L1
+    island: bay
     mode: 0
     enemyBaseGuards: 0
     unlockCard: 
@@ -4662,22 +4688,29 @@ MonoBehaviour:
     chestGold: -1
     chestSpot: -1
     script: IntroScript
+    enemyHeadStart: 7
     waves:
       list:
       - at: 0
         big: 0
         groups:
         - after: 0
-          raiders: 1
+          raiders: 0
           brutes: 0
           flyers: 0
+          troops:
+          - id: RecklessCat
+            count: 1
       - at: 600
         big: 0
         groups:
         - after: 0
-          raiders: 2
+          raiders: 0
           brutes: 0
           flyers: 0
+          troops:
+          - id: RecklessCat
+            count: 3
       firstWaveAt: 5
       wavesPerRound: 3
       waveInterval: 13
@@ -4691,6 +4724,28 @@ MonoBehaviour:
       bomberEvery: 0
       flyerEvery: 0
   firstChestCard: ranged
+  troops:
+  - id: RecklessCat
+    displayName: "M\xE8o Li\u1EC1u"
+    stats:
+      count: 1
+      hp: 60
+      damage: 18
+      attackInterval: 1
+      range: 0.1
+      sight: 1.5
+      speed: 0.8
+      bodyRadius: 0.175
+      mass: 1
+      priority: 1
+      color: {r: 1, g: 1, b: 1, a: 1}
+      timing:
+        windup: 0.4
+        projectileSpeed: 0
+      playerFigure: 30
+      enemyFigure: 30
+    levelStats: 0.1
+  enemyLevelStats: 0.1
   raiderCard: melee
   bruteCard: guardian
   archerCard: ranged

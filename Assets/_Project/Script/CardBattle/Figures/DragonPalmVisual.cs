@@ -1,26 +1,30 @@
 ﻿using UnityEngine;
 
 // Presentation only. All distances are in the admiral's seat frame (+Z toward the bow).
-// The Gallery supplies a destination, never damage, collision or cooldown decisions.
+// Whoever casts supplies the destination and hears of each landing; damage and cooldown are never decided here.
+[DefaultExecutionOrder(100)]   // its shot over the camera rig's
 public sealed class DragonPalmVisual : MonoBehaviour
 {
     [System.Serializable]
     sealed class Clip
     {
-        public float launch, duration, mainScale;
+        public float launch, mainScale;
         public float[] time, seat, legs, shoulders, head, left, right, flick, flight;
         public bool[] standing;
     }
 
     static Clip _clip;
     AdmiralFigure _actor;
-    Transform _pose, _seat, _legs, _shoulders, _torso, _left, _right, _charge;
+    Transform _pose, _seat, _legs, _shoulders, _torso, _left, _right;
+    Fx _fx;
     Dragon _main, _lane;
     readonly Dragon[] _children = new Dragon[5];
     readonly float[] _lifetimes = new float[5];
     int _count;
     float _cast = -1, _pass = -1, _clock, _ground, _handTime = -1;
     bool _gesture, _burst;
+    float _duration, _yaw;
+    System.Action<Vector3, bool> _landed;
     Vector3 _destination;
     static readonly Color Gold = new Color(1f, .65f, .08f);
 
@@ -31,6 +35,7 @@ public sealed class DragonPalmVisual : MonoBehaviour
     Vector3 _returnEye, _returnLook;
     Quaternion _returnRotation;
     float _returnFov;
+    CameraRig _rig;   // the battle's: it places the camera anew every frame, and that is where the shot returns to
 
     Transform Pivot(string label, Transform parent, string model = null)
     {
@@ -43,7 +48,7 @@ public sealed class DragonPalmVisual : MonoBehaviour
     void Awake()
     {
         _actor = GetComponent<AdmiralFigure>();
-        _clip ??= JsonUtility.FromJson<Clip>(Resources.Load<TextAsset>("Models/AdmiralBangCast").text);
+        _clip ??= JsonUtility.FromJson<Clip>(AssetService.Get<TextAsset>(ModelKey.Of("AdmiralBangCast")).text);
         _pose = Pivot("DragonPalm", transform);
         _seat = Pivot("Seated", _pose, "AdmiralBangCastSeat");
         _legs = Pivot("Legs", _pose, "AdmiralBangCastLegs");
@@ -52,11 +57,10 @@ public sealed class DragonPalmVisual : MonoBehaviour
         _left = Pivot("ArmL", _shoulders, "AdmiralBangCastArm");
         _right = Pivot("ArmR", _shoulders, "AdmiralBangCastArm");
         _pose.gameObject.SetActive(false);
-        _charge = Pivot("Charge", transform);
-        BlockFigure.Cube(_charge, Vector3.zero, Vector3.one, Gold, default, false);
-        BattleVisual.Ring(_charge, 1f, Gold).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-        _charge.gameObject.SetActive(false);
+        _fx = new Fx(gameObject.layer);
     }
+
+    void OnDestroy() => _fx?.Destroy();
 
     void Pose(float seconds)
     {
@@ -89,9 +93,12 @@ public sealed class DragonPalmVisual : MonoBehaviour
         _actor.ShowCast(false);
     }
 
-    public void Cast(Vector3 destination, int fragments, Camera follow = null, float focusDistance = 10f)
+    // landed: where a dragon came down, and whether it was the large one. False when he is busy.
+    public bool Cast(Vector3 destination, int fragments, Camera follow = null, float focusDistance = 10f,
+                     System.Action<Vector3, bool> landed = null)
     {
-        if (!_actor.Seated || _cast >= 0) return;
+        if (!_actor.Seated || _cast >= 0) return false;
+        _landed = landed;
         _gesture = false;
         _cast = 0;
         _burst = false;
@@ -100,34 +107,85 @@ public sealed class DragonPalmVisual : MonoBehaviour
         if (follow != null)
         {
             _camera = follow;
+            follow.TryGetComponent(out _rig);
             _returnEye = follow.transform.position;
             _returnRotation = follow.transform.rotation;
             _returnLook = _returnEye + follow.transform.forward * focusDistance;
             _returnFov = follow.fieldOfView;
         }
         _main ??= new Dragon(this, true);
-        var path = _clip.flight;
-        var delta = _destination - Point(path, path.Length - 3);
-        for (int i = 0; i < path.Length; i += 3)
-        {
-            float u = (float)i / (path.Length - 3);
-            _main.Path[i / 3] = Point(path, i) + delta * Mathf.SmoothStep(0, 1, u);
-        }
-        _main.Measure();
-        _charge.localPosition = _main.Path[0];
-        _charge.gameObject.SetActive(true);
-        _charge.localScale = Vector3.zero;
+        Flight(Palms, destination);
+        _yaw = Mathf.Atan2(_destination.x - _main.Path[0].x, _destination.z - _main.Path[0].z) * Mathf.Rad2Deg;
         Pose(0);
+        return true;
     }
 
-    static Vector3 Point(float[] path, int i) => new Vector3(path[i], path[i + 1], path[i + 2]);
+    Vector3 Palms => transform.TransformPoint(new Vector3(_clip.flight[0], _clip.flight[1], _clip.flight[2]));
+    static float FlightTime(float distance) => (1.05f + distance * .06f) / 1.12f;
+
+    // Seconds from a cast until the dragon comes down there.
+    public float Delay(Vector3 destination) => _clip.launch + FlightTime(Vector3.Distance(Palms, destination));
+
+    // The mockup's flight() in world units: up in an arc with a sway to either side, a centripetal Catmull-Rom through
+    // five points.
+    void Flight(Vector3 from, Vector3 to)
+    {
+        float d = Vector3.Distance(from, to), h = 2.2f + .24f * d;
+        _duration = FlightTime(d);
+        // The mockup mirrors z, so its cross product changes sign here.
+        var side = Vector3.Cross(Vector3.up, to - from).normalized;
+        Vector3 At(float u, float y, float x)
+        {
+            var p = Vector3.Lerp(from, to, u);
+            p.y = y;
+            return p + side * x;
+        }
+        var points = new[] { from, At(.19f, h * .81f, .045f * d), At(.51f, h, -.045f * d), At(.86f, h * .77f, -.045f * d), to };
+        int last = _main.Path.Length - 1;
+        for (int i = 0; i <= last; i++)
+        {
+            float at = (float)i / last * (points.Length - 1);
+            int k = Mathf.Min((int)at, points.Length - 2);
+            Vector3 b = points[k], c = points[k + 1];
+            Vector3 a = k > 0 ? points[k - 1] : 2f * b - c, e = k + 2 < points.Length ? points[k + 2] : 2f * c - b;
+            _main.Path[i] = transform.InverseTransformPoint(Spline(a, b, c, e, at - k));
+        }
+        _main.Measure();
+    }
+
+    static Vector3 Spline(Vector3 a, Vector3 b, Vector3 c, Vector3 e, float u)
+    {
+        float t1 = Mathf.Sqrt(Vector3.Distance(a, b)), t2 = t1 + Mathf.Sqrt(Vector3.Distance(b, c)), t3 = t2 + Mathf.Sqrt(Vector3.Distance(c, e));
+        if (t1 < 1e-4f || t2 - t1 < 1e-4f || t3 - t2 < 1e-4f) return Vector3.Lerp(b, c, u);
+        float t = Mathf.Lerp(t1, t2, u);
+        Vector3 ab = Vector3.LerpUnclamped(a, b, t / t1), bc = Vector3.LerpUnclamped(b, c, (t - t1) / (t2 - t1)),
+            ce = Vector3.LerpUnclamped(c, e, (t - t2) / (t3 - t2));
+        return Vector3.LerpUnclamped(Vector3.LerpUnclamped(ab, bc, t / t2), Vector3.LerpUnclamped(bc, ce, (t - t1) / (t3 - t1)), u);
+    }
+
+    // Turned from the waist to the spot as he winds up, back as he relaxes.
+    void Face()
+    {
+        float weight = SkillFx.Smooth(.22f, _clip.launch - .12f, _cast) * (1f - SkillFx.Smooth(_clip.launch + .32f, _clip.launch + .93f, _cast));
+        var turn = Quaternion.AngleAxis(_yaw * weight, Vector3.up);
+        var waist = _shoulders.localPosition;
+        _shoulders.localRotation = turn * _shoulders.localRotation;
+        _actor.HeadPiece.localPosition = waist + turn * (_actor.HeadPiece.localPosition - waist);
+        _actor.HeadPiece.localRotation = turn * _actor.HeadPiece.localRotation;
+    }
 
     // The camera looks across the palms at release, then tracks the head to the ground.
     // Blend the orbit about its focus so the return never cuts through the deck.
     void LateUpdate()
     {
         if (!Following) return;
-        float age = _cast - _clip.launch - _clip.duration;
+        float age = _cast - _clip.launch - _duration;
+        if (_rig != null)
+        {
+            _returnEye = _camera.transform.position;
+            _returnRotation = _camera.transform.rotation;
+            _returnLook = _returnEye + _camera.transform.forward * _rig.Distance;
+        }
         if (age >= 1.85f) { EndShot(); return; }
         float chase = Mathf.SmoothStep(0, 1, (_cast - _clip.launch + .08f) / .81f);
         float back = Mathf.SmoothStep(0, 1, (age - 1.12f) / .73f);
@@ -151,14 +209,17 @@ public sealed class DragonPalmVisual : MonoBehaviour
         _camera = null;
     }
 
-    void OnDisable() => EndShot();
+    void OnDisable()
+    {
+        EndShot();
+        _fx?.Hide();
+    }
 
     void Impact()
     {
         _burst = true;
         var at = transform.TransformPoint(_destination);
-        BlastMark.Show(at, 2.3f, Gold);
-        BossFx.Burst(at, 30, .1f, Gold, 4f, .56f, 8f);
+        _landed?.Invoke(at, true);
         float angle = Random.value * 2 * Mathf.PI;
         for (int i = 0; i < _count; ++i)
         {
@@ -182,17 +243,18 @@ public sealed class DragonPalmVisual : MonoBehaviour
     {
         _cast += dt;
         float flight = _cast - _clip.launch;
-        float age = flight - _clip.duration;
-        if (_cast <= _clip.time[_clip.time.Length - 1]) Pose(_cast);
+        float age = flight - _duration;
+        if (_cast <= _clip.time[_clip.time.Length - 1]) { Pose(_cast); Face(); }
         else Rest();
-        float charge = Mathf.SmoothStep(0, 1, (_cast - .2f) / .36f) * (1 - Mathf.SmoothStep(0, 1, (flight + .04f) / .18f));
-        _charge.localScale = Vector3.one * (.19f * charge);
-        _charge.localRotation = Quaternion.Euler(0, 0, 480 * _cast);
-        if (flight < 0) return;
-        if (flight > .14f) _charge.gameObject.SetActive(false);
-        float u = Mathf.Clamp01(flight / _clip.duration);
-        float d = _main.Length * (.8f * u + .2f * u * u * u * u + Mathf.Max(0, age) * 1.6f / _clip.duration);
+        if (flight < 0)
+        {
+            Effects(0f, age);
+            return;
+        }
+        float u = Mathf.Clamp01(flight / _duration);
+        float d = _main.Length * (.8f * u + .2f * u * u * u * u + Mathf.Max(0, age) * 1.6f / _duration);
         _main.Draw(d, .85f * _clip.mainScale);
+        Effects(d, age);
         if (age < 0) return;
         if (!_burst) Impact();
         for (int i = 0; i < _count; ++i)
@@ -200,9 +262,139 @@ public sealed class DragonPalmVisual : MonoBehaviour
             var child = _children[i];
             child.Draw(child.Length * age / _lifetimes[i], .33f);
             if (age >= _lifetimes[i] && age - dt < _lifetimes[i])
-                BlastMark.Show(transform.TransformPoint(child.Path[child.Path.Length - 1]), .6f, Gold);
+            {
+                var spot = transform.TransformPoint(child.Path[child.Path.Length - 1]);
+                _landed?.Invoke(spot, false);
+            }
         }
-        if (age > 1.1f && !Following) _cast = -1;
+        for (int i = 0; i < _count; ++i)
+        {
+            float landing = (age - _lifetimes[i]) / .28f;
+            if (landing >= 0f && landing < 1f)
+                _fx.Ring(_fx.Ripples[i], transform.TransformPoint(_children[i].Path[^1]), .15f + .46f * landing, 1f - landing);
+        }
+        if (age > 1.1f && !Following)
+        {
+            _cast = -1;
+            _fx.Hide();
+        }
+    }
+
+    // The light gathering in his palms, the sparks round the flight, and the explosion, as the mockup's frame() has
+    // them. travel: how far the dragon's head is along its path; age: seconds since it struck.
+    void Effects(float travel, float age)
+    {
+        _fx.Hide();
+        float launch = _clip.launch, since = Mathf.Max(0f, age);
+        Vector3 palms = transform.TransformPoint(_main.Path[0]), target = transform.TransformPoint(_destination);
+        float charge = SkillFx.Smooth(.2f, launch - .04f, _cast) * (1f - SkillFx.Smooth(launch - .04f, launch + .14f, _cast));
+        float burst = SkillFx.Smooth(-.05f, .09f, age) * (1f - SkillFx.Smooth(.09f, .44f, age));
+        bool flying = travel > 0f && travel < _main.Length;
+        if (charge + burst > 0f) _fx.Show(_fx.Ball, burst > 0f ? target : palms, (.105f * charge + .87f * burst) * 2f);
+        if (charge > 0f)
+        {
+            _fx.Ring(_fx.Halo, palms, .42f - .22f * charge, charge);
+            var view = _camera != null ? _camera : Camera.main;
+            if (view != null) _fx.Halo.rotation = view.transform.rotation * Quaternion.Euler(90f, 0f, 0f);
+        }
+        _fx.Lamp.transform.position = charge > 0f ? palms : flying ? transform.TransformPoint(_main.At(travel)) : target;
+        _fx.Lamp.intensity = charge * .52f + burst * 10f + (flying ? 2f : 0f);
+        if (age >= 0f && age < .68f)
+        {
+            float left = 1f - age / .68f;
+            _fx.Ring(_fx.Wave, target + Vector3.up * .02f, .22f + 2.22f * (1f - left * left * left), 1f - SkillFx.Smooth(.1f, .68f, age));
+        }
+        float grown = SkillFx.Smooth(0f, 1.8f, travel);
+        for (int i = 0; i < Fx.Sparks; i++)
+        {
+            float a = i * 2.4f, r = .6f + .4f * Mathf.Cos(i * 17f), q = since / (.46f + r * .32f), size;
+            Vector3 at;
+            if (age >= 0f)
+            {
+                if (q >= 1f) continue;
+                float reach = (1f + r * 2f) * q;
+                at = target + new Vector3(Mathf.Cos(a) * reach, 6f * r * q * (1f - q), Mathf.Sin(a) * reach);
+                size = .11f * (1f - q);
+            }
+            else
+            {
+                if (charge <= 0f && !flying) continue;
+                float turn = a + _cast * 5f, round = (charge > 0f ? .62f - .42f * charge : .55f) * r;
+                at = transform.TransformPoint(_main.At(Mathf.Max(0f, travel - i * .095f)))
+                     + new Vector3(Mathf.Cos(turn) * round, Mathf.Sin(turn) * round, 0f);
+                size = .028f * (charge > 0f ? charge : grown);
+            }
+            (i % 2 == 1 ? _fx.Golden : _fx.Pale).Add(at, Quaternion.Euler(a * Mathf.Rad2Deg, _cast * 7f * Mathf.Rad2Deg, a * Mathf.Rad2Deg),
+                new Vector3(size, size * 2f, size));
+        }
+        _fx.Golden.Draw();
+        _fx.Pale.Draw();
+    }
+
+    // The effects' pieces, in the world rather than on the ship, made once and shown as a cast needs them.
+    sealed class Fx
+    {
+        public const int Sparks = 54;
+        public readonly Transform Ball, Halo, Wave;
+        public readonly Transform[] Ripples = new Transform[5];
+        public readonly Light Lamp;
+        public readonly SkillFx.Batch Golden, Pale;
+        readonly GameObject _root;
+        readonly System.Collections.Generic.List<Material> _materials = new System.Collections.Generic.List<Material>();
+
+        public Fx(int layer)
+        {
+            _root = new GameObject("DragonPalmFx") { layer = layer };
+            var pale = Unlit(0xfff9a8);
+            Ball = SkillFx.Piece("Ball", _root.transform, SkillFx.Sphere, pale);
+            Halo = SkillFx.Piece("Halo", _root.transform, SkillFx.Ring, Unlit(0xffbf16));
+            Wave = SkillFx.Piece("Wave", _root.transform, SkillFx.Ring, Unlit(0xfff2ad));
+            for (int i = 0; i < Ripples.Length; i++)
+                Ripples[i] = SkillFx.Piece("Ripple", _root.transform, SkillFx.Ring, Unlit(0xffcf53));
+            Lamp = SkillFx.Lamp("Lamp", _root.transform, SkillFx.Hex(0xffb332), 4f);
+            Golden = new SkillFx.Batch(SkillFx.Cube, Unlit(0xffad13), Sparks, _root.transform);
+            Pale = new SkillFx.Batch(SkillFx.Cube, pale, Sparks, _root.transform);
+            Hide();
+        }
+
+        Material Unlit(int rgb)
+        {
+            var m = SkillFx.Unlit(SkillFx.Hex(rgb));
+            _materials.Add(m);
+            return m;
+        }
+
+        public void Show(Transform piece, Vector3 at, float size)
+        {
+            piece.gameObject.SetActive(true);
+            piece.position = at;
+            piece.localScale = Vector3.one * size;
+        }
+
+        public void Ring(Transform ring, Vector3 at, float radius, float alpha)
+        {
+            Show(ring, at, radius);
+            var m = ring.GetComponent<Renderer>().sharedMaterial;
+            var c = m.GetColor("_BaseColor");
+            c.a = alpha;
+            m.SetColor("_BaseColor", c);
+        }
+
+        public void Hide()
+        {
+            if (_root == null) return;   // the scene may take it down first
+            foreach (Transform t in _root.transform)
+                if (t != Lamp.transform) t.gameObject.SetActive(false);
+            Lamp.intensity = 0f;
+            Golden.Clear();
+            Pale.Clear();
+        }
+
+        public void Destroy()
+        {
+            foreach (var m in _materials) Object.Destroy(m);
+            if (_root != null) Object.Destroy(_root);
+        }
     }
 
     // One visual pass. Only an idle admiral gestures; the projectile always leaves on time.
@@ -305,6 +497,14 @@ public sealed class DragonPalmVisual : MonoBehaviour
         {
             for (int i = 1; i < Path.Length; i++)
                 _length[i] = _length[i - 1] + Vector3.Distance(Path[i - 1], Path[i]);
+        }
+
+        // The point a distance along the path.
+        public Vector3 At(float d)
+        {
+            int j = 1;
+            while (j < Path.Length - 1 && _length[j] < d) j++;
+            return Vector3.Lerp(Path[j - 1], Path[j], Mathf.InverseLerp(_length[j - 1], _length[j], d));
         }
 
         public void Draw(float d, float scale)

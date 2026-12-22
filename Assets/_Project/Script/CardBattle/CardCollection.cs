@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Core.Save;
 using UnityEngine;
 
@@ -90,13 +91,23 @@ public partial class CardCollection : ISavable
     // XP still to win for the next level; 0 at the top.
     public int XpToNext => PlayerLevel - 1 < _config.playerLevelXp.Length ? _config.playerLevelXp[PlayerLevel - 1] : 0;
 
-    // Home-screen tutorials already played through, by id: each plays once.
+    // Things that happen once per player, by id: the tutorials played through, the skills cast.
     readonly HashSet<string> _tutorials = new HashSet<string>();
     public bool TutorialDone(string id) => _tutorials.Contains(id);
 
     public void MarkTutorial(string id)
     {
         if (_tutorials.Add(id)) Flush();
+    }
+
+    static string FirstCast(string skill) => "cast-" + skill;
+    public bool SkillCast(string skill) => TutorialDone(FirstCast(skill));
+    public void MarkSkillCast(string skill) => MarkTutorial(FirstCast(skill));
+
+    // Test cheat, from the opening's window: each skill's next cast is its first again.
+    public void DebugForgetCasts()
+    {
+        if (_tutorials.RemoveWhere(id => id.StartsWith(FirstCast(""))) > 0) Flush();
     }
 
     // Test cheat, from the editor's card window: every home tutorial plays again when its time comes.
@@ -1122,8 +1133,22 @@ public partial class CardCollection : ISavable
         SaveGoals(bag);
     }
 
+    // Cards renamed since a save may have been written: every id in it, whatever list it stands in, takes the new name.
+    static readonly Dictionary<string, string> Renamed = new Dictionary<string, string>
+    {
+        ["admiral"] = "AdmiralChief", ["admiralBang"] = "AdmiralBang", ["admiralFrost"] = "AdmiralFrost",
+    };
+
+    static void Rename(SaveBag bag)
+    {
+        foreach (var entry in bag.ToList())
+            if (entry.Value is string text)
+                bag.Set(entry.Key, Regex.Replace(text, @"\w+", m => Renamed.TryGetValue(m.Value, out var now) ? now : m.Value));
+    }
+
     public void Load(SaveBag bag)
     {
+        Rename(bag);
         _owned.Clear();
         ResetDecks();
         _chestFreeAt.Clear();

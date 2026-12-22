@@ -42,7 +42,6 @@ public partial class HomeView : UIView
     readonly Label _playerLevel, _wheelSpins, _loginReady, _cardsNotice, _adGemsLeft, _energyCount, _energyNext;
     readonly Button _skipButton;
     readonly Button _adGems;
-    bool _adPlaying;   // an ad for gems is showing: the button waits for it
     readonly Label _storedCount;
     readonly Dictionary<Page, (Button tab, VisualElement page)> _pages = new Dictionary<Page, (Button, VisualElement)>();
 
@@ -82,7 +81,7 @@ public partial class HomeView : UIView
         _loginReady = root.Q<Label>("login-ready");
         _adGemsLeft = root.Q<Label>("ad-gems-left");
         _adGems = root.Q<Button>("ad-gems");
-        _adGems.clicked += () => WatchAdForGems().Forget();
+        _adGems.clicked += OpenFreeGems;
         _quests = root.Q<Button>("quests");
         _achievements = root.Q<Button>("achievements");
         _questsReady = root.Q<Label>("quests-ready");
@@ -90,7 +89,7 @@ public partial class HomeView : UIView
         _quests.clicked += () => { if (_cards != null) _root.Add(new GoalsPopup(_cards, _config, false)); };
         _achievements.clicked += () => { if (_cards != null) _root.Add(new GoalsPopup(_cards, _config, true)); };
         root.Q<Button>("daily-login").clicked += () => { if (_cards != null) _root.Add(new DailyLogin(_cards, _config)); };
-        root.Q<Button>("lucky-wheel").clicked += () => { if (_cards != null) _root.Add(new LuckyWheel(_cards, _config)); };
+        root.Q<Button>("lucky-wheel").clicked += OpenWheel;
         _gems = root.Q<Label>("gems");
         _battleEmpty = root.Q<Label>("battle-empty");
         _deckAverage = root.Q<Label>("deck-average");
@@ -142,11 +141,14 @@ public partial class HomeView : UIView
             kv.Value.tab.clicked += () => Show(page);
         }
 
-        root.Q<Button>("cheat-coins").clicked += () => _cards?.DebugAddCoins(1000);
-        root.Q<Button>("cheat-gems").clicked += () => _cards?.DebugAddGems(100);
-        root.Q<Button>("cheat-shards").clicked += () => _cards?.DebugShardsAll(10);
-        root.Q<Button>("cheat-unlock").clicked += () => _cards?.DebugUnlockAll();
-        root.Q<Button>("cheat-reset").clicked += () => _cards?.DebugReset();
+#if UNITY_EDITOR
+        var cheats = root.Q("cheats");
+        cheats.Add(EditorUi.Button("+1000 Dog Coins", () => _cards?.DebugAddCoins(1000)));
+        cheats.Add(EditorUi.Button("+100 Gems", () => _cards?.DebugAddGems(100)));
+        cheats.Add(EditorUi.Button("+10 shards each", () => _cards?.DebugShardsAll(10)));
+        cheats.Add(EditorUi.Button("Unlock all", () => _cards?.DebugUnlockAll()));
+        cheats.Add(EditorUi.Button("Reset", () => _cards?.DebugReset()));
+#endif
 
         // The shop's timers count down.
         root.schedule.Execute(RefreshOffers).Every(1000);
@@ -210,7 +212,7 @@ public partial class HomeView : UIView
             kv.Value.tab.EnableInClassList("tab--selected", kv.Key == page);
             kv.Value.page.EnableInClassList("page--shown", kv.Key == page);
         }
-        if (!_dogIsland && page == Page.Battle) _dogIsland = DogIsland.Attach(_pages[Page.Battle].page);
+        if (!_dogIsland && page == Page.Battle) RaiseIsland();
         if (_dogIsland) _dogIsland.gameObject.SetActive(page == Page.Battle);
         Rebuild();
     }
@@ -231,8 +233,7 @@ public partial class HomeView : UIView
         _achievementsReady.style.display = _cards.AnyAchievementReady ? DisplayStyle.Flex : DisplayStyle.None;
         int adsLeft = _cards.AdGemsLeft;
         _adGemsLeft.text = adsLeft.ToString();
-        _adGemsLeft.style.display = adsLeft > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-        _adGems.SetEnabled(adsLeft > 0 && !_adPlaying);
+        _adGems.style.display = adsLeft > 0 ? DisplayStyle.Flex : DisplayStyle.None;
 
         BuildStage();
         BuildShop();
@@ -429,18 +430,6 @@ public partial class HomeView : UIView
         var items = new List<string>();
         var (coins, xp, _) = _cards.Skip(_level, rewards, items);
         _root.Add(new SkipPopup(_level, coins, xp, rewards, items, _cards, _config));
-    }
-
-    // Gems for an ad watched to the end, so many times a day.
-    async UniTaskVoid WatchAdForGems()
-    {
-        if (_cards == null || _adPlaying || _cards.AdGemsLeft <= 0) return;
-        _adPlaying = true;
-        _adGems.SetEnabled(false);
-        bool watched = await AdService.ShowRewarded();
-        _adPlaying = false;
-        if (watched) _cards.ClaimAdGems();
-        else Rebuild();
     }
 
     void UpdateWheelBadge()

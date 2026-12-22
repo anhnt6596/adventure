@@ -5,11 +5,12 @@
 # scales it for any other. Moving parts: Ramp; Mast0-3, each with Mast<i>_Yard<k>L/R, Mast<i>_Sail0/1 and
 # Mast<i>_Pennant under it; Keep (the base the cats attack, the only part that flashes when hit) with Throne<i>/Table<i>,
 # their Hole and DoorL/R under it; Mast<i>_Hole (shown while its hatch is open) and Mast<i>_DoorL/R; Anchor0-1; Ensign (the
-# flag's picture is hung on it in Unity). Attach points: Guard0-1 (the bow turrets' tops, slots to build on), Admiral0-2 (the admirals' seats),
+# flag's picture is hung on it in Unity, as on the sails). Attach points: Guard0-1 (the bow turrets' tops, slots to build on), Admiral0-2 (the admirals' seats),
 # Fish0-3 (the fishing row's slots along the -x side, on the deck where a fisher's seat goes, facing out to -x). The dogs,
 # the rigging, the chains, the flag and a fisher's kit are left out: Unity adds them. Faces the mockup leaves out (no
 # camera sees them: see cullUnseen in ship-model.js) are not built.
 
+import base64
 import html
 import json
 import os
@@ -26,17 +27,13 @@ Chrome = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 def srgb(c): return c * 12.92 if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
 
 
-# The side's colour and its darker band, keyed by the mockup's numbers; the band's shade is their ratio as shown (sRGB).
-SideColors = {(0.25, 0.5, 0.88): SIDE, (0.16, 0.33, 0.62): (0.84, 0.84, 0.84, 0.0)}
-
-
 # A block's faces, as lib.box makes them: -x, +x, -y, +y, -z, +z (corner i at x = i >> 2, y = i >> 1 & 1, z = i & 1).
 Quads = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
 
 
 def open_box(fr, color, hide, picture=0, takes=False, bands=None):
     """lib.box for the unit block under fr, without the faces in hide (bits in Quads' order). Each face is wound
-    outward from the block's centre, so one left on its own keeps its side when finish() recalculates normals.
+    outward from the block's centre; finish() keeps that (wound).
     picture: 1 both faces across z take ClothNoShadows (the ensign), 2 only the -z one (a sail's front, toward the
     bow; its back stays plain cloth). bands: (v at its foot, v at its top) on the hull's band strip: all its faces
     take HullBands, v up its height."""
@@ -83,8 +80,20 @@ def dump():
     return json.loads(html.unescape(found.group(1)))
 
 
+# The pictures the dump paints (data URLs): where each goes in the project.
+Textures = {"hullBands": ("Assets", "_Project", "Art", "Textures", "HullBands.png"),
+            "flag": ("Assets", "_Project", "Resources", "Flags", "default.png")}
+
+
+def save_textures(data):
+    for key, path in Textures.items():
+        with open(os.path.join(PROJECT, *path), "wb") as f:
+            f.write(base64.b64decode(data["textures"][key].split(",", 1)[1]))
+
+
 def build():
     data = dump()
+    save_textures(data)
     fig = Figure("DogShip", Width, base="FigureNoShadows")   # only its floors and big walls take shadows
     frames = {None: fig.root}
     for m in data["movers"]:
@@ -93,13 +102,12 @@ def build():
     for p in data["parts"]:
         e = p["m"]
         m = Matrix([[e[0], e[4], e[8], e[12]], [e[1], e[5], e[9], e[13]], [e[2], e[6], e[10], e[14]], [0, 0, 0, 1]])
-        c = tuple(round(v, 2) for v in p["c"])
         if p.get("h", 0) == 63:
             continue
-        open_box(Frame(m, frames[p["mover"]].obj), SideColors.get(c) or rgb(*(srgb(v) for v in p["c"][:3])), p.get("h", 0),
+        open_box(Frame(m, frames[p["mover"]].obj), rgb(*(srgb(v) for v in p["c"][:3])), p.get("h", 0),
                  picture=p.get("p", 0), takes=bool(p.get("t")), bands=p.get("u") or None)
     for s in data["spots"]:
         fig.spot(s["name"], s["at"])
     finish(fig, [("stern", (-2.6, 2.4, 4.6), (0, 0.25, 0.1)), ("bow", (3.4, 2.0, -3.6), (0, 0.2, -0.3)),
-                 ("side", (-5.5, 0.6, 0.0), (0, 0.0, 0.0))], water=WaterY,
+                 ("side", (-5.5, 0.6, 0.0), (0, 0.0, 0.0))], water=WaterY, wound=True,
            glb_js=os.path.join(PROJECT, "Docs", "ui-mockups", "dog-ship-glb.js"))

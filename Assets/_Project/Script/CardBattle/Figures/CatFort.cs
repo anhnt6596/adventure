@@ -11,6 +11,9 @@ using UnityEngine;
 // Built in footprint widths (the floor is a square one wide) and scaled to the structure's footprint; the cats are
 // troop-sized whatever the footprint. Its front is turned square to the grid toward whatever it is told to face:
 // the player's base.
+//
+// On a mixed island (Style) the base is that island's own, one of cat-forts.js's 18, at the mockup's size whatever
+// the footprint, painted in the island's paint; its two sentries then stand at the front corners of its yard.
 public class CatFort : MonoBehaviour
 {
     const float FlashTime = 0.08f;
@@ -54,15 +57,24 @@ public class CatFort : MonoBehaviour
         _guards.Clear();
     }
 
-    public static CatFort Build(BattleStructure structure, float width, Color side, Vector3 facing, float guardHeight)
+    // The base's look on a mixed island: one of CatFort01..18 (1-based; 0 for the cardboard fort) and its paint.
+    public struct Style
     {
-        var fort = Create(structure.transform, width, side, facing, guardHeight);
+        public int Number;
+        public Color Paint;
+    }
+
+    public static CatFort Build(BattleStructure structure, float width, Color side, Vector3 facing, float guardHeight,
+        Style style = default)
+    {
+        var fort = Create(structure.transform, width, side, facing, guardHeight, style);
         structure.Health.Damaged += _ => fort.Flash();
         return fort;
     }
 
     // The bare fort under parent, for anything that only shows it (the gallery's island): nothing hits it.
-    public static CatFort Create(Transform parent, float width, Color side, Vector3 facing, float guardHeight)
+    public static CatFort Create(Transform parent, float width, Color side, Vector3 facing, float guardHeight,
+        Style style = default)
     {
         var root = new GameObject("CatFort") { layer = BattleVisual.Layer }.transform;
         root.SetParent(parent, false);
@@ -76,6 +88,7 @@ public class CatFort : MonoBehaviour
         fort._root = root;
         fort._width = width;
         fort._guardHeight = guardHeight;
+        if (style.Number > 0 && fort.Styled(root, style)) return fort;
         fort.Ground(root, side);
         fort.Walls(root);
         fort.GreatBox(root);
@@ -83,6 +96,29 @@ public class CatFort : MonoBehaviour
         fort.Height = 0.62f * width;
         fort._model = BlockBake.End();
         return fort;
+    }
+
+    bool Styled(Transform root, Style style)
+    {
+        var holder = Pivot("Model", root, Vector3.zero);
+        holder.localScale = Vector3.one / _width;
+        var model = FigureModel.Spawn($"CatFort{style.Number:00}", holder, style.Paint.linear);
+        if (model == null)
+        {
+            Destroy(holder.gameObject);
+            return false;
+        }
+        _model = model;
+        var bounds = new Bounds(root.position, Vector3.zero);
+        foreach (var r in model.GetComponentsInChildren<Renderer>(true)) bounds.Encapsulate(r.bounds);
+        Height = bounds.max.y - root.position.y;
+        foreach (float x in new[] { -Inset, Inset })
+        {
+            var cat = Cat(root, new Vector3(x, Floor, -Inset), Vector3.back, TroopFigure.FishCat, _guardHeight);
+            _guards.Add(cat.AsShooter());
+            _guardBodies.Add(cat);
+        }
+        return true;
     }
 
     // A plank floor and balls of yarn in the side's colour lying about it.

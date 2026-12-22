@@ -50,7 +50,7 @@ viết shader mới trên `GameLit.hlsl` + `GameLitPasses.hlsl`, không sửa c�
 - `Game/Ground`: nền và mặt biển (alpha blend).
 - Đều có ShadowCaster, DepthOnly, DepthNormals, SRP Batcher; `_Fade` dither cả bóng.
 
-Material là file asset trong `Rendering/Materials/Resources/Look/`, code nạp bằng `Resources.Load`, không tạo
+Material là file asset trong `Rendering/Materials/Resources/Look/`, code nạp bằng `AssetService.Get`, không tạo
 material bằng `Shader.Find`. Material đổi theo màu (Block) thì nhân bản từ asset gốc của nó.
 
 ## Bóng

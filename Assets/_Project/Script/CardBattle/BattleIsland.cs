@@ -1,7 +1,8 @@
 using UnityEngine;
 
-// The battle on the cats' first island in the new 3D look, exactly as the Gallery shows it (Docs/art/RENDER.md): the
-// island, its sea and the dogs' ship (CatIsland) in place of the map's flat art; the Gallery's light, ambient and fog
+// The battle on a cats' island in the new 3D look, exactly as the Gallery shows it (Docs/art/RENDER.md): the
+// island and its sea as the level's preset mixes them (LevelDef.island, CatIslandMix), and the dogs' ship
+// (CatIsland), in place of the map's flat art; the Gallery's light, ambient and fog
 // at its opening hour; the battle camera's angle on the bridge's middle; and, before the Ready, the ship sailing in
 // with the camera riding it (CatIsland.PlayShot). The map prefab still gives the grid, the bridge and the markers: only
 // its own art is hidden. The old day-night lighting stays in the scene, switched off here.
@@ -10,7 +11,15 @@ public static class BattleIsland
     // The maps the island stands in for: CatIsland is laid out on CardBattle_L1's cells.
     public static bool For(string mapId) => mapId == "CardBattle_L1";
 
-    public static CatIsland Build(GameObject map, float guardHeight)
+    // None if the kit is not baked.
+    static IslandRecipe? Art(string island) => CatIslandKit.Load() ? CatIslandKit.Preset(island) : null;
+
+    // The cats' base as that island has it: its fort, in its paint.
+    public static CatFort.Style Fort(string name) => Art(name) is IslandRecipe art
+        ? new CatFort.Style { Number = art.fort + 1, Paint = CatIslandKit.PaintOf(art) }
+        : default;
+
+    public static CatIsland Build(GameObject map, float guardHeight, string name)
     {
         // The map's own art is deleted from the loaded copy, so it costs nothing: every renderer and its mesh, and the
         // grass, which draws itself with no renderer. What the battle reads from the map (the grid, the bridges, the
@@ -19,7 +28,7 @@ public static class BattleIsland
         foreach (var f in map.GetComponentsInChildren<MeshFilter>(true)) Object.Destroy(f);
         foreach (var g in map.GetComponentsInChildren<GrassField>(true)) Object.Destroy(g);
         var holder = new GameObject("Island") { layer = BattleVisual.Layer }.transform;
-        var island = CatIsland.Create(holder, guardHeight);
+        var island = CatIsland.Create(holder, guardHeight, Art(name));
         // The cat fort is the enemy base's own: BattleWorld builds the same model on the same cells.
         var fort = island.GetComponentInChildren<CatFort>(true);
         if (fort != null) Object.Destroy(fort.gameObject);

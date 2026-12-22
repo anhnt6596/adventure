@@ -31,6 +31,18 @@ namespace Core.UI
             MarkDirtyRepaint();
         }
 
+        // Cut round an element, following its own corners: a round button gets a round hole. Returns the element's
+        // rect here.
+        public Rect CutAround(VisualElement target, float margin = 6f, float minRadius = 12f)
+        {
+            Rect bound = target.worldBound;
+            Rect local = this.WorldToLocal(bound);
+            float scale = target.layout.width > 0f ? local.width / target.layout.width : 1f;
+            float radius = Mathf.Max(minRadius, target.resolvedStyle.borderTopLeftRadius * scale + margin);
+            SetCutout(new Rect(local.x - margin, local.y - margin, local.width + margin * 2f, local.height + margin * 2f), radius);
+            return local;
+        }
+
         public void ClearCutout()
         {
             _hasCutout = false;

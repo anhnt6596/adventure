@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Pool;
 
 // Every blow in a battle is physical or magic, and is cut by the target's armour or its magic resistance to match.
 public enum DamageKind { Physical, Magic }
@@ -17,7 +18,10 @@ public static class Harm
 {
     // The kind comes off the source; a source that does not say deals physical.
     public static void Deal(IDamageable target, float amount, object source) =>
-        Deal(target, amount, source is IDealsDamage dealer ? dealer.DamageKind : DamageKind.Physical, source);
+        Deal(target, amount, KindOf(source), source);
+
+    public static DamageKind KindOf(object source) =>
+        source is IDealsDamage dealer ? dealer.DamageKind : DamageKind.Physical;
 
     public static void Deal(IDamageable target, float amount, DamageKind kind, object source)
     {
@@ -28,8 +32,20 @@ public static class Harm
         if (source is Troop troop && troop != null && troop.Stats != null && troop.Stats.structureDamage != 1f
             && target is Component t && t.GetComponentInParent<BattleStructure>() != null)
             amount *= troop.Stats.structureDamage;
+        if (target is Component body && body.TryGetComponent(out Troop struck)) amount *= struck.HurtShare;
         target.TakeDamage(amount * Taken(defence), source);
         if (source is Watchtower tower && tower != null) tower.Landed(target);
+    }
+
+    // Everything hostile to the team within the radius (world units) takes the blow; hitsAir: flyers too.
+    public static void Area(Vector3 at, float radius, int team, float amount, DamageKind kind, object source = null, bool hitsAir = true)
+    {
+        CombatWorld.Instance.Rebuild();
+        // Its own list: a blow may set off another area before this one is done.
+        using var pooled = ListPool<IDamageable>.Get(out var caught);
+        CombatWorld.Instance.Overlap(at, radius, team, caught);
+        foreach (var d in caught)
+            if (d != null && d.Team != Teams.Universal && (hitsAir || !Troop.IsFlying(d))) Deal(d, amount, kind, source);
     }
 
     // The share of a blow that gets through: all of it at 0, half at 100, a third at 200, never none.
