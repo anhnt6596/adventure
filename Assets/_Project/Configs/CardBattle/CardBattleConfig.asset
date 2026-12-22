@@ -3197,7 +3197,7 @@ MonoBehaviour:
       shrapnelFlight: 0.5
       smokeDps: 8
     frost:
-      freeze: 2
+      freeze: 5
       extraDamage: 1
       beamEvery: 4
       beamFreeze: 2
