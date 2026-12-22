@@ -6,12 +6,18 @@
   h2 { margin:0 0 6px; font-size:20px; }
   p { margin:0 0 8px; color:#c9c9d1; font-size:13px; line-height:1.45; text-shadow:0 1px 2px #000; }
   button { margin:0 6px 6px 0; padding:6px 12px; border:0; border-radius:4px; background:#3f7fd6; color:#fff; font-weight:700; cursor:pointer; }
-  button.alt { background:#555a66; }
+  button.alt { background:#235276; }
+  #ui {max-width:min(350px,90vw);padding:12px;border-radius:16px;background:#103251df;max-height:85vh;overflow:auto}
+  #original,#ramp {color:#47270e;background:#ffcd65}
+  button {border-radius:9px}
+  #ui:not(:hover):not(:focus-within) {opacity:.88}
 </style></head><body>
 <div id="ui">
-  <h2>Tàu chó — xem trước 3D (model Blender)</h2>
-  <p>Kéo trái: xoay · kéo phải: dời · cuộn: zoom. Lưới trắng = ô thật trong trận; dải xám = trục chính 2 ô. Bấm "Nhìn dưới nước" để thấy cả thân tàu.</p>
+  <h2>Tàu chó · <span id="finish"></span></h2>
   <button id="ramp">Vào trận / ra khơi</button>
+  <button id="prow">Mũi</button><button id="aft">Đuôi</button>
+  <details><summary style="cursor:pointer">So mẫu và kiểm tra</summary>
+  <button id="original" class="alt">So màu</button>
   <button id="mode" class="alt">Trong trận / lobby</button>
   <button id="under" class="alt">Nhìn dưới nước</button>
   <button id="admirals" class="alt">Thủy sư: 3</button>
@@ -23,13 +29,15 @@
   <button id="cats" class="alt">Mèo đánh: tắt</button>
   <button id="battlecam" class="alt">Camera trận</button>
   <p id="tris"></p>
-  <p id="seen"></p>
+  <p id="seen"></p></details>
   <div id="coords" style="max-height:40vh;overflow:auto;font:12px monospace;white-space:pre;background:rgba(0,0,0,0.35);padding:4px 6px;border-radius:4px;display:none"></div>
 </div>
 <script type="importmap">{ "imports": {
   "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
   "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
 <script src="cloths.js"></script>
+<script src="fleet-paint.js"></script>
+<script src="scene-batches.js"></script>
 <script src="ship-model.js"></script>
 <script src="ship-fbx-model.js"></script>
 <script src="dog-ship-glb.js"></script>
@@ -61,10 +69,21 @@ const keepAsked = new URLSearchParams(location.search).get('keep');
 const hullAsked = new URLSearchParams(location.search).get('hull');
 // The square turrets were turned down (squareTower() in ship-model.js is kept, unused): always the round ones.
 const towerAsked = null;
-const M = DogShipModel(THREE, world, { keep: keepAsked in KeepNames ? keepAsked : 'wall', hull: hullAsked, tower: towerAsked });
+const original = new URLSearchParams(location.search).has('original') || !!window.UnityShipCoords;
+const useFbx = original && !keepAsked && !hullAsked && !towerAsked;
+document.getElementById('finish').textContent = useFbx ? 'Model Blender' : original ? 'Màu gốc' : 'Sơn hải quân';
+const comparePaint = document.getElementById('original');
+comparePaint.textContent = original ? 'Xem màu mới' : 'Xem màu gốc';
+comparePaint.onclick = () => {
+  const url = new URL(location.href);
+  if (original) url.searchParams.delete('original'); else url.searchParams.set('original','1');
+  location.href = url.href;
+};
+const M = DogShipModel(THREE, world, { paint: original ? null : FleetPaint, keep: keepAsked in KeepNames ? keepAsked : 'wall', hull: hullAsked, tower: towerAsked });
 const { Bow, RampLength, Width, WaterY, box, mat, D } = M;
 // The ship as Unity has it: the Blender model, with the dogs, rigging and flag the game adds in code.
-const F = keepAsked || hullAsked || towerAsked ? { update() {} } : DogShipFbx(THREE, GLTFLoader, M);
+if (!useFbx) batchShip(THREE,M);
+const F = !useFbx ? { update() {} } : DogShipFbx(THREE, GLTFLoader, M);
 
 // ---------- surroundings ----------
 const Tile = 2;
@@ -84,13 +103,22 @@ grid.position.set(0, 0.04, shoreZ - 10); battle.add(grid);
 const pier = new THREE.Mesh(box, mat([0.6,0.42,0.25])); pier.scale.set(1.2, 0.3, 9); pier.position.set(Width + 1.2, WaterY * Width + 0.3, 0.5); lobby.add(pier);
 
 // ---------- controls ----------
-let inBattle = true, under = false;
+let inBattle = useFbx || !!location.search, under = false;
+function shipView(bow){
+  camera.fov=34;camera.updateProjectionMatrix();
+  camera.position.set(bow?9:-9,7.6,bow?11:-11).multiplyScalar(1.14*Math.max(1,1.48/camera.aspect));
+  controls.target.set(0,1.35,0);
+  controls.update();
+}
+document.getElementById('prow').onclick=()=>shipView(true);
+document.getElementById('aft').onclick=()=>shipView(false);
 function setMode() {
   battle.visible = inBattle && !under; lobby.visible = !inBattle;
   water.position.y = WaterY * Width; waterMat.opacity = under ? 0.25 : 0.8;
   M.landed = inBattle;
 }
 setMode();
+if(!inBattle){M.snap();shipView(true)}
 document.getElementById('ramp').onclick = () => M.landed = !M.landed;
 document.getElementById('admirals').onclick = e => { M.admirals = M.admirals % 3 + 1; e.target.textContent = 'Thủy sư: ' + M.admirals; };
 // The fishing row (the ship's right side from the battle camera): how many fishing cards are played (0..4), each
@@ -124,7 +152,7 @@ document.getElementById('mode').onclick = () => { inBattle = !inBattle; setMode(
 // The keep button reloads the page with the next variant, keeping the other settings in the address.
 {
   const b = document.getElementById('keep'), cur = keepAsked in KeepNames ? keepAsked : 'wall';
-  b.textContent = 'Nhà giữa: ' + KeepNames[cur] + (keepAsked || hullAsked ? '' : ' (model)');
+  b.textContent = 'Nhà giữa: ' + KeepNames[cur] + (useFbx ? ' (model)' : '');
   b.onclick = () => {
     const q = new URLSearchParams(location.search);
     q.set('keep', KeepStyles[(Math.max(0, KeepStyles.indexOf(cur)) + 1) % KeepStyles.length]);

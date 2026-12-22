@@ -28,6 +28,13 @@ const Wood=[0.45,0.27,0.14], WoodMid=[0.52,0.32,0.17], WoodDark=[0.3,0.18,0.1], 
       Side=[0.25,0.5,0.88], SideDark=[0.16,0.33,0.62], Red=[0.75,0.16,0.14], Fur=[0.86,0.66,0.42], Bone=[0.96,0.93,0.82], Ear=[0.48,0.3,0.16];
 
 
+// Preview paint is opt-in. Preserve the default colour keys used by Blender.
+if (opts.paint) {
+  const swatches={Wood,WoodMid,WoodDark,Plank,PlankLight,Copper,CopperDark,Cream,Iron,Sail,SailShade,Glass,Rope,Gold,GoldDark,Side,SideDark,Red};
+  for (const [key,rgb] of Object.entries(swatches))
+    if (opts.paint[key] !== undefined) new THREE.Color(opts.paint[key]).toArray(rgb);
+}
+
 const box = new THREE.BoxGeometry(1, 1, 1);
 const mats = new Map();
 function mat(col, glow=false) {
@@ -45,9 +52,10 @@ function part(parent, center, size, col, euler=[0,0,0], glow=false) {
 }
 // A cloth of w by h showing a picture (cloths.js), seen from both sides: flags and sails, as Unity hangs them.
 const clothMats = new Map();
+const livery = opts.paint ? fleetSail(THREE) : null;
 function cloth(parent, center, w, h, picture, fallback) {
   if (!clothMats.has(picture)) {
-    const url = window[picture], tex = url ? new THREE.TextureLoader().load(url) : null;
+    const url = window[picture], tex = livery || (url ? new THREE.TextureLoader().load(url) : null);
     if (tex) tex.colorSpace = THREE.SRGBColorSpace;
     clothMats.set(picture, new THREE.MeshLambertMaterial(tex ? { map: tex, alphaTest: 0.5, side: THREE.DoubleSide }
                                                              : { color: new THREE.Color(...fallback), side: THREE.DoubleSide }));
@@ -312,7 +320,7 @@ const TablesAt = KeepStyle === 'wall'
 (function hull() {
   const Bands = 14, HullTop = Deck - 0.014, hb = (HullTop - Draft) / Bands;
   const band = i => { const y = HullTop - (i + 0.5) * hb;
-    return i === 0 ? Side : i === 1 ? GoldDark : y > WaterY + 0.03 ? (i % 2 ? Wood : WoodMid) : y > WaterY - 0.03 ? Cream : (i % 2 ? Copper : CopperDark); };
+    return i === 0 ? GoldDark : i === 1 ? SideDark : y > WaterY + 0.03 ? (i % 2 ? Wood : WoodMid) : y > WaterY - 0.03 ? Cream : (i % 2 ? Copper : CopperDark); };
   const Layers = HullStyle === 'B' ? 7 : Bands, dz = HullStyle === 'now' ? 0.04 : 0.08, h = (HullTop - Draft) / Layers;
   // B: each layer two bands tall, the bands painted on a strip (one texel a band) that its sides map down.
   let bandMat = null; const bandGeo = [], bandV = [];
@@ -388,18 +396,19 @@ const TablesAt = KeepStyle === 'wall'
     }
     takes(part(ship, [0, Deck - 0.006, z], [2 * hb - 0.06, 0.02, 0.042], Plank));
   }
-  for (let i = -4; i <= 4; i++) takes(part(ship, [i * 0.2, Deck + 0.007, 0.05], [0.006, 0.006, 2.1], WoodDark));
+  for (let i = -4; i <= 4; i++) takes(part(ship, [i * 0.2, Deck + 0.004, 0.05], [0.006, 0.012, 2.1], WoodDark));
   // A low darker sill along the bow's edge over the ramp's slot, running on past the two dog-head posts.
-  // Just proud of the deck (its planks top out at Deck + 0.004): 0.005 clear, so the two never fight.
   // Its outer edge at the bow's, a hair past the deck planks' fronts (-1.201) rather than in their plane.
   // A sturdier board where feet land most: it caps the deck's front edge too, down to the planks' underside (a hair
   // below it, -0.0165, so their bottoms sit inside it), the lintel over the ramp's slot.
   // Flush with the deck (top at Deck + 0.004, the planks' top): the planks under it are left out. To the dog-head
-  // posts' outer faces (0.64), a hair past them; back to the second plank's back face (-1.119).
-  takes(part(ship, [0, (Deck + 0.004 + Deck - 0.0165) / 2, (-1.206 - 1.119) / 2], [2 * SillHalf, 0.0205, 1.206 - 1.119], Wood));
+  // posts' outer faces (0.64), a hair past them; back to the first full plank's front face (-1.121).
+  takes(part(ship, [0, (Deck + 0.004 + Deck - 0.0165) / 2, (-1.206 - 1.121) / 2], [2 * SillHalf, 0.0205, 1.206 - 1.121], Wood));
   // Bulwark following the curve, a gold cap on it, round shields in the side's colour along its outside.
   const rail = [];
-  for (let z = Bow; z <= Stern + 1e-6; z += 0.05) rail.push([halfBeam(z) - 0.02, z]);
+  // The handrail rises with the two aft stairs. Nothing continues through the sterncastle.
+  for (const z of [Bow,-1.16,-1.1,-1.02,-.92,-.8,-.66,-.53,-.4,.62])
+    rail.push([halfBeam(z)-.02,z]);
   // At the bow it starts inside the dog-head post (x 0.57-0.64, z Bow+0.03 ± 0.035), so the rail and the deck's lip
   // under it end there instead of curling out past the bow.
   rail[0] = [RampWidth / 2 + 0.045, Bow + 0.025];
@@ -408,7 +417,7 @@ const TablesAt = KeepStyle === 'wall'
       const [x0, z0] = rail[i], [x1, z1] = rail[i + 1];
       if (z0 < Bow + 0.01 && Math.abs(x0) < RampWidth / 2 + 0.04) continue;
       const len = Math.hypot(x1 - x0, z1 - z0), yaw = Math.atan2(s * (x1 - x0), z1 - z0) / D;
-      part(ship, [s * (x0 + x1) / 2, Deck + Rail / 2, (z0 + z1) / 2], [0.04, Rail, len + 0.01], WoodMid, [0, yaw, 0]);
+      part(ship, [s * (x0 + x1) / 2, Deck + Rail / 2 - 0.0005, (z0 + z1) / 2], [0.04, Rail + 0.001, len + 0.01], SideDark, [0, yaw, 0]);
       // The deck's edge: a lip of plank standing out just past the bulwark, following the curve as the rail does
       // (not the planks' stepped ends). From the planks' underside to just under their top.
       // 0.006 past the bulwark's face; its top 0.005 under the planks' (Deck + 0.004) and the bow sill's (Deck + 0.009)
@@ -417,14 +426,17 @@ const TablesAt = KeepStyle === 'wall'
       part(ship, [s * (x0 + x1) / 2, Deck + Rail + 0.008, (z0 + z1) / 2], [0.055, 0.016, len + 0.012], Gold, [0, yaw, 0]);
     }
     for (const z of [-0.3, -0.05, 0.2, 0.45]) {
-      const x = s * (halfBeam(z) + 0.012), sh = pivot(ship, [x, Deck + 0.02, z], [0, 0, s * 90]);
-      disc(sh, [0, 0, 0], 0.13, 0.015, Side); disc(sh, [0, 0.01, 0], 0.08, 0.015, SideDark); disc(sh, [0, 0.018, 0], 0.035, 0.015, Gold);
+      const x = s * (halfBeam(z) + 0.012), sh = pivot(ship, [x, Deck + 0.02, z], [0, 0, -s * 90]);
+      // Inset enamel shield, gilt boss facing outboard.
+      part(sh,[0,0,0],[.104,.014,.104],Gold,[0,45,0]);
+      part(sh,[0,.011,0],[.082,.013,.082],Side,[0,45,0]);
+      part(sh,[0,.021,0],[.034,.012,.034],Cream,[0,45,0]);
     }
     // Gun ports with their lids up and the cannon run out.
     for (const z of [-0.18, 0.33]) {
       const x = s * (halfBeam(z) + 0.004);
       part(ship, [x, Deck - 0.13, z], [0.012, 0.08, 0.09], WoodDark);
-      part(ship, [x + s * 0.03, Deck - 0.075, z], [0.012, 0.08, 0.09], Red, [0, 0, -s * 50]);
+      part(ship, [x + s * 0.03, Deck - 0.075, z], [0.012, 0.08, 0.1], Red, [0, 0, -s * 50]);
       part(ship, [x + s * 0.05, Deck - 0.13, z], [0.1, 0.04, 0.04], Iron, [0, 0, 0]);
     }
   }
@@ -468,7 +480,7 @@ for (const s of [-1, 1]) {
   rampPivot = pivot(ship, [0, Deck - 0.018, Bow + RampLength]); rampPivot.name = 'Ramp';
   // Boards laid across it with a thin gap between, in three wood tones, on two dark runners underneath that show
   // through the gaps; all within the old slab's depth (0 down to -0.03) so it still stows in the bow.
-  const Boards = 6, Pitch = RampLength / Boards, Tones = [Plank, PlankLight, [0.74, 0.57, 0.37]];
+  const Boards = 6, Pitch = RampLength / Boards, Tones = [Plank, PlankLight, opts.paint ? Plank.map(c=>c*.87) : [0.74, 0.57, 0.37]];
   for (let i = 0; i < Boards; i++)
     takes(part(rampPivot, [0, -0.009, -(i + 0.5) * Pitch], [RampWidth - 0.08, 0.018, Pitch - 0.012], Tones[(i * 2 + (i >> 1)) % 3]));
   for (const s of [-1, 1]) takes(part(rampPivot, [s * 0.3, -0.024, -RampLength / 2], [0.08, 0.012, RampLength - 0.02], WoodDark));
@@ -502,10 +514,10 @@ function terrace(k, x0, x1, z0, z1, top) {
   part(k, [cx, top - 0.03, cz], [w + 0.04, 0.02, d + 0.04], WoodDark);
   const e = 0.01, xa = x0 + e, xb = x1 - e, za = z0 + e, zb = z1 - e, Gap = 0.22;
   const posts = (a, b) => { const n = Math.max(1, Math.round((b - a) / 0.1)); return [...Array(n + 1).keys()].map(i => a + (b - a) * i / n); };
-  for (const x of posts(xa, xb)) for (const z of [za, zb]) part(k, [x, top + 0.06, z], [0.02, 0.07, 0.02], Gold);
+  for (const x of posts(xa, xb)) for (const z of [za, zb]) part(k, [x, top + 0.06, z], [0.017, 0.07, 0.017], SideDark);
   for (const z of posts(za, zb)) {
-    if (z > za + 1e-6 && z < zb - 1e-6) part(k, [xa, top + 0.06, z], [0.02, 0.07, 0.02], Gold);
-    if (z > za + 1e-6 && z < Gap) part(k, [xb, top + 0.06, z], [0.02, 0.07, 0.02], Gold);
+    if (z > za + 1e-6 && z < zb - 1e-6) part(k, [xa, top + 0.06, z], [0.017, 0.07, 0.017], SideDark);
+    if (z > za + 1e-6 && z < Gap) part(k, [xb, top + 0.06, z], [0.017, 0.07, 0.017], SideDark);
   }
   for (const z of [za, zb]) part(k, [cx, top + 0.1, z], [w, 0.015, 0.015], Gold);
   part(k, [xa, top + 0.1, cz], [0.015, 0.015, d], Gold);
@@ -639,16 +651,20 @@ function wallKeep(k, H, top) {
   takes(part(k, [0, Deck + 0.001 + Door[1] / 2, zb - 0.004], [Door[0], Door[1], 0.01], [0.05, 0.04, 0.04]));
   for (const s of [-1, 1]) takes(part(k, [s * (Door[0] / 2 + 0.01), Deck + Door[1] / 2, zb - 0.008], [0.02, Door[1], 0.015], Gold));
   takes(part(k, [0, Deck + Door[1] - 0.008, zb - 0.008], [Door[0] + 0.04, 0.012, 0.015], Gold));
+  if (opts.paint) {
+    const colors={SideDark,Side,Glass,Gold,Cream,WoodDark};
+    fleetCabin((x,y,z,w,h,d,c,yaw=0)=>takes(part(k,[x,y,z],[w,h,d],colors[c],[0,yaw,0],c==='Glass')));
+  }
   // Corner posts (not the one over the stairs), framing, windows.
-  for (const s of [-1, 1]) for (const z of [zb, H]) if (!(s > 0 && z === zb)) cornerPost(k, s * H, z, y0, top + 0.01, 0.09);
+  for (const s of [-1, 1]) for (const z of [zb, H]) if (z !== zb || (!opts.paint && s < 0)) cornerPost(k, s * H, z, y0, top + 0.01, 0.09);
   const ty = top - 0.042, wy = 0.2, rail = 0.13;
   framing(k, 'z', zb, -1, -0.4, 0.4, y0, ty, []);
   framing(k, 'z', H, 1, -0.4, 0.4, y0, ty, [-0.3, -0.1, 0.1, 0.3], rail);
   for (const s of [-1, 1]) {
     framing(k, 'x', s * H, s, zb + 0.05, H - 0.05, y0, ty, [0.02, 0.23], rail);
-    for (const z of s < 0 ? [-0.09, 0.125, 0.34] : [-0.09]) windowOn(k, [s * H, wy, z], [s, 0], 0.08, 0.07);   // +x: the stairs cover the rest
-    windowOn(k, [s * 0.32, wy, zb], [0, -1], 0.08, 0.07);   // either side of the wide door
-    windowOn(k, [s * 0.2, wy, H], [0, 1], 0.08, 0.07);
+    for (const z of s < 0 ? [-0.09, 0.125, 0.34] : [-0.09]) windowOn(k, [s * H, wy, z], [s, 0], opts.paint ? .145 : .08, opts.paint ? .092 : .07);   // +x: the stairs cover the rest
+    if (!opts.paint) windowOn(k, [s * 0.32, wy, zb], [0, -1], 0.08, 0.07);   // either side of the wide door
+    windowOn(k, [s * 0.2, wy, H], [0, 1], opts.paint ? .148 : .08, opts.paint ? .092 : .07);
   }
   terrace(k, -H, H, zb, H, top);
   // The yard's wall: planked, a dark coping along its top, posts with gold caps along it. The front runs either side
@@ -698,8 +714,8 @@ function wallKeep(k, H, top) {
   }
   // Roof terrace: gilded posts round it but for the gap where the stairs come up, the admirals' chairs.
   for (let i = -4; i <= 4; i++) for (const s of [-1, 1]) {
-    part(k, [i * 0.1, top + 0.06, s * 0.44], [0.02, 0.07, 0.02], Gold);
-    if (s < 0 || i * 0.1 < 0.22) part(k, [s * 0.44, top + 0.06, i * 0.1], [0.02, 0.07, 0.02], Gold);
+    part(k, [i * 0.1, top + 0.06, s * 0.44], [0.017, 0.07, 0.017], SideDark);
+    if (s < 0 || i * 0.1 < 0.22) part(k, [s * 0.44, top + 0.06, i * 0.1], [0.017, 0.07, 0.017], SideDark);
   }
   for (const s of [-1, 1]) part(k, [0, top + 0.1, s * 0.44], [0.9, 0.015, 0.015], Gold);
   part(k, [-0.44, top + 0.1, 0], [0.015, 0.015, 0.9], Gold);
@@ -714,7 +730,7 @@ function wallKeep(k, H, top) {
   const lift = (name, x, z, w, d) => {
     const k = opts.seatMounts ? pivot(roof) : roof;
     if (opts.seatMounts) opts.seatMounts.set(name, k);
-    const hole = takes(part(k, [x, top + 0.037, z], [w, 0.004, d], [0.04, 0.03, 0.03]));
+    const hole = takes(part(k, [x, top + 0.036, z], [w, 0.004, d], [0.04, 0.03, 0.03]));
     hole.name = `${name}Hole`;
     const doors = [];
     for (const e of [-1, 1]) {
@@ -760,11 +776,11 @@ function wallKeep(k, H, top) {
     thrones.push({ hole: seat.hole, doors: seat.doors, chair, table: t });
   });
   // Stairs up the keep's starboard side, rising toward the stern, a gilded handrail along their outer edge.
-  const Steps = 8, rise = KeepHeight / Steps, z0s = -0.36, z1s = 0.4, run = (z1s - z0s) / Steps;
+  const Steps = 8, rise = KeepHeight / Steps, z0s = -0.365, z1s = 0.395, run = (z1s - z0s) / Steps;
   for (let i = 0; i < Steps; i++) {
     const hgt = (i + 1) * rise;
-    takes(part(ship, [0.53, Deck + hgt / 2, z0s + (i + 0.5) * run], [0.15, hgt, run + 0.002], i % 2 ? WoodMid : Wood));
-    takes(part(ship, [0.53, Deck + hgt + 0.003, z0s + (i + 0.5) * run], [0.15, 0.006, run - 0.01], PlankLight));
+    takes(part(ship, [0.53, Deck + hgt / 2, z0s + (i + 0.5) * run], [0.15, hgt, run], i % 2 ? WoodMid : Wood));
+    takes(part(ship, [0.53, Deck + hgt + 0.003, z0s + (i + 0.5) * run], [0.14, 0.006, run - 0.01], PlankLight));
   }
   part(ship, [0.61, Deck + 0.03, z0s - 0.01], [0.025, 0.08, 0.025], Gold);
   bar(ship, [0.61, Deck + 0.08, z0s], [0.61, top + 0.1, z1s - 0.02], 0.015, Gold);
@@ -842,25 +858,22 @@ function squareTower(post, s, h) {
 for (const s of [-1, 1]) {
   const post = pivot(ship, [s * 0.745, Deck, -0.86]), h = 0.2;
   if (TowerStyle === 'new') { squareTower(post, s, h); continue; }
-  post.scale.set(0.9, 1, 0.9);
-  disc(post, [0, 0.02, 0], 0.3, 0.04, WoodDark);
-  disc(post, [0, 0.11, 0], 0.24, 0.16, WoodMid);
-  disc(post, [0, h - 0.01, 0], 0.34, 0.03, WoodDark).forEach(takes);   // the platform the guard stands on
-  disc(post, [0, h + 0.008, 0], 0.32, 0.01, Gold).forEach(takes);
-  // A light gilded rail round the platform, the same as the ship's, open over the ladder.
-  const ring = 0.15, railH = 0.07, open_ = a => a > 75 * D && a < 105 * D;
-  for (let k = 0; k < 12; k++) {
-    const a0 = k * 30 * D, a1 = (k + 1) * 30 * D;
-    if (!open_(a0)) part(post, [Math.cos(a0) * ring, h + railH / 2, Math.sin(a0) * ring], [0.016, railH, 0.016], Gold);
-    if (open_(a0) || open_(a1)) continue;
-    const m = (a0 + a1) / 2, len = 2 * ring * Math.sin(15 * D);
-    part(post, [Math.cos(m) * ring, h + railH, Math.sin(m) * ring], [0.022, 0.016, len + 0.01], Gold, [0, -m / D, 0]);
-    part(post, [Math.cos(m) * ring, h + railH * 0.45, Math.sin(m) * ring], [0.012, 0.01, len], GoldDark, [0, -m / D, 0]);
+  // Keep both defender sockets at their original coordinates. Low blue
+  // parapets shield the front and sides while the aft ladder stays clear.
+  post.scale.set(.84,1,.84);
+  disc(post,[0,.025,0],.27,.05,WoodDark);
+  disc(post,[0,.106,0],.24,.13,SideDark);
+  disc(post,[0,.169,0],.29,.026,Gold);
+  disc(post,[0,.194,0],.31,.026,Side).forEach(takes);
+  disc(post,[0,.21,0],.249,.01,PlankLight).forEach(takes);
+  for(const i of [-2,-1,0,1,2]){
+    const a=i*45*D, x=.138*Math.sin(a), z=-.138*Math.cos(a);
+    part(post,[x,.228,z],[.103,.048,.031],SideDark,[0,-i*45,0]);
+    part(post,[x,.258,z],[.112,.012,.038],Gold,[0,-i*45,0]);
   }
-  const sh = pivot(post, [s * 0.125, 0.1, 0], [0, 0, s * 90]);
-  disc(sh, [0, 0, 0], 0.1, 0.012, Side); disc(sh, [0, 0.008, 0], 0.06, 0.012, SideDark); disc(sh, [0, 0.014, 0], 0.025, 0.012, Gold);
-  for (const e of [-1, 1]) part(post, [e * 0.035, h / 2, 0.13], [0.012, h, 0.012], WoodDark);
-  for (let i = 1; i < 5; i++) part(post, [0, i * h / 5, 0.13], [0.08, 0.01, 0.01], WoodDark);
+  part(post,[0,.108,-.128],[.064,.064,.016],Gold,[0,0,45]);
+  for(const e of [-1,1]) part(post,[e*.042,.109,.135],[.014,.198,.014],WoodDark);
+  for(let i=1;i<=3;i++) part(post,[0,.052*i,.139],[.082,.012,.014],PlankLight);
   // Its top is a slot to build a defender on later; empty for now.
   pivot(post, [0, h + 0.015, 0]).name = 'Guard' + (s < 0 ? 0 : 1);
 }
@@ -875,52 +888,63 @@ for (const s of [-1, 1]) {
   const WindowRows = [Rail + (h - Rail) / 2];
   for (let z = z0; z < Stern - 0.02; z += 0.04) {
     const notch = z + 0.02 < zn;
-    takes(part(ship, [0, Deck + h / 2, z + 0.02], [notch ? 2 * xn : 2 * halfBeam(z + 0.02) - 0.08, h, 0.042], WoodMid));
+    takes(part(ship, [0, Deck + h / 2, z + 0.02], [notch ? 2 * xn : 2 * halfBeam(z + 0.02) - 0.08, h, 0.042], Wood));
     takes(part(ship, [0, Deck + h + 0.01, z + 0.02], [notch ? 2 * xn + 0.02 : 2 * halfBeam(z + 0.02) - 0.04, 0.02, 0.042], Plank));
   }
   // The door the helmsman goes in and out by: hinged on its starboard side, away from him as he comes, it swings out;
   // dark inside.
-  helmHole = takes(part(ship, [0, Deck + 0.12, z0 - 0.001], [0.12, 0.24, 0.004], [0.04, 0.03, 0.03])); helmHole.name = 'HelmDoorHole';
+  helmHole = takes(part(ship, [0, Deck + 0.12, z0 - 0.001], [0.11, 0.22, 0.004], [0.04, 0.03, 0.03])); helmHole.name = 'HelmDoorHole';
   helmDoor = pivot(ship, [0.06, Deck + 0.12, z0 - 0.003]); helmDoor.name = 'HelmDoor';
-  takes(part(helmDoor, [-0.06, 0, 0], [0.12, 0.24, 0.01], WoodDark));
+  takes(part(helmDoor, [-0.06, 0, 0], [0.12, 0.23, 0.01], WoodDark));
   takes(part(ship, [0, Deck + 0.25, z0 - 0.004], [0.14, 0.02, 0.01], Gold));
   // Windows on the front in the same rows and columns as the stern gallery's, but for the middle one, where the door is.
   for (const y of WindowRows) for (const s of [-1, 1]) for (const x of [0.18, 0.36]) {
     takes(part(ship, [s * x, Deck + y, z0 - 0.002], [0.1, 0.09, 0.004], Glass, [0, 0, 0], true));
   }
-  // A gilded rail closed all the way round the roof but at the head of each stair.
-  const roof = Deck + h + 0.02, railH = 0.08, zs = Stern - 0.05;
-  const edge = [];
-  for (let z = zn + 0.03; z < zs; z += 0.05) edge.push([halfBeam(z) - 0.06, z]);
-  edge.push([halfBeam(zs) - 0.06, zs]);
-  const run = (x0, z0_, x1, z1_) => {
-    const len = Math.hypot(x1 - x0, z1_ - z0_), yaw = Math.atan2(x1 - x0, z1_ - z0_) / D;
-    part(ship, [(x0 + x1) / 2, roof + railH, (z0_ + z1_) / 2], [0.025, 0.02, len + 0.02], Gold, [0, yaw, 0]);
-    part(ship, [(x0 + x1) / 2, roof + railH * 0.45, (z0_ + z1_) / 2], [0.015, 0.012, len + 0.01], GoldDark, [0, yaw, 0]);
-    const n = Math.max(1, Math.round(len / 0.07));
-    for (let i = 0; i <= n; i++) part(ship, [x0 + (x1 - x0) * i / n, roof + railH / 2, z0_ + (z1_ - z0_) * i / n], [0.018, railH, 0.018], Gold);
-  };
-  for (const s of [-1, 1]) for (let i = 0; i < edge.length - 1; i++) run(s * edge[i][0], edge[i][1], s * edge[i + 1][0], edge[i + 1][1]);
-  const xs = halfBeam(zs) - 0.06, xr = xn - 0.03, xo = xn + 0.18;
-  run(-xs, zs, xs, zs);
-  run(-xr, z0 + 0.03, xr, z0 + 0.03);
-  for (const s of [-1, 1]) {
-    run(s * xr, z0 + 0.03, s * xr, zn);
+  // One continuous cap. The bends terminate inside individual stanchions,
+  // each inset from the narrowest edge of the roof slice beneath it.
+  const roof=Deck+h+.02, railH=.08, aft=roof+railH;
+  const railPath=[[.98,.62,Deck+Rail+.008],[.859,.955,aft],[.824,1.055,aft],
+    [.768,1.14,aft],[.68,1.211,aft],[.55,1.255,aft]];
+  function railRun(x,z,u,v){
+    const yaw=Math.atan2(u-x,v-z)/D;
+    part(ship,[(x+u)/2,aft,(z+v)/2],[.03,.023,Math.hypot(u-x,v-z)+.01],Gold,[0,yaw,0]);
+  }
+  function stanchion(x,z,base=roof){
+    part(ship,[x,(base+aft)/2,z],[.022,aft-base,.022],SideDark);
+  }
+  railRun(-.55,1.255,.55,1.255);
+  for(let i=-2;i<=2;i++) stanchion(i*.184,1.255);
+  const xr=xn-.035;
+  railRun(-xr,z0+.035,xr,z0+.035);
+  for(let i=-3;i<=3;i++) stanchion(i*xr/4,z0+.035);
+  for(const s of [-1,1]){
+    railRun(s*xr,z0+.035,s*xr,zn-.015);
+    stanchion(s*xr,z0+.035);
+    stanchion(s*xr,zn-.015);
+    for(let j=1;j<railPath.length;j++){
+      const [x,z]=railPath[j];
+      stanchion(s*x,z);
+      if(j>1) railRun(s*railPath[j-1][0],railPath[j-1][1],s*x,z);
+    }
     // One straight flight aft from the deck in front of the castle, up through the notch onto the roof.
     const zb0 = zn - Steps * run_;
     for (let i = 0; i < Steps; i++) {
       const y = (i + 1) * rise;
-      takes(part(ship, [s * (xn + 0.09), Deck + y / 2, zb0 + (i + 0.5) * run_], [0.18, y, run_ + 0.002], i % 2 ? Plank : PlankLight));
+      takes(part(ship, [s * (xn + 0.09), Deck + (y + 0.005) / 2, zb0 + (i + 0.5) * run_], [0.18, y - 0.005, run_], i % 2 ? Plank : PlankLight));
     }
-    // A handrail up its open outer side.
-    const hr = 0.08;
-    const path = [[xo - 0.01, Deck + rise + hr, zb0 + 0.005], [xo - 0.01, roof + railH, zn]];
-    for (let i = 0; i < path.length - 1; i++)
-      bar(ship, [s * path[i][0], path[i][1], path[i][2]], [s * path[i + 1][0], path[i + 1][1], path[i + 1][2]], 0.018, Gold);
-    for (const [x, y, z] of path) part(ship, [s * x, y - hr / 2, z], [0.022, hr, 0.022], GoldDark);
+    const [ax,az,ay]=railPath[0], [bx,bz,by]=railPath[1];
+    bar(ship,[s*ax,ay,az],[s*bx,by,bz],.025,Gold);
+    for(const f of [0,.33,.66]){
+      const x=s*(ax+(bx-ax)*f), z=az+(bz-az)*f, y=ay+(by-ay)*f;
+      part(ship,[x,(Deck+y)/2,z],[.031,y-Deck,.031],SideDark);
+    }
   }
   // Stern gallery: a row of lit windows across the back, a gold paw on the transom under them.
-  const zb = Stern + 0.003;   // just proud of the castle's back wall
+  // A dark gallery band frames the warm lights, with a thin brass sill.
+  takes(part(ship,[0,Deck+WindowRows[0],Stern+.004],[.968,.135,.014],SideDark));
+  part(ship,[0,Deck+WindowRows[0]-.076,Stern+.008],[.984,.017,.021],Gold);
+  const zb = Stern + 0.016;   // just proud of the castle's back wall
   for (const y of WindowRows) for (let i = -2; i <= 2; i++) {
     takes(part(ship, [i * 0.18, Deck + y, zb], [0.1, 0.09, 0.004], Glass, [0, 0, 0], true));
   }
@@ -972,7 +996,7 @@ const rigs = [], stays = [];
 let sailFace = null;
 function sailFaceMat() {
   if (!sailFace) {
-    const url = typeof window !== 'undefined' && window.DefaultFlag, tex = url ? new THREE.TextureLoader().load(url) : null;
+    const url = typeof window !== 'undefined' && window.DefaultFlag, tex = livery || (url ? new THREE.TextureLoader().load(url) : null);
     if (tex) tex.colorSpace = THREE.SRGBColorSpace;
     sailFace = new THREE.MeshLambertMaterial(tex ? { map: tex } : { color: new THREE.Color(...Sail) });
   }
@@ -980,9 +1004,16 @@ function sailFaceMat() {
 }
 function sail(parent, at, w, hgt) {
   const s = pivot(parent, at); sails.push(s);
-  // One sheet with its thickness, its picture on its own front face (toward the bow) only, the back plain cloth.
+  // The export keeps the original single-sided design and cloth material slots.
   const m = part(s, [0, -hgt / 2, 0], [w, hgt, 0.01], Sail); m.userData.picture = 'front';
-  m.material = [0, 1, 2, 3, 4].map(() => m.material).concat(sailFaceMat());
+  m.material = livery ? [m.material,sailFaceMat()] : [0,1,2,3,4].map(()=>m.material).concat(sailFaceMat());
+  if(livery){
+    // Both faces carry the same device. Four narrow edges share one draw.
+    m.geometry=box.clone();
+    m.geometry.clearGroups();
+    m.geometry.addGroup(0,24,0);
+    m.geometry.addGroup(24,12,1);
+  }
 }
 (function masts() {
   const Hatch = 0.18;

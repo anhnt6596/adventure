@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="vi"><head><meta charset="utf-8"><title>island</title>
+<html lang="vi"><head><meta charset="utf-8"><title>Đảo Chó · Adventure</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
   body { margin:0; padding:24px 32px; background:#1d1d1f; color:#e8e8ea; font-family:"Segoe UI",system-ui,sans-serif; }
   h2 { margin:0 0 6px; font-size:22px; } h3 { font-size:16px; margin:30px 0 4px; }
@@ -11,9 +12,81 @@
   .lbl { font-size:12px; font-weight:700; fill:#1b1b2a; }
   .tag { font-size:11px; fill:#fff; font-weight:700; }
   ul { margin:6px 0 0; padding-left:20px; max-width:960px; color:#c9c9d1; font-size:14px; line-height:1.55; }
+  body {padding:0}
+  #model {position:relative;height:100dvh;overflow:hidden;background:#188db6;color:#173952}
+  #model canvas {display:block;cursor:grab}
+  #model canvas:active {cursor:grabbing}
+  #model header,#model aside,#model footer {position:absolute;z-index:1}
+  #model header {left:3%;top:4%;color:white;text-shadow:0 2px 4px #16496966;pointer-events:none}
+  #model h1 {font-size:clamp(26px,3vw,46px);margin:0;letter-spacing:-.04em}
+  #model small {font-size:11px;font-weight:800;letter-spacing:.18em;color:#fff1aa}
+  #model aside {right:3%;top:4%;display:grid;gap:6px;text-align:right;color:white;font-weight:600;font-size:12px}
+  #model footer {bottom:3%;left:50%;transform:translateX(-50%);width:96%;display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+  #model nav,#model label,#model aside div {display:flex;align-items:center;padding:5px;background:#103450ed;border:1px solid #ffffff50;border-radius:17px;box-shadow:0 4px 12px #002e4630}
+  #model button,#model a {background:none;border:none;border-radius:12px;padding:10px 13px;color:white;font:700 14px "Segoe UI",sans-serif;cursor:pointer;text-decoration:none}
+  #model button:hover,#model a:hover {background:#ffffff24}
+  #model button[aria-pressed=true] {background:#ffcc56;color:#12334a;box-shadow:inset 0 -3px #eb9329}
+  #model label {padding:10px 17px;gap:10px;color:white;font-size:14px;font-weight:bold}
+  #model input {accent-color:#ffca45;width:clamp(90px,12vw,185px)}
+  #model select {background:#215171;color:white;border:0;border-radius:10px;padding:9px;font:700 13px "Segoe UI",sans-serif;cursor:pointer}
+  #model select:valid {color:#ffda74}
+  #purse {display:flex;gap:5px;align-items:center;padding:2px 12px 2px 5px;border-right:1px solid #ffffff40;font-size:17px}
+  #purse img {width:26px}
+  #model .pickup {position:absolute;left:0;top:0;width:48px;height:48px;padding:0;pointer-events:none;background:none}
+  #model .pickup img {width:35px;filter:drop-shadow(0 0 5px white);animation:bob 1.7s ease-in-out infinite}
+  #model .pickup::before {content:"";position:absolute;inset:32px 5px 2px;border:2px solid #c9fbff;border-radius:50%;animation:ripple 1.7s ease-out infinite}
+  #model .pickup::after {content:"✦";position:absolute;right:1px;top:-4px;color:white;animation:glint 1.7s ease-out infinite}
+  #model .reward {position:absolute;z-index:3;pointer-events:none;width:35px}
+  @keyframes bob {0%,100%{transform:translateY(-2px)}50%{transform:translateY(-8px)}}
+  @keyframes ripple {from{transform:scale(.55)}to{transform:scale(1.26);opacity:0}}
+  @keyframes glint {0%,100%{transform:scale(0)}40%{transform:scale(1.3)}}
+  #plan {padding:24px;overflow:auto}
+  #loading {position:absolute;top:45%;width:100%;text-align:center;color:white;pointer-events:none}
+  @media(max-width:1390px),(max-height:520px){
+    #model button,#model a {padding:7px;font-size:12px}
+    #model header,#model aside {top:2%}
+    #model footer {gap:4px;bottom:2%}
+    #model nav {flex-wrap:wrap;justify-content:center}
+  }
+  @media(max-width:740px){#model header span {display:none}}
+  @media(max-width:480px){#model aside {top:1%;right:1%} #model header small {display:none} #purse {padding:0 5px}}
 </style></head><body>
+<section id="model">
+  <header><small>VƯƠNG QUỐC CHÓ</small><h1>Đảo nhà</h1><span>Kéo để xoay · Cuộn để thu phóng</span></header>
+  <aside><div><span id="purse"><img src="icons/gem.svg" alt="Kim cương"><output id="gems" aria-live="polite">0</output></span><button id="spin" aria-pressed="false">↻ Tự xoay</button><a href="#plan">Sơ đồ ↓</a></div><span id="stats"></span></aside>
+  <span id="loading">Đang tải mô hình…</span>
+  <footer>
+    <nav><button>Toàn đảo</button><button>Cảng</button><button>Xóm bô lão</button><button>Bệ bảo vật</button>
+      <select id="place" aria-label="Đến địa điểm" required>
+        <option disabled value="" selected>Khám phá đảo</option>
+        <optgroup label="Trên cao"><option>Chòi cao</option><option>Khinh khí cầu</option><option>Hải đăng</option></optgroup>
+        <optgroup label="Sinh hoạt"><option>Xóm chài</option><option>Vườn quả</option><option>Ruộng lúa</option><option>Giếng làng</option><option>Trường học</option><option>Sân huấn luyện</option></optgroup>
+        <optgroup label="Lâu đài"><option>Vườn bậc thang</option><option>Vườn sau</option></optgroup>
+        <option>Tiệm rương</option>
+        <option>Tàu từ trên cao</option>
+      </select>
+    </nav>
+    <label>Nước ngập <input id="tide" type="range" min="0" max="100" value="0" aria-label="Mức nước rút"> Nước rút</label>
+  </footer>
+</section>
+<script src="fleet-paint.js"></script>
+<script src="island-ship.js"></script>
+<script src="island-gems.js"></script>
+<script src="island.js"></script>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+try {
+  const THREE = await import('three');
+  const {OrbitControls} = await import('https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js');
+  buildDogIsland(THREE, OrbitControls);
+} catch(error) {
+  document.querySelector('#loading').textContent = 'Không tải được mô hình 3D. Kiểm tra kết nối và WebGL.';
+  console.error(error);
+}
+</script>
+<section id="plan"><a href="#model" style="color:#ffcc56">↑ Xem mô hình 3D</a>
 
-<h2>Đảo vương quốc chó — xoay vòng quanh, nhìn từ trên xuống</h2>
+<h2>Sơ đồ ý tưởng ban đầu · Đảo vương quốc chó</h2>
 <p class="subtitle">1 ô lưới = 1 ô. Camera xoay quanh đảo 360° nên đảo gần tròn (khoảng 31×22 ô, hơi bè ngang cho màn hình ngang) và các bậc địa hình đồng tâm: hướng nào nhìn vào cũng là "hàng trước". Màu càng đậm = càng cao. Viền nét đứt = công trình chỉ xuất hiện khi tính năng đó mở.</p>
 
 <svg width="960" height="540" viewBox="0 0 960 540">
@@ -263,4 +336,4 @@
   <li>Cả tàu khoảng 4 ô ngang × 4.5 ô dọc, to hơn chỗ 2×2 của nhà chính bây giờ: phần dư lấn vào ô xây quanh base, ô xây quanh tàu sẽ sửa lại theo tàu: ưu tiên hình tàu đẹp, không ép tàu vào 2×2. Lính gác base đứng ở hai góc mũi (thay 2 tháp góc nhà chính).</li>
   <li>Còn chốt: tháp, mỏ vàng của người chơi vẫn xây trên bãi biển (giữ lưới) — mình đang mặc định vậy.</li>
 </ul>
-</body></html>
+</section></body></html>

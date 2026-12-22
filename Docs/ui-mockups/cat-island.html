@@ -1,28 +1,72 @@
 <!DOCTYPE html>
-<html lang="vi"><head><meta charset="utf-8"><title>cat island</title>
+<html lang="vi"><head><meta charset="utf-8"><title>Quần đảo Mèo</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-  body { margin:0; background:#1d1d1f; color:#e8e8ea; font-family:"Segoe UI",system-ui,sans-serif; overflow:hidden; }
-  #ui { position:absolute; left:16px; top:12px; max-width:460px; }
-  h2 { margin:0 0 6px; font-size:20px; text-shadow:0 1px 2px #000; }
-  p { margin:0 0 8px; color:#eef; font-size:13px; line-height:1.45; text-shadow:0 1px 2px #000; }
-  button { margin:0 6px 6px 0; padding:6px 12px; border:0; border-radius:4px; background:#3f7fd6; color:#fff; font-weight:700; cursor:pointer; }
-  button.alt { background:#555a66; }
+body{margin:0;overflow:hidden;font:600 13px 'Segoe UI',sans-serif;color:#fff;background:#1188b0}
+#ui{position:absolute;inset:16px 16px auto;pointer-events:none}
+nav,aside,details{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+nav{justify-content:space-between}
+aside,details{pointer-events:auto;background:#103251ed;border:1px solid #ffffff49;border-radius:16px;padding:6px;box-shadow:0 4px 16px #033c633a}
+select,button,summary{font:inherit;cursor:pointer;padding:9px 12px;border:0;color:white;border-radius:10px;background:#235276}
+button:hover,summary:hover{background:#296b92}
+#preset,#apply,#shot{background:#ffcd65;color:#4a2815;font-weight:800}
+#preset{font-size:15px}
+details{display:block;margin-top:8px;width:fit-content;max-width:240px;max-height:calc(100dvh - 158px);overflow:auto}
+summary{background:transparent}
+label{display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:4px;padding:3px}
+label select{width:140px;padding:9px 6px}
+input[type=checkbox]{accent-color:#ffcd65;cursor:pointer;width:16px;height:16px}
+button:disabled{opacity:.5;cursor:default}
+details button{margin:3px}
+footer{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);white-space:nowrap;text-shadow:0 1px 4px #003250}
+#trisCount{padding:6px;display:block}
+@media(max-width:760px){#ui{inset:6px 6px auto}nav{justify-content:center}button,select,#preset{padding:6px;font-size:12px}footer{display:none}}
+#fortPanel[open]{width:240px}
+#fortPanel summary,#fortStatus{color:#ffda87}
+#fortStyle{width:100%}
+#fortStatus{display:inline-block;padding:8px}
+#fortPanel button{padding:7px 9px}
+#startFort:not(:disabled){background:#ffcd65;color:#4a2815}
+@media(max-width:680px){
+ #fortPanel[open]{position:fixed;bottom:8px;left:50%;transform:translateX(-50%)}
+ #ui:has(#fortPanel[open]) details:not(#fortPanel){display:none}
+}
 </style></head><body>
 <div id="ui">
-  <h2>Đảo mèo số 1 (màn 1–20) — xem trước 3D</h2>
-  <p>Khu combat là dải phẳng từ chân cầu tới nhà chính mèo: đường đá nối cầu vào nhà, nền gạch quanh nhà (ô xây). Phần còn lại của đảo là trang trí: đồi bậc thang, làng mèo, ngọn hải đăng, cầu tàu cá. Phía chó là biển, tàu cập ở chân cầu.<br>Kéo trái: xoay · kéo phải: dời · cuộn: zoom.</p>
-  <button id="arrive">Tàu tới cập bến</button>
-  <button id="shot">Cảnh cập bến (camera)</button>
-  <button id="land">Tàu cập / ra khơi</button>
-  <button id="flat" class="alt">Chỉ khu combat</button>
-  <button id="cam" class="alt">Góc camera trận</button>
-  <button id="fogBtn" class="alt">Ẩn sương</button>
-  <button id="waterBtn" class="alt">Ẩn nước</button>
-  <button id="trisBtn" class="alt">Hiện tris</button>
-  <button id="brickBtn" class="alt">Gạch: texture</button>
-  <span id="trisCount" style="display:none; color:#123a52; font-weight:700"></span>
+<nav><aside><select aria-label="Đảo mẫu" id="preset"><option value="" disabled selected>Đảo phối riêng</option></select><button id="mix">Trộn mẫu</button></aside>
+<aside><button id="overview">Toàn đảo</button><button id="cam">Góc trận</button><button id="dock">Tàu</button><button id="shot">Cảnh cập bến</button></aside></nav>
+<details id="fortPanel" name="tools"><summary>Nhà chính Mèo</summary>
+<select id="fortStyle" aria-label="Nhà chính"></select>
+<button id="prevFort">‹ Trước</button><button id="nextFort">Sau ›</button><button id="resetFort">Đặt lại</button>
+<div id="bossTest" hidden>
+<button id="startFort">Boss xuất trận</button>
+<output id="fortStatus"></output>
+</div></details>
+<details name="tools"><summary>Phối cảnh đảo</summary>
+<div style="margin:6px;color:#ffda86">Tích để giữ khi trộn</div>
+<label>Dáng đảo<select id="shape"></select></label><label>Cây<select id="tree"></select></label>
+<label>Kiểu nhà<select id="home"></select></label><label>Màu đất<select id="soil"></select></label>
+<label>Sơn nhà<select id="paint"></select></label><label>Nước<select id="water"></select></label>
+<button id="apply">Dựng đảo</button><button id="roll">Ngẫu nhiên</button></details>
+<details name="tools"><summary>Kiểm tra mô hình</summary>
+<button id="arrive">Tàu tới</button><button id="land">Cập / ra khơi</button>
+<button id="flat">Chỉ khu combat</button><button id="fogBtn">Ẩn sương</button>
+<button id="waterBtn">Ẩn nước</button><button id="trisBtn">Hiện tris</button>
+<button id="brickBtn">Ẩn góc ô xây</button><span id="trisCount" style="display:none"></span></details>
+<footer>Kéo để xoay · Cuộn để thu phóng · Kéo chuột phải để di chuyển</footer>
 </div>
+<script src="cat-homes.js"></script>
+<script src="cat-flora.js"></script>
+<script src="cat-shapes.js"></script>
+<script src="cat-dream.js"></script>
+<script src="cat-magic.js"></script>
+<script src="cat-cube.js"></script>
+<script src="cat-karst.js"></script>
+<script src="cat-kit.js"></script>
+<script src="cat-forts.js"></script>
 <script src="cloths.js"></script>
+<script src="fleet-paint.js"></script>
+<script src="scene-batches.js"></script>
 <script src="ship-model.js"></script>
 <script type="importmap">{ "imports": {
   "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
@@ -54,36 +98,11 @@ THREE.ShaderChunk.fog_fragment = `
 // x*2..x*2+2 by y*2..y*2+2.
 const Tile = 2;
 const WaterY = -0.72;     // the ship's waterline (0.2 hold widths below its deck)
-// Behind the island, which no camera ever sees (it turns, but never round to the back): its back half, past the
-// middle of its land (backLine), and anything past its back coast; each island's own shape decides where that is.
-// No beach and no rocks there; its earth walls stay (see below), so the island stands as one solid block.
-let backRows = null, backLine = 0;
-// pastCoast only: just what lies past the back coast, column by column (the seabed: its sides show from the front).
-function behind(x, z, pastCoast = false) {
-  if (!backRows) {
-    backRows = new Map();
-    let sum = 0, n = 0;
-    for (const k of landSet) {
-      const [cx, cy] = k.split(',').map(Number);
-      backRows.set(cx, Math.max(backRows.get(cx) ?? -Infinity, cy));
-      sum += (cy + 0.5) * Tile; n++;
-    }
-    backLine = sum / n;
-  }
-  if (!pastCoast && z > backLine) return true;
-  // Overlapping the land's edges (its back, and the steps between columns): no strip of seabed left along them.
-  for (const dx of [0, -0.7, 0.7]) {
-    const row = backRows.get(Math.floor((x + dx) / Tile));
-    if (row !== undefined && z >= (row + 1) * Tile - 0.7) return true;
-  }
-  return false;
-}
-const BackDepth = 4.4;   // behind the island the seabed drops to the open depth right at the land: no sand shows
-const BackDepthLeft = 3;  // ...but less on its -x side
-const TierH = 0.9;        // one terrace step of the decorative land
+// Every shore is visible in orbit, including the rear islands.
+const TierH = 1.43;        // one terrace step of the decorative land
 
 // ---------- the combat strip: CardBattle_L1's cells from the bridge's foot to the cat base, flat at y = 0 ----------
-// Rows 23..26 of the map, x 17..22; row 22 is the landing at the bridge's foot. B brick (build cells), C the base's
+// Rows 23..26 of the map, x 17..22; row 22 is the landing at the bridge's foot. B build cells, C the base's
 // 2x2, R the road from the bridge to the base's door, g grass.
 const CombatRows = {
   26: 'BBBBBB',
@@ -102,7 +121,7 @@ const isBridge = (x, y) => x >= 19 && x <= 20 && y >= 19 && y <= 21;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(FogColor);
 scene.fog = new THREE.Fog(FogColor, FogStart, FogEnd);
 const renderer = new THREE.WebGLRenderer({ antialias:true });
-renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.setPixelRatio(Math.min(1.75,devicePixelRatio)); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true;
 document.body.appendChild(renderer.domElement);
 const camera = new THREE.PerspectiveCamera(20, innerWidth/innerHeight, 0.5, 400);
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -120,7 +139,18 @@ function battleView() {
   camera.fov = BattleCam.fov; camera.updateProjectionMatrix();
   camera.position.copy(eye); controls.target.copy(target);
 }
-battleView();
+function overview(){
+  const shape=CatKit.shape;
+  const target=shape===CatCube?new THREE.Vector3(31,4,-50):shape===CatKarst?new THREE.Vector3(44,2,-55):
+    shape===CatDream?new THREE.Vector3(25,3,-50):shape===CatMagic?new THREE.Vector3(54,3,-51):
+    shape===CatShapes.chain?new THREE.Vector3(42,1,-54):shape===CatShapes.ridge?new THREE.Vector3(40,3,-54):
+    new THREE.Vector3(CatKit.boss?40:41,1,CatKit.boss?-53:-49.8);
+  camera.fov=32; camera.updateProjectionMatrix();
+  controls.target.copy(target);
+  camera.position.copy(target).addScaledVector(new THREE.Vector3(shape===CatShapes.ridge ? .63 : shape===CatMagic ? -.28 : .27,.56,.82).normalize(),
+    Math.max(81,115/camera.aspect)*(shape===CatKarst?1.41:shape===CatCube?1.28:shape===CatDream?1.24:shape===CatMagic?1.26:shape===CatShapes.chain?1.24:CatKit.boss?1.19:shape===CatShapes.ridge?1.15:shape===CatShapes.cove?1.11:1));
+}
+overview();
 scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa77, 1.1));
 const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(20, 50, -26); sun.castShadow = true;
 sun.target.position.set(40, 0, -56); scene.add(sun.target);
@@ -129,7 +159,8 @@ Object.assign(sun.shadow.camera, { left:-42, right:42, top:42, bottom:-42, near:
 addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 const world = new THREE.Group(); world.scale.set(1, 1, -1); scene.add(world);
 
-const M = DogShipModel(THREE, world);
+const M = DogShipModel(THREE, world, {paint:FleetPaint});
+batchShip(THREE,M);
 const { box, mat, D } = M;
 function pivot(parent, at=[0,0,0], euler=[0,0,0]) {
   const g = new THREE.Group(); g.position.set(...at); g.rotation.set(euler[0]*D, euler[1]*D, euler[2]*D, 'YXZ'); parent.add(g); return g;
@@ -144,11 +175,13 @@ const openBox = (() => {
   g.setIndex(keep); g.clearGroups(); return g;
 })();
 function part(parent, center, size, col, euler=[0,0,0], glow=false) {
-  const still = (parent === top || parent === dressing) && Math.abs(euler[0]) < 10 && Math.abs(euler[2]) < 10 && Math.abs(euler[1]) < 30;
+  const still = Math.abs(euler[0]) < 10 && Math.abs(euler[2]) < 10;
   const m = new THREE.Mesh(still ? openBox : box, mat(col, glow)); m.position.set(...center); m.scale.set(...size);
   // An open box still casts its full shadow.
   if (still) m.material.shadowSide = THREE.DoubleSide;
-  m.rotation.set(euler[0]*D, euler[1]*D, euler[2]*D, 'YXZ'); m.castShadow = m.receiveShadow = true; parent.add(m); return m;
+  m.rotation.set(euler[0]*D, euler[1]*D, euler[2]*D, 'YXZ'); m.castShadow = true;
+  m.receiveShadow = parent===top || size.filter(a=>a>=.55).length>=2;
+  m.userData.block=true; parent.add(m); return m;
 }
 // Repeatable dressing: the same island every load.
 let seed = 7;
@@ -167,13 +200,12 @@ function noise2(x, y, s) {
   return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
 }
 
-const Grass=[0.49,0.76,0.35], Brick=[0.78,0.5,0.38], Road=[0.72,0.7,0.66], Path=[0.8,0.68,0.48],
-      Dirt=[0.55,0.38,0.24], Cliff=[0.62,0.5,0.38], Rock=[0.58,0.56,0.54], RockDark=[0.44,0.43,0.43], Sand=[0.93,0.84,0.6], SandWet=[0.82,0.72,0.5],
-      Trunk=[0.55,0.4,0.25], Leaf=[0.3,0.65,0.28], LeafDark=[0.22,0.52,0.22], Wood=[0.52,0.34,0.2], WoodDark=[0.32,0.2,0.12],
-      CatRed=[0.86,0.27,0.24], CatDark=[0.6,0.16,0.15], Stone=[0.82,0.79,0.73], StoneDark=[0.6,0.58,0.55], Fish=[0.7,0.78,0.86],
-      Wall=[0.95,0.88,0.74], White=[0.97,0.95,0.9], Glass=[0.6,0.82,0.95], Lamp=[1,0.88,0.45],
-      Yarn=[[0.93,0.4,0.55],[0.45,0.6,0.95],[0.98,0.78,0.3]], Gold=[1,0.8,0.2];
-
+const rgb=hex=>new THREE.Color(hex).toArray();
+const [Grass,Dirt,Cliff,Sand,Stone,Brick,CatRed,CatDark,Wall,Leaf,LeafDark]=CatKit.colors.map(rgb);
+const [Road,Path,Rock,RockDark,Trunk,Wood,WoodDark,StoneDark,Fish,White,Glass,Lamp,Gold,Ink]=
+  [0xe3cbad,0xffcd83,0x928591,0x615972,0x894523,0xb96636,0x602f26,0x877078,0x70cfe2,0xfff7dc,0x21607c,0xffce57,0xffbb28,0x332133].map(rgb);
+const SandWet=tint(Sand,.8), Yarn=[0xef4f6d,0x4082cf,0xffc84a].map(rgb);
+const kitContext={T:THREE,part,pivot,Wall,CatRed,CatDark,Wood,WoodDark,Gold,Glass,White,Stone,StoneDark,Lamp,Leaf,LeafDark,tint,Trunk,rgb};
 const flags = [];
 const top = new THREE.Group(), dressing = new THREE.Group();
 world.add(top); world.add(dressing);
@@ -186,22 +218,33 @@ for (let y = CY0; y <= 44; y++) for (let x = 0; x <= 40; x++) {
   const half = v <= 6 ? 7 + v * 0.8 : 11.8 - (v - 6) * 0.45;
   const side = u < 0 ? -u - (noise1(v / 2.5, 11) - 0.5) * 3 : u - (noise1(v / 2.5, 12) - 0.5) * 3;
   const back = 13 + (noise1((u + 30) / 3, 7) - 0.5) * 4 - Math.pow(Math.abs(u) / 12, 2) * 5;
-  if (inCombat(x, y) || (side <= half && v <= back)) landSet.add(key(x, y));
+  if (inCombat(x,y) || (CatKit.shape.land ? CatKit.shape.land(x,y) : side <= half && v <= back)) landSet.add(key(x, y));
 }
 const land = (x, y) => landSet.has(key(x, y));
 const sides = [[1,0],[-1,0],[0,1],[0,-1]];
 
 // Terraces: flat round the combat strip and along the front shore, climbing toward the sides and the back so the
 // strip sits in a bowl the battle camera looks into.
+const chain=CatKit.shape===CatShapes.chain, cove=CatKit.shape===CatShapes.cove, ridge=CatKit.shape===CatShapes.ridge;
+const fantasy=!!CatKit.shape.decorate;
 const tierMap = new Map();
 function tier(x, y) {
   if (!land(x, y)) return -1;
+  if(CatKit.shape.tier) return CatKit.shape.tier(x,y);
   const k = key(x, y); if (tierMap.has(k)) return tierMap.get(k);
   const d = Math.max(CX0 - x, 0, x - CX1, CY0 - y, y - CY1);
   let h = 0;
   if (d > 1 && y - CY0 > 1) {
     const score = (d - 1) * 0.45 + Math.max(0, y - CY1) * 0.25 + (noise2(x / 3.5, y / 3.5, 5) - 0.5) * 1.6;
     h = Math.max(0, Math.min(3, Math.floor(score)));
+    // Wide steps through the village, a low fishing quay to the east.
+    if(x>=23 && y<=26) h=Math.min(h,Math.max(0,y-24));
+    if(x<16 && y>=27) h=Math.max(0,Math.min(4,Math.floor(score+.5)));
+    if(!CatKit.boss && y>=30) {
+      const ridge=Math.floor((y-27)*.86 - Math.abs(x-19)*.34 + noise2(x*.38,y*.32,61));
+      h=Math.max(h,Math.min(5,ridge));
+    }
+    if(!CatKit.boss && x>=23 && x<=25 && y>=28 && y<=30) h=1;
   }
   tierMap.set(k, h); return h;
 }
@@ -209,8 +252,40 @@ const topY = (x, y) => tier(x, y) * TierH;
 
 // Paths out of the strip: left to the village, right down to the fishing jetty, back up to the lighthouse.
 function walk(x, y, dx, dy) { const cells = []; while (land(x, y)) { cells.push([x, y]); x += dx; y += dy; } return cells; }
-const pathLeft = walk(CX0 - 1, 24, -1, 0), pathRight = walk(CX1 + 1, 24, 1, 0), pathBack = walk(20, CY1 + 1, 0, 1);
-const paths = [pathLeft, pathRight, pathBack];
+const pathLeft = walk(CX0 - 1, 24, -1, 0), pathRight = walk(chain?28:CX1+1,24,1,0), pathBack = walk(20, CY1 + 1, 0, 1);
+const paths = [pathLeft, pathRight];
+// Route a path through successive landings. Each cell remains on its original tier.
+function trail(...points){
+  const cells=[points[0]];
+  for(const [u,v] of points.slice(1)){
+    let [x,y]=cells.at(-1);
+    while(x!==u || y!==v){
+      if(x!==u)x+=Math.sign(u-x); else y+=Math.sign(v-y);
+      if(!land(x,y))throw Error('Offshore path at '+x+','+y);
+      cells.push([x,y]);
+    }
+  }
+  paths.push(cells);
+}
+if(chain){
+  paths.push(walk(11,24,-1,0),walk(30,25,0,1),walk(30,34,0,1));
+  trail([22,33],[22,35],[20,35],[20,36]);
+  trail([24,36],[23,36],[23,35],[22,35]);
+  trail([15,35],[17,35],[17,36],[20,36]);
+  trail([9,29],[9,24]);
+}else if(cove){
+  paths.push(walk(11,24,-1,0));
+  trail([23,26],[23,29],[24,29],[24,30],[27,30],[27,31],[31,31],[31,33],[32,33]);
+}else if(ridge){
+  trail([16,27],[16,29],[19,29],[19,31],[16,31],[16,33],[20,33],[20,35],[23,35],[23,37],[26,37],[26,39]);
+}else if(CatKit.boss){
+  for(const x of [15,25]){
+    const bend=x<20?17:23;
+    trail([x,24],[x,29],[bend,29],[bend,31],[20,31]);
+  }
+}else if(fantasy){
+  for(const route of CatKit.shape.trails||[]) trail(...route);
+}else paths.push(pathBack);
 const onPath = new Set(paths.flat().map(([x, y]) => key(x, y)));
 
 // ---------- the land: combat cells in `top`, everything else is dressing ----------
@@ -237,9 +312,6 @@ const groundCells = [], earthCells = [];
 for (const k of landSet) {
   const [x, y] = k.split(',').map(Number);
   if (inCombat(x, y)) {
-    const c = combatCell(x, y);
-    // The road's cells are grass: the path from the bridge to the gate is laid over them (gatePath).
-    groundCells.push({ x, y, kind: 'top|0|' + (c === 'B' || c === 'C' ? 'brick' : 'grass') });
     earthCells.push({ x, y, kind: '0' });
     continue;
   }
@@ -247,12 +319,13 @@ for (const k of landSet) {
   groundCells.push({ x, y, kind: 'dress|' + t + '|' + (onPath.has(k) ? 'path' : 'grass') });
   earthCells.push({ x, y, kind: String(t) });
 }
-// The courtyard's cells (B, C) are mortar: the brick pavers are laid on them (courtyard).
-const Mortar = [0.52, 0.36, 0.3];
-const Ground = { road: Road, grass: Grass, brick: Mortar, path: Path };
+// Only terrain outside the playable lawn needs separate top faces.
+const groundFace=openBox.clone();
+groundFace.setIndex(Array.from(box.index.array.slice(12,18)));
+const Ground = { grass: Grass, path: Path };
 merged(groundCells, (c, w, h) => {
   const [group, t, col] = c.kind.split('|'), y = t * TierH;
-  part(group === 'top' ? top : dressing, [(c.x + w / 2) * Tile, y - 0.05, (c.y + h / 2) * Tile], [w * Tile, 0.1, h * Tile], Ground[col]);
+  part(group === 'top' ? top : dressing, [(c.x + w / 2) * Tile, y - 0.05, (c.y + h / 2) * Tile], [w * Tile, 0.1, h * Tile], Ground[col]).geometry=groundFace;
 });
 // The earth under the ground: the island's outer walls, so it stands as one solid block, its back and its back half
 // too. A cell's wall on a side (all four, +z included) goes up from its neighbour's top (or the sea's floor where
@@ -260,11 +333,11 @@ merged(groundCells, (c, w, h) => {
 // covers them) and no bottoms.
 {
   const Bottom = WaterY - 5.6,   // below the deepest seabed, so no gap opens under the cliffs
-   earthTop = (x, y) => land(x, y) ? (inCombat(x, y) ? 0 : tier(x, y)) * TierH - 0.1 : Bottom;
+   earthTop = (x, y) => land(x, y) ? (inCombat(x, y) ? 0 : tier(x, y)) * TierH : Bottom;
   const walls = { cliff: [], dirt: [] };
   const quad = (list, p0, p1, p2, p3) => list.push(...p0, ...p1, ...p2, ...p0, ...p2, ...p3);
   for (const c of earthCells) {
-    const { x, y } = c, t = Number(c.kind), top = t * TierH - 0.1, list = t > 0 ? walls.cliff : walls.dirt;
+    const { x, y } = c, t = Number(c.kind), top = t * TierH, list = t > 0 ? walls.cliff : walls.dirt;
     const x0 = x * Tile, x1 = x0 + Tile, z0 = y * Tile, z1 = z0 + Tile;
     let lo = earthTop(x + 1, y);   // +x
     if (lo < top) quad(list, [x1, lo, z0], [x1, lo, z1], [x1, top, z1], [x1, top, z0]);
@@ -278,8 +351,25 @@ merged(groundCells, (c, w, h) => {
   for (const [k, col] of [['cliff', Cliff], ['dirt', Dirt]]) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(walls[k], 3));
+    // The wall strip starts at its lower edge. Wind both triangles outwards.
+    const indices=[];
+    for(let i=0;i<walls[k].length/3;i+=3)indices.push(i,i+2,i+1);
+    g.setIndex(indices);
     g.computeVertexNormals();
-    const m = new THREE.Mesh(g, mat(col)); m.material.shadowSide = THREE.DoubleSide;
+    // Layered rock with a grass lip, baked in a shared strip instead of stacked boxes.
+    const data=new Uint8Array(64*4), uv=[];
+    for(let i=0;i<64;i++){
+      const c=i<3?tint(Grass,.69):i<7?tint(col,.57):i<18?tint(col,1.17):i<28?col:i<40?tint(col,.74):tint(col,.51);
+      data.set([...c.map(v=>Math.round(v*255)),255],i*4);
+    }
+    const tex=new THREE.DataTexture(data,1,64,THREE.RGBAFormat);
+    tex.needsUpdate=true;
+    for(let i=0;i<walls[k].length;i+=18){
+      const depth=Math.min(1,(walls[k][i+7]-walls[k][i+1])/3.5);
+      uv.push(.5,depth,.5,depth,.5,0,.5,depth,.5,0,.5,0);
+    }
+    g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    const m = new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:tex}));
     m.castShadow = m.receiveShadow = true; dressing.add(m);
   }
 }
@@ -308,7 +398,7 @@ for (const p of paths) {
 }
 
 // ---------- below the outline: a rocky lip under each water-facing edge, the beach shelf ----------
-// Behind the island (see behind), which is never seen, the game needs no beach and no rocks.
+// The same rocky fringe surrounds each coast.
 for (const k of landSet) {
   const [x, y] = k.split(',').map(Number);
   for (const [dx, dy] of sides) {
@@ -316,14 +406,18 @@ for (const k of landSet) {
     // None under the jetty's landing.
     const je = pathRight[pathRight.length - 1];
     if (dx === 1 && x === je[0] && y === je[1]) continue;
-    for (let i = 0; i < 3; i++) {
-      const along = (i + 0.5) / 3 * Tile - 1 + range(-0.2, 0.2);
-      const out = range(0.15, 0.55), h = range(0.6, 1.2), w = range(0.5, 0.9);
+    if(hash(x*7+dx,y*3+dy)<.45) {
+      const along=range(-.5,.5);
+      const out = range(.52,1.17), h = range(1.1,1.56), w = range(.96,2.15);
       const cx = x * Tile + 1 + dx * (1 + out / 2 - 0.1) + (dy ? along : 0);
       const cz = y * Tile + 1 + dy * (1 + out / 2 - 0.1) + (dx ? along : 0);
-      const ty = range(-0.16, -0.3);
-      const col = rnd() < 0.5 ? Rock : RockDark, yaw = range(-12, 12);
-      if (!behind(cx, cz)) part(dressing, [cx, ty - h / 2, cz], [dx ? out : w, h, dy ? out : w], col, [0, yaw, 0]);
+      const ty = range(-.62,-.14);
+      const col = rnd()<.5 ? tint(Cliff,.76) : Rock, yaw=range(-31,31);
+      {
+        part(dressing,[cx,ty-h/2,cz],[dx?out:w,h,dy?out:w],col,[6,yaw,5]);
+        if(hash(x*5+dx,y*17+dy)<.47)
+          part(dressing,[cx+dx*.36+dy*.63,ty-.74,cz+dy*.36+dx*.63],[.69,.91,.63],tint(col,1.26),[-7,-yaw,8]);
+      }
     }
   }
 }
@@ -332,7 +426,7 @@ for (let y = CY0 - 3; y <= 47; y++) for (let x = -3; x <= 43; x++) {
   if (land(x, y) || isBridge(x, y)) continue;
   let near = 9;
   for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (land(x + i, y + j)) near = Math.min(near, Math.max(Math.abs(i), Math.abs(j)));
-  if (near > 2 || (near === 2 && rnd() < 0.45)) continue;
+  if ((chain && near>1) || near > 2 || (near === 2 && rnd() < 0.45)) continue;
   // None on the strait: the ship comes in there.
   if (x >= 17 && x <= 22 && y <= CY0 - 1) continue;
   const h = near === 1 ? 0.18 : 0.08;
@@ -344,7 +438,9 @@ for (let y = CY0 - 3; y <= 47; y++) for (let x = -3; x <= 43; x++) {
 // so the sand meets the water along a free, ragged line rather than the cells: a field of samples
 // every half unit, the distance by a two-pass chamfer. The ship's channel, from the open sea to the bridge's foot, is
 // kept deep enough for its hull. The seabed mesh, the water's colour and foam, and whatever stands in the sea all read it.
-const Islets = [[2, 56, 4], [80, 72, 3]];
+const oldBay = !CatKit.shape.land;
+const naturalInlet = oldBay || fantasy;
+const Islets = fantasy||cove||chain?[]:ridge?[[24,79,3.7],[65,60,2.7]]:CatKit.boss?[]:[[2,56,4],[80,72,3]];
 const SeaArea = { x0: -48, z0: -24, size: 176, step: 0.5 }, SeaN = SeaArea.size / SeaArea.step;
 // At the land's foot the sand stands BeachTop over the water, sloping under it within BeachWidth; then the shelf.
 const ChannelDepth = 2.4, BeachTop = 0.3, BeachWidth = 4, OpenDepth = 4.4, ShelfWidth = 14;
@@ -364,48 +460,37 @@ const seaDepth = new Float32Array(SeaN * SeaN);
   for (let j = N - 1; j >= 0; j--) for (let i = N - 1; i >= 0; i--)
     dist[j * N + i] = Math.min(dist[j * N + i], at(i + 1, j) + a, at(i, j + 1) + a, at(i + 1, j + 1) + d2, at(i - 1, j + 1) + d2);
   const sm = v => v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v);
-  // How far behind the island each point is, 0..1: the behind() field, blurred over a few units so the beach fades
-  // out round the back corners instead of stopping dead.
-  const backness = new Float32Array(N * N);
-  {
-    const R = Math.round(4 / st), tmp = new Float32Array(N * N);
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++)
-      backness[j * N + i] = behind(SeaArea.x0 + (i + 0.5) * st, SeaArea.z0 + (j + 0.5) * st) ? 1 : 0;
-    for (const [src, dst, di, dj] of [[backness, tmp, 1, 0], [tmp, backness, 0, 1]])
-      for (let j = 0; j < N; j++) {
-        let sum = 0, cnt = 0;
-        const get = k => (di ? src[j * N + k] : src[k * N + j]);
-        for (let k = -R; k <= R; k++) if (k >= 0 && k < N) { sum += get(k); cnt++; }
-        for (let k = 0; k < N; k++) {
-          if (di) dst[j * N + k] = sum / cnt; else dst[k * N + j] = sum / cnt;
-          const out = k - R, inn = k + R + 1;
-          if (out >= 0) { sum -= get(out); cnt--; }
-          if (inn < N) { sum += get(inn); cnt++; }
-        }
-      }
-  }
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const d = dist[j * N + i];
     const x = SeaArea.x0 + (i + 0.5) * st, z = SeaArea.z0 + (j + 0.5) * st;
-    // No sand behind the island: the land meets the water there.
-    const bt = BeachTop * (1 - backness[j * N + i]);
-    // Behind the island the seabed stays under the water right to the land's foot, so no sand shows there (its noise
-    // would push it up through the surface); the islets keep their beaches.
-    let islet = Infinity;
-    for (const [ix, iz, isz] of Islets) islet = Math.min(islet, Math.hypot(x - ix, z - iz) - isz * 1.5);
-    const back = (1 - bt / BeachTop) * sm(islet / 8);
-    // Shallower along the island's -x side (the left islet's side), so the seabed there stands a little higher.
-    // Raised on its -x side, near the island only: out from it, back to the open depth, so no shallow corner reaches
-    // the edge of the depth field.
-    const flatDepth = BackDepth - (BackDepth - BackDepthLeft) * sm((24 - x) / 10) * (1 - sm((d - 8) / 12));
-    if (d === 0) { seaDepth[j * N + i] = Math.max(-bt, back * flatDepth); continue; }
+    const bt = BeachTop;
+    if (d===0) { seaDepth[j*N+i]=-bt; continue; }
     // The shelf only starts past the beach, so the sand runs out a few units before it dips under the water.
     let depth = -bt + (bt + 0.25) * sm(d / BeachWidth) + OpenDepth * sm((d - BeachWidth * 0.6) / ShelfWidth)
       + (noise2(x * 0.15, z * 0.15, 5) - 0.5) * 0.8 * sm(d / 5)
       + (noise2(x * 0.3, z * 0.3, 9) - 0.5) * 0.5 * (1 - sm(d / 6));   // a ragged waterline
-    depth = Math.max(depth, back * flatDepth) * (1 - back) + flatDepth * back;   // flat behind the island
-    const channel = (1 - sm((Math.abs(x - 40) - 9) / 5)) * (1 - sm((z - (CY0 * Tile - 1.5)) / 1.5));
-    seaDepth[j * N + i] = Math.max(depth, ChannelDepth * channel);
+    // Quadratic depth change through narrow straits. All shores use the
+    // distance field of the nearest land, including the five separate isles.
+    if(fantasy || chain || cove || CatKit.boss){
+      const edge=chain ? .58 : 1.05;
+      depth=Math.max(depth,-bt+(OpenDepth+bt)*sm((d-edge)/(chain?1.85:2.55)));
+    }
+    if (naturalInlet) {
+      // Off-centre scour with a steep west bank and a long sand tongue to the east.
+      const out=CY0*Tile-z, flare=sm(out/8), dx=x-40;
+      const u=dx+.95*Math.sin(out*.52)+.48;
+      const width=u<0 ? 2.45+4.55*flare : 4.85+4.1*flare;
+      const bar=Math.exp(-(((dx-3.3+.36*out)/1.7)**2+((out-2.7)/1.45)**2));
+      const ripple=(noise2(x*.48,z*.38,17)-.5)*.56;
+      const cut=(3.68+.24*Math.sin(out*.84)+ripple)*sm((out-.1)/6.4)
+                *Math.exp(-((u/width)**2))-.76*bar;
+      const blend=sm(out/1.5)*(1-sm((Math.abs(dx)-6)/5));
+      depth+=blend*Math.max(0,cut-depth);
+    } else {
+      const channel = (1 - sm((Math.abs(x - 40) - 9) / 5)) * (1 - sm((z - (CY0 * Tile - 1.5)) / 1.5));
+      depth=Math.max(depth,ChannelDepth*channel);
+    }
+    seaDepth[j*N+i]=Math.min(OpenDepth,depth);
   }
 }
 // Water depth at a point (bilinear); the open depth outside the field.
@@ -434,23 +519,22 @@ function dropUnseen(geo) {
 // shallow (caustics).
 const seaTime = { value: 0 };
 {
-  // The seabed by what each part needs, as few triangles as it can be. One quadtree over a 512-unit square round the
-  // island (as the water's). Full detail (0.5 units) only where it comes near the surface: the beaches, the waterline,
-  // the shallows. 1 unit where it still shows through the clear water (down to BedSeen). Everywhere else, deep under
+  // The seabed by what each part needs, as few triangles as it can be. One quadtree over a 256-unit square round the
+  // island (as the water's). Full detail (1 unit) only where it comes near the surface: the beaches, the waterline,
+  // the shallows. 2 units where it still shows through the clear water (down to BedSeen). Everywhere else, deep under
   // the water, the squares stay as big as they can: a plain square is 2 triangles, so the far seabed is a handful of
-  // big rectangles; behind the island, where it lies flat, too. None under the land. A square with a neighbour's corners on its sides is a
+  // big rectangles. None under the land. A square with a neighbour's corners on its sides is a
   // fan through them, so no crack opens between sizes. Past the square, to the horizon, a few huge triangles.
-  // The sea: a square 176 across round the island (x -48..128, z -24..152), the size the user marked: 11 root
-  // squares of 16 halving down to 0.5. Past it, to the horizon, only a few huge triangles.
-  const Size = 176, Root = 16, Fine = 0.5, N = Size / Fine, RootN = Root / Fine, W = N + 1, X0 = -48, Z0 = -24;
-  const Near = [-0.4, 1.5], BedSeen = 3;
+  const Size = 256, Root = 128, Fine = 1, N = Size / Fine, RootN = Root / Fine, W = N + 1, X0 = -88, Z0 = -72;
+  const Near = [-.36,.54], BedSeen = 2.65;
   const bedDep = new Float32Array(W * W);
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) bedDep[j * W + i] = depthAt(X0 + i * Fine, Z0 + j * Fine);
   const nearSum = new Int32Array(W * W), seenSum = new Int32Array(W * W), goneSum = new Int32Array(W * W);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const d0 = bedDep[j * W + i], d1 = bedDep[j * W + i + 1], d2 = bedDep[(j + 1) * W + i], d3 = bedDep[(j + 1) * W + i + 1];
     const lo = Math.min(d0, d1, d2, d3), hi = Math.max(d0, d1, d2, d3), cx = X0 + (i + 0.5) * Fine, cz = Z0 + (j + 0.5) * Fine;
-    const near = hi > Near[0] && lo < Near[1] ? 1 : 0, seen = hi > Near[0] && lo < BedSeen ? 1 : 0;
+    const inlet = naturalInlet && Math.abs(cx-40)<6 && cz>36 && cz<44;
+    const near = inlet || hi > Near[0] && lo < Near[1] ? 1 : 0, seen = hi > Near[0] && lo < BedSeen ? 1 : 0;
     const gone = land(Math.floor(cx / Tile), Math.floor(cz / Tile)) ? 1 : 0;
     const k = (j + 1) * W + i + 1, l = (j + 1) * W + i, u = j * W + i + 1, ul = j * W + i;
     nearSum[k] = near + nearSum[l] + nearSum[u] - nearSum[ul];
@@ -463,11 +547,11 @@ const seaTime = { value: 0 };
     const gone = sum(goneSum, i, j, n);
     if (gone === n * n) return;   // wholly under the land
     // Split where it comes near the surface, where it shows through the water, and where it is part gone (down to
-    // 8 units: the cut need not be fine, as nobody sees it).
-    if ((n > 1 && sum(nearSum, i, j, n)) || (n > 2 && sum(seenSum, i, j, n)) || (n > 16 && gone)) {
+    // 4 units: the cut need not be fine, as nobody sees it).
+    if ((n > 1 && sum(nearSum, i, j, n)) || (n > 2 && sum(seenSum, i, j, n)) || (n > 2 && gone)) {
       const h = n / 2; split(i, j, h); split(i + h, j, h); split(i, j + h, h); split(i + h, j + h, h); return;
     }
-    if (gone * 2 > n * n) return;   // mostly gone
+
     leaves.push([X0 + i * Fine, Z0 + j * Fine, n * Fine]);
   };
   for (let j = 0; j < N; j += RootN) for (let i = 0; i < N; i += RootN) split(i, j, RootN);
@@ -516,7 +600,7 @@ const seaTime = { value: 0 };
   const DryC = Sand, SandC = [0.86, 0.78, 0.55], WeedC = [0.42, 0.55, 0.42], DeepC = [0.16, 0.3, 0.4];
   for (let v = 0; v < n; v++) {
     const x = pos.getX(v), z = pos.getZ(v), d = depthAt(x, z);
-    pos.setY(v, WaterY - d);
+    pos.setY(v, WaterY - (d>=3.4 && !naturalInlet ? OpenDepth : d));
     const k0 = Math.min(1, Math.max(0, (d + 0.1) / 0.2)), k1 = Math.min(1, Math.max(0, d / 2)), k2 = Math.min(1, Math.max(0, (d - 2) / 2.5));
     for (let c = 0; c < 3; c++) {
       const wet = SandC[c] * (1 - k1) + WeedC[c] * k1;
@@ -579,163 +663,102 @@ const seaTime = { value: 0 };
     // Legs from under the cap down into the seabed.
     for (const s of [-1, 1]) {
       const foot = seabedAt(x + s * 1.4, z) - 0.3, cap = -0.73;
+      if (foot >= cap) continue;
       part(dressing, [x + s * 1.4, (cap + foot) / 2, z], [0.8, cap - foot, 0.8], StoneDark);
+    }
+  }
+  if (oldBay) {
+    for (const [dx,dz,w,h,yaw] of [[2.58,1.65,.83,.42,-32],[3.32,2.16,1.28,.54,15],[4.16,2.55,.63,.29,37],[3.1,2.97,.49,.27,-12]]) {
+      const px=x+dx,pz=z1-dz;
+      part(dressing,[px,seabedAt(px,pz)-.09,pz],[w,h*1.55,w*.84],w>.8?Rock:RockDark,[12,yaw,-9]);
     }
   }
   // Cat banners on the rails at the island's end.
   for (const s of [-1, 1]) flag(dressing, [x + s * 2.1, 0.39, z1 - 0.15], 2.0);
 })();
 
-// ---------- the path from the bridge's end to the base's gate ----------
-// Worn into the grass rather than a flat slab: a band of trodden earth with a ragged edge, cobbles of mixed sizes and
-// greys set in it, a few missing, barely proud of it so troops' feet stay on top, the band wavering and narrowing from the bridge's
-// width to the gate's. Only looks: the cells stay flat at 0 for the battle. Its own hash, not rnd(), so the rest of
-// the island's dressing is unchanged.
-(function gatePath() {
-  const z0 = CY0 * Tile + 0.05, z1 = 48.2 - 0.05, Wide = 3.7, Narrow = 2.0, Step = 0.48;
-  const Cobbles = [Stone, StoneDark, Road, tint(Road, 0.9), tint(Stone, 0.94)];
-  const centre = z => 40 + Math.sin(z * 0.9 + 1.3) * 0.18;
-  const width = z => Wide + (Narrow - Wide) * smooth(Math.min(1, Math.max(0, (z - z0) / (z1 - z0))));
-  // Trodden earth: overlapping patches along the band, a little wider than the cobbles, at one height.
-  for (let z = z0 + 0.3, k = 0; z < z1; z += 0.55, k++) {
-    const w = width(z) + 0.5 + (hash(k, 71) - 0.5) * 0.5;
-    part(top, [centre(z) + (hash(k, 72) - 0.5) * 0.3, 0.004, z], [w, 0.008, 0.8 + hash(k, 73) * 0.3], Path, [0, (hash(k, 74) - 0.5) * 16, 0]);
+// A single lawn surface replaces the field of repeating bricks. Paint paths,
+// flowers and discreet build corners in world coordinates on one 12 x 10 patch.
+const lawn=document.createElement('canvas');
+lawn.width=768; lawn.height=640;
+const brush=lawn.getContext('2d'), lawnMap=new THREE.CanvasTexture(lawn);
+lawnMap.colorSpace=THREE.SRGBColorSpace;
+lawnMap.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+const court=new THREE.Mesh(new THREE.PlaneGeometry(12,10),new THREE.MeshLambertMaterial({map:lawnMap}));
+court.rotation.x=-Math.PI/2;
+court.position.set(40,0,49);
+court.receiveShadow=true;
+top.add(court);
+function paintLawn(markers){
+  const css=c=>new THREE.Color(...c).getStyle();
+  const g=brush;
+  // The top edge of the plane faces negative Z.
+  g.setTransform(64,0,0,64,0,0);
+  const rect=(color,x,y,w,h)=>{g.fillStyle=css(color);g.fillRect(x,y,w,h)};
+  rect(Grass,0,0,12,10);
+  for(let i=0;i<140;i++){
+    const x=12*hash(i,24),z=10*hash(i,29),w=.08+.34*hash(i,14);
+    rect(tint(Grass,i%2 ? .92 : 1.08),x,z,w,.074);
+    if(i%4===0)rect(tint(Grass,.81),x+w*.75,z-.08,.095,.1);
   }
-  // Cobbles in loose rows; fewer toward the ragged edges.
-  for (let z = z0 + Step / 2, j = 0; z < z1 - 0.1; z += Step, j++) {
-    const w = width(z), n = Math.max(3, Math.round(w / Step)), off = (j % 2) * 0.5;
-    for (let i = 0; i < n; i++) {
-      const u = (i + 0.5 + off) / n - 0.5, edge = Math.abs(u) * 2;
-      if (hash(i * 13 + j, 81) < 0.08 + 0.35 * Math.max(0, edge - 0.6)) continue;
-      const sx = Step * (0.7 + hash(i, j * 7 + 82) * 0.35), sz = Step * (0.7 + hash(i, j * 7 + 83) * 0.35);
-      // Barely proud of the earth (0.008), so troops walking at 0 do not sink into them.
-      const h = 0.016 + hash(i, j * 7 + 84) * 0.01;
-      const x = centre(z) + u * w + (hash(i, j * 7 + 85) - 0.5) * 0.12, zz = z + (hash(i, j * 7 + 86) - 0.5) * 0.12;
-      part(top, [x, h / 2, zz], [sx, h, sz], Cobbles[Math.floor(hash(i, j * 7 + 87) * Cobbles.length)],
-        [(hash(i, j * 7 + 88) - 0.5) * 2, (hash(i, j * 7 + 89) - 0.5) * 30, (hash(i, j * 7 + 90) - 0.5) * 2]);
+  // A soft worn clearing around the hall, fading into the meadow.
+  const clearing=g.createRadialGradient(6,6,.8,6,6,3.8);
+  clearing.addColorStop(0,css(Path)); clearing.addColorStop(.43,css(Path));
+  clearing.addColorStop(1,'transparent');
+  g.fillStyle=clearing; g.fillRect(0,0,12,10);
+  function slab(x,y,w,h,k){
+    const edge=.085;
+    for(const [lift,color] of [[.055,tint(Road,.57)],[0,tint(Stone,k)]]){
+      g.save();g.translate(x,y+lift);g.fillStyle=css(color);
+      g.beginPath();g.moveTo(edge,0);g.lineTo(w-edge,0);g.lineTo(w,edge);
+      g.lineTo(w,h-edge);g.lineTo(w-edge,h);g.lineTo(edge,h);
+      g.lineTo(0,h-edge);g.lineTo(0,edge);g.closePath();g.fill();g.restore();
     }
   }
-})();
-
-// ---------- the courtyard round the base: brick pavers ----------
-// The bricks as boxes (the old way, kept to compare: the "Gạch" button): small bricks in running bond on the mortar,
-// in four tones, a thin joint between them. Rows run along x, seven to a cell, each row's bricks within the stretches
-// of courtyard cells it crosses, so the edge is clean on the cells' edges and no row hangs over the grass. Only
-// looks; its own hash, not rnd(). About 6,300 triangles.
-const BrickRows = 7, BrickLong = Tile / 4, BrickJoint = 0.04, BrickH = 0.012;
-const BrickTones = [Brick, tint(Brick, 0.9), tint(Brick, 1.06), [0.72, 0.42, 0.33]];
-const brickBoxes = [];
-(function courtyard() {
-  const from = top.children.length;
-  const paved = (x, y) => inCombat(x, y) && 'BC'.includes(combatCell(x, y));
-  const Rows = 7, Pitch = Tile / Rows, Long = Tile / 4, Joint = 0.04, H = 0.012;
-  const Tones = [Brick, tint(Brick, 0.9), tint(Brick, 1.06), [0.72, 0.42, 0.33]];
-  for (let cy = CY0; cy <= CY1; cy++) for (let r = 0; r < Rows; r++) {
-    const z = cy * Tile + (r + 0.5) * Pitch, row = cy * Rows + r;
-    // The stretches of paved cells along this row.
-    for (let cx = CX0; cx <= CX1; cx++) {
-      if (!paved(cx, cy) || paved(cx - 1, cy)) continue;
-      let end = cx; while (paved(end + 1, cy)) end++;
-      const a = cx * Tile, b = (end + 1) * Tile;
-      let x = a - (row % 2) * Long / 2, k = 0;
-      for (; x < b; x += Long, k++) {
-        const x0 = Math.max(a, x) + Joint / 2, x1 = Math.min(b, x + Long) - Joint / 2;
-        if (x1 - x0 < 0.08) continue;
-        part(top, [(x0 + x1) / 2, H / 2, z], [x1 - x0, H, Pitch - Joint], Tones[Math.floor(hash(row * 17 + k, 95) * Tones.length)]);
-      }
+  for(let i=0;i<6;i++){
+    const w=3.64-.27*i, x=6-w/2+(hash(i,18)-.5)*.15, z=.06+i*.68;
+    const cut=w*(i%2 ? .61 : .4);
+    slab(x,z,cut-.02,.57,.97);slab(x+cut+.02,z,w-cut-.02,.57,.89);
+  }
+  for(const k of [-1,1])for(let j=0;j<4;j++){
+    const x=6+k*(2.58+j)-.45;
+    slab(x,4.76+hash(j,k)*.27,.78,.66,.86+hash(j,9)*.14);
+  }
+  for(let i=0;i<3;i++)slab(6.35,8.2+i*.61,1.28,.44,.92);
+  for(const x0 of [.3,3.37,8.37,11.3])for(const z0 of [.52,3.1,8.34]){
+    for(let j=0;j<5;j++){
+      const x=x0+hash(j*7,z0*100)*.45,z=z0+hash(j*17,x0*100)*.52;
+      rect(LeafDark,x,z,.08,.15);rect(Leaf,x-.075,z+.02,.08,.08);
+      if(j%2===0)rect(j?White:Gold,x-.02,z-.07,.12,.1);
     }
   }
-  brickBoxes.push(...top.children.slice(from));
-})();
-// The bricks as a texture (in use): the same bricks, size, joint and four tones, but the tones laid out so the pattern
-// repeats every 2x2 cells (4x4 units: 14 rows of 8 bricks), drawn once into a small picture
-// (img/courtyard-bricks.png is the same picture, for Unity) and laid on the paved cells as flat quads at the bricks'
-// top. The quads are the cells merged into rectangles; their UVs are world units / 4, so the picture tiles with no
-// seam from cell to cell and its edge is the cells' edge. 256 px for 4 units, 64 px a unit: from the battle camera
-// a unit is about 75-100 px on screen, so one texel is about one pixel and the 2.5 px joint still reads; 128 px was
-// blurry there. Mipmaps, linear filtering and anisotropy: the battle camera sees it at a slant (30 degrees) and turns,
-// so nearest or no mipmaps shimmer on the joints; zoomed right in, linear only softens the joint a little.
-const BrickTile = 4, BrickPx = 256;
-const brickCanvas = (() => {
-  const cv = document.createElement('canvas'); cv.width = cv.height = BrickPx;
-  const g = cv.getContext('2d'), s = BrickPx / BrickTile, rows = BrickTile * BrickRows / Tile, per = BrickTile / BrickLong;
-  const css = c => new THREE.Color(...c).getStyle();   // the tones are linear, as mat() takes them; the picture is sRGB
-  g.fillStyle = css(Mortar); g.fillRect(0, 0, BrickPx, BrickPx);
-  const pitch = Tile / BrickRows;
-  for (let r = 0; r < rows; r++) {
-    // Odd rows shifted half a brick (running bond); a brick cut by the picture's edge goes on at the other side.
-    const shift = (r % 2) * BrickLong / 2;
-    for (let k = 0; k < per; k++) {
-      const tone = BrickTones[Math.floor(hash(r * 17 + k, 95) * BrickTones.length)];
-      const x = k * BrickLong - shift + BrickJoint / 2, w = BrickLong - BrickJoint;
-      const y = r * pitch + BrickJoint / 2, h = pitch - BrickJoint;
-      // A light rim along two edges and a dark one along the other two, as if lit from one side: the bricks read as
-      // having some thickness with no extra triangles or textures.
-      const B = 2 / s;   // two pixels
-      for (const dx of [0, BrickTile]) {
-        const px = (x + dx) * s, py = y * s, pw = w * s, ph = h * s, b = B * s;
-        g.fillStyle = css(tone); g.fillRect(px, py, pw, ph);
-        g.fillStyle = css(tone.map(v => Math.min(1, v * 1.25))); g.fillRect(px, py, pw, b); g.fillRect(px, py, b, ph);
-        g.fillStyle = css(tone.map(v => v * 0.7)); g.fillRect(px, py + ph - b, pw, b); g.fillRect(px + pw - b, py, b, ph);
-      }
+  if(markers)for(let y=CY0;y<=CY1;y++)for(let x=CX0;x<=CX1;x++){
+    if(combatCell(x,y)!=='B')continue;
+    for(const i of [-1,1])for(const j of [-1,1]){
+      const u=(x-CX0)*Tile+1+i*.85,v=(y-CY0)*Tile+1+j*.85;
+      rect(tint(Grass,.55),u,v,-i*.2,-j*.055);
+      rect(tint(Grass,.55),u,v,-i*.055,-j*.2);
     }
   }
-  // For exporting the picture headless (?dumpbricks): its PNG as text in the page.
-  if (new URLSearchParams(location.search).has('dumpbricks')) { const p = document.createElement('pre'); p.id = 'bricks'; p.textContent = cv.toDataURL('image/png'); document.body.appendChild(p); }
-  return cv;
-})();
-const brickTex = (() => {
-  const t = new THREE.CanvasTexture(brickCanvas);
-  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.flipY = false;   // v runs with z as the picture runs down, row 0 at the top
-  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
-  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  return t;
-})();
-const brickFloor = (() => {
-  const pos = [], uv = [], idx = [];
-  const cells = [];
-  for (let y = CY0; y <= CY1; y++) for (let x = CX0; x <= CX1; x++)
-    if ('BC'.includes(combatCell(x, y))) cells.push({ x, y, kind: 'paved' });
-  merged(cells, (c, w, h) => {
-    const x0 = c.x * Tile, x1 = (c.x + w) * Tile, z0 = c.y * Tile, z1 = (c.y + h) * Tile, n = pos.length / 3;
-    for (const [x, z] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]) { pos.push(x, BrickH, z); uv.push(x / BrickTile, z / BrickTile); }
-    idx.push(n, n + 2, n + 1, n, n + 3, n + 2);   // facing up
-  });
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx); g.computeVertexNormals();
-  // Lit like the rest of the ground; flat, so it takes shadows and casts none.
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: brickTex }));
-  m.receiveShadow = true; m.name = 'courtyard bricks'; top.add(m);
-  return m;
-})();
-let bricksAsBoxes = false;
-function showBricks(boxes) {
-  bricksAsBoxes = boxes;
-  for (const b of brickBoxes) b.visible = boxes;
-  brickFloor.visible = !boxes;
+  lawnMap.needsUpdate=true;
 }
-showBricks(false);
+let buildCorners=true;
+paintLawn(buildCorners);
 
-// ---------- the cat base (stand-in for CatFort: 1.8 tiles, on its 2x2 cells) ----------
-(function base() {
-  const c = [40, 0, 50], w = 3.6;
-  const b = pivot(top, c);
-  part(b, [0, 0.4, 0], [w, 0.8, w], Stone);
-  for (const x of [-1, 1]) for (const z of [-1, 1]) {
-    part(b, [x * w * 0.42, 0.75, z * w * 0.42], [0.8, 1.5, 0.8], StoneDark);
-    part(b, [x * w * 0.42, 1.6, z * w * 0.42], [0.95, 0.4, 0.95], CatRed);
-    part(b, [x * w * 0.42, 1.95, z * w * 0.42], [0.5, 0.3, 0.5], CatRed);
+// Guards and village cats.
+function kitten(parent,x,y,z,color,yaw=0) {
+  const p=pivot(parent,[x,y,z],[0,yaw,0]);
+  part(p,[0,.23,0],[.38,.46,.33],color);
+  part(p,[0,.39,0],[.41,.1,.35],CatRed);
+  part(p,[0,.63,0],[.62,.45,.51],color);
+  for (const k of [-1,1]) {
+    part(p,[k*.21,.9,0],[.17,.2,.23],color,[0,0,k*14]);
+    part(p,[k*.146,.65,-.266],[.065,.11,.035],Ink);
   }
-  part(b, [0, 1.3, 0.3], [1.8, 1.0, 1.6], Stone);
-  part(b, [0, 1.95, 0.3], [2.0, 0.3, 1.8], CatRed);
-  part(b, [0, 2.25, 0.3], [1.2, 0.3, 1.1], CatRed);
-  for (const s of [-1, 1]) part(b, [s * 0.45, 2.55, 0.3], [0.25, 0.35, 0.25], CatDark, [0, 0, s * 15]);   // ears on the roof
-  part(b, [0, 0.4, -w / 2 - 0.01], [0.9, 0.8, 0.05], [0.12, 0.1, 0.1]);
-  flag(b, [0, 2.4, 0.3], 1.6);
-})();
+  part(p,[0,.56,-.27],[.084,.057,.05],CatDark);
+  part(p,[.22,.3,.2],[.1,.43,.11],color,[0,0,-24]);
+}
+
 
 // ---------- dressing pieces ----------
 function flag(parent, at, h) {
@@ -747,27 +770,10 @@ function flag(parent, at, h) {
   part(f, [0.35, 0.03, 0], [0.2, 0.2, 0.04], [0.98, 0.93, 0.85]);
   for (const s of [-1, 1]) part(f, [0.35 + s * 0.07, 0.15, 0], [0.07, 0.08, 0.04], [0.98, 0.93, 0.85]);
 }
-function palm(at) {
-  const p = pivot(dressing, at, [0, range(0, 360), 0]);
-  const n = 6, lean = range(8, 18);
-  let y = 0, x = 0;
-  for (let i = 0; i < n; i++) {
-    const seg = 0.55;
-    part(p, [x, y + seg / 2, 0], [0.32 - i * 0.025, seg, 0.32 - i * 0.025], i % 2 ? Trunk : tint(Trunk, 0.88), [0, 0, -lean * (i / n)]);
-    y += seg * Math.cos(lean * i / n * D); x += seg * Math.sin(lean * i / n * D);
-  }
-  for (let k = 0; k < 6; k++) {
-    const a = k * 60 + range(-10, 10), droop = range(20, 35);
-    const leaf = pivot(p, [x, y, 0], [0, a, 0]);
-    part(leaf, [0.75, -0.1, 0], [1.5, 0.06, 0.38], k % 2 ? Leaf : LeafDark, [0, 0, -droop]);
-  }
-  for (let k = 0; k < 3; k++) part(p, [x + range(-0.12, 0.12), y - 0.15, range(-0.12, 0.12)], [0.18, 0.18, 0.18], [0.45, 0.32, 0.18]);
-}
-function tree(at) {
-  const p = pivot(dressing, at, [0, range(0, 90), 0]), s = range(0.85, 1.2);
-  part(p, [0, 0.45 * s, 0], [0.25 * s, 0.9 * s, 0.25 * s], Trunk);
-  part(p, [0, 1.2 * s, 0], [1.1 * s, 0.9 * s, 1.1 * s], rnd() < 0.5 ? Leaf : LeafDark);
-  part(p, [0, 1.85 * s, 0], [0.7 * s, 0.5 * s, 0.7 * s], Leaf, [0, 45, 0]);
+function tree(at,shore=false) {
+  const p=pivot(dressing,at,[0,range(0,90),0]);
+  const size=range(.83,1.39)*(shore ? .82 : 1);
+  CatKit.flora.build(kitContext,p,size,rnd());
 }
 function rock(at, s) {
   part(dressing, [at[0], at[1] + s * 0.35, at[2]], [s, s * 0.7, s * 0.85], Rock, [range(-8, 8), range(0, 90), range(-8, 8)]);
@@ -794,23 +800,14 @@ function crate(at, s) {
   part(dressing, [at[0], at[1] + s / 2, at[2]], [s, s, s], Wood, [0, yaw, 0]);
   part(dressing, [at[0], at[1] + s / 2, at[2]], [s + 0.02, s * 0.15, s + 0.02], WoodDark, [0, yaw, 0]);
 }
-// A cat's cottage: cream walls, a red gable roof with two ears on the ridge.
-function house(at, yaw) {
-  const p = pivot(dressing, at, [0, yaw, 0]);
-  part(p, [0, 0.525, 0], [1.5, 1.05, 1.2], Wall);
-  part(p, [0, 1.18, 0], [1.4, 0.28, 0.4], Wall);
-  for (const s of [-1, 1]) part(p, [0, 1.3, s * 0.35], [1.7, 0.1, 0.85], CatRed, [s * 35, 0, 0]);
-  part(p, [0, 1.57, 0], [1.72, 0.08, 0.14], CatDark);
-  for (const s of [-1, 1]) part(p, [s * 0.55, 1.72, 0], [0.16, 0.22, 0.12], CatDark, [0, 0, s * 15]);
-  part(p, [-0.45, 1.45, 0.3], [0.18, 0.4, 0.18], StoneDark);
-  part(p, [-0.2, 0.3, -0.618], [0.36, 0.6, 0.02], WoodDark);
-  part(p, [0.35, 0.6, -0.618], [0.3, 0.3, 0.02], Glass);
-  return p;
+let homeIndex=0;
+function house(at,yaw) {
+  CatKit.home.build(kitContext,pivot(dressing,at,[0,yaw,0]),homeIndex++);
 }
 // The lighthouse: red and white bands, a gallery, a lamp with a turning shade.
 let lampShade = null;
 function lighthouse(at) {
-  const p = pivot(dressing, at);
+  const p = pivot(dressing, at); p.scale.setScalar(1.56);
   part(p, [0, 0.25, 0], [1.6, 0.5, 1.6], StoneDark);
   let y = 0.5, w = 1.1;
   for (let i = 0; i < 5; i++) { part(p, [0, y + 0.35, 0], [w, 0.7, w], i % 2 ? White : CatRed); y += 0.7; w -= 0.06; }
@@ -834,7 +831,9 @@ function fishingBoat(at, yaw) {
   part(boat, [0, 1.3, 0], [0.08, 1.9, 0.08], WoodDark);
   part(boat, [0.45, 1.4, 0], [0.8, 1.1, 0.03], White);
   for (const s of [-1, 1]) part(boat, [0.45 + s * 0.15, 1.6, 0.021], [0.12, 0.14, 0.01], CatRed);
-  crate([-0.8, 0.42, 0.15], 0.3);
+  part(boat,[-.91,.57,.15],[.3,.3,.3],Wood);
+  kitten(boat,.72,.42,0,Wall);
+  flag(boat,[0,1.96,0],.71);
 }
 
 // ---------- placing the dressing ----------
@@ -843,14 +842,164 @@ const isRing = (x, y) => Math.max(CX0 - x, 0, x - CX1, CY0 - y, y - CY1) <= 1;
 const coastal = (x, y) => sides.some(([dx, dy]) => !land(x + dx, y + dy));
 const cellAt = (x, y, dy = 0) => [x * Tile + 1, topY(x, y) + dy, y * Tile + 1];
 
-// Lighthouse: the highest cell beside the back path, as far back as it goes.
-{
+// Start/end are land edges. Each deck segment rises toward the middle. One
+// continuous rail follows each side, leaving the two approaches clear.
+function footbridge(x,z,tx,tz,y=0){
+  const length=Math.hypot(tx-x,tz-z);
+  const p=pivot(dressing,[x,y,z],[0,-Math.atan2(tz-z,tx-x)/D,0]);
+  const rise=.61, pitch=Math.atan2(rise,length*.5)/D;
+  for(const k of [-1,1]){
+    const span=pivot(p,[length*(k<0 ? .25 : .75),rise/2,0],[0,0,-k*pitch]);
+    const width=Math.hypot(length*.5,rise);
+    part(span,[0,-.12,0],[width,.24,1.74],Wood);
+    for(const s of [-1,1]){
+      part(span,[0,.54,s*.85],[width,.12,.15],CatRed);
+      part(span,[0,.02,s*.85],[width,.1,.14],CatDark);
+    }
+  }
+  for(const t of [0,.5,1]){
+    const h=t===.5?rise:0;
+    for(const k of [-1,1]){
+      part(p,[t*length,h*.5-.68,k*.85],[.19,h+2.8,.19],WoodDark);
+      part(p,[t*length,h+.75,k*.85],[.27,.14,.27],Gold);
+    }
+  }
+  for(let i=-1;i<=Math.ceil(length)+1;i++){
+    const t=i/length;
+    const a=Math.floor((x+(tx-x)*t)/Tile),b=Math.floor((z+(tz-z)*t)/Tile);
+    for(const [dx,dz] of [[0,0],...sides])used.add(key(a+dx,b+dz));
+  }
+}
+function gate(x,y,z,scale=1){
+  const p=pivot(dressing,[x,y,z]);
+  p.scale.setScalar(scale);
+  for(const k of [-1,1]){
+    part(p,[k*1.38,1.47,0],[.28,2.94,.32],CatRed);
+    part(p,[k*1.38,.35,0],[.39,.7,.43],Ink);
+    part(p,[k*1.38,2.95,0],[.52,.22,.54],Gold);
+    part(p,[k*1.86,2.01,0],[.37,.72,.41],Gold);
+    part(p,[k*1.86,1.61,0],[.27,.14,.32],CatDark);
+  }
+  part(p,[0,2.47,0],[4.34,.19,.28],CatRed);
+  part(p,[0,3.18,0],[4.72,.26,.59],Ink);
+  part(p,[0,2.87,0],[.53,.66,.44],WoodDark);
+  part(p,[0,2.86,-.24],[.26,.26,.06],Gold,[0,0,45]);
+}
+const landmark=CatKit.shape.decorate?.({...kitContext,box,dressing,used,key,topY,cellAt,tier,land,hash,Tile,TierH,Rock,RockDark,Grass,tree,footbridge});
+const whale=landmark?.whale, restingY=whale?.position.y, pitch=whale?.rotation.z;
+if(chain||cove) footbridge(24,49,32,49);
+if(chain){
+  footbridge(48,49,56,49);
+  footbridge(45,56,45,66);
+  footbridge(61,60,61,68);
+  footbridge(50,73,58,73);
+  footbridge(20,60,30,70,2*TierH);
+  for(let x=18;x<=22;x++)for(let y=34;y<=38;y++)used.add(key(x,y));
+  const shrine=pivot(dressing,cellAt(20,37));
+  for(let i=0;i<3;i++){
+    const w=5.5-i*1.24,base=i*2.24;
+    part(shrine,[0,base+.87,0],[w,1.74,w*.84],Wall);
+    part(shrine,[0,base+1.85,0],[w+1,.31,w*.84+1],Ink);
+    part(shrine,[0,base+2.13,0],[w+.48,.28,w*.84+.48],CatRed);
+    part(shrine,[0,base+.76,-w*.42-.05],[w*.4,1.52,.14],WoodDark);
+    for(const k of [-1,1])part(shrine,[k*(w*.5-.19),base+.85,0],[.27,1.7,w*.84+.15],CatRed);
+  }
+  part(shrine,[0,7.2,0],[.35,1.21,.35],Gold);
+  gate(45,0,66.5,.88);
+}
+if(ridge){
+  // Thin, offset stone needles break up the mountain pass.
+  for(const [x,y,h] of [[24,36,3.6],[27,38,6.2],[28,40,4.4],[12,29,3.2]]){
+    const p=pivot(dressing,cellAt(x,y));
+    part(p,[0,h*.5,0],[1.82,h,1.81],Rock);
+    part(p,[0,h+.23,0],[1.88,.46,1.84],White);
+    used.add(key(x,y));
+  }
+  gate(39,topY(19,31),63);
+}
+if(oldBay){
+  gate(41,0,55,.8);
+  for(const x of [18,19,21,22])used.add(key(x,27));
+}
+// The spring occupies one continuous shelf clear of the road. The falling
+// water uses a single scrolling strip, with no moving blocks or particles.
+let cascade;
+if (!CatKit.shape.tier && [23,24,25].every(x=>[28,29,30].every(y=>land(x,y)))) {
+  for(let x=23;x<=25;x++) for(let y=28;y<=30;y++) used.add(key(x,y));
+  for(let x=23;x<=25;x++) for(let y=26;y<=27;y++) used.add(key(x,y));
+  const p=pivot(dressing,cellAt(24,29));
+  const block=(c,x,y,z,w,h,d)=>part(p,[x,y,z],[w,h,d],c);
+  const pool=rgb(CatKit.water[0]), blue=rgb(CatKit.water[1]), foam=rgb(0xd9ffff);
+  block(blue,0,.09,-.48,5.45,.18,4.4);
+  block(pool,0,.199,-.55,4.56,.04,3.46);
+  // The natural rock spout resembles a sleeping cat, with twin grassy peaks.
+  block(Cliff,0,2.54,1.58,4.5,5.08,2.8);
+  block(Grass,0,5.17,1.58,4.6,.18,2.88);
+  for(const k of [-1,1]){
+    block(Rock,k*2.34,1.68,.65,1.17,3.36,2.44);
+    block(Grass,k*2.34,3.48,.65,1.25,.24,2.5);
+    block(Cliff,k*1.72,5.85,1.71,1.09,1.22,1.83);
+    block(Grass,k*1.72,6.54,1.71,1.13,.16,1.9);
+    block(Ink,k*1.31,4.13,.122,.81,.17,.14);
+    block(RockDark,k*2.45,.35,-1.32,.81,.7,1.51);
+    block(LeafDark,k*2.41,.99,-1.28,.84,.62,1.12);
+    block(foam,k*.79,.34,-.69,.8,.27,.72);
+    block(Stone,k*1.87,.25,-2.38,1.25,.53,.61);
+  }
+  block(CatDark,0,3.85,.132,.44,.31,.23);
+  block(Ink,0,3.19,.125,1.7,.72,.27);
+  block(blue,0,3.07,-.19,1.38,.34,.89);
+  block(foam,0,.42,-.95,1.36,.46,.69);
+  const pixels=new Uint8Array(16*32*4);
+  for(let y=0;y<32;y++) for(let x=0;x<16;x++){
+    const c=(y+Math.floor(24*hash(x,17)))%19 < 4 ? foam : x%3 ? pool : blue;
+    pixels.set([...c.map(v=>Math.round(v*255)),255],(y*16+x)*4);
+  }
+  cascade=new THREE.DataTexture(pixels,16,32);
+  cascade.wrapT=THREE.RepeatWrapping;
+  cascade.needsUpdate=true;
+  const falls=block(pool,0,1.8,-.49,1.37,2.85,.31);
+  falls.material=new THREE.MeshLambertMaterial({map:cascade,side:THREE.DoubleSide});
+}
+if (CatKit.boss) {
+  // Inland terrace. The front gate meets the central road on row 32.
+  for(let x=16;x<=24;x++) for(let y=32;y<=36;y++) used.add(key(x,y));
+  for(const x of [15,25]){
+    gate(2*x+1,0,53,.97);
+    for(let i=-1;i<=1;i++) used.add(key(x+i,26));
+  }
+  const palace=pivot(dressing,cellAt(20,34));
+  part(palace,[0,.54,0],[15.6,1.08,7.6],StoneDark);
+  part(palace,[0,1.17,0],[16,.18,8],CatDark);
+  part(palace,[0,1.32,0],[15.8,.12,7.9],Gold);
+  for(const s of [-1,1]){
+    for(const j of [-1,1]){
+      const tower=pivot(palace,[s*6,1.38,j*2.1]);
+      part(tower,[0,1.75,0],[2.52,3.5,2.52],Wall);
+      for(let i=0;i<3;i++){
+        const w=3.25-i*.8;
+        part(tower,[0,3.6+i*.46,0],[w,.46,w],i%2?CatDark:CatRed);
+      }
+      flag(tower,[0,4.75,0],2.3);
+      part(tower,[0,2,-1.29],[.68,1.26,.12],Ink);
+    }
+    part(palace,[s*3.8,2.12,-3.2],[2.1,1.48,.5],Wall);
+    part(palace,[s*3.8,2.96,-3.2],[2.35,.21,.75],CatRed);
+  }
+  CatForts.build({...kitContext,kitten,box},palace,[0,1.38,0],3,false).root.scale.setScalar(1.91);
+  stairs([41,65.2],[0,-1],topY(20,34),topY(20,34)+1.38,2.6);
+}
+// The fishing harbour and the outer headland have beacons.
+if(!fantasy && !ridge && !CatKit.boss){
   let best = null;
   for (const [px, py] of pathBack) for (const x of [px - 1, px + 1]) {
     if (!land(x, py) || onPath.has(key(x, py))) continue;
     const s = tier(x, py) * 100 + py;
     if (!best || s > best.s) best = { x, y: py, s };
   }
+  // Leave the central silhouette to the boss castle.
+  if(cove) best={x:33,y:33};
+  if(chain) best={x:31,y:37};
   lighthouse(cellAt(best.x, best.y));
   for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) used.add(key(best.x + i, best.y + j));
 }
@@ -859,19 +1008,22 @@ const cellAt = (x, y, dy = 0) => [x * Tile + 1, topY(x, y) + dy, y * Tile + 1];
   const cand = [];
   for (const k of landSet) {
     const [x, y] = k.split(',').map(Number);
-    if (tier(x, y) < 1 || onPath.has(k) || isRing(x, y) || coastal(x, y) || used.has(k)) continue;
+    if ((cove||chain ? x>=12 : ridge ? x>17 : CatKit.boss ? (x>12 && x<27)||y<30 : tier(x,y)<1) || onPath.has(k) || isRing(x, y) || coastal(x, y) || used.has(k)) continue;
     const toLeft = Math.abs(y - 24) + (x < 20 ? 0 : 6);
     cand.push({ x, y, s: toLeft + hash(x, y) * 4 });
   }
   cand.sort((a, b) => a.s - b.s);
   const houses = [];
   for (const c of cand) {
-    if (houses.length >= 8) break;
+    if (houses.length >= 6) break;
     if (houses.some(h => Math.max(Math.abs(h.x - c.x), Math.abs(h.y - c.y)) < 2)) continue;
     houses.push(c);
     // Face the door (local -z) toward row 24, where the side paths run.
     house(cellAt(c.x, c.y), c.y > 24 ? 0 : 180);
     used.add(key(c.x, c.y));
+    used.add(key(c.x, c.y + (c.y > 24 ? -1 : 1)));
+    used.add(key(c.x+1,c.y-1));
+    used.add(key(c.x+1,c.y-2));
   }
 }
 // Jetty: off the end of the right path, posts evenly along it, the boat moored at its end.
@@ -890,24 +1042,51 @@ const cellAt = (x, y, dy = 0) => [x * Tile + 1, topY(x, y) + dy, y * Tile + 1];
   }
   if (topY(ex, ey) > deckY) stairs([x0, zc], [1, 0], deckY, topY(ex, ey), 1.4);
   fishingBoat([x0 + Len - 1.4, WaterY, zc + 1.6], 0);
+  kitten(dressing,x0+Len-2,deckY,zc-.37,White,12);
   fishRack([x0 + Len * 0.55, deckY, zc - 0.45], 0);
   crate([x0 + Len - 0.5, deckY, zc - 0.3], 0.45);
   crate([x0 + Len - 0.9, deckY, zc + 0.35], 0.35);
   // Keep the beach's dressing off the jetty and the boat.
   for (let i = 1; i <= 5; i++) for (let j = -1; j <= 2; j++) used.add(key(ex + i, ey + j));
 }
-// Trees on the terraces, palms on the coast; the ring round the combat strip stays clear.
+// A fish stall and a yarn merchant beside the road down to the harbour.
+let stalls=0;
+for(const [x,y] of pathRight) {
+  const row=y+1;
+  if((chain&&x===30) || stalls===2 || isRing(x,row) || !land(x,row) || used.has(key(x,row)) ||
+     topY(x,row)!==topY(x,y) || used.has(key(x-1,row))) continue;
+  used.add(key(x,row));
+  const p=pivot(dressing,cellAt(x,row));
+  for(const k of [-1,1]) part(p,[k*.77,.7,.3],[.11,1.4,.11],WoodDark);
+  part(p,[0,.29,-.49],[1.68,.58,.55],Wood);
+  part(p,[0,.6,-.49],[1.8,.08,.61],WoodDark);
+  for(let i=-2;i<=2;i++){
+    const cloth=i%2?White:stalls?CatRed:Glass;
+    part(p,[i*.38,1.58,0],[.38,.12,1.6],cloth,[-12,0,0]);
+    part(p,[i*.38,1.32,-.76],[.38,.22,.1],cloth);
+  }
+  for(let i=-1;i<=1;i++)
+    part(p,[i*.48,.76,-.49],stalls?[.34,.28,.33]:[.19,.18,.52],stalls?Yarn[i+1]:Fish);
+  kitten(p,0,0,.15,stalls?White:Gold);
+  for(let j=1;j<=3;j++) used.add(key(x,row-j));
+  stalls++;
+}
+// Trees on the terraces and coast; the ring round the combat strip stays clear.
 for (const k of landSet) {
   const [x, y] = k.split(',').map(Number);
-  if (inCombat(x, y) || isRing(x, y) || onPath.has(k) || used.has(k)) continue;
-  const r = rnd(), at = cellAt(x, y);
+  if(inCombat(x,y) || isRing(x,y) || onPath.has(k) || used.has(k)) continue;
+  const r = hash(x*17+CatKit.flora.seed,y+61), at = cellAt(x, y);
   at[0] += range(-0.35, 0.35); at[2] += range(-0.35, 0.35);
-  if (coastal(x, y) && tier(x, y) <= 1) { if (r < 0.35) palm(at); else if (r < 0.45) rock(at, range(0.4, 0.8)); }
-  else if (r < 0.4) tree(at);
-  else if (r < 0.48) rock(at, range(0.4, 0.8));
-  else if (r < 0.52) yarn(at, Yarn[Math.floor(rnd() * 3)], range(0.3, 0.45));
+  if (coastal(x, y) && tier(x, y) <= 1) { if (r < CatKit.flora.coast) tree(at,true); else if (r < 0.27) rock(at, range(0.4, 0.8)); }
+  else if (r < CatKit.flora.density*(.1+.47*noise2(x*.38,y*.38,13)) && (x!==21 || y<28)) tree(at);
+  else if (r > .43 && r < .48) rock(at, range(0.4, 0.8));
+  else if (r>.9) {
+    part(dressing,[at[0],at[1]+.18,at[2]],[.86,.36,.59],LeafDark);
+    for (const k of [-1,1]) part(dressing,[at[0]+k*.22,at[1]+.4,at[2]],[.24,.16,.26],k>0?Gold:White);
+  }
+  else if (r>.48 && r < .51) yarn(at, Yarn[Math.floor(rnd() * 3)], range(0.3, 0.45));
 }
-// The beach: palms, rocks, the cats' things.
+// The beach: trees, rocks, the cats' things.
 const shore = WaterY + 0.18;
 for (const b of beach) {
   if (used.has(key(b.x, b.y))) continue;
@@ -915,22 +1094,21 @@ for (const b of beach) {
   const r = rnd();
   at[1] = seabedAt(at[0], at[2]);
   if (at[1] < WaterY + 0.05) continue;
-  if (b.near === 1 && r < 0.16) palm(at);
+  if (b.near === 1 && r < 0.16) tree(at,true);
   else if (r < 0.28) rock(at, range(0.4, 0.9));
   else if (b.near === 1 && r < 0.34) fishRack(at, range(0, 180));
   else if (b.near === 1 && r < 0.38) yarn(at, Yarn[Math.floor(rnd() * 3)], range(0.3, 0.45));
   else if (b.near === 1 && r < 0.43) crate(at, range(0.4, 0.6));
 }
 // Rocks standing in the sea, clear of the strait and the jetty, and two small islets.
-for (let n = 0, tries = 0; n < 16 && tries < 400; tries++) {
+for (let n = 0, tries = 0; n < (chain||fantasy?0:7) && tries < 400; tries++) {
   const x = range(-6, 46), y = range(CY0 - 4, 50), cx = Math.floor(x), cy = Math.floor(y);
   if (x > 14 && x < 26 && y < CY0 + 1) continue;
   if (Math.abs(y - 24.5) < 3 && x > pathRight[pathRight.length - 1][0]) continue;
   let near = 9;
   for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) if (land(cx + i, cy + j)) near = Math.min(near, Math.max(Math.abs(i), Math.abs(j)));
-  if (near < 3 || near > 6) continue;
+  if ((chain&&x>6&&x<35&&y>21)||near < 3 || near > 6) continue;
   const size = range(0.6, 1.6), base = WaterY - 0.3, foot = seabedAt(x * Tile, y * Tile) - 0.2;
-  if (behind(x * Tile, y * Tile)) { n++; continue; }   // none behind the island
   rock([x * Tile, base, y * Tile], size);
   // Its foot, down to the seabed.
   if (foot < base) part(dressing, [x * Tile, (base + foot) / 2 + 0.05, y * Tile], [size * 0.85, base - foot + 0.1, size * 0.7], RockDark, [0, range(0, 90), 0]);
@@ -938,8 +1116,14 @@ for (let n = 0, tries = 0; n < 16 && tries < 400; tries++) {
 }
 for (const [x, z, s] of Islets) {
   part(dressing, [x, WaterY + 0.25, z], [s * 1.4, 0.5, s * 1.1], Grass);
-  palm([x + 0.5, WaterY + 0.5, z]); rock([x - s * 0.6, WaterY, z + 0.5], 0.9);
+  tree([x + 0.5, WaterY + 0.5, z],true); rock([x - s * 0.6, WaterY, z + 0.5], 0.9);
 }
+
+// Keep scenery in separate sectors so the battle camera can cull the village and woods.
+const {halo,shards}=landmark||{};
+const moving=new Set([...flags,lampShade,boat,whale,halo,shards]);
+for(const node of [top,dressing,...moving]) if(node) batchBlocks(THREE,node,m=>m.userData.block,moving,
+  node===dressing ? o=>Math.floor(o.matrixWorld.elements[12]/16)+','+Math.floor(-o.matrixWorld.elements[14]/15) : undefined);
 
 // ---------- water, the ship at the bridge's foot ----------
 // Clear and turquoise in the shallows so the seabed shows, deep blue further out; foam where it meets the shore
@@ -954,8 +1138,8 @@ const waterMat = new THREE.ShaderMaterial({
     uTime: { value: 0 }, uDepth: { value: null },
     uArea: { value: new THREE.Vector4(SeaArea.x0, SeaArea.z0, SeaArea.size, SeaArea.size) },
     uSun: { value: sunLocal },
-    uShallow: { value: new THREE.Color(0x5fe3d6) }, uMid: { value: new THREE.Color(0x24a6d6) },
-    uDeep: { value: new THREE.Color(0x14609e) }, uSky: { value: new THREE.Color(0xbfe6f7) },
+    uShallow: { value: new THREE.Color(CatKit.water[0]) }, uMid: { value: new THREE.Color(CatKit.water[1]) },
+    uDeep: { value: new THREE.Color(CatKit.water[2]) }, uSky: { value: new THREE.Color(0xbfe6f7) },
   }]),
   vertexShader: `
     uniform float uTime;
@@ -1004,7 +1188,7 @@ const waterMat = new THREE.ShaderMaterial({
       // Clear enough to see the sand a couple of units down (the harbour by the bridge); only open sea is opaque.
       vec3 col = mix(uShallow, uMid, smoothstep(0.4, 2.8, depth));
       col = mix(col, uDeep, smoothstep(2.8, 5.5, depth));
-      float alpha = mix(0.08, 0.88, smoothstep(0.3, 5.0, depth));
+      float alpha = mix(0.11, 0.94, smoothstep(0.3, 4.4, depth));
       float fres = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0);
       col = mix(col, uSky, fres * 0.55);
       alpha = max(alpha, fres * 0.8);
@@ -1025,16 +1209,14 @@ const waterMat = new THREE.ShaderMaterial({
     }`,
 });
 waterMat.uniforms.uDepth.value = depthTex;
-// The water's surface, as few triangles as it can be. One quadtree over a 512-unit square round the island: squares
+// The water's surface, as few triangles as it can be. One quadtree over a 256-unit square round the island: squares
 // stay as big as they can, and only along the shore, where the water laps onto the terrain just round its level
-// (Shore), do they go down to 0.5 units, so the edge it draws on the sand and rocks is smooth. Out at sea a square
+// (Shore), do they go down to 2 units, so the edge it draws on the sand and rocks is smooth. Out at sea a square
 // is hundreds of units across: the long low waves need nothing more, and the colour, the clear shallows and the
 // foam come from the depth texture, per pixel. None under the land or under dry sand. Each square a fan through its
 // neighbours' corners, so no crack opens between sizes. Past the square, to the horizon, a few huge triangles.
 const waterGeo = (() => {
-  // The sea: a square 176 across round the island (x -48..128, z -24..152), the size the user marked: 11 root
-  // squares of 16 halving down to 0.5. Past it, to the horizon, only a few huge triangles.
-  const Size = 176, Root = 16, Fine = 0.5, N = Size / Fine, RootN = Root / Fine, X0 = -48, Z0 = -24, Shore = [-0.4, 0.8];
+  const Size = 256, Root = 128, Fine = 1, N = Size / Fine, RootN = Root / Fine, X0 = -88, Z0 = -72, Shore = [-0.18, 0.45];
   // Depth at every grid point, then per cell: does the shore cross it, and can any of it be seen.
   const dep = new Float32Array((N + 1) * (N + 1));
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) dep[j * (N + 1) + i] = depthAt(X0 + i * Fine, Z0 + j * Fine);
@@ -1052,7 +1234,7 @@ const waterGeo = (() => {
   const leaves = [];
   const split = (i, j, n) => {
     if (!sum(seenSum, i, j, n)) return;
-    if (n > 1 && sum(fineSum, i, j, n)) { const h = n / 2; split(i, j, h); split(i + h, j, h); split(i, j + h, h); split(i + h, j + h, h); return; }
+    if (n > 2 && sum(fineSum, i, j, n)) { const h = n / 2; split(i, j, h); split(i + h, j, h); split(i, j + h, h); split(i + h, j + h, h); return; }
     leaves.push([X0 + i * Fine, Z0 + j * Fine, n * Fine]);
   };
   for (let j = 0; j < N; j += RootN) for (let i = 0; i < N; i += RootN) split(i, j, RootN);
@@ -1187,7 +1369,7 @@ const CatBase = new THREE.Vector3(40, 0, -50);                // Unity (40, 0, 5
 const ShipFocusUp = 1.2;                                      // the point watched on the ship, above its deck
 let shot = -1;
 const _v = new THREE.Vector3();
-function playShot() { arrive(); shot = 0; controls.enabled = false; updateShot(0); }
+function playShot() { follow=false; arrive(); shot = 0; controls.enabled = false; updateShot(0); }
 // Cubic Hermite through values at times, tangents Catmull-Rom (none at the ends): continuous speed through every key.
 function sweep(keys, vals, t, sub, scale, add) {
   let i = 0; while (i < keys.length - 2 && t > keys[i + 1]) i++;
@@ -1233,11 +1415,18 @@ document.getElementById('land').onclick = () => { stopArrival(); M.landed = !M.l
 document.getElementById('arrive').onclick = arrive;
 document.getElementById('shot').onclick = playShot;
 document.getElementById('flat').onclick = () => { dressing.visible = !dressing.visible; };
-document.getElementById('cam').onclick = battleView;
-// The courtyard's bricks: the texture (in use) or the old boxes, to compare.
-document.getElementById('brickBtn').onclick = e => {
-  showBricks(!bricksAsBoxes);
-  e.target.textContent = bricksAsBoxes ? 'Gạch: khối' : 'Gạch: texture';
+for(const [id,view] of Object.entries({cam:battleView,overview,dock:()=>{
+  stopArrival(); M.landed=false; M.snap();
+  camera.fov=33; camera.updateProjectionMatrix();
+  controls.target.set(Dock.x,1.5,-Dock.z);
+  camera.position.set(Dock.x+12,9,-Dock.z-12);
+}})) document.getElementById(id).onclick=()=>{
+  follow=false;shot=-1;controls.enabled=true;view();controls.update();
+};
+document.getElementById('brickBtn').onclick=e=>{
+  buildCorners=!buildCorners;
+  paintLawn(buildCorners);
+  e.target.textContent=buildCorners?'Ẩn góc ô xây':'Hiện góc ô xây';
 };
 // Views for checking the build: without the fog, without the water (to see the seabed), and the triangles.
 {
@@ -1268,16 +1457,97 @@ document.getElementById('brickBtn').onclick = e => {
     });
     const wn = (waterGeo.index ? waterGeo.index.count : waterGeo.attributes.position.count) / 3;
     btn('trisBtn').textContent = wire ? 'Ẩn tris' : 'Hiện tris';
+    let shipTris=0;
+    M.ship.traverseVisible(o=>{if(o.isMesh) shipTris+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3});
     const c = btn('trisCount');
     c.style.display = wire ? 'inline' : 'none';
-    c.textContent = `Tổng ${total.toLocaleString()} tris · đáy biển ${bed.toLocaleString()} · mặt nước ${wn.toLocaleString()}`;
+    c.textContent = `Tổng ${total.toLocaleString()} tris · đảo ${(total-shipTris-bed-(water.visible?wn:0)).toLocaleString()} · tàu ${shipTris.toLocaleString()} · đáy biển ${bed.toLocaleString()} · mặt nước ${wn.toLocaleString()}`;
   };
 }
+
+// The fort stays separate from the scenery batches so changing it keeps the island intact.
+const fortUI=id=>document.getElementById(id);
+const selector=fortUI('fortStyle'), panel=fortUI('fortPanel');
+for(const [index,title] of ['Bộ 1 · Bến cảng','Bộ 2 · Xứ thần tiên','Bộ 3 · Thám hiểm'].entries()){
+  const group=document.createElement('optgroup');
+  group.label=title;
+  CatForts.names.slice(index*6,index*6+6).forEach((name,j)=>{
+    const i=index*6+j;
+    group.append(new Option((i+1)+' · '+name,i));
+  });
+  selector.append(group);
+}
+const forts=new Map();
+let current, elapsed, follow;
+function focusFort(){
+  shot=-1; controls.enabled=true;
+  camera.fov=24; camera.updateProjectionMatrix();
+  controls.target.set(40,camera.aspect < .85 ? .82 : 2.25,-50);
+  camera.position.copy(controls.target).addScaledVector(
+    new THREE.Vector3(.49,.39,1).normalize(),Math.max(16,13/camera.aspect));
+  controls.update();
+  follow=true;
+}
+function resetFort(){
+  elapsed=-1;
+  fortUI('startFort').disabled=false;
+  if(panel.open) focusFort();
+}
+function selectFort(i){
+  if(current) current.root.visible=false;
+  if(!forts.has(i)){
+    const model=CatForts.build({...kitContext,kitten,box},top,[40,.013,50],i);
+    const joints=new Set(model.joints);
+    for(const node of [model.root,...joints]) batchBlocks(THREE,node,m=>m.userData.block,joints);
+    forts.set(i,model);
+  }
+  current=forts.get(i);
+  current.root.visible=true;
+  selector.value=i;
+  fortUI('bossTest').hidden=!current.pose;
+  resetFort();
+}
+function updateFort(dt,t){
+  current.update?.(t);
+  if(!current.pose) return;
+  if(elapsed>=0) elapsed+=dt;
+  const status=current.pose(t,elapsed);
+  if(fortUI('fortStatus').textContent!==status) fortUI('fortStatus').textContent=status;
+  if(follow && panel.open && elapsed>=0 && shot<0){
+    // Swing to a three-quarter side view so the shield never hides the boss.
+    const turn=s=>THREE.MathUtils.smoothstep(s,1,4);
+    camera.position.sub(controls.target).applyAxisAngle(camera.up,.86*(turn(elapsed)-turn(elapsed-dt))).add(controls.target);
+    const dy=(camera.aspect<.85?-.08:2.25-1.4*Math.min(1,elapsed))-controls.target.y;
+    const dz=-50-Math.max(-8.96,current.actor.position.z)-controls.target.z;
+    camera.position.y+=dy; controls.target.y+=dy;
+    camera.position.z+=dz; controls.target.z+=dz;
+  }
+}
+selector.onchange=()=>selectFort(+selector.value);
+fortUI('nextFort').onclick=()=>selectFort((+selector.value+1)%selector.length);
+fortUI('prevFort').onclick=()=>selectFort((+selector.value+selector.length-1)%selector.length);
+fortUI('resetFort').onclick=resetFort;
+fortUI('startFort').onclick=e=>{
+  elapsed=0;
+  e.target.disabled=true;
+};
+panel.ontoggle=()=>{if(panel.open) focusFort();};
+const review=location.hash.match(/^#fort([1-9]|1[0-8])?$/);
+panel.open=!!review;
+selectFort(review?Number(review[1]||4)-1:CatKit.boss?3:0);
 
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = clock.getDelta(), t = clock.elapsedTime;
+  updateFort(dt,t);
   updateArrival(dt);
+  if(halo) halo.rotation.y=t*.22;
+  if(shards) shards.position.y=10+.6*Math.sin(t*1.2);
+  if(whale){
+    whale.position.y=restingY+.57*Math.sin(.84*t);
+    whale.rotation.z=pitch+.064*Math.cos(.84*t);
+  }
+  if(cascade) cascade.offset.y=t*.83%1;
   waterMat.uniforms.uTime.value = t; seaTime.value = t;
   M.update(dt, t, false);
   swayShip(t);
@@ -1285,6 +1555,10 @@ renderer.setAnimationLoop(() => {
   if (lampShade) lampShade.rotation.y = t * 1.2;
   if (boat) { boat.rotation.x = Math.sin(t * 1.3) * 0.04; boat.position.y = WaterY + Math.sin(t * 1.7) * 0.04; }
   if (!updateShot(dt)) controls.update();
+  if(scene.fog){
+    const shift=shot>=0?0:Math.max(0,controls.getDistance()-38);
+    scene.fog.near=FogStart+shift;scene.fog.far=FogEnd+shift;
+  }
   renderer.render(scene, camera);
 });
 </script>

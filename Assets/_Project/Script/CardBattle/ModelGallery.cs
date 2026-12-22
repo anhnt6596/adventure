@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 // A dev viewer for every model in the card battle: pick one from a list (troops, bosses, card models, emblems), turn
 // round it and zoom (drag, wheel), and play its moves: the ones every figure has, and a boss's named ones. Everything
@@ -28,7 +30,7 @@ public class ModelGallery : MonoBehaviour
         TroopFigure.PersianCat, TroopFigure.BeggarCat, TroopFigure.MonkCat, TroopFigure.ZitherCat,
         TroopFigure.LionCat, TroopFigure.NinjaCat, TroopFigure.SamuraiCat,
     };
-    static readonly string[] Tabs = { "Troops", "Bosses", "Cards", "Emblems", "Bases", "Admirals" };
+    static readonly string[] Tabs = { "Troops", "Bosses", "Cards", "Emblems", "Bases", "Admirals", "Islands" };
 
     readonly struct Entry
     {
@@ -37,7 +39,7 @@ public class ModelGallery : MonoBehaviour
         public Entry(string label, System.Func<Transform, Bounds?> build) { Label = label; Build = build; }
     }
 
-    readonly List<Entry>[] _lists = { new List<Entry>(), new List<Entry>(), new List<Entry>(), new List<Entry>(), new List<Entry>(), new List<Entry>() };
+    readonly List<Entry>[] _lists = System.Array.ConvertAll(Tabs, _ => new List<Entry>());
     int _tab, _picked = -1;
     Vector2 _scroll, _lightScroll;
     bool _lighting;
@@ -53,12 +55,19 @@ public class ModelGallery : MonoBehaviour
     int _fragments = 5;
     bool _followDragon = true;
     CatIsland _island;
+    DogIsland _preview;
+    bool _previewShip, _previewLight;
+    Vector3 _overview;
+    float _overviewWidth;
+    UniversalRenderPipelineAsset _previewPipeline;
+    float _savedShadowDistance;
     GameObject _floor;
     Camera _cam;
     float _hour = 12f, _litHour = -1f;
     Light _sun;
     float _sunIntensity, _ambientIntensity, _noonPitch, _noonYaw;
     Color _ambientSky, _ambientEquator, _ambientGround;
+    System.Action _restoreDaylight;
     float _yaw = 200f, _pitch = 20f, _distance = 4f;
     Vector3 _focus = Vector3.up * 0.5f;
     Target _target;
@@ -155,7 +164,49 @@ public class ModelGallery : MonoBehaviour
             CatIsland.Create(parent, GuardHeight());
             return new Bounds(CatIsland.BridgeMiddle, Vector3.one);
         }));
+        AddIsland("Đảo Chó", "DogIsland", new Vector3(-2,5,0), 82);
+        AddIsland("Tàu Chó · Sơn hải quân", "DogShipPaint", new Vector3(0,.9f,0), 9);
+        string[] islands = { "Bến Cá", "Vịnh Trăng", "Sống Núi", "Quần đảo", "Thành Móng Vuốt",
+            "Vịnh Cá Mây", "Rừng Nấm Mơ", "Đảo Mèo Khối", "Tam Cốc" };
+        for (int i = 1; i <= islands.Length; i++)
+        {
+            var center = i switch
+            {
+                6 => new Vector3(25,3,51),
+                7 => new Vector3(54,3,51),
+                8 => new Vector3(31,4,52),
+                9 => new Vector3(44,2,55),
+                _ => new Vector3(40,2,51)
+            };
+            AddIsland($"{i:00} · {islands[i-1]}", $"CatMap{i:00}", center, i <= 3 ? 60 : 75);
+        }
         Pick(0);
+    }
+
+    void AddIsland(string label, string resource, Vector3 center, float width)
+    {
+        _lists[6].Add(new Entry(label, parent =>
+        {
+            var area = resource=="DogIsland" ? new Vector4(-64,-64,128,128) : new Vector4(-48,-24,176,176);
+            _preview = DogIsland.Preview(parent, resource, area);
+            _previewShip = resource=="DogShipPaint";
+            if (_previewShip) Sea(parent,-.72f);
+            _overview = parent.TransformPoint(center);
+            _overviewWidth = width;
+            return new Bounds(_overview, Vector3.one);
+        }));
+    }
+
+    // Do not frame the sea mesh, which extends all the way to the horizon.
+    void IslandOverview()
+    {
+        _focus = _overview;
+        _pitch = _previewShip ? 26f : 33f;
+        _yaw = _previewShip ? -35f : -14f;
+        _cam.fieldOfView = 32f;
+        float aspect = Mathf.Max(.48f,(ViewWidth - 2*PanelWidth) / ViewHeight);
+        _distance = Mathf.Max(_previewShip ? 20f : _overviewWidth * 1.42f,
+            _overviewWidth / (2 * aspect * Mathf.Tan(_cam.fieldOfView * Mathf.Deg2Rad * .5f)));
     }
 
     static Entry Figure(TroopFigure kind) => new Entry(kind.ToString(), parent =>
@@ -185,11 +236,21 @@ public class ModelGallery : MonoBehaviour
             _distance = Mathf.Max(1.5f, bounds.extents.magnitude * 3f);
         }
         _cam.fieldOfView = GalleryFov;
+        if (_preview != null)
+        {
+            _floor.SetActive(false);
+            IslandOverview();
+            if (_sun != null && _restoreDaylight == null)
+            {
+                ToggleIslandLight();
+                _previewLight = true;
+            }
+        }
         if (_island != null)
         {
             BattleView();
             EdgeFog(true);
-            if (_sun != null) _sun.shadowStrength = CatIsland.ShadowStrength;
+            if (_sun != null && _restoreDaylight == null) _sun.shadowStrength = CatIsland.ShadowStrength;
             _island.ShotDone += BattleView;
         }
     }
@@ -218,9 +279,9 @@ public class ModelGallery : MonoBehaviour
         Shader.SetGlobalVector("_MapEdgeRect", new Vector4(-m, -m, CatIsland.MapSize + 2f * m, CatIsland.MapSize + 2f * m));
         Shader.SetGlobalVector("_MapEdgeAxis", new Vector4(1f, 0f, 0f, 1f));
         Shader.SetGlobalFloat("_MapEdgeBand", 0f);   // no fog at the map's edge: the island fogs by distance from the camera only
-        Shader.SetGlobalFloat("_GameFogCurve", on ? 1f : 0f);
+        Shader.SetGlobalFloat("_GameFogCurve", on && _restoreDaylight == null ? 1f : 0f);
         var cull = new float[32];
-        if (on) cull[CatIsland.DetailLayer] = CatIsland.DetailCullDistance;
+        if (on && _restoreDaylight == null) cull[CatIsland.DetailLayer] = CatIsland.DetailCullDistance;
         _cam.layerCullDistances = cull;
     }
 
@@ -250,7 +311,16 @@ public class ModelGallery : MonoBehaviour
     void Clear()
     {
         if (_dragon != null) _dragon.EndShot();
-        for (int i = _stage.childCount - 1; i >= 0; i--) Destroy(_stage.GetChild(i).gameObject);
+        if (_previewLight && _restoreDaylight != null) ToggleIslandLight();
+        _previewLight = false;
+        _preview = null;
+        // Destroy is deferred. Exclude outgoing models from this frame's component searches.
+        for (int i = _stage.childCount - 1; i >= 0; i--)
+        {
+            var child = _stage.GetChild(i).gameObject;
+            child.SetActive(false);
+            Destroy(child);
+        }
         _figure = null;
         _smoke = null;
         _hounds = null;
@@ -368,10 +438,16 @@ public class ModelGallery : MonoBehaviour
             {
                 Vector2 d = mouse.delta.ReadValue();
                 _yaw += d.x * 0.3f;
-                _pitch = Mathf.Clamp(_pitch - d.y * 0.3f, -10f, 85f);
+                _pitch = Mathf.Clamp(_pitch - d.y * 0.3f, _preview != null ? 12f : -10f, 85f);
             }
             float wheel = mouse.scroll.ReadValue().y;
-            if (!overPanel && Mathf.Abs(wheel) > 0.01f) _distance = Mathf.Clamp(_distance * (wheel > 0f ? 0.9f : 1.1f), 0.5f, 60f);
+            if (!overPanel && Mathf.Abs(wheel) > 0.01f)
+                _distance = Mathf.Clamp(_distance * (wheel > 0f ? 0.9f : 1.1f), 0.5f, _preview != null ? 340f : 60f);
+        }
+        if (_previewLight && _restoreDaylight != null)
+        {
+            RenderSettings.fogStartDistance = Mathf.Max(125f, _distance + 36f);
+            RenderSettings.fogEndDistance = RenderSettings.fogStartDistance + 140f;
         }
         _cam.backgroundColor = RenderSettings.fogColor;
         if (_island != null && _island.Shooting) return;   // the docking shot has the camera
@@ -403,6 +479,41 @@ public class ModelGallery : MonoBehaviour
         _skin.horizontalSliderThumb.fixedHeight = 18f;
         _skin.horizontalSliderThumb.fixedWidth = 18f;
         return _skin;
+    }
+
+    // The normal shadow cutoff is closer than an overview camera can be.
+    // Scope this change to Gallery's camera and its current render only.
+    void OnEnable()
+    {
+        RenderPipelineManager.beginCameraRendering += BeginIslandRender;
+        RenderPipelineManager.endCameraRendering += EndIslandRender;
+    }
+
+    void OnDisable()
+    {
+        RenderPipelineManager.beginCameraRendering -= BeginIslandRender;
+        RenderPipelineManager.endCameraRendering -= EndIslandRender;
+        RestoreShadowDistance();
+    }
+
+    void BeginIslandRender(ScriptableRenderContext context, Camera cam)
+    {
+        if (cam != _cam || _preview == null || _previewPipeline != null) return;
+        _previewPipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+        if (_previewPipeline == null) return;
+        _savedShadowDistance = _previewPipeline.shadowDistance;
+        _previewPipeline.shadowDistance = Mathf.Max(_savedShadowDistance, _distance + 55f);
+    }
+
+    void EndIslandRender(ScriptableRenderContext context, Camera cam)
+    {
+        if (cam == _cam) RestoreShadowDistance();
+    }
+
+    void RestoreShadowDistance()
+    {
+        if (_previewPipeline != null) _previewPipeline.shadowDistance = _savedShadowDistance;
+        _previewPipeline = null;
     }
 
     void OnDestroy()
@@ -437,6 +548,19 @@ public class ModelGallery : MonoBehaviour
         GUILayout.BeginArea(new Rect(w - PanelWidth, 0f, PanelWidth, h), GUI.skin.box);
         if (_picked >= 0 && _picked < list.Count) GUILayout.Label(_boss != null ? $"{_boss.Title}\n{list[_picked].Label}" : list[_picked].Label);
         if (GUILayout.Button("Rebuild")) Pick(_picked);
+        if (_preview != null)
+        {
+            GUILayout.Label($"Baked mesh: {_preview.TriangleCount:N0} tris");
+            if (GUILayout.Button(_previewShip ? "Toàn tàu" : "Toàn đảo")) IslandOverview();
+            if (!_previewShip && GUILayout.Button("Cảng"))
+            {
+                bool dog = _preview.name == "DogIsland";
+                _focus = dog ? new Vector3(26,.4f,0) : new Vector3(40,1,33);
+                _distance = dog ? 39f : 23f;
+                _yaw = dog ? -62f : -38f;
+                _pitch = 27f;
+            }
+        }
 #if UNITY_EDITOR
         if (GUILayout.Button("Export portraits")) ExportPortraits();
 #endif
@@ -549,10 +673,60 @@ public class ModelGallery : MonoBehaviour
 
     // Live tuning of the daylight the hour dims from: the light at the top of its arc, the ambient and the fog. The
     // hour is applied again on every change, and Log prints the values to copy into the scene.
+    // Preview the lobby lighting without changing the scene asset or the battle.
+    void ToggleIslandLight()
+    {
+        if (_restoreDaylight != null)
+        {
+            _restoreDaylight();
+            _restoreDaylight = null;
+        }
+        else
+        {
+            var hour = _hour;
+            var sun = (_noonPitch, _noonYaw, _sunIntensity, _sun.color, _sun.shadows, _sun.shadowStrength);
+            var ambient = (_ambientSky, _ambientEquator, _ambientGround, _ambientIntensity);
+            var fog = (RenderSettings.fog, RenderSettings.fogStartDistance, RenderSettings.fogEndDistance, RenderSettings.fogColor);
+            _restoreDaylight = () =>
+            {
+                _hour = hour;
+                (_noonPitch, _noonYaw, _sunIntensity, _sun.color, _sun.shadows, _sun.shadowStrength) = sun;
+                (_ambientSky, _ambientEquator, _ambientGround, _ambientIntensity) = ambient;
+                (RenderSettings.fog, RenderSettings.fogStartDistance, RenderSettings.fogEndDistance, RenderSettings.fogColor) = fog;
+            };
+            // Mirror Three's Z and point the light from the sun to the origin.
+            _hour = (sunriseHour + sunsetHour) * .5f;
+            var angles = Quaternion.LookRotation(new Vector3(36f, -58f, 30f)).eulerAngles;
+            _noonPitch = angles.x;
+            _noonYaw = angles.y;
+            _sunIntensity = 1.6f / Mathf.PI;
+            _sun.color = Color.white;
+            _sun.shadows = LightShadows.Soft;
+            _sun.shadowStrength = 1f;
+            _ambientIntensity = 1f;
+            var sky = Color.white * (1.1f / Mathf.PI);
+            var ground = new Color32(136, 170, 119, 255);
+            Color soil = ((Color)ground).linear * (1.1f / Mathf.PI);
+            sky.a = soil.a = 1f;
+            _ambientSky = sky.gamma;
+            _ambientGround = soil.gamma;
+            _ambientEquator = Color.Lerp(sky, soil, .5f).gamma;
+            RenderSettings.fog = true;
+            RenderSettings.fogStartDistance = 125f;
+            RenderSettings.fogEndDistance = 265f;
+            RenderSettings.fogColor = new Color32(159, 211, 238, 255);
+        }
+        EdgeFog(_island != null);
+        _litHour = -1f;
+        Dim();
+    }
+
     void LightingPanel()
     {
         GUILayout.BeginArea(new Rect(ViewWidth - 2f * PanelWidth, 0f, PanelWidth, ViewHeight), GUI.skin.box);
         _lightScroll = GUILayout.BeginScrollView(_lightScroll);
+        if (_sun != null && GUILayout.Button(_restoreDaylight == null ? "Dog Island" : "Restore lighting"))
+            ToggleIslandLight();
         Retune(() =>
         {
             GUILayout.Label("Sun (at the top of its arc)");

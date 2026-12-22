@@ -16,7 +16,8 @@ islands:
 - The battle camera (CardBattleConfig: pitch 30, yaw -45, fov 20, 30 out, centred on the bridge). It **can turn**, so
   the island is also seen from the left: faces toward -x and side walls stay.
 - The docking shot: the ship sails in from the front, the camera behind and above it.
-- No camera ever looks from **below**, or from **behind** the island.
+- Inspect a full orbit above water. Every island, including rear and satellite islands, has a complete 360° shore.
+  Include coves, both sides of channels, and both landings of every bridge.
 
 Derive the rules from that, by yourself. The user expects it without being told piece by piece.
 
@@ -28,43 +29,27 @@ Derive the rules from that, by yourself. The user expects it without being told 
 - **Anything inside the island**: walls between neighbouring earth columns, the tops of earth under the ground, the
   water and seabed under the land. Earth is built as walls only where a column stands higher than its neighbour (or
   the sea), not as boxes.
-- **Behind the island**: its back half, past the middle of its land (the mean z of its land cells), so each
-  island's own shape decides it, never a fixed z. There: no rocks, no beach sand, and the seabed lies flat.
-  - The island's earth walls are not cut: they stand on all four sides, the back (+z) ones and those down to the
-    sea in coves behind the island included. The user wanted them; only walls inside the island (between columns
-    of the same height) are left out.
-  - The flat seabed is not cut out: once it is low-poly, a flat stretch is a few big 2-triangle squares, cheaper
-    than the cut edge. Only the seabed under the land goes.
-  - The user may ask for it shallower in places; keep such a change near the island, fading back to the open depth,
-    so no shallow corner reaches the edge of the depth field.
+- Flatten deep seabed that cannot be seen. Merge flat spans into the fewest triangles that keep their visible
+  boundaries intact. Use two triangles per plain rectangle and stitch edges where the density changes.
 - Parts sunk below the seabed (earth, piles, rock feet): stop at the seabed.
 
 ## What stays
 
-- Everything in view: front and side beaches, shore rocks, sea rocks in front, islets, dressing outside the combat
-  strip. "Not needed" about these means **coarser**, never deleted.
-- The water everywhere outside the land, clear as designed; never made opaque to hide what is under it.
-- The seabed's real terrain in front and at the sides; simplify only where it is flat. Its shoreline stays fine: the
-  sand meeting the water is where quality shows.
+- Keep cliffs, exposed earth, beach sand, rocks and shallow shelves all the way around each land mass.
+  Evaluate distance to the nearest shore, including islands in the back and inner channels. Never cull by
+  camera heading, the centre of the map or a front/back dividing line.
+- Keep water clear and retain the original depth texture. Preserve visible terrain under shallow water.
 
-## Coarser, not gone
+## Adaptive detail
 
-- The seabed and the water's surface: each one quadtree over a 512-unit square round the island, smallest square
-  0.5. A square splits only while it still holds a cell that needs detail; otherwise it stays as big as it can, and a
-  plain square is just 2 triangles, so the far seabed and the open sea are a handful of big rectangles. Past the
-  512 square, a fan of a few huge triangles reaches the horizon (2000 out).
-  - Seabed: 0.5 where the depth is about -0.4 to 1.5 (dry sand, the waterline, the shallows); 1 where it still shows
-    through the clear water (depth under 3); as big as it can elsewhere.
-  - Water: 0.5 only along the shore, where the water laps the terrain (depth -0.4 to 0.8); none under the land or
-    over dry sand.
+- Use separate adaptive meshes for the seabed and water. Keep fine samples at the waterline, wider spacing on
+  the visible shelf and broad flat faces at depth. A plain rectangle takes two triangles. Connect the outer
+  boundary to the horizon with a sparse fan.
   - A square with a neighbour's corners on its sides is a fan from its centre through all of them, so no crack opens
     between sizes.
   - Cut whole squares (under the land), never single triangles: triangles cut one by one leave a
     diagonal saw edge. Do not refine along the cut either: nobody sees it.
 
-  The seabed's real terrain stays: never replace the front seabed with a flat plane. A plane at a fixed depth
-  flattens the shelf the user sees, and a plane spanning the sea runs under the island. A uniform dense grid is the
-  other mistake: "đều tăm tắp" is what the user calls it.
 - The water's depth texture stays fine (0.5 unit a texel): its foam and colour read it per pixel, so a coarse water
   mesh does not spoil the shore.
 - Small flat things (cobbles, pavers, flagstones, 1-2 cm tall) cast no shadow.
@@ -78,9 +63,7 @@ Derive the rules from that, by yourself. The user expects it without being told 
 
 ## When the words are unclear
 
-"Không cần" can mean "delete" or "make it cheap". Take the narrowest literal reading (behind the island means behind
-the island, not around it, not outside the combat strip). If still unsure, ask once before deleting. Relayed words
-from another session have been wrong: act on the user's own words, and quote them verbatim when relaying.
+If a part may be visible, simplify it and check the result from every relevant angle before deleting it.
 
 ## Measure
 

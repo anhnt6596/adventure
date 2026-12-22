@@ -88,19 +88,27 @@ size), palisades, item and card emblems.
 (about 2.5 to 3 units tall), RockSmall, RockMid, RockBig (0.3 to 1.2 units). Unity units, pivot at the foot, no side
 colour, no moving parts. `build.py -- TreeOak` (or any of them) rebuilds one.
 
+## Island previews
+
+Gallery → Islands lists the dog lobby, the painted flagship and nine cat maps. Run
+`python Tools/Blender/cat_islands.py` to export the cat maps and ship from the HTML presets. An optional
+directory argument supplies `three.module.js` and `OrbitControls.js` from Three r160 for offline builds.
+Run `python Tools/Blender/dog_island.py` with an optional path to `three.module.js` to rebuild the lobby.
+Both commands run from the repository root. They write compressed mesh, texture and motion data under
+`Resources/Models`. The preview reader keeps local pivots and uses the game water material. The battle
+scene still uses its own island and ship.
+
 ## The cat island
 
 Built in code from its mockup (`Docs/ui-mockups/cat-island.html` → `Script/CardBattle/CatIsland.cs`), not in
 Blender. What is never seen is never built, and what is seen keeps its detail; the full rules are the
 `cut-unseen-geometry` skill (`.claude/skills/cut-unseen-geometry/SKILL.md`):
 
-- Nobody sees the island from below or from behind; the battle camera turns, so its left and right sides are seen.
-- Behind the island is decided by each island's shape, not a fixed z. In its back half: no sand, no rocks, the seabed
-  flat (not cut out). A wall down to the sea goes only where land stands in front of that sea (a cove behind the
-  island); one open to the front stays, as it is seen from the front left and right. Walls facing the back are never
-  built.
-- Earth is walls only where a column stands above its neighbour or the sea; boxes drop only their bottom faces (their backs stay: trees and houses are not cut).
-- The seabed and the water: detail only near the surface and along the shore, big 2-triangle squares far out.
+- Build the full circumference of every island, including rear islands, inner channels and coves. Check the
+  shore in a full orbit and from the docking camera.
+- Earth walls cover only exposed height differences. Drop buried faces and hidden bottoms.
+- Keep fine detail along visible shorelines and shallow shelves. Flatten unseen deep seabed and merge flat
+  regions into the fewest triangles that maintain continuous edges.
 - The water stays clear everywhere.
 
 ## Unity side

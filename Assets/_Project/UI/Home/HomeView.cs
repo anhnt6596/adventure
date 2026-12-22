@@ -52,6 +52,7 @@ public partial class HomeView : UIView
     Action<int> _battle;
     Action _training;
     Page _page = Page.Battle;
+    DogIsland _dogIsland;
     Page _back = Page.Battle;   // where the Cards page's back button returns
     int _level = -1;     // the level picked on the stage
     CardDef _picked;      // the card whose menu is open
@@ -181,6 +182,8 @@ public partial class HomeView : UIView
 
     public override void OnHide()
     {
+        if (_dogIsland) _dogIsland.Close();
+        _dogIsland = null;
         _homecoming?.Cancel();
         ClosePreparation();
         if (Current == this) Current = null;
@@ -207,6 +210,8 @@ public partial class HomeView : UIView
             kv.Value.tab.EnableInClassList("tab--selected", kv.Key == page);
             kv.Value.page.EnableInClassList("page--shown", kv.Key == page);
         }
+        if (!_dogIsland && page == Page.Battle) _dogIsland = DogIsland.Attach(_pages[Page.Battle].page);
+        if (_dogIsland) _dogIsland.gameObject.SetActive(page == Page.Battle);
         Rebuild();
     }
 
