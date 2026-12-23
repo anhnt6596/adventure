@@ -360,9 +360,11 @@
     flex-shrink: 0;
 }
 
+/* One fixed size for the pane's action button, whatever its text or price: LEVEL UP, MAX, PROMOTE. */
 .detail__actions .btn {
+    width: 480px;
     margin: 0 8px;
-    flex-shrink: 1;
+    flex-shrink: 0;
     padding: 2px 14px;
     font-size: 28px;
 }
