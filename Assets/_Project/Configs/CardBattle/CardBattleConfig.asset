@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CardBattleConfig
   mapId: CardBattle_1
   hour: 11
-  cameraPitch: 45
+  cameraPitch: 36
   cameraYaw: -45
   cameraFov: 20
   cameraDistance: 30
