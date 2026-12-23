@@ -209,9 +209,11 @@
 
 .detail__arrow--previous .detail__chevron { scale: -1 1; }
 
+/* A fixed width from the right edge: the panel matches the screen's height, so its width in panel units varies with
+   the screen's shape and a left anchor would squeeze or stretch the frame. */
 .detail__pane {
     position: absolute;
-    left: 976px;
+    width: 752px;
     right: 192px;
     top: 220px;
     bottom: 32px;
@@ -360,7 +362,6 @@
 
 .detail__actions .btn {
     margin: 0 8px;
-    min-width: 0;
     flex-shrink: 1;
     padding: 2px 14px;
     font-size: 28px;
