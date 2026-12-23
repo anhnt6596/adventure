@@ -32,6 +32,7 @@
 }
 .refill-art { height: 184px; align-items: center; justify-content: center; }
 .refill-glow { position: absolute; width: 370px; height: 215px; -unity-background-image-tint-color: #ffcd45; }
+.refill-art .rays { width: 360px; height: 360px; -unity-background-image-tint-color: rgba(255, 165, 30, 0.75); }
 .refill-art .icon--energy { width: 172px; height: 172px; }
 .refill-art .refill-left, .refill-art .refill-right { position: absolute; width: 120px; height: 120px; }
 .refill-left { translate: -74px 12px; rotate: -21deg; }

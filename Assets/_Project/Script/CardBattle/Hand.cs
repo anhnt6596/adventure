@@ -46,6 +46,12 @@ public class Hand
 
     public bool Ready(int slot) => Get(slot) != null && CooldownLeft(slot) <= 0f;
 
+    // Every card waits this long, before the match begins: seen counting down on it as a cooldown is.
+    public void Hold(float seconds)
+    {
+        for (int i = 0; i < _cooldown.Length; i++) _cooldown[i] = _span[i] = seconds;
+    }
+
     public void Tick(float dt)
     {
         for (int i = 0; i < _cooldown.Length; i++) _cooldown[i] = Mathf.Max(0f, _cooldown[i] - dt);

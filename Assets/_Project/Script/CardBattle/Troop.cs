@@ -74,6 +74,11 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
 
     public static bool IsPerched(IDamageable d) => d is Component c && c != null && c.GetComponent<Troop>() is Troop t && t._perched;
 
+    // Still inside its own base's yard (BattleWorld.InYard): it fights nothing and nothing picks it as a target until
+    // it has walked out through the gate.
+    public bool InYard => !_perched && _world != null && _world.InYard(transform.position);
+    public static bool IsInYard(IDamageable d) => d is Component c && c != null && c.GetComponent<Troop>() is Troop t && t.InYard;
+
     public override int Team => _health != null ? _health.Team : Teams.Universal;
     public override IDamageableConfig DamageableConfig => _health;
     protected override float MoveSpeed => _stats != null ? _stats.speed : 0f;
@@ -90,13 +95,12 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
     // In a fight: striking its target, or mid-swing.
     public bool Fighting => _locked || (_attack != null && _attack.Swinging);
     public const float FlyHeight = 0.8f;
+    // How tall it stands, about: its figure's standard scale, a head-high figure being 1.
+    public float Height { get; private set; }
 
     public static bool IsFlying(IDamageable d) => d is Component c && c.GetComponent<Troop>() is Troop t && t.Flying;
     // How far above its Position a target's body is drawn: what shots aim at it add this.
     public static float Lift(IDamageable d) => IsFlying(d) ? FlyHeight : 0f;
-
-    // A block figure stands as tall as the capsule it replaces.
-    public static float FigureHeight(float bodyRadius) => bodyRadius * 3.2f;
 
     public static Troop Spawn(string name, Vector3 at, TroopStats stats, int team, TroopRole role,
                               BattleWorld world, Transform parent)
@@ -128,6 +132,7 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
         System.Action<IDamageable> fire = null;
         bool shoots = stats.timing.projectileSpeed > 0f;
         var figure = team == Teams.Player ? stats.playerFigure : stats.enemyFigure;
+        troop.Height = r * 3.2f;   // the capsule's
         if (figure == TroopFigure.Capsule)
         {
             var visual = BattleVisual.Attach(go, PrimitiveType.Capsule, new Vector3(r * 2f, r * 1.6f, r * 2f), color);
@@ -140,7 +145,8 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
         }
         else
         {
-            var block = BlockFigure.Create(figure, troop, FigureHeight(r));
+            troop.Height = ModelScales.Of(figure);
+            var block = BlockFigure.Create(figure, troop, troop.Height);
             troop._self.Damaged += _ => block.Flash();
             if (stats.deathBlast > 0f)
                 troop._self.Died += _ => block.Detonate(DeathBlast.FuseTime,
@@ -160,7 +166,7 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
                 };
             }
             else if (shoots && block.Casts)
-                fire = t => MagicOrb.Launch(block.Muzzle.position, t, stats.timing.projectileSpeed, stats.damage, troop);
+                fire = t => block.Fire(t, stats.timing.projectileSpeed, stats.damage, troop);
         }
         if (!shoots && stats.splash > 0f)
             fire = t => troop.StartCoroutine(troop.Smash(stats.damage, stats.splash * BattleWorld.Tile));
@@ -265,7 +271,8 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
         // end: until it is gone or out of view. Striking a building holds it only while no hostile troop is in view:
         // one that is draws it off the building.
         _rescan -= dt;
-        if (!Valid(_target) || (!_locked && _rescan <= 0f))
+        if (InYard) { _target = null; _locked = false; _onBuilding = false; }
+        else if (!Valid(_target) || (!_locked && _rescan <= 0f))
         {
             var next = _onBuilding && Valid(_target) ? FindTarget(troopsOnly: true) ?? _target : FindTarget();
             if (next != _target) { _locked = false; _onBuilding = false; _repath = 0f; }
@@ -345,10 +352,7 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
         foreach (var d in Struck)
         {
             if (d == null || !d.IsAlive || d.Team == Teams.Universal || IsFlying(d) && !_stats.hitsAir || IsPerched(d)) continue;
-            Vector3 off = d.Position - at;
-            off.y = 0f;
-            float k = Mathf.InverseLerp(0.5f * radius, radius, off.magnitude - d.HitRadius);
-            Harm.Deal(d, damage * Mathf.Lerp(1f, 0.5f, k), this);
+            Harm.Deal(d, damage * Harm.Fade(d, at, radius, 0.5f), this);
         }
         BlastMark.Show(at, radius, Dust);
     }
@@ -560,11 +564,12 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
 
     float Sight => _stats.sight * BattleWorld.Tile;
 
-    // A melee blow reaches neither a tower up on a pedestal, a troop in the air nor a defender up on a hut; only troops
-    // that shoot do.
+    // A melee blow reaches neither a tower up on a bastion, a troop in the air nor a defender up on a hut; only troops
+    // that shoot do. A troop still in its yard is no one's target.
     bool Reachable(IDamageable t) =>
-        _stats.timing.projectileSpeed > 0f
-        || !(IsFlying(t) || IsPerched(t) || t is Component c && c.GetComponentInParent<BattleStructure>() is BattleStructure s && s.Raised);
+        !IsInYard(t)
+        && (_stats.timing.projectileSpeed > 0f
+            || !(IsFlying(t) || IsPerched(t) || t is Component c && c.GetComponentInParent<BattleStructure>() is BattleStructure s && s.Raised));
 
     bool Valid(IDamageable t)
     {

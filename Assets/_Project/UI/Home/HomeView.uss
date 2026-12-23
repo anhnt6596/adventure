@@ -8,12 +8,25 @@
     flex-direction: column;
 }
 
-/* Lobby art and island markers share the mockup's 960 x 540 coordinate system. */
+/* The island is drawn into it (DogIsland); the sea's colour until then. */
 .lobby-island {
-    background-image: url("lobby-island.png");
     background-size: 100% 100%;
     background-color: #7cc8ec;
 }
+
+/* While anything is open over the lobby its controls are gone, at once; they slide back in from their own edge of the
+   screen. For a scene on the island they slide off too. The labels hang on the buildings and only fade. */
+.lobby-wallet, .captain, .lobby-actions, .island-tag {
+    transition-property: translate, opacity;
+    transition-duration: 0.3s;
+    transition-timing-function: ease-in-out;
+}
+.home--scene .island-tag, .home--covered .island-tag { opacity: 0; }
+.home--scene .lobby-wallet, .home--covered .lobby-wallet { translate: 0 -200%; opacity: 0; }
+.home--scene .captain, .home--covered .captain { translate: -120% 0; opacity: 0; }
+.home--scene .lobby-actions, .home--covered .lobby-actions { translate: 120% 0; opacity: 0; }
+.home--covered .lobby-wallet, .home--covered .captain, .home--covered .lobby-actions, .home--covered .island-tag { transition-duration: 0s; }
+.home--covered .lobby-wallet--paid { translate: 0 0; opacity: 1; }
 
 .lobby-wallet {
     position: absolute;
@@ -76,9 +89,10 @@
     border-right-width: 4px;
     border-color: #402339;
 }
-/* Hung under its building instead of over it: the tail points up. */
-.island-tag--below { translate: -50% 0; }
-.island-tag--below > .island-tail { bottom: auto; top: -12px; rotate: 225deg; }
+/* The island zoomed out: the icon alone. */
+.lobby-island--far .island-tag { padding: 0 6px; }
+.lobby-island--far .island-text { display: none; }
+.lobby-island--far .island-icon { margin-right: 0; }
 .island-icon {
     width: 36px;
     height: 36px;
@@ -97,37 +111,8 @@
 #ad-gems { left: 71.88%; top: 74.07%; }
 #stored-chests { left: 26.04%; top: 80%; }
 #tab-shop { left: 33%; top: 37%; }
-#stored-icon > * { display: none; }
 .menu-wheel { background-image: url("../Icons/menu-wheel.svg"); }
-.menu-shop { background-image: url("../Icons/menu-shop.svg"); }
 .menu-chest { background-image: url("../Icons/menu-chest.svg"); }
-.daily-gift {
-    height: 30px;
-    margin-top: 4px;
-    background-color: #ff5643;
-    border-width: 3px;
-    border-color: #402339;
-    border-radius: 5px;
-    align-items: center;
-    rotate: -10deg;
-}
-.gift-lid {
-    position: absolute;
-    top: -5px;
-    width: 42px;
-    height: 13px;
-    border-width: 3px;
-    border-color: #402339;
-    border-radius: 4px;
-    background-color: #ff7861;
-}
-.gift-ribbon {
-    position: absolute;
-    top: -7px;
-    bottom: 0;
-    width: 9px;
-    background-color: #ffda45;
-}
 .menu-cards { background-image: url("../Icons/menu-cards.svg"); }
 .menu-quest { background-image: url("../Icons/menu-quest.svg"); }
 .menu-trophy { background-image: url("../Icons/menu-trophy.svg"); }
@@ -137,24 +122,18 @@
     right: -18px;
     top: -18px;
     margin: 0;
-    padding: 0 7px;
-    min-width: 42px;
-    height: 42px;
-    border-radius: 22px;
-    border-width: 4px;
-    border-color: #771d35;
-    background-color: #ff4548;
+    padding: 0;
+    width: 46px;
+    height: 46px;
+    background-image: url("../Icons/notice.svg");
     color: white;
     font-size: 23px;
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: #6b1230;
     -unity-text-align: middle-center;
 }
-#login-ready, .ring-disc .lobby-badge {
-    right: -9px;
-    top: -9px;
-    min-width: 30px;
-    height: 30px;
-    padding: 0;
-}
+/* its middle on the disc's rim */
+.ring-disc .lobby-badge { right: -5px; top: -5px; width: 48px; height: 48px; }
 
 /* The balloon's gems for ads, and the lookout's map */
 .free-gems { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
@@ -218,17 +197,15 @@
     justify-content: center;
     background-color: #ffb347;
     border-width: 6px;
-    border-color: #402339;
-    border-radius: 14px;
+    border-color: #643322;
+    border-radius: 20px;
 }
 .captain-rim {
     position: absolute;
     width: 176px;
     height: 176px;
-    border-radius: 88px;
-    border-width: 6px;
-    border-color: #402339;
-    background-color: #ffcf43;
+    background-image: url("../Icons/avatar-rim.png");
+    -unity-background-scale-mode: stretch-to-fill;
     align-items: center;
     justify-content: center;
 }
@@ -238,29 +215,28 @@
     border-radius: 71px;
     overflow: hidden;
     border-width: 6px;
-    border-color: #402339;
+    border-color: #643322;
     background-color: #ffb347;
     background-image: url("../../Resources/FigurePortraits/Puppy.png");
     background-size: cover;
 }
 .captain-name {
     font-size: 30px;
-    color: #fff8ef;
-    -unity-text-outline-color: #1b1b2a;
-    -unity-text-outline-width: 4px;
+    color: #552515;
+    text-shadow: 0 4px 0 rgba(255, 255, 255, 0.4);
 }
 .captain-progress { flex-direction: row; align-items: center; }
-.captain-level { font-size: 24px; color: #36220e; margin-right: 12px; }
+.captain-level { font-size: 24px; color: #552515; margin-right: 12px; }
 .captain-track {
     width: 192px;
     height: 22px;
-    background-color: #3a3a46;
+    background-color: #8a4d2c;
     border-width: 4px;
-    border-radius: 6px;
-    border-color: #1b1b2a;
+    border-radius: 10px;
+    border-color: #643322;
     overflow: hidden;
 }
-.captain-fill { height: 100%; background-color: #5fd35a; }
+.captain-fill { height: 100%; background-color: #3fc94a; }
 
 .lobby-actions {
     position: absolute;
@@ -348,59 +324,60 @@
     background-repeat: no-repeat;
 }
 .quick-ring {
-    width: 880px;
-    height: 880px;
+    width: 760px;
+    height: 760px;
     align-items: center;
     justify-content: center;
 }
 .ring-band {
     position: absolute;
-    width: 880px;
-    height: 880px;
-    border-width: 248px;
+    width: 760px;
+    height: 760px;
+    border-width: 220px;
     border-color: rgba(34, 33, 60, 0.93);
-    border-radius: 440px;
+    border-radius: 380px;
 }
 .ring-bone {
-    width: 292px;
-    height: 146px;
+    width: 250px;
+    height: 125px;
     background-image: url("../Icons/bone.svg");
     -unity-background-scale-mode: scale-to-fit;
 }
 .empty-slot {
     position: absolute;
-    width: 144px;
-    height: 144px;
+    width: 140px;
+    height: 140px;
     background-color: rgba(16, 14, 36, 0.18);
     border-width: 4px;
     border-color: rgba(255, 244, 214, 0.16);
-    border-radius: 72px;
+    border-radius: 70px;
 }
-.empty-left { left: 94px; top: 210px; }
-.empty-right { right: 94px; top: 210px; }
-.empty-bottom { left: 368px; top: 684px; }
+.empty-left { left: 76px; top: 175px; }
+.empty-right { right: 76px; top: 175px; }
+.empty-bottom { left: 310px; top: 580px; }
 .ring-item {
     position: absolute;
-    width: 300px;
-    height: 192px;
+    width: 168px;
+    height: 168px;
     padding: 0;
     margin: 0;
     border-width: 0;
     background-color: transparent;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: center;
     overflow: visible;
 }
-#tab-cards { left: 290px; top: 28px; }
-#quests { right: 16px; top: 502px; }
-#achievements { left: 16px; top: 502px; }
+/* in the middle of the band, a third of the way round from each other */
+#tab-cards { left: 296px; top: 26px; }
+#quests { left: 530px; top: 431px; }
+#achievements { left: 62px; top: 431px; }
 .ring-disc {
-    width: 144px;
-    height: 144px;
+    width: 168px;
+    height: 168px;
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    border-radius: 72px;
+    border-radius: 84px;
     border-color: #402339;
     border-width: 6px;
     background-color: #ffdf99;
@@ -408,19 +385,9 @@
 .ring-item:hover .ring-disc { background-color: #fffbe6; translate: 0 -4px; }
 .ring-item:active .ring-disc { translate: 0 4px; }
 .ring-icon {
-    width: 108px;
-    height: 108px;
+    width: 130px;
+    height: 130px;
     -unity-background-scale-mode: scale-to-fit;
-}
-.ring-label {
-    margin: 10px 0 0 0;
-    padding: 0;
-    font-size: 28px;
-    color: #fff5d6;
-    white-space: nowrap;
-    -unity-text-align: middle-center;
-    -unity-text-outline-width: 3px;
-    -unity-text-outline-color: #110f25;
 }
 
 .cheats {
@@ -524,154 +491,35 @@
 }
 
 /* ---- the Shop page: a row of chests for sale ---- */
-.page--shop {
-    align-items: center;
-    justify-content: center;
-}
-
-.shop-grid {
-    flex-direction: row;
-    justify-content: center;
-}
-
+.page--shop { align-items: center; justify-content: center; }
+.shop-grid { flex-direction: row; justify-content: center; }
 .offer {
-    width: 230px;
-    margin: 0 12px;
-    padding: 18px 14px 14px 14px;
+    width: 660px;
+    height: 820px;
+    margin: 0 26px;
+    padding: 24px 32px 30px;
     align-items: center;
-    background-color: rgba(14, 27, 51, 0.55);
-    border-radius: 16px;
+    background-color: #fff4d9;
+    border-width: 6px;
+    border-bottom-width: 14px;
+    border-color: #643322;
+    border-radius: 36px;
 }
-
-.offer__name {
-    margin-top: 12px;
-    font-size: 20px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-}
-
-.offer__inside {
-    margin: 6px 0 12px 0;
-    font-size: 14px;
-    color: rgb(204, 220, 245);
-    -unity-text-align: middle-center;
-    white-space: normal;
-}
-
-.offer__timer {
-    margin-bottom: 8px;
-    font-size: 16px;
-    -unity-font-style: bold;
-    color: rgb(255, 230, 140);
-}
-
-.offer__buy--gems {
-    background-color: rgb(40, 140, 210);
-}
-
-.offer__buy {
-    width: 100%;
-    height: 46px;
-    -unity-text-align: middle-center;
-    margin: 0;
-    font-size: 18px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-    background-color: rgb(60, 160, 80);
-    border-width: 0;
-    border-radius: 10px;
-}
-
-.wheel-dimmer {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    bottom: 0;
-    align-items: center;
-    justify-content: center;
-    background-color: rgba(8, 12, 22, 0.92);
-}
-
-.wheel-panel {
-    width: 520px;
-    padding: 24px;
-    align-items: center;
-    background-color: rgb(36, 45, 69);
-    border-radius: 16px;
-    border-width: 2px;
-    border-color: rgba(255, 255, 255, 0.18);
-}
-
-.wheel-title {
-    font-size: 30px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-    margin-bottom: 12px;
-}
-
-.wheel-stage {
-    width: 360px;
-    height: 380px;
-    padding-top: 20px;
-}
-
-.wheel-pointer {
-    position: absolute;
-    left: 162px;
-    top: 0;
-    width: 36px;
-    height: 40px;
-}
-
-.wheel-prize {
-    position: absolute;
-    translate: -50% -50%;
-    font-size: 16px;
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
-    color: rgb(255, 255, 255);
-    -unity-text-outline-width: 1px;
-    -unity-text-outline-color: rgb(0, 0, 0);
-}
-
-.wheel-result {
-    min-height: 32px;
-    margin-top: 10px;
-    font-size: 22px;
-    -unity-font-style: bold;
-    color: rgb(255, 230, 140);
-}
-
-.wheel-button {
-    width: 320px;
-    height: 52px;
-    margin-top: 10px;
-    font-size: 20px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-    border-width: 0;
-    border-radius: 12px;
-}
-
-.wheel-button--free {
-    background-color: rgb(60, 160, 80);
-}
-
-.wheel-button--ad {
-    background-color: rgb(50, 120, 220);
-}
-
-.wheel-close {
-    width: 160px;
-    height: 44px;
-    margin-top: 12px;
-    font-size: 18px;
-    color: rgb(255, 255, 255);
-    background-color: rgba(255, 255, 255, 0.12);
-    border-width: 0;
-    border-radius: 10px;
-}
+.offer__name { margin: 0; padding: 0; font-size: 50px; color: #552515; white-space: normal; -unity-text-align: middle-center; }
+.offer__show { flex-grow: 1; align-self: stretch; margin: 16px 0; align-items: center; justify-content: center; background-color: #ffcf73; border-width: 5px; border-color: #c98a4b; border-radius: 26px; overflow: hidden; }
+.offer--many .offer__show { background-color: #cda2ff; border-color: #7a4bb0; }
+.offer__light { position: absolute; width: 620px; height: 460px; -unity-background-image-tint-color: rgba(255, 252, 225, 0.9); }
+.offer__pile { width: 480px; height: 300px; }
+.offer__pile .chest-picture { position: absolute; }
+.offer__times { position: absolute; right: 22px; top: 12px; margin: 0; padding: 0; font-size: 76px; color: white; -unity-text-outline-width: 6px; -unity-text-outline-color: #402339; }
+.offer__inside { margin: 0; padding: 0; font-size: 36px; color: #66371f; -unity-font-style: bold; -unity-text-align: middle-center; white-space: normal; }
+.offer__chances { flex-direction: row; justify-content: center; margin: 12px 0 4px; }
+.offer__chance { flex-direction: row; align-items: center; height: 56px; margin: 0 8px; padding: 0 18px; background-color: #ffdf9f; border-width: 4px; border-color: #c98a4b; border-radius: 28px; }
+.offer__chance Label { margin: 0 0 0 10px; padding: 0; font-size: 28px; color: #552515; }
+.offer__star { width: 34px; height: 34px; margin: 0 1px; background-image: url("../Icons/prize-star.svg"); -unity-background-scale-mode: scale-to-fit; }
+.offer__timer { height: 46px; margin: 4px 0 8px; padding: 0; font-size: 30px; color: #8a4d2c; -unity-text-align: middle-center; }
+.offer .btn { align-self: stretch; height: 104px; font-size: 42px; }
+.offer .btn .btn__label { font-size: 42px; }
 
 /* ---- quests and achievements ---- */
 
@@ -760,114 +608,11 @@
     border-radius: 10px;
 }
 
-/* ---- daily login ---- */
-.login-open {
-    background-color: rgb(60, 150, 90);
-}
-
-.ad-gems-open {
-    background-color: rgb(70, 120, 220);
-}
-
-.login-panel {
-    width: 760px;
-}
-
-.login-grid {
-    flex-direction: row;
-    flex-wrap: wrap;
-    width: 100%;
-}
-
-.login-day {
-    height: 84px;
-    padding: 4px;
-    align-items: center;
-    justify-content: center;
-    background-color: rgba(255, 255, 255, 0.06);
-    border-width: 2px;
-    border-color: rgb(36, 45, 69);
-    border-radius: 10px;
-}
-
-.login-day--claimed {
-    opacity: 0.45;
-}
-
-.login-day--today {
-    background-color: rgba(255, 215, 80, 0.25);
-    border-color: rgb(255, 215, 80);
-}
-
-.login-day__number {
-    font-size: 13px;
-    color: rgb(204, 220, 245);
-}
-
-.login-day__prize {
-    font-size: 15px;
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
-    white-space: normal;
-    color: rgb(255, 255, 255);
-}
-
-.login-day__tick {
-    position: absolute;
-    right: 6px;
-    top: 2px;
-    font-size: 18px;
-    -unity-font-style: bold;
-    color: rgb(120, 220, 90);
-}
-
-.login-day--missed {
-    opacity: 0.35;
-    background-color: rgba(0, 0, 0, 0.3);
-}
-
-.login-day__tick--missed {
-    color: rgb(230, 80, 80);
-}
-
-.login-featured {
-    margin-bottom: 10px;
-    font-size: 18px;
-    -unity-font-style: bold;
-    color: rgb(190, 90, 240);
-}
-
 /* ---- level-up popup ---- */
-.levelup-level {
-    margin-bottom: 12px;
-    font-size: 24px;
-    -unity-font-style: bold;
-    color: rgb(120, 220, 90);
-}
-
-.levelup-line {
-    margin: 3px 0;
-    font-size: 20px;
-    color: rgb(255, 255, 255);
-}
 
 /* ---- home tutorials: the arrow over what to tap ---- */
 
-.tutorial-arrow {
-    position: absolute;
-    translate: -50% 0;
-    font-size: 40px;
-    color: rgb(255, 215, 80);
-}
-
-.level-node__arrow {
-    position: absolute;
-    left: 50%;
-    bottom: 100%;
-    translate: -50% 0;
-    font-size: 32px;
-    color: rgb(255, 215, 80);
-}
+.level-node__arrow { left: 50%; top: 0; width: 42px; height: 49px; }
 
 /* ---- quick deck switch ---- */
 .deck-tabs {
@@ -1043,6 +788,8 @@
 }
 
 .deck-hole--locked {
+    align-items: center;
+    justify-content: center;
     background-color: rgba(27, 27, 42, 0.22);
 }
 
@@ -1052,17 +799,14 @@
 }
 
 .slot-lock {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    bottom: 0;
     margin: 0;
     -unity-text-align: middle-center;
     white-space: normal;
     font-size: 20px;
     color: rgba(46, 36, 22, 0.7);
 }
+
+.slot-lock__coin { width: 48px; height: 48px; margin: 6px 0; }
 
 .slot-lock--ready {
     color: rgb(35, 138, 44);

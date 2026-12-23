@@ -57,7 +57,7 @@ public partial class CardCollection : ISavable
     public int DeckSize => Mathf.Min(ActionsOnly ? _config.actionDeckLimit : _config.startDeckSlots + _slotsOpened, MaxDeck);
 
     public bool CanEquipCard(CardDef card) => card != null && card.kind != CardKind.Admiral &&
-        (!ActionsOnly || (card.kind != CardKind.Guard && card.kind != CardKind.Passive));
+        (!ActionsOnly || card.kind != CardKind.Passive);
 
     public IOrderedEnumerable<CardDef> CardOrder(IEnumerable<CardDef> cards) =>
         cards.OrderByDescending(c => Rank(c.id)).ThenByDescending(c => Color(c.id)).ThenByDescending(c => Level(c.id));
@@ -104,7 +104,13 @@ public partial class CardCollection : ISavable
     public bool SkillCast(string skill) => TutorialDone(FirstCast(skill));
     public void MarkSkillCast(string skill) => MarkTutorial(FirstCast(skill));
 
-    // Test cheat, from the opening's window: each skill's next cast is its first again.
+    // Test cheat, from the stage window: the admiral chosen in the opening is taken again.
+    public void DebugForgetOpening()
+    {
+        if (_tutorials.Remove(OpeningSequence.Id)) Flush();
+    }
+
+    // Test cheat, from the stage window: each skill's next cast is its first again.
     public void DebugForgetCasts()
     {
         if (_tutorials.RemoveWhere(id => id.StartsWith(FirstCast(""))) > 0) Flush();
@@ -127,56 +133,37 @@ public partial class CardCollection : ISavable
         Flush();
     }
 
-    // XP won: levels gained as it fills, any left over counted toward the next, each level's prizes given (and
-    // listed into rewards, with the card a card prize gave). How many levels it gave.
-    public int AddXp(int xp, List<(Prize prize, string card)> rewards = null)
+    // XP won: levels gained as it fills, any left over counted toward the next, each level's prizes given.
+    // The lobby's level-up popup shows them.
+    public void AddXp(int xp)
     {
-        int gained = 0;
         Xp += Mathf.Max(0, xp);
         while (XpToNext > 0 && Xp >= XpToNext)
         {
             Xp -= XpToNext;
             PlayerLevel++;
-            gained++;
             // Each level up hands over a full top of energy, on top of whatever is held, past the top if need be.
             _energy = Energy + EnergyMax;
             _energyAt = System.DateTime.UtcNow.Ticks;
             foreach (var reward in _config.playerLevelRewards)
             {
                 if (reward.level != PlayerLevel || reward.prizes == null) continue;
-                foreach (var prize in reward.prizes) rewards?.Add((prize, Give(prize)));
+                foreach (var prize in reward.prizes) Give(prize);
             }
         }
         if (XpToNext == 0) Xp = 0;
         Flush();
-        return gained;
     }
 
     public CardCollection(CardBattleConfig config, SaveService save)
     {
         _config = config;
         _save = save;
-        CardPortrait.Towers = id => System.Array.Find(config.towers, t => t != null && t.id == id);
         ResetDecks();
         save.Register(this);
     }
 
     public bool Owns(string id) => _owned.TryGetValue(id, out var c) && c.level >= 1;
-
-    // Guard cards go in the deck like passive cards, never into the hand: each mans a post of the keep, in deck
-    // order. A deck holds no more of them than the keep has posts.
-    public const int GuardPosts = 2;
-    public IReadOnlyList<string> Guards => Current.Where(IsGuard).ToList();
-
-    // Whether a deck can take this card as far as guards go: any card but a guard, or a guard while a post is free
-    // (counting the slot it would replace as freed).
-    bool GuardRoom(List<string> deck, string id, int replacing = -1)
-    {
-        if (!IsGuard(id)) return true;
-        int guards = 0;
-        for (int i = 0; i < deck.Count; i++) if (i != replacing && IsGuard(deck[i])) guards++;
-        return guards < GuardPosts;
-    }
 
     CardDef Def(string id) => _config.deck.FirstOrDefault(c => c != null && c.id == id);
 
@@ -233,7 +220,6 @@ public partial class CardCollection : ISavable
         foreach (var id in _config.starterCards)
             if (IsAdmiral(id) && !Owns(id)) _owned[id] = (1, Shards(id));
     }
-    bool IsGuard(string id) => Def(id)?.kind == CardKind.Guard;
     public int Level(string id) => _owned.TryGetValue(id, out var c) ? c.level : 0;
     public int CostOf(CardDef card) => card == null ? 0
         : Mathf.Max(0, card.CostAt(Mathf.Max(1, Level(card.id))) + Mathf.RoundToInt(card.ColorPerk(Color(card.id), PerkKind.Cost)));
@@ -296,16 +282,14 @@ public partial class CardCollection : ISavable
     {
         int level = Level(card.id);
         coins = 0;
-        if (card.kind == CardKind.Guard || level < 1 || _config.levelCoins.Length == 0) return false;
+        if (level < 1 || _config.levelCoins.Length == 0) return false;
         coins = _config.levelCoins[Mathf.Min(level - 1, _config.levelCoins.Length - 1)];
         return true;
     }
 
-    // Something to do with the card now: unlock it, raise its level or its star.
-    public bool Actionable(CardDef card) => CanUnlock(card) || CanUpgrade(card) || CanRankUp(card);
-
-    // Any card in the game the player can do something with right now.
-    public bool AnyActionable() => _config.deck.Any(c => c != null && Actionable(c));
+    // What the red dot on the cards tells of: a card that can go up a star or a color now. Never a level: there is
+    // nearly always coin for one.
+    public bool AnyCardReady => _config.deck.Any(c => c != null && (CanRankUp(c) || CanPromote(c)));
 
     public bool CanUpgrade(CardDef card) => NextCost(card, out int coins) && DogCoins >= coins;
 
@@ -323,13 +307,13 @@ public partial class CardCollection : ISavable
     public bool InDeck(string id) => Current.Contains(id) || id == Admiral;
 
     public bool CanSwapInto(int slot, string id) => slot >= 0 && slot < Current.Count &&
-        Owns(id) && CanEquipCard(Def(id)) && !InDeck(id) && GuardRoom(Current, id, slot);
+        Owns(id) && CanEquipCard(Def(id)) && !InDeck(id);
 
     // Put a card into the deck in place of the one in a slot; the one it replaces goes back to the collection.
     public void Swap(int slot, string id)
     {
         if (IsAdmiral(id)) { SetAdmiral(id); return; }
-        if (!Owns(id) || !CanEquipCard(Def(id)) || InDeck(id) || slot < 0 || !GuardRoom(Current, id, slot)) return;
+        if (!Owns(id) || !CanEquipCard(Def(id)) || InDeck(id) || slot < 0) return;
         if (slot < Current.Count) Current[slot] = id;
         else if (Current.Count < DeckSize) Current.Add(id);
         else return;
@@ -364,7 +348,7 @@ public partial class CardCollection : ISavable
     {
         if (IsAdmiral(id)) { SetAdmiral(id); return; }
         if (Current.Remove(id)) { Flush(); return; }
-        if (!Owns(id) || !CanEquipCard(Def(id)) || Current.Count >= DeckSize || !GuardRoom(Current, id)) return;
+        if (!Owns(id) || !CanEquipCard(Def(id)) || Current.Count >= DeckSize) return;
         Current.Add(id);
         Flush();
     }
@@ -398,10 +382,15 @@ public partial class CardCollection : ISavable
     {
         bool fresh = !Owns(id);
         if (fresh) _owned[id] = (1, Shards(id));
-        if (!CanEquipCard(Def(id))) { Flush(); return fresh; }
-        if (!Current.Contains(id) && Current.Count < DeckSize && GuardRoom(Current, id)) Current.Add(id);
+        IntoDeck(id);
         Flush();
         return fresh;
+    }
+
+    // A new card goes into the deck by itself while there is room.
+    void IntoDeck(string id)
+    {
+        if (CanEquipCard(Def(id)) && !Current.Contains(id) && Current.Count < DeckSize) Current.Add(id);
     }
 
     // Test cheats, from the home screen's debug strip.
@@ -425,7 +414,8 @@ public partial class CardCollection : ISavable
         Flush();
     }
 
-    // One card a chest gave: how many shards of it, and whether the player does not have it yet.
+    // One card a chest gave: how many shards of it (0: the card itself, unlocked), and whether the player did not have
+    // it yet.
     public struct ChestDrop
     {
         public string id;
@@ -807,17 +797,17 @@ public partial class CardCollection : ISavable
     // A level won with three stars may be skipped: its energy paid and a win's reward given at once, no match.
     public bool CanSkip(int level) => Stars(level) >= 3 && CanAffordLevel(level);
 
-    public (int dogCoins, int xp, int levels) Skip(int level, List<(Prize prize, string card)> rewards, List<string> items)
+    public (int dogCoins, int xp) Skip(int level, List<string> items)
     {
         if (!CanSkip(level)) return default;
         SpendEnergy(EnergyCost(level));
         int coins = Reward(true, false, out _);
-        int levels = AddXp(_config.winXp, rewards);
+        AddXp(_config.winXp);
         items.AddRange(DropItems(_config.levels[level], false));
         Count(GoalStat.Skips);
         Count(GoalStat.Wins);
         Flush();
-        return (coins, _config.winXp, levels);
+        return (coins, _config.winXp);
     }
 
     public void DebugEnergy(int add)
@@ -987,11 +977,9 @@ public partial class CardCollection : ISavable
     List<ChestDrop> FirstChest()
     {
         string id = _config.firstChestCard;
-        int shards = UnlockShards(Def(id));
-        AddShards(id, shards);
         Grant(id);
         MarkTutorial(FirstChestTutorial.Id);
-        return new List<ChestDrop> { new ChestDrop { id = id, shards = shards, fresh = true } };
+        return new List<ChestDrop> { new ChestDrop { id = id, fresh = true } };
     }
 
     List<ChestDrop> Roll(ChestDef chest)
@@ -1056,12 +1044,13 @@ public partial class CardCollection : ISavable
         if (!CanUnlock(card)) return;
         _owned[card.id] = (1, Shards(card.id) - UnlockShards(card));
         DogCoins -= _config.unlockCoins;
+        IntoDeck(card.id);
         Flush();
     }
 
     public void DebugShardsAll(int shards)
     {
-        foreach (var c in _config.deck) if (c != null && c.kind != CardKind.Guard) AddShards(c.id, shards);
+        foreach (var c in _config.deck) if (c != null) AddShards(c.id, shards);
         Flush();
     }
 
@@ -1216,7 +1205,7 @@ public partial class CardCollection : ISavable
         _loginClaimed = 0;
         _loginCard = null;
         if (login.Length == 3 && long.TryParse(login[0], out long start) && int.TryParse(login[1], out int claimed))
-            (_loginStart, _loginClaimed, _loginCard) = (start, claimed, login[2]);
+            (_loginStart, _loginClaimed, _loginCard) = (start, claimed, Def(login[2]) != null ? login[2] : RollFeatured(null));
         LoadGoals(bag);
         DogCoins = bag.Get("coins", 0);
         Gems = bag.Get("gems", 0);
@@ -1246,7 +1235,7 @@ public partial class CardCollection : ISavable
             foreach (var id in saved[d].Split(','))
             {
                 if (!Owns(id) || _decks[d].Contains(id)) continue;
-                if (CanEquipCard(Def(id)) && _decks[d].Count < DeckSize && GuardRoom(_decks[d], id))
+                if (CanEquipCard(Def(id)) && _decks[d].Count < DeckSize)
                     _decks[d].Add(id);
                 else if (ActionsOnly && string.IsNullOrEmpty(_legacyDecks)) _legacyDecks = previous;
             }
@@ -1269,6 +1258,6 @@ public partial class CardCollection : ISavable
         }
         // A save from before guards went in the deck: its guard slots' cards join the active deck where there is room.
         foreach (var id in bag.Get("guards", "").Split(','))
-            if (Owns(id) && CanEquipCard(Def(id)) && !Current.Contains(id) && Current.Count < DeckSize && GuardRoom(Current, id)) Current.Add(id);
+            if (Owns(id)) IntoDeck(id);
     }
 }

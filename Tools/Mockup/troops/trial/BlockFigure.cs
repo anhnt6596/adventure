@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 // An upright animal of flat-coloured boxes, Crossy Road style, animated in code: a stride matched to its unit's
@@ -48,6 +48,14 @@ public class BlockFigure : MonoBehaviour, ISwingView
         { Out = 15f, OutL = 26f, Hand = -72f, Tilt = -8f, Twist = 10f, LegL = -18f, LegR = 14f, Ahead = -0.04f };
     static readonly Pose CastStrike = new Pose(-68f, 32f, 0f, 20f)
         { Out = 0f, OutL = 24f, Hand = -1f, Tilt = -13f, Twist = -2f, LegL = -30f, LegR = 28f, Ahead = 0.08f, Lift = -0.02f };
+    // A headbutt: rocked back, then the whole body thrown head first at the foe, and back on its foot.
+    static readonly Pose ButtWindUp = new Pose(float.NaN, float.NaN, 0f, -20f) { Ahead = -0.12f };
+    static readonly Pose ButtStrike = new Pose(float.NaN, float.NaN, 0f, 42f) { Ahead = 0.02f, Lift = 0.03f };
+    const float ButtTime = 0.1f, ButtHold = 0.08f, ButtRecover = 0.28f;
+    const float ButtHalfDepth = 0.165f;   // of the body that tips: its lower edge is lifted clear of the ground by it
+    const float ButtClear = 0.022f;       // with no feet to hide it, its base stands on the flagstones, which lie over the ground
+    const float ButtHeadTuck = 1f / 3f;   // the head bent on by this share of the lean
+    const float EyesOpenAt = 0.7f;        // of the way back
     const float PoundHold = 0.2f;
     const float CastHold = 0.22f;
     const float SlamTime = 0.07f;
@@ -77,8 +85,8 @@ public class BlockFigure : MonoBehaviour, ISwingView
     enum Swing { None, WindUp, Strike, Recover }
 
     // How it attacks: clubs what the right paw holds overhead, levels a crossbow and shoots, or, bare-handed,
-    // slams both fists down from overhead or slaps in from both sides.
-    internal enum Hold { Club, Crossbow, Slam, Slap, Bat, Pound, Cast }
+    // slams both fists down from overhead or slaps in from both sides; with no arms, butts with its head.
+    internal enum Hold { Club, Crossbow, Slam, Slap, Bat, Pound, Cast, Butt }
 
     // The arms, the legs and how the body stands in one frame. A NaN limb is left as the walk has it.
     struct Pose
@@ -126,6 +134,9 @@ public class BlockFigure : MonoBehaviour, ISwingView
     internal Transform Body, Torso, Head, ArmL, ArmR, LegL, LegR, Tail, Grip;
     internal float Neck;   // top of the torso, in Torso's frame: where the head goes
     internal Hold Holding;
+    internal float LieLift = 0.14f;   // fallen flat on its back, how far its middle lies off the ground, in body heights
+    internal Vector3 FallTurn = new Vector3(-90f, 0f, 0f);   // how it turns as it falls: onto its back
+    internal Transform EyesOpen, EyesShut;   // one that shuts its eyes for its blow: either pair
     internal Transform Muzzle;   // where a shot leaves what it holds
 
     // Runs after the figure has posed itself each frame, so whoever owns it can hold a pose of its own over the
@@ -149,10 +160,11 @@ public class BlockFigure : MonoBehaviour, ISwingView
 
     readonly List<Renderer> _renderers = new List<Renderer>();
     readonly List<Material> _paint = new List<Material>();
-    FigureModel _model;   // its Blender model, if it has one: the boxes not in _renderers
+    readonly List<FigureModel> _models = new List<FigureModel>();   // its Blender models, if it has any: the boxes not in _renderers
+    HoundFigure _hound;   // one on four legs moves itself; it has no bones of its own here
 
     DynamicUnit _unit;
-    Vector3 _aim;          // facing when there is no unit to follow
+    Vector3? _aim;         // facing when there is no unit to follow; none: as its parent faces, turning with it
     float _height, _seed;
     float _walk, _phase;
     Vector3 _torsoRest;
@@ -197,13 +209,13 @@ public class BlockFigure : MonoBehaviour, ISwingView
         go.transform.localScale = Vector3.one * height;
 
         var figure = go.AddComponent<BlockFigure>();
-        figure._aim = parent.forward;
         go.transform.rotation = Quaternion.LookRotation(parent.forward);
         figure._height = height;
         figure._seed = Random.value * 10f;
         BlockBake.Begin(model, go.transform, BlockBake.NoSide);
         build(figure);
-        figure._model = BlockBake.End();
+        var baked = BlockBake.End();
+        if (baked != null) figure._models.Add(baked);
         figure._torsoRest = figure.Torso.localPosition;
         if (figure.Tail != null) figure._tailRest = figure.Tail.localRotation;
         return figure;
@@ -227,7 +239,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
             case TroopFigure.Puppy: Dog.BuildPuppy(figure); break;
             case TroopFigure.BombCat: Cat.BuildBomber(figure); break;
             case TroopFigure.BombDog: Dog.BuildBomber(figure); break;
-            case TroopFigure.AnnouncerDog: Dog.BuildAnnouncer(figure); break;
+            case TroopFigure.AnnouncerDog: NavigatorDog.Build(figure); break;
             case TroopFigure.PeaDog: Dog.BuildPeaDog(figure); break;
             case TroopFigure.WizardDog: Dog.BuildWizard(figure); break;
             case TroopFigure.ArmoredBoneDog: Dog.BuildArmoredMelee(figure); break;
@@ -242,6 +254,11 @@ public class BlockFigure : MonoBehaviour, ISwingView
             case TroopFigure.LionCat: LionKingCat.Build(figure); break;
             case TroopFigure.NinjaCat: NinjaCat.Build(figure); break;
             case TroopFigure.SamuraiCat: SamuraiCat.Build(figure); break;
+            case TroopFigure.RecklessCat: Cat.BuildReckless(figure); break;
+            case TroopFigure.HeraldDog: HeraldDog.Build(figure); break;
+            case TroopFigure.SleeperDog: SleeperDog.Build(figure); break;
+            case TroopFigure.LadyDog: LadyDog.Build(figure); break;
+            case TroopFigure.Hound: figure.Hound(); break;
         }
     }
 
@@ -280,6 +297,16 @@ public class BlockFigure : MonoBehaviour, ISwingView
         }
 
         Grip = Pivot("Grip", ArmR, new Vector3(0f, -sleeve - 0.04f, 0f), new Vector3(-50f, 0f, 0f));
+    }
+
+    void Hound()
+    {
+        Body = Torso = Pivot("Body", null, Vector3.zero);
+        _hound = HoundFigure.CreateNext(Body, 1f / HoundFigure.Tall);
+        _models.AddRange(_hound.Models);
+        foreach (var r in _hound.Boxes) Add(r);
+        FallTurn = new Vector3(0f, 0f, 90f);
+        LieLift = 0.2f;
     }
 
     // A brute's body in the same parts: legs short, chest far broader than the hips, arms that thicken down to great
@@ -468,7 +495,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
         go.transform.localScale = size;
         go.AddComponent<MeshFilter>().sharedMesh = AtlasMesh(faces);
         var r = go.AddComponent<MeshRenderer>();
-        if (_propsMaterial == null) _propsMaterial = Resources.Load<Material>("Look/PropsNoShadows");
+        if (_propsMaterial == null) _propsMaterial = AssetService.Get<Material>("Look/PropsNoShadows");
         r.sharedMaterial = _propsMaterial;
         r.shadowCastingMode = shadow ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
         r.receiveShadows = true;   // the material takes none (NoShadows)
@@ -545,6 +572,53 @@ public class BlockFigure : MonoBehaviour, ISwingView
         _reload = ReloadTime;
     }
 
+    // Its shot, whichever it has: what it holds, thrown, or a spell from its wand.
+    public void Fire(IDamageable target, float speed, float damage, object source)
+    {
+        if (Throws) Throw(target, speed, damage, source);
+        else if (Casts) MagicOrb.Launch(Muzzle.position, target, speed, damage, source);
+    }
+
+    // In ice: it stops as it is, turns the ice's colour and grows shards, which melt off once it is let go.
+    bool _frozen;
+    IceCrust _crust;
+    public bool Frozen
+    {
+        get => _frozen;
+        set
+        {
+            if (_frozen == value) return;
+            _frozen = value;
+            if (value && _crust == null) _crust = IceCrust.On(transform, BodyBounds());
+            if (_flash <= 0f) Paint(false);
+        }
+    }
+
+    // Its body in its own frame, what it holds left out.
+    Bounds BodyBounds()
+    {
+        var turned = transform.rotation;
+        transform.rotation = Quaternion.identity;
+        Bounds? all = null;
+        foreach (var r in GetComponentsInChildren<Renderer>())
+        {
+            if (Grip != null && r.transform.IsChildOf(Grip)) continue;
+            if (all is Bounds b) { b.Encapsulate(r.bounds); all = b; }
+            else all = r.bounds;
+        }
+        transform.rotation = turned;
+        float scale = 1f / transform.lossyScale.y;
+        return all is Bounds body ? new Bounds((body.center - transform.position) * scale, body.size * scale) : new Bounds(Vector3.up * .5f, Vector3.one);
+    }
+
+    // It died: no ice on the fallen.
+    void Shatter()
+    {
+        _frozen = false;
+        _crust?.Release();
+        _crust = null;
+    }
+
     public void Flash()
     {
         if (_falling >= 0f || _fuse >= 0f) return;
@@ -562,6 +636,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
     public void WindUp(Vector3 direction, float duration)
     {
         Aim(direction);
+        if (_hound != null) { _hound.Bite(); return; }
         if (Holding == Hold.Crossbow) return;   // already levelled: nothing to draw back
         _swing = Swing.WindUp;
         _swingT = 0f;
@@ -569,7 +644,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
     }
 
     // The blow is still playing out: the slam, the hold and the arm coming back.
-    public bool InBlow => _swing == Swing.Strike || _swing == Swing.Recover;
+    public bool InBlow => _hound != null && _hound.Biting || _swing == Swing.Strike || _swing == Swing.Recover;
     // The blow has come down: the arms are at the bottom of the slam, or on their way back from it.
     public bool Landed => _swing == Swing.Strike && _swingT >= SlamTime || _swing == Swing.Recover;
     // Where the blow comes down, on the ground: under the hands, straight out in front of the body.
@@ -589,6 +664,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
 
     public void Strike(Vector3 direction)
     {
+        if (_hound != null) return;   // its bite was timed from the wind-up
         _swing = Swing.Strike;
         _swingT = 0f;
         if (Holding == Hold.Pound) BreakGround();
@@ -616,7 +692,9 @@ public class BlockFigure : MonoBehaviour, ISwingView
     public void Fall()
     {
         if (_falling >= 0f) return;
+        Shatter();
         _falling = 0f;
+        if (_hound != null) _hound.Still = true;
         _flash = 0f;
         Paint(false);
         _ground = _unit != null ? _unit.transform.position.y : transform.position.y;
@@ -631,6 +709,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
     public void Detonate(float fuse, System.Action<Vector3> boom)
     {
         if (_fuse >= 0f || _falling >= 0f) return;
+        Shatter();
         _fuse = 0f;
         _fuseTime = Mathf.Max(0.01f, fuse);
         _boom = boom;
@@ -679,14 +758,18 @@ public class BlockFigure : MonoBehaviour, ISwingView
         if (_fuse >= 0f) { Fusing(dt); return; }
         if (_reload > 0f && (_reload -= dt) <= 0f) Grip.gameObject.SetActive(true);
         if (_falling >= 0f) { Falling(dt); return; }
+        if (_crust != null && !_crust.Tick(dt, _frozen) && !_frozen) Shatter();
+        if (_hound != null) _hound.Still = _frozen;
+        if (_frozen) return;
 
-        Vector3 facing = _unit != null ? _unit.FacingDir : _aim;
+        Vector3 facing = _unit != null ? _unit.FacingDir : _aim ?? transform.parent.forward;
         if (facing.sqrMagnitude > 1e-6f)
             transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(facing), TurnSpeed * dt);
 
         Vector3 v = _unit != null ? _unit.Velocity : Moving;
         v.y = 0f;
         float speed = v.magnitude;
+        if (_hound != null) { _hound.Run(speed / transform.lossyScale.y); return; }
         _walk = Mathf.MoveTowards(_walk, speed > 0.01f ? 1f : 0f, dt * 6f);
         _phase += speed / (Stride * transform.lossyScale.y) * Mathf.PI * 2f * dt;   // its size in the world: it may ride a scaled parent
         float step = Mathf.Sin(_phase) * _walk;
@@ -710,6 +793,15 @@ public class BlockFigure : MonoBehaviour, ISwingView
         }
         SwingPose(dt, ref pose);
         float lean = pose.Lean;
+        bool butt = Holding == Hold.Butt;
+        // It tips from the ground up, walking too, not from a hip.
+        if (butt) pose.Lift += ButtHalfDepth * Mathf.Sin(Mathf.Abs(lean + WalkLean * _walk) * Mathf.Deg2Rad) + ButtClear + 0.01f * (1f - _walk);
+        if (EyesShut != null)
+        {
+            bool shut = _swing != Swing.None && !(_swing == Swing.Recover && _swingT >= ButtRecover * EyesOpenAt);
+            EyesOpen.gameObject.SetActive(!shut);
+            EyesShut.gameObject.SetActive(shut);
+        }
 
         LegL.localRotation = Quaternion.Euler(pose.LegL, 0f, 0f);
         LegR.localRotation = Quaternion.Euler(pose.LegR, 0f, 0f);
@@ -724,7 +816,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
         Torso.localPosition = _torsoRest + Vector3.up * (Mathf.Sin(t * 2.5f) * 0.01f * idle);
         Torso.localRotation = Quaternion.Euler(lean + WalkLean * _walk, pose.Twist, 0f);
         // The eyes stay on the foe however the body turns.
-        Head.localRotation = Quaternion.Euler(Holding == Hold.Pound ? -lean * 0.75f : 0f, -pose.Twist, Mathf.Sin(t * 1.3f) * 3f * idle);
+        Head.localRotation = Quaternion.Euler(Holding == Hold.Pound ? -lean * 0.75f : butt ? Mathf.Max(0f, lean) * ButtHeadTuck : 0f, -pose.Twist, Mathf.Sin(t * 1.3f) * 3f * idle);
         if (Tail != null) Tail.localRotation = _tailRest * Quaternion.Euler(0f, Mathf.Sin(t * 3f) * 25f, 0f);
         Posing?.Invoke(this);
     }
@@ -743,6 +835,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
             case Hold.Bat: windUp = BatWindUp; strike = BatStrike; break;
             case Hold.Pound: windUp = PoundWindUp; strike = PoundStrike; break;
             case Hold.Cast: windUp = CastWindUp; strike = CastStrike; break;
+            case Hold.Butt: windUp = ButtWindUp; strike = ButtStrike; break;
             default: windUp = ClubWindUp; strike = ClubStrike; break;
         }
         windUp = windUp.Over(rest);
@@ -753,7 +846,8 @@ public class BlockFigure : MonoBehaviour, ISwingView
             // These come down over the wind-up's last moment, so they land just as the blow counts.
             case Swing.WindUp when LandsOnTime:
             {
-                float up = Mathf.Max(0.01f, _windTime - SlamTime), down = Mathf.Clamp01((_swingT - up) / SlamTime);
+                float fall = Holding == Hold.Butt ? ButtTime : SlamTime;
+                float up = Mathf.Max(0.01f, _windTime - fall), down = Mathf.Clamp01((_swingT - up) / fall);
                 pose = down > 0f ? Pose.Lerp(windUp, strike, down * down)
                     : Pose.Lerp(rest, windUp, Mathf.SmoothStep(0f, 1f, _swingT / (up * 0.8f)));
                 if (_swingT > _windTime + StaleWindUp) Recover(strike);
@@ -781,19 +875,20 @@ public class BlockFigure : MonoBehaviour, ISwingView
                     return;
                 }
                 pose = strike;
-                if (_swingT >= (Holding == Hold.Pound ? PoundHold : Holding == Hold.Cast ? CastHold : SlamTime + HoldTime)) Recover(strike);
+                if (_swingT >= (Holding == Hold.Pound ? PoundHold : Holding == Hold.Cast ? CastHold : Holding == Hold.Butt ? ButtHold : SlamTime + HoldTime)) Recover(strike);
                 return;
             }
             case Swing.Recover:
             {
-                pose = Pose.Lerp(_from, rest, Mathf.SmoothStep(0f, 1f, _swingT / RecoverTime));
-                if (_swingT >= RecoverTime) _swing = Swing.None;
+                float back = Holding == Hold.Butt ? ButtRecover : RecoverTime;
+                pose = Pose.Lerp(_from, rest, Mathf.SmoothStep(0f, 1f, _swingT / back));
+                if (_swingT >= back) _swing = Swing.None;
                 return;
             }
         }
     }
 
-    bool LandsOnTime => Holding == Hold.Bat || Holding == Hold.Pound || Holding == Hold.Cast;
+    bool LandsOnTime => Holding == Hold.Bat || Holding == Hold.Pound || Holding == Hold.Cast || Holding == Hold.Butt;
 
     void Recover(Pose from)
     {
@@ -807,10 +902,14 @@ public class BlockFigure : MonoBehaviour, ISwingView
         _falling += dt;
         float k = Mathf.Clamp01(_falling / FallTime);
         k *= k;   // gathers speed as it goes over
-        transform.rotation = _fallFrom * Quaternion.Euler(-90f * k, 0f, 0f);
+        transform.rotation = _fallFrom * Quaternion.Euler(FallTurn * k);
+        // Caught in the middle of a step or a blow, it still ends stretched out flat.
+        foreach (var joint in new[] { Torso, Head, ArmL, ArmR, LegL, LegR })
+            if (joint != null) joint.localRotation = Quaternion.Slerp(joint.localRotation, Quaternion.identity, k);
+        Body.localPosition = Vector3.Lerp(Body.localPosition, Vector3.zero, k);
         // Lying down, half the body's depth would be under the ground: lift it as it tips.
         float drop = Mathf.Min(_fallPos.y - _ground, 0.5f * DropGravity * _falling * _falling);
-        transform.position = _fallPos + Vector3.up * (0.14f * _height * k - Mathf.Max(0f, drop));
+        transform.position = _fallPos + Vector3.up * (LieLift * _height * k - Mathf.Max(0f, drop));
 
         float gone = (_falling - FallTime - LieTime) / FadeTime;
         if (gone <= 0f) return;
@@ -821,17 +920,22 @@ public class BlockFigure : MonoBehaviour, ISwingView
         _block.SetFloat(FadeId, 1f - gone);
         foreach (var r in _renderers)
             if (r != null) r.SetPropertyBlock(_block);
-        if (_model != null) _model.Fade = 1f - gone;
+        foreach (var model in _models) model.Fade = 1f - gone;
     }
 
     void StartFade() => _fading = true;
 
     void Paint(bool white)
     {
-        if (_model != null) _model.Flash = white ? 1f : 0f;
+        bool ice = _frozen && !white;
+        foreach (var model in _models)
+        {
+            model.FlashColor = ice ? IceCrust.Ice : Color.white;
+            model.Flash = white || ice ? 1f : 0f;
+        }
         for (int i = 0; i < _renderers.Count; i++)
             if (_renderers[i] != null)
-                _renderers[i].sharedMaterial = white ? Material(Color.white, false) : _paint[i];
+                _renderers[i].sharedMaterial = white ? Material(Color.white, false) : ice ? Material(IceCrust.Ice, false) : _paint[i];
     }
 
     // The colour a box material was made for.
@@ -849,7 +953,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
     {
         var made = takesShadows ? Materials : NoShadowMaterials;
         if (made.TryGetValue(color, out var m) && m != null) return m;
-        m = new Material(Resources.Load<Material>(takesShadows ? "Look/Block" : "Look/BlockNoShadows"));
+        m = new Material(AssetService.Get<Material>(takesShadows ? "Look/Block" : "Look/BlockNoShadows"));
         m.SetColor("_BaseColor", color);
         made[color] = m;
         return m;

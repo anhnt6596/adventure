@@ -21,6 +21,12 @@ Items have no 3D model: an item is a 2D icon (`ItemDef.icon`); until it has a pi
 
 - **Units**: 1 Blender unit = 1 Unity unit. Build at the size the code builds today: same local frame, same front.
   Export with Y up and -Z forward, axis conversion baked, scale applied.
+- **Standard scale**: a character's model may be made at any size; what brings it to its right size among the others is
+  its one number in `Resources/Models/ModelScales`, in the battle's world. A new character gets its line there before it
+  is used, and is judged standing beside an admiral and a troop. Everything that shows it (battle, ship, card page,
+  scenes) reads that number (`ModelScales.Of`); nothing types a size of its own or fits the model to its box. A place
+  with a scale of its own multiplies everyone in it by one number. Exception: a figure that is part of a building is
+  sized with the building.
 - **Axes from a mockup**: a three.js mockup's x, y, z are Unity's x, y, z (the ship: lib.py's u2b and
   turn_for_unity; the admirals: admirals.py). Whatever a model is made from, it reaches Unity on this rule, and
   anything placed by numbers sampled from the mockup (a move, a table's place) is taken unchanged.
@@ -43,6 +49,20 @@ Items have no 3D model: an item is a 2D icon (`ItemDef.icon`); until it has a pi
   stairs, hatches, flush decals on walls) and small parts don't (rails, masts, sails, lamps, furniture, barrels,
   rigging). A troop model uses base `FigureNoShadows`; a structure or scenery piece uses base `Figure`, or
   base `FigureNoShadows` with its large faces marked `takes`. Never decide it by name or at runtime.
+- **Vertices**: a vertex holds one place, normal, colour and picture place (uv), so a corner is stored once for every
+  different set of them. Flat shading alone gives a block 24 vertices for 12 triangles, a ratio of 2: four to each face.
+  `FlatMesh` joins the corners where only the normal differs, which leaves a block 8 (0.67). Its faces' normals are
+  packed into the corner's one normal, which only the `Game/*` shaders read (RENDER.md, "Shader").
+  - FBX models are joined at import. A mesh built in code is built with `BlockMesh`, or calls `FlatMesh.Weld` before it
+    is uploaded. Skinned meshes are not joined: keep a rigid moving part a separate object, not a bone.
+  - These still split a corner: another colour, another place on the picture, faces not square to each other. A stored
+    normal that is not its face's (rounded shading, a face lit as its other side) is never joined.
+  - A model in vertex colours, each block one colour, comes to 0.67 to 0.9. A model with a skin comes to about 1: on
+    a skin all faces of one plain colour lie on that colour's one square, and only painted faces have places of their own.
+    Never unwrap a model so that every plain face gets its own place: that alone brings the ratio to 2 and over.
+  - A thin layer lying on a face (a feather's dark tip, its quill) is painted on the face, not built as another block.
+  - Count: `blender -b -P Tools/Blender/count_vertices.py -- <name...>` (no name: every FBX). It joins as the import does
+    and shows how many vertices the picture and the colours cost.
 - **Moving parts**: separate objects, named exactly as the code looks them up (`Ramp`, `Sail`, `Mast`...), with the
   origin on the pivot the part turns about. A part under another part is exported on the root as `<part><<parent>`
   (Blender's baked axes go wrong two levels down); `FigureModel` puts it back under its parent and renames it.
@@ -62,7 +82,7 @@ Items have no 3D model: an item is a 2D icon (`ItemDef.icon`); until it has a pi
 - **Shape**: the same blocks as the code-built look, no bevel. The ship is built block for block from its
   mockup (`Docs/ui-mockups/ship-model.js`, dumped by `Tools/Blender/ship_dump.html` in headless Chrome).
 
-The admirals: made from their mockup, each model's look baked onto one texture (its skin); see
+The admirals: made from their mockup, each model's look on one texture (its skin); see
 [ADMIRALS.md](ADMIRALS.md).
 
 The ship: `blender -b -P Tools/Blender/build.py -- DogShip` rebuilds `DogShip.fbx`. Its ramp is 6 planks with gaps
@@ -117,6 +137,9 @@ from Three r160 to rebuild the cat islands and the ship. Both run from the repos
 under `Resources/Models`. The readers keep local pivots and use the game water material. The battle scene still uses
 its own island and ship.
 
+What moves by itself there plays as a loop, so every rate must come round within its length: whole multiples of .31 for
+the balloon, boats, gulls and ship, eight seconds for the villagers. The bake stops at a loop that does not close.
+
 ### Mixed cat islands
 
 An island is put together in Unity (`CatIslandMix`) from one choice of each part, as `cat-kit.js` lists them: shape,
@@ -124,8 +147,8 @@ trees, houses, soil, paint, water, and one of the 18 bases. No combination is ba
 
 - `CatIsland_<shape>`: the shape's land, sea and landmarks, then its trees of each kind and its houses of each style.
   A block is stored as its place, turn, size and faces; Unity builds and merges the meshes.
-- `CatIslandForts`: the 18 bases, standing still. `CatIslandKit`: the choices, their names, the presets and the shared
-  pictures. `DogShipDock`: the ship at the bridge.
+- `CatIslandForts`: the 18 bases, standing still. `CatIslandKit`: the choices, their names, the presets (each with its own
+  base) and the shared pictures. `DogShipDock`: the ship at the bridge.
 - A colour is a swatch: the palette it follows (none, soil, paint or water) and its value under each choice. The bake
   finds this by moving one palette at a time, and stops if a colour follows two.
 
@@ -149,7 +172,8 @@ Blender. What is never seen is never built, and what is seen keeps its detail; t
 ## Unity side
 
 - `ModelImport` (Editor) imports everything under `Resources/Models` the same way: no animation,
-  no cameras or lights, vertex colours kept.
+  no cameras or lights, vertex colours kept, no tangents (no `Game/*` shader reads them), and
+  the corners of flat faces joined ("Vertices" above).
 - `ModelImport` puts each material slot on `Look/<slot name>.mat` at import, so the prefab carries its final
   materials. `FigureModel.Spawn(name, parent, side)` only instantiates it; the side colour, the hit flash and the
   fade go per renderer through a property block, so every figure still shares its materials.

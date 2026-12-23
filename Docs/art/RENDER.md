@@ -16,8 +16,8 @@ Khu đánh nhau vẫn phẳng ở mức 0, lưới ô giữ nguyên. 3D chỉ l�
 - **Gallery** (`Gallery.unity`, `ModelGallery`) là nơi duyệt model dưới ánh sáng thật: nền phẳng, không map. Dùng hệ
   mới bên dưới (`Game/*`).
 - **Trận** trên đảo mèo 1 dựng lại giống hệt Gallery: đảo, biển và tàu chó của Gallery thay cho hình của map; ánh
-  sáng, ambient, sương, góc camera và mức zoom như Gallery. Vào trận là cảnh tàu chạy tới với camera bám theo, cập bến
-  xong mới Ready rồi Start. Hệ chuyển tiếp cũ (`Battle/*`, `DayNightLighting`) để nguyên, đảo không dùng.
+  sáng, ambient, sương, góc camera và mức zoom như Gallery. Vào trận là cảnh tàu
+  cập bến ([BATTLE.md](../design/BATTLE.md#mở-trận)). Hệ chuyển tiếp cũ (`Battle/*`, `DayNightLighting`) để nguyên, đảo không dùng.
 - Thử nghiệm hình ảnh (ánh sáng, shader, model mới) chỉ áp vào Gallery cho tới khi user duyệt. Hệ cũ (fog 2D...) không
   xoá, chỉ ngừng dùng.
 
@@ -31,6 +31,11 @@ Khu đánh nhau vẫn phẳng ở mức 0, lưới ô giữ nguyên. 3D chỉ l�
   sang tây, đêm thì hạ cường độ đèn và ambient.
 - Ambient kiểu Trilight (trời, chân trời, đất) của Lighting settings; shader đọc qua `SampleSH`.
 - Fog linear của URP.
+- Model hiện trong UI có đèn riêng, dịu và chủ yếu là ambient, không theo giờ hay cảnh phía sau.
+- Cảnh mở đầu ngoài khơi và cú máy tàu cập đảo ở trận đầu dùng nắng trưa của cảnh về đảo (cùng một bảng màu), có bầu trời và
+  vài đám mây to ở xa; riêng cú máy cập đảo dịu dần về ánh sáng trận khi camera về góc đánh.
+- Trận trên đảo có nền trời, mặt trời thấp và 3 đám mây ở xa sau đảo. Camera trận nhìn xuống nên chỉ thấy lúc tàu vào
+  và lúc camera theo chưởng.
 - Mở Gallery là 10h (`ModelGallery.startHour`).
 - Nút **Lighting** trong Gallery chỉnh trực tiếp: độ cao, hướng, cường độ, màu, độ đậm bóng của mặt trời; 3 màu
   ambient; fog. "Log values" in số ra Console để chép vào scene.
@@ -44,6 +49,10 @@ viết shader mới trên `GameLit.hlsl` + `GameLitPasses.hlsl`, không sửa c�
 - **Số màu**: như mockup web (three.js), con số màu chính là albedo tuyến tính, không qua chuyển sRGB. Màu vertex
   dùng nguyên; màu của material (`_BaseColor`, `_SideColor`) được Unity đổi sRGB→tuyến tính nên shader đổi ngược
   lại (`GameAuthoredColor`). Ảnh (texture) vẫn là sRGB như thường.
+- **Pháp tuyến mặt phẳng**: góc khối gộp thành một đỉnh (`FlatMesh`, MODELS.md "Joined corners"), nên pixel tự tính pháp
+  tuyến của mặt từ độ dốc vị trí (`GameNormal`), tính trên vị trí so với camera vì studio UI và sảnh nằm rất xa gốc toạ
+  độ. Pass bóng tách lại pháp tuyến từng mặt để bias như cũ. Shader mới có pháp tuyến phải đi qua `GameVertexNormal`,
+  `GameNormal` và `GameShadowPositionCS`; mesh đã gộp không dùng được với shader khác có tính sáng (URP Lit).
 - `Game/Figure`: model Blender, màu vertex, alpha 0 lấy `_SideColor`; `_Flash`, `_Fade`.
 - `Game/Block`: khối code dựng, `_BaseColor`.
 - `Game/Cloth`: vải có hình (buồm, cờ): `_BaseMap` dán lên `_BaseColor`.
@@ -98,7 +107,9 @@ Chỉ để nhìn. Sương có logic gameplay là chuyện khác, làm sau, khô
   Shader `Game/*` áp qua `GameFog`.
 - Đảo mèo: sương làm mới, chỉ theo độ xa so với camera (xa cam thì mờ), lượng sương tăng theo bình phương (gần rõ hơn,
   xa vẫn dày như cũ). Không dùng sương viền map của game cũ (`MapEdgeFog` vẫn giữ, chỉ không dùng cho đảo).
-- Màu nền camera = màu sương, nên cảnh tan vào nền.
+- Màu nền camera = màu sương, nên cảnh tan vào nền. Các cảnh cine có bầu trời: chân trời đúng màu sương để biển tan
+  vào trời, lên cao xanh đậm dần, mặt trời ở phía nắng chiếu nhưng hạ thấp để lọt vào khung hình, và mây khối 3D: to,
+  ở cao, mỗi khung hình chỉ hai ba đám. Sảnh bình thường không có trời hay mây vì camera không bao giờ thấy.
 - Chưa làm: sương theo độ cao sát mặt nước, tấm mù trôi ngoài rìa.
 
 ## Ngày đêm
@@ -106,7 +117,8 @@ Chỉ để nhìn. Sương có logic gameplay là chuyện khác, làm sau, khô
 - Bảng màu theo giờ (`DayLightConfig`, `Configs/Day Light.asset`): màu và cường độ đèn, màu trời, màu đất, cường độ
   hemisphere, màu sương; chuyển mượt giữa các mốc. Ban ngày (giờ trận, 11h) đúng giá trị mockup.
 - **Combat**: mỗi level có giờ riêng, cố định trong cả trận.
-- **Lobby (đảo)**: chạy theo đồng hồ. Tạm thế, sẽ đổi sau.
+- **Lobby (đảo)**: bảng màu riêng (`Resources/DayLights/DayLightIsland`), đứng ở 9h, đúng giá trị mockup. Cảnh về đảo lần
+  đầu ở 12h: nắng mạnh gấp đôi, hơi vàng, trời xanh đậm hơn, mặt trời chếch bên trái phía trước lúc camera bay tới đảo, nắng chiếu từ đúng phía đó; cuối cảnh chuyển mượt về 9h.
 - Phần đồng hồ dùng lại `DayNightClock`. Màn tối phủ cảnh cũ (`LightManager`, `ShadowMask`) không còn được
   điều khiển; trong trận nó để trắng, không đổi gì.
 
@@ -115,6 +127,7 @@ Chỉ để nhìn. Sương có logic gameplay là chuyện khác, làm sau, khô
 Chỉ để nhìn, không ảnh hưởng gameplay. Mỗi level có thời tiết riêng.
 
 - Kiểu: quang, âm u, mưa, sương dày. Tuyết để sau.
+- Bóng mây thỉnh thoảng trôi qua đất và biển: độ đậm, lượng mây, hướng và tốc độ nằm trong bảng màu theo giờ. Hiện chỉ đảo sảnh có.
 - Mỗi kiểu là một bộ chỉnh đè lên bảng màu ngày đêm: tối hơn, sương dày hơn, hạt mưa, mặt đất ướt sẫm màu, mặt nước gợn mưa.
 
 ## Mặt nước

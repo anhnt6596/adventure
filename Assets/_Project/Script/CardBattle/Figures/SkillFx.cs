@@ -51,7 +51,7 @@ static class SkillFx
     public static Mesh Cube => Resources.GetBuiltinResource<Mesh>("Cube.fbx");
     public static Mesh Quad => Resources.GetBuiltinResource<Mesh>("Quad.fbx");
 
-    // Radius 1, points on the axes.
+    // Radius 1, points on the axes. Its faces share them, so it has no flat shading: for unlit materials.
     public static Mesh Octahedron
     {
         get
@@ -59,11 +59,7 @@ static class SkillFx
             if (_octahedron != null) return _octahedron;
             var p = new[] { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
             int[] faces = { 2, 4, 0, 2, 0, 5, 2, 5, 1, 2, 1, 4, 3, 0, 4, 3, 5, 0, 3, 1, 5, 3, 4, 1 };
-            var v = new Vector3[24];
-            for (int i = 0; i < 24; i++) v[i] = p[faces[i]];
-            var tris = new int[24];
-            for (int i = 0; i < 24; i++) tris[i] = i;
-            _octahedron = new Mesh { name = "Octahedron", vertices = v, triangles = tris };
+            _octahedron = new Mesh { name = "Octahedron", vertices = p, triangles = faces };
             _octahedron.RecalculateNormals();
             _octahedron.RecalculateBounds();
             return _octahedron;

@@ -58,7 +58,6 @@ public static class CatIslandKit
     static string[][] _labels;
 
     const float RareChance = 0.2f;   // the rare shapes' share of the rolls (cat-kit.js)
-    const int BossFort = 3;
     internal const int TreePart = 1, HomePart = 2, SoilPart = 3;   // soil, paint and water follow one another
 
     public static int Count(int part) => _labels[part].Length;
@@ -113,7 +112,7 @@ public static class CatIslandKit
             string label = r.ReadString();
             var recipe = new IslandRecipe();
             for (int part = 0; part < IslandRecipe.Parts; part++) recipe[part] = r.ReadByte();
-            recipe.fort = shapes[recipe.shape].Boss ? BossFort : 0;
+            recipe.fort = r.ReadByte();
             Presets[i] = (label, recipe);
         }
         Pictures = new Picture[r.ReadByte()];
@@ -483,6 +482,7 @@ public sealed class CatIslandMix : MonoBehaviour
         if (from.Colours.Count > 0) mesh.SetColors(from.Colours);
         if (from.Uv.Count > 0) mesh.SetUVs(0, from.Uv);
         mesh.SetTriangles(from.Triangles, 0);
+        FlatMesh.Weld(mesh);
         mesh.UploadMeshData(true);
         TriangleCount += from.Triangles.Count / 3;
         var piece = Child("Piece");

@@ -14,10 +14,8 @@ public sealed class IceRain : IFrostTargets
     public static IceRain For(BattleWorld world, CardDef card)
     {
         if (world.Ship == null || card == null) return null;
-        // Her chair is still under the deck, hidden, while the ship sails in; not aboard, she herself is switched off.
-        foreach (var actor in world.Ship.GetComponentsInChildren<AdmiralFigure>(true))
-            if (actor.name == "AdmiralFrost" && actor.gameObject.activeSelf) return new IceRain(world, card, actor);
-        return null;
+        var actor = world.Ship.Officer("Frost");
+        return actor != null ? new IceRain(world, card, actor) : null;
     }
 
     IceRain(BattleWorld world, CardDef card, AdmiralFigure actor)
@@ -67,7 +65,7 @@ public sealed class IceRain : IFrostTargets
     public Vector3 Chest(Transform target)
     {
         var troop = target.GetComponent<Troop>();
-        return target.position + Vector3.up * (Troop.FigureHeight(troop.BodyRadius) * .5f + (troop.Flying ? Troop.FlyHeight : 0f));
+        return target.position + Vector3.up * (troop.Height * .5f + (troop.Flying ? Troop.FlyHeight : 0f));
     }
 
     public void Beamed(Transform target) => Freeze(target.GetComponent<Troop>(), _card.frost.beamFreeze);

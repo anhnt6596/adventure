@@ -38,14 +38,27 @@ public static class Harm
     }
 
     // Everything hostile to the team within the radius (world units) takes the blow; hitsAir: flyers too.
-    public static void Area(Vector3 at, float radius, int team, float amount, DamageKind kind, object source = null, bool hitsAir = true)
+    // full: the share of the radius within which it is whole; past it the blow fades (Fade).
+    public static void Area(Vector3 at, float radius, int team, float amount, DamageKind kind, object source = null, bool hitsAir = true,
+                            float full = 1f)
     {
         CombatWorld.Instance.Rebuild();
         // Its own list: a blow may set off another area before this one is done.
         using var pooled = ListPool<IDamageable>.Get(out var caught);
         CombatWorld.Instance.Overlap(at, radius, team, caught);
         foreach (var d in caught)
-            if (d != null && d.Team != Teams.Universal && (hitsAir || !Troop.IsFlying(d))) Deal(d, amount, kind, source);
+            if (d != null && d.Team != Teams.Universal && (hitsAir || !Troop.IsFlying(d)))
+                Deal(d, amount * Fade(d, at, radius, full), kind, source);
+    }
+
+    // The share of a burst's damage a target caught by it takes: all of it within that share of the radius, down to half
+    // at the rim, by how near its body comes to the middle.
+    public static float Fade(IDamageable target, Vector3 at, float radius, float full)
+    {
+        if (full >= 1f) return 1f;
+        Vector3 off = target.Position - at;
+        off.y = 0f;
+        return Mathf.Lerp(1f, 0.5f, Mathf.InverseLerp(full * radius, radius, off.magnitude - target.HitRadius));
     }
 
     // The share of a blow that gets through: all of it at 0, half at 100, a third at 200, never none.

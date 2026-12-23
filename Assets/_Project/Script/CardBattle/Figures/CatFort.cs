@@ -43,7 +43,7 @@ public class CatFort : MonoBehaviour
     readonly List<IShooterView> _guards = new List<IShooterView>();
     readonly List<BlockFigure> _guardBodies = new List<BlockFigure>();
     Transform _root;
-    float _flash, _width, _guardHeight;
+    float _flash, _width;
 
     public float Height { get; private set; }
     public IShooterView[] Guards => _guards.ToArray();
@@ -64,16 +64,18 @@ public class CatFort : MonoBehaviour
         public Color Paint;
     }
 
-    public static CatFort Build(BattleStructure structure, float width, Color side, Vector3 facing, float guardHeight,
+    public static CatFort Build(BattleStructure structure, float width, Color side, Vector3 facing,
         Style style = default)
     {
-        var fort = Create(structure.transform, width, side, facing, guardHeight, style);
+        var fort = Create(structure.transform, width, side, facing, style);
         structure.Health.Damaged += _ => fort.Flash();
+        structure.Health.Died += _ => Collapse.Go(structure.transform.position, width, fort.Height, fort.transform,
+            style.Number > 0 ? new[] { style.Paint, Planks, PlanksDark } : new[] { Cardboard, CardboardDark, PlanksDark, side });
         return fort;
     }
 
     // The bare fort under parent, for anything that only shows it (the gallery's island): nothing hits it.
-    public static CatFort Create(Transform parent, float width, Color side, Vector3 facing, float guardHeight,
+    public static CatFort Create(Transform parent, float width, Color side, Vector3 facing,
         Style style = default)
     {
         var root = new GameObject("CatFort") { layer = BattleVisual.Layer }.transform;
@@ -87,7 +89,6 @@ public class CatFort : MonoBehaviour
         BlockBake.Begin("CatFort", root, side);
         fort._root = root;
         fort._width = width;
-        fort._guardHeight = guardHeight;
         if (style.Number > 0 && fort.Styled(root, style)) return fort;
         fort.Ground(root, side);
         fort.Walls(root);
@@ -114,7 +115,7 @@ public class CatFort : MonoBehaviour
         Height = bounds.max.y - root.position.y;
         foreach (float x in new[] { -Inset, Inset })
         {
-            var cat = Cat(root, new Vector3(x, Floor, -Inset), Vector3.back, TroopFigure.FishCat, _guardHeight);
+            var cat = Cat(root, new Vector3(x, Floor, -Inset), Vector3.back, TroopFigure.FishCat, ModelScales.Of(TroopFigure.FishCat));
             _guards.Add(cat.AsShooter());
             _guardBodies.Add(cat);
         }
@@ -156,7 +157,7 @@ public class CatFort : MonoBehaviour
                 if (at.z > -Inset + 0.01f || Mathf.Abs(at.x) < Inset - 0.01f) continue;
 
                 CardBox(root, at + Vector3.up * size, Box * 0.8f, edge * 90f - wobble, true, open: false);
-                var cat = Cat(root, at + Vector3.up * (size + Box * 0.8f), Vector3.back, TroopFigure.FishCat, _guardHeight);
+                var cat = Cat(root, at + Vector3.up * (size + Box * 0.8f), Vector3.back, TroopFigure.FishCat, ModelScales.Of(TroopFigure.FishCat));
                 _guards.Add(cat.AsShooter());
                 _guardBodies.Add(cat);
             }

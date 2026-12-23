@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// A card's picture, shot from a model: built alone far below the world, lit as in battle, and rendered once into a
-// texture the menus and the hand bar show. A troop card shows its troop whole. A structure card shows its most
-// telling part close up, seen as the battle camera sees it (the archer hut's lookout and its crossbow dogs, one
-// corner of the gold mine with its miner), since a whole building reads as nothing on a card. A card with nothing
+// A card's picture, shot from a model: built alone far below the world, lit as every model in the UI is
+// (StudioLight), and rendered once into a
+// texture the menus and the hand bar show. A troop card shows its troop whole, every figure drawn at one size. A structure card shows its most
+// telling part close up, seen as the battle camera sees it (a camp's kennel), since a whole building reads as nothing on a card. A card with nothing
 // on the field of its own shows an emblem (CardEmblem).
 public static class CardPortrait
 {
@@ -12,14 +12,19 @@ public static class CardPortrait
     const float Height = 1f;                                  // a figure's height while it sits for the shot
     const float FigureYaw = 210f;                             // three-quarters to the camera, the way a card shows its unit
     const float FigureRise = 5.5f;                            // degrees the camera looks down on a figure
+    const float ModelRise = 22f;                              // and on any model turned round in the UI, at least
     const float BattleYaw = 45f;                              // turns a structure to stand as the battle camera sees it
     const float BattleRise = 25f;
     const float Fov = 30f;
+    // What a picture of any figure takes in, from its feet: the tallest hat and the widest arms, its body in the middle.
+    static readonly Bounds FigureFrame = new Bounds(new Vector3(0f, .57f, 0f), new Vector3(1.1f, 1.5f, 1.1f));
+    // What the view of a live one takes in, in the battle's units, each at its standard scale (ModelScales): the biggest
+    // there is, an admiral with his staff or parasol. They stand low in it.
+    static readonly Bounds LifeFrame = new Bounds(new Vector3(0f, .54f, 0f), new Vector3(.9f, 1.16f, .9f));
+    const float ShownRod = .5f;                               // the fisher's rod, cut short to stay in the frame
+    const float FisherYaw = 235f;                             // more from the side: his rod reaches ahead of him
     static readonly Vector3 Studio = new Vector3(0f, -500f, 0f);   // out of sight of the battle camera
     static readonly Dictionary<string, Texture2D> Shots = new Dictionary<string, Texture2D>();
-
-    // Tower definitions by id, for a tower card to know which tower it shows; set by whoever holds the config.
-    public static System.Func<string, TowerDef> Towers { get; set; }
 
     // Each picture is named by the id of what it shows. A card's drawn art comes first, then its picture exported from the
     // gallery (Export portraits), then one shot at run time.
@@ -57,6 +62,42 @@ public static class CardPortrait
         bounds = default;
         if (setup == null) return false;
         bounds = setup.Value.Set(parent);
+        return true;
+    }
+
+    // A card's model as it is shown live and turned round (ModelView): an admiral himself on his feet or a troop, each as
+    // big as in battle against the others; any other card what its picture is shot from. yaw and rise: how it first stands and how far above level it is seen from.
+    public static bool BuildModel(CardDef card, Transform parent, out Bounds bounds, out float yaw, out float rise)
+    {
+        yaw = FigureYaw;
+        rise = ModelRise;
+        bounds = default;
+        if (card.kind == CardKind.Admiral)
+        {
+            string who = AdmiralFigure.NameOf(card.id);
+            if (who == null) return false;
+            var admiral = AdmiralFigure.Create(who, parent);
+            if (admiral == null) return false;
+            admiral.StandHere();
+            bounds = Framed(parent, LifeFrame);
+            return true;
+        }
+        if (card.kind == CardKind.Troop && card.troop.playerFigure != TroopFigure.Capsule)
+        {
+            BlockFigure.Create(card.troop.playerFigure, parent, ModelScales.Of(card.troop.playerFigure));
+            bounds = Framed(parent, LifeFrame);
+            return true;
+        }
+        if (card.kind == CardKind.Fishing)
+        {
+            yaw = FisherYaw;
+            Fisher(parent, ModelScales.Of("Fisher"));
+            bounds = Framed(parent, LifeFrame);
+            return true;
+        }
+        if (Stage(card) is not Setup setup) return false;
+        (yaw, rise) = (setup.Yaw, Mathf.Max(ModelRise, setup.Rise));
+        bounds = setup.Set(parent);
         return true;
     }
 
@@ -99,36 +140,17 @@ public static class CardPortrait
         switch (card.kind)
         {
             case CardKind.Troop:
+            case CardKind.Hounds:
                 return card.troop.playerFigure == TroopFigure.Capsule ? (Setup?)null : Figure(card.troop.playerFigure);
             case CardKind.Shooter:
                 return Figure(TroopFigure.PeaDog);
-            case CardKind.Tower:
-                var def = Towers?.Invoke(card.tower);
-                if (def == null) return null;
-                switch (def.stats.kind)
-                {
-                    case TowerKind.Mortar:
-                        return new Setup(s => Part(MortarPit.Build(Stand(s), 0.5f, side).transform, "Top"), BattleYaw, BattleRise);
-                    case TowerKind.Gatling:
-                        return new Setup(s => Part(GatlingPost.Build(Stand(s), 0.5f, side, 0.5f).transform, "Turn"),
-                            BattleYaw, BattleRise);
-                    default:
-                        return new Setup(s => Dogs(ArcherHut.Build(Stand(s), 0.5f, side).transform), BattleYaw, BattleRise, 1.4f);
-                }
-            case CardKind.Guard:
-                // The base's sentry behind its parapet.
-                return new Setup(s =>
-                {
-                    BlockFigure.Create(TroopFigure.ThrowingDog, Turned(s, 180f), Height);
-                    CardEmblem.Parapet(s, side);
-                    return All(s);
-                }, 20f, 12f);
             case CardKind.Roller:
                 return new Setup(s =>
                 {
                     SpikeWheel.Launch(s.position, Vector3.forward, 0f, card.roller, Teams.Player, s);
                     // Launch puts it on the ground; back into the studio, out of the battle's sight.
                     foreach (Transform t in s) t.position = s.position;
+                    foreach (var wheel in s.GetComponentsInChildren<SpikeWheel>()) wheel.enabled = false;
                     return All(s);
                 }, 30f, 15f);
             case CardKind.Wind:
@@ -150,8 +172,9 @@ public static class CardPortrait
                 return new Setup(s => { AdmiralFigure.Model("DragonHead", Turned(s, 180f)); return All(s); }, 25f, 15f);
             case CardKind.IceRain:
                 return new Setup(s => { AdmiralFigure.Model("AdmiralFrostProp", s); return All(s); }, 25f, 15f);
+            case CardKind.Fishing:
+                return new Setup(s => { Fisher(s, Height); return Framed(s, FigureFrame); }, FisherYaw, FigureRise);
             case CardKind.Passive:
-            case CardKind.Fishing:   // the Fishing Dog as played on the ship: the passive card's picture
                 return Passive(card, side);
             case CardKind.Admiral:
                 return Stage(card.AsSkill());   // its skill's picture until admirals have their own
@@ -193,8 +216,10 @@ public static class CardPortrait
         return null;
     }
 
+    static void Fisher(Transform parent, float height) => Dog.SeatFisher(Dog.Fisher(parent, height), ShownRod);
+
     static Setup Figure(TroopFigure kind) =>
-        new Setup(s => { BlockFigure.Create(kind, s, Height); return All(s); }, FigureYaw, FigureRise);
+        new Setup(s => { BlockFigure.Create(kind, s, Height); return Framed(s, FigureFrame); }, FigureYaw, FigureRise);
 
     // Builds the model on a stage in the studio turned by yaw, frames the part set answers and shoots it from rise
     // degrees above level, margin leaving room round the part.
@@ -218,6 +243,7 @@ public static class CardPortrait
         cam.backgroundColor = new Color(0f, 0f, 0f, 0f);
         cam.cullingMask = 1 << BattleVisual.Layer;
         cam.enabled = false;
+        cam.gameObject.AddComponent<StudioLight>();
 
         var rt = RenderTexture.GetTemporary(Size, Size, 24, RenderTextureFormat.ARGB32);
         cam.targetTexture = rt;
@@ -249,18 +275,9 @@ public static class CardPortrait
         return t;
     }
 
+    static Bounds Framed(Transform stage, Bounds frame) => new Bounds(stage.position + frame.center, frame.size);
     static Bounds All(Transform t) => Of(t);
     static Bounds Part(Transform root, string name) => Of(Find(root, name) ?? root);
-
-    // The dogs on a structure, with room round them for what they stand at.
-    static Bounds Dogs(Transform root)
-    {
-        var figures = root.GetComponentsInChildren<BlockFigure>();
-        if (figures.Length == 0) return Of(root);
-        var b = Of(figures[0].transform);
-        foreach (var f in figures) b.Encapsulate(Of(f.transform));
-        return b;
-    }
 
     static Bounds Of(Transform t)
     {

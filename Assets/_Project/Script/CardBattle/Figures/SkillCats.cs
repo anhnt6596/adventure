@@ -5,7 +5,7 @@ using UnityEngine;
 // house down the island's main axis toward the ship, in the island's frame. A skill slows, hurts or freezes them; a
 // frozen one stops, turns ice blue and grows shards placed and sized from its own bounds, so any troop size gets a
 // fitting crust. Walking speed, HP and respawns are demo values.
-public sealed class SkillCats : IFrostTargets
+public sealed class SkillCats : IFrostTargets, IHoundPack
 {
     public sealed class Cat
     {
@@ -147,9 +147,58 @@ public sealed class SkillCats : IFrostTargets
         foreach (var c in All) if (c.Root == target) Freeze(c, BeamSeconds);
     }
 
+    // ---- The Chieftain's hounds, to look at: each appears, runs up the island to the cat house, bites once, vanishes ----
+
+    enum State { Off, Appear, Run, Bite, Vanish }
+    const float HouseFace = 47.3f, HoundSpeed = 8f, HoundScale = .558f;
+    readonly HoundFigure[] _hounds = new HoundFigure[3];
+    readonly State[] _state = new State[3];
+    readonly float[] _clock = new float[3];
+
+    public Transform Appear(int i, Vector3 at)
+    {
+        if (_hounds[i] == null) _hounds[i] = HoundFigure.Create((HoundFigure.Coat)i, _root.parent, HoundScale);
+        var dog = _hounds[i];
+        dog.transform.position = at;
+        dog.Run(0f);
+        dog.Show(false, false);
+        dog.Show(true);
+        Set(i, State.Appear);
+        return dog.transform;
+    }
+
+    void Set(int i, State state)
+    {
+        _state[i] = state;
+        _clock[i] = 0f;
+    }
+
+    void Hounds(float dt)
+    {
+        for (int i = 0; i < _hounds.Length; i++)
+        {
+            if (_state[i] == State.Off) continue;
+            var dog = _hounds[i];
+            _clock[i] += dt;
+            if (_state[i] == State.Appear && _clock[i] >= .55f) Set(i, State.Run);
+            else if (_state[i] == State.Run)
+            {
+                dog.Run(HoundSpeed / (HoundFigure.Tall * HoundScale));
+                dog.transform.localPosition += Vector3.forward * (HoundSpeed * dt);
+                if (dog.transform.localPosition.z < HouseFace) continue;
+                dog.Run(0f);
+                dog.Bite();
+                Set(i, State.Bite);
+            }
+            else if (_state[i] == State.Bite && _clock[i] >= .75f) { dog.Show(false); Set(i, State.Vanish); }
+            else if (_state[i] == State.Vanish && _clock[i] >= .7f) Set(i, State.Off);
+        }
+    }
+
     // Walk (slowed in a cloud, stopped while frozen), melt, respawn, and face the bars to the camera.
     public void Tick(float dt, Camera viewer)
     {
+        Hounds(dt);
         if (!Shown) return;
         foreach (var c in All)
         {

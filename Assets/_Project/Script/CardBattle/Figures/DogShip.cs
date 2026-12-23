@@ -16,22 +16,24 @@ using UnityEngine;
 // Laid out in hold widths (the keep's square, centred on the structure) and scaled to the given width; the model is
 // built at the battle's width and scaled to match, the dogs are troop-sized whatever the width. The bow is the model's
 // -z, turned square to the grid toward whatever it is told to face.
-public class DogShip : MonoBehaviour
+public partial class DogShip : MonoBehaviour
 {
     const float FlashTime = 0.08f;
-    const float HelmsmanHeight = 0.68f;   // taller than the wheel
-    const float FisherHeight = 0.6f;
+    static readonly Color[] Wreck = { new Color(0.5f, 0.36f, 0.24f), new Color(0.4f, 0.28f, 0.18f), new Color(0.9f, 0.86f, 0.76f) };
     // The fisher's rod's pitch at rest, and how much more at the top of a catch's snap (no more than keeps its tip out
     // past the rail).
-    const float RodPitch = 40f, RodSnap = 19f;
+    const float RodSnap = 19f;
     // A catch, keyed (seconds, hold widths; timed from the catch the gallery's tuning settled on): its length; the
     // rod's snap up and back down; the line's swing out from straight down, up to Peak and back over the whole catch,
     // reeled in to Reeled meanwhile; how far behind the rod's tip its end follows (each point along it lags by its
     // share of this, so the line whips round in a wide arc); when the fish lets go, its flight into the bucket and
     // its hop there.
-    const float CatchTime = 2f, SnapUp = 0.25f, SnapDown = 1.15f, SnapDone = 1.85f;
+    const float CatchTime = 2f, SnapDown = 1.15f;
+    internal const float SnapUp = 0.25f, SnapDone = 1.85f;
     const float Peak = 150f, SwingUp = 0.6f, SwingDown = 0.75f, Reeled = 0.2f, LineLag = 0.18f;
-    const float LetGo = 0.55f, FlyTime = 0.75f, FishLand = 0.15f;
+    internal const float LetGo = 0.55f, FlyTime = 0.75f;
+    const float FishLand = 0.15f;
+    public const float CatchLands = LetGo + FlyTime;   // seconds from a catch to its fish in the bucket
     // The fish leaves the line going the way the line's end was, this much faster, plus a lift up (hold widths/s);
     // it drops into the bucket at FishDrop.
     const float FishFling = 1.3f, FishLift = 0.35f, FishDrop = 0.5f;
@@ -39,13 +41,20 @@ public class DogShip : MonoBehaviour
     // in this many straight bits along its curve.
     const float LineOut = 0.015f;
     const int LineBits = 12;
-    // The helmsman's run, in hold widths and seconds: his top speed on the flat, the share of it on each leg of his
-    // way (the stairs and the doorway slower), how fast he speeds up and slows down, how long before he sets off.
+    // The crew's run indoors, in hold widths and seconds: top speed on the flat, how fast they speed up and slow down,
+    // how long before they set off; and the share of the speed on each leg of a way (the stairs and the doorway slower).
     const float HelmRun = 0.8f, HelmAccel = 1.2f, HelmBrake = 1.8f, HelmReact = 0.25f;
     static readonly float[] HelmLegPace = { 1f, 1f, 0.55f, 1f, 0.55f, 1f, 0.6f };
-    const float HelmDoorReach = 0.3f;  // the door opens as he comes this close along his way
+    // She runs faster than he does: enough to be through the door before he comes round the corner to it.
+    static readonly float[] NavigatorLegPace = { 1.4f, 1.4f, 1.4f, 1.4f, 0.75f };
+    // The navigator's way, hold widths: from her post at the bow down the port side, between the keep's wall and the
+    // fishing row, to the door, where it joins the helmsman's last two points.
+    static readonly Vector3[] NavigatorWay =
+        { new Vector3(0f, Deck, -1.04f), new Vector3(-0.57f, Deck, -0.64f), new Vector3(-0.57f, Deck, 0.62f), new Vector3(-0.45f, Deck, 0.7f) };
+    const float HelmDoorReach = 0.3f;  // the door opens as one comes this close along the way
+    const float DoorGap = 0.2f;        // how far one is out of the door before the next comes out
     const float HelmDoorTime = 0.25f;
-    const float HelmLookAhead = 0.08f; // he faces a point this far ahead on his way, so he turns before a corner
+    const float HelmLookAhead = 0.08f; // one faces a point this far ahead on the way, so turns before a corner
     const float PennantFlap = 12f;
     public const float LandTime = 2.3f;       // the whole landing (or putting to sea), sails to ramp
     const float ModelWidth = 3.6f;     // the width the model is built at, in its own units
@@ -107,12 +116,24 @@ public class DogShip : MonoBehaviour
     Transform _root, _ramp;
     Vector3 _rampRest;
     readonly List<Throne> _thrones = new List<Throne>();
-    readonly List<Vector3> _helmPath = new List<Vector3>();   // in the root's frame
-    BlockFigure _helmsman;
-    Transform _helmSpot, _helmDoor;
+    // One of the crew who has a post at sea and is indoors in battle: the way from the post (0) to inside the door
+    // (Length), in the root's frame, and how far along it.
+    sealed class Hand
+    {
+        public BlockFigure Figure;
+        public Transform Spot;
+        public List<Vector3> Way;
+        public float[] LegPace;
+        public float At, Speed, Wait, Length;
+        public float DoorAt => Length - Vector3.Distance(Way[Way.Count - 2], Way[Way.Count - 1]);
+        public bool Inside => At >= Length - 1e-4f;
+        public bool Posted => At < 1e-4f;
+    }
+
+    readonly List<Hand> _crew = new List<Hand>();
+    Transform _helmDoor;
     Renderer _helmHole;
-    bool _atWheel;
-    float _helmAt, _helmSpeed, _helmWait, _helmDoorOpen, _helmLength;
+    float _helmDoorOpen;
     int _admirals = 1;
     int _occupiedSeats = 1;
 
@@ -182,19 +203,11 @@ public class DogShip : MonoBehaviour
     // fisher.
     public Vector3? FisherTopAt(int slot) =>
         HasFisher(slot)
-            ? _fishSlots[slot].Fisher.transform.position + Vector3.up * (FisherHeight * (1f + global::Dog.FisherSeat))
+            ? _fishSlots[slot].Fisher.transform.position + Vector3.up * (ModelScales.Of("Fisher") * (1f + global::Dog.FisherSeat))
             : (Vector3?)null;
 
-    // Over the first fisher on deck, if any.
-    public Vector3? FisherTop
-    {
-        get
-        {
-            for (int i = 0; i < _fishSlots.Count; i++)
-                if (HasFisher(i)) return FisherTopAt(i);
-            return null;
-        }
-    }
+    // Just over a slot's bucket.
+    public Vector3 BucketTop(int slot) => _root.TransformPoint(_fishSlots[slot].BucketAt + Vector3.up * 0.07f);
 
     // The landing (or the putting to sea) has played out.
     public bool Settled => Mathf.Approximately(_ready, _target);
@@ -323,68 +336,50 @@ public class DogShip : MonoBehaviour
     {
         var ship = Create(structure.transform, width, side, facing);
         ship._target = ship._ready = 1f;
-        ship._helmAt = ship._helmLength;   // indoors already
+        ship.Settle();
         structure.Health.Damaged += _ => ship.Flash();
         return ship;
     }
 
     // As the battle's base on the island (BattleIsland): the island's own ship, which sails in and docks. It flashes when
-    // the structure is hurt; its bow turrets' tops (Guard0-1) are manned by the base's sentries, as the keep's front
-    // towers were, and are the huts defenders go up on (HutPlace); a fisher sits in each slot of the fishing row the
+    // the structure is hurt; its bow turrets' tops (Guard0-1) are the huts defenders
+    // go up on (HutPlace); a fisher sits in each slot of the fishing row the
     // Fishing Dog card is played into (Man). Answers the structure's height.
-    public float Defend(BattleStructure structure, float guardHeight)
+    public float Defend(BattleStructure structure)
     {
         _base = structure;
         structure.Health.Damaged += _ => Flash();
+        structure.Health.Died += _ =>
+        {
+            // The keep goes down through the deck with all that stands on it; the ship stays.
+            var keep = Part("Keep");
+            Part("KeepStairs").SetParent(keep, true);
+            Collapse.GoPart(structure.transform.position, 2f * structure.RectHalf.x, structure.Height, keep, Wreck);
+        };
         if (_model != null)
             for (int i = 0; i < 2; i++)
             {
                 var post = Part("Guard" + i);
-                if (post == null) continue;
-                _huts.Add(post);
-                var dog = Dog(post, Vector3.back, guardHeight, TroopFigure.ThrowingDog);
-                _guards.Add(dog.AsShooter());
-                _guardBodies.Add(dog);
+                if (post != null) _huts.Add(post);
             }
         return Height;
     }
 
-    public IShooterView[] Guards => _guards.ToArray();
-    // Where each guard stands, in the same order: a guard's reach is measured from it, not from the base.
-    public Transform[] GuardSpots => _guardBodies.ConvertAll(g => g.transform).ToArray();
-
-    // Only so many posts are manned; the dogs on the others are not there at all.
-    public void ManGuards(int count)
-    {
-        for (int i = _guardBodies.Count - 1; i >= Mathf.Max(0, count); i--)
-        {
-            if (_guardBodies[i] != null) _guardBodies[i].gameObject.SetActive(false);
-            _guardBodies.RemoveAt(i);
-            _guards.RemoveAt(i);
-        }
-    }
-
-    readonly List<IShooterView> _guards = new List<IShooterView>();
-    readonly List<BlockFigure> _guardBodies = new List<BlockFigure>();
-
     // The bow turrets' tops (Guard0-1) are the huts: a ranged troop card dragged onto one puts its troop up there as a
-    // defender (BattleWorld.PostDefender). Hut i's sentry, while it is manned, stands in its middle; ManGuards drops
-    // sentries from the last post back, so hut i is manned while i is under the sentries left.
+    // defender (BattleWorld.PostDefender).
     readonly List<Transform> _huts = new List<Transform>();
     public int HutCount => _huts.Count;
-    public bool HutManned(int hut) => hut >= 0 && hut < _guardBodies.Count;
     public Vector3 HutTop(int hut) => _huts[hut].position;
 
-    // Where a defender stands on a hut, hold widths across from its middle: beside the sentry on the outboard side
-    // when one mans it, else either side of the middle, the outboard place first.
-    const float HutBesideSentry = 0.09f;
+    // Where a defender stands on a hut, hold widths across from its middle: either side of it, the outboard place first;
+    // alone on it, in the middle.
     const float HutPlaceOff = 0.075f;
 
-    public Vector3 HutPlace(int hut, int place)
+    public Vector3 HutPlace(int hut, int place, bool alone = false)
     {
         Vector3 top = _root.InverseTransformPoint(_huts[hut].position);
         float outboard = top.x < 0f ? -1f : 1f;
-        float x = HutManned(hut) ? outboard * HutBesideSentry : (place == 0 ? outboard : -outboard) * HutPlaceOff;
+        float x = alone ? 0f : (place == 0 ? outboard : -outboard) * HutPlaceOff;
         return _root.TransformPoint(top + new Vector3(x, 0f, 0f));
     }
 
@@ -394,6 +389,27 @@ public class DogShip : MonoBehaviour
     const float KeepFront = -0.52f;      // the perimeter wall's outer face (the keep's own front was -0.45)
     const float ForeDeckHalf = 0.4f;     // inside the turrets' platforms, which reach in to about 0.44
     const float ForeDeckBowGap = 0.08f;  // kept off the bow's rim, where the ramp starts
+
+    // The fore deck's middle and its size, across the ship and along it, in the world.
+    public Vector3 ForeDeckAt => _root.TransformPoint(new Vector3(0f, Deck, (KeepFront + Bow + ForeDeckBowGap) / 2f));
+    public Vector2 ForeDeckSize => new Vector2(2f * ForeDeckHalf, KeepFront - Bow - ForeDeckBowGap) * _width;
+
+    // Over the ship, its lowered ramp too.
+    public bool Aboard(Vector3 world)
+    {
+        Vector3 p = _root.InverseTransformPoint(world);
+        return Mathf.Abs(p.x) <= BowHalf && p.z <= Stern && p.z >= Bow - RampLength;
+    }
+
+    // The spot of the fore deck nearest to a point.
+    public Vector3 NearestOnForeDeck(Vector3 world)
+    {
+        const float Inside = 0.01f;
+        Vector3 p = _root.InverseTransformPoint(world);
+        p.x = Mathf.Clamp(p.x, Inside - ForeDeckHalf, ForeDeckHalf - Inside);
+        p.z = Mathf.Clamp(p.z, Bow + ForeDeckBowGap + Inside, KeepFront - Inside);
+        return _root.TransformPoint(p);
+    }
 
     public bool OnForeDeck(Vector3 world)
     {
@@ -454,17 +470,21 @@ public class DogShip : MonoBehaviour
         if (_flagPaint != null) Destroy(_flagPaint);
     }
 
-    // Ends the landing or the putting to sea at once, as if it had played out: landed with the helmsman indoors, or at
-    // sea with him at the wheel.
+    // Ends the landing or the putting to sea at once, as if it had played out: landed with the crew indoors, or at
+    // sea with them at their posts.
     public void Settle()
     {
         _ready = _target;
-        _helmAt = _target > 0.5f ? _helmLength : 0f;
-        _helmSpeed = 0f;
+        foreach (var hand in _crew)
+        {
+            hand.At = _target > 0.5f ? hand.Length : 0f;
+            hand.Speed = 0f;
+        }
     }
 
     // The bare model under parent, for anything that only shows it (the lobby, the gallery): at sea, sails set.
-    public static DogShip Create(Transform parent, float width, Color side, Vector3 facing)
+    // navigator: hers at the bow; false where the scene puts its own there.
+    public static DogShip Create(Transform parent, float width, Color side, Vector3 facing, bool navigator = true)
     {
         var root = new GameObject("DogShip") { layer = BattleVisual.Layer }.transform;
         root.SetParent(parent, false);
@@ -483,7 +503,7 @@ public class DogShip : MonoBehaviour
         ship.Anchors();
         ship.Flag();
         ship.Thrones();
-        ship.Helm();
+        ship.Crew(navigator);
         ship.Angler();
         ship.Fishers = 0;
         ship.Height = 0.7f * width;
@@ -587,7 +607,8 @@ public class DogShip : MonoBehaviour
     sealed class Throne
     {
         public Lift Chair, Table;
-        public Transform Figure, Kit;
+        public AdmiralFigure Figure;
+        public Transform Kit;
         public Transform FigureAnchor, KitAnchor;
     }
 
@@ -611,89 +632,113 @@ public class DogShip : MonoBehaviour
         }
     }
 
-    // The helmsman at the wheel, his hands on it; in battle he is indoors (see Helmsman).
-    void Helm()
+    // The helmsman at the wheel, his hands on it, and the navigator on the look-out at the bow; in battle they are
+    // indoors (see Run).
+    void Crew(bool navigator)
     {
+        var way = new List<Vector3>();
         for (int i = 0; ; i++)
         {
             var p = _model.Part("Helm" + i);   // past the path's last point: not an error, so not Part()
             if (p == null) break;
-            _helmPath.Add(_root.InverseTransformPoint(p.position));
+            way.Add(_root.InverseTransformPoint(p.position));
         }
-        if (_helmPath.Count < 2) return;
-        for (int i = 0; i < _helmPath.Count - 1; i++) _helmLength += Vector3.Distance(_helmPath[i], _helmPath[i + 1]);
+        if (way.Count < 2) return;
         _helmDoor = Part("HelmDoor");
         _helmHole = Part("HelmDoorHole").GetComponent<Renderer>();
-        _helmsman = Dog(Part("Helm0"), Vector3.back, HelmsmanHeight,
-            (at, h) => BlockFigure.Create(global::Dog.BuildHelmsman, at, h, "Helmsman"));
-        _helmSpot = _helmsman.transform.parent;
-        _helmsman.Posing = f =>
+        var helmsman = Muster(way, HelmLegPace, ModelScales.Of("Helmsman"), (at, h) => BlockFigure.Create(global::Dog.BuildHelmsman, at, h, "Helmsman"));
+        helmsman.Figure.Posing = f =>
         {
-            if (!_atWheel) return;
+            if (!helmsman.Posted) return;
             // Both paws forward on the wheel's lower spokes.
             f.ArmL.localRotation = Quaternion.Euler(-90f, 0f, 0f);
             f.ArmR.localRotation = Quaternion.Euler(-90f, 0f, 0f);
         };
-        _helmAt = _ready * _helmLength;
-        Helmsman(0f);
+        if (navigator)
+        {
+            var hers = new List<Vector3>(NavigatorWay) { way[way.Count - 2], way[way.Count - 1] };
+            Muster(hers, NavigatorLegPace, ModelScales.Of(TroopFigure.AnnouncerDog), (at, h) => BlockFigure.Create(TroopFigure.AnnouncerDog, at, h));
+        }
+        RunCrew(0f);
     }
 
-    // The helmsman runs from the wheel to the door and in when the ship lands, out and back up when it puts to sea:
-    // off a moment after the order, speeding up and slowing down, slower on the stairs and through the doorway,
-    // the door opening as he comes to it and shutting behind him. He may finish after the landing does.
-    void Helmsman(float dt)
+    Hand Muster(List<Vector3> way, float[] legPace, float height, System.Func<Transform, float, BlockFigure> make)
     {
-        if (_helmsman == null) return;
-        float goal = _target > 0.5f ? _helmLength : 0f;
-        bool inside = _helmAt >= _helmLength - 1e-4f;
-        float doorAt = _helmLength - Vector3.Distance(_helmPath[_helmPath.Count - 2], _helmPath[_helmPath.Count - 1]);
-        bool doorWanted = (_helmAt > doorAt - HelmDoorReach && !(inside && goal >= _helmLength)) || (inside && goal <= 0f);
-        _helmDoorOpen = Mathf.MoveTowards(_helmDoorOpen, doorWanted ? 1f : 0f, dt / HelmDoorTime);
+        var hand = new Hand { Way = way, LegPace = legPace };
+        for (int i = 0; i < way.Count - 1; i++) hand.Length += Vector3.Distance(way[i], way[i + 1]);
+        hand.At = _ready * hand.Length;
+        hand.Figure = Dog(way[0], Vector3.back, height, make, _root);
+        hand.Spot = hand.Figure.transform.parent;
+        _crew.Add(hand);
+        return hand;
+    }
 
-        float left = goal - _helmAt;
-        if (Mathf.Abs(left) < 1e-5f) { _helmSpeed = 0f; _helmWait = 0f; }
-        else if ((_helmWait += dt) >= HelmReact && !(inside && _helmDoorOpen < 0.9f))
+    // The crew run from their posts to the door and in when the ship lands, out and back when it puts to sea, one at a
+    // time through the door, which opens as one comes to it and shuts behind the last. They may finish after the
+    // landing does.
+    void RunCrew(float dt)
+    {
+        if (_crew.Count == 0) return;
+        bool landing = _target > 0.5f, wanted = false;
+        foreach (var hand in _crew)
+            wanted |= hand.Inside ? !landing : hand.At > hand.DoorAt - HelmDoorReach;
+        _helmDoorOpen = Mathf.MoveTowards(_helmDoorOpen, wanted ? 1f : 0f, dt / HelmDoorTime);
+
+        bool clear = _helmDoorOpen >= 0.9f;   // for one indoors to come out
+        foreach (var hand in _crew)
         {
-            float dir = Mathf.Sign(left);
-            int leg = LegAt(_helmAt + dir * 1e-4f, out _);
-            float top = Mathf.Min(HelmRun * HelmLegPace[Mathf.Min(leg, HelmLegPace.Length - 1)], Mathf.Sqrt(2f * HelmBrake * Mathf.Abs(left)));
-            _helmSpeed = Mathf.MoveTowards(_helmSpeed, top, (top > _helmSpeed ? HelmAccel : HelmBrake) * dt);
-            _helmAt = Mathf.Clamp(_helmAt + dir * _helmSpeed * dt, 0f, _helmLength);
+            Run(hand, landing ? hand.Length : 0f, clear, dt);
+            clear &= hand.At < hand.DoorAt - DoorGap;
         }
-
-        int at = LegAt(_helmAt, out float k);
-        Vector3 a = _helmPath[at], b = _helmPath[at + 1];
-        _helmSpot.localPosition = Vector3.Lerp(a, b, k);
-        float moving = _helmSpeed > 1e-4f ? Mathf.Sign(goal - _helmAt) : 0f;
-        Vector3 along = b - a;
-        along.y = 0f;
-        _helmsman.Moving = _root.TransformDirection(along.normalized * moving) * (_helmSpeed * _width);
-        Vector3 ahead = PointAt(Mathf.Clamp(_helmAt + moving * HelmLookAhead, 0f, _helmLength)) - _helmSpot.localPosition;
-        ahead.y = 0f;
-        if (ahead.sqrMagnitude < 1e-8f) ahead = along * moving;
-        _helmsman.Aim(moving != 0f && ahead.sqrMagnitude > 1e-8f ? _root.TransformDirection(ahead) : _root.TransformDirection(Vector3.back));
-        _atWheel = _helmAt < 1e-4f;
-        _helmSpot.gameObject.SetActive(_helmAt < _helmLength - 1e-4f);
 
         float door = _helmDoorOpen * _helmDoorOpen * (3f - 2f * _helmDoorOpen);
         _helmDoor.localRotation = Quaternion.Euler(0f, -door * 100f, 0f);   // hinged on its starboard side, swinging out
         _helmHole.enabled = door > 0.01f;
     }
 
-    // The point the distance d along the helmsman's way, in the root's frame.
-    Vector3 PointAt(float d)
+    // One of the crew on the way to goal: off a moment after the order, speeding up and slowing down, slower on the
+    // stairs and through the doorway.
+    void Run(Hand hand, float goal, bool doorClear, float dt)
     {
-        int i = LegAt(d, out float k);
-        return Vector3.Lerp(_helmPath[i], _helmPath[i + 1], k);
+        float left = goal - hand.At;
+        if (Mathf.Abs(left) < 1e-5f) { hand.Speed = 0f; hand.Wait = 0f; }
+        else if ((hand.Wait += dt) >= HelmReact && !(hand.Inside && !doorClear))
+        {
+            float dir = Mathf.Sign(left);
+            int leg = LegAt(hand.Way, hand.At + dir * 1e-4f, out _);
+            float top = Mathf.Min(HelmRun * hand.LegPace[Mathf.Min(leg, hand.LegPace.Length - 1)], Mathf.Sqrt(2f * HelmBrake * Mathf.Abs(left)));
+            hand.Speed = Mathf.MoveTowards(hand.Speed, top, (top > hand.Speed ? HelmAccel : HelmBrake) * dt);
+            hand.At = Mathf.Clamp(hand.At + dir * hand.Speed * dt, 0f, hand.Length);
+        }
+
+        int at = LegAt(hand.Way, hand.At, out float k);
+        Vector3 a = hand.Way[at], b = hand.Way[at + 1];
+        hand.Spot.localPosition = Vector3.Lerp(a, b, k);
+        float moving = hand.Speed > 1e-4f ? Mathf.Sign(goal - hand.At) : 0f;
+        Vector3 along = b - a;
+        along.y = 0f;
+        hand.Figure.Moving = _root.TransformDirection(along.normalized * moving) * (hand.Speed * _width);
+        Vector3 ahead = PointAt(hand.Way, Mathf.Clamp(hand.At + moving * HelmLookAhead, 0f, hand.Length)) - hand.Spot.localPosition;
+        ahead.y = 0f;
+        if (ahead.sqrMagnitude < 1e-8f) ahead = along * moving;
+        hand.Figure.Aim(moving != 0f && ahead.sqrMagnitude > 1e-8f ? _root.TransformDirection(ahead) : _root.TransformDirection(Vector3.back));
+        hand.Spot.gameObject.SetActive(!hand.Inside);
     }
 
-    // Which leg of the helmsman's way the distance d along it falls on, and how far along that leg (0 to 1).
-    int LegAt(float d, out float k)
+    // The point the distance d along a way, in the root's frame.
+    static Vector3 PointAt(List<Vector3> way, float d)
     {
-        for (int i = 0; i < _helmPath.Count - 1; i++)
+        int i = LegAt(way, d, out float k);
+        return Vector3.Lerp(way[i], way[i + 1], k);
+    }
+
+    // Which leg of a way the distance d along it falls on, and how far along that leg (0 to 1).
+    static int LegAt(List<Vector3> way, float d, out float k)
+    {
+        for (int i = 0; i < way.Count - 1; i++)
         {
-            float len = Vector3.Distance(_helmPath[i], _helmPath[i + 1]);
-            if (d <= len || i == _helmPath.Count - 2)
+            float len = Vector3.Distance(way[i], way[i + 1]);
+            if (d <= len || i == way.Count - 2)
             {
                 k = len > 0f ? Mathf.Clamp01(d / len) : 1f;
                 return i;
@@ -713,10 +758,18 @@ public class DogShip : MonoBehaviour
         string who = Starters[i % Starters.Length];
         // The figure faces the bow; his table's things lie in the table's own frame (the ship model's).
         var seat = Spot("Admiral" + who, Part("Admiral" + i), throne.Chair.Up, _root.TransformDirection(Vector3.back));
-        throne.Figure = AdmiralFigure.Create(who, seat)?.transform;
+        throne.Figure = AdmiralFigure.Create(who, seat);
         throne.Kit = AdmiralFigure.Model("Admiral" + who + "Kit", Spot("Admiral" + who + "Kit", throne.Table.Up, throne.Table.Up, _root.TransformDirection(Vector3.forward)))?.transform;
-        throne.FigureAnchor = throne.Figure?.parent;
+        throne.FigureAnchor = throne.Figure != null ? throne.Figure.transform.parent : null;
         throne.KitAnchor = throne.Kit?.parent;
+    }
+
+    // The admiral of a name aboard, whichever chair is his and whether it has risen yet; null when he is not.
+    public AdmiralFigure Officer(string who)
+    {
+        int i = System.Array.IndexOf(Starters, who);
+        var figure = i >= 0 && i < _thrones.Count ? _thrones[i].Figure : null;
+        return figure != null && figure.gameObject.activeSelf ? figure : null;
     }
 
     public void SeatOfficers(string commander, string left, string right)
@@ -734,7 +787,7 @@ public class DogShip : MonoBehaviour
             _occupiedSeats |= 1 << seat;
             _admirals++;
             var target = _thrones[seat];
-            if (actor.Figure != null && target.FigureAnchor != null) actor.Figure.SetParent(target.FigureAnchor, false);
+            if (actor.Figure != null && target.FigureAnchor != null) actor.Figure.transform.SetParent(target.FigureAnchor, false);
             if (actor.Kit != null && target.KitAnchor != null) actor.Kit.SetParent(target.KitAnchor, false);
         }
     }
@@ -757,7 +810,13 @@ public class DogShip : MonoBehaviour
     BlockFigure Dog(Transform spot, Vector3 facing, float height, System.Func<Transform, float, BlockFigure> make, Transform carrier = null)
     {
         var parent = carrier != null ? carrier : _root;
-        var at = Pivot("Spot", parent, parent.InverseTransformPoint(spot.position));
+        return Dog(parent.InverseTransformPoint(spot.position), facing, height, make, parent);
+    }
+
+    // As above, at a point in parent's frame.
+    BlockFigure Dog(Vector3 spot, Vector3 facing, float height, System.Func<Transform, float, BlockFigure> make, Transform parent)
+    {
+        var at = Pivot("Spot", parent, spot);
         at.localScale = Vector3.one * (_root.lossyScale.x / parent.lossyScale.x);
         var dog = make(at, height / _width);
         Vector3 world = _root.TransformDirection(facing).normalized;
@@ -777,20 +836,13 @@ public class DogShip : MonoBehaviour
             var spot = Part("Fish" + i);
             if (spot == null) break;
             var s = new FishSlot { At = _root.InverseTransformPoint(spot.position), Phase = i * FisherBob };
-            var f = s.Fisher = Dog(spot, Vector3.left, FisherHeight,
-                (at, h) => BlockFigure.Create(global::Dog.BuildFisher, at, h, "Fisher"));
+            var f = s.Fisher = Dog(spot, Vector3.left, ModelScales.Of("Fisher"), global::Dog.Fisher);
             s.Kit = f.transform.parent;   // the spot Dog put him on
-            var rod = s.Rod = Find(f.transform, "Rod");
+            s.Rod = Find(f.transform, "Rod");
             s.RodTip = Find(f.transform, "RodTip");
             s.Fish = Find(f.transform, "Fish");
             s.BucketAt = _root.InverseTransformPoint(Find(f.transform, "Bucket").position);
-            f.Posing = d =>
-            {
-                // Sitting on his crate, both paws forward on the rod (his bent legs are Dog.BuildFisher's).
-                d.Body.localPosition = V(0f, global::Dog.FisherBodyY, 0f);
-                float lift = (rod.localEulerAngles.x > 180f ? 360f - rod.localEulerAngles.x : -rod.localEulerAngles.x) - RodPitch;
-                d.ArmL.localRotation = d.ArmR.localRotation = Quaternion.Euler(-80f - lift * 0.6f, 0f, 0f);
-            };
+            global::Dog.SeatFisher(f);
 
             s.Line = Pivot("FishingLine", _root, Vector3.zero);
             for (int b = 0; b < LineBits; b++)
@@ -799,7 +851,6 @@ public class DogShip : MonoBehaviour
                 bit.SetParent(s.Line, false);
                 s.LineBits.Add(bit);
             }
-            s.Fish.gameObject.SetActive(false);
             _fishSlots.Add(s);
         }
     }
@@ -818,8 +869,7 @@ public class DogShip : MonoBehaviour
         if (s.Catch >= 0f && (s.Catch += dt) >= CatchTime + LineLag) s.Catch = -1f;
         bool catching = s.Catch >= 0f;
         float c = Mathf.Max(0f, s.Catch);
-        float snap = catching ? Ease(Span(c, 0f, SnapUp)) * (1f - Ease(Span(c, SnapDown, SnapDone))) : 0f;
-        s.Rod.localRotation = Quaternion.Euler(-(RodPitch + Mathf.Sin(t * 1.3f + s.Phase) * 2f + RodSnap * snap), 0f, 0f);
+        s.Rod.localRotation = Quaternion.Euler(-(global::Dog.RodPitch + Mathf.Sin(t * 1.3f + s.Phase) * 2f + CatchLift(c)), 0f, 0f);
 
         Vector3 tip = _root.InverseTransformPoint(s.RodTip.position);
         Vector3 outward = tip - s.At;
@@ -846,7 +896,7 @@ public class DogShip : MonoBehaviour
         if (hookWet != s.HookWet)
         {
             s.HookWet = hookWet;
-            for (int n = 0; n < 3; n++) Ripple(onWater, n * 0.15f, 0.13f, 1f, 0.008f);
+            Splash(onWater);
         }
         if (hookWet && (s.LineRipple -= dt) <= 0f)
         {
@@ -892,6 +942,10 @@ public class DogShip : MonoBehaviour
         s.Fish.rotation = _root.rotation * Quaternion.LookRotation(Vector3.up, -outward) * Quaternion.Euler(k * 280f, 0f, 0f);
     }
 
+    // How much higher than at rest the rod is held, the time c into a catch; none at 0.
+    internal static float CatchLift(float c) =>
+        RodSnap * Ease(Span(c, 0f, SnapUp)) * (1f - Ease(Span(c, SnapDown, SnapDone)));
+
     static float Ease(float u) => u * u * (3f - 2f * u);
 
     // The line's swing out from straight down (degrees) and its length (hold widths), the time c into a catch.
@@ -903,6 +957,11 @@ public class DogShip : MonoBehaviour
         : Mathf.Lerp(rest, Reeled, Ease(Span(c, 0f, 0.35f)) * (1f - Ease(Span(c, SwingDown, CatchTime))));
 
     // A ring on the water at at (its x and z; the ship's frame), after wait seconds.
+    void Splash(Vector3 at)
+    {
+        for (int n = 0; n < 3; n++) Ripple(at, n * 0.15f, 0.13f, 1f, 0.008f);
+    }
+
     void Ripple(Vector3 at, float wait, float reach, float life, float width)
     {
         Ring ring = null;
@@ -964,8 +1023,9 @@ public class DogShip : MonoBehaviour
         if (_model != null)
         {
             Pose(Time.time);
-            Helmsman(dt);
+            RunCrew(dt);
             Fishing(dt, Time.time);
+            Stray(dt);
             Ripples(dt);
         }
     }

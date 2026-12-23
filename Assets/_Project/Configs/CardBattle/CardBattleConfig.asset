@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CardBattleConfig
   mapId: CardBattle_1
   hour: 11
-  cameraPitch: 30
+  cameraPitch: 45
   cameraYaw: -45
   cameraFov: 20
   cameraDistance: 30
@@ -25,6 +25,12 @@ MonoBehaviour:
   startGold: 20
   fishMeat: 5
   fishInterval: 10
+  strayFishEvery: {x: 20, y: 35}
+  strayFishEarly: 3
+  strayFishEarlyEvery: {x: 4, y: 8}
+  strayFishStays: 8
+  strayBigChance: 0.25
+  strayBigMeat: 15
   starterCards:
   - melee
   - AdmiralChief
@@ -347,7 +353,7 @@ MonoBehaviour:
       stars: 1
       card: 
     weight: 22
-    color: {r: 0.95, g: 0.75, b: 0.2, a: 1}
+    color: {r: 1, g: 0.7569, b: 0.2039, a: 1}
   - prize:
       kind: 1
       amount: 5
@@ -355,7 +361,7 @@ MonoBehaviour:
       stars: 1
       card: 
     weight: 18
-    color: {r: 0.25, g: 0.7, b: 0.95, a: 1}
+    color: {r: 0.2549, g: 0.7725, b: 1, a: 1}
   - prize:
       kind: 2
       amount: 1
@@ -363,7 +369,7 @@ MonoBehaviour:
       stars: 1
       card: 
     weight: 14
-    color: {r: 0.6, g: 0.4, b: 0.2, a: 1}
+    color: {r: 0.7804, g: 0.4863, b: 0.2667, a: 1}
   - prize:
       kind: 0
       amount: 150
@@ -371,7 +377,7 @@ MonoBehaviour:
       stars: 1
       card: 
     weight: 14
-    color: {r: 0.85, g: 0.55, b: 0.1, a: 1}
+    color: {r: 1, g: 0.5804, b: 0.1373, a: 1}
   - prize:
       kind: 3
       amount: 1
@@ -379,7 +385,7 @@ MonoBehaviour:
       stars: 2
       card: 
     weight: 12
-    color: {r: 0.25, g: 0.45, b: 0.9, a: 1}
+    color: {r: 0.3294, g: 0.4784, b: 0.9804, a: 1}
   - prize:
       kind: 1
       amount: 20
@@ -387,7 +393,7 @@ MonoBehaviour:
       stars: 1
       card: 
     weight: 8
-    color: {r: 0.15, g: 0.5, b: 0.8, a: 1}
+    color: {r: 0.07059, g: 0.6, b: 0.8078, a: 1}
   - prize:
       kind: 2
       amount: 1
@@ -395,7 +401,7 @@ MonoBehaviour:
       stars: 1
       card: 
     weight: 6
-    color: {r: 0.85, g: 0.65, b: 0.15, a: 1}
+    color: {r: 1, g: 0.8118, b: 0.2706, a: 1}
   - prize:
       kind: 3
       amount: 1
@@ -403,7 +409,7 @@ MonoBehaviour:
       stars: 3
       card: 
     weight: 6
-    color: {r: 0.6, g: 0.3, b: 0.85, a: 1}
+    color: {r: 0.6784, g: 0.3412, b: 0.9373, a: 1}
   loginDays:
   - kind: 0
     amount: 100
@@ -557,8 +563,7 @@ MonoBehaviour:
     card: 
   loginFeatured:
   - guardian
-  - gatling
-  - mortar
+  - wizard
   goalsAfterLevels: 1
   quests:
   - id: login
@@ -1639,7 +1644,6 @@ MonoBehaviour:
   chests:
   - id: basic
     displayName: Basic Chest
-    color: {r: 0.6, g: 0.4, b: 0.2, a: 1}
     inShop: 1
     freeEveryHours: 4
     gemPrice: 10
@@ -1652,26 +1656,8 @@ MonoBehaviour:
     commonPool: 1
     include: []
     exclude: []
-  - id: tower
-    displayName: Tower Chest
-    color: {r: 0.35, g: 0.45, b: 0.75, a: 1}
-    inShop: 1
-    shopAfterLevel: 5
-    freeEveryHours: 24
-    gemPrice: 20
-    cards: 5
-    starChances:
-    - stars: 2
-      chance: 1
-    commonPool: 0
-    include:
-    - arrow
-    - gatling
-    - mortar
-    exclude: []
   - id: great
     displayName: Great Chest
-    color: {r: 0.85, g: 0.65, b: 0.15, a: 1}
     inShop: 0
     freeEveryHours: 0
     gemPrice: 0
@@ -1694,14 +1680,6 @@ MonoBehaviour:
     gemPrice: 90
     guaranteedCount: 1
     guaranteedStars: 3
-  - id: tower10
-    displayName: 10 Tower Chests
-    chest: tower
-    count: 10
-    gemPrice: 180
-    guaranteedCount: 0
-    guaranteedStars: 3
-    shopAfterLevel: 5
   unlockCoins: 100
   deck:
   - id: melee
@@ -1712,7 +1690,6 @@ MonoBehaviour:
     startStars: 1
     inChests: 1
     chestLevel: 1
-    tower: 
     troop:
       count: 2
       hp: 100
@@ -1898,7 +1875,6 @@ MonoBehaviour:
     startStars: 1
     inChests: 1
     chestLevel: 1
-    tower: 
     troop:
       count: 5
       hp: 30
@@ -1951,7 +1927,6 @@ MonoBehaviour:
     startStars: 1
     inChests: 1
     chestLevel: 3
-    tower: 
     shooter:
       structure:
         hp: 150
@@ -1997,7 +1972,6 @@ MonoBehaviour:
     startStars: 1
     inChests: 1
     chestLevel: 2
-    tower: 
     troop:
       count: 2
       hp: 50
@@ -2071,7 +2045,6 @@ MonoBehaviour:
     startStars: 2
     inChests: 1
     chestLevel: 5
-    tower: 
     troop:
       count: 2
       hp: 50
@@ -2126,7 +2099,6 @@ MonoBehaviour:
     startStars: 3
     inChests: 1
     chestLevel: 1
-    tower: 
     troop:
       count: 1
       hp: 500
@@ -2201,7 +2173,6 @@ MonoBehaviour:
     startStars: 2
     inChests: 0
     chestLevel: -1
-    tower: 
     troop:
       count: 1
       hp: 54
@@ -2278,7 +2249,6 @@ MonoBehaviour:
     startStars: 1
     inChests: 1
     chestLevel: 1
-    tower: 
     troop:
       count: 1
       hp: 100
@@ -2350,7 +2320,6 @@ MonoBehaviour:
     startStars: 1
     inChests: 1
     chestLevel: 1
-    tower: 
     startGold: 3
     perks:
     - level: 2
@@ -2388,7 +2357,6 @@ MonoBehaviour:
     startStars: 1
     inChests: 1
     chestLevel: 1
-    tower: 
     giantBone: 0.3
     giantBoneDamage: 2
     perks:
@@ -2427,7 +2395,6 @@ MonoBehaviour:
     startStars: 2
     inChests: 1
     chestLevel: -1
-    tower: 
     treasureEvery: 20
     treasureGoldMin: 5
     treasureGoldMax: 10
@@ -2467,7 +2434,6 @@ MonoBehaviour:
     startStars: 2
     inChests: 1
     chestLevel: 6
-    tower: 
     armorFor:
     - melee
     - guardian
@@ -2508,7 +2474,6 @@ MonoBehaviour:
     startStars: 2
     inChests: 1
     chestLevel: -1
-    tower: 
     poison: 0.02
     poisonSeconds: 5
     perks:
@@ -2547,7 +2512,6 @@ MonoBehaviour:
     startStars: 2
     inChests: 1
     chestLevel: -1
-    tower: 
     garrison: melee
     garrisonCount: 2
     garrisonAt: 3333333fcdcccc3e
@@ -2560,7 +2524,6 @@ MonoBehaviour:
     startStars: 2
     inChests: 1
     chestLevel: -1
-    tower: 
     baseCamp: mob
     troop:
       count: 1
@@ -2610,235 +2573,6 @@ MonoBehaviour:
     - level: 10
       kind: 4
       value: 0.05
-  - id: arrow
-    displayName: Arrow
-    cost: 20
-    cooldown: 30
-    kind: 2
-    startStars: 2
-    inChests: 0
-    chestLevel: 2
-    tower: arrow
-    critDamage: 2.5
-    troop:
-      count: 1
-      hp: 100
-      damage: 10
-      attackInterval: 1
-      range: 0.25
-      sight: 2
-      speed: 1
-      bodyRadius: 0.4
-      mass: 1
-      priority: 0
-      color: {r: 1, g: 1, b: 1, a: 1}
-      timing:
-        windup: 0.4
-        projectileSpeed: 0
-    camp:
-      structure:
-        hp: 250
-        radius: 0.3
-      troop:
-        count: 1
-        hp: 30
-        damage: 10
-        attackInterval: 0.6
-        range: 0.1
-        sight: 2
-        speed: 1.5
-        bodyRadius: 0.143
-        mass: 1
-        priority: 1
-        color: {r: 0.5, g: 0.75, b: 1, a: 1}
-        timing:
-          windup: 0.25
-          projectileSpeed: 0
-      interval: 5
-    perks:
-    - level: 2
-      kind: 2
-      value: 0.1
-    - level: 3
-      kind: 2
-      value: 0.1
-    - level: 3
-      kind: 12
-      value: 8
-    - level: 4
-      kind: 2
-      value: 0.1
-    - level: 5
-      kind: 2
-      value: 0.1
-    - level: 6
-      kind: 2
-      value: 0.1
-    - level: 6
-      kind: 12
-      value: -2
-    - level: 7
-      kind: 2
-      value: 0.1
-    - level: 8
-      kind: 2
-      value: 0.1
-    - level: 8
-      kind: 13
-      value: 0.1
-    - level: 9
-      kind: 2
-      value: 0.1
-    - level: 9
-      kind: 12
-      value: -2
-    - level: 10
-      kind: 2
-      value: 0.1
-  - id: mortar
-    displayName: Mortar
-    cost: 70
-    cooldown: 30
-    kind: 2
-    startStars: 3
-    inChests: 1
-    chestLevel: -1
-    tower: mortar
-    troop:
-      count: 1
-      hp: 100
-      damage: 10
-      attackInterval: 1
-      range: 0.25
-      sight: 2
-      speed: 1
-      bodyRadius: 0.4
-      mass: 1
-      priority: 0
-      color: {r: 1, g: 1, b: 1, a: 1}
-      timing:
-        windup: 0.4
-        projectileSpeed: 0
-    camp:
-      structure:
-        hp: 250
-        radius: 0.3
-      troop:
-        count: 1
-        hp: 30
-        damage: 10
-        attackInterval: 0.6
-        range: 0.1
-        sight: 2
-        speed: 1.5
-        bodyRadius: 0.143
-        mass: 1
-        priority: 1
-        color: {r: 0.5, g: 0.75, b: 1, a: 1}
-        timing:
-          windup: 0.25
-          projectileSpeed: 0
-      interval: 5
-    perks:
-    - level: 2
-      kind: 2
-      value: 0.1
-    - level: 3
-      kind: 2
-      value: 0.1
-    - level: 4
-      kind: 2
-      value: 0.1
-    - level: 5
-      kind: 2
-      value: 0.1
-    - level: 6
-      kind: 2
-      value: 0.1
-    - level: 7
-      kind: 2
-      value: 0.1
-    - level: 8
-      kind: 2
-      value: 0.1
-    - level: 9
-      kind: 2
-      value: 0.1
-    - level: 10
-      kind: 2
-      value: 0.1
-  - id: gatling
-    displayName: Gatling
-    cost: 20
-    cooldown: 30
-    kind: 2
-    startStars: 3
-    inChests: 1
-    chestLevel: -1
-    tower: gatling
-    troop:
-      count: 1
-      hp: 100
-      damage: 10
-      attackInterval: 1
-      range: 0.25
-      sight: 2
-      speed: 1
-      bodyRadius: 0.4
-      mass: 1
-      priority: 0
-      color: {r: 1, g: 1, b: 1, a: 1}
-      timing:
-        windup: 0.4
-        projectileSpeed: 0
-    camp:
-      structure:
-        hp: 250
-        radius: 0.3
-      troop:
-        count: 1
-        hp: 30
-        damage: 10
-        attackInterval: 0.6
-        range: 0.1
-        sight: 2
-        speed: 1.5
-        bodyRadius: 0.143
-        mass: 1
-        priority: 1
-        color: {r: 0.5, g: 0.75, b: 1, a: 1}
-        timing:
-          windup: 0.25
-          projectileSpeed: 0
-      interval: 5
-    perks:
-    - level: 2
-      kind: 2
-      value: 0.1
-    - level: 3
-      kind: 2
-      value: 0.1
-    - level: 4
-      kind: 2
-      value: 0.1
-    - level: 5
-      kind: 2
-      value: 0.1
-    - level: 6
-      kind: 2
-      value: 0.1
-    - level: 7
-      kind: 2
-      value: 0.1
-    - level: 8
-      kind: 2
-      value: 0.1
-    - level: 9
-      kind: 2
-      value: 0.1
-    - level: 10
-      kind: 2
-      value: 0.1
   - id: gust
     displayName: Gust
     cost: 10
@@ -2847,7 +2581,6 @@ MonoBehaviour:
     startStars: 2
     inChests: 1
     chestLevel: 4
-    tower: 
     wind:
       seconds: 5
       strength: 1.5
@@ -2887,7 +2620,6 @@ MonoBehaviour:
     startStars: 1
     inChests: 1
     chestLevel: 3
-    tower: 
     barrier:
       structure:
         hp: 350
@@ -2930,7 +2662,6 @@ MonoBehaviour:
     startStars: 2
     inChests: 1
     chestLevel: 4
-    tower: 
     artillery:
       damage: 45
       radius: 0.8
@@ -3086,11 +2817,10 @@ MonoBehaviour:
     cost: 0
     cooldown: 20
     kind: 11
-    skill: 10
+    skill: 15
     startStars: 2
     inChests: 0
     chestLevel: 4
-    tower: 
     artillery:
       damage: 45
       radius: 0.8
@@ -3099,6 +2829,23 @@ MonoBehaviour:
       shrapnelRadius: 0.4
       shrapnelFlight: 0.5
       smokeDps: 8
+    troop:
+      count: 2
+      hp: 120
+      damage: 60
+      attackInterval: 1
+      range: 0.2
+      sight: 2
+      speed: 4
+      bodyRadius: 0.25
+      mass: 1
+      priority: 1
+      color: {r: 1, g: 1, b: 1, a: 1}
+      timing:
+        windup: 0.33
+        projectileSpeed: 0
+      playerFigure: 32
+      enemyFigure: 32
     colors: []
     perks:
     - level: 2
@@ -3137,10 +2884,10 @@ MonoBehaviour:
     startStars: 2
     inChests: 0
     chestLevel: 4
-    tower:
     artillery:
       damage: 45
-      radius: 0.8
+      radius: 1
+      fullDamageWithin: 0.667
       fallTime: 0.8
       shrapnelDamage: 15
       shrapnelRadius: 0.4
@@ -3187,7 +2934,6 @@ MonoBehaviour:
     startStars: 2
     inChests: 0
     chestLevel: 4
-    tower:
     artillery:
       damage: 45
       radius: 0.8
@@ -3238,7 +2984,6 @@ MonoBehaviour:
     startStars: 2
     inChests: 1
     chestLevel: -1
-    tower: 
     troop:
       count: 1
       hp: 100
@@ -3306,55 +3051,6 @@ MonoBehaviour:
     - level: 10
       kind: 2
       value: 0.1
-  - id: towerguard
-    displayName: Tower Guard
-    cost: 0
-    cooldown: 1
-    kind: 5
-    startStars: 2
-    inChests: 0
-    chestLevel: -1
-    tower: towerguard
-    troop:
-      count: 1
-      hp: 100
-      damage: 10
-      attackInterval: 1
-      range: 0.25
-      sight: 2
-      speed: 1
-      bodyRadius: 0.4
-      mass: 1
-      priority: 0
-      color: {r: 1, g: 1, b: 1, a: 1}
-      timing:
-        windup: 0.4
-        projectileSpeed: 0
-    camp:
-      structure:
-        hp: 250
-        radius: 0.3
-      troop:
-        count: 1
-        hp: 30
-        damage: 10
-        attackInterval: 0.6
-        range: 0.1
-        sight: 2
-        speed: 1.5
-        bodyRadius: 0.143
-        mass: 1
-        priority: 1
-        color: {r: 0.5, g: 0.75, b: 1, a: 1}
-        timing:
-          windup: 0.25
-          projectileSpeed: 0
-      interval: 5
-    roller:
-      damage: 60
-      speed: 2
-      width: 2
-    perks: []
   towers:
   - id: arrow
     displayName: Arrow
@@ -3373,36 +3069,6 @@ MonoBehaviour:
       timing:
         windup: 0.45
         projectileSpeed: 12
-  - id: mortar
-    displayName: Mortar
-    stats:
-      kind: 1
-      structure:
-        hp: 200
-        radius: 0.4
-      range: 3.5
-      damage: 24
-      attackInterval: 2.5
-      splash: 0.75
-      flightTime: 0.6
-      timing:
-        windup: 0.3
-        projectileSpeed: 0
-  - id: gatling
-    displayName: Gatling
-    stats:
-      kind: 2
-      structure:
-        hp: 200
-        radius: 0.4
-      range: 2.5
-      damage: 4
-      attackInterval: 0.2
-      splash: 0
-      flightTime: 0.6
-      timing:
-        windup: 0.05
-        projectileSpeed: 16
   - id: keeper
     displayName: Keeper
     stats:
@@ -3411,21 +3077,6 @@ MonoBehaviour:
         hp: 1000
         radius: 1.8
       range: 2.25
-      damage: 25
-      attackInterval: 1.2
-      splash: 0
-      flightTime: 0.6
-      timing:
-        windup: 0.45
-        projectileSpeed: 12
-  - id: towerguard
-    displayName: Tower Guard
-    stats:
-      kind: 0
-      structure:
-        hp: 1000
-        radius: 1.8
-      range: 2.5
       damage: 25
       attackInterval: 1.2
       splash: 0
@@ -3459,8 +3110,13 @@ MonoBehaviour:
     enemyBaseGuards: 0
     unlockCard: 
     rewardChest: 
-    firstWinPrizes: []
-    enemyBaseHp: 500
+    firstWinPrizes:
+    - kind: 4
+      amount: 10
+      chest: 
+      stars: 1
+      card: ranged
+    enemyBaseHp: 4500
     chests: 1
     chestGold: 15
     chestSpot: 0.25
@@ -3477,7 +3133,7 @@ MonoBehaviour:
           troops:
           - id: RecklessCat
             count: 1
-      - at: 13
+      - at: 10
         big: 0
         groups:
         - after: 0
@@ -3487,6 +3143,95 @@ MonoBehaviour:
           troops:
           - id: RecklessCat
             count: 2
+      - at: 20
+        big: 0
+        groups:
+        - after: 0
+          raiders: 1
+          brutes: 0
+          flyers: 0
+      - at: 29
+        big: 0
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 0
+          flyers: 0
+          troops:
+          - id: RecklessCat
+            count: 3
+      - at: 38
+        big: 0
+        groups:
+        - after: 0
+          raiders: 1
+          brutes: 0
+          flyers: 0
+          troops:
+          - id: RecklessCat
+            count: 1
+      - at: 47
+        big: 0
+        groups:
+        - after: 0
+          raiders: 0
+          brutes: 0
+          flyers: 0
+          troops:
+          - id: RecklessCat
+            count: 4
+      - at: 56
+        big: 0
+        groups:
+        - after: 0
+          raiders: 2
+          brutes: 0
+          flyers: 0
+      - at: 67
+        big: 0
+        groups:
+        - after: 0
+          raiders: 1
+          brutes: 0
+          flyers: 0
+          troops:
+          - id: RecklessCat
+            count: 2
+      - at: 76
+        big: 0
+        groups:
+        - after: 0
+          raiders: 1
+          brutes: 0
+          flyers: 0
+          troops:
+          - id: RecklessCat
+            count: 3
+      - at: 90
+        big: 1
+        groups:
+        - after: 0
+          raiders: 3
+          brutes: 0
+          flyers: 0
+          troops:
+          - id: RecklessCat
+            count: 3
+      loop:
+      - after: 14
+        raiders: 0
+        brutes: 0
+        flyers: 0
+        troops:
+        - id: RecklessCat
+          count: 3
+      - after: 12
+        raiders: 1
+        brutes: 0
+        flyers: 0
+        troops:
+        - id: RecklessCat
+          count: 1
       firstWaveAt: 5
       wavesPerRound: 3
       waveInterval: 13
@@ -3693,7 +3438,7 @@ MonoBehaviour:
       amount: 3
       chest: 
       stars: 1
-      card: towerguard
+      card: ranged
     enemyBaseHp: 2500
     chests: 1
     chestGold: 10
@@ -4610,80 +4355,18 @@ MonoBehaviour:
       archerEvery: 0
       bomberEvery: 0
       flyerEvery: 0
-  training:
-    name: Training
-    startGold: 60
-    mapId: CardBattle_L1
-    island: bay
-    mode: 1
-    enemyBaseGuards: 0
-    unlockCard: 
-    rewardChest: 
-    firstWinPrizes: []
-    enemyBaseHp: 5000
-    chests: 0
-    chestGold: -1
-    chestSpot: -1
-    script: TrainingScript
-    waves:
-      list:
-      - at: 5
-        big: 0
-        groups:
-        - after: 0
-          raiders: 2
-          brutes: 0
-          flyers: 0
-      - at: 12
-        big: 0
-        groups:
-        - after: 0
-          raiders: 2
-          brutes: 0
-          flyers: 0
-      - at: 19
-        big: 0
-        groups:
-        - after: 0
-          raiders: 1
-          brutes: 0
-          flyers: 2
-      - at: 28
-        big: 1
-        groups:
-        - after: 0
-          raiders: 2
-          brutes: 1
-          flyers: 0
-      loop: []
-      trickle: []
-      trickleFrom: 5
-      trickleEvery: 8
-      quietBeforeBig: 4
-      firstWaveAt: 0
-      wavesPerRound: 3
-      waveInterval: 16
-      waveStartSize: 1
-      waveGrowth: 0
-      waveMaxSize: 1
-      secondBridgeFromRound: 3
-      bothBridgesFromRound: 4
-      bruteFromRound: 0
-      archerEvery: 0
-      bomberEvery: 0
-      flyerEvery: 0
   intro:
     name: Intro
     startGold: 12
     itemDrops: []
     mapId: CardBattle_L1
-    island: bay
+    island: tiny
     mode: 0
     enemyBaseGuards: 0
     unlockCard: 
     rewardChest: 
     firstWinPrizes: []
-    enemyBaseHp: 210
+    enemyBaseHp: 150
     chests: 0
     chestGold: -1
     chestSpot: -1
@@ -4699,7 +4382,7 @@ MonoBehaviour:
           brutes: 0
           flyers: 0
           troops:
-          - id: RecklessCat
+          - id: RecklessCatIntro
             count: 1
       - at: 600
         big: 0
@@ -4709,7 +4392,7 @@ MonoBehaviour:
           brutes: 0
           flyers: 0
           troops:
-          - id: RecklessCat
+          - id: RecklessCatIntro
             count: 3
       firstWaveAt: 5
       wavesPerRound: 3
@@ -4723,7 +4406,7 @@ MonoBehaviour:
       archerEvery: 0
       bomberEvery: 0
       flyerEvery: 0
-  firstChestCard: ranged
+  firstChestCard: goldmine
   troops:
   - id: RecklessCat
     displayName: "M\xE8o Li\u1EC1u"
@@ -4732,6 +4415,26 @@ MonoBehaviour:
       hp: 60
       damage: 18
       attackInterval: 1
+      range: 0.1
+      sight: 1.5
+      speed: 0.8
+      bodyRadius: 0.175
+      mass: 1
+      priority: 1
+      color: {r: 1, g: 1, b: 1, a: 1}
+      timing:
+        windup: 0.4
+        projectileSpeed: 0
+      playerFigure: 30
+      enemyFigure: 30
+    levelStats: 0.1
+  - id: RecklessCatIntro
+    displayName: "M\xE8o Li\u1EC1u"
+    stats:
+      count: 1
+      hp: 60
+      damage: 18
+      attackInterval: 1.2
       range: 0.1
       sight: 1.5
       speed: 0.8

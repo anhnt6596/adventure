@@ -30,12 +30,8 @@ public sealed class DragonPalmVisual : MonoBehaviour
 
     public bool Busy => _cast >= 0 || _pass >= 0 || _handTime >= 0;
     public bool Repeat { get; set; }
-    public bool Following => _camera != null;
-    Camera _camera;
-    Vector3 _returnEye, _returnLook;
-    Quaternion _returnRotation;
-    float _returnFov;
-    CameraRig _rig;   // the battle's: it places the camera anew every frame, and that is where the shot returns to
+    readonly SkillShot _shot = new SkillShot();
+    public bool Following => _shot.On;
 
     Transform Pivot(string label, Transform parent, string model = null)
     {
@@ -104,15 +100,7 @@ public sealed class DragonPalmVisual : MonoBehaviour
         _burst = false;
         _count = Mathf.Clamp(fragments, 0, _children.Length);
         _destination = transform.InverseTransformPoint(destination);
-        if (follow != null)
-        {
-            _camera = follow;
-            follow.TryGetComponent(out _rig);
-            _returnEye = follow.transform.position;
-            _returnRotation = follow.transform.rotation;
-            _returnLook = _returnEye + follow.transform.forward * focusDistance;
-            _returnFov = follow.fieldOfView;
-        }
+        _shot.Begin(follow, focusDistance);
         _main ??= new Dragon(this, true);
         Flight(Palms, destination);
         _yaw = Mathf.Atan2(_destination.x - _main.Path[0].x, _destination.z - _main.Path[0].z) * Mathf.Rad2Deg;
@@ -174,40 +162,27 @@ public sealed class DragonPalmVisual : MonoBehaviour
         _actor.HeadPiece.localRotation = turn * _actor.HeadPiece.localRotation;
     }
 
-    // The camera looks across the palms at release, then tracks the head to the ground.
-    // Blend the orbit about its focus so the return never cuts through the deck.
+    const float HomeFrom = .3f, HomeBy = .94f;   // shares of the flight
+
+    // The camera looks across the palms at release, goes with the dragon and draws back to the view it came from while
+    // the dragon still flies: the explosion is seen from there, and nothing is left to return from.
     void LateUpdate()
     {
         if (!Following) return;
-        float age = _cast - _clip.launch - _duration;
-        if (_rig != null)
-        {
-            _returnEye = _camera.transform.position;
-            _returnRotation = _camera.transform.rotation;
-            _returnLook = _returnEye + _camera.transform.forward * _rig.Distance;
-        }
-        if (age >= 1.85f) { EndShot(); return; }
+        float flown = (_cast - _clip.launch) / _duration;
+        if (flown >= 1f) { EndShot(); return; }
         float chase = Mathf.SmoothStep(0, 1, (_cast - _clip.launch + .08f) / .81f);
-        float back = Mathf.SmoothStep(0, 1, (age - 1.12f) / .73f);
-        Vector3 head = age >= 0 ? _destination : _cast <= _clip.launch ? _main.Path[0] : _main.Head;
+        float back = SkillFx.Smooth(HomeFrom, HomeBy, flown);
+        Vector3 head = _cast <= _clip.launch ? _main.Path[0] : _main.Head;
         var aim = Vector3.Lerp(head, _destination, .14f);
         aim.y = Mathf.Max(_destination.y + .53f, head.y - .68f);
         var focus = transform.TransformPoint(Vector3.Lerp(new Vector3(0, .02f, -.04f), aim, chase));
         var offset = Vector3.Lerp(new Vector3(.46f, 2.25f, 3.75f), new Vector3(12, 6, -4), chase);
-        offset = transform.TransformVector(offset) * Mathf.Max(1, 1.48f / _camera.aspect);
-        focus = Vector3.Lerp(focus, _returnLook, back);
-        offset = Vector3.Slerp(offset, _returnEye - _returnLook, back);
-        _camera.transform.SetPositionAndRotation(focus + offset, Quaternion.LookRotation(-offset));
-        _camera.fieldOfView = Mathf.Lerp(34f, _returnFov, back);
+        offset = transform.TransformVector(offset) * Mathf.Max(1, 1.48f / _shot.Camera.aspect);
+        _shot.Orbit(focus, offset, 34f, back);
     }
 
-    public void EndShot()
-    {
-        if (!Following) return;
-        _camera.transform.SetPositionAndRotation(_returnEye, _returnRotation);
-        _camera.fieldOfView = _returnFov;
-        _camera = null;
-    }
+    public void EndShot() => _shot.End();
 
     void OnDisable()
     {
@@ -294,7 +269,7 @@ public sealed class DragonPalmVisual : MonoBehaviour
         if (charge > 0f)
         {
             _fx.Ring(_fx.Halo, palms, .42f - .22f * charge, charge);
-            var view = _camera != null ? _camera : Camera.main;
+            var view = Following ? _shot.Camera : Camera.main;
             if (view != null) _fx.Halo.rotation = view.transform.rotation * Quaternion.Euler(90f, 0f, 0f);
         }
         _fx.Lamp.transform.position = charge > 0f ? palms : flying ? transform.TransformPoint(_main.At(travel)) : target;

@@ -37,6 +37,7 @@ public class App : LifetimeScope
         builder.RegisterInstance(_prefabRegistry);
         builder.RegisterInstance(new SaveService());   // default JSON serializer; instance dodges the optional-ctor-param resolve
         builder.Register<SettingsService>(Lifetime.Singleton);
+        builder.RegisterEntryPoint<GraphicsQuality>();
 
         // App scope on purpose: art by name has no scene state, and every UI view is built by the App-scope
         // UISystem — so this is one of the few things a popup can simply [Inject] instead of being handed.

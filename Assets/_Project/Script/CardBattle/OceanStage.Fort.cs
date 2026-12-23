@@ -8,10 +8,9 @@ public sealed partial class OceanStage
 {
     // The ship is not there yet: the base faces the course she sails, so from here the island is seen at an angle.
     const float Away = 78f, Bearing = 45f, ShoreY = SeaLevel + .72f;
-    const string IslandShape = "bay";
     static readonly Vector3 Coast = new(-40f, 0f, -50f);
-    static readonly Vector3 GunAt = new(4.9f, ShoreY, -3.5f);
-    static readonly Vector3 GunnerAt = GunAt + new Vector3(3.1f, 0f, -.9f);
+    static readonly Vector3 GunAt = new(4.4f, ShoreY, -2.9f);
+    static readonly Vector3 GunnerAt = GunAt + new Vector3(2.8f, 0f, -.3f);
 
     static readonly Color CatRed = new(.82f, .2f, .16f), CatDark = new(.3f, .12f, .14f), CatWhite = new(.97f, .95f, .9f);
     static readonly Color Gold = new(1f, .8f, .2f), Iron = new(.24f, .25f, .28f), Wood = new(.45f, .27f, .14f);
@@ -37,11 +36,11 @@ public sealed partial class OceanStage
     bool _struck = true;
     Vector3 _shotFrom, _shotTo;
 
-    void BuildFort()
+    void BuildFort(string island)
     {
         _isle = Pivot(transform, new Vector3(-Away * Mathf.Sin(Bearing * Mathf.Deg2Rad), 0f, -Away * Mathf.Cos(Bearing * Mathf.Deg2Rad)),
             new Vector3(0f, -90f, 0f));
-        BuildIsland();
+        BuildIsland(island);
 
         var battery = Pivot(_isle, GunAt, new Vector3(0f, -Bearing, 0f));
         battery.localScale = Vector3.one * 1.25f;
@@ -64,10 +63,10 @@ public sealed partial class OceanStage
         _isle.gameObject.SetActive(false);
     }
 
-    void BuildIsland()
+    void BuildIsland(string name)
     {
         if (!CatIslandKit.Load()) return;
-        var island = CatIslandMix.Create(_isle, CatIslandKit.Preset(IslandShape));
+        var island = CatIslandMix.Create(_isle, CatIslandKit.Preset(name));
         if (island == null) return;
         island.transform.localPosition = Coast;
         // No ship is docked there yet, and the island's own water gives way to the open sea, which takes its shallows.
@@ -187,9 +186,10 @@ public sealed partial class OceanStage
         if (burst >= 0f && !_struck)
         {
             _struck = true;
-            float near = Mathf.Clamp01(1.6f - Mathf.Abs(_shotTo.x) / 14f);
-            _shake = .2f * near;
-            _heel = near;
+            float near = Mathf.Clamp01(1.6f - new Vector2(_shotTo.x, _shotTo.z).magnitude / 14f);   // the ship is at 0, 0
+            _shake = Mathf.Max(_shake, .2f * near);
+            _roll.Knock(7f * near, 4.2f);
+            _bob.Knock(.13f * near, 5f);
         }
         _hit = new Vector4(_shotTo.x, _shotTo.z, _struck && burst < 3f ? burst : -1f, 0f);
 

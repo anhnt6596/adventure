@@ -18,8 +18,12 @@ public sealed partial class DogIsland : MonoBehaviour
     Camera _eye;
     RenderTexture _texture;
     VisualElement _page;
-    float _yaw = -.24f * Mathf.Rad2Deg, _pitch = .53f * Mathf.Rad2Deg, _zoom = 1;
+    // How far the eye stands: as the lobby opens, the nearest and the furthest.
+    const float OpeningZoom = .77f, NearestZoom = .38f, FurthestZoom = OpeningZoom * 1.1f;
+    float _yaw = -.24f * Mathf.Rad2Deg, _pitch = .53f * Mathf.Rad2Deg, _zoom = OpeningZoom;
     float _time, _nextPose;
+    DragGlide _glide;   // of the turn, in degrees
+    float _yawWas;
     int _pointer = -1, _second = -1;
     Vector2 _last, _other;
 
@@ -93,6 +97,7 @@ public sealed partial class DogIsland : MonoBehaviour
             depth.Apply(false,true);
             water.SetTexture("_DepthTex",depth);
             water.SetVector("_Area",_area);
+            if (_eye) { water.SetFloat("_Far",1); _sea=water; }
             return water;
         }
         if (kind == 3)
@@ -101,6 +106,7 @@ public sealed partial class DogIsland : MonoBehaviour
             beam.SetColor("_BaseColor",new Color(1,.82f,.36f,.12f));
             return beam;
         }
+        if (kind == 6) return AssetService.Get<Material>("Look/Stream");
         string suffix = receive ? "" : "NoShadows";
         if (kind != 4) return AssetService.Get<Material>("Look/Figure"+suffix);
         int index = r.ReadByte();
@@ -132,7 +138,7 @@ public sealed partial class DogIsland : MonoBehaviour
         int count=r.ReadUInt16();
         var positions=new Vector3[count];
         var normals=new Vector3[count];
-        var colors=kind==1 ? new Color32[count] : null;
+        var colors=kind==1 || kind==6 ? new Color32[count] : null;
         var uv=kind==4 ? new Vector2[count] : null;
         bool repeat=false;
         var weights=joints>0 ? new BoneWeight[count] : null;
@@ -158,7 +164,7 @@ public sealed partial class DogIsland : MonoBehaviour
             // Courtyard brick UVs repeat across many tiles. Atlases stay clamped.
             if (repeat) material.GetTexture("_BaseMap").wrapMode=TextureWrapMode.Repeat;
         }
-        if (_eye && joints==0 && node.parent==all[0] && (kind==1 || kind==4)) _solid.Add((node,positions,indices));
+        if (_eye && joints==0 && node.parent==all[0] && (kind==1 || kind==4 || kind==6)) _solid.Add((node,positions,indices));
         Renderer renderer;
         if (weights != null)
         {
@@ -178,6 +184,7 @@ public sealed partial class DogIsland : MonoBehaviour
         {
             node.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
             renderer=node.gameObject.AddComponent<MeshRenderer>();
+            FlatMesh.Weld(mesh);
             mesh.UploadMeshData(true);
         }
         renderer.sharedMaterial=material;
@@ -210,7 +217,7 @@ public sealed partial class DogIsland : MonoBehaviour
         int clips=r.ReadUInt16();
         for(int i=0;i<clips;i++) _clips.Add(new Clip(r,all));
         foreach(var clip in _clips) clip.Play(0);
-        if(_eye) ReadSpots(r,all);
+        if(_eye) { ReadSpots(r,all); _berth=all[r.ReadUInt16()]; ReadScout(r,all); _elder=all[r.ReadUInt16()]; }
     }
 
     // Gallery owns the camera, floor and lighting. Use the same mesh reader and
@@ -251,16 +258,26 @@ public sealed partial class DogIsland : MonoBehaviour
         }
     }
 
+    DogIslandLight _light;
+
+    // The hour its light is of (Resources/DayLights/DayLightIsland).
+    public const float LobbyHour=9f;
+    public float Hour
+    {
+        get => _light.Hour;
+        set => _light.Hour=value;
+    }
+
     void Setup(VisualElement page)
     {
         _page=page;
         _eye=Child(transform,"Lobby camera").gameObject.AddComponent<Camera>();
         _eye.enabled=false;
         _eye.cullingMask=1<<Layer;
-        _eye.fieldOfView=32;
         _eye.nearClipPlane=.85f;
         _eye.allowHDR=false;
-        _eye.gameObject.AddComponent<DogIslandLight>();
+        _light=_eye.gameObject.AddComponent<DogIslandLight>();
+        Hour=LobbyHour;
         page.RegisterCallback<PointerDownEvent>(Down);
         page.RegisterCallback<PointerMoveEvent>(Move);
         page.RegisterCallback<PointerUpEvent>(Up);
@@ -272,7 +289,7 @@ public sealed partial class DogIsland : MonoBehaviour
 
     void Down(PointerDownEvent e)
     {
-        if (e.target!=_page || e.button!=0 || _second>=0) return;
+        if (_directed || e.target!=_page || e.button!=0 || _second>=0) return;
         if (_pointer<0)
         {
             _last=e.position;
@@ -299,7 +316,7 @@ public sealed partial class DogIsland : MonoBehaviour
             else if(e.pointerId==_second) _other=e.position;
             else return;
             float after=Vector2.Distance(_last,_other);
-            if(before>4 && after>4) _zoom=Mathf.Clamp(_zoom*before/after,.38f,1.35f);
+            if(before>4 && after>4) Zoom(before/after);
             return;
         }
         if(e.pointerId!=_pointer) return;
@@ -308,17 +325,34 @@ public sealed partial class DogIsland : MonoBehaviour
             if(Vector2.Distance(e.localPosition,_pressAt)<=DragSlop) return;
             _press=null;
         }
-        Vector2 delta=(Vector2)e.position-_last;
+        // Round the island only: its tilt is fixed.
+        _yaw+=(e.position.x-_last.x)*.26f;
         _last=e.position;
-        _yaw+=delta.x*.26f;
-        _pitch=Mathf.Clamp(_pitch+delta.y*.18f,15,78);
     }
 
     void Wheel(WheelEvent e)
     {
-        if(e.target!=_page) return;
-        _zoom=Mathf.Clamp(_zoom*Mathf.Exp(e.delta.y*.042f),.38f,1.35f);
+        if(_directed || e.target!=_page) return;
+        Zoom(Mathf.Exp(e.delta.y*.042f));
         e.StopPropagation();
+    }
+
+    // Seen from further than this the labels are their icons alone.
+    const float IconsFrom = OpeningZoom * 1.05f;
+
+    void Zoom(float by)
+    {
+        _zoom=Mathf.Clamp(_zoom*by,NearestZoom,FurthestZoom);
+        _page.EnableInClassList("lobby-island--far",_zoom>IconsFrom);
+    }
+
+    // Held, the turn is measured; let go, it runs on.
+    void Coast(float dt)
+    {
+        if(_directed || _second>=0) _glide.Stop();
+        else if(_pointer>=0) _glide.Drag(new Vector3(_yaw-_yawWas,0,0),dt);
+        else _yaw+=_glide.Step(dt).x;
+        _yawWas=_yaw;
     }
 
     void Up(PointerUpEvent e)
@@ -356,21 +390,27 @@ public sealed partial class DogIsland : MonoBehaviour
         int width=Mathf.Clamp(Screen.width,320,1600);
         int height=Mathf.Clamp(Mathf.RoundToInt(width/aspect),180,1200);
         width=Mathf.Clamp(Mathf.RoundToInt(height*aspect),1,1600);
-        if(!_texture || _texture.width!=width || _texture.height!=height)
+        if(!_texture || _texture.width!=width || _texture.height!=height || _texture.antiAliasing!=GraphicsQuality.Samples)
         {
             ReleaseTexture();
-            _texture=new RenderTexture(width,height,24){name="Dog Island",antiAliasing=4};
+            _texture=new RenderTexture(width,height,24){name="Dog Island",antiAliasing=GraphicsQuality.Samples};
             _texture.Create();
             _eye.targetTexture=_texture;
             _page.style.backgroundImage=Background.FromRenderTexture(_texture);
             _eye.enabled=true;
         }
         _eye.aspect=aspect;
-        float radius=119f*Mathf.Max(1,1.58f/aspect)*_zoom;
-        _eye.farClipPlane=radius+360;
-        var rotation=Quaternion.Euler(_pitch,_yaw,0);
-        _eye.transform.SetLocalPositionAndRotation(new Vector3(-2,5,0)+rotation*Vector3.back*radius,rotation);
+        Coast(Mathf.Min(Time.unscaledDeltaTime,.06f));
+        var view=_directed ? _shot : Lobby.Fitted(Narrow);
+        float radius=view.Far;
+        _eye.fieldOfView=view.Lens;
+        _eye.farClipPlane=radius+(_directed ? 640 : 360);   // a scene sees its clouds
+        _light.Distance=radius;
+        var rotation=Quaternion.Euler(view.Pitch,view.Yaw,0);
+        _eye.transform.SetLocalPositionAndRotation(view.Aim+rotation*Vector3.back*radius,rotation);
         MoveSpots(Mathf.Min(Time.unscaledDeltaTime,.06f));
+        Wash(Mathf.Min(Time.unscaledDeltaTime,.06f));
+        TurnClouds(Mathf.Min(Time.unscaledDeltaTime,.06f));
         PlaceTags();
     }
 

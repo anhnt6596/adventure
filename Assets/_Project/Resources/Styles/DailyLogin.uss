@@ -1,0 +1,45 @@
+@import url("../../UI/Kit/Kit.uss");
+
+.dl-gift { width: 76px; height: 76px; margin: -8px 18px -8px 4px; flex-shrink: 0; }
+.dl-body { flex-grow: 1; flex-direction: row; margin: 26px 180px 26px 44px; }
+.dl-side { width: 27%; margin-right: 30px; }
+.dl-today, .dl-featured {
+    align-items: center; background-color: #fff1ce;
+    border-width: 5px; border-bottom-width: 11px; border-color: #b47643; border-radius: 32px;
+}
+.dl-today { flex-grow: 1; justify-content: center; padding: 14px 28px 22px; background-color: #ffe598; border-color: #985320; border-bottom-color: #e49c23; }
+.dl-stand { width: 240px; height: 250px; margin-bottom: 18px; align-items: center; justify-content: center; }
+.dl-glow { position: absolute; left: -90px; right: -90px; top: -70px; bottom: -70px; -unity-background-image-tint-color: #fffbe0; }
+.dl-stand > .dl-prize { width: 230px; height: 236px; }
+.dl-prize .reward-slot__picture { width: 156px; height: 156px; }
+.dl-prize .reward-slot__count { font-size: 60px; }
+.dl-claim { width: 100%; }
+.dl-done { height: 82px; flex-direction: row; align-items: center; justify-content: center; }
+.dl-clock { margin: 0 0 0 18px; padding: 0; font-size: 38px; color: #77451f; }
+.dl-featured { margin-top: 22px; padding: 12px 20px 18px; }
+.dl-caption { margin: 0 0 10px; padding: 0; font-size: 26px; color: #77451f; }
+
+.dl-board { flex-grow: 1; flex-basis: 0; flex-direction: row; flex-wrap: wrap; align-content: flex-start; }
+.dl-cell { padding: 7px; }
+.dl-cell > .reward-slot { width: auto; height: auto; flex-grow: 1; padding-bottom: 20px; }
+.dl-cell .reward-slot__picture { width: 104px; height: 104px; }
+.dl-cell .reward-slot__count { font-size: 38px; }
+.dl-cell > .dl-great { background-color: #ffa9e0; }
+.dl-cell > .dl-now { border-width: 9px; border-color: #e2711d; }
+.dl-cell > .dl-claimed { opacity: 0.5; }
+.dl-cell > .dl-missed { opacity: 0.35; }
+.dl-day {
+    position: absolute; left: 2px; top: 2px; min-width: 50px; height: 42px; margin: 0; padding: 0 8px;
+    -unity-text-align: middle-center; font-size: 24px; color: white;
+    background-color: #8a5632; border-width: 4px; border-color: #643322; border-radius: 18px;
+}
+.dl-day--now { background-color: #e2711d; }
+.dl-tick {
+    width: 62px; height: 62px; align-items: center; justify-content: center; flex-shrink: 0;
+    background-color: #46b84c; border-width: 5px; border-color: #285220; border-radius: 31px;
+}
+.dl-tick__mark {
+    width: 20px; height: 34px; margin-bottom: 8px; rotate: 42deg;
+    border-right-width: 8px; border-bottom-width: 8px; border-color: white;
+}
+.dl-stamp { position: absolute; right: 4px; top: 4px; }

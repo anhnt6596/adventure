@@ -7,9 +7,9 @@ public sealed partial class OceanStage
 {
     static readonly Vector3 Stand = new(0f, Deck, -2.95f / Width);   // in hold widths
     const float Ring = .86f, StandTop = .15f, RiseTime = .5f, Below = 2.2f;
-    // The admirals' mockup's own units (their heights below) in the platform's, and in the figure's model.
-    const float Tall = 1.12f / 1.4f, FigureUnit = .6175f;
-    static readonly float[] Heights = { 1.7f, 1.375f, 1.9f }, Necks = { .75f, .75f, .6f };
+    // The admirals' mockup's own units (their heights below) in the platform's.
+    const float Tall = 1.12f / 1.4f;
+    static readonly float[] Heights = { 1.7f, 1.375f, 1.9f };
 
     static readonly (float radius, float height, float y, int color)[] Discs =
     {
@@ -24,8 +24,6 @@ public sealed partial class OceanStage
         public SmokeBomb Smoke;
         public float Height;
         public bool Here;
-        public Vector3 HeadAt;
-        public Quaternion HeadTurn, PropTurn;
     }
 
     Candidate[] _admirals;
@@ -58,17 +56,14 @@ public sealed partial class OceanStage
             var foot = Pivot(Pivot(_ring, Vector3.zero, new Vector3(0f, i * 120f, 0f)), new Vector3(0f, StandTop, -Ring));
             var body = Pivot(foot, Vector3.zero);
             var root = Pivot(body, Vector3.zero);
-            root.localScale = Vector3.one * (Tall / FigureUnit);
             var figure = AdmiralFigure.Create(models[i], root);
-            figure.StandImmediately();
-            figure.transform.localPosition = -figure.StandingOrigin;
+            root.localScale = Vector3.one * (Tall / (AdmiralFigure.Unit * figure.transform.localScale.x));
+            figure.StandHere();
             float height = Heights[i] * Tall;
             var smoke = SmokeBomb.Attach(body.gameObject, height);
             _admirals[i] = new Candidate
             {
-                Body = body, Root = root, Figure = figure, Height = height, Smoke = smoke,
-                HeadAt = figure.HeadPiece.localPosition, HeadTurn = figure.HeadPiece.localRotation,
-                PropTurn = figure.PropPiece != null ? figure.PropPiece.localRotation : Quaternion.identity
+                Body = body, Root = root, Figure = figure, Height = height, Smoke = smoke
             };
             body.gameObject.SetActive(false);
         }
@@ -91,44 +86,34 @@ public sealed partial class OceanStage
             if (here != a.Here) a.Smoke.Show(a.Here = here);
             a.Body.localScale = Vector3.one * (front ? 1.06f : .94f);
             float away = Mathf.DeltaAngle(0f, i * 120f + _turned);   // those behind look out to the front too
-            Idle(a, i, 180f - away * .85f);
+            var (breath, lean) = a.Figure.Idle(_clock);
+            a.Root.localRotation = Quaternion.Euler(0f, 180f - away * .85f, lean);
+            a.Root.localScale = new Vector3(1f, 1f + breath, 1f) * (Tall / AdmiralFigure.Unit);
         }
     }
 
-    // Each one's standing idle, as in the admirals' mockup: the Chieftain nods, the Guild Master sways, Lady Frost
-    // tilts her head and turns her parasol; all of them breathe.
-    void Idle(Candidate a, int who, float yaw)
-    {
-        float breath = who == 0 ? .012f * Mathf.Sin(_clock * 1.4f) : (who == 1 ? .015f : .012f) * Mathf.Sin(_clock * 1.2f);
-        a.Root.localRotation = Quaternion.Euler(0f, yaw, who == 1 ? 2.5f * Mathf.Sin(_clock * .9f) : 0f);
-        a.Root.localScale = new Vector3(1f, 1f + breath, 1f) * (Tall / FigureUnit);
-        if (who == 1) return;
-        var tilt = who == 0 ? Quaternion.Euler(4f * Mathf.Sin(_clock * .9f), 0f, 0f) : Quaternion.Euler(0f, 0f, 5f * Mathf.Sin(_clock * 1.2f));
-        // The head's piece turns about its middle; the neck is below it.
-        var neck = new Vector3(a.HeadAt.x, a.Figure.StandingOrigin.y + Necks[who] * FigureUnit, a.Figure.StandingOrigin.z);
-        a.Figure.HeadPiece.localPosition = neck + tilt * (a.HeadAt - neck);
-        a.Figure.HeadPiece.localRotation = tilt * a.HeadTurn;
-        if (who == 2 && a.Figure.PropPiece != null)
-            a.Figure.PropPiece.localRotation = a.PropTurn * Quaternion.Euler(0f, 5f * Mathf.Sin(_clock * .5f), 0f);
-    }
-
     // Just over the head of the one in front, on the panel.
-    public Vector2 OverFront(VisualElement root)
-    {
-        var a = _admirals[Front];
-        var over = a.Body.position + Vector3.up * (a.Height * 1.06f + .06f);
-        return root.WorldToLocal(RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, over, _view));
-    }
+    public Vector2 OverFront(VisualElement root) => OnPanel(root, _admirals[Front], _admirals[Front].Height * 1.06f + .06f);
+
+    Vector2 OnPanel(VisualElement root, Candidate a, float up) =>
+        root.WorldToLocal(RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, a.Body.position + Vector3.up * up, _view));
 
     // How many steps to turn to the admiral at a point of the panel; 0 when none is there or he is in front already.
+    // The one whose middle is nearest across the screen: the front one's wide things never take a tap meant for those
+    // behind him.
     public int StepsTo(VisualElement root, Vector2 point)
     {
-        var ray = _view.ViewportPointToRay(new Vector3(point.x / root.layout.width, 1f - point.y / root.layout.height, 0f));
         int hit = -1;
         float nearest = float.MaxValue;
         for (int i = 0; i < _admirals.Length; i++)
-            foreach (var part in _admirals[i].Body.GetComponentsInChildren<Renderer>())
-                if (part.bounds.IntersectRay(ray, out float distance) && distance < nearest) (hit, nearest) = (i, distance);
+        {
+            var a = _admirals[i];
+            if (!a.Here) continue;
+            Vector2 foot = OnPanel(root, a, 0f), head = OnPanel(root, a, a.Height);
+            float tall = foot.y - head.y, away = Mathf.Abs(point.x - foot.x);
+            if (point.y > foot.y + tall * .15f || point.y < head.y - tall * .15f || away > tall * .5f || away >= nearest) continue;
+            (hit, nearest) = (i, away);
+        }
         return hit < 0 ? 0 : ((hit - Front + 3) % 3) switch { 1 => 1, 2 => -1, _ => 0 };
     }
 

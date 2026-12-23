@@ -24,6 +24,7 @@ Shader "Game/Vapour"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
+            #define GAME_NO_CLOUD_SHADE
             #include "GameLit.hlsl"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
 
@@ -44,26 +45,29 @@ Shader "Game/Vapour"
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
-                float3 positionWS : TEXCOORD0;
-                half3 normalWS : TEXCOORD1;
+                float3 fromCamera : TEXCOORD0;
+                half4 normalWS : TEXCOORD1;
                 half3 albedo : TEXCOORD2;
             };
 
             Varyings Vert(Attributes input)
             {
                 Varyings output;
-                output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
-                output.positionCS = TransformWorldToHClip(output.positionWS);
-                output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                output.positionCS = TransformWorldToHClip(positionWS);
+                output.fromCamera = positionWS - GetCameraPositionWS();
+                output.normalWS = GameVertexNormal(input.normalOS);
                 output.albedo = _BaseColor.rgb * input.color.rgb;
                 return output;
             }
 
             half4 Frag(Varyings input) : SV_Target
             {
-                half3 color = GameShade(input.albedo, normalize(input.normalWS), input.positionWS, input.positionCS,
+                half3 normalWS = GameNormal(input.normalWS, input.fromCamera);
+                float3 positionWS = input.fromCamera + GetCameraPositionWS();
+                half3 color = GameShade(input.albedo, normalWS, positionWS, input.positionCS,
                                         GAME_DEFAULT_SMOOTHNESS, GAME_DEFAULT_METALLIC) + _Glow.rgb;
-                return half4(lerp(color, GameFog(color, input.positionWS), _Fogged), _Opacity);
+                return half4(lerp(color, GameFog(color, positionWS), _Fogged), _Opacity);
             }
             ENDHLSL
         }

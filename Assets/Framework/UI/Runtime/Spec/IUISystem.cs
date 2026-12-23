@@ -31,5 +31,12 @@ namespace Core.UI
         IPopup GetTopPopup();
         (IPopup popup, UILayer layer) GetTopPopupWithLayer();
         bool IsPointerOverUI();
+
+        // A popup built in code, with no UXML registered: it stands in the view it belongs to, under that view's styles,
+        // and is over once it is taken out of the hierarchy.
+        void ShowIn(VisualElement host, VisualElement popup);
+        // Whether any popup is up, of either kind; and that it may have changed.
+        bool AnyPopup { get; }
+        event Action PopupsChanged;
     }
 }

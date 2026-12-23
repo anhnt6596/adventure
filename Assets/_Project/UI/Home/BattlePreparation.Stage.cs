@@ -5,8 +5,7 @@ using Seat = CardCollection.Seat;
 
 sealed partial class BattlePreparation
 {
-    GameObject _studio;
-    RenderTexture _preview;
+    ModelStudio _studio;
     string _lineup;
     readonly Transform[] _places = new Transform[3];
     IVisualElementScheduledItem _rock;
@@ -28,14 +27,19 @@ sealed partial class BattlePreparation
             Box(sky, "pr-plank").style.top = 492 + 54 * i;
         string stage = _config.levels[_level].name;
         Text(sky, "pr-stage-title", stage == "Level " + (_level + 1) ? L.Text("prep.stage", _level + 1) : stage);
-        Text(sky, "pr-objective", L.Text("prep.objective"));
+        Text(sky, "pr-objective", L.Text(_config.levels[_level].mode switch
+        {
+            LevelMode.Defend => "prep.objective.defend",
+            LevelMode.Boss => "prep.objective.boss",
+            _ => "prep.objective"
+        }));
 
         string key = $"{At(Seat.Left)}|{_cards.Admiral}|{At(Seat.Right)}";
         if (_lineup != key)
         {
             ReleaseStudio();
             _lineup = key;
-            if (SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGB32)) CreateStudio();
+            if (ModelStudio.Supported) CreateStudio();
         }
         foreach (var seat in Seats)
         {
@@ -65,9 +69,9 @@ sealed partial class BattlePreparation
             if (main) Box(tag, "pr-tag-crown");
             Text(tag, main ? "pr-gold" : "pr-white", CardFace.NameOf(Def(At(seat))));
         }
-        if (_preview != null)
+        if (_studio != null)
         {
-            var view = new Image { image = _preview, pickingMode = PickingMode.Ignore };
+            var view = new Image { image = _studio.Picture, pickingMode = PickingMode.Ignore };
             view.AddToClassList("pr-preview");
             sky.Add(view);
         }
@@ -78,41 +82,30 @@ sealed partial class BattlePreparation
             Box(sky, "pr-crew-edit", () => OpenOfficers(null));
     }
 
+    // Seen from a little above and turned off straight ahead, so each shows a top, a front and a side: face on and level
+    // they are one flat patch under the studio's soft light.
+    const float LineupRise = 14f, LineupTurn = 18f;
+
     // One transparent camera for the whole lineup, isolated from the world and the portrait studio.
     void CreateStudio()
     {
-        _studio = new GameObject("Briefing lineup");
-        _studio.transform.position = Vector3.down * 810;
-        _preview = new RenderTexture(1080, 432, 24, RenderTextureFormat.ARGB32);
-        var cam = new GameObject("Lineup camera").AddComponent<Camera>();
-        cam.transform.SetParent(_studio.transform, false);
-        cam.transform.localPosition = Vector3.back * 10;
-        cam.orthographic = true;
-        cam.orthographicSize = 2;
-        cam.nearClipPlane = .1f;
-        cam.farClipPlane = 16;
-        cam.clearFlags = CameraClearFlags.SolidColor;
-        cam.backgroundColor = Color.clear;
-        cam.cullingMask = 1 << BattleVisual.Layer;
-        cam.targetTexture = _preview;
-        cam.allowHDR = false;
+        _studio = new ModelStudio("Briefing lineup", 810f, 1080, 432);
+        var down = Quaternion.Euler(LineupRise, 0f, 0f);
+        _studio.Camera.transform.SetLocalPositionAndRotation(down * Vector3.back * 10f, down);
+        _studio.Camera.orthographic = true;
+        _studio.Camera.orthographicSize = 2;
         foreach (var seat in Seats)
         {
             string model = AdmiralFigure.NameOf(At(seat));
             if (model == null) continue;
             int i = (int)seat;
             var place = new GameObject(model) { layer = BattleVisual.Layer }.transform;
-            place.SetParent(_studio.transform, false);
+            place.SetParent(_studio.Stage, false);
             var figure = AdmiralFigure.Create(model, place);
             if (figure == null) continue;
-            figure.StandImmediately();
-            var pieces = figure.GetComponentsInChildren<Renderer>();
-            if (pieces.Length == 0) continue;
-            var bounds = pieces[0].bounds;
-            foreach (var piece in pieces) bounds.Encapsulate(piece.bounds);
-            figure.transform.localPosition = new Vector3(0, _studio.transform.position.y - bounds.min.y, 0);
+            figure.StandHere();
             place.localPosition = new Vector3((i - 1) * 274f / 108f, i == 1 ? -1.86f : -1.68f, 0);
-            place.localScale = Vector3.one * ((i == 1 ? 3.16f : 2.78f) / Mathf.Max(.01f, bounds.size.y));
+            place.localScale = Vector3.one * (i == 1 ? 2.74f : 2.4f);
             _places[i] = place;
         }
         void Rock()
@@ -121,7 +114,7 @@ sealed partial class BattlePreparation
             {
                 if (_places[i] == null) continue;
                 float t = Time.unscaledTime * 1.8f + i;
-                _places[i].localRotation = Quaternion.Euler(0, 180 + (i - 1) * 14 + 3 * Mathf.Sin(t), 2 * Mathf.Cos(t));
+                _places[i].localRotation = Quaternion.Euler(0, 180 + LineupTurn + (i - 1) * 14 + 3 * Mathf.Sin(t), 2 * Mathf.Cos(t));
             }
         }
         Rock();
@@ -134,17 +127,7 @@ sealed partial class BattlePreparation
         _rock?.Pause();
         _rock = null;
         System.Array.Clear(_places, 0, _places.Length);
-        if (_studio != null)
-        {
-            _studio.SetActive(false);
-            _studio.GetComponentInChildren<Camera>(true).targetTexture = null;
-            Object.Destroy(_studio);
-        }
-        if (_preview != null)
-        {
-            _preview.Release();
-            Object.Destroy(_preview);
-            _preview = null;
-        }
+        _studio?.Dispose();
+        _studio = null;
     }
 }

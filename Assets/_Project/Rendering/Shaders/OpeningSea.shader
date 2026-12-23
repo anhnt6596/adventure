@@ -35,6 +35,7 @@ Shader "Game/OpeningSea"
             #pragma vertex Vert
             #pragma fragment Frag
             #include "GameLit.hlsl"
+            #include "Wake.hlsl"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
 
             TEXTURE2D(_ShoreTex);
@@ -117,19 +118,8 @@ Shader "Game/OpeningSea"
                      * lerp(0.9, 0.22, smoothstep(12.0, 30.0, GetCameraPositionWS().y));
 
                 // Foam: round the hull, the two arms of the bow wave, the churned track astern, crests here and there.
-                float x = abs(at.x), z = at.y, behind = z + 4.3;
-                float beam = 3.35 - 1.15 * (1.0 - smoothstep(-4.4, -1.5, z)) - 1.3 * smoothstep(2.6, 4.8, z);
-                float side = max(max(x - beam, -4.35 - z), z - 4.75);
                 float lace = Noise(p * 2.2 + t * 0.3) * 0.6 + Noise(p * 5.0) * 0.4;
-                float foam = 1.0 - smoothstep(0.12 * _Way, lerp(0.16, 0.5, _Way) + 0.3 * lace * lerp(0.5, 1.0, _Way), side);
-                if (behind > -0.4)
-                {
-                    float arm = (x - 2.5 - behind * 0.36) / (0.24 + behind * 0.05);
-                    foam = max(foam, _Way * exp(-arm * arm * 1.4) * exp(-behind * 0.075)
-                                   * smoothstep(0.44, 0.6, lace + 0.12 * exp(-behind * 0.2)));
-                }
-                if (z > 4.3)
-                    foam = max(foam, _Way * (1.0 - smoothstep(1.2, 2.6 + 0.05 * z, x)) * exp(-(z - 4.3) * 0.07) * smoothstep(0.36, 0.66, lace));
+                float foam = Wake(at, _Way, lace, 1.0);
                 foam = max(foam, smoothstep(0.8, 0.86, Noise(p * float2(0.34, 1.5) + t * 0.12)) * smoothstep(0.5, 0.8, Noise(p * 0.12 + 7.0)) * 0.55);
                 foam = max(foam, 1.0 - smoothstep(0.05, 0.34 + 0.08 * sin(t * 1.6 + Noise(at) * 6.0), depth));
                 for (int i = 0; i < ROCKS; i++)

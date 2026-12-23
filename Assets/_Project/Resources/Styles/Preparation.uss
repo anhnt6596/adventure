@@ -64,12 +64,11 @@
 .prep .pr-play .btn__label { font-size:49px; }
 .pr-battle-icon { width:72px; height:72px; margin-right:14px; background-image:url("../../UI/Icons/battle.svg"); }
 .pr-rewards { position:absolute; right:66px; top:431px; width:640px; height:98px; justify-content:center; }
-.pr-reward { width:88px; height:90px; margin:6px; border-width:5px; border-color:#14243e; border-radius:20px; background-color:#3e80b7; align-items:center; justify-content:center; }
-.pr-loot { width:68px; height:68px; align-items:center; justify-content:center; -unity-background-scale-mode:scale-to-fit; }
-.pr-initial { color:#fff3b9; font-size:36px; -unity-font-style:bold; }
-.pr-chest { background-image:url("../../UI/Icons/menu-chest.svg"); }
-.pr-quantity { position:absolute; bottom:-5px; font-size:25px; }
-.pr-tip { position:absolute; width:332px; padding:9px; font-size:31px; -unity-font-style:bold; -unity-text-align:middle-center; color:white; background-color:#172647; border-radius:20px; }
+.pr-rewards .reward-slot, .pr-loot-grid .reward-slot { width:88px; height:90px; margin:6px; padding-bottom:8px; border-width:5px; border-color:#14243e; border-radius:20px; background-color:#3e80b7; }
+.pr-rewards .reward-slot--item, .pr-loot-grid .reward-slot--item { background-color:#4f9d57; }
+.pr-rewards .reward-slot__picture, .pr-loot-grid .reward-slot__picture { width:58px; height:58px; }
+.pr-rewards .reward-slot__word, .pr-loot-grid .reward-slot__word { font-size:32px; color:#ffdf63; }
+.pr-rewards .reward-slot__count, .pr-loot-grid .reward-slot__count { font-size:25px; -unity-text-outline-width:4px; }
 .pr-all, .pr-picker { align-items:center; background-color:#ffb54b; border-width:8px; border-color:#75361a; border-bottom-width:16px; border-radius:34px; }
 .pr-all { width:740px; padding:24px; }
 .pr-loot-grid { width:650px; max-height:480px; background-color:#fff2c9; border-radius:20px; padding:18px; }

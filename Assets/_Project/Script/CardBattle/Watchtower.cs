@@ -24,7 +24,7 @@ public class Watchtower : MonoBehaviour, IDealsDamage
     AttackRunner _attack;
     Color _shot;
     float _reach, _damage, _interval, _rangeScale;
-    float _critEvery, _critDamage, _charge;   // a sure crit after every so many seconds of charge, from its card
+
     ISwingView _look;
 
     public TowerDef Def { get; private set; }
@@ -49,10 +49,10 @@ public class Watchtower : MonoBehaviour, IDealsDamage
     // look: a body that animates each shot and, if it is a shooter, lets the shot go itself (an archer hut), or if
     // it is a lobber, gives the shells their muzzle, look and burst (a mortar pit); without one the tower stands
     // still and shoots from its top.
-    // damageScale: the card's level boost, for a tower the player's card put up. origin: where its reach is measured
+    // origin: where its reach is measured
     // from when that is not the structure's middle (a guard on its post of a base).
     public static Watchtower Attach(BattleWorld world, BattleStructure structure, TowerDef def, float rangeScale = 1f,
-                                    ISwingView look = null, float damageScale = 1f, Transform origin = null)
+                                    ISwingView look = null, Transform origin = null)
     {
         var tower = structure.gameObject.AddComponent<Watchtower>();
         tower._world = world;
@@ -66,26 +66,8 @@ public class Watchtower : MonoBehaviour, IDealsDamage
         bool mine = structure.Team == Teams.Player;
         tower._poisons = mine && stats.kind == TowerKind.Arrow;
         tower._shot = mine ? BattleColors.PlayerStructure : BattleColors.EnemyStructure;
-        tower.Apply(stats.range, stats.damage * damageScale, stats.attackInterval);
+        tower.Apply(stats.range, stats.damage, stats.attackInterval);
         return tower;
-    }
-
-    // From its card's level: every so many seconds (0 for never) its next shot is a crit, doing this many times
-    // the damage.
-    public void Crits(float every, float damage)
-    {
-        _critEvery = every;
-        _critDamage = damage;
-        _charge = 0f;
-    }
-
-    // The damage of the shot going now: a crit if the charge is full, which empties it.
-    float ShotDamage(out bool crit)
-    {
-        crit = _critEvery > 0f && _charge >= _critEvery;
-        if (!crit) return _damage;
-        _charge = 0f;
-        return _damage * _critDamage;
     }
 
     void Apply(float range, float damage, float interval)
@@ -95,17 +77,15 @@ public class Watchtower : MonoBehaviour, IDealsDamage
         _interval = interval;
         System.Action<IDamageable> fire = null;
         if (_stats.kind == TowerKind.Mortar)
-            fire = t => BattleShell.Launch(Muzzle, t.Position, _stats.flightTime, ShotDamage(out _),
+            fire = t => BattleShell.Launch(Muzzle, t.Position, _stats.flightTime, _damage,
                 _stats.splash * BattleWorld.Tile, _self.Team, _shot, this, _look as ILobberView, _stats.hitsAir);
         else if (_stats.kind == TowerKind.Gatling)
             fire = t => GatlingShot.Launch(Muzzle, t.Position + Vector3.up * (0.3f + Troop.Lift(t)),
-                _stats.timing.projectileSpeed, ShotDamage(out _), _self.Team, this, _look as IGatlingView);
+                _stats.timing.projectileSpeed, _damage, _self.Team, this, _look as IGatlingView);
         else if (_look is IShooterView shooter)
             fire = t =>
             {
-                float damage = ShotDamage(out bool crit);
-                if (_look is ArcherHut hut) hut.BigBolt = crit;
-                shooter.Shoot(t, _stats.timing.projectileSpeed, damage, this);
+                shooter.Shoot(t, _stats.timing.projectileSpeed, _damage, this);
             };
         _attack = new AttackRunner(_stats.timing, _damage, _interval, _shot, this, transform, () => Muzzle,
             _look, fire, _stats.burst, _stats.burstGap);
@@ -115,7 +95,6 @@ public class Watchtower : MonoBehaviour, IDealsDamage
     {
         // Once the match is won or lost, the towers hold their fire like everything else.
         if (_stats == null || _self == null || !_self.IsAlive || _world == null || !_world.Playing) return;
-        if (_critEvery > 0f) _charge = Mathf.Min(_critEvery, _charge + Time.deltaTime);
 
         if (!_attack.Swinging && !InRange(_target)) _target = Nearest();
         _attack.Tick(_target, InRange(_target), Time.deltaTime);
@@ -125,6 +104,7 @@ public class Watchtower : MonoBehaviour, IDealsDamage
     {
         if (t == null || !t.IsAlive) return false;
         if (_stats.kind == TowerKind.Mortar && Troop.IsFlying(t)) return false;   // a lobbed shell bursts on the ground
+        if (Troop.IsInYard(t)) return false;
         Vector3 d = t.Position - Origin;
         d.y = 0f;
         float reach = _reach + t.HitRadius;

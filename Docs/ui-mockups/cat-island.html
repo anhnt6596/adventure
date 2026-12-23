@@ -1523,7 +1523,7 @@ fortUI('startFort').onclick=e=>{
 panel.ontoggle=()=>{if(panel.open) focusFort();};
 const review=location.hash.match(/^#fort([1-9]|1[0-8])?$/);
 panel.open=!!review;
-selectFort(review?Number(review[1]||4)-1:CatKit.boss?3:0);
+selectFort(review?Number(review[1]||4)-1:CatKit.fort);
 
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {

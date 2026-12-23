@@ -24,6 +24,14 @@ public sealed class DeckDrag
     {
         _root = root;
         _scroll = scroll;
+        // On the way down from the root: the list keeps a finger's moves from what is inside it.
+        root.RegisterCallback<PointerMoveEvent>(e =>
+        {
+            if (!Lifted || e.pointerId != _pointer) return;
+            Place(e.position);
+            if (!_carried && ((Vector2)e.position - _liftedAt).magnitude >= CarryDistance) _carried = true;
+            _moved(e.position);
+        }, TrickleDown.TrickleDown);
     }
 
     public bool Lifted => _view != null;
@@ -55,13 +63,6 @@ public sealed class DeckDrag
             if (!carried) return;
             _swallowClick = true;
             dropped(e.position);
-        });
-        view.RegisterCallback<PointerMoveEvent>(e =>
-        {
-            if (_view != view || e.pointerId != _pointer) return;
-            Place(e.position);
-            if (!_carried && ((Vector2)e.position - _liftedAt).magnitude >= CarryDistance) _carried = true;
-            _moved(e.position);
         });
         view.RegisterCallback<PointerCaptureOutEvent>(_ => { if (_view == view) Drop(); });
         // The tap that ends a drag is not a tap on the card.

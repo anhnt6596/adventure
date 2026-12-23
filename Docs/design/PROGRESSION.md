@@ -1,7 +1,7 @@
 # Nâng cấp thẻ
 
 Hệ thống nâng cấp thẻ, gom một chỗ. Mỗi mục tách rõ **đang có trong game** và **đã chốt, chưa làm**.
-Doc này chỉ ghi luật; số ở đây để tham khảo, số thật nằm trong config.
+Doc này chỉ ghi luật. Con số cân bằng nằm trong config, không chép lại ở đây.
 
 Ba trục nâng cấp, mở dần cho tân thủ, không đưa hết một lúc:
 
@@ -18,22 +18,12 @@ Hai trục riêng, không dính nhau.
 - **Level**: chỉ tốn Dog Coin, chỉ cho chỉ số (perk theo level của
   thẻ). Level thẻ **không vượt level người chơi**.
 - **Sao**: chỉ tốn mảnh, tối đa **6 sao**, một bảng chung cho mọi thẻ (theo Disney Heroes). Mỗi sao
-  trên 1 cộng +10% (số tạm) vào chỉ số. Sao 5 là điều kiện tiến hóa.
+  trên 1 cộng thêm một phần chỉ số. Sao 5 là điều kiện tiến hóa.
 - **Sao khởi điểm**: thẻ mở ra ở luôn mức sao đó. Mở thẻ tốn đúng số mảnh của
-  mức sao khởi điểm (không cộng dồn) + Dog Coin. Ví dụ thẻ khởi điểm 3★: mở cần 50 mảnh.
+  mức sao khởi điểm (không cộng dồn) + Dog Coin.
 - **Không còn rarity**: sao khởi điểm chính là độ hiếm. Rương roll theo sao khởi điểm,
   gói shop bảo đảm theo sao, phần thưởng thẻ ngẫu nhiên theo sao, viền thẻ màu
   theo sao. Đổi từ rarity cũ: Common → 1★, Rare → 2★, Epic → 3★.
-
-  | Sao | Mảnh |
-  |---|---|
-  | 1★ (mở thẻ) | 10 |
-  | 2★ | 20 |
-  | 3★ | 50 |
-  | 4★ | 100 |
-  | 5★ | 150 |
-  | 6★ | 200 |
-
 - Mảnh thừa khi đã 6 sao: chưa chốt (nghiêng về đổi ra tiền của shop đổi item).
 - Chó câu cá: theo thiết kế thì không có level, vẫn lên sao.
 
@@ -44,12 +34,12 @@ Học theo Disney Heroes. Mỗi màu có **4 ô item**; lắp đủ 4 ô thì l�
 **Đang có:**
 - Mã màu theo [UI_DESIGN.md](UI_DESIGN.md): **W** (màu gốc, chưa lên lần nào) → **G** → **B** → **P** → **O**, có nấc phụ
   (B1, B2).
-- Chỉ số: mỗi item đang lắp cộng ngay theo bậc item (G +2%, B +4%, P +6%, O +8%). Lên màu thì item tiêu đi, mỗi
-  màu đã lên giữ +5% vĩnh viễn. Áp cho mọi chỉ số và mọi loại thẻ, cả tháp, barrier, chó đậu.
+- Chỉ số: mỗi item đang lắp cộng ngay theo bậc item, bậc cao cộng nhiều hơn. Lên màu thì item tiêu đi, mỗi
+  màu đã lên giữ thêm một phần chỉ số vĩnh viễn. Áp cho mọi chỉ số và mọi loại thẻ, cả barrier, chó đậu.
 - Skill mở theo màu. **Skill 1 là đòn đánh thường**, thẻ nào cũng có. Skill không có level riêng,
   mạnh lên theo chỉ số của thẻ.
-- Mới có màu cho **chó melee** (G, B: +20 giáp mỗi bậc; P: +35% sát thương lên công trình; O chưa có skill) và
-  **pháo** (G: −1 giá; B: văng 3 mảnh; P: −6s hồi chiêu; O: khói 5s).
+- Mới có màu cho **chó melee** (G, B: thêm giáp; P: thêm sát thương lên công trình; O chưa có skill) và
+  **pháo** (G: giảm giá; B: văng mảnh; P: giảm hồi chiêu; O: để lại khói).
 - Item: 32 món, 4 bậc × 8. Item bậc cao ghép từ bậc thấp: 2 món cùng loại bậc dưới + 1 món bậc dưới khác + coin.
 - Rơi item: mỗi màn có bảng rơi riêng, mỗi món một tỉ lệ. Mỗi trận thắng tung một lần,
   lần thắng đầu tung hai lần.
@@ -69,7 +59,7 @@ Học theo Disney Heroes. Mỗi màu có **4 ô item**; lắp đủ 4 ô thì l�
 - **Nấc phụ** trong một màu (B, B1, B2), như Disney Heroes: mỗi nấc là một bước như mọi bước khác, lắp đủ 4 item
   thì lên. Nấc phụ chỉ cho chỉ số; skill chỉ mở và nâng ở màu chính. Nhờ nấc phụ mà lên màu không quá nhanh.
   Số nấc theo Disney Heroes: G +1, B +2, P +4, O +4. Mỗi bước ghi nó thuộc màu chính nào.
-  Item nấc phụ lấy cùng bậc với màu chính. +5% vĩnh viễn tính theo mỗi bước, kể cả nấc phụ.
+  Item nấc phụ lấy cùng bậc với màu chính. Phần chỉ số vĩnh viễn tính theo mỗi bước, kể cả nấc phụ.
 
 **Còn mở:**
 - Màu Đỏ sau Cam: mới là ý, chưa chốt.

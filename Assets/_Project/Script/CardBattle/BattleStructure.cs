@@ -21,7 +21,7 @@ public class BattleStructure : Unit, IDefended
     public float MagicResist { get; private set; }
     public string Caption { get; private set; }
     public float Height { get; private set; }
-    public bool Raised { get; set; }   // up on a pedestal: melee cannot reach it
+    public bool Raised { get; set; }   // up on a bastion: melee cannot reach it
     public bool Loot { get; set; }     // a prize, not a foe: towers leave it, troops take it last
     public bool Barrier { get; set; }  // a wall across the way: enemies go round it, and bite it only when held up
 

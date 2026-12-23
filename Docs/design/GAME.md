@@ -33,6 +33,7 @@ Luật đi kèm: không draw/shuffle, không điều khiển lính, chiến trư
 - Đảo mèo nào cũng có nhà chính và đường từ nhà chính ra cầu ở cùng một chỗ. Phần còn lại là cảnh riêng của từng đảo, không có ô xây.
 - Đảo là đảo, tàu là tàu. Đảo vương quốc chó là nhà (sảnh); người chơi ra trận bằng con tàu.
 - Dãy bên phải tàu là dãy câu cá (xem [BATTLE.md](BATTLE.md#câu-cá)).
+- Chỗ chưa mở khóa nhìn khác hẳn trên tàu, mở xong tàu đổi theo. Ghế Đô đốc phụ chưa mở thì cửa chỗ ngồi đóng.
 - Bốn con chó chèo tàu: chỉ là animation chuyển màn.
 
 ## Mode chơi
@@ -42,6 +43,7 @@ Luật đi kèm: không draw/shuffle, không điều khiển lính, chiến trư
 | Công thành (các màn đầu) | Phá nhà chính mèo | Nhà chính chó bị phá |
 | Tử thủ | Tiêu diệt hết wave yêu cầu | Nhà chính chó bị phá |
 | Phá trước hạn | Phá mục tiêu trước deadline | Hết giờ, hoặc nhà chính bị phá |
+| Boss | Hạ trùm mèo, đứng thay nhà chính mèo | Nhà chính chó bị phá |
 
 Mỗi trận khoảng 120 giây.
 
@@ -50,5 +52,12 @@ Mỗi trận khoảng 120 giây.
 - Hòm cho mảnh thẻ. Đủ mảnh và tiền thì mở khóa hoặc nâng cấp thẻ.
 - Tiền meta dễ kiếm, mảnh thẻ là nút thắt chính.
 - Cosmetic theo theme tàu và đảo.
+
+### Bảng nâng cấp
+
+- Người chơi kiếm điểm nâng cấp, tiêu vào các node của bảng nâng cấp. Node xếp theo nhánh: nâng node trước mới mở node sau.
+- Điểm nâng cấp có được khi thắng lần đầu một trận lớn.
+- Bảng chỉ nâng thứ không thuộc thẻ nào. Chỉ số và khả năng của quân, Đô đốc, chó câu cá nâng qua thẻ, không qua bảng.
+- Node đã chốt: thêm máu nhà chính, thêm thịt ban đầu, thêm ô thẻ trong deck, thêm ghế Đô đốc phụ.
 
 Chi tiết: [PROGRESSION.md](PROGRESSION.md).

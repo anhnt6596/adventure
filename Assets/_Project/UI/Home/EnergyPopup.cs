@@ -98,6 +98,7 @@ public sealed class EnergyPopup : VisualElement
         var art = Part(option, "refill-art");
         var glow = Part(art, "refill-glow");
         glow.style.backgroundImage = Kit.Glow;
+        art.Add(Reveal.Rays());
         if (full)
         {
             Part(art, "icon--energy").AddToClassList("refill-left");

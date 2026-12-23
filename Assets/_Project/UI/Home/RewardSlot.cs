@@ -1,0 +1,101 @@
+using System.Linq;
+using Core.UI;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+// One reward, the same tile wherever rewards are laid out (results, battle preparation, level up,
+// chests, daily gifts): its picture and how
+// many. A screen may give it another size and colour through its own style sheet.
+public sealed class RewardSlot : VisualElement
+{
+    const float TipTime = 3f, TipWidth = 332f;
+
+    // What it is, in words.
+    public string Title { get; set; }
+
+    RewardSlot(string kind, VisualElement picture, string title, int amount)
+    {
+        Title = title;
+        AddToClassList("reward-slot");
+        AddToClassList("reward-slot--" + kind);
+        var strip = new VisualElement { pickingMode = PickingMode.Ignore };
+        strip.AddToClassList("reward-slot__strip");
+        Add(strip);
+        picture.pickingMode = PickingMode.Ignore;
+        picture.AddToClassList(picture is Label ? "reward-slot__word" : "reward-slot__picture");
+        Add(picture);
+        if (amount <= 0) return;
+        var count = new Label(amount.ToString("N0")) { pickingMode = PickingMode.Ignore };
+        count.AddToClassList("reward-slot__count");
+        Add(count);
+    }
+
+    public static RewardSlot Coins(int amount) => Of(new Prize { kind = PrizeKind.DogCoin, amount = amount }, null);
+    public static RewardSlot Gems(int amount) => Of(new Prize { kind = PrizeKind.Gems, amount = amount }, null);
+    public static RewardSlot Xp(int amount) => new RewardSlot("xp", new Label("XP"), L.Text("prep.xp"), amount);
+
+    // Shards of a card: the middle of its picture in a frame of its grade's colour. cards: whose card it is, for the
+    // grade it has reached; without it, the grade it starts at.
+    public static RewardSlot Shards(CardDef card, int amount, CardCollection cards = null)
+    {
+        var picture = new VisualElement();
+        picture.style.backgroundImage = CardPortrait.For(card);
+        var slot = new RewardSlot("shard", picture, L.Text("hud.shards", CardFace.NameOf(card)), amount);
+        slot.AddToClassList(CardFace.GradeClass(card, cards?.Color(card.id) ?? 0));
+        return slot;
+    }
+
+    // card: the card a card prize gave, when known.
+    public static RewardSlot Of(Prize prize, CardBattleConfig config, string card = null, CardCollection cards = null)
+    {
+        if (PrizeIcon.CardOf(prize, config, card) is CardDef def) return Shards(def, prize.amount, cards);
+        string kind = prize.kind switch
+        {
+            PrizeKind.DogCoin => "coin",
+            PrizeKind.Gems => "gem",
+            PrizeKind.Chest => "chest",
+            _ => "card"
+        };
+        return new RewardSlot(kind, PrizeIcon.Of(prize, config, card), PrizeText.Name(prize, config, card), prize.amount);
+    }
+
+    // A whole card, new to the player.
+    public static RewardSlot Of(CardDef card)
+    {
+        var picture = new VisualElement();
+        picture.AddToClassList("prize-card");
+        picture.style.backgroundImage = CardPortrait.For(card);
+        return new RewardSlot("card", picture, L.Text("hud.card", CardFace.NameOf(card)), 0);
+    }
+
+    public static RewardSlot Of(ItemDef item, int amount)
+    {
+        string name = CardFace.ItemName(item.id, item.displayName);
+        if (!CardFace.HasItemArt(item))
+            return new RewardSlot("item", new Label(string.Concat(name.Split(' ').Where(w => w.Length > 0).Take(2).Select(w => w[0]))),
+                name, amount);
+        var picture = new VisualElement();
+        CardFace.ApplyItemArt(picture, item);
+        return new RewardSlot("item", picture, name, amount);
+    }
+
+    // A tap says what it is, in a bubble over it on the host, until the next press or a moment has passed.
+    public RewardSlot Explained(VisualElement host)
+    {
+        RegisterCallback<ClickEvent>(e =>
+        {
+            e.StopPropagation();
+            var tip = new Label(Title) { pickingMode = PickingMode.Ignore };
+            tip.AddToClassList("reward-tip");
+            tip.AddToClassList("body-text");
+            var top = host.WorldToLocal(new Vector2(worldBound.center.x, worldBound.yMin));
+            tip.style.width = TipWidth;
+            tip.style.left = Mathf.Clamp(top.x - TipWidth * .5f, 10f, Mathf.Max(10f, host.layout.width - TipWidth - 10f));
+            tip.style.bottom = host.layout.height - top.y + 8f;
+            host.Add(tip);
+            host.RegisterCallbackOnce<PointerDownEvent>(_ => tip.RemoveFromHierarchy(), TrickleDown.TrickleDown);
+            tip.schedule.Execute(tip.RemoveFromHierarchy).StartingIn((long)(TipTime * 1000f));
+        });
+        return this;
+    }
+}

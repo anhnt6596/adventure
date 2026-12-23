@@ -4,11 +4,12 @@ using UnityEngine.UIElements;
 
 public partial class HomeView
 {
-    VisualElement _lobbyNav, _stageMap, _quickRing, _ringBone, _lobbyNotice;
+    VisualElement _wallet, _lobbyNav, _stageMap, _quickRing, _ringBone, _lobbyNotice;
     IVisualElementScheduledItem _ringAnimation;
 
     void SetupLobby()
     {
+        _wallet = _root.Q(className: "lobby-wallet");
         _lobbyNav = _root.Q("lobby-nav");
         _stageMap = _root.Q("stage-map");
         _quickRing = _lobbyNav.Q("quick-ring");
@@ -18,13 +19,16 @@ public partial class HomeView
         var menu = _root.Q<Button>("lobby-menu");
         Kit.Dress(menu, Kit.Role.Blue, Kit.Size.Icon);
         menu.clicked += OpenLobbyMenu;
-        _cardsHeader.Q<Button>(className: "menu-button").clicked += OpenLobbyMenu;
+        foreach (var header in new[] { _cardsHeader, _shopHeader })
+            header.Q<Button>(className: "menu-button").clicked += OpenLobbyMenu;
         _quests.clicked += BindGoalsMenu;
         _achievements.clicked += BindGoalsMenu;
         _pages[Page.Cards].tab.clicked += () => _root.Q<GoalsPopup>()?.RemoveFromHierarchy();
         _lobbyNav.RegisterCallback<ClickEvent>(evt =>
         {
-            if (evt.target is VisualElement target && target.ClassListContains("empty-slot")) return;
+            // On the ring itself only a button does anything.
+            Vector2 off = _quickRing.WorldToLocal(evt.position) - _quickRing.contentRect.center;
+            if (evt.target is not Button && off.magnitude <= _quickRing.contentRect.width * .5f) return;
             CloseLobbyMenu();
         });
         _lobbyNav.focusable = true;
@@ -38,7 +42,7 @@ public partial class HomeView
         Kit.Dress(map, Kit.Role.Blue, Kit.Size.Icon);
         Kit.Dress(_battleButton, Kit.Role.Green, Kit.Size.Large);
         Kit.Dress(_skipButton, Kit.Role.Blue, Kit.Size.Medium);
-        map.clicked += () => _stageMap.AddToClassList("lobby-open");
+        map.clicked += () => { _stageMap.AddToClassList("lobby-open"); MakeWay(); };
         var back = Kit.CornerBack(CloseStageMap);
         back.AddToClassList("lobby-back");
         _stageMap.Add(back);
@@ -47,7 +51,7 @@ public partial class HomeView
             if (evt.target == _stageMap) CloseStageMap();
         });
         _root.Q<Button>("coin-shop").clicked += () => Show(Page.Shop);
-        _root.Q<Button>("gem-shop").clicked += () => Show(Page.Shop);
+        _root.Q<Button>("gem-shop").clicked += OpenFreeGems;
 
         // Keep the original Button instances (and their guide targets) while replacing the theme.
         foreach (var cls in new[] { "island-tag", "ring-item", "pill", "lobby-back" })
@@ -65,14 +69,15 @@ public partial class HomeView
         if (_lobbyNav.parent != _root) _root.Add(_lobbyNav);
     }
 
-    // The 3D island behind the lobby: its buildings open the features, and the labels of three of them follow them.
+    // The 3D island behind the lobby: its buildings open the features, and the labels of some hang on them.
     void RaiseIsland()
     {
         _dogIsland = DogIsland.Attach(_pages[Page.Battle].page);
         if (!_dogIsland) return;
-        _dogIsland.Hang(DogIsland.Building.Wheel, _root.Q("lucky-wheel"));
+        _dogIsland.Hang(DogIsland.Building.Wheel, _wheelTag);
         _dogIsland.Hang(DogIsland.Building.Chests, _pages[Page.Shop].tab);
-        _dogIsland.Hang(DogIsland.Building.Balloon, _adGems, below: true);
+        _dogIsland.Hang(DogIsland.Building.Balloon, _adGems, point: 7.6f);   // the middle of the balloon
+        _dogIsland.Hang(DogIsland.Building.Lighthouse, _dailyTag);
         _dogIsland.Tapped += building =>
         {
             switch (building)
@@ -82,12 +87,29 @@ public partial class HomeView
                 case DogIsland.Building.Chests: Show(Page.Shop); break;
                 case DogIsland.Building.Lookout: OpenLookout(); break;
                 case DogIsland.Building.Balloon: OpenFreeGems(); break;
+                case DogIsland.Building.Lighthouse: OpenDaily(); break;
             }
         };
     }
 
-    void OpenWheel() { if (_cards != null) _root.Add(new LuckyWheel(_cards, _config)); }
-    void OpenFreeGems() { if (_cards != null) _root.Add(new FreeGemsPopup(_cards, _config, _gems)); }
+    void Open(VisualElement popup) => _ui.ShowIn(_root, popup);
+    void OpenEnergy() { if (_cards != null) Open(new EnergyPopup(_cards)); }
+    void OpenDaily() { if (_cards != null) Open(new DailyLogin(_cards, _config, _ui, OpenLobbyMenu)); }
+    void OpenWheel() { if (_cards != null) Open(new LuckyWheel(_cards, _config)); }
+    void OpenFreeGems()
+    {
+        if (_cards == null) return;
+        Open(new FreeGemsPopup(_cards, _config, _page == Page.Shop ? _shopHeader.Purse : _page == Page.Cards ? _cardsHeader.Purse : _gems));
+    }
+
+    // The lobby's controls are off the screen while a popup or the map is open over them; the menu leaves them. The
+    // wallet stays for the popup that pays into it.
+    void MakeWay()
+    {
+        _root.EnableInClassList("home--covered", _ui != null && _ui.AnyPopup
+            || _stageMap.ClassListContains("lobby-open"));
+        _wallet.EnableInClassList("lobby-wallet--paid", _root.Q<FreeGemsPopup>() != null);
+    }
 
     // Holds the place of the map until it is designed.
     void OpenLookout()
@@ -101,7 +123,7 @@ public partial class HomeView
         VisualElement popup = null;
         popup = Kit.Popup(L.Text("lobby.map"), body, () => popup.RemoveFromHierarchy());
         popup.RegisterCallback<ClickEvent>(e => { if (e.target == popup) popup.RemoveFromHierarchy(); });
-        _root.Add(popup);
+        Open(popup);
     }
 
     // The original button callback has just appended the requested goals page.
@@ -116,7 +138,11 @@ public partial class HomeView
         }
     }
 
-    void CloseStageMap() => _stageMap.RemoveFromClassList("lobby-open");
+    void CloseStageMap()
+    {
+        _stageMap.RemoveFromClassList("lobby-open");
+        MakeWay();
+    }
 
     void CloseLobbyMenu()
     {
@@ -124,10 +150,13 @@ public partial class HomeView
         _lobbyNav.RemoveFromClassList("lobby-open");
     }
 
+    internal bool LobbyMenuOpen => _lobbyNav.ClassListContains("lobby-open");
+
     internal void OpenLobbyMenu()
     {
         CloseMenu();
         _lobbyNav.BringToFront();
+        _tutorial?.BringToFront();   // it points at what is in the menu
         _lobbyNav.AddToClassList("lobby-open");
         _lobbyNav.Focus();
         _ringAnimation?.Pause();
@@ -163,29 +192,16 @@ public partial class HomeView
         Caption("map-label", "lobby.map");
         Caption("map-title", "lobby.map");
         Caption("level-cards-title", "lobby.deck");
-        Caption("tab-shop-label", "lobby.shop");
-        Caption("shop-title", "lobby.shop");
-        Caption("tab-cards-label", "cards.title");
-        Caption("quests-label", "lobby.quests");
-        Caption("achievements-label", "lobby.achievements");
+        Caption("tab-shop-label", "lobby.chests");
+        _shopHeader.Title = L.Text("lobby.chests");
         Caption("daily-login-label", "lobby.daily");
-        Caption("stored-chests-label", "lobby.chests");
+        Caption("stored-chests-label", "lobby.stored");
         Caption("lucky-wheel-label", "lobby.spin");
         _root.Q<Label>("ad-gems-label").text = $"+{_config.adGems}";
         int size = Mathf.Max(1, _config.stageSize);
         _root.Q<Label>("stage-title").text = _level < 0 ? "-" : $"{1 + _level / size}-{1 + _level % size}";
         if (_page != Page.Battle || _tutorial != null) CloseStageMap();
 
-        // HomeGuide blocks every tap except its target. Reveal Cards before it points there.
-        if (_page != Page.Cards && _tutorial is TowerTutorial tower)
-        {
-            var card = FirstCard(tower.Guides);
-            if (card != null && (_cards.Owns(card.id) || _cards.Shards(card.id) >= _cards.UnlockShards(card)))
-            {
-                if (!_lobbyNav.ClassListContains("lobby-open")) OpenLobbyMenu();
-                return;
-            }
-        }
         CloseLobbyMenu();
     }
 }

@@ -15,8 +15,8 @@ MonoBehaviour:
   m_TableCollectionName: Main
   m_TableCollectionNameGuidString: ae6bf7bc4b77783409f110b794a0019f
   m_Entries:
-  - m_Id: 1445363712
-    m_Key: speaker.deckhand
+  - m_Id: 291160260509696
+    m_Key: speaker.helmsman
     m_Metadata:
       m_Items: []
   - m_Id: 1189955928064
@@ -31,6 +31,38 @@ MonoBehaviour:
     m_Key: speaker.elder
     m_Metadata:
       m_Items: []
+  - m_Id: 287915341414400
+    m_Key: speaker.pup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 293845172912128
+    m_Key: speaker.herald
+    m_Metadata:
+      m_Items: []
+  - m_Id: 287915374968832
+    m_Key: homecoming.pup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 287915374968833
+    m_Key: homecoming.gift
+    m_Metadata:
+      m_Items: []
+  - m_Id: 287915374968834
+    m_Key: homecoming.welcome
+    m_Metadata:
+      m_Items: []
+  - m_Id: 287915374968835
+    m_Key: homecoming.chief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 287915374968836
+    m_Key: homecoming.bang
+    m_Metadata:
+      m_Items: []
+  - m_Id: 287915374968837
+    m_Key: homecoming.frost
+    m_Metadata:
+      m_Items: []
   - m_Id: 1449558017
     m_Key: homecoming.pier
     m_Metadata:
@@ -43,20 +75,28 @@ MonoBehaviour:
     m_Key: homecoming.yard
     m_Metadata:
       m_Items: []
+  - m_Id: 1453752323
+    m_Key: homecoming.tide
+    m_Metadata:
+      m_Items: []
   - m_Id: 1453752322
     m_Key: homecoming.raid
     m_Metadata:
       m_Items: []
-  - m_Id: 1453752323
-    m_Key: homecoming.tide
+  - m_Id: 280448406552576
+    m_Key: homecoming.lord
+    m_Metadata:
+      m_Items: []
+  - m_Id: 293845206466561
+    m_Key: homecoming.order
     m_Metadata:
       m_Items: []
   - m_Id: 1453752324
     m_Key: homecoming.promise
     m_Metadata:
       m_Items: []
-  - m_Id: 1453752325
-    m_Key: dialogue.auto
+  - m_Id: 1453752326
+    m_Key: dialogue.skip
     m_Metadata:
       m_Items: []
   - m_Id: 1453752327
@@ -171,16 +211,16 @@ MonoBehaviour:
     m_Key: guide.deploy
     m_Metadata:
       m_Items: []
-  - m_Id: 1453752350
-    m_Key: guide.tower.build
-    m_Metadata:
-      m_Items: []
   - m_Id: 1453752351
     m_Key: guide.admiral.fire
     m_Metadata:
       m_Items: []
   - m_Id: 1453752352
     m_Key: guide.admiral.aim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623538364416
+    m_Key: guide.hut
     m_Metadata:
       m_Items: []
   - m_Id: 1453752353
@@ -203,36 +243,24 @@ MonoBehaviour:
     m_Key: guide.level.battle
     m_Metadata:
       m_Items: []
-  - m_Id: 1453752358
-    m_Key: guide.tower.chest
+  - m_Id: 378863048097792
+    m_Key: guide.fish
     m_Metadata:
       m_Items: []
-  - m_Id: 1453752359
-    m_Key: guide.tower.shop
+  - m_Id: 378863060680704
+    m_Key: guide.fish.place
     m_Metadata:
       m_Items: []
-  - m_Id: 1453752360
-    m_Key: guide.tower.cards
+  - m_Id: 386403056123904
+    m_Key: guide.unlock.menu
     m_Metadata:
       m_Items: []
-  - m_Id: 1453752361
-    m_Key: guide.tower.unlock
+  - m_Id: 378863060680705
+    m_Key: guide.unlock.cards
     m_Metadata:
       m_Items: []
-  - m_Id: 1453752362
-    m_Key: guide.tower.select
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752363
-    m_Key: guide.tower.swap
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752364
-    m_Key: guide.tower.use
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752365
-    m_Key: guide.tower.again
+  - m_Id: 378863060680706
+    m_Key: guide.unlock.tap
     m_Metadata:
       m_Items: []
   - m_Id: 1453752366
@@ -263,24 +291,8 @@ MonoBehaviour:
     m_Key: cards.unlock
     m_Metadata:
       m_Items: []
-  - m_Id: 1453752373
-    m_Key: cards.activeAdmiral
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752374
-    m_Key: cards.selectAdmiral
-    m_Metadata:
-      m_Items: []
   - m_Id: 1453752375
     m_Key: cards.remove
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752376
-    m_Key: cards.full
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752377
-    m_Key: cards.add
     m_Metadata:
       m_Items: []
   - m_Id: 1453752378
@@ -311,10 +323,6 @@ MonoBehaviour:
     m_Key: cards.find
     m_Metadata:
       m_Items: []
-  - m_Id: 1453752385
-    m_Key: cards.troops
-    m_Metadata:
-      m_Items: []
   - m_Id: 1453752386
     m_Key: cards.health
     m_Metadata:
@@ -327,16 +335,8 @@ MonoBehaviour:
     m_Key: cards.damageEach
     m_Metadata:
       m_Items: []
-  - m_Id: 1453752389
-    m_Key: cards.volley
-    m_Metadata:
-      m_Items: []
   - m_Id: 1453752390
     m_Key: cards.range
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752391
-    m_Key: cards.crit
     m_Metadata:
       m_Items: []
   - m_Id: 1453752392
@@ -347,28 +347,12 @@ MonoBehaviour:
     m_Key: cards.smoke
     m_Metadata:
       m_Items: []
-  - m_Id: 1453752394
-    m_Key: cards.tower
-    m_Metadata:
-      m_Items: []
   - m_Id: 1453752395
     m_Key: cards.roller
     m_Metadata:
       m_Items: []
   - m_Id: 1453752396
     m_Key: cards.shell
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752397
-    m_Key: cards.guard
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752398
-    m_Key: cards.admiralSkill
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752399
-    m_Key: cards.passiveInfo
     m_Metadata:
       m_Items: []
   - m_Id: 1453752400
@@ -409,18 +393,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1453752409
     m_Key: cards.base
-    m_Metadata:
-      m_Items: []
-  - m_Id: 35143916355584
-    m_Key: cards.freeze
-    m_Metadata:
-      m_Items: []
-  - m_Id: 35143924744192
-    m_Key: cards.frozenDamage
-    m_Metadata:
-      m_Items: []
-  - m_Id: 35143924744193
-    m_Key: cards.iceRain
     m_Metadata:
       m_Items: []
   - m_Id: 1453752410
@@ -473,46 +445,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1453752422
     m_Key: cards.shards
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752423
-    m_Key: cards.next
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752424
-    m_Key: cards.all
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752425
-    m_Key: cards.joins
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752426
-    m_Key: cards.yours
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752427
-    m_Key: cards.outside
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752428
-    m_Key: cards.pedestal
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752429
-    m_Key: cards.anywhere
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752430
-    m_Key: cards.fishingSpot
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752431
-    m_Key: cards.road
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752432
-    m_Key: cards.brick
     m_Metadata:
       m_Items: []
   - m_Id: 1453752433
@@ -575,18 +507,6 @@ MonoBehaviour:
     m_Key: card.name.mobcamp
     m_Metadata:
       m_Items: []
-  - m_Id: 1453752448
-    m_Key: card.name.arrow
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752449
-    m_Key: card.name.mortar
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752450
-    m_Key: card.name.gatling
-    m_Metadata:
-      m_Items: []
   - m_Id: 1453752451
     m_Key: card.name.gust
     m_Metadata:
@@ -613,10 +533,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1453752457
     m_Key: card.name.wheel
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752458
-    m_Key: card.name.towerguard
     m_Metadata:
       m_Items: []
   - m_Id: 1453752459
@@ -763,20 +679,16 @@ MonoBehaviour:
     m_Key: lobby.map
     m_Metadata:
       m_Items: []
-  - m_Id: 1453752495
-    m_Key: lobby.shop
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752496
-    m_Key: lobby.quests
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752497
-    m_Key: lobby.achievements
+  - m_Id: 299304407695360
+    m_Key: lobby.stored
     m_Metadata:
       m_Items: []
   - m_Id: 1453752498
     m_Key: lobby.daily
+    m_Metadata:
+      m_Items: []
+  - m_Id: 299304441249792
+    m_Key: daily.featured
     m_Metadata:
       m_Items: []
   - m_Id: 1453752499
@@ -975,18 +887,6 @@ MonoBehaviour:
     m_Key: goals.completed
     m_Metadata:
       m_Items: []
-  - m_Id: 1457946666
-    m_Key: goals.lifetime
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1457946667
-    m_Key: goals.ready
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1457946668
-    m_Key: goals.none
-    m_Metadata:
-      m_Items: []
   - m_Id: 1457946669
     m_Key: goals.tab.All
     m_Metadata:
@@ -1051,22 +951,6 @@ MonoBehaviour:
     m_Key: refill.reset
     m_Metadata:
       m_Items: []
-  - m_Id: 1457946685
-    m_Key: hud.resume
-    m_Metadata:
-      m_Items: []
-  - m_Id: 15948784762880
-    m_Key: hud.skillCamera.on
-    m_Metadata:
-      m_Items: []
-  - m_Id: 15948826705920
-    m_Key: hud.skillCamera.off
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1457946686
-    m_Key: hud.cancel
-    m_Metadata:
-      m_Items: []
   - m_Id: 1457946687
     m_Key: hud.victory
     m_Metadata:
@@ -1099,20 +983,12 @@ MonoBehaviour:
     m_Key: hud.intro
     m_Metadata:
       m_Items: []
-  - m_Id: 1457946695
-    m_Key: hud.training
-    m_Metadata:
-      m_Items: []
   - m_Id: 1457946696
     m_Key: hud.level
     m_Metadata:
       m_Items: []
   - m_Id: 1457946697
     m_Key: hud.chest.basic
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1457946698
-    m_Key: hud.chest.tower
     m_Metadata:
       m_Items: []
   - m_Id: 1457946699
@@ -1271,20 +1147,44 @@ MonoBehaviour:
     m_Key: cards.close
     m_Metadata:
       m_Items: []
-  - m_Id: 1457946738
-    m_Key: cards.interval
+  - m_Id: 366707242074112
+    m_Key: cards.attackSpeed
     m_Metadata:
       m_Items: []
-  - m_Id: 1457946739
-    m_Key: cards.speed
+  - m_Id: 366707279822848
+    m_Key: cards.pace0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 366707279822849
+    m_Key: cards.pace1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 366707279822850
+    m_Key: cards.pace2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 366707279822851
+    m_Key: cards.pace3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 366707279822852
+    m_Key: cards.pace4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 366707279822853
+    m_Key: cards.reach0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 366707279822854
+    m_Key: cards.reach1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 366707279822855
+    m_Key: cards.reach2
     m_Metadata:
       m_Items: []
   - m_Id: 1457946740
     m_Key: cards.armor
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1457946741
-    m_Key: cards.charge
     m_Metadata:
       m_Items: []
   - m_Id: 1457946742
@@ -1399,6 +1299,18 @@ MonoBehaviour:
     m_Key: prep.full
     m_Metadata:
       m_Items: []
+  - m_Id: 317599001247744
+    m_Key: reward.levelUp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 317599034802176
+    m_Key: reward.slot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 317599034802177
+    m_Key: reward.skipped
+    m_Metadata:
+      m_Items: []
   - m_Id: 1457946770
     m_Key: wheel.title
     m_Metadata:
@@ -1427,8 +1339,392 @@ MonoBehaviour:
     m_Key: wheel.great
     m_Metadata:
       m_Items: []
-  - m_Id: 1453752326
-    m_Key: dialogue.skip
+  - m_Id: 322623555141632
+    m_Key: shop.shards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141633
+    m_Key: shop.sure
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141634
+    m_Key: shop.free
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141635
+    m_Key: shop.open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141636
+    m_Key: shop.wait
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141637
+    m_Key: hud.paused
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946685
+    m_Key: hud.resume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141638
+    m_Key: hud.skillCamera
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141639
+    m_Key: hud.on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141640
+    m_Key: hud.off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141641
+    m_Key: hud.graphics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141642
+    m_Key: hud.high
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141643
+    m_Key: hud.low
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141644
+    m_Key: hud.leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141645
+    m_Key: hud.leaveTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141646
+    m_Key: hud.leaveNote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141647
+    m_Key: hud.stay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141648
+    m_Key: hud.craft
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141649
+    m_Key: hud.tip.equip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141650
+    m_Key: hud.tip.craft
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141651
+    m_Key: hud.tip.promote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141652
+    m_Key: hud.tip.rank
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141653
+    m_Key: hud.tip.level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141654
+    m_Key: hud.tip.unlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141655
+    m_Key: hud.tip.deck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141656
+    m_Key: hud.tip.chest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141657
+    m_Key: prep.objective.defend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141658
+    m_Key: prep.objective.boss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350824989884416
+    m_Key: card.story.melee
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633152
+    m_Key: card.story.mob
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633153
+    m_Key: card.story.peadog
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633154
+    m_Key: card.story.ranged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633155
+    m_Key: card.story.wizard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633156
+    m_Key: card.story.guardian
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633157
+    m_Key: card.story.bomber
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633158
+    m_Key: card.story.goldmine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633159
+    m_Key: card.story.startgold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633160
+    m_Key: card.story.giantbone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633161
+    m_Key: card.story.treasurerain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633162
+    m_Key: card.story.armorup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633163
+    m_Key: card.story.poisonarrow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633164
+    m_Key: card.story.garrison
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633165
+    m_Key: card.story.mobcamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633166
+    m_Key: card.story.gust
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633167
+    m_Key: card.story.barrier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633168
+    m_Key: card.story.artillery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633169
+    m_Key: card.story.AdmiralChief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633170
+    m_Key: card.story.AdmiralBang
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633171
+    m_Key: card.story.AdmiralFrost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633172
+    m_Key: card.story.wheel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 361918999461888
+    m_Key: cards.commanderSkill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 361919028822016
+    m_Key: skill.hounds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 361919028822017
+    m_Key: skill.iceRain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 361919033016320
+    m_Key: skill.dragonPalm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752398
+    m_Key: cards.admiralSkill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752399
+    m_Key: cards.passiveInfo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141660
+    m_Key: card.info.melee
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141661
+    m_Key: card.info.mob
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141662
+    m_Key: card.info.ranged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141663
+    m_Key: card.info.wizard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141664
+    m_Key: card.info.guardian
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141665
+    m_Key: card.info.bomber
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1445363712
+    m_Key: speaker.deckhand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752350
+    m_Key: guide.tower.build
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752358
+    m_Key: guide.tower.chest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752359
+    m_Key: guide.tower.shop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752360
+    m_Key: guide.tower.cards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752361
+    m_Key: guide.tower.unlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752362
+    m_Key: guide.tower.select
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752363
+    m_Key: guide.tower.swap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752364
+    m_Key: guide.tower.use
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752365
+    m_Key: guide.tower.again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752389
+    m_Key: cards.volley
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752391
+    m_Key: cards.crit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752394
+    m_Key: cards.tower
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752397
+    m_Key: cards.guard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752423
+    m_Key: cards.next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752424
+    m_Key: cards.all
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752425
+    m_Key: cards.joins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752426
+    m_Key: cards.yours
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752428
+    m_Key: cards.pedestal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752448
+    m_Key: card.name.arrow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752449
+    m_Key: card.name.mortar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752450
+    m_Key: card.name.gatling
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752458
+    m_Key: card.name.towerguard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15948784762880
+    m_Key: hud.skillCamera.on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15948826705920
+    m_Key: hud.skillCamera.off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 293845210660864
+    m_Key: hud.graphics.high
+    m_Metadata:
+      m_Items: []
+  - m_Id: 293845210660865
+    m_Key: hud.graphics.low
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946695
+    m_Key: hud.training
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946698
+    m_Key: hud.chest.tower
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752495
+    m_Key: lobby.shop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 293845206466560
+    m_Key: homecoming.alarm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946666
+    m_Key: goals.lifetime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946667
+    m_Key: goals.ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946668
+    m_Key: goals.none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752325
+    m_Key: dialogue.auto
     m_Metadata:
       m_Items: []
   - m_Id: 1453752508

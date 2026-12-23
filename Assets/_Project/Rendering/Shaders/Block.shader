@@ -99,7 +99,7 @@ Shader "Game/Block"
             ZWrite On
 
             HLSLPROGRAM
-            #pragma vertex DepthVert
+            #pragma vertex DepthNormalsVert
             #pragma fragment DepthNormalsFrag
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             #pragma multi_compile_instancing

@@ -14,9 +14,10 @@ Việc sắp làm và câu hỏi còn mở. Xong việc nào thì **xóa** khỏ
    - Đưa các đảo mèo từ Gallery vào trận, thay đảo cũ còn sàn ô xây.
    - Mockup bấm được cho chuỗi lên màu, có nút quay lại.
 5. Xóa thẻ Giant Bone, thành skill 2 của chó ném xương ([PROGRESSION.md](../design/PROGRESSION.md)).
-6. **Thiết kế lại hệ thẻ**: thẻ Setup đã bỏ; thẻ xây tháp cần chức năng mới (câu hỏi mở 2).
+6. **Thiết kế lại hệ thẻ**: thẻ Setup và thẻ xây tháp đã bỏ.
 7. **Thiết kế màn hình chọn thẻ trước trận** (mở từ nút Đánh). Lúc đó xem luôn quan hệ với trang Cards trong [UI_DESIGN.md](../design/UI_DESIGN.md).
 8. **Design lại lính chó.** Chính thức giữ 5 con: Cún Phang Xương, Cún Liệng Xương, Cún Nện Đất, Cún Giật Cần, Cún Phù Thủy. Các lính chó còn lại phải design lại. Xem và duyệt trên [troops.html](../ui-mockups/troops.html).
+9. **Cho người chơi đổi hoa tiêu.** Đang dùng Cô Áo Mưa. Sáu mẫu để đổi: Cô Ngủ Gật, Tiểu Thư Xù, Cụ Râu Bạc, Nhóc Loa To, Thầy Gió, Lão Chột, xem trên [troops.html](../ui-mockups/troops.html).
 
 ## Cảnh cần dựng
 
@@ -25,7 +26,7 @@ Theo [STORY.md](../design/STORY.md). Mỗi dòng là một đoạn người chơ
 | Đợt | Cảnh | Hình ảnh và điểm chuyển cần kiểm tra |
 | --- | --- | --- |
 | Đầu game | 03 · Cập đảo mèo | Nối vào cảnh cập bến có sẵn, chuyển từ thoại sang hướng dẫn gọi quân và dùng skill. Thắng trận thì về cảng. |
-| Đầu game | 04 · Lần đầu về nhà | Cảng, camera kéo ra toàn đảo, bô lão, nhà sát nước, bãi đá ngập và bệ trống. Kết thúc tại hướng dẫn rương đầu tiên. |
+| Đầu game | 04 · Lần đầu về nhà | Từ ngoài khơi vào, bay quanh đảo, về cảng. Bô lão, nhà sát nước, bãi đá ngập, chuyện lãnh chúa Mun. Bệ trống chỉ lướt qua. Kết thúc tại hướng dẫn rương đầu tiên. |
 | Hành trình | 05 · Thu hồi mảnh | Dùng lại cảnh căn cứ có mảnh phía sau, trao mảnh, cập nhật bệ ở nhà và thay đổi đường bờ. Có trạng thái trước và sau để so sánh. |
 | Hành trình | 06 · Tuyến biển quen | Dùng cùng góc máy và mốc nhận diện cho những lần đi qua sương và lúc sương tan. |
 | Kết | 07 · Phát hiện đảo thần | Tàu chó chở riêng mảnh 12. Dựng đền, phù điêu và vị trí đặt bảo vật. Dùng lại cảnh cho góc nhìn Miêu Vương. |
@@ -42,9 +43,12 @@ Trước khi dựng chi tiết, chạy thử chuỗi 01–04 theo hai đường 
 ## Câu hỏi mở (mâu thuẫn giữa các bản cũ, chờ chốt)
 
 1. **Tiền tích vô hạn** (nguyên nhân (2) trong [GAME.md](../design/GAME.md)): thịt không tự hồi nữa thì nguyên nhân này giờ gỡ bằng gì, hay không cần gỡ?
-2. **Thẻ xây tháp** đổi sang chức năng gì? Luật "tối đa 2 thẻ thủ thành trong deck" còn giữ không?
+2. **Thứ tự gợi ý khi thua** ([FTUE.md](../design/FTUE.md)): đang chạy thử theo thứ tự mở thẻ, lắp đồ, lên màu, nâng sao, ghép đồ, nâng level, thêm thẻ vào bộ, mở rương. Giữ hay đổi?
 3. **Deck**: baseline 10 thẻ, nhưng ô deck có sẵn 4 rồi mở dần. 10 là mức tối đa hay mức baseline để playtest?
 4. **Chưởng Rồng của Bang chủ** thay Đô đốc hỏa lực: còn giữ luật cũ của hỏa lực không (bấm nhắm địch đi xa nhất, kéo tay chọn chỗ, không có địch thì đánh nhà chính, thay thẻ thả bom)? Bang chủ màu gì? Đô đốc hỏa lực (cam) và boss mèo Cái Bang còn trong game không?
 5. **Mini game trên đảo**: phần nào của đảo có trò gì, làm phần nào trước? Quà xịn lần đầu trong ngày tính riêng từng trò hay chung cả đảo, mỗi lần bao nhiêu?
 6. **Sát thương lên địch bị đóng băng**, chọn một: (a) tỉ lệ thuộc về từng Đô đốc hay kỹ năng, nhiều nguồn cùng đóng băng một con thì lấy tỉ lệ cao nhất; (b) đóng băng luôn nhận gấp đôi sát thương, tăng cấp chỉ tăng thời gian đóng băng.
 7. **Nội tại Đô đốc**: điều kiện mở khóa là gì? Nội tại 1 của Bang chủ (Chưởng Rồng vỡ thành 5 rồng con) gắn với kĩ năng Thủy sư, mà nội tại chỉ chạy ở ghế sau: nó còn là nội tại hay thành nâng cấp của Chưởng Rồng?
+8. **Khi nào kể chuyện bảo vật**: bô lão nói về ngày mèo cướp bảo vật và 12 mảnh ở mốc nào? Giai đoạn 1 (lãnh chúa Mun) gồm bao nhiêu màn, thắng Mun có lấy được mảnh nào không?
+9. **Chó săn của Tù trưởng**: từ 2 con ban đầu, con tiếp theo mở khóa bằng gì: cấp Đô đốc, màu thẻ, hay cách khác?
+10. **Bảng nâng cấp** ([GAME.md](../design/GAME.md#bảng-nâng-cấp)): hình cây (đề xuất: vài trục thẳng, rẽ đôi rồi gộp, chỗ rẽ chọn 1 và đổi lại được; hay nâng được hết)? Trận lớn (thắng lần đầu cho điểm nâng cấp) là trận nào: trận boss, hay cứ mỗi mấy màn một trận? Ô deck mở dần (câu 3) mở bằng bảng này hay cách khác? Node khác: số thịt nhảy lên boong mỗi phút, nhà tự hồi máu, nhà bắn trả, thêm chỗ đứng chòi, thêm chòi, thẻ đầu trận miễn phí.

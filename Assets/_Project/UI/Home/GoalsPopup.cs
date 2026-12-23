@@ -21,16 +21,18 @@ public sealed class GoalsPopup : VisualElement
     // The host can route the header menu to its navigation drawer.
     public event Action MenuRequested;
 
-    public GoalsPopup(CardCollection cards, CardBattleConfig config, bool achievements)
+    public GoalsPopup(CardCollection cards, CardBattleConfig config, IUISystem ui, bool achievements)
     {
         _cards = cards;
         _config = config;
         _achievements = achievements;
         styleSheets.Add(Kit.Style("GoalsPopup"));
         AddToClassList("kit");
+        AddToClassList("full-page");
         AddToClassList("goals-page");
         _header = new PageHeader(L.Text(achievements ? "goals.records" : "goals.daily"),
-            () => Add(new EnergyPopup(cards)));
+            () => ui.ShowIn(this, new EnergyPopup(cards)),
+            () => ui.ShowIn(this, new FreeGemsPopup(cards, config, _header.Purse)));
         Add(_header);
         _header.Q(className: "page-header__title-row").Insert(0,
             Icon(achievements ? "menu-trophy" : "menu-quest", 82));
@@ -40,13 +42,17 @@ public sealed class GoalsPopup : VisualElement
             else RemoveFromHierarchy();
         };
         _header.Show(cards);
-        var summary = Box(this, "gp-summary");
-        _summary = Caption(summary, "");
-        Box(summary, "gp-line");
-        _status = Caption(summary, "");
         if (achievements) _tabs = Box(this, "gp-tabs");
+        else
+        {
+            var summary = Box(this, "gp-summary");
+            _summary = Caption(summary, "");
+            Box(summary, "gp-line");
+            _status = Caption(summary, "");
+        }
         _list = new ScrollView(ScrollViewMode.Vertical);
         _list.AddToClassList("gp-list");
+        Kit.Swipe(_list);
         Add(_list);
         var back = Kit.CornerBack(RemoveFromHierarchy);
         back.Add(Icon("back", 92));
@@ -107,9 +113,6 @@ public sealed class GoalsPopup : VisualElement
         {
             var tracks = _config.achievements.Where(a => a != null && _cards.NextMilestone(a) != null)
                 .OrderByDescending(_cards.AchievementReady).ToArray();
-            int ready = tracks.Count(_cards.AchievementReady);
-            _summary.text = L.Text("goals.lifetime");
-            _status.text = ready > 0 ? L.Text("goals.ready", ready) : L.Text("goals.none");
             _tabs.Clear();
             Tab(null, false);
             foreach (GoalGroup group in Enum.GetValues(typeof(GoalGroup)))
@@ -187,12 +190,10 @@ public sealed class GoalsPopup : VisualElement
 
     void PrizeView(VisualElement parent, Prize prize, string card = null)
     {
-        if (prize.kind == PrizeKind.DogCoin || prize.kind == PrizeKind.Gems)
-        {
-            parent.Add(Icon(prize.kind == PrizeKind.Gems ? "gem" : "coin", parent == _toast ? 52 : 64));
-            Caption(parent, prize.amount.ToString("N0"));
-        }
-        else Caption(parent, PrizeText.Full(prize, _config, card));
+        var icon = PrizeIcon.Of(prize, _config, card);
+        icon.style.width = icon.style.height = parent == _toast ? 52 : 64;
+        parent.Add(icon);
+        Caption(parent, prize.amount.ToString("N0"));
     }
 
     void Show(List<(Prize prize, string card)> given)

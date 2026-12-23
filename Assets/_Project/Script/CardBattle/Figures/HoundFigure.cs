@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // Rigid parts sampled in the same local frame as the admiral pieces.
@@ -25,7 +26,27 @@ public sealed class HoundFigure : MonoBehaviour
     GameObject _visual;
     SmokeBomb _smoke;
     float _time, _stride, _bite = 1f;
+    public const float Tall = 1.42f;       // its height, at scale 1
+    const float RunSpeed = 4.3f / Tall;    // the ground its run was animated to cover, in heights a second
+    const float TopPace = 2f;              // the most its legs are sped up
     public bool Running { get; set; }
+    float _pace = 1f;
+    public bool Still { get; set; }        // held as it is
+    public bool Biting => _bite < .7f;
+
+    internal readonly List<FigureModel> Models = new List<FigureModel>();
+    internal readonly List<Renderer> Boxes = new List<Renderer>();
+
+    // At this speed, in its heights a second; standing at none.
+    public void Run(float speed)
+    {
+        Running = speed > .01f;
+        if (Running) _pace = Mathf.Clamp(speed / RunSpeed, .5f, TopPace);
+    }
+
+    // Each one called wears the next coat, so a pack is never all alike.
+    static int _next;
+    public static HoundFigure CreateNext(Transform parent, float scale) => Create((Coat)(_next++ % 3), parent, scale);
     public bool Shown { get; private set; } = true;
 
     public static HoundFigure Create(Coat coat, Transform parent, float scale)
@@ -47,13 +68,15 @@ public sealed class HoundFigure : MonoBehaviour
             if (string.IsNullOrEmpty(part.model))
             {
                 ColorUtility.TryParseHtmlString(part.color, out var color);
-                dog._parts[i] = BlockFigure.Cube(root, Vector3.zero, Vector3.one, color, solo: true).transform;
+                var box = BlockFigure.Cube(root, Vector3.zero, Vector3.one, color, solo: true);
+                dog.Boxes.Add(box);
+                dog._parts[i] = box.transform;
             }
             else
             {
                 var pivot = new GameObject(part.model) { layer = BattleVisual.Layer }.transform;
                 pivot.SetParent(root, false);
-                AdmiralFigure.Model(part.model, pivot);
+                dog.Models.Add(AdmiralFigure.Model(part.model, pivot));
                 dog._parts[i] = pivot;
             }
         }
@@ -67,7 +90,7 @@ public sealed class HoundFigure : MonoBehaviour
         _bite = 1f;
         if (animate)
         {
-            if (!_smoke) _smoke = SmokeBomb.Attach(_visual, 1.42f * transform.lossyScale.y);
+            if (!_smoke) _smoke = SmokeBomb.Attach(_visual, Tall * transform.lossyScale.y);
             _smoke.Show(visible);
         }
         else
@@ -84,8 +107,8 @@ public sealed class HoundFigure : MonoBehaviour
 
     void Update()
     {
-        if (!_visual.activeSelf) return;
-        _time += Time.deltaTime;
+        if (Still || !_visual.activeSelf) return;
+        _time += Time.deltaTime * Mathf.Lerp(1f, _pace, _stride);
         _bite += Time.deltaTime;
         _stride = Mathf.MoveTowards(_stride, Running ? 1f : 0f, Time.deltaTime * 9f);
         Pose();

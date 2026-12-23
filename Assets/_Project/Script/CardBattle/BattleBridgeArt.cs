@@ -3,8 +3,8 @@ using UnityEngine;
 // The look of a battle bridge, built from its walkable deck so the two always agree: a stone deck the size of
 // the Bridge's DeckRect, laid with planks, low parapets down both long sides over the water (and a little past it
 // onto each bank) and piers standing in the water. At
-// each end a pair of bastions flanks the deck, built into its parapets: the tower seats of the crossing (see
-// Bastions; the battle puts pedestals and towers on them). Rebuilt whenever it is enabled, in the editor too; the
+// each end a pair of bastions flanks the deck, built into its parapets: the seats of the crossing's towers (see
+// Bastions; the battle puts the enemy's there). Rebuilt whenever it is enabled, in the editor too; the
 // pieces are never saved, only the deck size is.
 [ExecuteAlways]
 [RequireComponent(typeof(Bridge))]

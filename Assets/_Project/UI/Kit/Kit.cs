@@ -1,3 +1,5 @@
+using Cysharp.Threading.Tasks;
+using System.Threading;
 using System;
 using Core.UI;
 using UnityEngine;
@@ -15,10 +17,32 @@ public static class Kit
     // A screen's style sheet, by its name in Resources/Styles.
     public static StyleSheet Style(string name) => AssetService.Get<StyleSheet>("Styles/" + name);
 
+    // Every scrolling list: swiped with a finger or the mouse, with no bar.
+    public static DragScrollManipulator Swipe(ScrollView view)
+    {
+        view.verticalScrollerVisibility = view.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+        var swipe = new DragScrollManipulator();
+        view.AddManipulator(swipe);
+        return swipe;
+    }
+
     public static Button Button(string text, Role role, Size size, Action onClick = null)
     {
         var b = new Button(onClick) { text = text };
         Dress(b, role, size);
+        return b;
+    }
+
+    // A text of several lines in the body font (.body-text), its lines at a reading distance: the font's own is wide
+    // apart, and a style sheet has no line height.
+    public static string Lines(string text) => string.IsNullOrEmpty(text) ? text : "<line-height=76%>" + text;
+
+    // A button with no face: only its icon or text, light with a dark edge, straight on what is behind it.
+    public static Button FlatButton(string text, Action onClick)
+    {
+        var b = new Button(onClick) { text = text };
+        b.RemoveFromClassList(UnityEngine.UIElements.Button.ussClassName);
+        b.AddToClassList("btn-flat");
         return b;
     }
 
@@ -174,6 +198,22 @@ public static class Kit
         }
     }
 
+    // White at the bottom, fading to nothing at the top; tinted where it is used.
+    public static Texture2D Rise
+    {
+        get
+        {
+            if (_rise != null) return _rise;
+            const int size = 64;
+            _rise = new Texture2D(1, size, TextureFormat.RGBA32, false)
+                { name = "KitRise", hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < size; y++)
+                _rise.SetPixel(0, y, new Color(1f, 1f, 1f, Mathf.SmoothStep(1f, 0f, y / (size - 1f))));
+            _rise.Apply();
+            return _rise;
+        }
+    }
+
     // The Invite light: clear at both sides, bright in the middle.
     static Texture2D Shine
     {
@@ -190,7 +230,41 @@ public static class Kit
         }
     }
 
-    static Texture2D _glow, _shineTexture;
+    static Texture2D _glow, _rise, _shineTexture;
+
+    // A setting with two values: its name, then the two side by side with the one that holds lit.
+    public static VisualElement Choice(string label, string on, string off, Func<bool> get, Action<bool> set)
+    {
+        var row = new VisualElement();
+        row.AddToClassList("choice");
+        var name = new Label(label) { pickingMode = PickingMode.Ignore };
+        name.AddToClassList("body-text");
+        name.AddToClassList("choice__name");
+        row.Add(name);
+        Button first = null, second = null;
+        void Show()
+        {
+            SetRole(first, get() ? Role.Green : Role.Grey);
+            SetRole(second, get() ? Role.Grey : Role.Green);
+        }
+        first = Button(on, Role.Grey, Size.Medium, () => { set(true); Show(); });
+        second = Button(off, Role.Grey, Size.Medium, () => { set(false); Show(); });
+        row.Add(first);
+        row.Add(second);
+        Show();
+        return row;
+    }
+
+    // An element's opacity over so many seconds, whatever the game's speed.
+    public static async UniTask Fade(VisualElement element, float from, float to, float seconds, CancellationToken token)
+    {
+        for (float t = 0f; t < seconds; t += Mathf.Min(Time.unscaledDeltaTime, .06f))
+        {
+            element.style.opacity = Mathf.SmoothStep(from, to, t / seconds);
+            await UniTask.Yield(PlayerLoopTiming.Update, token);
+        }
+        element.style.opacity = to;
+    }
 }
 
 // A full-screen page's header (UI_DESIGN Menu, Cards page): the page title with room after it, the currencies with
@@ -203,8 +277,11 @@ public sealed class PageHeader : VisualElement
 
     public VisualElement TitleExtra { get; }
 
-    // energy: what the energy pill's "+" opens.
-    public PageHeader(string title, Action energy)
+    // The gem count, where gems just won fly to.
+    public VisualElement Purse => _gems;
+
+    // energy, gems: what those pills' "+" open.
+    public PageHeader(string title, Action energy, Action gems)
     {
         AddToClassList("kit");
         AddToClassList("page-header");
@@ -226,7 +303,7 @@ public sealed class PageHeader : VisualElement
         right.AddToClassList("page-header__currencies");
         _energy = Pill(right, "icon--energy", energy);
         _coins = Pill(right, "icon--coin", null);
-        _gems = Pill(right, "icon--gem", null);
+        _gems = Pill(right, "icon--gem", gems);
         var menu = Kit.Button("", Kit.Role.Blue, Kit.Size.Icon);
         menu.AddToClassList("menu-button");
         menu.tooltip = L.Text("kit.menu");
@@ -259,11 +336,12 @@ public sealed class PageHeader : VisualElement
         _energy.text = $"{_cards.Energy}/{_cards.EnergyMax}";
         _coins.text = _cards.DogCoins.ToString();
         _gems.text = _cards.Gems.ToString();
-        bool hasNotice = _cards.AnyQuestReady || _cards.AnyAchievementReady || _cards.AnyActionable();
+        bool hasNotice = _cards.AnyQuestReady || _cards.AnyAchievementReady || _cards.AnyCardReady;
         _menuNotice.style.display = hasNotice ? DisplayStyle.Flex : DisplayStyle.None;
     }
 
-    static Label Pill(VisualElement row, string icon, Action plus)
+    // plus: what its "+" opens; none, no "+". Answers the label its number goes in.
+    public static Label Pill(VisualElement row, string icon, Action plus)
     {
         var pill = new VisualElement();
         pill.AddToClassList("pill");
@@ -277,10 +355,13 @@ public sealed class PageHeader : VisualElement
         var value = new Label();
         value.AddToClassList("pill__value");
         pill.Add(value);
-        var add = Kit.Button("+", Kit.Role.Green, Kit.Size.SmallIcon, plus);
-        add.AddToClassList("pill__plus");
-        if (plus != null) add.tooltip = L.Text("kit.refill");
-        pill.Add(add);
+        if (plus != null)
+        {
+            var add = Kit.Button("+", Kit.Role.Green, Kit.Size.SmallIcon, plus);
+            add.AddToClassList("pill__plus");
+            add.tooltip = L.Text("kit.refill");
+            pill.Add(add);
+        }
         row.Add(pill);
         return value;
     }

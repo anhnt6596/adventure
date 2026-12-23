@@ -1,33 +1,28 @@
-// How a prize reads: in full once given, and short on a wheel slice or a login day's tile.
+using System;
+using Core.UI;
+
+// What a prize is, in words.
 public static class PrizeText
 {
     // card: the card a card prize gave, when known.
-    public static string Full(Prize prize, CardBattleConfig config, string card = null) => prize.kind switch
+    public static string Name(Prize prize, CardBattleConfig config, string card = null)
     {
-        PrizeKind.DogCoin => $"{prize.amount} Dog Coin",
-        PrizeKind.Gems => $"{prize.amount} Gems",
-        PrizeKind.Chest => $"{(prize.amount > 1 ? prize.amount + " x " : "")}{ChestName(config, prize.chest)}",
-        _ => $"{CardName(config, card ?? prize.card)} +{prize.amount} shard{(prize.amount == 1 ? "" : "s")}",
-    };
-
-    public static string Short(Prize prize, CardBattleConfig config) => prize.kind switch
-    {
-        PrizeKind.DogCoin => $"{prize.amount}\nCoin",
-        PrizeKind.Gems => $"{prize.amount}\nGems",
-        PrizeKind.Chest => $"{(prize.amount > 1 ? prize.amount + " x\n" : "")}{ChestName(config, prize.chest).Replace(' ', '\n')}",
-        PrizeKind.RandomCard => $"{prize.stars}★\ncard",
-        _ => $"{CardName(config, prize.card)}\nx{prize.amount}",
-    };
-
-    static string ChestName(CardBattleConfig config, string id)
-    {
-        foreach (var c in config.chests) if (c != null && c.id == id) return c.displayName;
-        return "Chest";
+        switch (prize.kind)
+        {
+            case PrizeKind.DogCoin: return L.Text("prep.coins");
+            case PrizeKind.Gems: return L.Text("prep.gems");
+            case PrizeKind.Chest: return ChestName(config, prize.chest);
+        }
+        return PrizeIcon.CardOf(prize, config, card) is CardDef def ? L.Text("hud.shards", CardFace.NameOf(def)) : L.Text("prep.random");
     }
 
-    public static string CardName(CardBattleConfig config, string id)
+    public static string ChestName(ChestDef chest) => chest.id switch
     {
-        foreach (var c in config.deck) if (c != null && c.id == id) return c.displayName;
-        return "A card";
-    }
+        "basic" => L.Text("hud.chest.basic"),
+        "great" => L.Text("wheel.great"),
+        _ => chest.displayName
+    };
+
+    static string ChestName(CardBattleConfig config, string id) =>
+        Array.Find(config.chests, c => c != null && c.id == id) is ChestDef chest ? ChestName(chest) : L.Text("hud.chest.basic");
 }

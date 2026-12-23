@@ -7,7 +7,8 @@
     bottom: 0;
 }
 
-/* under the header the whole page takes the card's color grade, lightest around the model */
+/* under the header the whole page takes the card's color grade, lightest around the model; the white grade is a grey here,
+   with a weaker light, or white text and pale models are lost on it */
 .detail__page {
     position: absolute;
     left: 0;
@@ -17,7 +18,7 @@
     overflow: hidden;
 }
 
-.detail__page.card--g0 { background-color: rgb(238, 238, 238); }
+.detail__page.card--g0 { background-color: rgb(176, 182, 194); }
 .detail__page.card--g1 { background-color: rgb(95, 211, 90); }
 .detail__page.card--g2 { background-color: rgb(74, 156, 255); }
 .detail__page.card--g3 { background-color: rgb(179, 107, 255); }
@@ -31,6 +32,8 @@
     height: 2560px;
     -unity-background-image-tint-color: rgba(255, 255, 255, 0.78);
 }
+
+.card--g0 .detail__light { -unity-background-image-tint-color: rgba(255, 255, 255, 0.4); }
 
 /* the grade code: big, slim, half see-through, behind everything on the model side */
 .detail__grade {
@@ -55,11 +58,13 @@
 
 .detail__model-light {
     position: absolute;
-    top: -20px;
-    width: 600px;
-    height: 520px;
+    top: -130px;
+    width: 700px;
+    height: 620px;
     -unity-background-image-tint-color: rgba(255, 255, 255, 0.75);
 }
+
+.card--g0 .detail__model-light { -unity-background-image-tint-color: rgba(255, 255, 255, 0.3); }
 
 .detail__unit {
     width: 420px;
@@ -67,10 +72,10 @@
 }
 
 .detail__model--art {
-    top: 288px;
-    left: 252px;
-    width: 456px;
-    height: 456px;
+    top: 240px;
+    left: 212px;
+    width: 536px;
+    height: 536px;
     overflow: hidden;
     border-radius: 52px;
     border-width: 8px;
@@ -87,7 +92,7 @@
     position: absolute;
     left: 0;
     width: 960px;
-    top: 782px;
+    bottom: 24px;
     align-items: center;
 }
 
@@ -187,32 +192,22 @@
 .detail__arrow {
     position: absolute;
     top: 50%;
-    margin-top: -54px;
-    width: 96px;
-    min-width: 96px;
-    height: 108px;
-    border-radius: 22px;
-    padding: 0;
+    margin-top: -60px;
+    width: 104px;
+    height: 120px;
 }
 
-.detail__arrow--previous { left: 36px; }
-.detail__arrow--next { right: 36px; }
+.detail__arrow--previous { left: 30px; }
+.detail__arrow--next { right: 30px; }
 
 .detail__chevron {
-    width: 36px;
-    height: 36px;
-    border-color: white;
-    border-top-width: 10px;
-    border-right-width: 10px;
-    rotate: 45deg;
-    margin-right: 12px;
+    width: 76px;
+    height: 76px;
+    background-image: url("../Icons/step.svg");
+    -unity-background-scale-mode: scale-to-fit;
 }
 
-.detail__arrow--previous .detail__chevron {
-    rotate: -135deg;
-    margin-right: 0;
-    margin-left: 12px;
-}
+.detail__arrow--previous .detail__chevron { scale: -1 1; }
 
 .detail__pane {
     position: absolute;
@@ -242,15 +237,40 @@
     margin-bottom: 20px;
 }
 
+/* who the card is, in one frame: its face, and beside it its level over a line of its life; all from the top, so the
+   level stands in one place however long the line */
+.detail__about {
+    flex-direction: row;
+    align-items: flex-start;
+    margin-bottom: 20px;
+    padding: 14px;
+}
+
+.detail__face {
+    flex-shrink: 0;
+    width: 168px;
+    height: 168px;
+    margin-right: 22px;
+    overflow: hidden;
+    background-color: rgb(236, 217, 176);
+    border-width: 4px;
+    border-color: rgb(216, 194, 150);
+    border-radius: 24px;
+}
+
+.detail__who {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
 .detail__level-row {
     flex-direction: row;
     align-items: center;
-    margin-bottom: 20px;
 }
 
 .detail__level-key {
-    width: 104px;
-    margin: 0;
+    margin: 0 14px 0 0;
     padding: 0;
     font-size: 26px;
     color: rgb(154, 122, 72);
@@ -259,19 +279,49 @@
 .detail__level {
     margin: 0;
     padding: 0;
-    font-size: 60px;
+    font-size: 46px;
     color: rgb(54, 34, 14);
 }
 
 .detail__info {
-    margin: 0 0 20px 0;
-    padding: 14px 24px 10px 24px;
+    margin: 0;
+    padding: 0;
+}
+
+.detail__info, .detail__effect, .detail__skill-text {
+    font-size: 30px;
+    color: rgb(46, 36, 22);
+}
+
+.detail__about, .detail__effect, .detail__skill {
     background-color: rgb(255, 241, 208);
     border-width: 4px;
     border-color: rgb(216, 194, 150);
     border-radius: 8px;
-    font-size: 30px;
-    color: rgb(46, 36, 22);
+}
+
+/* an admiral's skill: what it is, over what it does */
+.detail__skill {
+    margin-bottom: 12px;
+    padding: 12px 24px 8px 24px;
+}
+
+.detail__skill-title {
+    margin: 0;
+    padding: 0;
+    font-size: 26px;
+    color: rgb(154, 122, 72);
+}
+
+.detail__skill-text {
+    margin: 0;
+    padding: 0;
+}
+
+/* what it does in a battle, for a card that is no troop */
+.detail__effect {
+    margin: 0 0 12px 0;
+    padding: 8px 24px;
 }
 
 .detail__stat {
@@ -526,3 +576,5 @@
     -unity-text-align: middle-center;
     color: rgb(46, 36, 22);
 }
+
+.detail__turning { position: absolute; top: -182px; left: 85px; width: 790px; height: 700px; }

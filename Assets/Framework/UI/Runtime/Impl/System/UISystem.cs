@@ -189,16 +189,34 @@ namespace Core.UI
         }
 
         #region Popup Stack
+        public event Action PopupsChanged;
+        private readonly HashSet<VisualElement> _built = new();
+        public bool AnyPopup => _popupStack.Count > 0 || _built.Count > 0;
+
+        public void ShowIn(VisualElement host, VisualElement popup)
+        {
+            popup.RegisterCallback<DetachFromPanelEvent>(BuiltClosed);
+            _built.Add(popup);
+            host.Add(popup);
+            PopupsChanged?.Invoke();
+        }
+
+        private void BuiltClosed(DetachFromPanelEvent e)
+        {
+            if (e.target is VisualElement popup && _built.Remove(popup)) PopupsChanged?.Invoke();
+        }
+
         private void PushPopup(IPopup popup)
         {
             var layer = GetUILayer(popup);
             RemovePopup(popup);
             _popupStack.Add((popup, layer));
+            PopupsChanged?.Invoke();
         }
 
         private void RemovePopup(IPopup popup)
         {
-            _popupStack.RemoveAll(e => e.popup == popup);
+            if (_popupStack.RemoveAll(e => e.popup == popup) > 0) PopupsChanged?.Invoke();
         }
 
         public IPopup GetTopPopup()

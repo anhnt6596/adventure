@@ -79,4 +79,7 @@ Measure before and after, and report the numbers. For scale: the cat island mock
 - Unity: the Game view's Stats (Tris counts shadow passes too, so compare like with like: same camera, same view).
   The Claude session cannot open Unity: ask the user for the Tris and Batches numbers, and do not invent them.
 
+Vertices count too: a mesh built in code goes through `BlockMesh` or `FlatMesh.Weld` (Docs/art/MODELS.md, "Vertices");
+for an FBX, run `Tools/Blender/count_vertices.py`.
+
 Then look at the result from the battle camera and the docking shot: nothing seen may have changed.

@@ -2,11 +2,10 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // The player's base: the dogs' castle, over its whole square. A low crenellated wall runs round a cobbled yard,
-// with a square tower at each corner (the front pair taller, a sentry dog on each) and a gatehouse in
+// with a square tower at each corner (the front pair open lookouts) and a gatehouse in
 // the middle of the front wall, a bone over its arch. At the back of the yard stands the hall, its roof in the side's
 // colour. Before the hall's door the king, a crowned dog, keeps the treasure chest; when the Fishing Dog lands a catch the
-// lid flies open, coins spring out and the king waves. The two sentries defend the base, each throwing bones at a target
-// of its own.
+// lid flies open, coins spring out and the king waves.
 //
 // Built in footprint widths (the plinth is a square one wide) and scaled to the structure's footprint; the dogs and
 // the chest are troop-sized whatever the footprint. Its front is turned square to the grid toward whatever it is
@@ -43,28 +42,10 @@ public class DogKeep : MonoBehaviour
     Transform _root, _lid, _coins;
     BlockFigure _king;
     Fisher _fisher;
-    float _flash, _open, _width, _guardHeight;
+    float _flash, _open, _width;
 
     public float Height { get; private set; }
-    public IShooterView[] Guards => _guards.ToArray();
-    // Where each guard stands, in the same order: a guard's reach is measured from it, not from the base.
-    public Transform[] GuardSpots => _guardBodies.ConvertAll(g => g.transform).ToArray();
-
-    readonly List<IShooterView> _guards = new List<IShooterView>();
-    readonly List<BlockFigure> _guardBodies = new List<BlockFigure>();
-
-    // Only so many posts are manned; the dogs on the others are not there at all.
-    public void ManGuards(int count)
-    {
-        for (int i = _guardBodies.Count - 1; i >= Mathf.Max(0, count); i--)
-        {
-            if (_guardBodies[i] != null) _guardBodies[i].gameObject.SetActive(false);
-            _guardBodies.RemoveAt(i);
-            _guards.RemoveAt(i);
-        }
-    }
-
-    public static DogKeep Build(BattleStructure structure, float width, Color side, Vector3 facing, float guardHeight)
+    public static DogKeep Build(BattleStructure structure, float width, Color side, Vector3 facing)
     {
         var root = new GameObject("DogKeep") { layer = BattleVisual.Layer }.transform;
         root.SetParent(structure.transform, false);
@@ -77,13 +58,12 @@ public class DogKeep : MonoBehaviour
         BlockBake.Begin("DogKeep", root, side);
         keep._root = root;
         keep._width = width;
-        keep._guardHeight = guardHeight;
         keep.Ground(root);
         keep.Walls(root);
         for (int x = -1; x <= 1; x += 2)
         {
-            keep.Tower(root, new Vector3(x * Inset, 0f, -Inset), 0.15f, 0.14f, side, sentry: true);
-            keep.Tower(root, new Vector3(x * Inset, 0f, Inset), 0.13f, 0.17f, side, sentry: false);
+            keep.Tower(root, new Vector3(x * Inset, 0f, -Inset), 0.15f, 0.14f, side, lookout: true);
+            keep.Tower(root, new Vector3(x * Inset, 0f, Inset), 0.13f, 0.17f, side, lookout: false);
         }
         keep.Gate(root, side);
         keep.Hall(root, side);
@@ -91,6 +71,7 @@ public class DogKeep : MonoBehaviour
         keep.Height = 0.5f * width;
         keep._model = BlockBake.End();
         structure.Health.Damaged += _ => keep.Flash();
+        structure.Health.Died += _ => Collapse.Go(structure.transform.position, width, keep.Height, root, side, Color.gray, Color.Lerp(Color.gray, Color.black, .3f));
         return keep;
     }
 
@@ -152,8 +133,8 @@ public class DogKeep : MonoBehaviour
     }
 
     // A square tower: a body and a jutting top course with merlons at the corners. A front one is an open lookout
-    // with a sentry on it, a bone in its paw; a back one has a stepped roof in the side's colour and a pennant.
-    void Tower(Transform root, Vector3 at, float w, float h, Color side, bool sentry)
+    // on top; a back one has a stepped roof in the side's colour and a pennant.
+    void Tower(Transform root, Vector3 at, float w, float h, Color side, bool lookout)
     {
         var t = Pivot("Tower", root, at);
         Part(t, new Vector3(0f, h * 0.5f, 0f), new Vector3(w, h, w), Stone);
@@ -162,13 +143,7 @@ public class DogKeep : MonoBehaviour
         for (int x = -1; x <= 1; x += 2)
         for (int z = -1; z <= 1; z += 2)
             Part(t, new Vector3(x * m, h + 0.024f + 0.0175f, z * m), new Vector3(0.024f, 0.035f, 0.024f), StoneDark);
-        if (sentry)
-        {
-            var dog = Dog(t, new Vector3(0f, h + 0.024f, 0f), Vector3.back, _guardHeight, TroopFigure.ThrowingDog);
-            _guards.Add(dog.AsShooter());
-            _guardBodies.Add(dog);
-            return;
-        }
+        if (lookout) return;
 
         Part(t, new Vector3(0f, h + 0.06f, 0f), new Vector3(w * 0.8f, 0.05f, w * 0.8f), side);
         Part(t, new Vector3(0f, h + 0.1f, 0f), new Vector3(w * 0.48f, 0.04f, w * 0.48f), side);

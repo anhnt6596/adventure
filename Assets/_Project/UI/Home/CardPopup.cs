@@ -27,8 +27,9 @@ public class CardPopup : BasePopup
     List<CardDef> _sequence;
     int _index;
     RepeatClickManipulator _levelHold;
-    readonly Label _grade, _level, _info, _gearNote;
-    readonly Image _model;
+    readonly Label _grade, _level, _info, _effect, _gearNote;
+    readonly Image _picture, _face;
+    readonly ModelView _model;
     readonly PageHeader _header;
     IVisualElementScheduledItem _bubbleHide;
     bool _gearShown;
@@ -42,13 +43,18 @@ public class CardPopup : BasePopup
     {
         _page = root.Q<VisualElement>("popup");
         _grade = root.Q<Label>("grade");
-        _model = root.Q<Image>("model");
-        _model.scaleMode = ScaleMode.ScaleToFit;
+        _picture = root.Q<Image>("picture");
+        _model = new ModelView();
+        _model.AddToClassList("detail__turning");
+        _picture.parent.Add(_model);
         _rank = root.Q<VisualElement>("rank");
         _stars = root.Q<VisualElement>("stars");
         _levelRow = root.Q<VisualElement>("level-row");
         _level = root.Q<Label>("level");
+        _face = root.Q<Image>("face");
+        _face.scaleMode = ScaleMode.ScaleAndCrop;
         _info = root.Q<Label>("info");
+        _effect = root.Q<Label>("effect");
         _stats = root.Q<VisualElement>("stats");
         _levelActions = root.Q<VisualElement>("level-actions");
         _bubble = root.Q<VisualElement>("bubble");
@@ -69,11 +75,10 @@ public class CardPopup : BasePopup
         _gearTab.clicked += () => ShowTab(true);
 
         _levelScroll = root.Q<ScrollView>("level-scroll");
-        _levelScroll.verticalScrollerVisibility = ScrollerVisibility.Hidden;
-        _levelScroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
-        _levelScroll.contentViewport.AddManipulator(new DragScrollManipulator(_levelScroll));
+        Kit.Swipe(_levelScroll);
 
-        _header = new PageHeader("", () => { if (_cards != null) Root.Add(new EnergyPopup(_cards)); });
+        _header = new PageHeader("", () => { if (_cards != null) _uiSystem.ShowIn(Root, new EnergyPopup(_cards)); },
+            () => { if (_cards != null) _uiSystem.ShowIn(Root, new FreeGemsPopup(_cards, _config, _header.Purse)); });
         _header.Q<Button>(className: "menu-button").clicked += () =>
         {
             if (HomeView.Current == null) return;
@@ -84,11 +89,12 @@ public class CardPopup : BasePopup
         _page.Add(Kit.CornerBack(Close));
         _previous = AddArrow(-1);
         _next = AddArrow(1);
+        _page.Add(new GuideArrow(TipTarget));
     }
 
     Button AddArrow(int direction)
     {
-        var button = Kit.Button("", Kit.Role.Blue, Kit.Size.Icon, () => Step(direction));
+        var button = Kit.FlatButton("", () => Step(direction));
         button.AddToClassList("detail__arrow");
         button.AddToClassList(direction < 0 ? "detail__arrow--previous" : "detail__arrow--next");
         Add(button, "detail__chevron");
@@ -103,14 +109,17 @@ public class CardPopup : BasePopup
         _levelHold?.Cancel();
         _index = target;
         _card = _sequence[target];
+        _tip = TipKind.None;
         _bubbleHide?.Pause();
         _bubble.RemoveFromClassList("detail__bubble--shown");
         _levelScroll.scrollOffset = Vector2.zero;
         Refresh();
     }
 
-    // openShop: where LEVEL UP goes when the player is short of Dog Coin.
-    public void Bind(CardDef card, CardCollection cards, CardBattleConfig config, Action openShop, List<CardDef> sequence)
+    // openShop: where LEVEL UP goes when the player is short of Dog Coin. tip: what the player was sent here to do, its
+    // tab open and an arrow over its button until it is done.
+    public void Bind(CardDef card, CardCollection cards, CardBattleConfig config, Action openShop, List<CardDef> sequence,
+                     TipKind tip = TipKind.None)
     {
         _levelHold?.Cancel();
         if (_cards != null) _cards.Changed -= Refresh;
@@ -123,10 +132,42 @@ public class CardPopup : BasePopup
         _openShop = openShop;
         _header.Q<Button>(className: "menu-button").style.display =
             HomeView.Current == null ? DisplayStyle.None : DisplayStyle.Flex;
-        _gearShown = false;
+        _tip = tip;
+        _before = Standing();
+        _gearShown = GearTip;
         _bubble.RemoveFromClassList("detail__bubble--shown");
         _cards.Changed += Refresh;
         Refresh();
+    }
+
+    TipKind _tip;
+    string _before;   // how the card stood when the tip was given
+
+    bool GearTip => _tip is TipKind.Equip or TipKind.Promote or TipKind.Craft;
+
+    string Standing()
+    {
+        int filled = 0, slots = _cards.NextColor(_card)?.items?.Length ?? 0;
+        for (int i = 0; i < slots; i++) if (_cards.Slotted(_card.id, i)) filled++;
+        return $"{_cards.Owns(_card.id)}|{_cards.Level(_card.id)}|{_cards.Rank(_card.id)}|{_cards.Color(_card.id)}|{filled}";
+    }
+
+    // The button to tap for the tip, or the tab it is under.
+    VisualElement TipTarget()
+    {
+        if (_tip == TipKind.None || _card == null || _page.Q("card-reveal") != null) return null;
+        if (_page.Q("item-sources") is VisualElement open)
+            return _tip == TipKind.Craft ? open.Q<Button>(className: "btn--green") : null;
+        switch (_tip)
+        {
+            case TipKind.Unlock:
+            case TipKind.RankUp: return _rank.Q<Button>();
+            case TipKind.LevelUp: return _gearShown ? _levelTab : _levelActions.Q<Button>(className: "btn--green");
+            case TipKind.Equip: return _gearShown ? _slots.Q(className: "gear-slot--ready") : _gearTab;
+            case TipKind.Craft: return _gearShown ? _slots.Q(className: "gear-slot--craft") : _gearTab;
+            case TipKind.Promote: return _gearShown ? _gearActions.Q<Button>() : _gearTab;
+            default: return null;
+        }
     }
 
     public override void Close()
@@ -140,6 +181,7 @@ public class CardPopup : BasePopup
         _page.Q("card-reveal")?.RemoveFromHierarchy();
         _page.Q("item-sources")?.RemoveFromHierarchy();
         _levelHold?.Cancel();
+        _model.Clear3D();
         if (_cards != null) _cards.Changed -= Refresh;
         base.OnHide();
     }
@@ -162,20 +204,33 @@ public class CardPopup : BasePopup
         _levelRow.Q<Label>(className: "detail__level-key").text = _levelTab.text;
         _bubble.Q<Label>(className: "detail__bubble-text").text = L.Text("cards.cap");
         ShowTitle();
-        var portrait = CardPortrait.For(_card);
-        _model.image = portrait;
-        _model.scaleMode = CardPortrait.HasIllustration(_card) ? ScaleMode.ScaleAndCrop : ScaleMode.ScaleToFit;
-        _model.parent.EnableInClassList("detail__model--art", CardPortrait.HasIllustration(_card));
-        _model.tintColor = owned ? Color.white : Color.gray;
-        _model.style.display = portrait != null ? DisplayStyle.Flex : DisplayStyle.None;
+        ShowModel(owned);
 
         ShowRank(owned);
         ShowLevel(owned);
         ShowGear(owned);
         ShowTab(_gearShown);
+
+        // Made, the item is for putting on.
+        if (_tip == TipKind.Craft && _slots.Q(className: "gear-slot--ready") != null) _tip = TipKind.Equip;
+        else if (_tip != TipKind.None && Standing() != _before) _tip = TipKind.None;
     }
 
-    // The name, then the cost on the meat, or the passive tag for a card never played.
+    // The card's model, turned by dragging, showing off at a tap; its picture for a card without one.
+    void ShowModel(bool owned)
+    {
+        bool turns = _model.Show(_card, owned);
+        _model.style.display = turns ? DisplayStyle.Flex : DisplayStyle.None;
+        bool art = !turns && CardPortrait.HasIllustration(_card);
+        _picture.parent.EnableInClassList("detail__model--art", art);
+        var portrait = turns ? null : CardPortrait.For(_card);
+        _picture.image = portrait;
+        _picture.scaleMode = art ? ScaleMode.ScaleAndCrop : ScaleMode.ScaleToFit;
+        _picture.tintColor = owned ? Color.white : Color.gray;
+        _picture.style.display = portrait != null ? DisplayStyle.Flex : DisplayStyle.None;
+    }
+
+    // The name, then the cost on the meat, or the passive tag for a card never played; an admiral has neither.
     void ShowTitle()
     {
         _header.Title = CardFace.NameOf(_card).ToUpperInvariant();
@@ -191,7 +246,7 @@ public class CardPopup : BasePopup
             meat.Add(cost);
             _header.TitleExtra.Add(meat);
         }
-        else
+        else if (_card.kind == CardKind.Passive)
         {
             var tag = new Label(L.Text("cards.passive"));
             tag.AddToClassList("detail__tag");
@@ -264,10 +319,14 @@ public class CardPopup : BasePopup
         _levelRow.style.display = owned ? DisplayStyle.Flex : DisplayStyle.None;
         _level.text = _cards.Level(_card.id).ToString();
         var stats = new List<(string name, string value)>();
-        string info = Describe(stats);
-        _info.text = info;
-        _info.style.display = string.IsNullOrEmpty(info) ? DisplayStyle.None : DisplayStyle.Flex;
+        string effect = Effect(_card, stats);
+        _effect.text = Kit.Lines(effect);
+        _effect.style.display = string.IsNullOrEmpty(effect) ? DisplayStyle.None : DisplayStyle.Flex;
+        _face.image = CardPortrait.For(_card);
+        _face.tintColor = owned ? Color.white : Color.gray;
+        _info.text = Kit.Lines(CardFace.StoryOf(_card));
         _stats.Clear();
+        if (_card.kind == CardKind.Admiral) AddSkill(L.Text("cards.commanderSkill"), CommanderSkill(_card));
         foreach (var (name, value) in stats)
         {
             var row = new VisualElement();
@@ -292,22 +351,7 @@ public class CardPopup : BasePopup
         _levelHold = null;
         _levelActions.Clear();
         if (!owned) return;
-        if (_card.kind == CardKind.Admiral || _cards.CanEquipCard(_card)) _levelActions.Add(DeckButton());
         _levelActions.Add(LevelButton());
-    }
-
-    // Into the deck or out of it; an admiral takes the deck's admiral slot instead.
-    Button DeckButton()
-    {
-        bool inDeck = _cards.InDeck(_card.id);
-        bool admiral = _card.kind == CardKind.Admiral;
-        bool full = !inDeck && !admiral && _cards.Deck.Count >= _cards.DeckSize;
-        string text = admiral ? (inDeck ? L.Text("cards.activeAdmiral") : L.Text("cards.selectAdmiral"))
-            : inDeck ? L.Text("cards.remove") : full ? L.Text("cards.full") : L.Text("cards.add");
-        bool live = !full && !(admiral && inDeck);
-        var b = Kit.Button(text, live ? Kit.Role.Blue : Kit.Role.Grey, Kit.Size.Large, () => _cards.ToggleDeck(_card.id));
-        b.SetEnabled(live);
-        return b;
     }
 
     // LEVEL UP with its Dog Coin price. At the player's level it is grey and only explains why; short of Dog Coin
@@ -407,6 +451,7 @@ public class CardPopup : BasePopup
                     if (stock[id]-- > 0) available++;
                 }
                 view.EnableInClassList("gear-slot--ready", held);
+                view.EnableInClassList("gear-slot--craft", !held && PowerTip.Craftable(_cards, _card, slot));
                 var veil = Add(view, "gear-slot__veil");
                 var mark = Add(veil, "gear-mark");
                 Add(mark, held ? "gear-plus" : "detail__chevron");
@@ -458,7 +503,7 @@ public class CardPopup : BasePopup
                 levels.Add(i + 1);
         }
         var scroll = new ScrollView();
-        scroll.contentViewport.AddManipulator(new DragScrollManipulator(scroll));
+        Kit.Swipe(scroll);
         panel.Add(scroll);
         void Line(string text)
         {
@@ -510,32 +555,48 @@ public class CardPopup : BasePopup
         return e;
     }
 
-    // What the card does: a line or two of what it is, and its numbers at its level and gear now. An admiral's are
-    // its skill's.
-    string Describe(List<(string name, string value)> stats) => _card.kind == CardKind.Admiral
-        ? Lines(L.Text("cards.admiralSkill"), Describe(_card.AsSkill(), stats))
-        : Describe(_card, stats);
+    // What an admiral does as the commander, in a few words: his skills are named, their numbers left out.
+    static string CommanderSkill(CardDef admiral) => admiral.skill switch
+    {
+        CardKind.Hounds => L.Text("skill.hounds", admiral.troop.count),
+        CardKind.IceRain => L.Text("skill.iceRain"),
+        CardKind.Artillery => L.Text("skill.dragonPalm"),
+        _ => "",
+    };
 
-    string Describe(CardDef card, List<(string name, string value)> stats)
+    void AddSkill(string title, string text)
+    {
+        var row = new VisualElement();
+        row.AddToClassList("detail__skill");
+        var head = new Label(title);
+        head.AddToClassList("detail__skill-title");
+        row.Add(head);
+        var line = new Label(Kit.Lines(text));
+        line.AddToClassList("detail__skill-text");
+        line.AddToClassList("body-text");
+        row.Add(line);
+        _stats.Add(row);
+    }
+
+    // The card's numbers at its level and gear now, and what it does in a line or two; nothing more for a troop, whose
+    // numbers say it.
+    string Effect(CardDef card, List<(string name, string value)> stats)
     {
         int level = Mathf.Max(1, _cards.Level(card.id));
         float boost = card.StatsAt(level) * (1f + _cards.GearStats(card));
         switch (card.kind)
         {
             case CardKind.Troop:
-                stats.Add((L.Text("cards.troops"), card.troop.count.ToString()));
                 stats.Add((L.Text("cards.health"), $"{card.troop.hp * boost:0}"));
                 stats.Add((L.Text("cards.damage"), $"{card.troop.damage * boost:0}"));
-                stats.Add((L.Text("cards.interval"), $"{card.troop.attackInterval:0.##}s"));
-                stats.Add((L.Text("cards.range"), $"{card.troop.range:0.##}"));
-                stats.Add((L.Text("cards.speed"), $"{card.troop.speed:0.##}"));
-                stats.Add((L.Text("cards.armor"), $"{card.troop.armor:0.##}"));
+                stats.Add((L.Text("cards.attackSpeed"), CardFace.Pace(card.troop.attackInterval)));
+                stats.Add((L.Text("cards.range"), CardFace.Reach(card.troop.range)));
                 return null;
             case CardKind.Shooter:
                 stats.Add((L.Text("cards.health"), $"{card.shooter.structure.hp * boost:0}"));
                 stats.Add((L.Text("cards.damage"), $"{card.shooter.damage * boost:0}"));
-                stats.Add((L.Text("cards.range"), $"{card.shooter.range:0.##}"));
-                stats.Add((L.Text("cards.charge"), $"{card.shooter.charge:0.##}s"));
+                stats.Add((L.Text("cards.attackSpeed"), CardFace.Pace(card.shooter.charge)));
+                stats.Add((L.Text("cards.range"), CardFace.Reach(card.shooter.range)));
                 return L.Text("cards.shooterInfo");
             case CardKind.Wind:
                 stats.Add((L.Text("cards.strength"), $"{card.wind.strength * boost:0.##}"));
@@ -552,27 +613,16 @@ public class CardPopup : BasePopup
             case CardKind.Roller:
                 stats.Add((L.Text("cards.damageEach"), $"{card.roller.damage * boost:0}"));
                 return L.Text("cards.roller");
-            case CardKind.Tower:
-                var tower = Array.Find(_config.towers, t => t != null && t.id == card.tower)?.stats;
-                if (tower == null) return L.Text("cards.tower");
-                float critEvery = card.CritEveryAt(level), reach = card.RangeAt(level);
-                stats.Add((L.Text("cards.health"), $"{tower.structure.hp * boost:0}"));
-                stats.Add((tower.burst > 1 ? L.Text("cards.volley") : L.Text("cards.damage"),
-                    $"{tower.damage * boost:0}" + (tower.burst > 1 ? $" x{tower.burst}" : "")));
-                if (reach != 1f) stats.Add((L.Text("cards.range"), $"+{reach - 1f:P0}"));
-                if (critEvery > 0f) stats.Add((L.Text("cards.crit"), $"{critEvery:0.#}s, {card.critDamage:0.#}x"));
-                return L.Text("cards.tower");
             case CardKind.Fishing:
                 float twice = card.Perk(level, PerkKind.DoubleYield);
                 stats.Add((L.Text("cards.cooldown"), $"{card.CooldownAt(level):0.##}s"));
-                return Lines(L.Text("cards.fishingSpot", CardFace.NameOf(card)),
-                    L.Text("cards.fish", _config.fishMeat,
+                return Lines(L.Text("cards.fish", _config.fishMeat,
                         (_config.fishInterval * (1f - card.Perk(level, PerkKind.Interval))).ToString("0.##")),
                     twice > 0f ? L.Text("cards.double", twice.ToString("P0")) : null);
             case CardKind.Passive:
                 if (card.ArmorUpAt(level) > 0)
                     stats.Add((L.Text("cards.armor"), $"+{card.ArmorUpAt(level):0.##}"));
-                return Lines(L.Text("cards.passiveInfo"),
+                return Lines(
                     !string.IsNullOrEmpty(card.baseCamp) ? L.Text("cards.camp", card.camp.interval.ToString("0.#")) : null,
                     card.startGold > 0 ? L.Text("cards.gold", card.StartGoldAt(level)) : null,
                     card.giantBone > 0f ? L.Text("cards.giant", card.GiantBoneAt(level).ToString("P0"),
@@ -593,12 +643,6 @@ public class CardPopup : BasePopup
                 if (smoke > 0f) stats.Add((L.Text("cards.smoke"), $"{smoke:0.#}s, {card.artillery.smokeDps * boost:0}/s"));
                 return L.Text("cards.shell");
             }
-            case CardKind.IceRain:
-                stats.Add((L.Text("cards.freeze"), $"{card.frost.freeze * boost:0.##}s"));
-                stats.Add((L.Text("cards.frozenDamage"), $"+{card.frost.extraDamage:P0}"));
-                return L.Text("cards.iceRain");
-            case CardKind.Guard:
-                return L.Text("cards.guard");
             default:
                 return null;
         }

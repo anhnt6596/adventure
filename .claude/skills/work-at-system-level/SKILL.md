@@ -46,6 +46,13 @@ Not: a new class that makes its own objects. Ask, in this order:
 The same questions hold for everything else. Damage in an area was once written out four times in four files, each
 new skill copying the last; it is `Harm.Area` now.
 
+### Before drawing anything on a screen
+
+Open the demo of that screen (`Docs/ui-mockups/`) and its section in `Docs/design/UI_DESIGN.md`, and look for the shared
+piece that draws the same thing on another screen. The chest and the daily gifts each once drew rewards their own way
+while `RewardSlot`, made from the demo, was already on the results screen. When you correct one screen, check every other
+that shows the same kind of thing in the same pass.
+
 ## Bad code you come across
 
 While working, you will meet code that is patched, copied, or in the wrong layer (rules inside a view, content written
@@ -59,12 +66,26 @@ user expects you to see it and put it right yourself, not to be told.
 - **Complex** (it changes behaviour, touches many files or saved data, or another session is working in it): do not
   start, and do not stay silent. Tell the user what is wrong, where, what it costs the game, and how you would fix it.
 
+## Fixing a bug: ask why the code is there at all
+
+Before changing the line that went wrong, ask why it has to exist. "It found the wrong light" is not the question; "why
+does it go looking for a light?" is. A condition added to a search, or two copies of a bad idea merged into one, is still
+a patch. Remove the cause:
+
+- **What every scene needs is in the scene or the prefab** and assigned there (the sun: Sun Source). Never found at run
+  time, and never made when it is not found.
+- **Who owns a thing hands it over.** The ship knows who sits on it (`DogShip.Officer`), the match knows its camera
+  (`CardBattleMatch.View`). Do not search the hierarchy by name or type for what an owner can give, nor use `Camera.main`
+  where the owner is at hand.
+- After the fix, look for the same pattern elsewhere and put those right too.
+
 ## Where things go
 
 | The job | Its system |
 |---|---|
 | Keep anything after the game closes | `SaveService` with an `ISavable`. Never `PlayerPrefs` |
 | A player's setting | a property of `SettingsService`, with its default |
+| What high and low graphics differ in | `GraphicsQuality.Apply` |
 | Progress: owned, won, seen, done once | `CardCollection` (once-only things: `MarkTutorial` / `TutorialDone`) |
 | Numbers and content: cards, troops, levels, prizes | `CardBattleConfig` and its asset, never a constant for one card |
 | A new creature | an entry in the config's `troops` (`TroopDef`: id, look, numbers), sent out by its id (a wave's `troops`), never another field per kind |
@@ -75,17 +96,45 @@ user expects you to see it and put it right yourself, not to be told.
 | Stopping a troop in ice | `Troop.Freeze(seconds, extraDamage)`; the look is `BlockFigure.Frozen` and `IceCrust` |
 | A skill's own camera shot | `SkillShot` |
 | Damage to one target, or to all in an area | `Harm.Deal`, `Harm.Area` |
-| A burst, smoke, sparks | `Spray` and the recipes on it (`SpawnSmoke`, `HitSpark`), `BossFx`; an admiral's skill shares `SkillFx` |
+| A mesh of blocks built in code | `BlockMesh`; any other flat-faced mesh calls `FlatMesh.Weld` before upload |
+| A burst, smoke, sparks | `Spray` and the recipes on it (`SpawnSmoke`, `HitSpark`; `Collapse` for a big building coming down), `BossFx`; an admiral's skill shares `SkillFx` |
+| How big a character is, anywhere | its standard scale in `Resources/Models/ModelScales`, read with `ModelScales.Of` |
+| A 3D model shown in the UI | `ModelStudio` (its light: `StudioLight`), framed by `CardPortrait` |
+| Another light for one camera only | `SceneLighting`: holds the scene's, puts it back after |
 | A new asset file, or loading one | its kind's folder and name; `AssetService`, `ModelKey`: Docs/tech/ARCHITECTURE.md, "Assets: folders and names" |
 | Text the player reads | `Core.UI.L` and `Script/Editor/Dialogue.csv`, both languages |
-| Buttons, panels, popups | `Kit` and the UI system, their existing styles |
+| A prize shown as a picture | `PrizeIcon.Of` |
+| A card's shard progress | `CardFace.ShardBar(card, cards)` |
+| Several lines of body text | `Kit.Lines` |
+| Buttons, panels, popups | `Kit` and its styles; a popup opens only through `UISystem`: `Show<T>()`, or `ShowIn(view, popup)` when built in code; a scrolling list is `Kit.Swipe(view)`, never a bar and never its own pointer handling |
+| Showing rewards | `RewardSlot` tiles; a list of what was just given is `RewardPopup`; only the bare picture is `PrizeIcon`. Shards are never drawn as a whole card |
+| A big moment's ribbon, rays, sparks, things landing | `Reveal` |
+| Teaching a step in battle, the game stopped and one thing lit | `GuideStage` (`TapCardGuide`, `HutLesson`); in the lobby `HomeGuide` |
+| Pointing at a button without forcing it | `GuideArrow` |
+| What the player could do now to be stronger | `PowerTip.Best`; `CardPopup.Bind(tip:)` opens on it |
+| A 3D model inside the UI | `ModelView` for a card, turned by dragging; `ModelStudio` for any other picture filmed live |
+| A chest drawn in the UI | `ChestPicture`, its lid opening |
+| A two-way setting in a popup | `Kit.Choice` |
 | A button on screen for the Unity editor only | `EditorUi`, inside `#if UNITY_EDITOR`: crude on purpose, never `Kit` |
+| A view the player drags: running on when let go | `DragGlide` |
 | Testing it | the feature's window under DogvsCat/Cheats |
 
 When a system is added, or one here changes, change this table in the same pass.
 
+## When the user corrects the same thing twice
+
+The second correction means the first fix was made in the wrong place. Do not adjust again. Stop and:
+
+1. Say to yourself what property it is really about ("how big each character is"), not the screen it showed on.
+2. List every place that sets that property (search all of them, not only the one complained of).
+3. Give it one owner, point every place at it, delete the copies.
+4. Look at the result yourself, all the cases side by side (render it, draw it), before the user has to.
+
+"Compiles" and "done" are not the goal; the user should not have to come back to it.
+
 ## Signs you are doing it wrong
 
+- A size, scale, angle or place typed where a thing is shown, when the thing has it of its own.
 - `PlayerPrefs`, or a new `static class` that holds state.
 - An `if` on one card's, level's or character's id inside shared code.
 - A second copy of something a sibling feature already does.
@@ -93,6 +142,10 @@ When a system is added, or one here changes, change this table in the same pass.
 - `new GameObject` and `Destroy` for something that happens again and again.
 - "Saved to disk" that DogvsCat/Save/Clear does not clear.
 - The same bug can still happen to the sibling after your fix.
+- You go round a system because it lacks your case, instead of adding the case to it.
+- `Find...`, `GetComponentsInChildren` with a name check, or "find it, else create it", for something an owner or the
+  scene should hold.
+- Your fix is one more `if` in front of code you never questioned.
 - You are about to write "tạm thời" or "sau này chuyển sang".
 
 ## Before reporting

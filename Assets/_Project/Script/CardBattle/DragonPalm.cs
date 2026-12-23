@@ -15,11 +15,9 @@ public static class DragonPalm
 
     static DragonPalmVisual Master(DogShip ship)
     {
-        if (ship == null) return null;
-        foreach (var actor in ship.GetComponentsInChildren<AdmiralFigure>())
-            if (actor.name == "AdmiralBang")
-                return actor.TryGetComponent(out DragonPalmVisual visual) ? visual : actor.gameObject.AddComponent<DragonPalmVisual>();
-        return null;
+        var actor = ship != null ? ship.Officer("Bang") : null;
+        if (actor == null) return null;
+        return actor.TryGetComponent(out DragonPalmVisual visual) ? visual : actor.gameObject.AddComponent<DragonPalmVisual>();
     }
 
     // False when no Guild Master sits on the ship, or he is still at his last cast. follow: a camera to go with the
@@ -37,7 +35,8 @@ public static class DragonPalm
         {
             if (main && mark != null) Object.Destroy(mark.gameObject);
             spot.y = 0f;
-            Harm.Area(spot, main ? radius : small, team, (main ? stats.damage : stats.shrapnelDamage) * scale, DamageKind.Physical);
+            Harm.Area(spot, main ? radius : small, team, (main ? stats.damage : stats.shrapnelDamage) * scale, DamageKind.Physical,
+                full: main ? stats.fullDamageWithin : 1f);
         });
         if (!cast) return false;
         mark = BattleVisual.Ring(parent, radius, Gold);

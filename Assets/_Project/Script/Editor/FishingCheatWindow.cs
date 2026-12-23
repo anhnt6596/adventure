@@ -2,7 +2,7 @@ using UnityEditor;
 using UnityEngine;
 
 // Dev tool: during a match with the Fishing Dog in the deck, land a catch at once instead of waiting for the next:
-// one fisher's, or every fisher's (on the ship each slot played has its own).
+// one fisher's, or every fisher's (on the ship each slot played has its own); or have a fish leap onto the ship.
 public class FishingCheatWindow : EditorWindow
 {
     [MenuItem("DogvsCat/Cheats/Fishing")]
@@ -12,6 +12,14 @@ public class FishingCheatWindow : EditorWindow
 
     void OnGUI()
     {
+        var ship = EditorApplication.isPlaying ? FindFirstObjectByType<DogShip>() : null;
+        if (ship != null)
+        {
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("A fish leaps aboard", GUILayout.Height(24))) ship.FishLeapsIn(8f, big: false);
+            if (GUILayout.Button("A big one", GUILayout.Height(24))) ship.FishLeapsIn(8f, big: true);
+            EditorGUILayout.EndHorizontal();
+        }
         var fishers = EditorApplication.isPlaying
             ? FindObjectsByType<Fisher>()
             : new Fisher[0];

@@ -112,16 +112,13 @@ public partial class HomeView
             stats.Add(dot);
         }
         summary.Add(stats);
-        if (!owned || card.kind != CardKind.Guard)
-        {
-            if (owned && !_cards.NextRankShards(card, out need)) need = 0;
-            var progress = CardFace.ShardBar(have, need);
-            progress.AddToClassList("collection-progress");
-            var icon = new VisualElement();
-            icon.AddToClassList("collection-shard");
-            summary.Add(progress);
-            summary.Add(icon);
-        }
+        if (owned && !_cards.NextRankShards(card, out need)) need = 0;
+        var progress = CardFace.ShardBar(have, need);
+        progress.AddToClassList("collection-progress");
+        var icon = new VisualElement();
+        icon.AddToClassList("collection-shard");
+        summary.Add(progress);
+        summary.Add(icon);
         return cell;
     }
 }

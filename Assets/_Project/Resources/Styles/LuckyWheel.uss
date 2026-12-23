@@ -14,8 +14,12 @@
     background-image:url("../../UI/Icons/wheel-rim.png");
 }
 .lw-arm { position:absolute; left:0; top:0; width:100%; height:100%; align-items:center; }
+.lw-slice, .lw-slice-shade { position:absolute; width:326px; height:416px; -unity-background-scale-mode: stretch-to-fill; }
+.lw-slice { top:104px; background-image:url("../../UI/Icons/wheel-slice.png"); }
+.lw-slice-shade { left:0; top:0; background-image:url("../../UI/Icons/wheel-slice-shade.png"); }
+.lw-arm--won .lw-slice-shade { background-image:url("../../UI/Icons/wheel-slice-won.png"); }
 .lw-item { position:absolute; top:154px; width:130px; height:130px; }
-.lw-item.lw-great { width:150px; height:150px; top:144px; -unity-background-image-tint-color:#ffe375; }
+.lw-item.lw-great { width:150px; height:150px; top:144px; }
 .lw-stars { position:absolute; top:263px; flex-direction:row; }
 .lw-star { width:41px; height:41px; }
 .lw-amount, .lw-title, .lw-clock, .lw-caption {
@@ -62,7 +66,8 @@
 }
 .lw-heading { font-size:54px; }
 .lw-loot { margin:32px 0 16px; width:260px; height:260px; align-items:center; justify-content:center;
-    background-color:#ffde75; border-radius:130px; }
+    -unity-background-image-tint-color:#ffe266; }
+.lw-loot .rays { width:350px; height:350px; -unity-background-image-tint-color:rgba(255,165,30,.75); }
 .lw-large { width:228px; height:228px; border-radius:32px; }
 .lw-reward { font-size:38px; height:108px; width:100%; white-space:normal; }
 .lw-box .btn { width:540px; height:116px; font-size:44px; }

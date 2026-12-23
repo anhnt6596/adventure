@@ -32,16 +32,16 @@ public partial class HomeView : UIView
     readonly Label _coins, _battleEmpty, _deckAverage, _levelName;
     readonly VisualElement _shopGrid;
     readonly VisualElement _battleDeck, _deckGrid, _admiralSlot, _admiralBand, _collectionGrid, _menu, _swapBanner, _levelPath;
-    readonly PageHeader _cardsHeader;
+    readonly PageHeader _cardsHeader, _shopHeader;
     const float DeckZoom = 150f / CardFace.Width;    // the deck's slots, smaller than the list's cards
     const float StripZoom = 86f / CardFace.Width;    // the deck under the stage
     readonly Button _battleButton, _stored;
-    readonly VisualElement _storedIcon, _playerXp;
+    readonly VisualElement _playerXp;
     readonly Button _quests, _achievements;
     readonly Label _questsReady, _achievementsReady;
-    readonly Label _playerLevel, _wheelSpins, _loginReady, _cardsNotice, _adGemsLeft, _energyCount, _energyNext;
+    readonly Label _playerLevel, _cardsNotice, _energyCount, _energyNext;
     readonly Button _skipButton;
-    readonly Button _adGems;
+    readonly Button _adGems, _wheelTag, _dailyTag;
     readonly Label _storedCount;
     readonly Dictionary<Page, (Button tab, VisualElement page)> _pages = new Dictionary<Page, (Button, VisualElement)>();
 
@@ -49,7 +49,6 @@ public partial class HomeView : UIView
     CardBattleConfig _config;
     IUISystem _ui;
     Action<int> _battle;
-    Action _training;
     Page _page = Page.Battle;
     DogIsland _dogIsland;
     Page _back = Page.Battle;   // where the Cards page's back button returns
@@ -58,7 +57,6 @@ public partial class HomeView : UIView
     CardDef _using;       // the card waiting for a deck slot to swap into
     readonly ScrollView _cardsScroll;
     readonly Dictionary<string, VisualElement> _collectionFaces = new Dictionary<string, VisualElement>();
-    readonly Dictionary<string, VisualElement> _deckFaces = new Dictionary<string, VisualElement>();
     readonly VisualElement _deckTabsBattle, _deckTabsCards, _deckEditor;
     bool _editingDeck;
     HomeGuide _tutorial;
@@ -71,25 +69,21 @@ public partial class HomeView : UIView
         _root = root;
         _coins = root.Q<Label>("coins");
         _stored = root.Q<Button>("stored-chests");
-        _storedIcon = root.Q<VisualElement>("stored-icon");
         _storedCount = root.Q<Label>("stored-count");
         _playerLevel = root.Q<Label>("player-level");
         _cardsNotice = root.Q<Label>("cards-notice");
         _playerXp = root.Q<VisualElement>("player-xp");
         _stored.clicked += OpenStored;
-        _wheelSpins = root.Q<Label>("wheel-spins");
-        _loginReady = root.Q<Label>("login-ready");
-        _adGemsLeft = root.Q<Label>("ad-gems-left");
         _adGems = root.Q<Button>("ad-gems");
         _adGems.clicked += OpenFreeGems;
         _quests = root.Q<Button>("quests");
         _achievements = root.Q<Button>("achievements");
         _questsReady = root.Q<Label>("quests-ready");
         _achievementsReady = root.Q<Label>("achievements-ready");
-        _quests.clicked += () => { if (_cards != null) _root.Add(new GoalsPopup(_cards, _config, false)); };
-        _achievements.clicked += () => { if (_cards != null) _root.Add(new GoalsPopup(_cards, _config, true)); };
-        root.Q<Button>("daily-login").clicked += () => { if (_cards != null) _root.Add(new DailyLogin(_cards, _config)); };
-        root.Q<Button>("lucky-wheel").clicked += OpenWheel;
+        _quests.clicked += () => { if (_cards != null) Open(new GoalsPopup(_cards, _config, _ui, false)); };
+        _achievements.clicked += () => { if (_cards != null) Open(new GoalsPopup(_cards, _config, _ui, true)); };
+        (_dailyTag = root.Q<Button>("daily-login")).clicked += OpenDaily;
+        (_wheelTag = root.Q<Button>("lucky-wheel")).clicked += OpenWheel;
         _gems = root.Q<Label>("gems");
         _battleEmpty = root.Q<Label>("battle-empty");
         _deckAverage = root.Q<Label>("deck-average");
@@ -104,10 +98,7 @@ public partial class HomeView : UIView
         _deckEditor = root.Q<VisualElement>("deck-editor");
         var scroll = _cardsScroll = root.Q<ScrollView>("cards-scroll");
         scroll.contentContainer.AddToClassList("cards-list__content");
-        scroll.verticalScrollerVisibility = ScrollerVisibility.Hidden;
-        scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
-        var dragScroll = new DragScrollManipulator(scroll);
-        scroll.contentViewport.AddManipulator(dragScroll);
+        var dragScroll = Kit.Swipe(scroll);
         _drag = new DeckDrag(root, dragScroll);
         _menu = root.Q<VisualElement>("card-menu");
         _swapBanner = root.Q<VisualElement>("swap-banner");
@@ -119,7 +110,7 @@ public partial class HomeView : UIView
         _skipButton.clicked += Skip;
         _energyCount = root.Q<Label>("energy-count");
         _energyNext = root.Q<Label>("energy-next");
-        root.Q<Button>("energy").clicked += () => { if (_cards != null) _root.Add(new EnergyPopup(_cards)); };
+        root.Q<Button>("energy").clicked += OpenEnergy;
         root.schedule.Execute(ShowEnergy).Every(1000);
         var cancel = root.Q<Button>("swap-cancel");
         Kit.Dress(cancel, Kit.Role.Blue, Kit.Size.Medium);
@@ -127,7 +118,9 @@ public partial class HomeView : UIView
 
         // The Cards page's frame: header, sort and corner back button.
         var cardsPage = root.Q<VisualElement>("page-cards");
-        _cardsHeader = new PageHeader("", () => { if (_cards != null) _root.Add(new EnergyPopup(_cards)); });
+        _cardsHeader = new PageHeader("", OpenEnergy, OpenFreeGems);
+        _shopHeader = new PageHeader("", OpenEnergy, OpenFreeGems);
+        root.Q<VisualElement>("page-shop").Add(_shopHeader);
         cardsPage.Add(_cardsHeader);
         Kit.Dress(root.Q<Button>("sort-button"), Kit.Role.Blue, Kit.Size.Icon);
         cardsPage.Add(Kit.CornerBack(() => Show(_back)));
@@ -162,24 +155,28 @@ public partial class HomeView : UIView
         SetupLobby();
     }
 
-    // training: starts the practice match, outside the stage.
     // Battle results reload the scene before the lobby can open its requested tab.
-    static bool _shopOnNextBind;
-    internal static void RequestShopOnReturn() => _shopOnNextBind = true;
+    static (Page page, bool editDeck)? _asked;
+    internal static void RequestShopOnReturn() => _asked = (Page.Shop, false);
+    internal static void RequestDeckOnReturn() => _asked = (Page.Cards, true);
+    // For the editor's stage window: the homecoming plays when the lobby next opens, seen before or not.
+    static bool _homecomingAsked;
+    internal static void RequestHomecoming() => _homecomingAsked = true;
 
-    public void Bind(CardCollection cards, CardBattleConfig config, IUISystem ui, Action<int> battle, Action training)
+    public void Bind(CardCollection cards, CardBattleConfig config, IUISystem ui, Action<int> battle)
     {
         if (_cards != null) _cards.Changed -= Rebuild;
+        if (_ui != null) _ui.PopupsChanged -= MakeWay;
         _cards = cards;
         _config = config;
         _ui = ui;
+        _ui.PopupsChanged += MakeWay;
         _battle = battle;
-        _training = training;
         _cards.Changed += Rebuild;
         Current = this;
-        var initialPage = _shopOnNextBind ? Page.Shop : _page;
-        _shopOnNextBind = false;
-        Show(initialPage);
+        var (page, editDeck) = _asked ?? (_page, false);
+        _asked = null;
+        Show(page, editDeck);
     }
 
     public override void OnHide()
@@ -188,6 +185,12 @@ public partial class HomeView : UIView
         _dogIsland = null;
         _homecoming?.Cancel();
         ClosePreparation();
+        // They hold this scene's collection: the next one, bound when the lobby opens again, gets its own.
+        _tutorial?.RemoveFromHierarchy();
+        _tutorial = null;
+        _levelUp?.RemoveFromHierarchy();
+        _levelUp = null;
+        if (_ui != null) _ui.PopupsChanged -= MakeWay;
         if (Current == this) Current = null;
         if (_cards != null) _cards.Changed -= Rebuild;
         base.OnHide();
@@ -205,6 +208,7 @@ public partial class HomeView : UIView
         _swapBanner.Q<Button>("swap-cancel").text = L.Text("cards.cancel");
         if (page == Page.Cards) _cardsScroll.scrollOffset = Vector2.zero;
         _page = page;
+        _wallet.style.display = page == Page.Battle ? DisplayStyle.Flex : DisplayStyle.None;   // the others have theirs in the header
         _using = null;
         CloseMenu();
         foreach (var kv in _pages)
@@ -222,18 +226,14 @@ public partial class HomeView : UIView
         if (_cards == null) return;
         _playerXp.style.width = Length.Percent(_cards.XpToNext > 0 ? 100f * _cards.Xp / _cards.XpToNext : 100f);
         BuildStored();
-        _cardsNotice.style.display = _cards.AnyActionable() ? DisplayStyle.Flex : DisplayStyle.None;
+        _cardsNotice.style.display = _cards.AnyCardReady ? DisplayStyle.Flex : DisplayStyle.None;
         ShowLevelUp();
         StartTutorial();
-        UpdateWheelBadge();
-        _loginReady.style.display = _cards.LoginReady ? DisplayStyle.Flex : DisplayStyle.None;
+        ShowFreeTags();
         var goals = _cards.GoalsOpen ? DisplayStyle.Flex : DisplayStyle.None;
         _quests.style.display = _achievements.style.display = goals;
         _questsReady.style.display = _cards.AnyQuestReady ? DisplayStyle.Flex : DisplayStyle.None;
         _achievementsReady.style.display = _cards.AnyAchievementReady ? DisplayStyle.Flex : DisplayStyle.None;
-        int adsLeft = _cards.AdGemsLeft;
-        _adGemsLeft.text = adsLeft.ToString();
-        _adGems.style.display = adsLeft > 0 ? DisplayStyle.Flex : DisplayStyle.None;
 
         BuildStage();
         BuildShop();
@@ -243,9 +243,9 @@ public partial class HomeView : UIView
         _deckTabsBattle.Add(edit);
 
         _cardsHeader.Show(_cards);
+        _shopHeader.Show(_cards);
         bool showDeck = _editingDeck || _using != null;
         _deckEditor.style.display = showDeck ? DisplayStyle.Flex : DisplayStyle.None;
-        _deckFaces.Clear();
         if (showDeck) BuildDeckEditor();
         BuildCollection();
         _swapBanner.EnableInClassList("swap-banner--shown", _using != null);
@@ -276,7 +276,6 @@ public partial class HomeView : UIView
                 face.EnableInClassList("card--swap-target", _using != null);
                 view.RegisterCallback<ClickEvent>(e => { if (_using != null) SwapInto(slot); else OpenMenu(card, face); });
                 if (_using == null) Draggable(view, face, card, DeckZoom, deckSlot: slot);
-                _deckFaces[card.id] = face;
                 _deckGrid.Add(view);
             }
             else
@@ -295,10 +294,21 @@ public partial class HomeView : UIView
             var locked = new VisualElement();
             locked.AddToClassList("deck-hole");
             locked.AddToClassList("deck-hole--locked");
-            var text = new Label(reached ? $"{L.Text("cards.unlock")}\n{next.coins}\nDOG COIN" : L.Text("cards.slotLevel", next.level));
+            var text = new Label(reached ? L.Text("cards.unlock") : L.Text("cards.slotLevel", next.level));
             text.AddToClassList("slot-lock");
             text.EnableInClassList("slot-lock--ready", reached && _cards.CanOpenSlot());
             locked.Add(text);
+            if (reached)
+            {
+                var coin = new VisualElement();
+                coin.AddToClassList("slot-lock__coin");
+                coin.AddToClassList("icon--coin");
+                locked.Add(coin);
+                var price = new Label(next.coins.ToString());
+                price.AddToClassList("slot-lock");
+                price.EnableInClassList("slot-lock--ready", _cards.CanOpenSlot());
+                locked.Add(price);
+            }
             locked.RegisterCallback<ClickEvent>(_ => _cards.OpenSlot());
             _deckGrid.Add(locked);
         }
@@ -336,18 +346,16 @@ public partial class HomeView : UIView
 
     void AddToList(VisualElement row, CardDef card)
     {
-        bool guided = _tutorial is TowerTutorial guide && guide.panel != null && guide.Guides(card);
         float zoom = _collectionRows ? 172f / CardFace.Width : 0.94f;
         Action unlock = null;
-        if (!_collectionRows && !guided && _cards.CanUnlock(card))
+        if (!_collectionRows && _cards.CanUnlock(card))
             unlock = () => CardFace.Unlock(_pages[Page.Cards].page, card, _cards);
         var face = CardFace.Card(card, _cards, zoom, unlock);
         var cell = _collectionRows ? CollectionRow(card, face) : face;
         cell.RegisterCallback<ClickEvent>(_ =>
         {
             if (_using != null) return;
-            if (_editingDeck || _tutorial is TowerTutorial tower && tower.panel != null && tower.Guides(card))
-                OpenMenu(card, face);
+            if (_editingDeck) OpenMenu(card, face);
             else OpenDetails(card);
         });
         if (_editingDeck && _cards.Owns(card.id) && _using == null) Draggable(face, face, card, zoom);
@@ -355,63 +363,102 @@ public partial class HomeView : UIView
         row.Add(cell);
     }
 
-    // The shop: each chest with what is in it, and Open while it is free, else the time left; then the bundles.
+    // The chests: each with what is in it, opened free when its time has come, else for gems; then the bundles.
     // Each shows once its Shop After Level levels have been won.
-    readonly List<(ChestDef chest, Label timer, Button open)> _offers = new List<(ChestDef, Label, Button)>();
+    readonly List<(ChestDef chest, Label timer, Button free, Button gems)> _offers = new List<(ChestDef, Label, Button, Button)>();
     readonly List<(ShopBundle bundle, Button buy)> _bundles = new List<(ShopBundle, Button)>();
 
     void BuildShop()
     {
         _shopGrid.Clear();
         _offers.Clear();
+        _bundles.Clear();
         foreach (var chest in _config.chests)
         {
             if (chest == null || !chest.inShop || !_cards.LevelOpen(chest.shopAfterLevel)) continue;
-            var offer = new VisualElement();
-            offer.AddToClassList("offer");
-            offer.Add(ChestPopup.Chest(chest.color, 1f));
-            var name = new Label(chest.displayName);
-            name.AddToClassList("offer__name");
-            offer.Add(name);
-            var chances = new System.Text.StringBuilder();
-            foreach (var r in chest.starChances) chances.Append(chances.Length > 0 ? " · " : "").Append($"{r.stars}★ {r.chance:P0}");
-            var inside = new Label($"{chest.cards} cards\n{chances}");
-            inside.AddToClassList("offer__inside");
-            offer.Add(inside);
-            var timer = new Label();
-            timer.AddToClassList("offer__timer");
-            offer.Add(timer);
             var c = chest;
-            var open = new Button(() => Open(c));
-            open.AddToClassList("offer__buy");
-            offer.Add(open);
-            _offers.Add((chest, timer, open));
-            _shopGrid.Add(offer);
+            var offer = Offer(PrizeText.ChestName(chest), chest, 1);
+            Line(offer, "offer__inside", L.Text("shop.shards", chest.cards));
+            Chances(offer, chest);
+            var timer = Line(offer, "offer__timer", "");
+            var free = Kit.Button(L.Text("shop.free"), Kit.Role.Green, Kit.Size.Large, () => Open(c));
+            Kit.Invite(free);
+            offer.Add(free);
+            var gems = Kit.Button("", Kit.Role.Blue, Kit.Size.Large, () => { if (_cards.CanOpenChest(c)) Open(c); else OpenFreeGems(); });
+            Kit.Price(gems, L.Text("shop.open"), "icon--gem", chest.gemPrice, false);
+            offer.Add(gems);
+            _offers.Add((chest, timer, free, gems));
         }
-        _bundles.Clear();
         foreach (var bundle in _config.bundles)
         {
             var chest = bundle != null ? _cards.BundleChest(bundle) : null;
             if (chest == null || !_cards.LevelOpen(bundle.shopAfterLevel)) continue;
-            var offer = new VisualElement();
-            offer.AddToClassList("offer");
-            offer.Add(ChestPopup.Chest(chest.color, 1f));
-            var name = new Label(bundle.displayName);
-            name.AddToClassList("offer__name");
-            offer.Add(name);
-            var inside = new Label($"{bundle.count} x {chest.displayName}" +
-                                   (bundle.guaranteedCount > 0 ? $"\n{bundle.guaranteedCount} {bundle.guaranteedStars}★ guaranteed" : ""));
-            inside.AddToClassList("offer__inside");
-            offer.Add(inside);
             var b = bundle;
-            var buy = new Button(() => Buy(b)) { text = $"Buy for {bundle.gemPrice} Gems" };
-            buy.AddToClassList("offer__buy");
-            buy.AddToClassList("offer__buy--gems");
+            var offer = Offer(BundleName(bundle), chest, bundle.count);
+            Line(offer, "offer__inside", L.Text("shop.shards", chest.cards * bundle.count));
+            Chances(offer, chest);
+            Line(offer, "offer__timer", bundle.guaranteedCount > 0
+                ? L.Text("shop.sure", bundle.guaranteedCount, bundle.guaranteedStars) : "");
+            var buy = Kit.Button("", Kit.Role.Purple, Kit.Size.Large, () => { if (_cards.CanBuyBundle(b)) Buy(b); else OpenFreeGems(); });
+            Kit.Price(buy, L.Text("shop.open"), "icon--gem", bundle.gemPrice, false);
             offer.Add(buy);
             _bundles.Add((bundle, buy));
-            _shopGrid.Add(offer);
         }
         RefreshOffers();
+    }
+
+    string BundleName(ShopBundle bundle) => $"{bundle.count} × {PrizeText.ChestName(_cards.BundleChest(bundle))}";
+
+    VisualElement Offer(string name, ChestDef chest, int count)
+    {
+        var offer = new VisualElement();
+        offer.AddToClassList("offer");
+        offer.EnableInClassList("offer--many", count > 1);
+        Line(offer, "offer__name", name);
+        var show = Piece(offer, "offer__show");
+        Piece(show, "offer__light").style.backgroundImage = Kit.Glow;
+        var pile = Piece(show, "offer__pile");
+        // One chest in the middle, or a heap of three with how many there are.
+        foreach (var (x, y, size) in count > 1
+            ? new[] { (10f, 10f, 230f), (240f, 10f, 230f), (105f, 50f, 260f) } : new[] { (90f, 0f, 300f) })
+        {
+            var picture = new ChestPicture(chest);
+            picture.style.left = x;
+            picture.style.top = y;
+            picture.style.width = picture.style.height = size;
+            pile.Add(picture);
+        }
+        if (count > 1) Line(show, "offer__times", "×" + count);
+        _shopGrid.Add(offer);
+        return offer;
+    }
+
+    static VisualElement Piece(VisualElement parent, string cls)
+    {
+        var piece = new VisualElement { pickingMode = PickingMode.Ignore };
+        piece.AddToClassList(cls);
+        parent.Add(piece);
+        return piece;
+    }
+
+    static Label Line(VisualElement parent, string cls, string text)
+    {
+        var line = new Label(text) { pickingMode = PickingMode.Ignore };
+        line.AddToClassList(cls);
+        parent.Add(line);
+        return line;
+    }
+
+    // How likely each start star is, for one card.
+    static void Chances(VisualElement offer, ChestDef chest)
+    {
+        var row = Piece(offer, "offer__chances");
+        foreach (var chance in chest.starChances)
+        {
+            var one = Piece(row, "offer__chance");
+            for (int i = 0; i < chance.stars; i++) Piece(one, "offer__star");
+            one.Add(new Label($"{Mathf.RoundToInt(chance.chance * 100f)}%"));
+        }
     }
 
     void ShowEnergy()
@@ -426,40 +473,43 @@ public partial class HomeView : UIView
     void Skip()
     {
         if (_cards == null || _level < 0 || !_cards.CanSkip(_level)) return;
-        var rewards = new List<(Prize prize, string card)>();
         var items = new List<string>();
-        var (coins, xp, _) = _cards.Skip(_level, rewards, items);
-        _root.Add(new SkipPopup(_level, coins, xp, rewards, items, _cards, _config));
+        var (coins, xp) = _cards.Skip(_level, items);
+        Open(RewardPopup.Skipped(_level, coins, xp, items, _cards));
     }
 
-    void UpdateWheelBadge()
+    // These labels stand on the island only while there is something free to take there. The building opens its feature
+    // at any time.
+    void ShowFreeTags()
     {
-        int spins = _cards.WheelFreeLeft + _cards.WheelAdsLeft;
-        _wheelSpins.text = spins.ToString();
-        _wheelSpins.style.display = spins > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+        static void Show(VisualElement tag, bool on) => tag.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+        Show(_wheelTag, _cards.WheelFreeLeft > 0);   // a turn for an ad does not count
+        Show(_adGems, _cards.AdGemsLeft > 0);
+        Show(_dailyTag, _cards.LoginReady);
     }
 
     void RefreshOffers()
     {
         if (_cards == null) return;
-        UpdateWheelBadge();
-        foreach (var (chest, timer, open) in _offers)
+        ShowFreeTags();
+        foreach (var (chest, timer, free, gems) in _offers)
         {
             var wait = _cards.ChestWait(chest);
-            bool free = wait <= TimeSpan.Zero;
-            timer.text = free ? "Free now!" : $"Free in {(int)wait.TotalHours}:{wait.Minutes:00}:{wait.Seconds:00}";
-            open.text = free ? "Open (free)" : $"Open for {chest.gemPrice} Gems";
-            open.EnableInClassList("offer__buy--gems", !free);
-            open.SetEnabled(_cards.CanOpenChest(chest));
+            bool ready = wait <= TimeSpan.Zero;
+            timer.text = ready ? "" : L.Text("shop.wait", $"{(int)wait.TotalHours}:{wait.Minutes:00}:{wait.Seconds:00}");
+            free.style.display = ready ? DisplayStyle.Flex : DisplayStyle.None;
+            gems.style.display = ready ? DisplayStyle.None : DisplayStyle.Flex;
+            gems.Q<Label>(className: "btn__amount").EnableInClassList("btn__amount--short", !_cards.CanOpenChest(chest));
         }
-        foreach (var (bundle, buy) in _bundles) buy.SetEnabled(_cards.CanBuyBundle(bundle));
+        foreach (var (bundle, buy) in _bundles)
+            buy.Q<Label>(className: "btn__amount").EnableInClassList("btn__amount--short", !_cards.CanBuyBundle(bundle));
     }
 
     void Buy(ShopBundle bundle)
     {
         var drops = _cards.BuyBundle(bundle);
         if (drops == null) return;
-        _ui?.Show<ChestPopup>()?.Bind(_cards.BundleChest(bundle), drops, _cards, _config, title: bundle.displayName);
+        _ui?.Show<ChestPopup>()?.Bind(_cards.BundleChest(bundle), drops, _cards, _config, title: BundleName(bundle));
     }
 
     const string HomecomingId = "story.homecoming";
@@ -472,13 +522,8 @@ public partial class HomeView : UIView
         var cards = _cards;
         try
         {
-            await DialogueService.Play(_root, source.Token,
-                (TroopFigure.GuardDog, "speaker.deckhand", true, "homecoming.pier"),
-                (TroopFigure.WizardDog, "speaker.elder", false, "homecoming.leaving"),
-                (TroopFigure.WizardDog, "speaker.elder", false, "homecoming.yard"),
-                (TroopFigure.WizardDog, "speaker.elder", false, "homecoming.raid"),
-                (TroopFigure.WizardDog, "speaker.elder", false, "homecoming.tide"),
-                (TroopFigure.GuardDog, "speaker.deckhand", true, "homecoming.promise"));
+            if (_page != Page.Battle) Show(Page.Battle);
+            await Homecoming.Run(_root, _dogIsland, cards.Admiral, source.Token);
             source.Token.ThrowIfCancellationRequested();
             cards.MarkTutorial(HomecomingId);
         }
@@ -490,15 +535,16 @@ public partial class HomeView : UIView
     }
 
     // Once the level-up popup is out of the way and no other guide is running: back from the intro, the guide to
-    // the free chest that gives the first new card, then the one into Level 1.
+    // the free chest that gives the first new card, then the one into Level 1; after it, the one to unlocking a card.
     void StartTutorial()
     {
         if (_homecoming != null) return;
         if (_tutorial != null && _tutorial.panel != null || _levelUp != null && _levelUp.panel != null) return;
         _tutorial = null;
-        if (_cards.TutorialDone(IntroScript.Id) && !_cards.TutorialDone(HomecomingId)
+        if (_homecomingAsked || _cards.TutorialDone(IntroScript.Id) && !_cards.TutorialDone(HomecomingId)
             && !_cards.LevelOpen(1) && !_cards.TutorialDone(FirstChestTutorial.Id))
         {
+            _homecomingAsked = false;
             PlayHomecoming().Forget();
             return;
         }
@@ -506,43 +552,25 @@ public partial class HomeView : UIView
         if (_cards.FirstChestDue && free != null) _tutorial = new FirstChestTutorial(this, _cards, free.id);
         else if (!_cards.LevelOpen(1) && !_cards.TutorialDone(PlayLevelTutorial.Id))
             _tutorial = new PlayLevelTutorial(this, _cards);
-        // The towers lesson, once the shop's first chest holding towers is out: that chest, and the card in it the
-        // practice match is built round.
-        var towers = Array.Find(_config.chests, c => c != null && c.inShop && !c.commonPool && c.include.Length > 0);
-        if (_tutorial == null && towers != null && _cards.LevelOpen(towers.shopAfterLevel)
-            && !_cards.TutorialDone(TowerTutorial.Id))
-        {
-            var tower = Def(towers.include[0]);
-            if (tower != null) _tutorial = new TowerTutorial(this, _cards, tower, towers.id);
-        }
+        else if (_cards.LevelOpen(1) && !_cards.TutorialDone(UnlockCardTutorial.Id)
+            && Array.Find(_config.deck, _cards.CanUnlock) is CardDef ready)
+            _tutorial = new UnlockCardTutorial(this, _cards, ready);
         if (_tutorial != null) _root.Add(_tutorial);
     }
 
-    CardDef FirstCard(Func<CardDef, bool> test)
-    {
-        foreach (var c in _config.deck)
-            if (c != null && test(c)) return c;
-        return null;
-    }
-
-    // What the unlock tutorial points at, as the page stands now.
-    internal bool OnCardsPage => _page == Page.Cards;
-    internal VisualElement CardsTab => _pages[Page.Cards].tab;
+    // What a guide points at, as the page stands now.
     internal VisualElement CollectionFace(string id) => _collectionFaces.TryGetValue(id, out var f) ? f : null;
-    // The card's face wherever it shows on the Cards page: its deck slot, else the collection.
-    internal VisualElement CardFaceOf(string id) => _deckFaces.TryGetValue(id, out var f) ? f : CollectionFace(id);
-    internal bool MenuOpenFor(CardDef card) => _picked == card;
-    internal VisualElement MenuButtonOf(string cls) => _menu.Q(className: cls);
-    internal bool Swapping(CardDef card) => _using == card;
-    internal VisualElement FirstDeckSlot => _deckGrid.childCount > 0 ? _deckGrid[0] : null;
     internal bool OnShopPage => _page == Page.Shop;
     internal VisualElement ShopTab => _pages[Page.Shop].tab;
     internal VisualElement OpenButtonOf(string chestId)
     {
-        foreach (var (chest, _, open) in _offers) if (chest.id == chestId) return open;
+        foreach (var (chest, _, free, gems) in _offers)
+            if (chest.id == chestId) return _cards.ChestWait(chest) <= TimeSpan.Zero ? free : gems;
         return null;
     }
-    internal void PlayTraining() => _training?.Invoke();
+    internal bool OnCardsPage => _page == Page.Cards;
+    internal VisualElement CardsTab => _pages[Page.Cards].tab;   // in the lobby's menu: shown only while that is open
+    internal VisualElement MenuButtonHere => _page == Page.Shop ? _shopHeader.Q(className: "menu-button") : _root.Q("lobby-menu");
     internal bool OnBattlePage => _page == Page.Battle;
     internal VisualElement BattleTab => _pages[Page.Battle].tab;
     internal VisualElement PlayButton => _preparation?.PlayButton ?? _battleButton;
@@ -553,13 +581,13 @@ public partial class HomeView : UIView
     }
 
     // Player levels reached and not shown yet: the level-up popup, once.
-    LevelUpPopup _levelUp;
+    RewardPopup _levelUp;
 
     void ShowLevelUp()
     {
         if (_cards.PlayerLevel <= _cards.LevelShown || _levelUp != null && _levelUp.panel != null) return;
-        _levelUp = new LevelUpPopup(_cards, _config);
-        _root.Add(_levelUp);
+        _levelUp = RewardPopup.LevelUp(_cards, _config);
+        Open(_levelUp);
     }
 
     // The quick deck switch: a tab for each of the player's decks, the one in use lit, with how many cards each
@@ -588,11 +616,6 @@ public partial class HomeView : UIView
         int n = _cards.StoredChests;
         _stored.style.display = n > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         _storedCount.text = n.ToString();
-        if (n > 0 && _storedIcon.childCount == 0)
-        {
-            var color = _config.chests.Length > 0 && _config.chests[0] != null ? _config.chests[0].color : Color.gray;
-            _storedIcon.Add(ChestPopup.Chest(color, 0.45f));
-        }
     }
 
     // Opens the oldest; the popup's OK goes on to the next while there are more.
@@ -658,7 +681,7 @@ public partial class HomeView : UIView
             // Past Level 1, an arrow on the next level until it is won.
             if (i == 1 && _cards.LevelOpen(1) && !_cards.LevelOpen(2))
             {
-                var arrow = new Label("▼") { pickingMode = PickingMode.Ignore };
+                var arrow = new GuideArrow();
                 arrow.AddToClassList("level-node__arrow");
                 node.Add(arrow);
             }

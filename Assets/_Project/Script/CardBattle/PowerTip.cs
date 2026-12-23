@@ -1,0 +1,41 @@
+using System;
+using System.Linq;
+
+public enum TipKind { None, Unlock, Equip, Promote, RankUp, Craft, LevelUp, Deck, Chest }
+
+// One thing the player can do right now, with what they already have, to be stronger in the next battle.
+public sealed class PowerTip
+{
+    public TipKind Kind { get; private set; }
+    public CardDef Card { get; private set; }   // none for a chest
+
+    // The one most worth doing, by the order of TipKind; null when there is nothing.
+    public static PowerTip Best(CardCollection cards, CardBattleConfig config)
+    {
+        CardDef Def(string id) => id == null ? null : Array.Find(config.deck, c => c != null && c.id == id);
+        var deck = cards.Deck.Append(cards.Admiral).Select(Def).Where(c => c != null).ToList();
+        PowerTip For(TipKind kind, CardDef card) => card == null ? null : new PowerTip { Kind = kind, Card = card };
+
+        return For(TipKind.Unlock, config.deck.FirstOrDefault(cards.CanUnlock))
+            ?? For(TipKind.Equip, deck.FirstOrDefault(c => Slot(cards, c, cards.CanSlot) >= 0))
+            ?? For(TipKind.Promote, deck.FirstOrDefault(cards.CanPromote))
+            ?? For(TipKind.RankUp, deck.FirstOrDefault(cards.CanRankUp))
+            ?? For(TipKind.Craft, deck.FirstOrDefault(c => Slot(cards, c, (card, s) => Craftable(cards, card, s)) >= 0))
+            ?? For(TipKind.LevelUp, deck.FirstOrDefault(cards.CanUpgrade))
+            ?? (cards.Deck.Count < cards.DeckSize
+                ? For(TipKind.Deck, config.deck.FirstOrDefault(c => cards.CanEquipCard(c) && cards.Owns(c.id) && !cards.InDeck(c.id))) : null)
+            ?? (config.chests.Any(c => c != null && c.inShop && cards.LevelOpen(c.shopAfterLevel) && cards.ChestReady(c))
+                ? new PowerTip { Kind = TipKind.Chest } : null);
+    }
+
+    // An empty slot of the card's whose item can be made of parts the player holds.
+    public static bool Craftable(CardCollection cards, CardDef card, int slot) =>
+        cards.Owns(card.id) && !cards.Slotted(card.id, slot) && cards.CanCraft(cards.NextColor(card).items[slot]);
+
+    static int Slot(CardCollection cards, CardDef card, Func<CardDef, int, bool> fits)
+    {
+        int count = cards.NextColor(card)?.items?.Length ?? 0;
+        for (int s = 0; s < count; s++) if (fits(card, s)) return s;
+        return -1;
+    }
+}

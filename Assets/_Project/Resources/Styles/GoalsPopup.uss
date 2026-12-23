@@ -1,11 +1,5 @@
 @import url("../../UI/Kit/Kit.uss");
 
-.goals-page {
-    position: absolute; left: 0; top: 0; right: 0; bottom: 0;
-    background-color: #ffe2a8; color: #442518; font-size: 32px;
-}
-.goals-page .page-header__title { margin-left: 18px; font-size: 46px; }
-.goals-page .pill__plus { display: none; }
 .goals-page .corner-back { align-items: center; justify-content: center; }
 .gp-summary, .gp-tabs, .gp-pair, .gp-track, .gp-top, .gp-bottom, .gp-loot, .gp-toast {
     flex-direction: row; align-items: center;
@@ -13,7 +7,7 @@
 .gp-summary, .gp-tabs { margin: 0 10%; flex-shrink: 0; justify-content: space-between; }
 .gp-summary { height: 92px; color: #77451f; font-size: 28px; }
 .gp-line { flex-grow: 1; margin: 0 28px; height: 4px; background-color: #e4b46d; }
-.gp-tabs { height: 84px; align-items: flex-start; }
+.gp-tabs { height: 84px; margin-top: 18px; align-items: flex-start; }
 .gp-tab { margin: 0; padding: 4px 18px 12px; font-size: 28px; color: #79421d; }
 .gp-tab:hover { color: #b34b14; }
 .gp-tab.gp-active { color: #422137; border-bottom-width: 8px; border-color: #d36a1e; }

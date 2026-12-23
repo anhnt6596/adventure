@@ -1,38 +1,27 @@
 ﻿using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 
-// Only the lobby render texture sees the island sun. URP builds its light list and
-// camera shadow distance inside the camera rendering callbacks.
+// Lights the lobby's island with the scene's one sun (Lighting > Environment > Sun Source): turned to the island's hour
+// (Resources/DayLights/DayLightIsland) while its camera draws, and put back after. URP reads the lights and the shadow distance after beginCameraRendering.
 [DisallowMultipleComponent, RequireComponent(typeof(Camera))]
 public sealed class DogIslandLight : MonoBehaviour
 {
-    static readonly Color Sky = new Color32(159, 211, 238, 255);
-    static readonly int FogCurve = Shader.PropertyToID("_GameFogCurve");
-    static readonly int EdgeBand = Shader.PropertyToID("_MapEdgeBand");
+    readonly SceneLighting _scene = new SceneLighting();
     Camera _camera;
-    Light _light, _previousSun;
-    AmbientMode _mode;
-    Color _sky, _equator, _ground, _fogColor;
-    bool _active, _fog;
-    FogMode _fogMode;
-    float _intensity, _start, _end, _curve, _band, _shadowDistance;
-    UniversalRenderPipelineAsset _pipeline;
+    // From the camera to what it looks at: that is always clear of the haze, the island far behind it is not.
+    public float Distance { get; set; }
+    public float Hour { get; set; }
+    // The sky with its sun behind the island; false: the fog's colour alone, for a camera that never sees over the sea.
+    public bool Sky { set => _camera.clearFlags = value ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor; }
+    DayLightConfig _day;
 
     void Awake()
     {
         _camera = GetComponent<Camera>();
-        _camera.clearFlags = CameraClearFlags.SolidColor;
-        _camera.backgroundColor = Sky;
-        var sun = new GameObject("Island sun");
-        sun.transform.SetParent(transform, false);
-        _light = sun.AddComponent<Light>();
-        _light.enabled = false;
-        _light.type = LightType.Directional;
-        _light.color = Color.white;
-        _light.intensity = 1.6f / Mathf.PI;
-        _light.shadows = LightShadows.Soft;
-        _light.shadowNormalBias = .025f;
+        gameObject.AddComponent<Skybox>().material = AssetService.Get<Material>("Look/Sky");
+        Sky = false;
+        _day = AssetService.Get<DayLightConfig>("DayLights/DayLightIsland");
+        if (_day == null) Debug.LogError($"[{nameof(DogIslandLight)}] Resources/DayLights/DayLightIsland is missing.", this);
     }
 
     void OnEnable()
@@ -45,77 +34,29 @@ public sealed class DogIslandLight : MonoBehaviour
     {
         RenderPipelineManager.beginCameraRendering -= Begin;
         RenderPipelineManager.endCameraRendering -= End;
-        Restore();
+        _scene.Release();
     }
 
     void Begin(ScriptableRenderContext context, Camera cam)
     {
-        if (cam != _camera || _active) return;
-        _previousSun = RenderSettings.sun;
-        _mode = RenderSettings.ambientMode;
-        _intensity = RenderSettings.ambientIntensity;
-        _sky = RenderSettings.ambientSkyColor;
-        _equator = RenderSettings.ambientEquatorColor;
-        _ground = RenderSettings.ambientGroundColor;
-        _fog = RenderSettings.fog;
-        _fogMode = RenderSettings.fogMode;
-        _fogColor = RenderSettings.fogColor;
-        _start = RenderSettings.fogStartDistance;
-        _end = RenderSettings.fogEndDistance;
-        _curve = Shader.GetGlobalFloat(FogCurve);
-        _band = Shader.GetGlobalFloat(EdgeBand);
-        _pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
-        if (_pipeline != null) _shadowDistance = _pipeline.shadowDistance;
-        _active = true;
-
-        // The web demo mirrors Z once. Keep the sun fixed in world space while orbiting.
-        _light.transform.rotation = Quaternion.LookRotation(new Vector3(36f, -58f, 30f));
-        _light.cullingMask = cam.cullingMask;
-        _light.enabled = true;
-        RenderSettings.sun = _light;
-        var sky = Color.white * (1.1f / Mathf.PI);
-        Color ground = new Color32(136, 170, 119, 255);
-        ground = ground.linear * (1.1f / Mathf.PI);
-        sky.a = ground.a = 1f;
-        RenderSettings.ambientMode = AmbientMode.Trilight;
-        RenderSettings.ambientIntensity = 1f;
-        RenderSettings.ambientSkyColor = sky.gamma;
-        RenderSettings.ambientEquatorColor = Color.Lerp(sky, ground, .5f).gamma;
-        RenderSettings.ambientGroundColor = ground.gamma;
-        RenderSettings.fog = true;
-        RenderSettings.fogMode = FogMode.Linear;
-        RenderSettings.fogColor = Sky;
-        float radius = cam.transform.localPosition.magnitude;
-        RenderSettings.fogStartDistance = Mathf.Max(125f, radius + 36f);
-        RenderSettings.fogEndDistance = RenderSettings.fogStartDistance + 140f;
-        Shader.SetGlobalFloat(FogCurve, 0f);
-        Shader.SetGlobalFloat(EdgeBand, 0f);
-        if (_pipeline != null) _pipeline.shadowDistance = Mathf.Max(_shadowDistance, radius + 55f);
+        if (cam != _camera || !_scene.Hold()) return;
+        EnvironmentState day = _day.Evaluate(Hour / 24f);
+        _scene.Shine(Quaternion.LookRotation(-day.lightFrom), day.lightColor, day.lightIntensity, LightShadows.Soft);
+        _scene.Sun.shadowStrength = day.shadowStrength;
+        _scene.Sun.shadowNormalBias = .025f;
+        _camera.backgroundColor = day.fogColor;
+        var (sky, equator, ground) = day.Ambient;
+        SceneLighting.Ambient(sky, equator, ground);
+        float start = Mathf.Max(day.fogStart, Distance + 36f);
+        Vector2 drift = day.cloudDrift * Time.unscaledTime;
+        SceneLighting.Fog(day.fogColor, start, start + day.fogEnd - day.fogStart,
+            new Vector4(day.cloudShade, day.cloudCover, drift.x, drift.y));
+        if (_scene.Pipeline != null)
+            _scene.Pipeline.shadowDistance = Mathf.Max(_scene.ShadowDistance, cam.transform.localPosition.magnitude + 55f);
     }
 
     void End(ScriptableRenderContext context, Camera cam)
     {
-        if (cam == _camera) Restore();
-    }
-
-    void Restore()
-    {
-        if (!_active) return;
-        _active = false;
-        if (_light != null) _light.enabled = false;
-        if (_pipeline != null) _pipeline.shadowDistance = _shadowDistance;
-        RenderSettings.sun = _previousSun;
-        RenderSettings.ambientMode = _mode;
-        RenderSettings.ambientIntensity = _intensity;
-        RenderSettings.ambientSkyColor = _sky;
-        RenderSettings.ambientEquatorColor = _equator;
-        RenderSettings.ambientGroundColor = _ground;
-        RenderSettings.fog = _fog;
-        RenderSettings.fogMode = _fogMode;
-        RenderSettings.fogColor = _fogColor;
-        RenderSettings.fogStartDistance = _start;
-        RenderSettings.fogEndDistance = _end;
-        Shader.SetGlobalFloat(FogCurve, _curve);
-        Shader.SetGlobalFloat(EdgeBand, _band);
+        if (cam == _camera) _scene.Release();
     }
 }

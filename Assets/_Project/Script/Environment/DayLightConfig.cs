@@ -11,6 +11,10 @@ public class DayLightConfig : ScriptableObject
     [Header("Light direction (world position the light shines from, toward the origin)")]
     public Vector3 sunFrom;
     public Vector3 moonFrom;
+    [Tooltip("Where the sun stands at noon; zero: at Sun From all day.")]
+    public Vector3 noonFrom;
+    [Tooltip("Hours either side of noon over which the sun moves between Sun From and Noon From.")]
+    [Min(0.01f)] public float noonHours = 3f;
     [Range(0f, 24f)] public float sunriseHour;
     [Range(0f, 24f)] public float sunsetHour;
     [Tooltip("Hours either side of sunrise and sunset over which the light turns from the moon to the sun.")]
@@ -31,11 +35,22 @@ public class DayLightConfig : ScriptableObject
     [Tooltip("Width, in cells, of the fog that closes in over the map's border.")]
     [Min(0f)] public float edgeFogCells;
 
+    [Header("Shadows of clouds passing over")]
+    [Tooltip("How dark they are; 0: none.")]
+    [Range(0f, 1f)] public float cloudShade;
+    [Tooltip("The share of the sky that has clouds.")]
+    [Range(0f, 1f)] public float cloudCover;
+    [Tooltip("Units a second, along x and z.")]
+    public Vector2 cloudDrift;
+
     public EnvironmentState Evaluate(float t)
     {
         float hour = Mathf.Repeat(t, 1f) * 24f;
         float sun = Mathf.Min(Ramp(hour, sunriseHour), 1f - Ramp(hour, sunsetHour));
-        Vector3 from = Vector3.Slerp(moonFrom.normalized, sunFrom.normalized, Mathf.SmoothStep(0f, 1f, sun));
+        Vector3 day = sunFrom.normalized;
+        if (noonFrom != Vector3.zero)
+            day = Vector3.Slerp(noonFrom.normalized, day, Mathf.SmoothStep(0f, 1f, Mathf.Abs(hour - 12f) / Mathf.Max(noonHours, 0.01f)));
+        Vector3 from = Vector3.Slerp(moonFrom.normalized, day, Mathf.SmoothStep(0f, 1f, sun));
         return new EnvironmentState
         {
             lightFrom = from,
@@ -48,6 +63,9 @@ public class DayLightConfig : ScriptableObject
             fogColor = fogColor.Evaluate(t),
             fogStart = fogStart,
             fogEnd = fogEnd,
+            cloudShade = cloudShade,
+            cloudCover = cloudCover,
+            cloudDrift = cloudDrift,
         };
     }
 
@@ -125,4 +143,18 @@ public struct EnvironmentState
     public Color fogColor;
     public float fogStart;
     public float fogEnd;
+    public float cloudShade;
+    public float cloudCover;
+    public Vector2 cloudDrift;
+
+    // Its sky and ground as the ambient's three colours (SceneLighting.Ambient).
+    public (Color sky, Color equator, Color ground) Ambient
+    {
+        get
+        {
+            Color sky = skyColor.linear * hemisphereIntensity, ground = groundColor.linear * hemisphereIntensity;
+            sky.a = ground.a = 1f;
+            return (sky.gamma, Color.Lerp(sky, ground, .5f).gamma, ground.gamma);
+        }
+    }
 }

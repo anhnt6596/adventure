@@ -11,7 +11,8 @@ const CatKit = (() => {
     autumn: ['Thu vàng',0xdcb24c,0x984c2b,0xa9653e,0xffe0a2,0xf2dcb4,0xc8744a,0xe5822f,0xa4401f],
     candy: ['Kẹo hồng',0xffb5cd,0xa65f3e,0xd49862,0xfff0d2,0xfff1e8,0xf48bab,0x86dbbf,0x3a9d94],
     lavender: ['Oải hương',0xb49adf,0x65467f,0x826da3,0xffe2c9,0xe9def1,0xbf90c6,0x6fc59d,0x2b7b74],
-    lava: ['Núi lửa',0x625e6b,0x8c3524,0x463b48,0xa6958f,0xb9a9a6,0xa34a34,0x5f8f55,0x2f5148]
+    lava: ['Núi lửa',0x625e6b,0x8c3524,0x463b48,0xa6958f,0xb9a9a6,0xa34a34,0x5f8f55,0x2f5148],
+    fresh: ['Cỏ non',0xb9ea78,0xcf8d58,0xdba675,0xffefbd,0xfff0d2,0xf2b78c,0x86d868,0x3fa866]
   };
   const paints = {
     coral:['Ngói son',0xf44936,0x982535,0xffebbe],
@@ -24,17 +25,18 @@ const CatKit = (() => {
     reef:['Rạn ngọc',0x74ffd8,0x19c2ba,0x005683],
     ocean:['Biển sâu',0x85eafa,0x388fdc,0x233777]
   };
+  // Last: the cat base, by its place in CatForts.names (none: the first).
   const presets = [
     ['01 · Bến Cá','bay','citrus','tile','lime','coral','lagoon'],
     ['02 · Vịnh Trăng','cove','sakura','harbor','jade','berry','reef'],
     ['03 · Sống Núi','ridge','oasis','egypt','dune','teal','lagoon'],
     ['04 · Quần đảo','chain','palm','harbor','jade','coral','lagoon'],
-    ['Boss · Thành Móng Vuốt','boss','pine','tile','dusk','plum','ocean'],
+    ['Boss · Thành Móng Vuốt','boss','pine','tile','dusk','plum','ocean',3],
     ['05 · '+CatDream.label,'dream','cotton','plush','dusk','berry','lagoon'],
     ['06 · '+CatMagic.label,'magic','citrus','mushroom','jade','plum','reef'],
     ['07 · '+CatCube.label,'cube','citrus','toy','lime','teal','ocean'],
     ['08 · '+CatKarst.label,'karst','bamboo','tile','jade','coral','reef'],
-    ['09 · '+CatTiny.label,'tiny','palm','float','lime','coral','lagoon'],
+    ['09 · '+CatTiny.label,'tiny','citrus','coast','fresh','coral','lagoon',8],
     ['10 · '+CatHalong.label,'halong','pine','harbor','jade','coral','reef'],
     ['11 · '+CatMekong.label,'mekong','palm','harbor','lime','coral','reef'],
     ['12 · '+CatBasalt.label,'basalt','pine','coast','lime','coral','lagoon']
@@ -59,9 +61,9 @@ const CatKit = (() => {
   const preset=get('preset');
   presets.forEach(([name,...v],i)=>{
     preset.add(new Option(name,i));
-    if(v.every((x,j)=>choice[j]===x)) preset.value=i;
+    if(choice.every((x,j)=>v[j]===x)) preset.value=i;
   });
-  preset.onchange=()=>{held.clear();go(presets[preset.value].slice(1))};
+  preset.onchange=()=>{held.clear();go(presets[preset.value].slice(1,7))};
   const free=i=>!held.has(fields[i]) && (i!==0 || get('shape').value!=='boss');
   const updateMix=()=>{get('mix').disabled=get('roll').disabled=!sets.some((_,i)=>free(i));};
   get('roll').onclick=get('mix').onclick=()=>{
@@ -97,5 +99,5 @@ const CatKit = (() => {
   updateMix();
   get('apply').onclick=()=>go(selected());
   // Each island's village starts at another house of its set.
-  return {boss, village:Object.keys(shapes).indexOf(choice[0]), shape:shapes[choice[0]], flora:CatFlora[choice[1]], home:CatHomes[choice[2]], colors:[...soils[choice[3]].slice(1,7),...paints[choice[4]].slice(1),...soils[choice[3]].slice(7)], water:waters[choice[5]].slice(1)};
+  return {boss, fort:presets.find(row=>row[1]===choice[0])[7]||0, village:Object.keys(shapes).indexOf(choice[0]), shape:shapes[choice[0]], flora:CatFlora[choice[1]], home:CatHomes[choice[2]], colors:[...soils[choice[3]].slice(1,7),...paints[choice[4]].slice(1),...soils[choice[3]].slice(7)], water:waters[choice[5]].slice(1)};
 })();

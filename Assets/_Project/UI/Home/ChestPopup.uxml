@@ -2,13 +2,11 @@
     <Style src="project://database/Assets/_Project/UI/Kit/Kit.uss" />
     <Style src="project://database/Assets/_Project/UI/Home/HomeView.uss" />
     <Style src="project://database/Assets/_Project/UI/Home/ChestPopup.uss" />
-    <ui:VisualElement name="dimmer" class="dimmer">
-        <ui:VisualElement name="popup" class="chest-popup">
-            <ui:Label name="chest-name" text="Chest" class="chest-title" />
-            <ui:VisualElement name="stage" class="chest-stage" />
-            <ui:Label name="caption" text="" class="chest-caption" />
-            <ui:VisualElement name="summary" class="chest-summary" />
-            <ui:Button name="ok-button" text="OK" class="chest-ok" />
-        </ui:VisualElement>
+    <ui:VisualElement name="dimmer" class="chest-scene kit">
+        <ui:VisualElement name="glow" class="chest-scene__glow" picking-mode="Ignore" />
+        <ui:VisualElement name="popup" class="chest-scene__stage" picking-mode="Ignore" />
+        <ui:VisualElement name="summary" class="chest-scene__cards" picking-mode="Ignore" />
+        <ui:Label name="caption" class="chest-scene__caption body-text" picking-mode="Ignore" />
+        <ui:Button name="ok-button" class="chest-scene__ok" />
     </ui:VisualElement>
 </ui:UXML>

@@ -777,15 +777,17 @@ function wallKeep(k, H, top) {
     thrones.push({ hole: seat.hole, doors: seat.doors, chair, table: t });
   });
   // Stairs up the keep's starboard side, rising toward the stern, a gilded handrail along their outer edge.
+  // A part of their own: they come down with the keep when it falls, and do not flash with it.
+  const stairs = pivot(ship, [0, 0, 0]); stairs.name = 'KeepStairs';
   const Steps = 8, rise = KeepHeight / Steps, z0s = -0.365, z1s = 0.395, run = (z1s - z0s) / Steps;
   for (let i = 0; i < Steps; i++) {
     const hgt = (i + 1) * rise;
-    takes(part(ship, [0.53, Deck + hgt / 2, z0s + (i + 0.5) * run], [0.15, hgt, run], i % 2 ? WoodMid : Wood));
-    takes(part(ship, [0.53, Deck + hgt + 0.003, z0s + (i + 0.5) * run], [0.14, 0.006, run - 0.01], PlankLight));
+    takes(part(stairs, [0.53, Deck + hgt / 2, z0s + (i + 0.5) * run], [0.15, hgt, run], i % 2 ? WoodMid : Wood));
+    takes(part(stairs, [0.53, Deck + hgt + 0.003, z0s + (i + 0.5) * run], [0.14, 0.006, run - 0.01], PlankLight));
   }
-  part(ship, [0.61, Deck + 0.03, z0s - 0.01], [0.025, 0.08, 0.025], Gold);
-  bar(ship, [0.61, Deck + 0.08, z0s], [0.61, top + 0.1, z1s - 0.02], 0.015, Gold);
-  for (let i = 1; i < Steps; i += 2) part(ship, [0.61, Deck + (i + 1) * rise + 0.04, z0s + (i + 0.5) * run], [0.015, 0.08, 0.015], Gold);
+  part(stairs, [0.61, Deck + 0.03, z0s - 0.01], [0.025, 0.08, 0.025], Gold);
+  bar(stairs, [0.61, Deck + 0.08, z0s], [0.61, top + 0.1, z1s - 0.02], 0.015, Gold);
+  for (let i = 1; i < Steps; i += 2) part(stairs, [0.61, Deck + (i + 1) * rise + 0.04, z0s + (i + 0.5) * run], [0.015, 0.08, 0.015], Gold);
   // A barrel on deck beside the stairs. The other side (-x) is the fishing row, cleared of its barrels, crates and
   // rope coil.
   for (const [x, z] of [[0.74, 0.18]]) {
@@ -819,7 +821,7 @@ const fishSlots = FishSlotZ.map((z, i) => {
   const line = bar(ship, [0, 0, 0], [0, -0.1, 0], 0.003, [0.92, 0.92, 0.88]); extras.push(line);
   const fish = pivot(ship); extras.push(fish);
   part(fish, [0, 0, 0], [0.014, 0.022, 0.05], [0.45, 0.65, 0.82]);
-  part(fish, [0, -0.006, 0], [0.012, 0.01, 0.042], [0.9, 0.92, 0.95]);
+  part(fish, [0, -0.0077, 0], [0.012, 0.01, 0.042], [0.9, 0.92, 0.95]);
   part(fish, [0, 0, 0.032], [0.005, 0.026, 0.018], [0.35, 0.52, 0.7]);
   part(fish, [0, 0.004, -0.016], [0.016, 0.006, 0.006], [0.08, 0.07, 0.07]);
   fish.visible = false;
@@ -1137,7 +1139,7 @@ function openBox(mask, src = box) {   // src: a box with its own UVs (the painte
     if (half.some(h => h < 1e-7)) return;
     const dir = ax.map(a => a.clone().normalize()), c = new THREE.Vector3(e[12], e[13], e[14]);
     const ext = [0, 1, 2].map(k => dir.reduce((s, d, i) => s + half[i] * Math.abs(d.getComponent(k)), 0));
-    const name = partOf(o), still = !kit && (name === null || name === 'Keep');
+    const name = partOf(o), still = !kit && (name === null || name === 'Keep' || name === 'KeepStairs');
     blocks.push({ o, c, dir, half, part: kit ? kit[0] : still ? '' : name,
                   level: kit ? kit[1] : still || /^(Ramp|Throne\d|Table\d|Mast\d|HelmDoor|.*Hole)$/.test(name),
                   lo: [c.x - ext[0], c.y - ext[1], c.z - ext[2]], hi: [c.x + ext[0], c.y + ext[1], c.z + ext[2]] });

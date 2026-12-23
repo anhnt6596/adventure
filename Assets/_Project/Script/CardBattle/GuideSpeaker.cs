@@ -79,7 +79,9 @@ public sealed class GuideSpeaker : VisualElement
             if (Rows(message, middle) > height + 1f) narrow = middle;
             else wide = middle;
         }
-        _text.style.maxWidth = Mathf.Ceil(wide) + 1f;
+        // The label's own padding is outside what was measured, and half typed a row comes out a little wider.
+        const float Spare = 14f;
+        _text.style.maxWidth = Mathf.Ceil(wide) + _text.resolvedStyle.paddingLeft + _text.resolvedStyle.paddingRight + Spare;
     }
 
     public void Place(bool top)

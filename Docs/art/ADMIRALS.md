@@ -25,7 +25,7 @@ to make him sit:
 | --- | --- | --- | --- |
 | Build | broad shoulders (1.15 wide) | body short (0.65) | stock |
 | Fur | paler than the stock dog | white | warm brown fur, slightly lighter caramel muzzle, dark brown ears and a near-black nose |
-| Head | khăn xếp turban: black wrap in front, pale cloth round the rest, a soft bag on top; ears tucked under its edge; a stubble beard band | fluffy hat | headband with a fan of feathers; ears under the band |
+| Head | khăn xếp turban: black wrap in front, pale cloth round the rest, a soft bag on top; ears tucked under its edge; a stubble beard band | fluffy hat | headband with a great fan of eleven long dark-tipped feathers and a row of seven short ones before it; drooping ears under the band |
 | Clothes | cream robe with striped cuffs; grey shawl in charcoal stripes, one seamless piece (seated it spreads over the lap and the seat); white trousers, brown boots | icy-blue coat edged in white fluff; a gown of three even steps from the hip down, no feet showing | fur mantle, fang necklace, hide skirt with tassels, bands on wrists and shins |
 | Held | nothing | umbrella (1.08 long), same paw both poses, seated the paw beside her chin so the shaft clears head and hat | staff (1.5 long, held 0.55 from its foot), paw out in front in both poses so it clears the chair |
 | On his table | a wide bowl of wine; the jar | a teacup on its saucer; the teapot | a coconut shell of water; his horn |
@@ -58,8 +58,8 @@ chair with a small dip. Sitting down is the same run backwards. What hides the s
 ## The models in the game
 
 - Made per admiral in pieces, as the move needs them: the seated body, the standing body (both without head and
-  prop), the head, the held prop, and his table's things (Kit). Each one mesh with its look (every painted face and
-  colour of the mockup) baked onto one texture, its skin. The stand-up move comes with them, sampled from the
+  prop), the head, the held prop, and his table's things (Kit). Each one mesh with its look (the mockup's painted
+  pictures side by side, and one small square for each plain colour) on one texture, its skin. The stand-up move comes with them, sampled from the
   mockup: where each piece is along it. In the game the move is played from these samples, so it is the mockup's.
   One command makes all of it: `node Tools/Blender/admirals_export.js` (mockup export in headless Chrome, then
   Blender). Names: `Admiral<Bang|Frost|Chief><Seated|Standing|Head|Prop|Kit>`, the move `Admiral<…>Move.json`.

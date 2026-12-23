@@ -98,6 +98,7 @@ public class BossCat : MonoBehaviour, IDealsDamage
         boss._cat = BlockFigure.Create(TroopFigure.PersianCat, seat, CatHeight);
         boss._cat.Aim(facing);
         structure.Health.Damaged += _ => boss._cat.Flash();
+        structure.Health.Died += _ => Collapse.Go(structure.transform.position, boss._width, boss.Height, root, Carpet, Trim, Cushion);
 
         boss.Height = (Hover + CatHeight) * boss._width;
         return boss;

@@ -20,7 +20,7 @@ namespace Core.UI
             _listView.itemsSource = _itemDatas;
             _listView.selectionType = SelectionType.None;
             var scrollView = _listView.Q<ScrollView>();
-            scrollView.AddManipulator(new DragScrollManipulator(scrollView));
+            scrollView.AddManipulator(new DragScrollManipulator());
             ShowScrollBar(false); // do not show scrollbar by default
             _listView.makeItem = () =>
             {

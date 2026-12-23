@@ -12,7 +12,7 @@ sealed partial class BattlePreparation
     VisualElement _party, _pips, _browse;
     Label _notice;
     int _shownDeck = -1;
-    bool _changingAction, _dragged;
+    bool _changingAction;
     IVisualElementScheduledItem _slide, _noticeTimer;
 
     IEnumerable<CardDef> OwnedActions()
@@ -27,7 +27,7 @@ sealed partial class BattlePreparation
         for (int i = 0; i < _cards.DeckSize; i++) Box(_pips, "pr-pip");
         _notice = Text(footer, "pr-notice", "");
         _notice.AddToClassList("body-text");
-        _slots = Scroll(footer, "pr-actions", true);
+        _slots = Scroll(footer, "pr-actions", out var swipe, true);
         var track = Box(_slots, "pr-track");
         _party = Box(track, "pr-party");
         _party.pickingMode = PickingMode.Ignore;
@@ -42,7 +42,7 @@ sealed partial class BattlePreparation
         {
             float x = _slots.scrollOffset.x;
             float limit = _slots.horizontalScroller.highValue;
-            _slots.scrollOffset = new Vector2(x >= limit - 1 ? 0 : Mathf.Min(limit, x + 7 * Pitch), 0);
+            swipe.EaseTo(new Vector2(x >= limit - 1 ? 0 : x + 7 * Pitch, 0));
         });
         Box(_browse, "icon--arrow-right").AddToClassList("pr-browse-icon");
         void Arrow()
@@ -55,13 +55,11 @@ sealed partial class BattlePreparation
         _slots.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => Arrow());
         track.RegisterCallback<GeometryChangedEvent>(_ => Arrow());
         _slots.schedule.Execute(Arrow);
-        EnableSwipe(_slots);
         ArrangeActions(track, false);
     }
 
     void ToggleAction(string id)
     {
-        if (_dragged) return;
         _noticeTimer?.Pause();
         _notice.text = "";
         if (!_cards.InDeck(id) && _cards.Deck.Count >= _cards.DeckSize)
@@ -109,37 +107,5 @@ sealed partial class BattlePreparation
         }
         if (animate) _slide = track.schedule.Execute(Step).Every(16);
         Step();
-    }
-
-    // ScrollView handles touch inertia. Support mouse dragging in the desktop build as well.
-    void EnableSwipe(ScrollView view)
-    {
-        float down = 0, offset = 0;
-        int mouse = -1;
-        view.RegisterCallback<PointerDownEvent>(e =>
-        {
-            _dragged = false;
-            if (e.pointerType != UnityEngine.UIElements.PointerType.mouse || e.button != 0) return;
-            mouse = e.pointerId;
-            down = view.WorldToLocal(e.position).x;
-            offset = view.scrollOffset.x;
-        }, TrickleDown.TrickleDown);
-        view.RegisterCallback<PointerMoveEvent>(e =>
-        {
-            if (mouse != e.pointerId || (e.pressedButtons & 1) == 0) return;
-            float delta = down - view.WorldToLocal(e.position).x;
-            if (!_dragged && Mathf.Abs(delta) < 10) return;
-            _dragged = true;
-            view.CapturePointer(mouse);
-            view.scrollOffset = new Vector2(Mathf.Clamp(offset + delta, 0, view.horizontalScroller.highValue), 0);
-        });
-        void End(int id)
-        {
-            if (id != mouse) return;
-            if (_dragged && view.HasPointerCapture(id)) view.ReleasePointer(id);
-            mouse = -1;
-        }
-        view.RegisterCallback<PointerUpEvent>(e => End(e.pointerId));
-        view.RegisterCallback<PointerCancelEvent>(e => End(e.pointerId));
     }
 }

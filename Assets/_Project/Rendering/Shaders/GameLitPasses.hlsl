@@ -3,7 +3,7 @@
 
 // The passes of a solid, dither-fading GameLit shader. The shader includes this after its Attributes (position,
 // normal), its UnityPerMaterial buffer (holding _Fade) and its Albedo(Attributes). It may define GAME_SMOOTHNESS and
-// GAME_METALLIC to its own properties first.
+// GAME_METALLIC to its own properties first, and GAME_SURFACE(albedo, positionWS) to change the colour at each pixel.
 
 #ifndef GAME_SMOOTHNESS
 #define GAME_SMOOTHNESS GAME_DEFAULT_SMOOTHNESS
@@ -15,8 +15,8 @@
 struct Varyings
 {
     float4 positionCS : SV_POSITION;
-    float3 positionWS : TEXCOORD0;
-    half3 normalWS : TEXCOORD1;
+    float3 fromCamera : TEXCOORD0;
+    half4 normalWS : TEXCOORD1;   // GameVertexNormal
     half3 albedo : TEXCOORD2;
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO
@@ -28,9 +28,10 @@ Varyings LitVert(Attributes input)
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_TRANSFER_INSTANCE_ID(input, output);
     UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
-    output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
-    output.positionCS = TransformWorldToHClip(output.positionWS);
-    output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+    float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+    output.positionCS = TransformWorldToHClip(positionWS);
+    output.fromCamera = positionWS - GetCameraPositionWS();
+    output.normalWS = GameVertexNormal(input.normalOS);
     output.albedo = Albedo(input);
     return output;
 }
@@ -38,16 +39,21 @@ Varyings LitVert(Attributes input)
 half4 LitFrag(Varyings input) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
+    half3 normalWS = GameNormal(input.normalWS, input.fromCamera);
+    float3 positionWS = input.fromCamera + GetCameraPositionWS();
     GameDither(input.positionCS, _Fade);
-    half3 color = GameShade(input.albedo, normalize(input.normalWS), input.positionWS, input.positionCS,
+    half3 albedo = input.albedo;
+#ifdef GAME_SURFACE
+    albedo = GAME_SURFACE(albedo, positionWS);
+#endif
+    half3 color = GameShade(albedo, normalWS, positionWS, input.positionCS,
         GAME_SMOOTHNESS, GAME_METALLIC);
-    return half4(GameFog(color, input.positionWS), 1.0);
+    return half4(GameFog(color, positionWS), 1.0);
 }
 
 struct DepthVaryings
 {
     float4 positionCS : SV_POSITION;
-    half3 normalWS : TEXCOORD0;
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO
 };
@@ -68,7 +74,6 @@ DepthVaryings DepthVert(Attributes input)
     UNITY_TRANSFER_INSTANCE_ID(input, output);
     UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
     output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
-    output.normalWS = TransformObjectToWorldNormal(input.normalOS);
     return output;
 }
 
@@ -79,17 +84,39 @@ half4 DepthFrag(DepthVaryings input) : SV_Target
     return input.positionCS.z;
 }
 
-half4 DepthNormalsFrag(DepthVaryings input) : SV_Target
+struct DepthNormalsVaryings
+{
+    float4 positionCS : SV_POSITION;
+    float3 fromCamera : TEXCOORD0;
+    half4 normalWS : TEXCOORD1;
+    UNITY_VERTEX_INPUT_INSTANCE_ID
+    UNITY_VERTEX_OUTPUT_STEREO
+};
+
+DepthNormalsVaryings DepthNormalsVert(Attributes input)
+{
+    DepthNormalsVaryings output = (DepthNormalsVaryings)0;
+    UNITY_SETUP_INSTANCE_ID(input);
+    UNITY_TRANSFER_INSTANCE_ID(input, output);
+    UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+    float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+    output.positionCS = TransformWorldToHClip(positionWS);
+    output.fromCamera = positionWS - GetCameraPositionWS();
+    output.normalWS = GameVertexNormal(input.normalOS);
+    return output;
+}
+
+half4 DepthNormalsFrag(DepthNormalsVaryings input) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
+    float3 normalWS = GameNormal(input.normalWS, input.fromCamera);
     GameDither(input.positionCS, _Fade);
 #if defined(_GBUFFER_NORMALS_OCT)
-    float3 normalWS = normalize(input.normalWS);
     float2 octNormalWS = PackNormalOctQuadEncode(normalWS);
     float2 remappedOctNormalWS = saturate(octNormalWS * 0.5 + 0.5);
     return half4(PackFloat2To888(remappedOctNormalWS), 0.0);
 #else
-    return half4(NormalizeNormalPerPixel(input.normalWS), 0.0);
+    return half4(normalWS, 0.0);
 #endif
 }
 

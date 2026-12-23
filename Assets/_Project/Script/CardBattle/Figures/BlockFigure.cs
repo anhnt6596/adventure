@@ -135,6 +135,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
     internal float Neck;   // top of the torso, in Torso's frame: where the head goes
     internal Hold Holding;
     internal float LieLift = 0.14f;   // fallen flat on its back, how far its middle lies off the ground, in body heights
+    internal Vector3 FallTurn = new Vector3(-90f, 0f, 0f);   // how it turns as it falls: onto its back
     internal Transform EyesOpen, EyesShut;   // one that shuts its eyes for its blow: either pair
     internal Transform Muzzle;   // where a shot leaves what it holds
 
@@ -159,10 +160,11 @@ public class BlockFigure : MonoBehaviour, ISwingView
 
     readonly List<Renderer> _renderers = new List<Renderer>();
     readonly List<Material> _paint = new List<Material>();
-    FigureModel _model;   // its Blender model, if it has one: the boxes not in _renderers
+    readonly List<FigureModel> _models = new List<FigureModel>();   // its Blender models, if it has any: the boxes not in _renderers
+    HoundFigure _hound;   // one on four legs moves itself; it has no bones of its own here
 
     DynamicUnit _unit;
-    Vector3 _aim;          // facing when there is no unit to follow
+    Vector3? _aim;         // facing when there is no unit to follow; none: as its parent faces, turning with it
     float _height, _seed;
     float _walk, _phase;
     Vector3 _torsoRest;
@@ -207,13 +209,13 @@ public class BlockFigure : MonoBehaviour, ISwingView
         go.transform.localScale = Vector3.one * height;
 
         var figure = go.AddComponent<BlockFigure>();
-        figure._aim = parent.forward;
         go.transform.rotation = Quaternion.LookRotation(parent.forward);
         figure._height = height;
         figure._seed = Random.value * 10f;
         BlockBake.Begin(model, go.transform, BlockBake.NoSide);
         build(figure);
-        figure._model = BlockBake.End();
+        var baked = BlockBake.End();
+        if (baked != null) figure._models.Add(baked);
         figure._torsoRest = figure.Torso.localPosition;
         if (figure.Tail != null) figure._tailRest = figure.Tail.localRotation;
         return figure;
@@ -237,7 +239,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
             case TroopFigure.Puppy: Dog.BuildPuppy(figure); break;
             case TroopFigure.BombCat: Cat.BuildBomber(figure); break;
             case TroopFigure.BombDog: Dog.BuildBomber(figure); break;
-            case TroopFigure.AnnouncerDog: Dog.BuildAnnouncer(figure); break;
+            case TroopFigure.AnnouncerDog: NavigatorDog.Build(figure); break;
             case TroopFigure.PeaDog: Dog.BuildPeaDog(figure); break;
             case TroopFigure.WizardDog: Dog.BuildWizard(figure); break;
             case TroopFigure.ArmoredBoneDog: Dog.BuildArmoredMelee(figure); break;
@@ -253,6 +255,10 @@ public class BlockFigure : MonoBehaviour, ISwingView
             case TroopFigure.NinjaCat: NinjaCat.Build(figure); break;
             case TroopFigure.SamuraiCat: SamuraiCat.Build(figure); break;
             case TroopFigure.RecklessCat: Cat.BuildReckless(figure); break;
+            case TroopFigure.HeraldDog: HeraldDog.Build(figure); break;
+            case TroopFigure.SleeperDog: SleeperDog.Build(figure); break;
+            case TroopFigure.LadyDog: LadyDog.Build(figure); break;
+            case TroopFigure.Hound: figure.Hound(); break;
         }
     }
 
@@ -291,6 +297,16 @@ public class BlockFigure : MonoBehaviour, ISwingView
         }
 
         Grip = Pivot("Grip", ArmR, new Vector3(0f, -sleeve - 0.04f, 0f), new Vector3(-50f, 0f, 0f));
+    }
+
+    void Hound()
+    {
+        Body = Torso = Pivot("Body", null, Vector3.zero);
+        _hound = HoundFigure.CreateNext(Body, 1f / HoundFigure.Tall);
+        _models.AddRange(_hound.Models);
+        foreach (var r in _hound.Boxes) Add(r);
+        FallTurn = new Vector3(0f, 0f, 90f);
+        LieLift = 0.2f;
     }
 
     // A brute's body in the same parts: legs short, chest far broader than the hips, arms that thicken down to great
@@ -556,6 +572,13 @@ public class BlockFigure : MonoBehaviour, ISwingView
         _reload = ReloadTime;
     }
 
+    // Its shot, whichever it has: what it holds, thrown, or a spell from its wand.
+    public void Fire(IDamageable target, float speed, float damage, object source)
+    {
+        if (Throws) Throw(target, speed, damage, source);
+        else if (Casts) MagicOrb.Launch(Muzzle.position, target, speed, damage, source);
+    }
+
     // In ice: it stops as it is, turns the ice's colour and grows shards, which melt off once it is let go.
     bool _frozen;
     IceCrust _crust;
@@ -613,6 +636,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
     public void WindUp(Vector3 direction, float duration)
     {
         Aim(direction);
+        if (_hound != null) { _hound.Bite(); return; }
         if (Holding == Hold.Crossbow) return;   // already levelled: nothing to draw back
         _swing = Swing.WindUp;
         _swingT = 0f;
@@ -620,7 +644,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
     }
 
     // The blow is still playing out: the slam, the hold and the arm coming back.
-    public bool InBlow => _swing == Swing.Strike || _swing == Swing.Recover;
+    public bool InBlow => _hound != null && _hound.Biting || _swing == Swing.Strike || _swing == Swing.Recover;
     // The blow has come down: the arms are at the bottom of the slam, or on their way back from it.
     public bool Landed => _swing == Swing.Strike && _swingT >= SlamTime || _swing == Swing.Recover;
     // Where the blow comes down, on the ground: under the hands, straight out in front of the body.
@@ -640,6 +664,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
 
     public void Strike(Vector3 direction)
     {
+        if (_hound != null) return;   // its bite was timed from the wind-up
         _swing = Swing.Strike;
         _swingT = 0f;
         if (Holding == Hold.Pound) BreakGround();
@@ -669,6 +694,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
         if (_falling >= 0f) return;
         Shatter();
         _falling = 0f;
+        if (_hound != null) _hound.Still = true;
         _flash = 0f;
         Paint(false);
         _ground = _unit != null ? _unit.transform.position.y : transform.position.y;
@@ -733,15 +759,17 @@ public class BlockFigure : MonoBehaviour, ISwingView
         if (_reload > 0f && (_reload -= dt) <= 0f) Grip.gameObject.SetActive(true);
         if (_falling >= 0f) { Falling(dt); return; }
         if (_crust != null && !_crust.Tick(dt, _frozen) && !_frozen) Shatter();
+        if (_hound != null) _hound.Still = _frozen;
         if (_frozen) return;
 
-        Vector3 facing = _unit != null ? _unit.FacingDir : _aim;
+        Vector3 facing = _unit != null ? _unit.FacingDir : _aim ?? transform.parent.forward;
         if (facing.sqrMagnitude > 1e-6f)
             transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(facing), TurnSpeed * dt);
 
         Vector3 v = _unit != null ? _unit.Velocity : Moving;
         v.y = 0f;
         float speed = v.magnitude;
+        if (_hound != null) { _hound.Run(speed / transform.lossyScale.y); return; }
         _walk = Mathf.MoveTowards(_walk, speed > 0.01f ? 1f : 0f, dt * 6f);
         _phase += speed / (Stride * transform.lossyScale.y) * Mathf.PI * 2f * dt;   // its size in the world: it may ride a scaled parent
         float step = Mathf.Sin(_phase) * _walk;
@@ -874,7 +902,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
         _falling += dt;
         float k = Mathf.Clamp01(_falling / FallTime);
         k *= k;   // gathers speed as it goes over
-        transform.rotation = _fallFrom * Quaternion.Euler(-90f * k, 0f, 0f);
+        transform.rotation = _fallFrom * Quaternion.Euler(FallTurn * k);
         // Caught in the middle of a step or a blow, it still ends stretched out flat.
         foreach (var joint in new[] { Torso, Head, ArmL, ArmR, LegL, LegR })
             if (joint != null) joint.localRotation = Quaternion.Slerp(joint.localRotation, Quaternion.identity, k);
@@ -892,7 +920,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
         _block.SetFloat(FadeId, 1f - gone);
         foreach (var r in _renderers)
             if (r != null) r.SetPropertyBlock(_block);
-        if (_model != null) _model.Fade = 1f - gone;
+        foreach (var model in _models) model.Fade = 1f - gone;
     }
 
     void StartFade() => _fading = true;
@@ -900,10 +928,10 @@ public class BlockFigure : MonoBehaviour, ISwingView
     void Paint(bool white)
     {
         bool ice = _frozen && !white;
-        if (_model != null)
+        foreach (var model in _models)
         {
-            _model.FlashColor = ice ? IceCrust.Ice : Color.white;
-            _model.Flash = white || ice ? 1f : 0f;
+            model.FlashColor = ice ? IceCrust.Ice : Color.white;
+            model.Flash = white || ice ? 1f : 0f;
         }
         for (int i = 0; i < _renderers.Count; i++)
             if (_renderers[i] != null)

@@ -203,6 +203,7 @@ namespace UnityEngine
         public static float InverseLerp(float a, float b, float v) => a == b ? 0f : Clamp01((v - a) / (b - a));
         public static float Repeat(float t, float l) => Clamp(t - Floor(t / l) * l, 0f, l);
         public static float SmoothStep(float a, float b, float t) { t = Clamp01(t); return a + (b - a) * t * t * (3f - 2f * t); }
+        public static float DeltaAngle(float a, float b) { float d = Repeat(b - a, 360f); return d > 180f ? d - 360f : d; }
         public static float MoveTowards(float a, float b, float d) => Abs(b - a) <= d ? b : a + MathF.Sign(b - a) * d;
         // Smooth noise along x, enough for a flickering flame.
         public static float PerlinNoise(float x, float y)
@@ -339,6 +340,7 @@ namespace UnityEngine
 
     public sealed class Transform : Component, IEnumerable
     {
+        public void SetPositionAndRotation(Vector3 at, Quaternion turn) { position = at; rotation = turn; }
         internal readonly List<Transform> Children = new List<Transform>();
         public Transform parent { get; private set; }
         public Vector3 localPosition, localScale = Vector3.one;

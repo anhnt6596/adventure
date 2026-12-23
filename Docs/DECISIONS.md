@@ -1,5 +1,26 @@
 # Decisions
 
+## 2026-12-23 — Flat faces share their corners
+
+- **Joined**: a block's corner is one vertex holding its three faces' normals, not three vertices.
+- **Why**: hard edges alone gave every block 24 vertices for 12 triangles. Joined, the FBX models go from 60,233 to 34,484.
+- **Why packed, not averaged**: in simulation, one averaged normal made the shadow bias draw outlines in by a texel or two.
+- **Skins** (admirals, hounds, dragons): plain faces of one colour share one square of the picture instead of a place each,
+  which takes these models from 17,389 to 7,585 and their pictures to a tenth of the size.
+- **Left split**: skinned meshes.
+
+## 2026-12-23 — No tower cards
+
+- **Defence**: ranged troops dragged up onto the huts. The cards that built towers or guards are gone, and with them the
+  limit on how many a deck could hold. A lesson teaches the drag the first time a ranged troop is ready in a battle.
+- **Why**: a card is a dog to send out; where it stands decides whether it attacks or guards.
+
+## 2026-12-23 — The main story is not told early
+
+- **First homecoming**: the sinking land is only a hint. The treasure and its twelve pieces are not spoken of; the elder
+  tells of Lord Mun's cats raiding the island, and stage 1 is about them alone.
+- **Why**: a main story told at once is a lecture. Pictures that pile up little by little make the player curious.
+
 ## 2026-12-22 — Cat islands share only the base and its road
 
 - **Fixed on every cat island**: the main base and the road from it to the bridge. The courtyard floor and its build

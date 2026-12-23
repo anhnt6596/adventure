@@ -87,7 +87,7 @@ def prepare(folder):
     shapes:Object.values(shapes).map(s=>[s.label,s===CatShapes.boss,[CatDream,CatMagic,CatCube].includes(s)]),
     trees:Object.values(CatFlora).map(s=>s.label),homes:Object.values(CatHomes).map(s=>s.label),
     soils:Object.values(soils).map(s=>s[0]),paints:Object.values(paints),waters:Object.values(waters),
-    presets:presets.map(row=>[row[0],...row.slice(1).map((k,i)=>Object.keys(sets[i]).indexOf(k))]),
+    presets:presets.map(row=>[row[0],...fields.map((_,i)=>Object.keys(sets[i]).indexOf(row[i+1])),row[7]||0]),
     keys:sets.map(s=>Object.keys(s))},boss,""")
         (folder / name).write_text(code, encoding="utf8")
     for name, path in [("three.module.js", "build/"), ("OrbitControls.js", "examples/jsm/controls/")]:

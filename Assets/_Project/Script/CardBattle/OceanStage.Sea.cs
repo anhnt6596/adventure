@@ -21,10 +21,11 @@ public sealed partial class OceanStage
         (Kind.Barrel, 9.5f, 72f, 1f), (Kind.Planks, -10f, 112f, .95f), (Kind.Crate, 13f, 158f, .9f),
     };
 
+    // Great and far off, no more than two in a picture.
     static readonly (Vector3 at, float size)[] Horizon =
     {
-        (new(-62f, 9f, 66f), 4f), (new(-25f, 13f, 96f), 5f), (new(22f, 8f, 92f), 4f), (new(64f, 12f, 52f), 4.4f),
-        (new(-74f, 12f, -57f), 4.2f), (new(-32f, 8f, -81f), 3f), (new(-55f, 16f, -67f), 4f),
+        (new(-24f, 14f, 188f), 13f), (new(84f, 19f, 187f), 9f), (new(-95f, 16f, -165f), 14f), (new(-190f, 20f, 13f), 11f),
+        (new(185f, 24f, -30f), 17f),
     };
 
     sealed class Passing
@@ -150,34 +151,23 @@ public sealed partial class OceanStage
     {
         for (int i = 0; i < _banks.Length; i++)
         {
-            var look = Vapour(0xdde8f0, 0x8398aa, false);
+            var look = Own(new Material(BlockClouds.Look));
             var bank = _banks[i] = new Bank { Look = look, Sides = new Transform[2] };
             for (int side = 0; side < 2; side++)
             {
                 var heaps = new BlockMesh("Clouds");
                 for (int j = 0; j < 28; j++)
-                    Heap(heaps, new Vector3((side * 2 - 1) * (1.4f + i * 3f + j % 4 * 4.6f + Roll(-1f, 1f)), Roll(-1.5f, 1.5f),
-                        14f - j / 4 * 4.4f - Roll(-1f, 1f)), Roll(1.3f, 2f));
+                    BlockClouds.Heap(heaps, new Vector3((side * 2 - 1) * (1.4f + i * 3f + j % 4 * 4.6f + Roll(-1f, 1f)), Roll(-1.5f, 1.5f),
+                        14f - j / 4 * 4.4f - Roll(-1f, 1f)), Roll(1.3f, 2f), Roll);
                 heaps.Apply();
                 bank.Sides[side] = Show(transform, heaps, look).transform;
                 bank.Sides[side].localPosition = new Vector3(0f, i == 0 ? 33f : 24f, i == 0 ? 18f : 12f);
             }
         }
         var far = new BlockMesh("Far clouds");
-        foreach (var (at, size) in Horizon) Heap(far, at, size);
+        foreach (var (at, size) in Horizon) BlockClouds.Heap(far, at, size, Roll);
         far.Apply();
-        Show(transform, far, Vapour(0xdde8f0, 0x8398aa, false));
-    }
-
-    // A heap of blocks, high in the middle and flat underneath.
-    void Heap(BlockMesh into, Vector3 at, float size)
-    {
-        for (int i = 0; i < 17; i++)
-        {
-            float a = i * 2.4f, wide = Mathf.Sqrt(i / 17f), block = (1.15f - .55f * wide) * Roll(.85f, 1.15f) * size;
-            into.Add(at + new Vector3(Mathf.Sin(a) * wide * 2.1f * size, (1f - wide * wide) * .95f * size * Roll(.5f, 1f) + block * .3f,
-                -Mathf.Cos(a) * wide * 1.35f * size), new Vector3(block * 1.25f, block * .9f, block), Quaternion.identity, Color.white);
-        }
+        Show(transform, far, BlockClouds.Look);
     }
 
     void MoveClouds()
@@ -231,61 +221,5 @@ public sealed partial class OceanStage
     {
         foreach (var item in _owned)
             if (item != null) Destroy(item);
-    }
-
-    // Many blocks in one mesh, each its own colour.
-    sealed class BlockMesh
-    {
-        static readonly Vector3[] Sides = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
-        readonly List<Vector3> _points = new(), _normals = new();
-        readonly List<Color> _colors = new();
-        readonly List<int> _triangles = new();
-        public readonly Mesh Mesh;
-
-        public BlockMesh(string name) => Mesh = new Mesh { name = name };
-
-        public void Clear()
-        {
-            _points.Clear();
-            _normals.Clear();
-            _colors.Clear();
-            _triangles.Clear();
-        }
-
-        // The colour is linear, as Rgb gives it.
-        public void Add(Vector3 at, Vector3 size, Quaternion turn, Color color)
-        {
-            foreach (var side in Sides)
-            {
-                Vector3 up = side.y == 0f ? Vector3.up : Vector3.forward, along = Vector3.Cross(up, side);
-                Vector3 middle = at + turn * Vector3.Scale(side, size) * .5f, normal = turn * side;
-                Vector3 u = turn * Vector3.Scale(along, size) * .5f, v = turn * Vector3.Scale(up, size) * .5f;
-                int first = _points.Count;
-                _points.Add(middle - u - v);
-                _points.Add(middle + u - v);
-                _points.Add(middle + u + v);
-                _points.Add(middle - u + v);
-                for (int i = 0; i < 4; i++)
-                {
-                    _normals.Add(normal);
-                    _colors.Add(color);
-                }
-                for (int i = 1; i < 3; i++)
-                {
-                    _triangles.Add(first);
-                    _triangles.Add(first + i);
-                    _triangles.Add(first + i + 1);
-                }
-            }
-        }
-
-        public void Apply()
-        {
-            Mesh.Clear();
-            Mesh.SetVertices(_points);
-            Mesh.SetNormals(_normals);
-            Mesh.SetColors(_colors);
-            Mesh.SetTriangles(_triangles, 0);
-        }
     }
 }

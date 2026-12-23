@@ -3,7 +3,7 @@ function islandFeatures(T,host,canvas,camera,world,landmarks,{hit:gemAt,earn},pl
   const ray=new T.Raycaster(),pointer=new T.Vector2(),entry=new T.Vector3();
   const blockers=world.children.filter(o=>o.isMesh && !o.isSkinnedMesh);
   const spots=Object.entries(places).map(([id,[w,h,d]])=>{
-    const group=landmarks[id],materials=group.children.map(m=>m.material);
+    const group=landmarks[id],materials=group.children.filter(m=>m.isMesh).map(m=>m.material);
     for(const m of materials) m.emissive.set(0xffc060);
     const box=new T.Box3(),size=new T.Vector3(w,h,d);
     return {id,group,size,box,materials,height:1,speed:0,glow:0};
@@ -115,6 +115,10 @@ function islandFeatures(T,host,canvas,camera,world,landmarks,{hit:gemAt,earn},pl
   }
 
   const open={
+    lighthouse(){
+      show('dialog',`<section role="dialog" aria-label="Quà hàng ngày"><h2>Quà hàng ngày</h2>
+        <button class="x" data-close aria-label="Đóng">✕</button></section>`);
+    },
     castle(){
       const items=[['cards','Thẻ','deck'],null,['quest','Nhiệm vụ','quests'],null,['trophy','Thành tựu','achievements'],null];
       show('menu','<div class="ring"><img src="icons/bone.svg" alt="">'+items.map((item,i)=>{

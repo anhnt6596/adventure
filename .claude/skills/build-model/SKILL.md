@@ -26,6 +26,8 @@ rules are in `Docs/art/MODELS.md` and `Docs/art/RENDER.md`; read the parts you t
 ## Rules for every model
 
 - **Units**: 1 Blender unit = 1 Unity unit, at the size the code builds today; Y up, -Z forward, scale applied.
+- **Standard scale**: every character has one line in `Resources/Models/ModelScales`; add it with the model, and never
+  type a size where the model is used (Docs/art/MODELS.md).
 - **Shape**: blocks, no bevel.
 - **Colour**: vertex colour by default; a texture is fine where it pays (fewer triangles, more detail), weighed on
   its merits, never refused as "against the rules". A small detail that only hugs a surface (hoops, a handle,
@@ -44,6 +46,12 @@ rules are in `Docs/art/MODELS.md` and `Docs/art/RENDER.md`; read the parts you t
   least 0.005 on every face that shows, or sits inside it; boxes meeting edge to edge make one 0.002 smaller.
   Check it: Unity's ZFightCheck for code-built figures; for the ship, dump `ship_dump.html` with headless Chrome and
   run `node Tools/Blender/zfight_ship.js dom.html`.
+- **Vertices**: a corner is stored again for every different normal, colour or picture place (uv) at it. The game joins
+  those that differ in normal only, where flat faces stand square to each other (`FlatMesh`), so a plain block costs 8
+  vertices, not 24. Keep it so: one colour to a block; the faces' own normals, not smoothed ones; no uv on a part with no
+  picture; a rigid moving part as its own object, not skinned. A mesh built in code uses `BlockMesh` or calls
+  `FlatMesh.Weld`, and is drawn only by `Game/*` shaders. On a skin, all faces of one plain colour share
+  one square of it; only painted faces get places of their own (`make_skin` in `Tools/Blender/admirals.py`).
 - **Triangles**: build nothing no camera sees, keep detail where it is seen. Use the `cut-unseen-geometry` skill.
 
 ## Figures from a reference picture
@@ -60,6 +68,9 @@ user has reviewed them. The old systems are not deleted, only no longer used.
 
 - Look at it: the Blender preview, or a headless render of the mockup from the cameras that will show it (the
   battle camera, which turns, and the docking shot). Compare with what the user asked, all of it.
+- Count an FBX's vertices: `blender -b -P Tools/Blender/count_vertices.py -- <Name>`. Joined vertices to triangles: 0.67
+  to 0.9 in vertex colours, about 1 with a skin. Higher: compare its "no uv", "no colour" and "rounded" columns to
+  find what splits the corners, and fix it or report it.
 - Compile the C# changes; check the mockup's script parses.
 - Say what you checked and what you could not (Unity is opened only by the user: ask for its numbers, never guess
   them).

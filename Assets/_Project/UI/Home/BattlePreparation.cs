@@ -15,15 +15,14 @@ public partial class HomeView
     {
         if (_preparation != null || _cards == null || _level < 0 || _level >= _config.levels.Length) return;
         int level = _level;
-        void Energy() => _root.Add(new EnergyPopup(_cards));
         void StartMatch()
         {
-            if (!_cards.CanAffordLevel(level)) { Energy(); return; }
+            if (!_cards.CanAffordLevel(level)) { OpenEnergy(); return; }
             ClosePreparation();
             _battle?.Invoke(level);
         }
-        _preparation = new BattlePreparation(_cards, _config, level, edit, ClosePreparation, StartMatch, Energy);
-        _root.Add(_preparation);
+        _preparation = new BattlePreparation(_cards, _config, level, edit, ClosePreparation, StartMatch, OpenEnergy);
+        Open(_preparation);
         if (!edit && _tutorial is PlayLevelTutorial && _tutorial.panel != null && _cards.Deck.Count > 0)
             _tutorial.BringToFront();
     }
@@ -48,7 +47,6 @@ sealed partial class BattlePreparation : VisualElement
     string _pending;
     ScrollView _roster, _reserve, _slots;
     Label _charge;
-    VisualElement _tip;
     public Button PlayButton { get; private set; }
 
     public BattlePreparation(CardCollection cards, CardBattleConfig config, int level, bool edit,
@@ -73,7 +71,6 @@ sealed partial class BattlePreparation : VisualElement
             _canvas.style.top = (size.y - 1080) / 2;
             _canvas.style.scale = new Scale(new Vector3(scale, scale, 1));
         });
-        RegisterCallback<PointerDownEvent>(_ => _tip?.RemoveFromHierarchy(), TrickleDown.TrickleDown);
         RegisterCallback<DetachFromPanelEvent>(_ => ReleaseStudio());
         schedule.Execute(Charge).Every(1000);
         schedule.Execute(() =>
@@ -110,14 +107,12 @@ sealed partial class BattlePreparation : VisualElement
         return button;
     }
 
-    static ScrollView Scroll(VisualElement parent, string cls, bool horizontal = false)
+    static ScrollView Scroll(VisualElement parent, string cls, bool horizontal = false) => Scroll(parent, cls, out _, horizontal);
+
+    static ScrollView Scroll(VisualElement parent, string cls, out Core.UI.DragScrollManipulator swipe, bool horizontal = false)
     {
-        var view = new ScrollView(horizontal ? ScrollViewMode.Horizontal : ScrollViewMode.Vertical)
-        {
-            horizontalScrollerVisibility = ScrollerVisibility.Hidden,
-            verticalScrollerVisibility = ScrollerVisibility.Hidden,
-            touchScrollBehavior = ScrollView.TouchScrollBehavior.Clamped
-        };
+        var view = new ScrollView(horizontal ? ScrollViewMode.Horizontal : ScrollViewMode.Vertical);
+        swipe = Kit.Swipe(view);
         view.AddToClassList(cls);
         view.contentContainer.AddToClassList(horizontal ? "pr-row" : "pr-grid");
         parent.Add(view);
@@ -251,8 +246,7 @@ sealed partial class BattlePreparation : VisualElement
     void SelectCard(string id)
     {
         bool selected = _cards.InDeck(id);
-        if (!selected && (_cards.Deck.Count >= _cards.DeckSize ||
-            _cards.Guards.Count >= CardCollection.GuardPosts && Def(id).kind == CardKind.Guard))
+        if (!selected && _cards.Deck.Count >= _cards.DeckSize)
         {
             _pending = _pending == id ? null : id;
             Refresh();

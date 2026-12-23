@@ -122,7 +122,7 @@ public class UpgradeTab
             _scroll.mode = ScrollViewMode.VerticalAndHorizontal;
             // Drag anywhere in the tree to pan it — the same manipulator the rest of the UI uses, so it
             // behaves the way every other draggable surface in the game does.
-            _scroll.contentViewport.AddManipulator(new DragScrollManipulator(_scroll));
+            _scroll.AddManipulator(new DragScrollManipulator());
 
             // The tooltip hangs outside the scroll view, so nothing moves it when the tree slides underneath.
             // Dragging to pan closes it anyway (the press lands outside it), but a mouse wheel does not — and

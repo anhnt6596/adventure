@@ -13,7 +13,7 @@ public abstract class HomeGuide : VisualElement
     readonly string _id;
     readonly DimmerCutout _dim;
     readonly GuideSpeaker _speaker;
-    readonly Label _arrow;
+    readonly GuideArrow _arrow;
     string _hintKey;
     VisualElement _shown;   // the target last pointed at: scrolled to once, when it changes
 
@@ -33,8 +33,7 @@ public abstract class HomeGuide : VisualElement
         Add(_dim);
         _speaker = new GuideSpeaker();
         Add(_speaker);
-        _arrow = new Label("▼") { pickingMode = PickingMode.Ignore };
-        _arrow.AddToClassList("tutorial-arrow");
+        _arrow = new GuideArrow();
         Add(_arrow);
 
         schedule.Execute(Step).Every(16);
@@ -60,9 +59,9 @@ public abstract class HomeGuide : VisualElement
         }
 
         var (target, hintKey) = Next();
-        if (target == null || target.panel == null || float.IsNaN(target.worldBound.width))
+        if (target == null || target.panel == null || !(target.worldBound.width > 0f))
         {
-            // Nothing to point at this frame (a page still laying out): out of the way, never a wall.
+            // Nothing to point at this frame (a page still laying out, or the target hidden): out of the way, never a wall.
             _dim.style.display = _speaker.style.display = _arrow.style.display = DisplayStyle.None;
             return;
         }
@@ -73,7 +72,6 @@ public abstract class HomeGuide : VisualElement
         }
 
         Rect local = _dim.CutAround(target);
-        float bob = Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f)) * 10f;
         _dim.style.display = _speaker.style.display = _arrow.style.display = DisplayStyle.Flex;
         if (_hintKey != hintKey)
         {
@@ -84,8 +82,7 @@ public abstract class HomeGuide : VisualElement
         _speaker.Place(top: local.center.y > layout.height * 0.5f);
         // The arrow above the target, or below it when it sits too near the top.
         bool below = local.y < 110f;
-        _arrow.text = below ? "▲" : "▼";
-        _arrow.style.left = local.center.x;
-        _arrow.style.top = below ? local.yMax + 8f + bob : local.y - 48f - bob;
+        float gap = 8f + GuideArrow.Bob;
+        _arrow.PointAt(new Vector2(local.center.x, below ? local.yMax + gap : local.y - gap), up: below);
     }
 }

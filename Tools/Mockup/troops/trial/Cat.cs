@@ -1,6 +1,7 @@
 using UnityEngine;
 
-// The enemy's cats. Melee: a grey cat in a grey shirt with a stick in its right paw. Ranged: a tall, thin Siamese,
+// The enemy's cats. Melee: a scarred grey tabby in a torn
+// shirt, shouldering a scratching post it has wrenched off its stand, board and all. Ranged: a tall, thin Siamese,
 // cream with dark points, throwing fish bones. Guardian: a big fat ginger tom, bare-handed, slapping in from both
 // sides at once. Bomber: a black cat in a red vest whose head is a round black bomb with its fuse alight; killed,
 // it stands where it is while the bomb heats up, then goes off. Flyer: a blue-grey cat in a leather flying cap and
@@ -44,21 +45,136 @@ public static class Cat
     const float SiameseGirth = 0.75f;
     const float SiameseStature = 1.7f;
 
+    static readonly Color Slate = new Color(0.23f, 0.25f, 0.31f);
+    static readonly Color SlateStripe = new Color(0.055f, 0.06f, 0.085f);
+    static readonly Color TornShirt = new Color(0.1f, 0.1f, 0.125f);
+    static readonly Color Amber = new Color(1f, 0.68f, 0.05f);
+    static readonly Color Scar = new Color(0.7f, 0.3f, 0.3f);
+    static readonly Color Sisal = new Color(0.8f, 0.58f, 0.3f);
+    static readonly Color SisalGroove = new Color(0.42f, 0.25f, 0.1f);
+    static readonly Color Board = new Color(0.34f, 0.15f, 0.06f);
+    const float ThugGirth = 1.12f;
+    static readonly Vector3 ThugHead = new Vector3(0.5f, 0.36f, 0.4f);
+
     public static void BuildMelee(BlockFigure f)
     {
-        f.Frame(legs: Fur, feet: White, torso: Shirt, sleeves: Shirt, paws: White);
+        f.Frame(legs: Slate, feet: White, torso: TornShirt, sleeves: Slate, paws: White, girth: ThugGirth, paw: 1.3f);
         f.Holding = BlockFigure.Hold.Bat;
-        f.Box(f.Grip, new Vector3(0f, -0.2f, 0f), new Vector3(0.06f, 0.52f, 0.06f), Wood);
+        ScratchingPost(f);
 
-        f.Tail = f.Pivot("Tail", f.Torso, new Vector3(0f, 0.06f, -0.13f));
-        f.Box(f.Tail, new Vector3(0f, 0f, -0.08f), new Vector3(0.06f, 0.06f, 0.16f), Fur);
-        f.Box(f.Tail, new Vector3(0f, 0.1f, -0.15f), new Vector3(0.06f, 0.2f, 0.06f), Fur);
+        // The shirt's torn sleeves, a stripe round each arm, and its hem in tatters.
+        foreach (var arm in new[] { f.ArmL, f.ArmR })
+        {
+            f.Box(arm, new Vector3(0f, -0.018f, 0f), new Vector3(0.15f, 0.065f, 0.174f), TornShirt);
+            f.Box(arm, new Vector3(0f, -0.115f, 0f), new Vector3(0.14f, 0.03f, 0.162f), SlateStripe, shadow: false);
+        }
+        foreach (var leg in new[] { f.LegL, f.LegR })
+            f.Box(leg, new Vector3(0f, -0.221f, 0.02f), new Vector3(0.172f, 0.066f, 0.235f), White);
+        for (int i = 0; i < 3; i++)
+            f.Box(f.Torso, new Vector3((i - 1) * 0.13f, -0.015f, 0f), new Vector3(0.075f, 0.05f, 0.303f), TornShirt, shadow: false);
 
-        f.Head = f.Pivot("Head", f.Torso, new Vector3(0f, f.Neck, 0f));
-        f.Box(f.Head, new Vector3(0f, 0.18f, 0.01f), new Vector3(0.46f, 0.36f, 0.38f), Fur);
-        Face(f, f.Head, Eye, White);
-        Ear(f, f.Head, -1f, Fur);
-        Ear(f, f.Head, 1f, Fur);
+        // Held high, bent once where it was broken.
+        f.Tail = f.Pivot("Tail", f.Torso, new Vector3(0f, 0.06f, -0.14f));
+        f.Box(f.Tail, new Vector3(0f, 0f, -0.09f), new Vector3(0.075f, 0.075f, 0.19f), Slate);
+        f.Box(f.Tail, new Vector3(0f, 0.11f, -0.155f), new Vector3(0.07f, 0.2f, 0.07f), Slate);
+        f.Box(f.Tail, new Vector3(0f, 0.12f, -0.155f), new Vector3(0.082f, 0.04f, 0.082f), SlateStripe, shadow: false);
+        f.Box(f.Tail, new Vector3(0.035f, 0.245f, -0.155f), new Vector3(0.056f, 0.12f, 0.056f), SlateStripe, new Vector3(0f, 0f, -38f));
+
+        var head = f.Head = f.Pivot("Head", f.Torso, new Vector3(0f, f.Neck, 0f));
+        f.Box(head, new Vector3(0f, 0.18f, 0.01f), ThugHead, Slate);
+        const float face = 0.21f;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            f.Box(head, new Vector3(side * 0.12f, 0.19f, face + 0.005f), new Vector3(0.115f, 0.1f, 0.02f), Amber, shadow: false);
+            f.Box(head, new Vector3(side * 0.112f, 0.192f, face + 0.0135f), new Vector3(0.032f, 0.08f, 0.017f), Pupil, shadow: false);
+            // A heavy brow down over the eye's inner corner.
+            f.Box(head, new Vector3(side * 0.12f, 0.24f, face + 0.012f), new Vector3(0.165f, 0.05f, 0.036f), SlateStripe,
+                new Vector3(0f, 0f, side * 20f), shadow: false);
+            // Tabby stripes on the brow and round the cheeks.
+            f.Box(head, new Vector3(side * 0.07f, 0.334f, 0.093f), new Vector3(0.04f, 0.07f, 0.25f), SlateStripe, shadow: false);
+            for (int i = 0; i < 2; i++)
+                f.Box(head, new Vector3(side * 0.247f, 0.13f + i * 0.09f, -0.03f), new Vector3(0.018f, 0.035f, 0.2f), SlateStripe, shadow: false);
+            f.Box(head, new Vector3(side * 0.25f, 0.105f, face + 0.012f), new Vector3(0.15f, 0.012f, 0.01f), White,
+                new Vector3(0f, 0f, side * 8f), shadow: false);
+            f.Box(head, new Vector3(side * 0.25f, 0.065f, face + 0.012f), new Vector3(0.15f, 0.012f, 0.01f), White,
+                new Vector3(0f, 0f, -side * 6f), shadow: false);
+        }
+        f.Box(head, new Vector3(0f, 0.085f, face + 0.02f), new Vector3(0.21f, 0.11f, 0.06f), White, shadow: false);
+        f.Box(head, new Vector3(0f, 0.135f, face + 0.05f), new Vector3(0.07f, 0.04f, 0.025f), Nose, shadow: false);
+        // A crooked sneer, one fang out over the lip.
+        f.Box(head, new Vector3(0.015f, 0.07f, face + 0.051f), new Vector3(0.12f, 0.016f, 0.01f), Pupil, new Vector3(0f, 0f, 9f), shadow: false);
+        f.Box(head, new Vector3(0.055f, 0.03f, face + 0.056f), new Vector3(0.026f, 0.06f, 0.016f), Feather, shadow: false);
+        // The old scar, over its left eye and on down the cheek.
+        f.Box(head, new Vector3(-0.137f, 0.275f, face + 0.024f), new Vector3(0.018f, 0.075f, 0.024f), Scar, new Vector3(0f, 0f, 10f), shadow: false);
+        f.Box(head, new Vector3(-0.155f, 0.115f, face + 0.006f), new Vector3(0.018f, 0.06f, 0.024f), Scar, new Vector3(0f, 0f, 10f), shadow: false);
+
+        // One ear whole, the other bitten off short.
+        var ear = f.Pivot("Ear", head, new Vector3(0.155f, 0.35f, -0.02f), new Vector3(0f, 0f, -8f));
+        f.Box(ear, new Vector3(0f, 0.045f, 0f), new Vector3(0.14f, 0.1f, 0.08f), Slate);
+        f.Box(ear, new Vector3(0f, 0.12f, 0f), new Vector3(0.07f, 0.07f, 0.068f), Slate);
+        f.Box(ear, new Vector3(0f, 0.052f, 0.041f), new Vector3(0.07f, 0.07f, 0.01f), EarPink, shadow: false);
+        var torn = f.Pivot("Ear", head, new Vector3(-0.155f, 0.35f, -0.02f), new Vector3(0f, 0f, 12f));
+        f.Box(torn, new Vector3(0f, 0.03f, 0f), new Vector3(0.14f, 0.07f, 0.08f), Slate);
+        f.Box(torn, new Vector3(-0.045f, 0.08f, 0f), new Vector3(0.045f, 0.05f, 0.068f), Slate);
+        f.Box(torn, new Vector3(0f, 0.032f, 0.041f), new Vector3(0.07f, 0.04f, 0.01f), EarPink, shadow: false);
+
+        // It rolls its shoulders as it walks.
+        f.Posing = fig =>
+        {
+            float step = Mathf.DeltaAngle(fig.LegR.localEulerAngles.x, fig.LegL.localEulerAngles.x) / 80f;
+            float roll = step * Swagger;
+            fig.Torso.localRotation *= Quaternion.Euler(0f, 0f, roll);
+            fig.Head.localRotation *= Quaternion.Euler(0f, 0f, -roll * 0.7f);
+        };
+    }
+
+    const float Swagger = 7f;   // degrees to each side
+
+    // A scratching post held by its bare end: rope wound round the pole, the board it stood on still at the far end.
+    static void ScratchingPost(BlockFigure f)
+    {
+        f.Box(f.Grip, new Vector3(0f, -0.05f, 0f), new Vector3(0.055f, 0.24f, 0.055f), Wood);
+        f.Box(f.Grip, new Vector3(0f, -0.34f, 0f), new Vector3(0.11f, 0.36f, 0.11f), Sisal);
+        for (int i = 0; i < 4; i++)
+            f.Box(f.Grip, new Vector3(0f, -0.2f - i * 0.085f, 0f), new Vector3(0.122f, 0.022f, 0.122f), SisalGroove, shadow: false);
+        f.Box(f.Grip, new Vector3(0f, -0.54f, 0f), new Vector3(0.27f, 0.055f, 0.27f), Board);
+    }
+
+    static readonly Color Milk = new Color(0.97f, 0.95f, 0.9f);
+    static readonly Color Scarf = new Color(0.82f, 0.2f, 0.16f);
+    static readonly Color Ink = new Color(0.03f, 0.013f, 0.037f);
+    static readonly Color NoseBrown = new Color(0.3f, 0.12f, 0.14f);
+
+    // The opening's gunner (OceanStage.BuildKitten), block for block, facing +z. It has no limbs, only their empty
+    // joints for the figure's own moves: it fights with its head, eyes shut.
+    public static void BuildReckless(BlockFigure f)
+    {
+        const float chin = 0.405f;
+        f.Body = f.Pivot("Body", null, Vector3.zero);
+        f.LegL = f.Pivot("LegL", f.Body, Vector3.zero);
+        f.LegR = f.Pivot("LegR", f.Body, Vector3.zero);
+        f.Torso = f.Pivot("Torso", f.Body, Vector3.zero);
+        f.Neck = chin;
+        f.ArmL = f.Pivot("ArmL", f.Torso, new Vector3(-0.2f, 0.34f, 0f));
+        f.ArmR = f.Pivot("ArmR", f.Torso, new Vector3(0.2f, 0.34f, 0f));
+        f.Grip = f.Pivot("Grip", f.ArmR, Vector3.zero);
+        f.Box(f.Torso, new Vector3(0f, 0.23f, 0f), new Vector3(0.38f, 0.46f, 0.33f), Milk);
+        f.Box(f.Torso, new Vector3(0f, 0.39f, 0f), new Vector3(0.41f, 0.1f, 0.35f), Scarf);
+
+        var head = f.Head = f.Pivot("Head", f.Torso, new Vector3(0f, chin, 0f));
+        f.Box(head, new Vector3(0f, 0.63f - chin, 0f), new Vector3(0.62f, 0.45f, 0.51f), Milk);
+        var open = f.EyesOpen = f.Pivot("EyesOpen", head, new Vector3(0f, 0.65f - chin, 0f));
+        var shut = f.EyesShut = f.Pivot("EyesShut", head, new Vector3(0f, 0.64f - chin, 0f));
+        for (int side = -1; side <= 1; side += 2)
+        {
+            f.Box(head, new Vector3(side * 0.21f, 0.9f - chin, 0f), new Vector3(0.17f, 0.2f, 0.23f), Milk, new Vector3(0f, 0f, side * 14f));
+            f.Box(open, new Vector3(side * 0.146f, 0f, 0.266f), new Vector3(0.065f, 0.11f, 0.035f), Ink, shadow: false);
+            f.Box(shut, new Vector3(side * 0.146f, 0f, 0.262f), new Vector3(0.13f, 0.03f, 0.03f), Ink, new Vector3(0f, 0f, side * 16f), shadow: false);
+        }
+        f.Box(head, new Vector3(0f, 0.56f - chin, 0.27f), new Vector3(0.084f, 0.057f, 0.05f), NoseBrown, shadow: false);
+        f.Holding = BlockFigure.Hold.Butt;
+        shut.gameObject.SetActive(false);
+        f.LieLift = 0.18f;   // its head, deeper than its body, a little into the ground
     }
 
     static readonly Color Stock = new Color(0.55f, 0.36f, 0.2f);
@@ -137,7 +253,7 @@ public static class Cat
     public static void BuildArmoredMelee(BlockFigure f)
     {
         BuildMelee(f);
-        f.Armor(1f, plateFront: 0.13f, headWidth: 0.46f, headTop: 0.36f, headDepth: 0.38f);
+        f.Armor(ThugGirth, plateFront: 0.13f * ThugGirth, headWidth: ThugHead.x, headTop: ThugHead.y, headDepth: ThugHead.z + 0.01f);
     }
 
     // The tom in armor, the breastplate standing out over his belly.

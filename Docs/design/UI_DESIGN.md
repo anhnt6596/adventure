@@ -1,7 +1,6 @@
 # UI Design
 
-Decisions made so far on the game's UI. Only what has been decided is recorded here. The current UI in
-`Assets/_Project/UI` is a placeholder and is not a reference.
+Decisions made so far on the game's UI. Only what has been decided is recorded here.
 
 Mockups are in `Docs/ui-mockups/`; `Docs/UI_HUB.html` shows the decided ones in tabs. Open them in a
 browser. They need internet for the fonts, and the lobby needs it for three.js.
@@ -18,7 +17,7 @@ browser. They need internet for the fonts, and the lobby needs it for three.js.
 - **Bungee** for the UI. It is free under the SIL Open Font License, so it can ship in a commercial game. Keep its
   OFL.txt with the font or in the game's credits, and don't sell the font file on its own.
 - Bungee has capitals only, so all UI text is in capitals.
-- It has Vietnamese accents. The TextMeshPro font asset must include the full Vietnamese character set, or accented
+- It has Vietnamese accents. The font asset must include the full Vietnamese character set, or accented
   letters show as boxes.
 - **Baloo 2** for body text: long lines such as stat labels, skill descriptions and notice popup messages. Bungee
   stays for titles, names, buttons and numbers. Baloo 2 is also under the OFL, so the same license notes apply.
@@ -63,7 +62,9 @@ The card face is the same in the collection and in the battle hand. Mockup: `ui-
   - Where the meat lies over the card, its outline is the thin inner one. Where it sticks out past the card, it
     is part of the card's outer outline and takes the outer outline's weight.
   - The digits are white with a dark outline. Two-digit costs still fit on the meat.
-- **Hand**: five cards along the bottom center of a 1920x1080 screen, about 196px tall, with no backing panel.
+- **Hand**: the cards stand on a wooden board along the bottom center of the screen, a ship's rail running on past the
+  screen's edge; about its lower half is behind the cards. The meat is a dark plate set in the board's left end: the icon
+  and its amount side by side, both inside it. When meat lands there, the whole meat part squashes once and springs back.
 
 ## Portraits
 
@@ -83,17 +84,15 @@ The card face is the same in the collection and in the battle hand. Mockup: `ui-
 
 ## Reward slot
 
-One slot for every kind of reward: Dog Coin, gems, card shards, items, chests, energy. Mockup: `ui-mockups/reward-slot.html`.
+One slot for every kind of reward: Dog Coin, gems, card shards, items, chests, energy. Mockup: the tiles in `ui-mockups/results.html`. Every
+screen that lists rewards uses this slot (results, battle preparation, chests, daily gifts, level up), never its own.
 
-- **Shape**: square, in the card's frame language: a colored frame, a dark outline, a thin darker strip along the
-  bottom, and the picture in the middle with a soft light behind it.
-- **Frame color**: a neutral beige for currencies and chests. Cards and gear use their grade color.
-- **Count**: white text with a dark outline, at the bottom-right.
-  - It sits across the frame: partly on the picture, partly on the bottom and right frame bands, and inside the
-    outer outline.
-  - It sits just above the bottom dark strip and does not cover it.
-  - A narrow "1" leaves a gap at the right because most fonts give every digit the same width. Use a font with
-    proportional digits, or adjust the "1" in the TextMeshPro font asset.
+- **Shape**: a rounded square with a dark outline and a darker strip along the bottom, the picture in the middle.
+- **Color**: one for each kind of reward: gold for Dog Coin, blue for gems, green for XP and gear, purple for chests.
+- **Card shards**: a frame in the card's grade color, filled by the middle square of the card's picture. Never the whole
+  card: that is only for a card given outright.
+- **Count**: white text with a dark outline, across the bottom edge of the slot, in the middle.
+- **Chests**: each shard slot has the card's shard bar under it, and NEW on a card not owned yet.
 
 ## Icons
 
@@ -157,7 +156,7 @@ Mockup: `ui-mockups/buttons.html`. Decided. Tabs are not designed yet; they come
   the popup frame's. The label is Bungee, white nudged slightly toward the button color, with no shadow.
 - **Color by role**:
   - Green: the main action (OK, Agree, Buy).
-  - Blue: the secondary action (Later) and icon buttons (info, pause).
+  - Blue: the secondary action (Later) and icon buttons (info).
   - Red: only the close button, with a white X.
   - Purple: watch an ad, so it never looks like a paid button.
   - Grey: disabled.
@@ -197,18 +196,27 @@ A full-screen popup. Mockup: the second part of `ui-mockups/popup.html`.
 
 ## Lobby
 
-Mockup: `ui-mockups/lobby.html`. Decided. The lobby screen is a 3D island, the dog kingdom, that the player can rotate.
+Mockup: `ui-mockups/lobby.html`. Decided. The lobby screen is a 3D island, the dog kingdom, that the player can turn
+round and bring nearer or further (pinch, wheel). Its tilt is fixed. Let go in
+the middle of a turn, it runs on and slows down by itself, as the battle's camera does.
 
 - **Layout**: currencies and the menu button at the top-right, player info at the bottom-left, the Battle button
   at the bottom-right. Cards, Quests and Achievements have no lobby button and are reached from
-  the menu (see Menu). Daily things (daily gift, spin, free gems, chest) are labels on island objects, with red
-  dots.
+  the menu (see Menu). Daily things (daily gift, spin, free gems, chest) are labels on island objects.
+  The daily gift, the spin and the free gems show their label only while something is free to take there (a gift not yet
+  taken, a free spin, a turn of free gems), and carry no red dot: the label itself is the notice. A spin for an ad does
+  not count. Without its label the building still opens its feature.
+  A label stands over its object, never on it, except the free gems: that one points at the middle of the balloon.
+  The view goes only a tenth further out than it opens; near that limit the labels are their icons alone. The place chests are bought is called
+  Chests, not Shop.
 - **Tapping a building**: the castle opens the menu, the lucky wheel opens the wheel, the chest shop opens the
-  chests, the lookout tower opens the map, and the balloon opens the free gems. The building squashes and glows
+  chests, the lookout tower opens the map, the balloon opens the free gems, and the lighthouse
+  opens the daily gift. The building squashes and glows
   under the finger and the feature opens at once; the camera stays where it is. A drag that starts on a building
   only rotates the island. The camera can also fly to any one of these buildings and frame it; this is kept for the
   tutorial. Mockup: `ui-mockups/island.html`.
-- **Free gems (the balloon)**: each ad watched to the end gives 20 gems, up to 5 times a day.
+- **Free gems (the balloon)**: each ad watched to the end gives 20 gems, up to 5 times a day. Its label
+  is there while turns are left today.
 - **Mini games (later)**: each part of the island gets its own mini game, opened from the island.
   The first time a mini game is finished in a day it gives a fine gift (gems or energy); after that, only coins.
 - **Player info**:
@@ -216,8 +224,12 @@ Mockup: `ui-mockups/lobby.html`. Decided. The lobby screen is a 3D island, the d
     later be swapped for an avatar frame.
   - An orange name strip runs out to the right. Its left end is tucked under the portrait so no gap shows at the
     circle's curve, and it sits a little below the portrait's center.
-  - The strip has two lines: the player name in white with a dark outline, then "LV n" with a thin XP bar. The XP
+  - The strip has two lines: the player name, then "LV n" with a thin XP bar, in the brown and with the
+    gloss of the other panels. The XP
     number is not shown here; it is in the screen that opens from the avatar.
+- **Making way**: while any popup or the map is open over the lobby (not the menu), its controls are gone at once, with no slide; when it
+  closes they slide back in from their own edge of the screen. The wallet stays for the free gems, which fly into it. In a battle the
+  controls do the same while it is paused.
 - **Battle button** (bottom-right, lifted a little off the bottom edge): a green button, 194x80. It always goes to
   the highest stage unlocked, so no arrow points the player to the next stage.
   - Top line, small (14px): the stage as chapter-stage ("2-12" = chapter 2, stage 12), with a small white dot on
@@ -253,28 +265,35 @@ Mockup: `ui-mockups/menu.html`. Decided.
 - **Menu button**: a blue icon button with three bars (☰), at the far right of the top-right currency row, in the
   lobby and in full-screen pages. Show one red dot while any menu feature has a dot or positive count.
   Opening or closing the ring preserves the dot. Ignore notifications exclusive to the island.
+- **Cards' dot**: only while some card can go up a star or a color, never for a level.
 - **Navigation popup**: tapping ☰ opens a popup over the current screen. The screen underneath does not move or
   resize. The popup holds buttons to the core features, laid on a circle around a bone in the center:
   - behind the buttons is a dark round band, a ring with a hollow middle, so the bone sits on the lighter center;
-  - each button is a round cream disc with the feature icon and a name label under it, and carries that
-    feature's red dot or count;
+  - each button is a round cream disc with the feature icon alone, no name, and carries that feature's red dot or
+    count, its middle on the disc's rim;
   - tapping a button opens that feature's full-screen page;
-  - tapping outside the band, or ☰ again, closes the popup.
+  - tapping outside the ring closes the popup; inside it only the buttons do anything.
 - **Opening animation**: the band grows in, all buttons pop out from the center together, and the bone spins in
   while scaling up. The bone stops spinning when the buttons finish (0.35 s), and it stops lying horizontal.
 - **Ring layout**: Cards at the top, Quests at lower right and Achievements at lower left.
   Reserve the three alternating positions as empty, non-interactive circles without labels or badges.
-- **Icons**: V2 uses SVGs in `ui-mockups/icons/menu-*.svg`. Each name sits directly on the dark band
-  in cream text. The icon and name share a single tap target.
+- **Icons**: V2 uses SVGs in `ui-mockups/icons/menu-*.svg`.
 - **Back button**: every full-screen page has a back button glued to the bottom-right corner of the screen, with
   only its top-left corner rounded. It is the page's close button: it returns to the previous screen. Its icon is a
   U-turn arrow (`ui-mockups/icons/back.svg`): it goes right, curves down, and comes back left.
 - Watch out: the lobby's Battle button is also at the bottom-right. Repeated back taps can land on Battle once the
   player reaches the lobby.
 
+## Daily gift
+
+- A full-screen page. The board shows every day of the round as a picture and an amount, no words: claimed days carry a
+  green tick, missed days fade, today is lit, a great chest has its own colour.
+- Beside the board: today's gift large with Claim under it, or a tick and the time to the next gift once claimed;
+  below it the featured card of the round with its shards.
+
 ## Daily quests and achievements
 
-V2 proposals in `ui-mockups/quests.html` and `ui-mockups/achievements.html`.
+Mockups: `ui-mockups/quests.html` and `ui-mockups/achievements.html`.
 
 - Swipe vertically anywhere on a row to scroll the list with inertia. A drag starting on Claim must
   scroll without collecting the reward. Keep taps on Claim responsive.
@@ -300,8 +319,13 @@ V2 proposals in `ui-mockups/quests.html` and `ui-mockups/achievements.html`.
 [V2 combat](../UI_HUB_V2.html#combat) uses a static battlefield to review HUD spacing. The HUD
 appears at Ready. Siege shows both base health bars. Defense shows wave progress and major waves.
 Keep the middle clear for combat. The hand shares card faces with the deck editor, with meat on
-the left and the commander's skill centered vertically on the right. Dim unaffordable cards and show cooldowns over used slots.
-Omit the numbered wave label for now. Pause and the ×1/×2 toggle share the top left corner. Start
+the left of the same board (see Hand) and the commander's skill centered vertically on the right. Dim unaffordable cards and show cooldowns over used slots.
+Pause is a popup: the settings (the camera following skills on or off, graphics **high or low**, anti-aliasing being one
+of the things they differ in), then Leave and Resume. Leave asks once more and says nothing is given for it. The first
+battle cannot be left.
+
+Omit the numbered wave label for now. Pause and the ×1/×2 toggle share the top left
+corner, as flat icons with no button face; ×2 is lit yellow. Start
 each battle at ×1. Speed affects battle timers and cooldowns. Keep intro and UI timing independent.
 
 The preview starts with eight cards. Test 6, 8 and 10 cards in 16:9 and both simulated iPhone
@@ -376,8 +400,9 @@ Mockup: `ui-mockups/deck.html`. See [pre-battle selection](../UI_HUB_V2.html#pre
 ## Card celebrations and battle results
 
 Approved designs in [Card celebrations](../UI_HUB.html#celebrations) and [Battle results](../UI_HUB.html#results).
-The HTML previews are the visual reference for all five states. Unity integration is pending.
+The HTML previews are the visual reference for all five states.
 
+- Results list only what the battle gave. Player level gifts appear only in the lobby's level-up popup.
 - Card ranks use round gold dots. Show only the earned dots. Unlock reveals the portrait, type, name and starting rank.
   Rank Up adds one glowing dot to the existing row.
 - Promotion keeps a single card centered. Light travels upward across the frame, replacing the previous
@@ -402,11 +427,15 @@ Mockup: `ui-mockups/card-detail.html`. Decided. Opened by tapping a card.
   player level each time. Stop on release, drag off, navigation, cap or insufficient coins. Running out of
   coins during a hold leaves the player on the current card.
 - **Header**: the card's name as the page title, followed by its cost (meat icon, amount on it, like the card face)
-  or a "Passive" tag for passive cards.
+  or a "Passive" tag for passive cards. An admiral costs nothing, so has neither, here or on the card face.
 - **Background**: the whole page under the header takes the card's color grade (light around the model, deeper at
-  the edges), so the model side and the info side are one scene, with no divider.
+  the edges), so the model side and the info side are one scene, with no divider. It need not be the grade's exact
+  color: clear and easy to look at comes first. The white grade uses grey.
 - **Left half**:
-  - The unit's 3D model, no pedestal, draggable to rotate ("drag to rotate" hint under it). A card without a model
+  - The unit's 3D model, no pedestal, draggable to rotate, with no hint text. A tap has it show one of its own moves at
+    random: walk, attack, cast, land a fish; never being hurt or dying. Seen a little
+    from above. Every character stands on the same spot, as big against the others as in battle, never fitted one by one. The light is
+    soft and mostly ambient, with no hard shadow, whatever scene is behind. A card without a model
     shows its 2D art (the picture inside the card, not the whole card) in the same spot; nothing else changes.
   - The 170 × 28 shard bar uses the shared 40 × 40 paw card icon over its square left edge. Only the right end is rounded.
   - **Color grade** (B1, G...): a big slim code (Quicksand) in white, half transparent, low in the bottom-right of
@@ -416,14 +445,18 @@ Mockup: `ui-mockups/card-detail.html`. Decided. Opened by tapping a card.
     for a locked card).
 - **Right half**: a panel with two tabs, LEVEL and GEAR, same fixed width, text only. The selected tab opens into
   the panel (no line under it).
-  - **Level tab**: the current level only, a card info box (what the card does), then the current stat values.
+  - **Level tab**: one frame with the card's picture on the left and, on its right, the current level over a short
+    funny line of the card's life, not what it does; then the current stats. A unit that fights has four: health and damage as
+    numbers, attack speed (very fast, fast, normal, slow, very slow) and range (close, far, very far) in words. An admiral has his skills there instead, each a title
+    and a few words with no numbers of damage or time ("Commander skill: summons 2 hounds"); what a color unlocks
+    (blue: 3 hounds) has its line too, and until then the line says which color it needs. A card that is no troop has what it does under the stats.
     No next level, no "+gain" numbers. This part scrolls when too long; the LEVEL UP button (Dog Coin price) stays
-    at the bottom, not full width.
+    at the bottom, not full width, the only button there.
   - **At the player's level**: the button turns grey but stays tappable; a tap shows a bubble "Card level can't
     exceed player level". "Max level" is only for the game's real cap.
-  - **Gear tab**: 6 item slots in 2 rows of 3, the item icon filling the slot. An item not yet in: the slot is
+  - **Gear tab**: 4 item slots, the item icon filling the slot. An item not yet in: the slot is
     covered by a dark veil with, centered on it, a flat light "+" and EQUIP when the player has it, or a flat light
-    arrow and FIND when not. Tap EQUIP to put it in. No auto-equip button. With all 6 in, a PROMOTE button appears
+    arrow and FIND when not. Tap EQUIP to put it in. No auto-equip button. With all 4 in, a PROMOTE button appears
     at the bottom.
 - **RANK UP and PROMOTE** use the Invite button (see Buttons).
 
@@ -449,7 +482,7 @@ Requirements the user has stated. How to build them is not decided yet.
   evaluate, so the lobby's screens survive a battle.
 
 Today, lobby and battle share one scene. Going Home after a battle reloads the whole scene
-(`CardBattleMatch.Restart`), which drops every open screen. The card detail's FIND does nothing yet.
+(`CardBattleMatch.Restart`), which drops every open screen.
 
 Open questions:
 - Which features are full-screen pages and which stay popups. In particular, whether color upgrade and crafting

@@ -3,48 +3,49 @@ using Core.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// A chest bought in the shop, opened: it sits shaking until tapped, the lid flies off, and its cards come out one
-// by one, each with the shards it got, NEW on one the player did not have; a tap turns over the next. After the
-// last, every card it gave in a row, and OK to close, or to open the next of the stored chests. A card not had yet shows NEW: its shards go toward unlocking it.
+// A chest opened, over the whole screen: it rocks until tapped, its lid flies off, and everything it gave lands in a row,
+// each card with the shards it got and NEW on one the player does not have yet: its shards go toward unlocking it.
+// Then OK closes, or opens the next of the stored chests.
 //
 // UXML/USS live next to this file and MUST be named ChestPopup.* (the registry matches by file name). Fed with Bind
 // after Show: the chest and what it gave, already counted into the collection.
 public class ChestPopup : BasePopup
 {
+    protected override EffectType AppearFx => EffectType.Fade;
     protected override bool CloseWhenClickBackground => false;
     public override bool CloseOnEscape => false;
 
-    // Off: once the lid is off, everything the chest gave shows at once instead of a card at a time.
-    static readonly bool RevealOneByOne = false;
-    const float ShakeDegrees = 5f;
-    const float LidFlyTime = 0.35f;
-    const float RevealZoom = 210f / CardFace.Width;
-    const float SummaryZoom = 150f / CardFace.Width;
+    const float OpenTime = 0.5f;
+    const float CardGap = 0.09f;   // seconds between one card landing and the next
+    const int FewCards = 5;        // up to so many stand in one big row, more of them smaller
 
-    readonly Label _name, _caption;
+    readonly Label _caption;
     readonly VisualElement _stage, _summary;
     readonly Button _ok;
 
-    ChestDef _chest;
     bool _fromStore;
     List<CardCollection.ChestDrop> _drops;
     CardCollection _cards;
     CardBattleConfig _config;
-    VisualElement _box, _lid;
-    int _shown;            // cards turned over so far; -1 while the chest is still shut
-    float _clock, _opened = -1f;
+    VisualElement _ribbon;
+    ChestPicture _chest;
+    float _clock, _opened;   // _opened: when it was tapped, -1 while it is shut
     IVisualElementScheduledItem _tick;
 
     public ChestPopup(VisualElement root) : base(root)
     {
-        _name = root.Q<Label>("chest-name");
         _caption = root.Q<Label>("caption");
-        _stage = root.Q<VisualElement>("stage");
+        _stage = root.Q<VisualElement>("popup");
         _summary = root.Q<VisualElement>("summary");
+        var glow = root.Q<VisualElement>("glow");
+        glow.style.backgroundImage = Kit.Glow;
+        _dimmer.Insert(1, Reveal.Rays());
+        _dimmer.Insert(2, Reveal.Weather(false));
         _ok = root.Q<Button>("ok-button");
+        Kit.Dress(_ok, Kit.Role.Green, Kit.Size.Large);
         _ok.clicked += Ok;
         _ok.RegisterCallback<ClickEvent>(evt => evt.StopPropagation());
-        _dimmer.RegisterCallback<ClickEvent>(_ => Next());
+        _dimmer.RegisterCallback<ClickEvent>(_ => Open());
     }
 
     // fromStore: the chest came out of the stored ones, and OK opens the next of them while there are more.
@@ -54,25 +55,21 @@ public class ChestPopup : BasePopup
     {
         _fromStore = fromStore;
         _nextReward = 0;
-        _chest = chest;
         _drops = drops;
         _cards = cards;
         _config = config;
-        _shown = -1;
         _opened = -1f;
-        _name.text = title ?? chest.displayName;
+        _ribbon?.RemoveFromHierarchy();
+        _ribbon = Reveal.Ribbon(title ?? PrizeText.ChestName(chest));
+        _dimmer.Insert(3, _ribbon);
+        Reveal.Land(_ribbon, 0f);
         _summary.Clear();
-        _summary.style.display = DisplayStyle.None;
         _ok.style.display = DisplayStyle.None;
         _stage.Clear();
-        _stage.style.height = StyleKeyword.Null;
-        _box = Chest(chest.color, 2f);
-        _lid = _box.Q<VisualElement>("lid");
-        _stage.Add(_box);
+        _stage.Add(_chest = new ChestPicture(chest));
         _caption.text = L.Text("cards.openChest");
         _tick?.Pause();
         _tick = Root.schedule.Execute(Animate).Every(16);
-
     }
 
     public override void OnHide()
@@ -82,81 +79,53 @@ public class ChestPopup : BasePopup
         base.OnHide();
     }
 
-    // Shut, the chest rocks; just opened, its lid flies up and off.
     void Animate(TimerState t)
     {
-        _clock += t.deltaTime / 1000f;
-        if (_box == null || _box.parent == null) return;
-        if (_opened < 0f)
-        {
-            _box.style.rotate = new Rotate(Mathf.Sin(_clock * 18f) * ShakeDegrees * (0.5f + 0.5f * Mathf.Abs(Mathf.Sin(_clock * 2f))));
-            return;
-        }
-        float k = Mathf.Clamp01((_clock - _opened) / LidFlyTime);
-        _box.style.rotate = new Rotate(0f);
-        _lid.style.translate = new Translate(0, -120f * k);
-        _lid.style.rotate = new Rotate(-25f * k);
-        _lid.style.opacity = 1f - k;
+        _clock += Mathf.Min(t.deltaTime / 1000f, .05f);
+        if (_opened < 0f) { _chest.Wait(_clock); return; }
+        float k = Mathf.Clamp01((_clock - _opened) / OpenTime);
+        _chest.Open(k);
+        if (k < 1f) return;
+        _tick.Pause();
+        ShowAll();
     }
 
-    // A tap: open the chest, then turn over the next card, then show them all.
-    void Next()
+    void Open()
     {
-        if (_drops == null || _ok.style.display == DisplayStyle.Flex) return;
-        if (_shown < 0)
-        {
-            _opened = _clock;
-            _shown = 0;
-            Root.schedule.Execute(() => { if (RevealOneByOne) Reveal(0); else ShowAll(); })
-                .StartingIn((long)(LidFlyTime * 1000f));
-            _caption.text = "";
-            return;
-        }
-        if (_stage.childCount == 0 || _stage[0] == _box) return;   // still opening
-        if (_shown < _drops.Count - 1) Reveal(_shown + 1);
-        else ShowAll();
-    }
-
-    void Reveal(int i)
-    {
-        _shown = i;
-        var drop = _drops[i];
-        var card = Def(drop.id);
-        _stage.Clear();
-        if (card == null) return;
-        var holder = new VisualElement();
-        holder.Add(CardFace.Card(card, _cards, RevealZoom));
-        if (drop.fresh)
-        {
-            var badge = new Label(L.Text("cards.new"));
-            badge.AddToClassList("reveal-new");
-            holder.Add(badge);
-        }
-        _stage.Add(holder);
-        int left = _drops.Count - i - 1;
-        _caption.text = L.Text(drop.shards == 1 ? "cards.oneShard" : "cards.shards", CardFace.NameOf(card), drop.shards) +
-                        "\n\n" + (left > 0 ? L.Text("cards.next", left) : L.Text("cards.all"));
+        if (_drops == null || _opened >= 0f) return;
+        _opened = _clock;
+        _caption.text = "";
     }
 
     void ShowAll()
     {
         _stage.Clear();
-        _stage.style.height = 0;
-        _caption.text = "";
-        _summary.Clear();
+        // Nothing but cards given outright: no shards to list, straight to the new card.
+        if (_drops.TrueForAll(d => d.shards == 0)) { Ok(); return; }
+        float delay = 0f;
+        _summary.EnableInClassList("chest-scene__cards--many", _drops.Count > FewCards);
         foreach (var drop in _drops)
         {
             var card = Def(drop.id);
-            if (card == null) continue;
-            var slot = CardFace.Slot(card, _cards, out _, SummaryZoom);
-            var got = new Label($"+{drop.shards}" + (drop.fresh ? "  " + L.Text("cards.new") : ""));
-            got.AddToClassList("section-note");
-            slot.Add(got);
+            if (card == null || drop.shards == 0) continue;
+            var slot = new VisualElement();
+            slot.AddToClassList("chest-drop");
+            var tile = RewardSlot.Shards(card, drop.shards, _cards);
+            slot.Add(tile);
+            slot.Add(CardFace.ShardBar(card, _cards));
+            if (drop.fresh)
+            {
+                var badge = new Label(L.Text("cards.new")) { pickingMode = PickingMode.Ignore };
+                badge.AddToClassList("chest-new");
+                tile.Add(badge);
+            }
             _summary.Add(slot);
+            Reveal.Land(slot, delay);
+            delay += CardGap;
         }
-        _summary.style.display = DisplayStyle.Flex;
         _ok.text = _fromStore && _cards.StoredChests > 0 ? L.Text("cards.nextChest", _cards.StoredChests) : L.Text("cards.ok");
         _ok.style.display = DisplayStyle.Flex;
+        Reveal.Land(_ok, delay + .2f);
     }
 
     void Ok()
@@ -189,49 +158,5 @@ public class ChestPopup : BasePopup
     {
         foreach (var c in _config.deck) if (c != null && c.id == id) return c;
         return null;
-    }
-
-    // A chest drawn in boxes: a body with a band and a lock, a lid on top (named "lid"), in the chest's colour.
-    public static VisualElement Chest(Color color, float scale)
-    {
-        float w = 90f * scale, h = 56f * scale, lidH = 28f * scale;
-        var root = new VisualElement { pickingMode = PickingMode.Ignore };
-        root.style.width = w;
-        root.style.height = h + lidH;
-
-        var body = Box(root, w, h, color * 0.85f);
-        body.style.position = Position.Absolute;
-        body.style.bottom = 0;
-        var band = Box(body, w, 10f * scale, new Color(0.25f, 0.18f, 0.1f));
-        band.style.position = Position.Absolute;
-        band.style.top = h * 0.25f;
-
-        var lid = Box(root, w + 6f * scale, lidH, color);
-        lid.name = "lid";
-        lid.style.position = Position.Absolute;
-        lid.style.top = 0;
-        lid.style.left = -3f * scale;
-        lid.style.borderTopLeftRadius = lid.style.borderTopRightRadius = 14f * scale;
-
-        var lockPlate = Box(root, 16f * scale, 20f * scale, new Color(0.95f, 0.85f, 0.4f));
-        lockPlate.style.position = Position.Absolute;
-        lockPlate.style.left = w * 0.5f - 8f * scale;
-        lockPlate.style.top = lidH - 8f * scale;
-        return root;
-    }
-
-    static VisualElement Box(VisualElement parent, float w, float h, Color color)
-    {
-        var e = new VisualElement { pickingMode = PickingMode.Ignore };
-        e.style.width = w;
-        e.style.height = h;
-        e.style.backgroundColor = new Color(color.r, color.g, color.b, 1f);
-        e.style.borderTopLeftRadius = e.style.borderTopRightRadius = e.style.borderBottomLeftRadius =
-            e.style.borderBottomRightRadius = 4f;
-        e.style.borderLeftWidth = e.style.borderRightWidth = e.style.borderTopWidth = e.style.borderBottomWidth = 2f;
-        e.style.borderLeftColor = e.style.borderRightColor = e.style.borderTopColor = e.style.borderBottomColor =
-            new Color(0.15f, 0.1f, 0.05f, 0.8f);
-        parent.Add(e);
-        return e;
     }
 }

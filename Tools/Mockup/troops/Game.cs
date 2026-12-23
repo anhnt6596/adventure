@@ -100,4 +100,30 @@ public static class BattleColors { public static Color ForTeam(Color c, int team
 
 public static class CardCollection { public const int MaxDeck = 8; public static readonly string[] ColorNames = { "" }; }
 
+// The game's standard scales, read out of the asset (Record.Main).
+public static class ModelScales
+{
+    static readonly System.Collections.Generic.Dictionary<string, float> Scales = new System.Collections.Generic.Dictionary<string, float>();
+    public static void Read(string asset)
+    {
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(asset, @"- model: (\w+)\s+scale: ([\d.]+)"))
+            Scales[m.Groups[1].Value] = float.Parse(m.Groups[2].Value);
+    }
+    public static float Of(TroopFigure figure) => Of(figure.ToString());
+    public static float Of(string model) => Of(model, 1f);
+    public static float Of(string model, float otherwise) => Scales.TryGetValue(model, out float scale) ? scale : otherwise;
+}
 public static class AssetService { public static T Get<T>(string key) where T : UnityEngine.Object => Resources.Load<T>(key); }
+
+// The chief's hounds are recorded from Blender, not built of boxes here: none is shown in the demo.
+public sealed class HoundFigure
+{
+    public const float Tall = 1.42f;
+    internal readonly List<FigureModel> Models = new List<FigureModel>();
+    internal readonly List<Renderer> Boxes = new List<Renderer>();
+    public bool Still { get; set; }
+    public bool Biting => false;
+    public static HoundFigure CreateNext(Transform parent, float scale) => new HoundFigure();
+    public void Run(float speed) { }
+    public void Bite() { }
+}

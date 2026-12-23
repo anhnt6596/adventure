@@ -84,18 +84,8 @@ public class ModelGallery : MonoBehaviour
     System.Action _restoreDaylight;
     float _yaw = 200f, _pitch = 20f, _distance = 4f;
     Vector3 _focus = Vector3.up * 0.5f;
-    Target _target;
+    ShotMark _target;   // in front of the model
 
-    // Something for a thrown shot to fly at, standing in front of the model.
-    sealed class Target : IDamageable
-    {
-        public Vector3 Position { get; set; }
-        public float HitRadius => 0.2f;
-        public bool IsAlive => true;
-        public int Team => Teams.Universal;
-        public void TakeDamage(float amount, object source) { }
-        public void ApplyKnockback(Vector3 shove) { }
-    }
 
     void Start()
     {
@@ -111,10 +101,8 @@ public class ModelGallery : MonoBehaviour
         _floor.GetComponent<Renderer>().sharedMaterial = floor;
         _stage = new GameObject("Stage") { layer = BattleVisual.Layer }.transform;
         _stage.position = Vector3.zero;
-        _target = new Target();
+        _target = new ShotMark();
 
-        if (config != null)
-            CardPortrait.Towers = id => System.Array.Find(config.towers, t => t != null && t.id == id);
         var bosses = new HashSet<TroopFigure>(Bosses);
         foreach (TroopFigure kind in System.Enum.GetValues(typeof(TroopFigure)))
             if (kind != TroopFigure.Capsule && !bosses.Contains(kind)) _lists[0].Add(Figure(kind));
@@ -152,16 +140,13 @@ public class ModelGallery : MonoBehaviour
         // every one's passive can run. Practice cats walk down the main axis for the skills to hit.
         _lists[5].Add(new Entry("Đô đốc · Island", parent =>
         {
-            var island = CatIsland.Create(parent, GuardHeight());
+            var island = CatIsland.Create(parent);
             var sides = System.Array.FindAll(new[] { "Bang", "Frost", "Chief" }, who => who != _commander);
             island.Ship.SeatOfficers(_commander, sides[0], sides[1]);
             _cats = new SkillCats(island.transform) { Shown = true };
-            foreach (var actor in island.Ship.GetComponentsInChildren<AdmiralFigure>(true))
-            {
-                if (actor.name == "AdmiralBang") _dragon = actor.gameObject.AddComponent<DragonPalmVisual>();
-                if (actor.name == "AdmiralChief") (_chief = actor.gameObject.AddComponent<ChiefSkills>()).Setup(island.transform, _cats);
-                if (actor.name == "AdmiralFrost") (_frost = actor.gameObject.AddComponent<FrostSkills>()).Setup(island.transform, _cats);
-            }
+            _dragon = island.Ship.Officer("Bang").gameObject.AddComponent<DragonPalmVisual>();
+            (_chief = island.Ship.Officer("Chief").gameObject.AddComponent<ChiefSkills>()).Setup(island.transform, _cats, _cats);
+            (_frost = island.Ship.Officer("Frost").gameObject.AddComponent<FrostSkills>()).Setup(island.transform, _cats);
             return new Bounds(CatIsland.BridgeMiddle, Vector3.one);
         }));
         _lists[5].Add(new Entry("Tù trưởng · Chó săn", parent =>
@@ -183,7 +168,7 @@ public class ModelGallery : MonoBehaviour
         // The cats' first island as its mockup builds it (Docs/ui-mockups/cat-island.html), the ship at its bridge.
         _lists[4].Add(new Entry("Cat island 1", parent =>
         {
-            CatIsland.Create(parent, GuardHeight());
+            CatIsland.Create(parent);
             return new Bounds(CatIsland.BridgeMiddle, Vector3.one);
         }));
         for (int i = 0; i < CatFortPreview.Labels.Length; i++)
@@ -378,15 +363,6 @@ public class ModelGallery : MonoBehaviour
         var cull = new float[32];
         if (on && _restoreDaylight == null) cull[CatIsland.DetailLayer] = CatIsland.DetailCullDistance;
         _cam.layerCullDistances = cull;
-    }
-
-    // The sentries on the cat fort stand as tall as an archer on the field, as BattleWorld has them.
-    float GuardHeight()
-    {
-        if (config != null)
-            foreach (var card in config.deck)
-                if (card != null && card.id == config.archerCard && card.troop != null) return Troop.FigureHeight(card.troop.bodyRadius);
-        return Troop.FigureHeight(0.28f);
     }
 
     void ArrangeHounds(bool third)

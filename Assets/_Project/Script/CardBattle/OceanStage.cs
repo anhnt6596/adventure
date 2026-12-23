@@ -25,7 +25,7 @@ public sealed partial class OceanStage : MonoBehaviour
     public static readonly Shot Orders = new(new(-.1f, 1.5f, -7.1f), new(-1.5f, .35f, -3.6f), 36f);
     public static readonly Shot Choice = new(new(0f, 1.75f, -8.7f), new(0f, .98f, -2.9f), 35f);
     public static readonly Shot Reply = new(new(.8f, 1.2f, -7.2f), new(.05f, .5f, -3.8f), 33f);
-    // What the camera passes on its way to the lookout, over the deckhand's shoulder.
+    // What the camera passes on its way to the lookout, over the navigator's shoulder.
     public static readonly Vector3 OverShoulder = new(.2f, 3.1f, -8.5f);
 
     const float Width = 3.6f, Deck = .02f;             // the ship's hold width, and her deck in hold widths
@@ -33,15 +33,15 @@ public sealed partial class OceanStage : MonoBehaviour
     const float FarClip = 250f;                        // the sky's clouds stand past the fog
     const float DescentTime = 6f, TurnFrom = 196f, TurnTo = 27f, DescentAway = 53f, DescentRise = 60f;
     static readonly Vector3 Sunward = new(9f, 16f, -8f);
-    static readonly Vector3 Post = new(-.43f, Deck, -1.02f);   // the deckhand's, in hold widths
-    const float DeckhandHeight = .62f;
+    static readonly Vector3 Post = new(-.43f, Deck, -1.02f);   // the navigator's, in hold widths
 
     [SerializeField] Shader sea, vapour;
 
     uint _seed = 5;
     Camera _view;
-    Transform _ship, _deckhand;
-    float _clock, _shake, _heel;
+    Transform _ship, _navigator;
+    float _clock, _shake;
+    Swing _roll, _bob;   // what a shot landing close sets going
 
     Shot _goal = Sail;
     Vector3 _eye = Sail.Eye, _aim = Sail.Aim, _fromEye = Sail.Eye, _fromAim = Sail.Aim;
@@ -51,19 +51,23 @@ public sealed partial class OceanStage : MonoBehaviour
 
     Mood _mood;
     float _moodAt, _yaw = 180f;
-    Vector2 _left, _right;   // the deckhand's arms: pitch, and out to the side
+    Vector2 _left, _right;   // the navigator's arms: pitch, and out to the side
 
-    public void Open(Camera view, string[] admirals)
+    // island: the first battle's, by its name in the island kit.
+    public void Open(Camera view, string[] admirals, string island)
     {
         _view = view;
         BattleIsland.Light(view);
+        BattleIsland.Sunny(view, 1f);
+        BattleSky.Behind(view, "Look/Sky");
         RenderSettings.sun.transform.rotation = Quaternion.LookRotation(-Sunward);
         view.farClipPlane = FarClip;
-        _ship = DogShip.Create(transform, Width, BattleColors.PlayerStructure, Vector3.back).transform;
-        _deckhand = Pivot(_ship, Post);
-        _deckhand.localScale = Vector3.one / Width;
-        BlockFigure.Create(Dog.BuildHelmsman, _deckhand, DeckhandHeight, "Helmsman").Posing = PoseDeckhand;
-        BuildFort();
+        _ship = DogShip.Create(transform, Width, BattleColors.PlayerStructure, Vector3.back, navigator: false).transform;
+        _navigator = Pivot(_ship, Post);
+        _navigator.localScale = Vector3.one / Width;
+        var navigator = BlockFigure.Create(f => NavigatorDog.Build(f, holding: false), _navigator, ModelScales.Of(TroopFigure.AnnouncerDog), "NavigatorDogFree");
+        navigator.Posing += PoseNavigator;   // after her scarf's own
+        BuildFort(island);
         BuildSea();
         BuildShot();
         BuildAdmirals(admirals);
@@ -76,17 +80,34 @@ public sealed partial class OceanStage : MonoBehaviour
         float dt = Mathf.Min(.05f, Time.unscaledDeltaTime);
         _clock += dt;
         _shake *= Mathf.Exp(-dt * 3.2f);
-        _heel *= Mathf.Exp(-dt * .9f);
-        _ship.localPosition = Vector3.up * (.032f * Mathf.Sin(_clock * 1.7f) + .13f * _heel * Mathf.Sin(_clock * 5f));
-        _ship.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(_clock * 1.1f) * .75f + _heel * 7f * Mathf.Sin(_clock * 4.2f));
+        _roll.Step(4.2f, dt);
+        _bob.Step(5f, dt);
+        _ship.localPosition = Vector3.up * (.032f * Mathf.Sin(_clock * 1.7f) + _bob.At);
+        _ship.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(_clock * 1.1f) * .75f + _roll.At);
         Drift(dt);
         TurnPlatform(dt);
         MoveFort();
-        MoveDeckhand(dt);
+        MoveNavigator(dt);
         MoveShot();
         MoveCamera();
         MoveClouds();
         ShowSea();
+    }
+
+    // A rocking that dies away. A knock changes its speed, never its place, so it cannot jump.
+    struct Swing
+    {
+        const float Fade = .9f;
+        public float At;
+        float _speed;
+
+        public void Knock(float reach, float rate) => _speed += reach * rate;
+
+        public void Step(float rate, float dt)
+        {
+            _speed -= (rate * rate * At + 2f * Fade * _speed) * dt;
+            At += _speed * dt;
+        }
     }
 
     // Cuts the shooting short, wherever it had got to, as the player skips to the choice.
@@ -186,17 +207,17 @@ public sealed partial class OceanStage : MonoBehaviour
         _aim = _eye + new Vector3(Mathf.Sin(turn) * Mathf.Cos(up), Mathf.Sin(up), Mathf.Cos(turn) * Mathf.Cos(up)) * Mathf.Lerp(a.far, b.far, k);
     }
 
-    // ---------- the deckhand, dressed as the helmsman ----------
+    // ---------- the navigator ----------
 
     public void Act(Mood mood) => (_mood, _moodAt) = (mood, _clock);
 
-    void MoveDeckhand(float dt)
+    void MoveNavigator(float dt)
     {
         float since = _clock - _moodAt, k = Ease(since / .22f), sway = Mathf.Sin(_clock * 1.6f) * 4f;
         float facing = _mood switch { Mood.Startled => -90f, Mood.Point => -180f + Bearing, Mood.Salute => 168f, _ => 180f };
         _yaw = Mathf.MoveTowardsAngle(_yaw, facing, 480f * dt);
         float hop = _mood == Mood.Startled ? Mathf.Sin(Mathf.Min(1f, since / .34f) * Mathf.PI) * .07f : 0f;
-        _deckhand.localPosition = Post + Vector3.up * Mathf.Max(0f, hop);
+        _navigator.localPosition = Post + Vector3.up * Mathf.Max(0f, hop);
         var (left, right, wide) = _mood switch
         {
             Mood.Startled => (-150f, -150f, 24f),
@@ -208,7 +229,7 @@ public sealed partial class OceanStage : MonoBehaviour
         _right = Vector2.Lerp(_right, new Vector2(right, wide), k);
     }
 
-    void PoseDeckhand(BlockFigure figure)
+    void PoseNavigator(BlockFigure figure)
     {
         figure.transform.localRotation = Quaternion.Euler(0f, _yaw, 0f);
         figure.ArmL.localRotation = Quaternion.Euler(_left.x, 0f, _left.y);

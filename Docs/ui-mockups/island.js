@@ -89,6 +89,7 @@ function buildDogIsland(T, OrbitControls) {
       const mat=new T.MeshLambertMaterial({vertexColors:true,shadowSide:T.DoubleSide});
       const mesh=b.parts?skinBatch(g,mat,b.parts):new T.Mesh(g,mat);
       if(mode==='spring'){
+        mesh.userData.running=true;   // the bake gives it the game's own Stream shader
         mesh.material.onBeforeCompile=shader=>{
           shader.uniforms.flow=springTime;
           shader.vertexShader='varying vec3 streamPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
@@ -492,24 +493,41 @@ function buildDogIsland(T, OrbitControls) {
       const line=role==='fisher'?part(arms[1],0,-.31,-2.54,()=>{
         box(.35,-.68,-2.63,.023,1,.023,cream);
       }):null;
+      // The pail hangs between both paws, and its water flies in lumps that wait under the ground meanwhile.
+      const pail=role==='bail'?part(arms[1],-.35,-.29,0,()=>{
+        box(0,.03,-.09,.48,.34,.42,wood);
+        box(0,.29,-.09,.52,.07,.46,stone);
+        box(0,.34,-.09,.38,.04,.32,0x7fdcf0);
+      }):null;
+      const drops=role==='bail'?[.27,.21,.24,.16,.18].map((s,i)=>
+        part(root,0,0,0,()=>box(0,-s/2,0,s,s,s,i%2?0xe9fbff:0x7fdcf0))):null;
       if(elder){
         box(.54,0,-.23,.09,1.12,.09,wood);
         box(.5,1.12,-.2,.15,.14,.16,gold);
       }
       castingResident=false;
       root.updateMatrixWorld(true);
-      residents.push({root,torso,head,tail,arms,line,role,phase:residents.length*2.4});
+      residents.push({root,torso,head,tail,arms,line,pail,drops,role,phase:residents.length*2.4});
     });
     return residents.at(-1);
   }
+  // Eased through [moment, value] stops of a motion that comes round, u from 0 to 1.
+  function along(u,...stops){
+    for(let i=1;i<stops.length;i++) if(u<=stops[i][0]){
+      const [a,from]=stops[i-1],[b,to]=stops[i],k=(u-a)/(b-a);
+      return from+(to-from)*k*k*(3-2*k);
+    }
+    return stops.at(-1)[1];
+  }
+  // Everything here comes round within the eight seconds the bake loops.
   function poseResidents(t){
-    for(const {root,torso,head,tail,arms:[left,right],line,role,phase,hold=0,stride=0} of residents){
-      const slow=t*1.45+phase,sway=sin(slow),work=.5+.5*sin(2*slow);
-      const lift=Math.pow(.5+.5*sin(slow*1.38),4);
+    for(const {root,torso,head,tail,arms:[left,right],line,pail,drops,role,phase,hold=0,stride=0} of residents){
+      const slow=t*pi/2+phase,sway=sin(slow),work=.5+.5*sin(2*slow);
+      const lift=Math.pow(.5+.5*sin(slow*1.5),4);
       torso.rotation.x=.04*sway;
-      torso.position.y=.22+.017*sin(1.6*slow);
-      head.rotation.set(.07*sin(slow*1.7),.29*sway,.045*cos(slow));
-      tail.rotation.y=.64*sin(6.1*t+phase);
+      torso.position.y=.22+.017*sin(1.5*slow);
+      head.rotation.set(.07*sin(slow*1.5),.29*sway,.045*cos(slow));
+      tail.rotation.y=.64*sin(2*pi*t+phase);
       left.rotation.x=.24+.14*sway;
       right.rotation.set(.24-.14*sway,0,0);
       switch(role){
@@ -549,13 +567,29 @@ function buildDogIsland(T, OrbitControls) {
         case 'pick': right.rotation.x=1.15+1.34*work; head.rotation.x=.31*work; break;
         case 'vendor': case 'wave':
           right.rotation.x=2.32+.52*sway;
-          right.rotation.z=.42+.37*sin(5*t+phase);
+          right.rotation.z=.42+.37*sin(1.5*pi*t+phase);
           break;
         case 'customer': case 'elder': head.rotation.x=-.23*work; break;
         case 'carry':
           left.rotation.x=1.35*hold+.46*stride*(1-hold);
           right.rotation.x=1.35*hold-.46*stride*(1-hold);
           break;
+        case 'bail': {
+          // Stoop and fill, heave it up, fling it out to sea. Two seconds, so it comes round within the baked eight.
+          const u=(t/2+phase*.37)%1;
+          torso.rotation.x=along(u,[0,-.1],[.28,-.72],[.36,-.72],[.54,.16],[.66,-.26],[1,-.1]);
+          const reach=along(u,[0,.7],[.28,.5],[.36,.6],[.54,1.25],[.66,2],[1,.7]);
+          left.rotation.x=right.rotation.x=reach-torso.rotation.x;
+          pail.rotation.x=along(u,[0,0],[.18,-.7],[.34,0],[.54,.15],[.66,-1.7],[.8,-1.4],[1,0])-reach;
+          head.rotation.set(-.5*torso.rotation.x,0,0);
+          drops.forEach((drop,i)=>{
+            const f=(u-.6)*2-.035*i;
+            if(f<0||f>.62){drop.position.set(0,-3,0);return}
+            drop.position.set((i-2)*.1*(1+3*f),1.05+(2.3+.22*(i%3))*f-5.6*f*f,-.75-(2.5+.3*((i*2)%5))*f);
+            drop.rotation.set(5*f+i,3*f,0);
+          });
+          break;
+        }
         case 'sort':
           torso.rotation.x=-.44*work;
           left.rotation.x=right.rotation.x=.69+.74*work;
@@ -569,8 +603,10 @@ function buildDogIsland(T, OrbitControls) {
   // A makeshift landing lets the elder reach the village at high tide.
   for(let i=0;i<5;i++) wall(-9.76-i*.39,.39-i*.16,-15,.38,.19,1.49,0xd58c49);
   for(const z of [-14.4,-15.6]) box(-11.32,-.94,z,.15,1.25,.17,wood);
-  dog(-9.35,.55,-14.48,.6,navy,'elder');
-  dog(26,.34,4,.2,blue,'wave');
+  // On a pivot of his own: he comes down to the pier for the homecoming.
+  landmark('elder',-9.35,.55,-14.48,0,()=>dog(0,0,0,0,navy,'elder'));
+  landmarks.elder.rotation.y=.6;
+  dog(31.7,.34,3.4,.2,blue,'wave');
 
   // Village well. Leave the opening clear below the windlass.
   at(-13.67,plaza,-2.48,-.25,()=>{
@@ -696,7 +732,7 @@ function buildDogIsland(T, OrbitControls) {
   stairs(-24,-12,pi,1.87,.14,1.25,1.54);
 
   // Striped harbour light on the southern headland.
-  at(19,1.68,-16,-.19,()=>{
+  landmark('lighthouse',19,1.68,-16,-.19,()=>{
     wall(0,0,0,4.49,.53,4.49,stone);
     wall(0,.53,0,3.8,.39,3.8,navy);
     for(let i=0;i<5;i++) wall(0,.92+i*1.44,0,3.35-i*.3,1.44,3.35-i*.3,i%2?red:white);
@@ -882,6 +918,9 @@ function buildDogIsland(T, OrbitControls) {
     const x=-19+i*.84,z=-19.66+sin(i)*.18;
     box(x,-2.4,z,.79,1.3+rand()*.45,.93,0x87919c);
   }
+  // The drowned lane bails out its doorsteps, up to the shins, and at the blue house up to the chest.
+  for(const [x,z,a,c] of [[-14.5,-17.75,-.22,blue],[-11.1,-17.6,.2,red],[-8.55,-18.2,.12,0x3fae5a]])
+    dog(x,top(x,z),z,a,c,'bail');
   flush(world);
   residentMode='prop';
   let landTris=0;
@@ -919,8 +958,8 @@ function buildDogIsland(T, OrbitControls) {
   landmarks.balloon=balloon;
 
   const lantern=new T.Group();
-  lantern.position.set(19,1.68+9.48,-16);
-  world.add(lantern);
+  lantern.position.set(0,9.48,0);
+  landmarks.lighthouse.add(lantern);
   const lamp=new T.Mesh(new T.BoxGeometry(1.12,1.48,1.12),new T.MeshBasicMaterial({color:0xffe471}));
   lantern.add(lamp);
   const beam=new T.Mesh(new T.CylinderGeometry(.39,1.58,10,12,1,true),
@@ -983,6 +1022,38 @@ function buildDogIsland(T, OrbitControls) {
     flush(bird);world.add(bird);
     return bird;
   });
+  // The gull that leads the first flight over the island; at home she sits on the pier's flagpole. Wings in two joints.
+  const scout=new T.Group(),scoutWings=[];
+  world.add(scout);
+  scout.position.set(30,3.62,5);
+  scout.scale.setScalar(1.05);
+  box(0,-.02,.05,.4,.34,.98,white);
+  box(0,.12,-.58,.32,.32,.4,white);
+  box(0,.2,-.88,.13,.12,.28,gold);
+  for(const k of [-1,1]) box(k*.17,.29,-.65,.03,.08,.08,dark);
+  box(0,.1,.68,.3,.09,.42,white);
+  box(0,.1,.93,.34,.09,.12,navy);
+  flush(scout);
+  for(const k of [-1,1]){
+    const wing=new T.Group(),tip=new T.Group();
+    scout.add(wing);wing.add(tip);
+    wing.position.set(k*.18,.24,-.12);tip.position.set(k*.86,0,0);
+    box(k*.43,-.05,0,.88,.1,.5,0xc3ced6);
+    flush(wing);
+    box(k*.36,-.04,.04,.74,.08,.4,0xc3ced6);
+    box(k*.86,-.04,.07,.3,.08,.3,navy);
+    flush(tip);
+    scoutWings.push(wing,tip);
+  }
+  // beat: up and down, -1 to 1; fold: 0 spread, 1 laid along the body.
+  function poseScout(beat,fold){
+    [-1,1].forEach((k,i)=>{
+      const [wing,tip]=[scoutWings[2*i],scoutWings[2*i+1]];
+      wing.rotation.set(0,-k*1.35*fold,k*(.12+.5*beat)*(1-fold));
+      tip.rotation.set(0,-k*.25*fold,k*(-.2+.34*beat)*(1-fold));
+    });
+  }
+  poseScout(0,1);
   // Two market routes on the upper road. Distance, rather than frame count,
   // drives both the stride and the return trip.
   function courier(points,produce){
@@ -1042,39 +1113,76 @@ function buildDogIsland(T, OrbitControls) {
   map.magFilter=map.minFilter=T.LinearFilter; map.needsUpdate=true;
   const waterMat=new T.ShaderMaterial({
     transparent:true,depthWrite:false,
-    uniforms:{depthField:{value:map},time:{value:0},level:{value:sea}},
+    uniforms:{depthField:{value:map},time:{value:0},level:{value:sea},eye:{value:new T.Vector3()}},
     vertexShader:`varying vec2 p;
     void main(){p=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    // The game's far sea (Assets/_Project/Rendering/Shaders/Water.shader, FarSea): keep the two in step.
     fragmentShader:`uniform sampler2D depthField;
-    uniform float time,level;
+    uniform float time,level; uniform vec3 eye;
     varying vec2 p;
+    float hash(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}
+    float noise(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);
+      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+    float ripples(vec2 q,float t){return noise(q*.6+vec2(t*.3,t*.2))+.5*noise(q*1.3-vec2(t*.45,-t*.1))+.25*noise(q*2.9+vec2(-t*.2,t*.5));}
     void main(){
-      float d=level+8.-texture2D(depthField,p/128.+.5).r*8.5;
-      float ripple=sin(p.x*1.7+time+sin(p.y*3.))+sin(p.y*4.+time);
-      float depth=d+.09*ripple;
-      vec3 col=mix(vec3(.24,.9,.83),vec3(.025,.49,.73),smoothstep(.5,6.,depth));
-      float crest=sin(p.y*9.+time+sin(p.x*1.6))+sin(p.x*2.+time*.7)+sin(p.y*2.-time);
-      col+=.017*ripple+.34*smoothstep(2.72,3.,crest);
-      float foam=1.-smoothstep(.13,.38,depth);
-      col=mix(col,vec3(.91,1.,1.),foam);
+      float t=time;
+      vec2 uv=p/128.+.5;
+      bool inside=all(greaterThan(uv,vec2(0.)))&&all(lessThan(uv,vec2(1.)));
+      float depth=inside?clamp(level+8.-texture2D(depthField,uv).r*8.5,0.,6.):6.;
+      const float k=.4,e=.08;
+      float r0=ripples(p*k,t*.7);
+      vec3 N=normalize(vec3(-(ripples((p+vec2(e,0.))*k,t*.7)-r0)/e*.24,1.,-(ripples((p+vec2(0.,e))*k,t*.7)-r0)/e*.24));
+      vec3 V=normalize(eye-vec3(p.x,level,p.y)),L=normalize(vec3(-36.,58.,-30.));
+      vec3 col=mix(vec3(.115,.76,.67),vec3(.018,.381,.67),smoothstep(.4,2.8,depth));
+      vec3 deep=vec3(.007,.117,.342);
+      float broad=noise(p*.045+t*.02)*.65+noise(p*.11-t*.03)*.35;
+      col=mix(col,deep,smoothstep(2.8,5.5,depth)*(.25+.55*broad));
+      col*=1.+(dot(N,L)-L.y)*1.1;
+      float a=mix(.08,.95,smoothstep(.3,5.,depth));
+      float fres=pow(1.-clamp(dot(N,V),0.,1.),4.);
+      col=mix(col,vec3(.52,.79,.93),fres*.55);a=max(a,fres*.8);
+      float spec=pow(max(dot(N,normalize(L+V)),0.),260.)*.9;
+      col+=vec3(1.,.94,.79)*spec;a=max(a,min(spec,1.));
+      float lace=noise(p*1.1+t*.2)*.6+noise(p*2.7-t*.1)*.4;
+      float coast=smoothstep(.5,.72,depth)*(1.-smoothstep(.95,1.2+.5*lace+.15*sin(t*1.3+lace*6.),depth));
+      float foam=max(1.-smoothstep(.05,.2,depth),coast*(.55+.6*lace));
+      float roll=smoothstep(.86,1.,fract(depth*.75-t*.16+lace*.35))*smoothstep(1.2,1.6,depth)*(1.-smoothstep(2.2,4.6,depth));
+      foam=max(foam,roll*smoothstep(.3,.6,lace)*.6);
+      foam=max(foam,smoothstep(.79,.87,noise(p*vec2(.22,.85)+t*.14))*smoothstep(.45,.75,noise(p*.07+t*.03+7.))*smoothstep(3.,5.,depth)*smoothstep(40.,95.,distance(eye,vec3(p.x,level,p.y)))*.6);
+      foam=clamp(foam,0.,1.);
+      col=mix(col,vec3(.93,.98,1.),foam);a=max(a,foam*.95);
+      gl_FragColor=vec4(pow(col,vec3(1./2.2)),a);
       float haze=smoothstep(58.,212.,length(p));
-      gl_FragColor=vec4(mix(col,vec3(.624,.827,.933),haze),
-                        mix(.54,1.,smoothstep(.1,5.,d))+.35*foam);
-    }`
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.624,.827,.933),haze);gl_FragColor.a=max(a,haze);
+}`
   });
   const water=new T.Group();world.add(water);
+  // Neighbouring strips share every corner on the line between them: the game's waves lift the corners, and a corner
+  // only one side has would open a crack.
+  const strips=[],corners=new Map();
+  function strip(x0,x1,z0,z1){
+    strips.push([x0,x1,z0,z1]);
+    for(const z of [z0,z1]) corners.set(z,(corners.get(z)||new Set()).add(x0).add(x1));
+  }
   for(let j=-28;j<28;j++){
     let start=-250;
     for(let i=-35;i<=35;i++){
       if(i<35 && top(i,j)<-.5) continue;
       const end=i===35?250:i;
-      if(end>start) quad('floor',cream,[[start,0,j+1],[end,0,j+1],[start,0,j],[end,0,j]]);
+      if(end>start) strip(start,end,j,j+1);
       start=i+1;
     }
   }
-  for(const k of [-1,1]){
-    const z=k===1?28:-250;
-    quad('floor',cream,[[-250,0,z+222],[250,0,z+222],[-250,0,z],[250,0,z]]);
+  strip(-250,250,-250,-28);strip(-250,250,28,250);
+  for(const [x0,x1,z0,z1] of strips){
+    const [near,far]=[z0,z1].map(z=>[...corners.get(z)].filter(x=>x>=x0&&x<=x1).sort((a,b)=>a-b).map(x=>[x,0,z]));
+    const {vertices,colors,indices}=batch('floor'),first=vertices.length/3,rgb=new T.Color(cream);
+    for(const p of [...near,...far]){vertices.push(...p);colors.push(rgb.r,rgb.g,rgb.b)}
+    for(let n=0,f=0;n<near.length-1||f<far.length-1;){
+      const a=first+n,b=first+near.length+f;
+      if(n===near.length-1||f<far.length-1&&far[f+1][0]<=near[n+1][0]){indices.push(b,b+1,a);f++}
+      else{indices.push(a,b,a+1);n++}
+    }
   }
   flush(water);
   const surface=water.children[0];
@@ -1141,7 +1249,7 @@ function buildDogIsland(T, OrbitControls) {
   const updateGems=islandGems(T,host,renderer.domElement,camera,world,water,balloon,boats,mooring,landmarks);
   features=islandFeatures(T,host,renderer.domElement,camera,world,landmarks,updateGems,{
     castle:[12.5,12.5,12],wheel:[4.8,5,2.8],chests:[6.6,5,5.4],lookout:[5.6,20,5.6],
-    balloon:[7.8,12.4,7.8]
+    balloon:[7.8,12.4,7.8],lighthouse:[4.6,12.1,4.6]
   });
   const clock=new T.Clock();
   let lastPose=-1;
@@ -1159,23 +1267,25 @@ function buildDogIsland(T, OrbitControls) {
       lastPose=time;
     }
     springTime.value=time;
-    balloon.position.set(-24+.67*sin(time*.27),9+.48*sin(time*.72),-3+.5*cos(time*.27));
-    balloon.rotation.y=-.32+.16*sin(time*.33);
-    balloon.rotation.z=.022*cos(time*.72);
-    lantern.rotation.y=time*.83;
+    // Every rate is a whole multiple of .31: the bake loops this motion over 2 pi / .31 seconds.
+    balloon.position.set(-24+.67*sin(time*.31),9+.48*sin(time*.62),-3+.5*cos(time*.31));
+    balloon.rotation.y=-.32+.16*sin(time*.31);
+    balloon.rotation.z=.022*cos(time*.62);
+    lantern.rotation.y=time*.93;
     boats.forEach((boat,i)=>{
-      boat.position.y=water.position.y+.06*sin(time*1.47+i*2);
-      boat.rotation.z=.029*sin(time*1.21+i);
-      boat.rotation.x=.024*cos(time*1.12+i);
+      boat.position.y=water.position.y+.06*sin(time*1.55+i*2);
+      boat.rotation.z=.029*sin(time*1.24+i);
+      boat.rotation.x=.024*cos(time*.93+i);
     });
     gulls.forEach((bird,i)=>{
       const t=time*.31+i*1.43,r=5+i*.93;
       bird.position.set(-32+r*cos(t),5+i+sin(t*2)*.48,-10+r*sin(t));
       bird.rotation.y=pi-t;
-      bird.rotation.z=.29+.11*sin(time*2+i);
+      bird.rotation.z=.29+.11*sin(time*1.86+i);
     });
     ship.update(dt,time,true);
     waterMat.uniforms.time.value=time;
+    waterMat.uniforms.eye.value.copy(camera.position).z*=-1;   // the world is mirrored in z, the camera is not
     renderer.render(scene,camera);
     updateGems(time);
     features.update(dt);

@@ -44,8 +44,8 @@ static class FigureDump
             foreach (TroopFigure kind in System.Enum.GetValues(typeof(TroopFigure)))
                 if (kind != TroopFigure.Capsule) BlockFigure.Create(kind, Spot(stage), 1f);
             Color dogs = BattleColors.PlayerStructure, cats = BattleColors.EnemyStructure;
-            DogKeep.Build(BattleStructure.Stand(Spot(stage)), 1f, dogs, Vector3.forward, 0.3f);
-            CatFort.Build(BattleStructure.Stand(Spot(stage)), 1f, cats, Vector3.back, 0.3f);
+            DogKeep.Build(BattleStructure.Stand(Spot(stage)), 1f, dogs, Vector3.forward);
+            CatFort.Build(BattleStructure.Stand(Spot(stage)), 1f, cats, Vector3.back);
             GoldChest.Build(BattleStructure.Stand(Spot(stage)), 1f);
             ArcherHut.Build(BattleStructure.Stand(Spot(stage)), 0.5f, dogs);
             MortarPit.Build(BattleStructure.Stand(Spot(stage)), 0.5f, dogs);

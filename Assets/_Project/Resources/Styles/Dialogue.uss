@@ -11,8 +11,25 @@
     padding: 24px 4% 0;
 }
 
-.dialogue--story { bottom: 7%; }
-.dialogue--right { flex-direction: row-reverse; }
+/* The bubble stands in the middle of the screen whichever side the face is on: the empty side is as wide as the face. */
+.dialogue--story { bottom: 7%; padding-left: 24px; padding-right: 314px; }
+.dialogue--right { flex-direction: row-reverse; padding-left: 314px; padding-right: 24px; }
+
+/* Dark at the foot of the screen only, so the scene stays in sight; gone as soon as nobody speaks. */
+.dialogue-shade {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 50%;
+    background-size: 100% 100%;
+    -unity-background-image-tint-color: rgba(10, 14, 30, 0.8);
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.15s;
+}
+
+.dialogue-shade--on { opacity: 1; transition-duration: 0.25s; }
 
 .dialogue-portrait {
     width: 206px;
@@ -123,7 +140,7 @@
     color: white;
 }
 
-.dialogue-action:active, .dialogue-action.enabled {
+.dialogue-action:active {
     background-color: #ffbf35;
     color: #302335;
 }
@@ -200,6 +217,35 @@
     background-color: #fff7df;
     border-color: #302335;
     border-width: 0 5px 5px 0;
+}
+
+/* A mark over a head on the field; its tail's tip is on the head. */
+.head-bubble {
+    position: absolute;
+    translate: -50% -100%;
+    margin-top: -26px;
+    width: 92px;
+    height: 92px;
+    align-items: center;
+    justify-content: center;
+    background-color: #fff7df;
+    border-color: #302335;
+    border-width: 5px;
+    border-radius: 30px;
+    transform-origin: 50% 100%;
+    transition-property: scale;
+    transition-duration: 0.3s;
+    transition-timing-function: ease-out-back;
+}
+
+.head-bubble--away { scale: 0 0; }
+
+.head-bubble__mark {
+    margin: 0;
+    padding: 0;
+    color: #ed4837;
+    font-size: 72px;
+    -unity-text-align: middle-center;
 }
 
 .opening-buttons {

@@ -92,21 +92,12 @@ public class DayNightLighting : MonoBehaviour
         EdgeFog(Config.edgeFogCells);
     }
 
-    // The scene's directional light, made here when the scene has none.
+    // The scene's directional light.
     Light Sun()
     {
         if (_light != null) return _light;
-        _light = RenderSettings.sun;
-        if (_light == null)
-            foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
-                if (l.type == LightType.Directional) { _light = l; break; }
-        if (_light == null)
-        {
-            _light = new GameObject("Sun").AddComponent<Light>();
-            _light.type = LightType.Directional;
-        }
+        _light = RenderSettings.sun;   // set in the scene (Lighting > Environment > Sun Source)
         _light.shadows = LightShadows.Soft;
-        RenderSettings.sun = _light;
         return _light;
     }
 

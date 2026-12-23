@@ -11,8 +11,8 @@ body{margin:0;overflow:hidden;background:#9fd3ee;color:#fff;font:600 15px/1.25 B
 canvas{display:block}
 aside,footer{position:fixed;background:#142b34ee}
 aside{left:0;top:0;bottom:0;width:236px;display:flex;flex-direction:column;padding:12px 0 0}
-#sides{display:flex;gap:6px;padding:0 12px 10px}
-#sides button{flex:1;padding:8px 2px}
+#sides{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 10px}
+#sides button{flex:1 1 40%;padding:8px 2px}
 #list{flex:1;overflow:auto;padding:0 12px 12px}
 #list button{display:block;width:100%;text-align:left;margin-bottom:5px;padding:7px 12px}
 #list small{display:block;font-weight:500;opacity:.75;font-size:13px}
@@ -58,7 +58,7 @@ import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);
 const Sky=0x9fd3ee,BlendTime=.15,EndHold=.7;
-const SideNames={dog:'Phe chó',cat:'Phe mèo',boss:'Boss mèo'};
+const SideNames={dog:'Phe chó',cat:'Phe mèo',boss:'Boss mèo',navigator:'Hoa tiêu',herald:'Truyền lệnh'};
 
 const scene=new T.Scene();scene.background=new T.Color(Sky);scene.fog=new T.Fog(Sky,40,100);
 const camera=new T.PerspectiveCamera(28,1,.05,200);

@@ -17,10 +17,10 @@ public static class OpeningSequence
     const float FadeTime = .6f;
     const int ZoomTime = 300;      // ms, as the popups' own zoom
     const float CardGap = 25f, TailTip = 21f;
-    static readonly string[] Starters = { "Chief", "Bang", "Frost" };   // the admirals to choose from, by name
+    public static readonly string[] Starters = { "Chief", "Bang", "Frost" };   // the admirals to choose from, by name
 
     public static async UniTask Run(VisualElement root, CameraRig rig, CardCollection cards, SettingsService settings,
-        CancellationToken token)
+        string island, CancellationToken token)
     {
         var camera = rig.GetComponent<Camera>();
         var overlay = new VisualElement();
@@ -38,7 +38,7 @@ public static class OpeningSequence
         try
         {
             camera.nearClipPlane = 0.05f;
-            stage.Open(camera, Starters);
+            stage.Open(camera, Starters, island);
             await Reveal(overlay, stage, token);
             if (!settings.LanguageChosen)
             {
@@ -59,7 +59,7 @@ public static class OpeningSequence
                 }
             }
             box.Quiet();
-            box.HideActions();
+            box.OfferSkip(false);
             await ChooseAdmiral(overlay, stage, box, cards, token);
 
             // Dark; the light comes back on the landing of the first battle.
@@ -95,8 +95,7 @@ public static class OpeningSequence
 
     static async UniTask UnderFire(OceanStage stage, DialogueBox box, CancellationToken token)
     {
-        var navigator = new Speaker(CardPortrait.Of(TroopFigure.AnnouncerDog), "speaker.navigator");
-        var deckhand = Speaker.Deckhand;
+        Speaker navigator = Speaker.Navigator, helmsman = Speaker.Helmsman;
         var gunner = new Speaker(CardPortrait.Of("CatGunner", OceanStage.BuildKitten, -24f, 2.3f, 1.25f), "speaker.gunner", right: true);
 
         await stage.Later(1f, token);   // a breath of open sea before anyone speaks
@@ -119,8 +118,8 @@ public static class OpeningSequence
         await stage.Travel(OceanStage.Lookout, 1.9f, token, OceanStage.OverShoulder);
         stage.Fire(-14f, -23f);
         await stage.Later(.35f, token);
-        await box.Say(deckhand, "opening.flag", token);
-        await box.Say(navigator, "opening.escape", token);
+        await box.Say(navigator, "opening.flag", token);
+        await box.Say(helmsman, "opening.escape", token);
 
         box.Quiet();
         await stage.Travel(OceanStage.Cannon, 1.9f, token);
@@ -133,7 +132,7 @@ public static class OpeningSequence
         stage.Act(OceanStage.Mood.Salute);
         await stage.Travel(OceanStage.Orders, 0f, token);
         await stage.Later(.3f, token);
-        await box.Say(deckhand, "opening.orders", token);
+        await box.Say(navigator, "opening.orders", token);
     }
 
     // ---------- the language ----------
@@ -182,7 +181,7 @@ public static class OpeningSequence
         stage.LeaveAlone();
         await stage.Travel(OceanStage.Reply, .8f, token);
         string key = "opening." + Starters[chosen].ToLowerInvariant();
-        await box.Say(Speaker.Admiral(id), key + ".reply", token, actions: false);
+        await box.Say(Speaker.Admiral(id), key + ".reply", token, skippable: false);
         box.Quiet();
     }
 
@@ -225,7 +224,8 @@ public static class OpeningSequence
         screen.Add(row);
         bool sure = false, done = false;
         Button back = null, change = null, choose = null, on = null;
-        back = ActionButton(row, "‹", () => Turn(-1), "opening-button", "opening-button--turn");
+        // An arrow brings round the one on its own side; the next in order stands on the left.
+        back = ActionButton(row, "‹", () => Turn(1), "opening-button", "opening-button--turn");
         change = ActionButton(row, L.Text("opening.change"), () => { sure = false; Show(); }, "opening-button");
         choose = ActionButton(row, "", () =>
         {
@@ -234,7 +234,7 @@ public static class OpeningSequence
             sure = true;
             Show();
         }, "opening-button", "opening-button--main");
-        on = ActionButton(row, "›", () => Turn(1), "opening-button", "opening-button--turn");
+        on = ActionButton(row, "›", () => Turn(-1), "opening-button", "opening-button--turn");
         screen.RegisterCallback<ClickEvent>(click =>
         {
             if (click.target == screen) Turn(stage.StepsTo(screen, screen.WorldToLocal(click.position)));
@@ -242,7 +242,7 @@ public static class OpeningSequence
 
         void Turn(int steps)
         {
-            if (steps == 0 || sure || !stage.Settled) return;
+            if (steps == 0 || sure) return;
             stage.Turn(steps);
             Show();
         }

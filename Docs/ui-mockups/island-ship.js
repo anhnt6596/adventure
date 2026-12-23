@@ -194,9 +194,10 @@ function LobbyDogShip(T,parent) {
   block(-.218,.32,1.171,.037,.517,.037,oak);
   block(-.056,.595,1.171,.294,.205,.018,blue);
 
-  // The eight sails share a single paw texture.
+  // The eight sails share a single paw texture. It shows on their fronts, toward the bow; the backs are plain cloth:
+  // every corner there reads one spot of bare sheet.
   const map=fleetSail(T);
-  const cloth=new T.MeshLambertMaterial({map,side:T.DoubleSide});
+  const cloth=new T.MeshLambertMaterial({map}),bare=[20/128,1-20/80];
   const sails=[];
   // Two sail levels on each of four side masts; a paired yard shares one pivot.
   for(const [z,top] of [[-.58,1.1],[.5,1.25]]){
@@ -210,13 +211,16 @@ function LobbyDogShip(T,parent) {
       const y=.02+top*level;
       const geo=new T.BufferGeometry(),positions=[],uv=[],indices=[];
       for(const k of [-1,1]){
-        const x=k*.74,j=positions.length/3;
+        const x=k*.74;
         block(x,y-.014,z,w+.067,.028,.026,oak);
-        for(const t of [0,1]) for(const s of [-1,1]){
-          positions.push(x+s*w/2,-drop*t,0);
-          uv.push((1+s)/2,1-t);
+        for(const front of [true,false]){
+          const j=positions.length/3;
+          for(const t of [0,1]) for(const s of [-1,1]){
+            positions.push(x+s*w/2,-drop*t,0);
+            uv.push(...front ? [(1+s)/2,1-t] : bare);
+          }
+          indices.push(...(front ? [0,1,2,2,1,3] : [0,2,1,2,3,1]).map(i=>j+i));
         }
-        indices.push(j,j+1,j+2,j+2,j+1,j+3);
       }
       geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
       geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
@@ -240,9 +244,10 @@ function LobbyDogShip(T,parent) {
     m.receiveShadow=!!large;
     ship.add(m);
   }
+  // Rates in whole multiples of .31: the bake loops the island's idle motion over 2 pi / .31 seconds.
   return {ship,sails,update(dt,time,rocking){
-    ship.rotation.z=rocking ? .014*Math.sin(time*.9) : 0;
-    ship.position.y=rocking ? .038*Math.sin(time*1.3) : 0;
-    for(let i=0;i<sails.length;i++) sails[i].rotation.x=.11+.057*Math.sin(time*1.7+i);
+    ship.rotation.z=rocking ? .014*Math.sin(time*.93) : 0;
+    ship.position.y=rocking ? .038*Math.sin(time*1.24) : 0;
+    for(let i=0;i<sails.length;i++) sails[i].rotation.x=.11+.057*Math.sin(time*1.55+i);
   }};
 }

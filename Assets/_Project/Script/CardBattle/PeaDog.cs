@@ -6,7 +6,7 @@ using UnityEngine;
 public class PeaDog : MonoBehaviour
 {
     const float DogHeight = 1.1f;    // in body widths
-    const float Swell = 0.35f;       // how much bigger its head grows over a charge
+    const float SwellBy = 0.35f;      // how much bigger its head grows over a charge
     static readonly List<IDamageable> Buffer = new List<IDamageable>();
 
     BattleWorld _world;
@@ -39,7 +39,7 @@ public class PeaDog : MonoBehaviour
     {
         if (_self == null || !_self.IsAlive || _world == null || !_world.Playing) return;
         _charged = Mathf.Min(1f, _charged + Time.deltaTime / _stats.charge);
-        _dog.Head.localScale = Vector3.one * (1f + Swell * _charged * _charged);
+        Swell(_dog, _charged);
 
         // Turned to the nearest enemy while it swells, so the pea leaves the way it faces.
         var target = Nearest();
@@ -50,6 +50,10 @@ public class PeaDog : MonoBehaviour
         PeaShot.Launch(_dog.Muzzle.position, toward, _stats, _self.Team, this);
         _charged = 0f;
     }
+
+    // Its head at this much of a charge, 0 to 1.
+    public static void Swell(BlockFigure dog, float charged) =>
+        dog.Head.localScale = Vector3.one * (1f + SwellBy * charged * charged);
 
     IDamageable Nearest()
     {

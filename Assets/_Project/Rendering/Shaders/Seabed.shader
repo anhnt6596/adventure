@@ -62,8 +62,8 @@ Shader "Game/Seabed"
         struct BedVaryings
         {
             float4 positionCS : SV_POSITION;
-            float3 positionWS : TEXCOORD0;
-            half3 normalWS : TEXCOORD1;
+            float3 fromCamera : TEXCOORD0;
+            half4 normalWS : TEXCOORD1;
             half3 albedo : TEXCOORD2;
             float3 bed : TEXCOORD3;   // object x, z and depth under the water
             UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -76,9 +76,10 @@ Shader "Game/Seabed"
             UNITY_SETUP_INSTANCE_ID(input);
             UNITY_TRANSFER_INSTANCE_ID(input, output);
             UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
-            output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
-            output.positionCS = TransformWorldToHClip(output.positionWS);
-            output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+            float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+            output.positionCS = TransformWorldToHClip(positionWS);
+            output.fromCamera = positionWS - GetCameraPositionWS();
+            output.normalWS = GameVertexNormal(input.normalOS);
             output.albedo = Albedo(input);
             output.bed = float3(input.positionOS.x, input.positionOS.z, _WaterY - input.positionOS.y);
             return output;
@@ -87,11 +88,13 @@ Shader "Game/Seabed"
         half4 BedFrag(BedVaryings input) : SV_Target
         {
             UNITY_SETUP_INSTANCE_ID(input);
-            half3 color = GameShade(input.albedo, normalize(input.normalWS), input.positionWS, input.positionCS,
+            half3 normalWS = GameNormal(input.normalWS, input.fromCamera);
+            float3 positionWS = input.fromCamera + GetCameraPositionWS();
+            half3 color = GameShade(input.albedo, normalWS, positionWS, input.positionCS,
                 GAME_SMOOTHNESS, GAME_METALLIC);
             half fade = 1.0 - smoothstep(0.3, 3.0, input.bed.z);
             color += half3(0.85, 1.0, 0.95) * (Caustic(input.bed.xy * 0.9, _Time.y) * _Caustics * fade);
-            return half4(GameFog(color, input.positionWS), 1.0);
+            return half4(GameFog(color, positionWS), 1.0);
         }
         ENDHLSL
 
@@ -153,7 +156,7 @@ Shader "Game/Seabed"
             ZWrite On
 
             HLSLPROGRAM
-            #pragma vertex DepthVert
+            #pragma vertex DepthNormalsVert
             #pragma fragment DepthNormalsFrag
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             #pragma multi_compile_instancing

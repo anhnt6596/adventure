@@ -108,13 +108,13 @@ public class CatIsland : MonoBehaviour
 
     // With art, the island and its sea are that mixed island's (CatIslandMix, as cat-island.html builds it), in the same
     // frame; this class then only docks the ship and plays its arrival. Without, the island is built here as before.
-    public static CatIsland Create(Transform parent, float guardHeight, IslandRecipe? art = null)
+    public static CatIsland Create(Transform parent, IslandRecipe? art = null)
     {
         var go = new GameObject("CatIsland") { layer = parent.gameObject.layer };
         go.transform.SetParent(parent, false);
         var island = go.AddComponent<CatIsland>();
         if (art.HasValue) island.Mixed(art.Value);
-        else island.Build(guardHeight);
+        else island.Build();
         return island;
     }
 
@@ -128,7 +128,7 @@ public class CatIsland : MonoBehaviour
 
     // ---------- the build, in the mockup's order so the seeds lay it out the same ----------
 
-    void Build(float guardHeight)
+    void Build()
     {
         _top = Group("Combat");
         _dressing = Group("Dressing");
@@ -145,7 +145,7 @@ public class CatIsland : MonoBehaviour
         Bridge();
         GatePath();
         BrickFloor();   // the courtyard as a texture; Courtyard() (the bricks as boxes) is kept, unused
-        Base(guardHeight);
+        Base();
         Lighthouse();
         Village();
         Jetty();
@@ -330,6 +330,7 @@ public class CatIsland : MonoBehaviour
         mesh.colors = cols;
         mesh.triangles = tris;
         mesh.RecalculateBounds();
+        FlatMesh.Weld(mesh);
         return mesh;
     }
 
@@ -507,6 +508,7 @@ public class CatIsland : MonoBehaviour
             mesh.colors = cols;
             mesh.triangles = tris;
             mesh.RecalculateBounds();
+            FlatMesh.Weld(mesh);
             var go = new GameObject(name) { layer = gameObject.layer };
             go.transform.SetParent(_dressing, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -1031,10 +1033,10 @@ public class CatIsland : MonoBehaviour
     }
 
     // The game's own cat fort on its 2x2 cells, its gate toward the bridge.
-    void Base(float guardHeight)
+    void Base()
     {
         var at = Pivot(_top, new Vector3(40f, 0f, 50f));
-        CatFort.Create(at, ShipWidth, BattleColors.EnemyStructure, Vector3.back, guardHeight);
+        CatFort.Create(at, ShipWidth, BattleColors.EnemyStructure, Vector3.back);
     }
 
     // ---------- dressing pieces ----------
@@ -1477,6 +1479,7 @@ public class CatIsland : MonoBehaviour
     // is back on its mark it lands (sails furl, masts go down, the ramp slides out of the bow onto the bridge), the
     // rocking still dying away under it. As the mockup's (Docs/ui-mockups/cat-island.html).
     const float ArriveTime = 7f;
+    const float SailSpeed = 4.5f;       // units a second, on average, straight in (SailIn)
     const float Coast = 0.7f;           // how much of the run in is eased to a stop; the rest is the way it still has on at the bridge
     const float SurgeDecay = 0.45f;     // seconds for the run past its mark to drop to a third
     const float SettleDecay = 0.9f;     // seconds for the swaying to drop to a third
@@ -1487,7 +1490,7 @@ public class CatIsland : MonoBehaviour
     const float IdleRoll = 0.012f, IdleHeave = 0.03f;                       // the gentle rocking at sea
 
     Vector3 _dock, _arriveFrom, _arriveVia, _along;
-    float _arrival = -1f, _settle = -1f, _idleSway, _arriveSpeed, _heading;
+    float _arrival = -1f, _settle = -1f, _arriveTime = ArriveTime, _idleSway, _arriveSpeed, _heading;
 
     void DockShip()
     {
@@ -1497,25 +1500,55 @@ public class CatIsland : MonoBehaviour
         _dock = new Vector3(40f, -Deck * ShipWidth, 19 * Tile - (RampLength - Bow) * ShipWidth);
         Ship.Landed = true;
         Ship.Settle();
-        // Out of the distance fog (thick 100 from the battle camera), on a curve, to the dock.
-        _arriveFrom = new Vector3(_dock.x + 18f, _dock.y, -8f);   // out in the fog at the map's edge
-        _arriveVia = new Vector3(_dock.x, _dock.y, (_dock.z - 8f) / 2f);
+        FromTheFog();
+        PlaceShip(1f);
+        Sway(0f);
+        foreach (var r in GetComponentsInChildren<Renderer>(true))
+            if (r.sharedMaterial != null && r.sharedMaterial.HasProperty(AsternId)) _sea = r.sharedMaterial;
+    }
+
+    // Out of the distance fog (thick 100 from the battle camera), on a curve, to the dock.
+    void FromTheFog() =>
+        Course(new Vector3(_dock.x + 18f, _dock.y, -8f), new Vector3(_dock.x, _dock.y, (_dock.z - 8f) / 2f), ArriveTime);
+
+    void Course(Vector3 from, Vector3 via, float seconds)
+    {
+        (_arriveFrom, _arriveVia, _arriveTime) = (from, via, seconds);
         _along = (_dock - _arriveVia).normalized;
         float length = 0f;
         Vector3 p = _arriveFrom;
         for (int i = 1; i <= 64; i++) { Vector3 q = OnCurve(i / 64f); length += Vector3.Distance(p, q); p = q; }
-        _arriveSpeed = (1f - Coast) * length / ArriveTime;   // units a second, as it reaches its mark
-        PlaceShip(1f);
-        Sway(0f);
+        _arriveSpeed = (1f - Coast) * length / _arriveTime;   // units a second, as it reaches its mark
+    }
+
+    // Under a camera that stays where it is: straight in from just outside its view, then lands as ever. Answers the
+    // seconds until it lands.
+    public float SailIn(Camera view)
+    {
+        const float Bow = 4.35f, BowSide = 2.2f, Least = 8f, Most = 30f;   // the bow, from the ship's middle; how far out it may start
+        float away = Least;
+        bool Seen(float side) =>
+            view.WorldToViewportPoint(transform.TransformPoint(_dock + new Vector3(side, 0f, Bow - away))).x > 0f;
+        while (away < Most && (Seen(BowSide) || Seen(-BowSide))) away += 0.5f;
+        Vector3 from = _dock + Vector3.back * away;
+        Course(from, (from + _dock) / 2f, away / SailSpeed);
+        PutToSea();
+        return _arriveTime + LandAfter;
     }
 
     public void Arrive()
+    {
+        FromTheFog();
+        PutToSea();
+    }
+
+    void PutToSea()
     {
         Ship.Landed = false;
         Ship.Settle();
         _arrival = 0f;
         _settle = -1f;
-        _idleSway = 1f;
+        _idleSway = _way = 1f;
         PlaceShip(0f);
     }
 
@@ -1550,12 +1583,12 @@ public class CatIsland : MonoBehaviour
         if (_arrival >= 0f)
         {
             _arrival += dt;
-            if (_arrival < ArriveTime)
+            if (_arrival < _arriveTime)
             {
-                float u = _arrival / ArriveTime;
+                float u = _arrival / _arriveTime;
                 PlaceShip(Coast * (1f - (1f - u) * (1f - u)) + (1f - Coast) * u);
             }
-            else { _settle = _arrival - ArriveTime; _arrival = -1f; }
+            else { _settle = _arrival - _arriveTime; _arrival = -1f; }
         }
         else if (_settle >= 0f) _settle += dt;
         if (_settle >= 0f)
@@ -1567,8 +1600,24 @@ public class CatIsland : MonoBehaviour
             if (_settle >= SwayTime) { _settle = -1f; PlaceShip(1f); }
         }
         // The rocking at sea fades out as it comes in to stop, and back in when it puts to sea.
-        float idle = Ship.Landed || _settle >= 0f || _arrival >= ArriveTime * 0.7f ? 0f : 1f;
+        float idle = Ship.Landed || _settle >= 0f || _arrival >= _arriveTime * 0.7f ? 0f : 1f;
         _idleSway += (idle - _idleSway) * Mathf.Min(1f, dt / 1.2f);
+    }
+
+    // The ship's wake on the sea (Wake.hlsl, measured for a ship of this width): thinning as it slows, dying away once
+    // it is in.
+    const float WashTime = 2.5f;
+    static readonly int ShipId = Shader.PropertyToID("_Ship"), AsternId = Shader.PropertyToID("_Astern");
+    Material _sea;
+    float _way;
+
+    void Wash(float dt)
+    {
+        if (_way <= 0f || _sea == null) return;
+        _way = Mathf.MoveTowards(_way, _arrival >= 0f ? 1f - 0.5f * _arrival / _arriveTime : 0f, dt / WashTime);
+        Vector3 astern = Quaternion.Euler(0f, _heading, 0f) * Vector3.forward;
+        _sea.SetVector(ShipId, new Vector4(_shipAt.x, _shipAt.z, 1f, _way));
+        _sea.SetVector(AsternId, new Vector4(astern.x, astern.z, 0f, 0f));
     }
 
     void Sway(float t)
@@ -1612,6 +1661,8 @@ public class CatIsland : MonoBehaviour
     public bool Shooting => _shot >= 0f;
     // How long the shot runs, start to the battle camera.
     public static float ShotLength => ShotKeys[ShotKeys.Length - 1];
+    // Called as the shot runs, with the seconds left of it.
+    public event System.Action<float> ShotRuns;
     // Called when the shot ends on the battle camera.
     public event System.Action ShotDone;
 
@@ -1636,6 +1687,7 @@ public class CatIsland : MonoBehaviour
         if (_shot < 0f) return;
         _shot = -1f;
         _hold = 0f;
+        ShotRuns?.Invoke(0f);
         ShotDone?.Invoke();
     }
 
@@ -1662,7 +1714,8 @@ public class CatIsland : MonoBehaviour
             else { dt = -_hold; _hold = 0f; _arrival = dt; }   // under way now, the hold's overshoot counted
         }
         _shot += dt;
-        if (_shot >= ShotKeys[ShotKeys.Length - 1]) { StopShot(); return; }
+        if (_shot >= ShotLength) { StopShot(); return; }
+        ShotRuns?.Invoke(ShotLength - _shot);
         Transform ship = Ship.transform;
         Vector3 shipPos = ship.position, astern = Vector3.ProjectOnPlane(ship.forward, Vector3.up).normalized;
         Vector3 helmEye = ship.TransformPoint(HelmEye), helmLook = ship.TransformPoint(HelmLook);
@@ -1684,6 +1737,7 @@ public class CatIsland : MonoBehaviour
     {
         float t = Time.time;
         Arrival(Time.deltaTime);
+        Wash(Time.deltaTime);
         Sway(t);
         for (int i = 0; i < _flags.Count; i++) _flags[i].localRotation = Quaternion.Euler(0f, Mathf.Sin(t * 3f + i) * 0.25f * Mathf.Rad2Deg, 0f);
         if (_lampShade != null) _lampShade.localRotation = Quaternion.Euler(0f, t * 1.2f * Mathf.Rad2Deg, 0f);

@@ -45,6 +45,7 @@ static class Record
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         _config = File.ReadAllText(args[0]).Replace("\r", "");
+        ModelScales.Read(File.ReadAllText(Path.Combine(Path.GetDirectoryName(args[0]), "../../Resources/Models/ModelScales.asset")));
         var index = new List<string>();
         void Add(string side, string id, string name, string role, Func<Rig> build, params Clip[] clips)
         {
@@ -123,6 +124,18 @@ static class Record
             clips.Add(Death(null));
             Add("boss", kind.ToString(), name, "Boss", () => Still(kind, 1f), clips.ToArray());
         }
+        void Navigator(string id, string name, string role, Action<BlockFigure> build) =>
+            Add("navigator", id, name, role, () => Still(at => BlockFigure.Create(build, at, 1f, "Draft"), 1f), Idle());
+        Add("navigator", "AnnouncerDog", "Cô Áo Mưa", "Đang dùng · cầm ngược ống nhòm", () => Still(TroopFigure.AnnouncerDog, 1f), Idle());
+        Navigator("AnnouncerDogFree", "Cô Áo Mưa, tay rảnh", "Trong cảnh · ống nhòm đeo cổ", f => NavigatorDog.Build(f, holding: false));
+        Add("navigator", "SleeperDog", "Cô Ngủ Gật", "Bịt mắt vẽ mắt mở", () => Still(TroopFigure.SleeperDog, 1f), Idle());
+        Add("navigator", "LadyDog", "Tiểu Thư Xù", "Ô che hết trời", () => Still(TroopFigure.LadyDog, 1f), Idle());
+        Navigator("Navigator2", "Cụ Râu Bạc", "Lông mày che mắt", Drafts.OldHand);
+        Navigator("Navigator3", "Nhóc Loa To", "Nồi làm mũ, loa to hơn người", Drafts.Hailer);
+        Navigator("Navigator4", "Thầy Gió", "Đội máy đo gió", Drafts.Prophet);
+        Navigator("Navigator5", "Lão Chột", "Ngắm bằng mắt bịt", Drafts.Rover);
+        Add("herald", "HeraldDog", "Quan Truyền Lệnh", "Mang chiếu chỉ của đức vua",
+            () => Still(TroopFigure.HeraldDog, 1f), Idle(), Walk(2f, "Chạy"));
         if (args.Length == 2) File.WriteAllText(Path.Combine(args[1], "index.js"), "window.TROOPS=[\n" + string.Join(",\n", index) + "\n];\n");
     }
 
@@ -173,19 +186,21 @@ static class Record
         troop.Stats = stats;
         var self = troop.gameObject.AddComponent<Damageable>();
         self.SetHitRadius(stats.bodyRadius);
-        var figure = BlockFigure.Create(kind, troop, stats.bodyRadius * 3.2f);
+        var figure = BlockFigure.Create(kind, troop, ModelScales.Of(kind.ToString(), stats.bodyRadius * 3.2f));
         if (stats.flying) figure.transform.localPosition = Vector3.up * global::Troop.FlyHeight;
         self.Damaged += _ => figure.Flash();
         HitSpark.Watch(self, stats.bodyRadius * 1.6f + (stats.flying ? global::Troop.FlyHeight : 0f));
         return new Rig { Root = figure.transform, Figure = figure, Self = self, Mover = troop };
     }
 
-    static Rig Still(TroopFigure kind, float height)
+    static Rig Still(TroopFigure kind, float height) => Still(at => BlockFigure.Create(kind, at, height), height);
+
+    static Rig Still(Func<Transform, BlockFigure> create, float height)
     {
         var at = new GameObject("Spot");
         var self = at.AddComponent<Damageable>();
         self.SetHitRadius(height * 0.25f);
-        var figure = BlockFigure.Create(kind, at.transform, height);
+        var figure = create(at.transform);
         self.Damaged += _ => figure.Flash();
         HitSpark.Watch(self, height * 0.5f);
         return new Rig { Root = figure.transform, Figure = figure, Self = self };

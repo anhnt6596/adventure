@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f18d9a73462e4ce2a6a1703f0da349c5, type: 3}
+  m_Name: ModelScales
+  m_EditorClassIdentifier: Assembly-CSharp::ModelScales
+  models:
+  - model: BoneDog
+    scale: 0.58
+  - model: ArmoredBoneDog
+    scale: 0.58
+  - model: ThrowingDog
+    scale: 0.58
+  - model: GuardDog
+    scale: 0.7
+  - model: ArmoredGuardDog
+    scale: 0.7
+  - model: WizardDog
+    scale: 0.5
+  - model: BombDog
+    scale: 0.58
+  - model: Puppy
+    scale: 0.41
+  - model: PlainDog
+    scale: 0.68
+  - model: HeraldDog
+    scale: 0.68
+  - model: Hound
+    scale: 0.73
+  - model: StickCat
+    scale: 0.58
+  - model: ArmoredCat
+    scale: 0.58
+  - model: FishCat
+    scale: 0.5
+  - model: FatCat
+    scale: 0.7
+  - model: ArmoredFatCat
+    scale: 0.7
+  - model: WizardCat
+    scale: 0.5
+  - model: FlyingWizardCat
+    scale: 0.5
+  - model: FlyingCat
+    scale: 0.5
+  - model: BombCat
+    scale: 0.58
+  - model: RecklessCat
+    scale: 0.51
+  - model: AnnouncerDog
+    scale: 0.68
+  - model: SleeperDog
+    scale: 0.68
+  - model: LadyDog
+    scale: 0.68
+  - model: Helmsman
+    scale: 0.68
+  - model: Fisher
+    scale: 0.6
+  - model: AdmiralChief
+    scale: 1.06
+  - model: AdmiralBang
+    scale: 1.06
+  - model: AdmiralFrost
+    scale: 1.06

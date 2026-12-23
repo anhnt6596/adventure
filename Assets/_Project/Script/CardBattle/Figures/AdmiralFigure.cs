@@ -9,6 +9,7 @@ using UnityEngine;
 public class AdmiralFigure : MonoBehaviour
 {
     public const float MoveTime = 0.55f;
+    public const float Unit = .6175f;   // one unit of the admirals' mockup, as the models have it
 
     [System.Serializable]
     class Track
@@ -20,13 +21,20 @@ public class AdmiralFigure : MonoBehaviour
     Track _track;
     Transform _seat, _stand, _head, _prop;
     float _k, _goal;
+    string _who;
+    Vector3 _headAt;
+    Quaternion _headTurn, _propTurn;
 
     internal bool Seated => _k == 0f && _goal == 0f;
     internal Transform HeadPiece => _head;
     internal Transform PropPiece => _prop;
     internal void ShowCast(bool active)
     {
-        if (active) _seat.gameObject.SetActive(false);
+        if (active)
+        {
+            _seat.gameObject.SetActive(false);
+            _stand.gameObject.SetActive(false);
+        }
         else
         {
             if (_prop != null) _prop.gameObject.SetActive(true);
@@ -40,7 +48,8 @@ public class AdmiralFigure : MonoBehaviour
     public static string NameOf(string cardId) =>
         cardId != null && cardId.StartsWith(Prefix, System.StringComparison.Ordinal) ? cardId.Substring(Prefix.Length) : null;
 
-    // The admiral called who ("Chief", "Bang", "Frost") under parent; null if his models are missing.
+    // The admiral called who ("Chief", "Bang", "Frost") under parent, at his standard scale, seated with his feet on the
+    // floor under his chair; null if his models are missing.
     public static AdmiralFigure Create(string who, Transform parent)
     {
         string name = CardOf(who);
@@ -53,7 +62,11 @@ public class AdmiralFigure : MonoBehaviour
         var go = new GameObject(name) { layer = parent.gameObject.layer };
         go.transform.SetParent(parent, false);
         var a = go.AddComponent<AdmiralFigure>();
+        a._who = who;
         a._track = JsonUtility.FromJson<Track>(json.text);
+        float scale = ModelScales.Of(name);
+        go.transform.localScale = Vector3.one * scale;
+        go.transform.localPosition = Vector3.up * (a.FloorDepth * (scale - 1f));
         a._seat = a.Piece(name + "Seated");
         a._stand = a.Piece(name + "Standing");
         a._head = a.Piece(name + "Head");
@@ -83,6 +96,34 @@ public class AdmiralFigure : MonoBehaviour
     {
         _goal = _k = 1f;
         Pose(_k);
+    }
+
+    // On his feet at the parent's origin, ready to Idle.
+    public void StandHere()
+    {
+        StandImmediately();
+        transform.localPosition = -StandingOrigin * transform.localScale.x;
+        _headAt = _head.localPosition;
+        _headTurn = _head.localRotation;
+        if (_prop != null) _propTurn = _prop.localRotation;
+    }
+
+    // The standing idle, as in the admirals' mockup: the Chieftain nods, the Guild Master sways, Lady Frost tilts her
+    // head and turns her parasol; all of them breathe. How much taller the breath makes him and how far he leans, in
+    // degrees, are for the parent, whose origin is at his feet.
+    public (float breath, float lean) Idle(float clock)
+    {
+        bool sways = _who == "Bang", frost = _who == "Frost";
+        float breath = (sways ? .015f : .012f) * Mathf.Sin(clock * (sways || frost ? 1.2f : 1.4f));
+        if (sways) return (breath, 2.5f * Mathf.Sin(clock * .9f));
+        var tilt = frost ? Quaternion.Euler(0f, 0f, 5f * Mathf.Sin(clock * 1.2f)) : Quaternion.Euler(4f * Mathf.Sin(clock * .9f), 0f, 0f);
+        // The head's piece turns about its middle; the neck is below it.
+        var origin = StandingOrigin;
+        var neck = new Vector3(_headAt.x, origin.y + (frost ? .6f : .75f) * Unit, origin.z);
+        _head.localPosition = neck + tilt * (_headAt - neck);
+        _head.localRotation = tilt * _headTurn;
+        if (frost && _prop != null) _prop.localRotation = _propTurn * Quaternion.Euler(0f, 5f * Mathf.Sin(clock * .5f), 0f);
+        return (breath, 0f);
     }
 
     void Update()

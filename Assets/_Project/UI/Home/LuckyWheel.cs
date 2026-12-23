@@ -9,6 +9,7 @@ public sealed class LuckyWheel : VisualElement
     readonly CardCollection _cards;
     readonly CardBattleConfig _config;
     readonly VisualElement _wheel, _chief, _video, _pointer, _overlay, _loot;
+    readonly VisualElement[] _arms;
     readonly Button _spin, _back, _claim;
     readonly Label _caption, _clock, _coins, _gems, _chests, _reward;
     readonly VisualElement[] _confetti = new VisualElement[36];
@@ -40,7 +41,7 @@ public sealed class LuckyWheel : VisualElement
         });
 
         _wheel = Part(canvas, "lw-wheel");
-        _wheel.generateVisualContent += DrawSlices;
+        _arms = new VisualElement[config.wheel.Length];
         for (int i = 0; i < config.wheel.Length; i++) AddPrize(i);
         _angle = -Slice / 2;
         _wheel.style.rotate = new Rotate(_angle);
@@ -77,6 +78,7 @@ public sealed class LuckyWheel : VisualElement
         var box = Part(_overlay, "lw-box");
         TextPart(box, "lw-heading", L.Text("wheel.won"));
         _loot = Part(box, "lw-loot");
+        _loot.style.backgroundImage = Kit.Glow;
         _reward = TextPart(box, "lw-reward");
         _claim = Kit.Button(L.Text("goals.claim"), Kit.Role.Green, Kit.Size.Large, Dismiss);
         box.Add(_claim);
@@ -196,7 +198,7 @@ public sealed class LuckyWheel : VisualElement
         _to = _angle + 5 * 360f + Mathf.Repeat(target - _angle, 360f);
         _t = 0f;
         _landing = slice;
-        _wheel.MarkDirtyRepaint();
+        Light(-1);
         Refresh();
     }
 
@@ -214,7 +216,7 @@ public sealed class LuckyWheel : VisualElement
         if (Turning) return;
         _pointer.style.rotate = new Rotate(0f);
         _angle = Mathf.Repeat(_angle, 360f);
-        _wheel.MarkDirtyRepaint();
+        Light(_landing);
         Reveal();
     }
 
@@ -236,39 +238,22 @@ public sealed class LuckyWheel : VisualElement
         }
     }
 
-    static string Icon(Prize prize) => prize.kind switch
-    {
-        PrizeKind.DogCoin => "icon--coin",
-        PrizeKind.Gems => "icon--gem",
-        PrizeKind.Chest => "icon--menu-chest",
-        _ => "icon--menu-cards"
-    };
-
     void Reveal()
     {
         _showing = true;
         var prize = _config.wheel[_landing].prize;
         _loot.Clear();
+        _loot.Add(global::Reveal.Rays());
+        var image = PrizeIcon.Of(prize, _config, _landingCard);
+        image.AddToClassList("lw-large");
+        _loot.Add(image);
         var card = string.IsNullOrEmpty(_landingCard) ? null :
             System.Array.Find(_config.deck, c => c != null && c.id == _landingCard);
         if (card != null)
-        {
-            var image = new Image { image = CardPortrait.For(card), scaleMode = ScaleMode.ScaleToFit };
-            image.AddToClassList("lw-large");
-            _loot.Add(image);
             _reward.text = L.Text(prize.amount == 1 ? "cards.oneShard" : "cards.shards", CardFace.NameOf(card), prize.amount);
-        }
         else
         {
-            Part(_loot, Icon(prize)).AddToClassList("lw-large");
-            string key = prize.kind switch
-            {
-                PrizeKind.DogCoin => "prep.coins",
-                PrizeKind.Gems => "prep.gems",
-                PrizeKind.Chest => prize.chest == "great" ? "wheel.great" : "hud.chest.basic",
-                _ => "prep.random"
-            };
-            _reward.text = $"{prize.amount} {L.Text(key)}";
+            _reward.text = $"{prize.amount} {PrizeText.Name(prize, _config)}";
         }
         _revealTime = Time.unscaledTime;
         Celebrate();
@@ -280,9 +265,14 @@ public sealed class LuckyWheel : VisualElement
     void AddPrize(int index)
     {
         var prize = _config.wheel[index].prize;
-        var arm = Part(_wheel, "lw-arm");
+        var arm = _arms[index] = Part(_wheel, "lw-arm");
         arm.style.rotate = new Rotate((index + 0.5f) * Slice);
-        var icon = Part(arm, Icon(prize));
+        // The slice is a white picture in the prize's colour, the light and the edge on it another.
+        var slice = Part(arm, "lw-slice");
+        slice.style.unityBackgroundImageTintColor = _config.wheel[index].color;
+        Part(slice, "lw-slice-shade");
+        var icon = PrizeIcon.Of(prize, _config);
+        arm.Add(icon);
         icon.AddToClassList("lw-item");
         if (prize.kind == PrizeKind.Chest && prize.chest == "great") icon.AddToClassList("lw-great");
         if (prize.kind == PrizeKind.RandomCard)
@@ -293,24 +283,10 @@ public sealed class LuckyWheel : VisualElement
         TextPart(arm, "lw-amount", (prize.amount == 1 ? "×" : "") + prize.amount);
     }
 
-    void DrawSlices(MeshGenerationContext ctx)
+    // The slice the wheel stopped on lights up, over its neighbours' edges.
+    void Light(int slice)
     {
-        var p = ctx.painter2D;
-        var center = ctx.visualElement.contentRect.center;
-        float radius = center.x * 192f / 250f;
-        for (int i = 0; i < _config.wheel.Length; i++)
-        {
-            float start = -90f + i * Slice;
-            bool winner = i == _landing && !Turning;
-            p.fillColor = _config.wheel[i].color;
-            p.strokeColor = winner ? Color.yellow : new Color(.41f, .19f, .27f);
-            p.lineWidth = winner ? 12f : 6f;
-            p.BeginPath();
-            p.MoveTo(center);
-            p.Arc(center, radius, start, start + Slice);
-            p.ClosePath();
-            p.Fill();
-            p.Stroke();
-        }
+        for (int i = 0; i < _arms.Length; i++) _arms[i].EnableInClassList("lw-arm--won", i == slice);
+        if (slice >= 0) _arms[slice].BringToFront();
     }
 }

@@ -46,10 +46,9 @@
     overflow: hidden;
     align-items: center;
     justify-content: center;
-    --flag: #ff9636;
-    --shade: #c04c27;
 }
-.reveal-promote { background-color: #132b56; --flag: #49d6c2; --shade: #057683; }
+.reveal-promote { background-color: #132b56; }
+.reveal-promote .ribbon__title { background-image: url("../../UI/Kit/RibbonTeal.png"); }
 .reveal-rank { background-color: #351956; }
 .reveal-glow {
     position: absolute; width: 140%; height: 160%; left: -20%; top: -34%;
@@ -57,17 +56,7 @@
 }
 .reveal-promote .reveal-glow { -unity-background-image-tint-color: #a0ffdb; }
 .reveal-rank .reveal-glow { -unity-background-image-tint-color: #ef86df; }
-.reveal-rays { position: absolute; left: 50%; top: 46%; width: 0; height: 0; }
-.reveal-ray { position: absolute; left: -1200px; top: -22px; width: 2400px; height: 44px; background-color: rgba(255,249,207,0.11); }
-.reveal-spark { position: absolute; rotate: 45deg; background-color: #fff9a1; }
-.reveal-ribbon { position: absolute; top: 5%; align-items: center; }
-.reveal-tail { position: absolute; top: 38px; left: -110px; right: -110px; height: 134px; border-width: 9px; border-color: #301939; border-radius: 18px; background-color: var(--shade); }
-.reveal-title {
-    min-width: 744px; margin: 0; padding: 12px 70px;
-    background-color: var(--flag); border-radius: 32px; border-width: 8px; border-color: #301939;
-    border-bottom-width: 14px; font-size: 80px; color: #fff9cb;
-    -unity-text-align: middle-center; -unity-text-outline-width: 7px; -unity-text-outline-color: #49203a;
-}
+.card-reveal .ribbon { top: 5%; }
 .reveal-holder { position: absolute; top: 22%; }
 .card-reveal .card__code { font-size: 27px; height: 46px; min-width: 54px; }
 .card-reveal .card__frame, .card-reveal .card__code { transition-property: background-color; transition-duration: 0.6s; }

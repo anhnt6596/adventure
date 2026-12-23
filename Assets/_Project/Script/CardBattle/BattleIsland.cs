@@ -3,8 +3,8 @@ using UnityEngine;
 // The battle on a cats' island in the new 3D look, exactly as the Gallery shows it (Docs/art/RENDER.md): the
 // island and its sea as the level's preset mixes them (LevelDef.island, CatIslandMix), and the dogs' ship
 // (CatIsland), in place of the map's flat art; the Gallery's light, ambient and fog
-// at its opening hour; the battle camera's angle on the bridge's middle; and, before the Ready, the ship sailing in
-// with the camera riding it (CatIsland.PlayShot). The map prefab still gives the grid, the bridge and the markers: only
+// at its opening hour; the battle camera's angle on the bridge's middle; and, before the Ready, the ship sailing in,
+// straight under that camera (CatIsland.SailIn) or, in the game's first match, with the camera riding it (PlayShot). The map prefab still gives the grid, the bridge and the markers: only
 // its own art is hidden. The old day-night lighting stays in the scene, switched off here.
 public static class BattleIsland
 {
@@ -19,16 +19,16 @@ public static class BattleIsland
         ? new CatFort.Style { Number = art.fort + 1, Paint = CatIslandKit.PaintOf(art) }
         : default;
 
-    public static CatIsland Build(GameObject map, float guardHeight, string name)
+    public static CatIsland Build(GameObject map, string name)
     {
         // The map's own art is deleted from the loaded copy, so it costs nothing: every renderer and its mesh, and the
         // grass, which draws itself with no renderer. What the battle reads from the map (the grid, the bridges, the
-        // markers, the pedestals) has no art of its own and stays; the prefab itself is left as it is.
+        // markers) has no art of its own and stays; the prefab itself is left as it is.
         foreach (var r in map.GetComponentsInChildren<Renderer>(true)) Object.Destroy(r);
         foreach (var f in map.GetComponentsInChildren<MeshFilter>(true)) Object.Destroy(f);
         foreach (var g in map.GetComponentsInChildren<GrassField>(true)) Object.Destroy(g);
         var holder = new GameObject("Island") { layer = BattleVisual.Layer }.transform;
-        var island = CatIsland.Create(holder, guardHeight, Art(name));
+        var island = CatIsland.Create(holder, Art(name));
         // The cat fort is the enemy base's own: BattleWorld builds the same model on the same cells.
         var fort = island.GetComponentInChildren<CatFort>(true);
         if (fort != null) Object.Destroy(fort.gameObject);
@@ -45,21 +45,27 @@ public static class BattleIsland
     static readonly Color FogColor = new Color(0.6235f, 0.8275f, 0.9333f);
     const float FogStart = 40f, FogEnd = 100f;
 
+    // From the battle's light (0) to a scene's bright noon (1), the home island's own (Resources/DayLights/DayLightIsland).
+    // After Light, whose sun's direction and fog's distances stay.
+    public static void Sunny(Camera cam, float k)
+    {
+        var noon = AssetService.Get<DayLightConfig>("DayLights/DayLightIsland").Evaluate(0.5f);
+        var sun = RenderSettings.sun;
+        sun.color = Color.Lerp(Color.white, noon.lightColor, k);
+        sun.intensity = Mathf.Lerp(SunIntensity, noon.lightIntensity, k);
+        sun.shadowStrength = Mathf.Lerp(CatIsland.ShadowStrength, noon.shadowStrength, k);
+        var (sky, equator, ground) = noon.Ambient;
+        SceneLighting.Ambient(Color.Lerp(AmbientSky, sky, k), Color.Lerp(AmbientEquator, equator, k), Color.Lerp(AmbientGround, ground, k));
+        RenderSettings.fogColor = Color.Lerp(FogColor, noon.fogColor, k);
+        cam.backgroundColor = RenderSettings.fogColor;
+    }
+
     public static void Light(Camera cam)
     {
         var dayNight = Object.FindFirstObjectByType<DayNightLighting>();
         if (dayNight != null) dayNight.enabled = false;
 
-        var sun = RenderSettings.sun;
-        if (sun == null)
-            foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
-                if (l.type == LightType.Directional) { sun = l; break; }
-        if (sun == null)
-        {
-            sun = new GameObject("Sun").AddComponent<Light>();
-            sun.type = LightType.Directional;
-        }
-        RenderSettings.sun = sun;
+        var sun = RenderSettings.sun;   // set in the scene (Lighting > Environment > Sun Source)
         float t = (Hour - Sunrise) / (Sunset - Sunrise);
         sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(HorizonPitch, NoonPitch, Mathf.Sin(t * Mathf.PI)), NoonYaw - 90f + 180f * t, 0f);
         sun.color = Color.white;

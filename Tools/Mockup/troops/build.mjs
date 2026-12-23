@@ -20,7 +20,7 @@ using UnityEngine;
 public class Fisher { }
 public class FisherShip : MonoBehaviour
 {
-    ${cut('const float FisherHeight','    // The helmsman\'s run')}
+    ${cut('const float RodSnap','    // The crew\'s run indoors')}
     const float Deck = 0.02f;
     ${cut('public const float WaterY','\n')}
     static readonly Color FishingLine${cut('static readonly Color FishingLine','\n').slice('static readonly Color FishingLine'.length)}
@@ -57,10 +57,12 @@ public class FisherShip : MonoBehaviour
     Transform Part(string name) => name == "Fish0" ? _spot : null;
     void Update() { Fishing(Time.deltaTime, Time.time); Ripples(Time.deltaTime); }
     ${member('BlockFigure Dog(Transform spot, Vector3 facing, float height, System.Func')}
+    ${member('BlockFigure Dog(Vector3 spot')}
     ${member('void Angler()')}
     ${member('void Fishing(float dt')}
     ${cut('void Fishing(FishSlot s','    // A ring on the water at')}
     ${member('void Ripple(')}
+    ${member('void Splash(')}
     ${member('void Ripples(')}
     ${member('static float Span(')}
     ${member('Transform Line(')}

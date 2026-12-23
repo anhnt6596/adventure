@@ -31,7 +31,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1449558017
-    m_Localized: Where's Spot? He always beats us to the pier!
+    m_Localized: Wait, where's Spot? He always beats us to the pier!
     m_Metadata:
       m_Items: []
   - m_Id: 1453752320
@@ -43,15 +43,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1453752322
-    m_Localized: Then the cats took our treasure. Its twelve pieces are scattered across their islands.
+    m_Localized: And as if that weren't enough, Lord Mun has taken over all the islands around here, and every few days he sends his cats to wreck the place.
     m_Metadata:
       m_Items: []
   - m_Id: 1453752323
-    m_Localized: Our land's been shrinking ever since. Now the tide reaches my doorstep. In a few years, even our sacred ground will be gone.
+    m_Localized: Every year there's a little less land. Now the tide's at my doorstep. At night I can hear fish splashing under my bed.
     m_Metadata:
       m_Items: []
   - m_Id: 1453752324
-    m_Localized: Admiral, let's bring all twelve pieces back so Spot can come home! He still owes me a rematch!
+    m_Localized: About time! The ship's ready, Admiral. Just say the word and we're off!
     m_Metadata:
       m_Items: []
   - m_Id: 1453752325
@@ -175,7 +175,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1453752355
-    m_Localized: A free chest is waiting! Open the Shop
+    m_Localized: A free chest is waiting! Go to the Chests
     m_Metadata:
       m_Items: []
   - m_Id: 1453752356
@@ -191,7 +191,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1453752359
-    m_Localized: Towers are here! Open the Shop
+    m_Localized: Towers are here! Go to the Chests
     m_Metadata:
       m_Items: []
   - m_Id: 1453752360
@@ -246,24 +246,8 @@ MonoBehaviour:
     m_Localized: UNLOCK
     m_Metadata:
       m_Items: []
-  - m_Id: 1453752373
-    m_Localized: COMMANDER
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752374
-    m_Localized: MAKE COMMANDER
-    m_Metadata:
-      m_Items: []
   - m_Id: 1453752375
     m_Localized: REMOVE
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752376
-    m_Localized: DECK IS FULL
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752377
-    m_Localized: ADD TO DECK
     m_Metadata:
       m_Items: []
   - m_Id: 1453752378
@@ -292,10 +276,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1453752384
     m_Localized: FIND
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752385
-    m_Localized: Troops
     m_Metadata:
       m_Items: []
   - m_Id: 1453752386
@@ -462,28 +442,8 @@ MonoBehaviour:
     m_Localized: '{0} is yours!'
     m_Metadata:
       m_Items: []
-  - m_Id: 1453752427
-    m_Localized: Place {0} outside the red area
-    m_Metadata:
-      m_Items: []
   - m_Id: 1453752428
     m_Localized: Place {0} on a pedestal or the brick
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752429
-    m_Localized: Drop {0} on the battlefield
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752430
-    m_Localized: Put {0} in a free fishing spot on the ship
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752431
-    m_Localized: Place {0} on the road or your half of a bridge
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752432
-    m_Localized: Place {0} on the brick
     m_Metadata:
       m_Items: []
   - m_Id: 1453752433
@@ -738,14 +698,6 @@ MonoBehaviour:
     m_Localized: Shop
     m_Metadata:
       m_Items: []
-  - m_Id: 1453752496
-    m_Localized: Quests
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752497
-    m_Localized: Achievements
-    m_Metadata:
-      m_Items: []
   - m_Id: 1453752498
     m_Localized: Daily gift
     m_Metadata:
@@ -819,7 +771,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1457946629
-    m_Localized: Refill energy
+    m_Localized: Get more
     m_Metadata:
       m_Items: []
   - m_Id: 1457946630
@@ -1046,10 +998,6 @@ MonoBehaviour:
     m_Localized: Resume
     m_Metadata:
       m_Items: []
-  - m_Id: 1457946686
-    m_Localized: Cancel
-    m_Metadata:
-      m_Items: []
   - m_Id: 1457946687
     m_Localized: Victory!
     m_Metadata:
@@ -1254,20 +1202,8 @@ MonoBehaviour:
     m_Localized: Close
     m_Metadata:
       m_Items: []
-  - m_Id: 1457946738
-    m_Localized: Attack interval
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1457946739
-    m_Localized: Move speed
-    m_Metadata:
-      m_Items: []
   - m_Id: 1457946740
     m_Localized: Armor
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1457946741
-    m_Localized: Charge time
     m_Metadata:
       m_Items: []
   - m_Id: 1457946742
@@ -1454,16 +1390,376 @@ MonoBehaviour:
     m_Localized: Come on, pack! Charge!
     m_Metadata:
       m_Items: []
-  - m_Id: 35143916355584
-    m_Localized: Freeze
+  - m_Id: 280448406552576
+    m_Localized: One day they trample the fields, the next they run off with all our dried fish. I'll bet it was his lot that shot at your ship, too.
     m_Metadata:
       m_Items: []
-  - m_Id: 35143924744192
-    m_Localized: Damage to frozen enemies
+  - m_Id: 287915341414400
+    m_Localized: Puppy
     m_Metadata:
       m_Items: []
-  - m_Id: 35143924744193
-    m_Localized: An umbrella flies over the enemy, freezing everyone under its ice rain.
+  - m_Id: 287915374968832
+    m_Localized: The ship's back! Did you bring me anything?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 287915374968833
+    m_Localized: Sure did! A few cannonballs, courtesy of the cats. Careful, they're still warm.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 287915374968834
+    m_Localized: Welcome home! The whole village has been watching the sea since morning. Rough trip, Admiral?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 287915374968835
+    m_Localized: Tired? No. Hungry? The whole pack! Got any grilled fish left?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 287915374968836
+    m_Localized: Haha! I threw one good palm on the way. Never felt better!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 287915374968837
+    m_Localized: I'm quite well, thank you. It's the cats who caught a chill.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 291160260509696
+    m_Localized: Helmsman
+    m_Metadata:
+      m_Items: []
+  - m_Id: 293845172912128
+    m_Localized: Royal Herald
+    m_Metadata:
+      m_Items: []
+  - m_Id: 293845206466560
+    m_Localized: News from the castle! Lord Mun's cats were here again, and this time they carried off the royal kitchen's rice pot!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 293845206466561
+    m_Localized: By order of the King! The Admiral is to set sail and teach Lord Mun a lesson!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 293845210660864
+    m_Localized: 'Graphics: HIGH'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 293845210660865
+    m_Localized: 'Graphics: LOW'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 299304407695360
+    m_Localized: Open chests
+    m_Metadata:
+      m_Items: []
+  - m_Id: 299304441249792
+    m_Localized: Card of this round
+    m_Metadata:
+      m_Items: []
+  - m_Id: 317599001247744
+    m_Localized: Level up!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 317599034802176
+    m_Localized: A new deck slot can be opened for {0} Dog Coins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 317599034802177
+    m_Localized: Stage {0} skipped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623538364416
+    m_Localized: Drag the {0} card up onto a hut to guard the ship
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141632
+    m_Localized: '{0} card shards'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141633
+    m_Localized: At least {0} shard of a {1}-star card
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141634
+    m_Localized: Open free
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141635
+    m_Localized: Open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141636
+    m_Localized: Free in {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141637
+    m_Localized: Paused
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141638
+    m_Localized: Camera follows skills
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141639
+    m_Localized: On
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141640
+    m_Localized: Off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141641
+    m_Localized: Graphics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141642
+    m_Localized: High
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141643
+    m_Localized: Low
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141644
+    m_Localized: Leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141645
+    m_Localized: Leave the battle?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141646
+    m_Localized: Leave now and you get nothing. No energy is spent.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141647
+    m_Localized: Stay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141648
+    m_Localized: Craft gear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141649
+    m_Localized: You have gear ready to put on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141650
+    m_Localized: You have the parts to craft gear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141651
+    m_Localized: 'All gear is on: promote it'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141652
+    m_Localized: Enough shards for another star
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141653
+    m_Localized: Enough coins for a level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141654
+    m_Localized: A new card is waiting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141655
+    m_Localized: Your deck has room for one more
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141656
+    m_Localized: A chest is waiting to be opened
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141657
+    m_Localized: Hold out against every wave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141658
+    m_Localized: Defeat the boss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141660
+    m_Localized: Tough dogs with big bones who hold the front line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141661
+    m_Localized: A swift pack that swarms a lone cat. Weak to blows that hit a whole group.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141662
+    m_Localized: Throws bones from behind the front line. Drag the card onto a hut to guard the ship.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141663
+    m_Localized: Slow but painful magic that armor cannot stop.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141664
+    m_Localized: Huge health. Each slam hurts every cat around it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141665
+    m_Localized: Runs straight for buildings and blows up when it falls. The blast reaches flyers too.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350824989884416
+    m_Localized: Buried this bone three times. Dug it up four.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633152
+    m_Localized: Nobody knows how many there are. They keep moving during roll call.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633153
+    m_Localized: Told to eat his greens. Took it out on the cats.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633154
+    m_Localized: Loves throwing bones. Hates that nobody brings them back.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633155
+    m_Localized: Learned magic from a book he had half eaten.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633156
+    m_Localized: Slams the ground when angry. Also when happy.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633157
+    m_Localized: Very calm, for someone with a lit fuse.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633158
+    m_Localized: Says the big one got away. Says it every day.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633159
+    m_Localized: Found under the captain's pillow. Don't tell the captain.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633160
+    m_Localized: No one asks what animal it came from.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633161
+    m_Localized: The weather dog said cloudy with a chance of treasure.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633162
+    m_Localized: Used to be the ship's best soup pot.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633163
+    m_Localized: Dipped in the cook's leftover soup.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633164
+    m_Localized: They were napping. Someone knocked.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633165
+    m_Localized: Built for one. Houses the whole family.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633166
+    m_Localized: Also dries the laundry.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633167
+    m_Localized: Do not sit. The last dog is still picking splinters.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633168
+    m_Localized: Aimed with one eye closed. Sometimes both.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633169
+    m_Localized: His hounds obey his every word, except "stop".
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633170
+    m_Localized: Trained thirty years for one palm. Still cannot open a jar.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633171
+    m_Localized: Her tea has been iced since before it was fashionable.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633172
+    m_Localized: Was a log. Got bored.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 361918999461888
+    m_Localized: Commander skill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 361919028822016
+    m_Localized: Summons {0} hounds.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 361919028822017
+    m_Localized: An ice rain that freezes enemies.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 361919033016320
+    m_Localized: A dragon palm onto a chosen spot.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 366707242074112
+    m_Localized: Attack speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 366707279822848
+    m_Localized: Very fast
+    m_Metadata:
+      m_Items: []
+  - m_Id: 366707279822849
+    m_Localized: Fast
+    m_Metadata:
+      m_Items: []
+  - m_Id: 366707279822850
+    m_Localized: Normal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 366707279822851
+    m_Localized: Slow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 366707279822852
+    m_Localized: Very slow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 366707279822853
+    m_Localized: Close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 366707279822854
+    m_Localized: Far
+    m_Metadata:
+      m_Items: []
+  - m_Id: 366707279822855
+    m_Localized: Very far
+    m_Metadata:
+      m_Items: []
+  - m_Id: 378863048097792
+    m_Localized: 'Tap the {0} card: fish are the meat that calls your dogs'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 378863060680704
+    m_Localized: Tap an empty fishing spot on the ship
+    m_Metadata:
+      m_Items: []
+  - m_Id: 378863060680705
+    m_Localized: Go to the Cards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 378863060680706
+    m_Localized: Tap Unlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 386403056123904
+    m_Localized: You have enough shards for a new card! Open the menu
     m_Metadata:
       m_Items: []
   references:

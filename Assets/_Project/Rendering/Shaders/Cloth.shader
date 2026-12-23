@@ -1,6 +1,6 @@
 // Cloth with a picture (the ship's flag and sails, the Picture faces of their sheets), lit as URP Lit
 // (GameLit.hlsl) like every other surface: _BaseMap laid over the sheet's own colour, _BaseColor, which shows
-// wherever the picture is clear. _Fade dithers it away, its shadow with it.
+// wherever the picture is clear. _Flash whitens a figure that is hit, as Figure.shader; _Fade dithers it away, its shadow with it.
 Shader "Game/Cloth"
 {
     Properties
@@ -9,6 +9,8 @@ Shader "Game/Cloth"
         _BaseColor ("Sheet colour", Color) = (1, 1, 1, 1)
         _Smoothness ("Smoothness", Range(0, 1)) = 0.2
         _Metallic ("Metallic", Range(0, 1)) = 0
+        _Flash ("Flash", Range(0, 1)) = 0
+        _FlashColor ("Flash colour", Color) = (1, 1, 1, 1)
         _Fade ("Fade", Range(0, 1)) = 1
     }
 
@@ -27,6 +29,8 @@ Shader "Game/Cloth"
             half4 _BaseColor;
             half _Smoothness;
             half _Metallic;
+            half _Flash;
+            half4 _FlashColor;
             half _Fade;
         CBUFFER_END
 
@@ -48,8 +52,8 @@ Shader "Game/Cloth"
         struct ClothVaryings
         {
             float4 positionCS : SV_POSITION;
-            float3 positionWS : TEXCOORD0;
-            half3 normalWS : TEXCOORD1;
+            float3 fromCamera : TEXCOORD0;
+            half4 normalWS : TEXCOORD1;
             float2 uv : TEXCOORD2;
             UNITY_VERTEX_INPUT_INSTANCE_ID
             UNITY_VERTEX_OUTPUT_STEREO
@@ -61,9 +65,10 @@ Shader "Game/Cloth"
             UNITY_SETUP_INSTANCE_ID(input);
             UNITY_TRANSFER_INSTANCE_ID(input, output);
             UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
-            output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
-            output.positionCS = TransformWorldToHClip(output.positionWS);
-            output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+            float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+            output.positionCS = TransformWorldToHClip(positionWS);
+            output.fromCamera = positionWS - GetCameraPositionWS();
+            output.normalWS = GameVertexNormal(input.normalOS);
             output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
             return output;
         }
@@ -71,11 +76,14 @@ Shader "Game/Cloth"
         half4 ClothFrag(ClothVaryings input) : SV_Target
         {
             UNITY_SETUP_INSTANCE_ID(input);
+            half3 normalWS = GameNormal(input.normalWS, input.fromCamera);
+            float3 positionWS = input.fromCamera + GetCameraPositionWS();
             GameDither(input.positionCS, _Fade);
             half4 picture = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
             half3 albedo = lerp(GameAuthoredColor(_BaseColor.rgb), picture.rgb, picture.a);
-            half3 color = GameShade(albedo, normalize(input.normalWS), input.positionWS, input.positionCS, _Smoothness, _Metallic);
-            return half4(GameFog(color, input.positionWS), 1.0);
+            albedo = lerp(albedo, GameAuthoredColor(_FlashColor.rgb), _Flash);
+            half3 color = GameShade(albedo, normalWS, positionWS, input.positionCS, _Smoothness, _Metallic);
+            return half4(GameFog(color, positionWS), 1.0);
         }
         ENDHLSL
 
@@ -137,7 +145,7 @@ Shader "Game/Cloth"
             ZWrite On
 
             HLSLPROGRAM
-            #pragma vertex DepthVert
+            #pragma vertex DepthNormalsVert
             #pragma fragment DepthNormalsFrag
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             #pragma multi_compile_instancing

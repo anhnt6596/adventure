@@ -41,20 +41,10 @@ public static class CardFace
         stage.EnableInClassList("reveal-rank", rank);
         host.Add(stage);
         Light(stage, "reveal-glow");
-        var rays = Add(stage, "reveal-rays");
-        for (int i = 0; i < 9; ++i)
-            Add(rays, "reveal-ray").style.rotate = new Rotate(i * 20f);
-        var sparks = new VisualElement[32];
-        for (int i = 0; i < sparks.Length; ++i)
-        {
-            var spark = sparks[i] = Add(stage, "reveal-spark");
-            spark.style.left = Length.Percent(i * 71 % 99);
-            spark.style.top = Length.Percent(i * 37 % 97);
-            spark.style.width = spark.style.height = 6 + (i % 4) * 4;
-        }
-        var ribbon = Add(stage, "reveal-ribbon");
-        Add(ribbon, "reveal-tail");
-        ribbon.Add(Text(L.Text(promote ? "cards.promoted" : rank ? "cards.ranked" : "cards.newCard"), "reveal-title"));
+        stage.Add(Reveal.Rays());
+        stage.Add(Reveal.Weather(false));
+        var ribbon = Reveal.Ribbon(L.Text(promote ? "cards.promoted" : rank ? "cards.ranked" : "cards.newCard"));
+        stage.Add(ribbon);
         var holder = Add(stage, "reveal-holder");
         var portrait = Card(card, cards, 1.62f);
         portrait.pickingMode = PickingMode.Ignore;
@@ -87,34 +77,21 @@ public static class CardFace
 
         float t = 0;
         bool landed = false;
-        static Scale Pop(float x)
-        {
-            float u = Mathf.Clamp01(x) - 1;
-            float scale = 1 + u * u * (2.6f * u + 1.6f);
-            return new Scale(new Vector3(scale, scale, 1));
-        }
-        holder.style.scale = ribbon.style.scale = Pop(0);
+        holder.style.scale = ribbon.style.scale = Reveal.Pop(0);
         hint.style.opacity = identity.style.opacity = 0;
         stage.schedule.Execute(timer =>
         {
             t += timer.deltaTime * 0.001f;
-            rays.style.rotate = new Rotate(t * 7.2f);
-            for (int i = 0; i < sparks.Length; ++i)
-            {
-                float phase = (t * 0.33f + i * 0.17f) % 1f;
-                sparks[i].style.translate = new Translate(0, -120 * phase);
-                sparks[i].style.opacity = Mathf.Sin(phase * Mathf.PI);
-            }
             if (landed) return;
-            ribbon.style.scale = Pop(t / 0.42f);
-            holder.style.scale = Pop((t - 0.12f) / 0.52f);
+            ribbon.style.scale = Reveal.Pop(t / 0.42f);
+            holder.style.scale = Reveal.Pop((t - 0.12f) / 0.52f);
             identity.style.opacity = Mathf.Clamp01((t - 0.4f) * 3);
             for (int i = 0; i < dots.childCount; i++)
-                dots[i].style.scale = Pop((t - 0.45f - i * 0.12f) / 0.43f);
+                dots[i].style.scale = Reveal.Pop((t - 0.45f - i * 0.12f) / 0.43f);
             if (promote && t >= 1.05f && code.text != card.ColorCode(step)) SetGrade(step);
             hint.style.opacity = Mathf.Clamp01((t - (promote ? 1.05f : 0.72f)) * 4);
             landed = t >= 2.2f;
-        }).Every(33);
+        }).Every(16);
         stage.RegisterCallback<ClickEvent>(evt =>
         {
             evt.StopPropagation();
@@ -124,6 +101,22 @@ public static class CardFace
     }
 
     public static string NameOf(CardDef card) => LocalizedName("card.name." + card.id, card.displayName);
+
+    // A line of the card's life, for fun; what it does is told elsewhere. Null for one without a text.
+    public static string StoryOf(CardDef card) => LocalizedName("card.story." + card.id, null);
+
+    // How often it attacks and how far it reaches, in a word: the longest seconds between blows, and the furthest tiles,
+    // each word but the last still covers.
+    static readonly float[] Paces = { .7f, 1f, 1.3f, 1.6f }, Reaches = { .5f, 2f };
+    public static string Pace(float interval) => L.Text("cards.pace" + Band(Paces, interval));
+    public static string Reach(float tiles) => L.Text("cards.reach" + Band(Reaches, tiles));
+
+    static int Band(float[] limits, float value)
+    {
+        int i = 0;
+        while (i < limits.Length && value > limits[i]) i++;
+        return i;
+    }
 
     public static string ItemName(string id, string fallback) => LocalizedName("item.name." + id, fallback);
 
@@ -221,18 +214,26 @@ public static class CardFace
     }
 
     // An owned card with its shards toward the next star under it, or MAX at the top; a card not had yet carries its
-    // shards on its face. Guard cards have no stars to raise.
+    // shards on its face.
     public static VisualElement Slot(CardDef card, CardCollection cards, out VisualElement face, float zoom = 1f)
     {
         var slot = new VisualElement();
         slot.AddToClassList("card-slot");
         face = Card(card, cards, zoom);
         slot.Add(face);
-        if (card.kind == CardKind.Guard || !cards.Owns(card.id)) return slot;
-        var bar = cards.NextRankShards(card, out int need) ? ShardBar(cards.Shards(card.id), need) : ShardBar(0, 0);
+        if (!cards.Owns(card.id)) return slot;
+        var bar = ShardBar(card, cards);
         bar.AddToClassList("card-slot__shards");
         slot.Add(bar);
         return slot;
+    }
+
+    // A card's shards toward its next star, or toward unlocking it.
+    public static VisualElement ShardBar(CardDef card, CardCollection cards)
+    {
+        int need = cards.UnlockShards(card);
+        if (cards.Owns(card.id) && !cards.NextRankShards(card, out need)) return ShardBar(0, 0);
+        return ShardBar(cards.Shards(card.id), need);
     }
 
     // have/need, filled as far as have goes; MAX when need is 0.
@@ -247,8 +248,8 @@ public static class CardFace
         return bar;
     }
 
-    // Troops, structures and spells are paid for in meat; passive and guard cards are never played.
-    public static bool HasCost(CardDef card) => card.kind != CardKind.Guard && card.kind != CardKind.Passive;
+    // Troops, structures and spells are paid for in meat; passive cards are never played.
+    public static bool HasCost(CardDef card) => card.kind is not (CardKind.Passive or CardKind.Admiral);
 
     public static string GradeClass(CardDef card, int step) => $"card--g{Mathf.Clamp(card.Grade(step), 0, Grades - 1)}";
 

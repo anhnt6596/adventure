@@ -45,7 +45,7 @@ public static class BlockBake
     public static FigureModel End()
     {
         var frame = Frames.Pop();
-        if (Dumping && frame.Name != null) Write(frame);
+        if (Dumping && frame.Name != null && frame.Cubes.Count > 0) Write(frame);
         if (!frame.FromModel) return null;
         return FigureModel.Attach(frame.Name, frame.Root, frame.Side == NoSide ? Color.white : frame.Side, key => Find(frame.Root, key));
     }

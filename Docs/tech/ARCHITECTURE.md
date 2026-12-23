@@ -23,7 +23,7 @@ live `App`, `CardBattleScope` has no parent and nothing resolves.
 
 | Scope | Lifetime | Holds |
 | --- | --- | --- |
-| `App` | whole session | `ConfigRegistry`, `IEventBus`, `IUISystem`, `ISceneService`, `IInputGate`, `SaveService`, `SettingsService` |
+| `App` | whole session | `ConfigRegistry`, `IEventBus`, `IUISystem`, `ISceneService`, `IInputGate`, `SaveService`, `SettingsService`, `GraphicsQuality` |
 | `GameScope` | one scene | `MainCharStats` + its config, `GameController`, scene objects |
 
 **The rule that bites:** a child scope sees its parent; a parent **never** sees its child.
@@ -36,6 +36,21 @@ descendant. (We hit this: `MainCharStats` in App couldn't see `MainCharStatsConf
 **Injecting scene objects:** `GameScope`'s `Auto Inject Game Objects` list (explicit, visible in
 the Inspector — not a scene-wide scan). Runtime-spawned objects get injected at their spawn
 point instead (`container.Instantiate(...)`), so the list stays small.
+
+## Who holds what: no searching, no second door
+
+Most patches in this project came from one habit: code that needed something and, not knowing who had it, went and
+found it or made its own. It works on the day and breaks at the next scene, order or sibling. The rules:
+
+| The need | The way | Not |
+| --- | --- | --- |
+| Something every scene needs (the sun, the camera) | placed in the scene or prefab and assigned there | found at run time, or made when not found |
+| Something another object has | asked of its owner: `DogShip.Officer(who)`, `CardBattleMatch.View` | `GetComponentsInChildren` and a name, `Camera.main` |
+| A job a system does already | through that system; if it lacks a case, the case is added to it | a way round it, written out at each caller |
+| To know that something happened | the owner's event | a flag kept by each listener, or a check every frame |
+
+A system that lacks a case is the usual start of it: the popups built in code went round `UISystem` because it only
+took UXML ones, and ten callers each had their own way in. Widen the system at the **first** such caller.
 
 ## Input gating
 
@@ -70,6 +85,15 @@ UI Toolkit. Two separate paths, on purpose:
 - **Scene `UIDocument`** (e.g. `GameUI` in GameScene): plain MonoBehaviour + UIDocument, not in
   the registry. For scene-owned UI. Give the UISystem document a **higher sort order** so popups
   render above scene UI.
+
+**Every popup opens through `UISystem`**, or nothing else can know that it is up:
+
+- with a UXML of its own (a `BasePopup`): `Show<T>()`;
+- built in code (`Kit.Popup`, or a class made of elements): `ShowIn(view, popup)`. It stands in that view, under its
+  styles, and is over when it is taken out of the hierarchy.
+
+Never `root.Add(new SomePopup())`. What has to step aside for popups listens to `PopupsChanged` and asks `AnyPopup`; the
+popups know nothing of it.
 
 `BasePopup` expects `#dimmer` and `#popup` elements in its UXML. UI Toolkit animations run on
 unscaled time, so popup FX still play at `timeScale = 0`.
@@ -117,11 +141,13 @@ game moves to Addressables.
 | `Resources/Models/Hounds/`, `Dragons/` | the hounds, the dragon | `Hound<Who><Part>`, `Dragon<Part>` |
 | `Resources/Models/CatForts/`, `Islands/`, `Ships/`, `Nature/` | bases, islands, ships, trees and rocks | begins with the kind: `CatFort01` |
 | `Resources/Models/Figures/` | troops and bosses | the figure's name (`BoneDog`) |
+| `Resources/Models/ModelScales` | every character's standard scale, the one table | |
 | `Resources/Textures/` | textures code looks up | what it shows |
 | `Resources/CardArt/` | a card's drawn art, used first | the card's id |
 | `Resources/CardPortraits/`, `FigurePortraits/` | pictures shot from the models | the card's id, the figure's name |
 | `Resources/Flags/` | flag and sail pictures | the flag's id |
 | `Resources/Styles/` | a screen's style sheet (`Kit.Style`) | the screen's class |
+| `Resources/DayLights/` | the light of a place through the day (`DayLightConfig`) | `DayLight<Place>` |
 | `Resources/Stages/` | a cinematic's stage prefab | the stage's class |
 | `Prefabs/Resources/Maps/` | battle maps | the map's id |
 | `Rendering/Materials/Resources/Look/` | shared materials | the surface, then its variant: `FigureNoShadows` |

@@ -21,5 +21,14 @@ window.TROOPS=[
 {"id":"ZitherCat","side":"boss","name":"Mèo Cầm Ma","role":"Boss"},
 {"id":"LionCat","side":"boss","name":"Mèo Sư Vương","role":"Boss"},
 {"id":"NinjaCat","side":"boss","name":"Mèo Ninja","role":"Boss"},
-{"id":"SamuraiCat","side":"boss","name":"Mèo Samurai","role":"Boss"}
+{"id":"SamuraiCat","side":"boss","name":"Mèo Samurai","role":"Boss"},
+{"id":"AnnouncerDog","side":"navigator","name":"Cô Áo Mưa","role":"Đang dùng · cầm ngược ống nhòm"},
+{"id":"AnnouncerDogFree","side":"navigator","name":"Cô Áo Mưa, tay rảnh","role":"Trong cảnh · ống nhòm đeo cổ"},
+{"id":"SleeperDog","side":"navigator","name":"Cô Ngủ Gật","role":"Bịt mắt vẽ mắt mở"},
+{"id":"LadyDog","side":"navigator","name":"Tiểu Thư Xù","role":"Ô che hết trời"},
+{"id":"Navigator2","side":"navigator","name":"Cụ Râu Bạc","role":"Lông mày che mắt"},
+{"id":"Navigator3","side":"navigator","name":"Nhóc Loa To","role":"Nồi làm mũ, loa to hơn người"},
+{"id":"Navigator4","side":"navigator","name":"Thầy Gió","role":"Đội máy đo gió"},
+{"id":"Navigator5","side":"navigator","name":"Lão Chột","role":"Ngắm bằng mắt bịt"},
+{"id":"HeraldDog","side":"herald","name":"Quan Truyền Lệnh","role":"Mang chiếu chỉ của đức vua"}
 ];

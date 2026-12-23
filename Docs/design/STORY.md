@@ -8,7 +8,7 @@
 - Thoại tự nhiên như nói ngoài đời, tếu tếu và có cảm xúc. Nhân vật vẫn nói nghiêm túc, không làm lố. Đô đốc được nói trịnh trọng hơn lính.
 - Tiếng Việt dùng văn nói miền Bắc, kiểu anh em nói với nhau (“ông nào gọi đô đốc hộ cái!”). Giọng miền Nam chỉ dành cho một vài nhân vật riêng, chưa chọn ai.
 - Bang chủ và Tù trưởng xưng “ta”, không xưng “tôi”.
-- Người chơi không bỏ qua được hội thoại và phim cắt cảnh. Chọn Đô đốc, thao tác tutorial, nhận thưởng và ghi nhận tiến độ độc lập với việc xem thoại.
+- Người chơi không bỏ qua được hội thoại và phim cắt cảnh, trừ đoạn camera bay quanh đảo lúc lần đầu về đảo có nút Bỏ qua (bỏ qua thì tới luôn hội thoại). Không có nút Tự đọc. Khi có người nói, một dải tối mờ dần từ đáy màn hình lên, không che cảnh; nói xong thì tắt ngay. Chọn Đô đốc, thao tác tutorial, nhận thưởng và ghi nhận tiến độ độc lập với việc xem thoại.
 - Phần lịch sử dưới đây dành cho người dựng cảnh. Đầu game chỉ kể những gì bô lão biết. Giữ bí mật về cái giá của việc phục dựng bảo vật cho đến chuyến về sau mảnh thứ 12.
 
 ## Lịch sử thế giới
@@ -33,11 +33,17 @@
 
 Trên biển, tàu chó bị pháo kích từ một căn cứ mèo. Thủy thủ đoàn nhận ra ngay kẻ thù truyền kiếp. Muốn yên ổn rời vùng biển này, họ phải đánh trả. Chọn Đô đốc và đánh trận đầu theo [FTUE](FTUE.md).
 
-Sau chiến thắng, người chơi lần đầu thấy đảo nhà. Đại lục xưa chỉ còn một hòn đảo lớn, tài nguyên cạn dần. Nước đã tràn đến nhà bô lão. Ông kể về vùng đất mình còn nhớ từ nhỏ và ngày mèo cướp bảo vật. Chỉ vài năm nữa, ngay cả vùng đất linh thiêng cũng sẽ biến mất. Đô đốc và thủy thủ đoàn quyết tâm mang 12 mảnh về.
+Sau chiến thắng, người chơi lần đầu thấy đảo nhà. Đại lục xưa chỉ còn một hòn đảo lớn, mỗi năm một hẹp. Nước đã tràn đến nhà bô lão, mấy chú chó trong xóm ngập đang hì hục tát nước. Đây chỉ là gợi ý sớm: chưa ai nói vì sao đảo chìm, chưa nhắc tới bảo vật hay 12 mảnh. Bệ trống chỉ lướt qua trong khung hình.
 
-Ở bến, thủy thủ tìm Đốm, cậu bạn lần nào cũng chạy ra đón tàu đầu tiên. Bô lão kể nhà Đốm đã dong buồm về phía đông sau khi biển nuốt mất thửa ruộng cuối cùng. Nhiều gia đình cũng phải rời đảo tìm đất sống. Ông chỉ rạn đá ngoài khơi, nơi hồi nhỏ còn có thể chạy bộ tới từ thềm nhà. Thủy thủ muốn tìm đủ mười hai mảnh để Đốm có ngày trở về chạy đua như đã hẹn.
+Ở bến, thủy thủ tìm Đốm, cậu bạn lần nào cũng chạy ra đón tàu đầu tiên. Bô lão kể nhà Đốm đã dong buồm về phía đông sau khi biển nuốt mất thửa ruộng cuối cùng. Nhiều gia đình cũng phải rời đảo tìm đất sống. Ông chỉ rạn đá ngoài khơi, nơi hồi nhỏ còn có thể chạy bộ tới từ thềm nhà.
 
 Có thể gặp lại những gia đình này trên đường đi. Để người chơi tự khám phá nơi họ đến.
+
+Rồi bô lão kể chuyện trước mắt: dạo này có nhiều căn cứ trên các đảo mèo quanh đây, dưới quyền **lãnh chúa Mun**, hay cho quân sang phá hoại. Đô đốc và thủy thủ đoàn phải sang hỏi chuyện, dạy cho chúng một bài học.
+
+### Giai đoạn 1: lãnh chúa Mun
+
+Cả giai đoạn chỉ đánh mèo mun, quân của lãnh chúa Mun. Mục tiêu người chơi biết lúc này là dẹp đám hay sang phá, chưa phải đi tìm bảo vật. Cốt truyện chính hé ra dần, chủ yếu qua hình ảnh, không kể sớm.
 
 ### Hành trình qua các đảo
 

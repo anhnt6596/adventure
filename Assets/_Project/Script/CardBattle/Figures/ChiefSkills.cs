@@ -2,11 +2,18 @@ using UnityEngine;
 
 // Tù trưởng's skills, presentation only (Docs/design/BATTLE.md, Tù trưởng; ported from Docs/ui-mockups/dragon-palm.js).
 // Cast: he stands, lifts the staff, thrusts it at the deck and its skull shoots a stream of magic smoke to each hound's
-// place; each hound appears in its puff, then lives on its own: it runs over the ramp and the bridge to the cat house,
-// bites it once and vanishes. Passive: now and then, from his chair, he draws the staff back and thrusts it; a ball of
+// place, where the hound appears; what the hounds are and do from then on is the pack's own business. Passive: now and
+// then, from his chair, he draws the staff back and thrusts it; a ball of
 // magic smoke flies to the densest group of cats and bursts into a low cloud that slows them and takes HP every second.
 // Everything is placed in the island's frame (Unity x and z as the mockup's island has them). Timings, sizes and HP
 // are demo values.
+public interface IHoundPack
+{
+    // The smoke of hound i of a cast has reached its place (world): it appears there. Answers its body.
+    Transform Appear(int i, Vector3 at);
+}
+
+[DefaultExecutionOrder(100)]   // its shot over the camera rig's
 public sealed class ChiefSkills : MonoBehaviour
 {
     [System.Serializable]
@@ -39,9 +46,7 @@ public sealed class ChiefSkills : MonoBehaviour
     static FogClip _fogClip;
 
     static readonly Vector3 Deck = new Vector3(40f, 0f, 34.56f);
-    static readonly float[] Turns = { .14f, -.28f, .04f };
     static readonly Vector3 Skull = new Vector3(0f, 1.02f, 0f);
-    const float HoundScale = .558f, RunSpeed = 2.4f, BiteZ = 12.74f, FollowTo = 4.5f;
     const int PuffsPer = 14;
 
     AdmiralCast _cast;
@@ -55,25 +60,21 @@ public sealed class ChiefSkills : MonoBehaviour
     readonly Transform[] _orbs = new Transform[3];
     Light _staffLight;
 
-    // A hound on its own clock: appear, run, bite, vanish, off.
-    enum State { Off, Appear, Run, Bite, Vanish }
-    readonly HoundFigure[] _dogs = new HoundFigure[3];
-    readonly State[] _state = new State[3];
-    readonly float[] _clock = new float[3], _run = new float[3], _ran = new float[3], _startZ = new float[3];
+    IHoundPack _hounds;
+    readonly Transform[] _called = new Transform[3];
 
-    // The camera of the cast, as Dragon Palm's: from him out to the deck, then a short follow of the pack.
-    Camera _camera;
-    Vector3 _returnEye;
-    Quaternion _returnRotation;
-    float _returnFov, _follow, _back = -1f;
-    Vector3 _pack;
-    public bool Following => _camera != null;
+    readonly SkillShot _shot = new SkillShot();
+    float _follow, _held;    // how far the camera has gone over to the pack, 0 to 1; seconds since it let the pack run on
+    Vector3 _pack;           // the middle of it, the camera's
+    public bool Following => _shot.On;
 
     public bool Busy => _t >= 0f;
 
-    public void Setup(Transform island, SkillCats cats)
+    // cats: whom the passive goes for, or null for no passive.
+    public void Setup(Transform island, IHoundPack hounds, SkillCats cats = null)
     {
         _island = island;
+        _hounds = hounds;
         _cats = cats;
         _data ??= AdmiralCast.Load<CastData>("AdmiralChiefCast");
         _fogClip ??= AdmiralCast.Load<FogClip>("AdmiralChiefFog");
@@ -90,11 +91,6 @@ public sealed class ChiefSkills : MonoBehaviour
             _orbs[s].gameObject.SetActive(false);
         }
         _staffLight = SkillFx.Lamp("StaffLight", _fx, SkillFx.Hex(0x5fe8d6), 3f);
-        for (int i = 0; i < _dogs.Length; i++)
-        {
-            _dogs[i] = HoundFigure.Create((HoundFigure.Coat)i, _fx, HoundScale);
-            _dogs[i].Show(false, false);
-        }
         BuildFog();
     }
 
@@ -108,10 +104,11 @@ public sealed class ChiefSkills : MonoBehaviour
     Vector3 Local(Vector3 world) => _island.InverseTransformPoint(world);
     Vector3 SkullAt => Local(_cast.Actor.PropPiece.TransformPoint(Skull));
 
-    // count: 1 to 3 hounds. follow: the camera to take over for the cast's own shot, or null.
-    public void Cast(int count, Camera follow)
+    // False while he is still at his last cast. count: 1 to 3 hounds. follow: a camera to go with them and come back, or null.
+    public bool Cast(int count, Camera follow)
     {
-        if (Busy || !_cast.Actor.Seated) return;
+        if (Busy || !_cast.Actor.Seated) return false;
+        if (_gesture >= 0f) { _gesture = -1f; _cast.Rest(); }
         _clip = _data.casts[Mathf.Clamp(count, 1, 3) - 1];
         // The streams leave the skull where it is at the release.
         _cast.Pose(_clip, _data.release);
@@ -127,15 +124,11 @@ public sealed class ChiefSkills : MonoBehaviour
         }
         _cast.Pose(_clip, 0f);
         _t = 0f;
-        _follow = 0f;
-        _back = -1f;
-        if (follow != null && _camera == null)
-        {
-            _camera = follow;
-            _returnEye = follow.transform.position;
-            _returnRotation = follow.transform.rotation;
-            _returnFov = follow.fieldOfView;
-        }
+        System.Array.Clear(_called, 0, _called.Length);
+        _follow = _held = 0f;
+        _pack = Deck + Vector3.up * .6f;
+        _shot.Begin(follow);
+        return true;
     }
 
     void Update()
@@ -143,7 +136,7 @@ public sealed class ChiefSkills : MonoBehaviour
         if (_island == null) return;
         float dt = Time.deltaTime;
         if (_t >= 0f) Play(dt);
-        Hounds(dt);
+        if (Following) Watch(dt);
         Fog(dt);
     }
 
@@ -192,104 +185,62 @@ public sealed class ChiefSkills : MonoBehaviour
                 _orbs[s].localRotation = Quaternion.Euler(t * 9f * Mathf.Rad2Deg, t * 7f * Mathf.Rad2Deg, 0f);
                 _orbs[s].localScale = Vector3.one * .08f;
             }
-            if (h != null && previous < h.arrive && _t >= h.arrive) Spawn(s, h);
+            if (h != null && previous < h.arrive && _t >= h.arrive) _called[s] = _hounds.Appear(s, _island.TransformPoint(Deck + new Vector3(h.x, 0f, h.z)));
         }
-        bool done = _t > _clip.End && System.Array.TrueForAll(_state, x => x == State.Off);
-        if (done && !Following) _t = -1f;
-        if (done && Following && _back < 0f) _back = 0f;
+        if (_t > _clip.End && !Following) _t = -1f;
     }
 
     Vector3 Curve(int s, float u) => SkillFx.Bezier(_curves[s, 0], _curves[s, 1], _curves[s, 2], u);
 
-    void Spawn(int i, Hound h)
-    {
-        var dog = _dogs[i];
-        dog.transform.localPosition = Deck + new Vector3(h.x, 0f, h.z);
-        dog.transform.localRotation = Quaternion.Euler(0f, -Turns[i] * Mathf.Rad2Deg, 0f);
-        dog.Running = false;
-        dog.Show(false, false);
-        dog.Show(true);
-        _state[i] = State.Appear;
-        _clock[i] = _run[i] = _ran[i] = 0f;
-        _startZ[i] = h.z;
-    }
+    const float FollowTo = 1.5f;     // units of its run the camera goes with the pack
+    const float Longest = 2f;        // seconds it waits at most for the pack to have run them
+    const float ShotBack = .6f;      // seconds it then takes back to the battle's view
 
-    void Hounds(float dt)
+    // Goes with the pack from when it sets off, over the first stretch of its run only.
+    void Watch(float dt)
     {
         int running = 0;
-        var centre = Vector3.zero;
         bool near = false;
-        for (int i = 0; i < _dogs.Length; i++)
+        var centre = Vector3.zero;
+        for (int i = 0; i < _clip.hounds.Length; i++)
         {
-            if (_state[i] == State.Off) continue;
-            var dog = _dogs[i];
-            _clock[i] += dt;
-            if (_state[i] == State.Appear && _clock[i] >= .55f) { _state[i] = State.Run; _clock[i] = 0f; dog.Running = true; }
-            if (_state[i] == State.Run)
-            {
-                _run[i] += dt;
-                float r = _run[i], s = RunSpeed * (r < .3f ? r * r / .6f : r - .15f);
-                _ran[i] = s;
-                float z = Mathf.Min(BiteZ, _startZ[i] + s);
-                dog.transform.localPosition = new Vector3(dog.transform.localPosition.x, 0f, Deck.z + z);
-                dog.transform.localRotation = Quaternion.Euler(0f, -Turns[i] * (1f - SkillFx.Smooth(0f, .35f, r)) * Mathf.Rad2Deg, 0f);
-                if (z >= BiteZ) { _state[i] = State.Bite; _clock[i] = 0f; dog.Running = false; dog.Bite(); }
-                else
-                {
-                    running++;
-                    centre += dog.transform.localPosition;
-                    near |= s <= FollowTo;
-                }
-            }
-            if (_state[i] == State.Bite && _clock[i] >= .75f) { _state[i] = State.Vanish; _clock[i] = 0f; dog.Show(false); }
-            if (_state[i] == State.Vanish && _clock[i] >= .7f) _state[i] = State.Off;
+            if (_called[i] == null) continue;
+            var at = Local(_called[i].position);
+            float run = Vector3.Distance(at, Deck + new Vector3(_clip.hounds[i].x, 0f, _clip.hounds[i].z));
+            if (run < .05f) continue;
+            running++;
+            centre += at;
+            near |= run <= FollowTo;
         }
-        // Follow from the moment the pack starts running, over its first stretch only.
-        if (running > 0 && near)
+        if (running > 0 || _follow > 0f) _follow = Mathf.Min(1f, _follow + dt * 1.5f);
+        bool late = _t > _clip.hounds[^1].arrive + Longest;
+        if (running > 0 && near && !late && _held <= 0f)
         {
-            _follow = Mathf.Min(1f, _follow + dt * 1.5f);
             _pack = centre / running;
             _pack.y = .6f;
         }
+        else if (_follow > 0f || late) _held += dt;
     }
 
+    // As the mockup: just over his seat, then out in front of the ship on the deck where the hounds appear, and along
+    // with them as they set off.
     void LateUpdate()
     {
-        if (!Following || _clip == null) return;
-        float t = Mathf.Max(0f, Mathf.Min(_t, _clip.End)), release = _data.release;
-        // As the mockup's closeOn(): just over his seat, the eye behind and above.
+        if (!Following || _t < 0f) return;
+        if (_held >= ShotBack) { EndShot(); return; }
+        float release = _data.release, f = SkillFx.Smooth(release - .2f, release + .5f, _t);
         var seat = Local(transform.position);
-        Vector3 near = seat + new Vector3(0f, .02f, -.04f), nearOff = new Vector3(.46f, 2.25f, 3.75f), front = new Vector3(2.2f, 2.6f, 5.2f);
-        float f = SkillFx.Smooth(release - .2f, release + .5f, t), w = _follow * _follow * (3f - 2f * _follow);
+        Vector3 nearOff = new Vector3(.46f, 2.25f, 3.75f), front = new Vector3(2.2f, 2.6f, 5.2f);
         var deck = Vector3.Lerp(Deck, seat, .35f);
         deck.y = .6f;
-        var focus = Vector3.Lerp(Vector3.Lerp(near, deck, f), _pack, w);
+        var focus = Vector3.Lerp(Vector3.Lerp(seat + new Vector3(0f, .02f, -.04f), deck, f), _pack, Mathf.SmoothStep(0f, 1f, _follow));
         var offset = Vector3.Lerp(nearOff, front, f).normalized * Mathf.Lerp(nearOff.magnitude, front.magnitude, f);
-        offset *= Mathf.Max(1f, 1.48f / _camera.aspect);
+        offset *= Mathf.Max(1f, 1.48f / _shot.Camera.aspect);
         var eye = _island.TransformPoint(focus + offset);
-        var rotation = Quaternion.LookRotation(_island.TransformPoint(focus) - eye);
-        float fov = 34f;
-        if (_back >= 0f)
-        {
-            _back += Time.deltaTime;
-            float b = SkillFx.Smooth(0f, .7f, _back);
-            eye = Vector3.Lerp(eye, _returnEye, b);
-            rotation = Quaternion.Slerp(rotation, _returnRotation, b);
-            fov = Mathf.Lerp(fov, _returnFov, b);
-            if (_back >= .7f) { EndShot(); _t = -1f; return; }
-        }
-        _camera.transform.SetPositionAndRotation(eye, rotation);
-        _camera.fieldOfView = fov;
+        _shot.Place(eye, Quaternion.LookRotation(_island.TransformPoint(focus) - eye), 34f, SkillFx.Smooth(0f, ShotBack, _held));
     }
 
-    public void EndShot()
-    {
-        if (!Following) return;
-        _camera.transform.SetPositionAndRotation(_returnEye, _returnRotation);
-        _camera.fieldOfView = _returnFov;
-        _camera = null;
-        _back = -1f;
-    }
+    public void EndShot() => _shot.End();
 
     void OnDisable() => EndShot();
 

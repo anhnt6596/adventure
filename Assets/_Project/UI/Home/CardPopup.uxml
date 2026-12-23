@@ -8,7 +8,7 @@
             <ui:Label name="grade" text="W" class="detail__grade" />
             <ui:VisualElement class="detail__model">
                 <ui:VisualElement name="model-light" class="detail__model-light" />
-                <ui:Image name="model" class="detail__unit" />
+                <ui:Image name="picture" class="detail__unit" />
             </ui:VisualElement>
             <ui:VisualElement name="rank" class="detail__rank">
                 <ui:VisualElement name="stars" class="detail__stars" />
@@ -16,12 +16,18 @@
             <ui:VisualElement class="detail__pane">
                 <ui:VisualElement name="level-page" class="detail__tab-page">
                     <ui:ScrollView name="level-scroll" class="detail__scroll">
-                        <ui:VisualElement name="level-row" class="detail__level-row">
-                            <ui:Label class="detail__level-key" />
-                            <ui:Label name="level" text="1" class="detail__level" />
+                        <ui:VisualElement name="about" class="detail__about">
+                            <ui:Image name="face" class="detail__face" />
+                            <ui:VisualElement class="detail__who">
+                                <ui:VisualElement name="level-row" class="detail__level-row">
+                                    <ui:Label class="detail__level-key" />
+                                    <ui:Label name="level" text="1" class="detail__level" />
+                                </ui:VisualElement>
+                                <ui:Label name="info" class="detail__info body-text" />
+                            </ui:VisualElement>
                         </ui:VisualElement>
-                        <ui:Label name="info" class="detail__info body-text" />
                         <ui:VisualElement name="stats" />
+                        <ui:Label name="effect" class="detail__effect body-text" />
                     </ui:ScrollView>
                     <ui:VisualElement name="level-actions" class="detail__actions" />
                     <ui:VisualElement name="bubble" class="detail__bubble">

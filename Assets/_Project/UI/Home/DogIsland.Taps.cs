@@ -9,8 +9,9 @@ using UnityEngine.UIElements;
 public sealed partial class DogIsland
 {
     // In the order dog_island_dump.js writes them.
-    public enum Building { Castle, Wheel, Chests, Lookout, Balloon }
+    public enum Building { Castle, Wheel, Chests, Lookout, Balloon, Lighthouse }
 
+    const float TagTail = 12f;    // how far a label's tail (.island-tail) reaches below it
     const float DragSlop = 14f;   // panel units a finger may slip and still tap
     static readonly int Flash = Shader.PropertyToID("_Flash");
 
@@ -21,7 +22,7 @@ public sealed partial class DogIsland
         public Renderer[] renderers;
         public float height = 1f, speed, glow, shown;
         public VisualElement tag;
-        public bool below;
+        public float? point;      // how far above its foot the label points; none: over its top
     }
 
     public event Action<Building> Tapped;
@@ -42,13 +43,13 @@ public sealed partial class DogIsland
         }
     }
 
-    // Keeps a lobby label at a building while the island turns: over its top, or under its foot.
-    public void Hang(Building building, VisualElement tag, bool below = false)
+    // Keeps a lobby label at a building while the island turns: over its top, or its tail's tip at a point this far
+    // above the building's foot.
+    public void Hang(Building building, VisualElement tag, float? point = null)
     {
         var spot = _spots[(int)building];
         spot.tag = tag;
-        spot.below = below;
-        tag.EnableInClassList("island-tag--below", below);
+        spot.point = point;
     }
 
     Spot SpotAt(Vector2 at)
@@ -132,11 +133,11 @@ public sealed partial class DogIsland
             if (spot.tag == null) continue;
             var size = spot.tag.layout.size;
             if (!float.IsFinite(size.x) || !float.IsFinite(size.y)) continue;
-            var at = _eye.WorldToViewportPoint(spot.node.position + Vector3.up * (spot.below ? -.6f : spot.size.y + .4f));
-            float half = size.x * .5f + 20f, x = at.x * page.x, y = (1f - at.y) * page.y;
-            float top = spot.below ? 12f : size.y + 20f, bottom = spot.below ? size.y + 20f : 12f;
+            var at = _eye.WorldToViewportPoint(spot.node.position + Vector3.up * (spot.point ?? spot.size.y + .4f));
+            float half = size.x * .5f + 20f, x = at.x * page.x, y = (1f - at.y) * page.y - (spot.point.HasValue ? TagTail : 0f);
+            float top = size.y + 20f;
             spot.tag.style.left = Mathf.Clamp(x, half, Mathf.Max(half, page.x - half));
-            spot.tag.style.top = Mathf.Clamp(y, top, Mathf.Max(top, page.y - bottom));
+            spot.tag.style.top = Mathf.Clamp(y, top, Mathf.Max(top, page.y - 12f));
         }
     }
 

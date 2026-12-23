@@ -392,18 +392,34 @@ function chief(g, stand, ph) {
     const outline = new THREE.Shape(points.map(point=>new THREE.Vector2(...point)));
     return new THREE.ExtrudeGeometry(outline,{depth:1,bevelEnabled:false}).translate(0,0,-0.5);
   }
-  const plume = profile([[-0.28,0],[-0.5,0.58],[-0.38,0.8],[0,1],[0.38,0.8],[0.5,0.58],[0.28,0]]);
+  // A feather, open at its foot, which the headband hides. A picture lies over it from its foot to its tip, its edges too.
+  const plume = profile([[-0.28,0],[-0.5,0.58],[-0.38,0.8],[0,1],[0.38,0.8],[0.5,0.58],[0.28,0]]).toNonIndexed();
+  {
+    const at = plume.attributes.position, kept = [], uv = [];
+    for (let i = 0; i < at.count; i += 3) if (at.getY(i) + at.getY(i+1) + at.getY(i+2) > 0) for (let j = i; j < i + 3; j++) {
+      kept.push(at.getX(j), at.getY(j), at.getZ(j)); uv.push(at.getX(j) + 0.5, at.getY(j));
+    }
+    plume.clearGroups(); plume.deleteAttribute('normal');
+    plume.setAttribute('position', new THREE.Float32BufferAttribute(kept, 3)); plume.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    plume.computeVertexNormals();
+  }
   const fang = profile([[-0.48,0.36],[-0.34,-0.14],[0,-0.55],[0.34,-0.14],[0.48,0.36],[0.29,0.5],[-0.29,0.5]]);
   const collar = profile([[-0.5,0],[-0.32,0.07],[0,0.05],[0.32,0.07],[0.5,0],[0.5,-0.75],[0.37,-0.57],[0.3,-0.86],[0.2,-0.69],[0,-1],[-0.2,-0.69],[-0.3,-0.86],[-0.37,-0.57],[-0.5,-0.75]]);
   // On the head: a thick headband, and the fan of feathers rising behind it.
   const crown = (h) => {
     const band = skin('chiefBand', 0.5, 0.09, Clay, P => { for (let i = 0; i < 9; i++) P.poly(Ochre, [[i/9 + 0.01, 0.85], [(i+0.5)/9, 0.15], [(i+1)/9 - 0.01, 0.85]]); });
     tpart(h, [0, 0.12, 0], [0.5, 0.09, 0.42], SlateDeep, sides(band));
-    const colors = [Ochre,Bone,C('#2399b4'),Ochre];
+    const colors = [Ochre,Bone,C('#2399b4')];
+    // A great fan of eleven long ones, dark at the tip, a quill down each, both painted; a row of seven short ones before it.
+    const feather = colors.map((col, i) => skin(`chiefPlume${i}`, 0.118, 0.45, col, P => { P.rect(Ink, 0, 0, 1, 0.3); P.rect(SlateDeep, 0.43, 0.3, 0.14, 0.4); }));
+    for (let index=-5;index<=5;index++) {
+      const out = Math.abs(index), turn = [-15,0,-index*15], size = [0.118,0.45-out*0.012,0.022];
+      const at = [Math.sin(index*15*D)*0.2,0.12+Math.cos(index*15*D)*0.02,-0.12-(index+5)*0.007];
+      place(new THREE.Mesh(plume,feather[out%3]),h,at,size,turn);
+    }
     for (let index=-3;index<=3;index++) {
-      const layer = Math.abs(index);
-      const feather = new THREE.Mesh(plume,mat(colors[layer]));
-      place(feather,h,[index*0.043,0.13,-0.08-layer*0.032],[0.116,0.302-layer*0.019,0.022],[-16,0,-index*15]);
+      const out = Math.abs(index);
+      place(new THREE.Mesh(plume,mat([Clay,Ochre,Bone,C('#2399b4')][out])),h,[index*0.058,0.13,-0.05-out*0.012],[0.092,0.2-out*0.012,0.022],[-12,0,-index*13]);
     }
   };
   // Over the shoulders: the fur mantle with its tufts; the fangs on the chest. top: the torso's top; w, d: its size.

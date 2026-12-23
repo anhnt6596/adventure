@@ -16,7 +16,6 @@
 .body-text--strong { -unity-font-style: bold; }
 
 /* Use icon--<filename> at the size set by the caller. */
-.icon--adrift { background-image: url("../Icons/adrift.svg"); }
 .icon--arrow-right { background-image: url("../Icons/arrow-right.svg"); }
 .icon--back { background-image: url("../Icons/back.svg"); }
 .icon--ball { background-image: url("../Icons/ball.svg"); }
@@ -28,6 +27,7 @@
 .icon--energy { background-image: url("../Icons/energy.svg"); }
 .icon--filter { background-image: url("../Icons/filter.svg"); }
 .icon--gem { background-image: url("../Icons/gem.svg"); }
+.icon--gift { background-image: url("../Icons/gift.png"); }
 .icon--goal-cat { background-image: url("../Icons/goal-cat.svg"); }
 .icon--lock { background-image: url("../Icons/lock.svg"); }
 .icon--map { background-image: url("../Icons/map.svg"); }
@@ -45,18 +45,101 @@
 .icon--slipper { background-image: url("../Icons/slipper.svg"); }
 .icon--sort { background-image: url("../Icons/sort.svg"); }
 
-.icon--adrift, .icon--arrow-right, .icon--back, .icon--ball,
+.icon--arrow-right, .icon--back, .icon--ball,
 .icon--battle, .icon--bone, .icon--card-shards, .icon--coin,
 .icon--commander, .icon--energy, .icon--filter, .icon--gem,
-.icon--goal-cat, .icon--lock, .icon--map, .icon--meat,
+.icon--gift, .icon--goal-cat, .icon--lock, .icon--map, .icon--meat,
 .icon--meat-outer, .icon--menu-cards, .icon--menu-chest, .icon--menu-quest,
 .icon--menu-shop, .icon--menu-trophy, .icon--menu-wheel, .icon--plus,
 .icon--prize-star, .icon--sea-chart, .icon--slipper, .icon--sort {
     -unity-background-scale-mode: scale-to-fit;
 }
 
+/* A prize's picture (PrizeIcon). */
+/* A card's shards: the middle square of its picture. */
+.prize-card { -unity-background-scale-mode: scale-and-crop; border-radius: 16px; }
+.prize-great { -unity-background-image-tint-color: #ffe375; }
+
+/* One reward as a tile (RewardSlot). */
+.reward-slot {
+    flex-shrink: 0;
+    width: 176px;
+    height: 180px;
+    padding-bottom: 24px;
+    align-items: center;
+    justify-content: center;
+    background-color: #ffcd6e;
+    border-width: 6px;
+    border-color: #291831;
+    border-radius: 28px;
+}
+.reward-slot--gem { background-color: #93cbff; }
+.reward-slot--xp { background-color: #8ee28d; }
+.reward-slot--chest, .reward-slot--card { background-color: #d3a8ff; }
+.reward-slot--item { background-color: #9fdc8f; }
+.reward-slot__strip {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 12px;
+    border-bottom-left-radius: 22px; border-bottom-right-radius: 22px;
+    background-color: rgba(145, 72, 32, 0.34);
+}
+.reward-slot__picture { width: 114px; height: 114px; -unity-background-scale-mode: scale-to-fit; }
+.reward-slot__word, .reward-slot__count {
+    margin: 0; padding: 0; color: white; -unity-text-align: middle-center;
+    -unity-text-outline-width: 5px; -unity-text-outline-color: #291831; text-shadow: 0 5px 0 #291831;
+}
+.reward-slot__word { font-size: 62px; rotate: -10deg; -unity-text-outline-color: #184764; text-shadow: 0 6px 0 #184764; }
+.reward-slot__count { position: absolute; left: -20px; right: -20px; bottom: -8px; font-size: 44px; }
+/* A card's shards: the middle of its picture fills the frame, which has the grade's colour. */
+.reward-slot--shard { padding: 8px 8px 20px 8px; }
+.reward-slot--shard.card--g0 { background-color: #eeeeee; }
+.reward-slot--shard.card--g1 { background-color: #5fd35a; }
+.reward-slot--shard.card--g2 { background-color: #4a9cff; }
+.reward-slot--shard.card--g3 { background-color: #b36bff; }
+.reward-slot--shard.card--g4 { background-color: #ff9a2e; }
+.reward-slot--shard .reward-slot__picture {
+    width: 100%; height: 100%;
+    -unity-background-scale-mode: scale-and-crop;
+    border-width: 4px; border-color: #291831; border-radius: 16px;
+}
+.reward-tip {
+    position: absolute; padding: 9px; font-size: 31px; -unity-font-style: bold; -unity-text-align: middle-center;
+    white-space: normal; color: white; background-color: #172647; border-radius: 20px;
+}
+.reward-popup { align-items: center; }
+.reward-popup__caption { margin: 0 0 24px; padding: 0; font-size: 40px; color: #77451f; -unity-text-align: middle-center; }
+.reward-popup__row { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+.reward-popup__row > .reward-slot { margin: 10px; }
+.reward-popup__note { margin: 18px 0 0; padding: 0; font-size: 30px; color: #442518; white-space: normal; -unity-text-align: middle-center; }
+
+/* The title of a big moment (Reveal). */
+.ribbon { position: absolute; left: 0; right: 0; align-items: center; }
+.ribbon__title {
+    min-width: 1000px;
+    height: 188px;
+    margin: 0;
+    padding: 8px 190px 44px;
+    background-image: url("Ribbon.png");
+    -unity-background-scale-mode: stretch-to-fill;
+    -unity-slice-left: 200;
+    -unity-slice-right: 200;
+    font-size: 80px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    color: #fff9cb;
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 7px;
+    -unity-text-outline-color: #49203a;
+    text-shadow: 0 9px 0 #49203a;
+}
+.rays { position: absolute; left: 50%; top: 50%; width: 2148px; height: 2148px; translate: -50% -50%; background-image: url("Rays.png"); -unity-background-image-tint-color: rgba(255, 249, 207, 0.26); -unity-background-scale-mode: stretch-to-fill; }
+.guide-arrow { position: absolute; width: 72px; height: 84px; translate: -50% -100%; background-image: url("../Icons/guide-arrow.png"); -unity-background-scale-mode: scale-to-fit; }
+.guide-arrow--up { translate: -50% 0; rotate: 180deg; }
+.weather__spark { position: absolute; background-image: url("Spark.png"); -unity-background-scale-mode: stretch-to-fill; -unity-background-image-tint-color: #fff9a1; }
+.weather__paper { position: absolute; width: 26px; height: 11px; background-color: #ffe767; rotate: 25deg; }
+.weather__drop { position: absolute; width: 4px; height: 40px; background-color: rgba(180, 217, 255, 0.47); rotate: 23deg; }
+
 /* Shared face and frame highlights: bitmaps, as border-radius does not clip a vector background. A control with its own image can override this layer. */
-.btn, .tag, .pill, .pill .lobby-plus, .kit-popup, .refill-box, .page-header {
+.btn, .tag, .pill, .reward-slot, .pill .lobby-plus, .kit-popup, .refill-box, .page-header, .captain-plate {
     background-image: url("Gloss.png");
     -unity-background-scale-mode: stretch-to-fill;
 }
@@ -122,6 +205,22 @@
 .btn:active:enabled .btn__strip, .btn:disabled .btn__shine {
     display: none;
 }
+
+.btn-flat {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    -unity-font-definition: url("../Fonts/Bungee-Regular.ttf");
+    -unity-text-align: middle-center;
+    color: #fffdf2;
+    -unity-text-outline-width: 4px;
+    -unity-text-outline-color: #2b1f3a;
+}
+.btn-flat:active { scale: 0.88; }
 
 .btn--medium {
     height: 68px;
@@ -208,7 +307,14 @@
     rotate: 20deg;
 }
 
-/* ---- full-screen page: the header, the corner back button ---- */
+/* ---- full-screen page: the page, the header, the corner back button ---- */
+.full-page {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+    padding-top: 116px;   /* the header lies over the page */
+    background-color: #ffe2a8; color: #442518; font-size: 32px;
+}
+.full-page .page-header__title { margin-left: 18px; font-size: 46px; }
+
 .page-header {
     position: absolute;
     left: 0;
@@ -233,17 +339,23 @@
     background-color: rgb(208, 129, 26);
 }
 
+/* Takes all the room the currencies leave; only a title too long for that is cut. */
 .page-header__title-row {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    align-self: stretch;
+    overflow: hidden;
     flex-direction: row;
     align-items: center;
 }
 
 .page-header__title {
+    flex-shrink: 0;
     margin: 0;
     padding: 0;
-    overflow: hidden;
     white-space: nowrap;
-    text-overflow: ellipsis;
     font-size: 48px;
     letter-spacing: 2px;
     color: #552515;
@@ -298,6 +410,7 @@
     font-size: 28px;
     color: rgb(46, 36, 22);
 }
+.pill__value--short { color: #b91a28; }
 
 .pill__plus {
     width: 40px;
@@ -322,14 +435,11 @@
 .menu-button__notice {
     display: none;
     position: absolute;
-    top: -14px;
-    right: -14px;
-    width: 30px;
-    height: 30px;
-    border-radius: 15px;
-    border-width: 4px;
-    border-color: rgb(119, 29, 53);
-    background-color: rgb(255, 69, 72);
+    top: -18px;
+    right: -18px;
+    width: 36px;
+    height: 36px;
+    background-image: url("../Icons/notice.svg");
 }
 
 .menu-button .btn__strip {
@@ -459,83 +569,26 @@
 
 .kit-popup__actions > .btn { margin: 0 10px; }
 
-/* Single-panel popups have no separate inner element. Keep the combined horizontal
-   inset (border + padding) at 26 for the wheel family and 30 for chests. */
-.home .wheel-dimmer, #dimmer.dimmer {
-    background-color: rgba(22, 24, 44, 0.86);
-}
-
-.wheel-dimmer > .wheel-panel, .dimmer > .chest-popup {
-    background-color: #fff4d9;
-    background-image: url("Paper.png");
-    -unity-background-scale-mode: stretch-to-fill;
-    border-width: 6px;
-    border-color: #643322;
-    border-radius: 30px;
-    padding: 20px;
-    -unity-font-definition: url("../Fonts/Baloo2-Variable.ttf");
-    color: #552515;
-}
-
-.dimmer > .chest-popup { padding: 24px; }
-
-.wheel-panel .wheel-title, .chest-popup .chest-title {
+.choice {
+    flex-direction: row;
+    align-items: center;
     align-self: stretch;
-    background-color: #ffb347;
-    background-image: url("Gloss.png");
-    -unity-background-scale-mode: stretch-to-fill;
-    margin: -12px -12px 16px -12px;
-    padding: 12px 8px;
-    border-radius: 16px;
-    color: #552515;
-    -unity-text-outline-width: 0;
-    -unity-text-align: middle-center;
-    -unity-font-definition: url("../Fonts/Bungee-Regular.ttf");
-    -unity-font-style: normal;
-    white-space: normal;
-    text-shadow: 0 4px 0 rgba(255, 255, 255, 0.4);
-}
-
-.wheel-panel .levelup-line, .wheel-panel .wheel-result, .chest-popup .chest-caption,
-.login-panel .login-day__number, .login-panel .login-day__prize {
-    color: #66371f;
-    -unity-text-align: middle-center;
-    white-space: normal;
-}
-
-.wheel-panel .levelup-level, .login-panel .login-day__tick { color: #25602e; }
-.login-panel .login-day__tick--missed { color: #a22e2e; }
-.login-panel .login-featured { color: #743693; }
-.login-panel .login-day { border-color: #b79b70; }
-.login-panel .login-day--today { border-color: #d7811d; }
-
-.wheel-panel .wheel-button, .wheel-panel .wheel-close, .chest-popup .chest-ok {
-    -unity-font-definition: url("../Fonts/Bungee-Regular.ttf");
-    -unity-font-style: normal;
-    background-image: url("Gloss.png");
-    -unity-background-scale-mode: stretch-to-fill;
-    background-color: #3fc94a;
-    border-color: #24512f;
+    padding: 14px 20px;
+    margin-bottom: 14px;
+    background-color: #ffdf9f;
     border-width: 4px;
-    border-radius: 14px;
-    color: #f3fdea;
-    text-shadow: 0 2px 0 rgba(35, 22, 50, 0.4);
+    border-color: #c98a4b;
+    border-radius: 20px;
 }
+.choice__name { flex-grow: 1; flex-basis: 0; margin: 0; padding: 0; font-size: 34px; color: #552515; white-space: normal; }
+.choice > .btn { min-width: 132px; margin-left: 10px; }
 
-.wheel-panel .wheel-button--ad {
-    background-color: #b36bff;
-    border-color: #4f246f;
-    font-size: 17px;
-}
-.wheel-panel .wheel-button, .chest-popup .chest-ok { width: auto; padding: 0 20px; }
-.wheel-panel .wheel-button { min-width: 320px; }
-.chest-popup .chest-ok { min-width: 220px; }
-.wheel-panel .wheel-close { background-color: #f0473c; border-color: #7f252b; }
-.wheel-panel .wheel-button:disabled { background-color: #bbb7af; border-color: #605769; }
-.wheel-panel .wheel-button:active, .wheel-panel .wheel-close:active, .chest-popup .chest-ok:active {
-    translate: 0 4px;
-    background-image: none;
-}
+/* A chest in two parts, the lid over the body (ChestPicture). */
+.chest-picture { width: 300px; height: 300px; }
+.chest-picture__part { position: absolute; left: 0; top: 0; width: 100%; height: 100%; -unity-background-scale-mode: scale-to-fit; }
+.chest-picture__base { background-image: url("../Icons/chest-base.svg"); }
+.chest-picture__lid { background-image: url("../Icons/chest-lid.svg"); }
+.chest-picture--great .chest-picture__part { -unity-background-image-tint-color: #ffe375; }
 
 .kit-frame, .card__frame {
     background-image: url("Frame.png");

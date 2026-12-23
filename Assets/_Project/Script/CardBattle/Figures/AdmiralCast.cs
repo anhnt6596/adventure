@@ -72,6 +72,28 @@ public sealed class AdmiralCast
         if (prop.gameObject.activeSelf != shown) prop.gameObject.SetActive(shown);
     }
 
+    // As Pose, for one already on his feet: his getting up and sitting down left out.
+    public void PoseStanding(Clip c, float seconds)
+    {
+        Pose(c, seconds);
+        Vector3 at = _legs.localPosition, feet = _actor.StandingOrigin;
+        var upright = Quaternion.Inverse(_legs.localRotation);
+        Plant(_shoulders);
+        Plant(_actor.HeadPiece);
+        if (_actor.PropPiece != null) Plant(_actor.PropPiece);
+        Plant(_legs);
+
+        void Plant(Transform piece)
+        {
+            piece.localPosition = feet + upright * (piece.localPosition - at);
+            piece.localRotation = upright * piece.localRotation;
+        }
+    }
+
+    // When he is on his feet, from and to.
+    public static (float from, float to) Standing(Clip c) =>
+        (c.time[System.Array.IndexOf(c.standing, true)], c.time[System.Array.LastIndexOf(c.standing, true)]);
+
     public static bool StandingAt(Clip c, float seconds)
     {
         int i = 0;

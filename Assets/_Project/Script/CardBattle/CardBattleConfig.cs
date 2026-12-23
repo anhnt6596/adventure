@@ -7,8 +7,9 @@ using UnityEngine;
 // Fishing: build the Fishing Dog in an empty fishing slot on the ship.
 // DragonPalm: the Guild Master's skill, a dragon flown from the ship to any spot (the card's artillery stats).
 // IceRain: Lady Frost's skill, her umbrella flown over the lane, freezing whoever its rain touches (the card's frost stats).
+// Hounds: the Chieftain's skill, a pack of troops called up on the ship's deck (the card's troop stats, three at most).
 // Fishing is never set on a card in the config: there the card stays Passive, as it still plays on maps without the ship.
-public enum CardKind { Troop, Mine, Tower, Camp, Roller, Guard, Passive, Shooter, Wind, Barrier, Artillery, Admiral, Fishing, DragonPalm, IceRain }
+public enum CardKind { Troop, Mine, Camp = 3, Roller, Passive = 6, Shooter, Wind, Barrier, Artillery, Admiral, Fishing, DragonPalm, IceRain, Hounds }
 
 public enum TowerKind { Arrow, Mortar, Gatling }
 
@@ -17,7 +18,7 @@ public enum TowerKind { Arrow, Mortar, Gatling }
 public enum TargetPriority { Nearest, UnitsFirst, StructuresFirst }
 
 // What a troop looks like. Capsule is the placeholder every troop falls back to.
-public enum TroopFigure { Capsule, StickCat, BoneDog, ThrowingDog, CrossbowDog, PlainDog, FishCat, GuardDog, FatCat, Puppy, BombCat, FlyingCat, CrossbowCat, BombDog, AnnouncerDog, PeaDog, ArmoredCat, ArmoredFatCat, WizardDog, ArmoredBoneDog, ArmoredGuardDog, WizardCat, FlyingWizardCat, PersianCat, BeggarCat, MonkCat, ZitherCat, LionCat, NinjaCat, SamuraiCat, RecklessCat }
+public enum TroopFigure { Capsule, StickCat, BoneDog, ThrowingDog, CrossbowDog, PlainDog, FishCat, GuardDog, FatCat, Puppy, BombCat, FlyingCat, CrossbowCat, BombDog, AnnouncerDog, PeaDog, ArmoredCat, ArmoredFatCat, WizardDog, ArmoredBoneDog, ArmoredGuardDog, WizardCat, FlyingWizardCat, PersianCat, BeggarCat, MonkCat, ZitherCat, LionCat, NinjaCat, SamuraiCat, RecklessCat, HeraldDog, Hound, SleeperDog, LadyDog }
 
 // The beats of one attack: how long the swing takes before the blow lands, and how fast its shot flies
 // (0 = a melee blow that lands at the end of the swing).
@@ -105,9 +106,6 @@ public class CardDef
 
     // Whether chests and the wheel can give it to a player of this level.
     public bool RollableAt(int playerLevel) => chestLevel >= 1 && chestLevel <= playerLevel;
-    [Tooltip("Tower card: the tower it puts up, on a pedestal or the brick. " +
-             "Guard card: the tower stats of the sentry it puts on a post of the keep.")]
-    public string tower;
     public TroopStats troop = new TroopStats();
     public CampStats camp = new CampStats();
     public RollerStats roller = new RollerStats();
@@ -125,11 +123,6 @@ public class CardDef
     [Range(0f, 1f)] public float giantBone;
     [Tooltip("Times an ordinary bone's damage a giant bone does, at level 1.")]
     [Min(1f)] public float giantBoneDamage = 2f;
-    [Tooltip("Tower card: seconds its tower charges before its next shot is a sure crit, at level 1; 0 for none " +
-             "(a Crit Every perk can bring it in at a later level).")]
-    [Min(0f)] public float critEvery;
-    [Tooltip("Times a shot's damage a crit does.")]
-    [Min(1f)] public float critDamage = 2f;
     [Tooltip("Passive card: the id of the troop card whose troop, at that card's level, the player's base turns out " +
              "one at a time every Camp interval; empty for none.")]
     public string baseCamp;
@@ -237,8 +230,6 @@ public class CardDef
     public int StartGoldAt(int level) => Mathf.Max(0, startGold + Mathf.RoundToInt(Perk(level, PerkKind.StartGold)));
     public float GiantBoneAt(int level) => Mathf.Clamp01(giantBone + Perk(level, PerkKind.GiantBone));
     public float GiantBoneDamageAt(int level) => giantBoneDamage + Perk(level, PerkKind.GiantBoneDamage);
-    public float CritEveryAt(int level) => Mathf.Max(0f, critEvery + Perk(level, PerkKind.CritEvery));
-    public float RangeAt(int level) => 1f + Perk(level, PerkKind.Range);
     public float ArmorUpAt(int level) => armorFor.Length > 0 ? armorUp + Perk(level, PerkKind.Armor) : 0f;
     public float TreasureEveryAt(int level) => treasureEvery * Mathf.Max(0.1f, 1f - Perk(level, PerkKind.Interval));
     public int TreasureGoldAt(int level) => Mathf.RoundToInt(Perk(level, PerkKind.TreasureGold));
@@ -305,9 +296,8 @@ public struct ItemPart
 // gives twice. Interval: share cut off the time between gold makings. StartGold: gold added to what a passive card
 // gives at the start. GiantBone: chance added to a passive card's giant bones.
 // GiantBoneDamage: added to the times an ordinary bone's damage a giant one does. Interval also cuts the time
-// between treasure chests. TreasureGold: gold added to both ends of a treasure chest's range. CritEvery: seconds
-// added to a tower's charge before a sure crit (from none, it brings crits in). Range: share added to a tower's reach.
-public enum PerkKind { Cost, Cooldown, Stats, DoubleYield, Interval, StartGold, GiantBone, Poison, Garrison, BaseHealth, GiantBoneDamage, TreasureGold, CritEvery, Range, Armor, StructureDamage, Shrapnel, Smoke }
+// between treasure chests. TreasureGold: gold added to both ends of a treasure chest's range.
+public enum PerkKind { Cost, Cooldown, Stats, DoubleYield, Interval, StartGold, GiantBone, Poison, Garrison, BaseHealth, GiantBoneDamage, TreasureGold, Armor = 14, StructureDamage, Shrapnel, Smoke }
 
 [Serializable]
 public struct LevelPerk
@@ -352,6 +342,9 @@ public class ArtilleryStats
     [Min(0f)] public float damage = 45f;
     [Tooltip("Tiles.")]
     [Min(0.1f)] public float radius = 0.8f;
+    [Tooltip("The Guild Master's dragon: the share of the radius within which it does its whole damage; from there it " +
+             "fades to half at the rim. 1 for no fading.")]
+    [Range(0f, 1f)] public float fullDamageWithin = 1f;
     [Tooltip("Seconds from the call to the burst, the ring on the ground showing where.")]
     [Min(0.1f)] public float fallTime = 0.8f;
     [Tooltip("Each piece of shrapnel's burst, when its colors add some.")]
@@ -480,7 +473,7 @@ public class TowerStats
     public TowerStats Copy() => (TowerStats)MemberwiseClone();
 }
 
-// A tower, put up on a pedestal by its card.
+// A tower the battle puts up, by its id.
 [Serializable]
 public class TowerDef
 {
@@ -789,7 +782,6 @@ public class ChestDef
 {
     public string id;
     public string displayName;
-    public Color color = new Color(0.6f, 0.4f, 0.2f);
     [Tooltip("Offered in the shop; off for a chest only given (a level's reward, the lucky wheel).")]
     public bool inShop = true;
     [Tooltip("In the shop only once this many levels have been won (0: from the start).")]
@@ -844,6 +836,16 @@ public class CardBattleConfig : ScriptableObject
     [Tooltip("The more fishers on the ship, the less each one lands: each one's catch comes every Fish Interval " +
              "times (1 + this x (fishers - 1)) seconds. 0 for no falloff.")]
     [Min(0f)] public float fishCrowding = 0.25f;
+    [Tooltip("Seconds between the fish that leap onto the ship by themselves, at least and at most. Tapped, an ordinary one is worth a catch.")]
+    public Vector2 strayFishEvery = new Vector2(20f, 35f);
+    [Tooltip("The battle's first fish come quicker, while the meat counts most: how many, and the seconds before each.")]
+    [Min(0)] public int strayFishEarly = 3;
+    public Vector2 strayFishEarlyEvery = new Vector2(4f, 8f);
+    [Tooltip("Seconds such a fish stays on the deck before it leaps back into the sea.")]
+    [Min(1f)] public float strayFishStays = 8f;
+    [Tooltip("How often such a fish is a big one, and the meat that one is worth.")]
+    [Range(0f, 1f)] public float strayBigChance = 0.25f;
+    [Min(1)] public int strayBigMeat = 15;
 
     [Header("Collection")]
     [Tooltip("Cards a new player owns, at level 1, and starts with in the deck.")]
@@ -964,8 +966,6 @@ public class CardBattleConfig : ScriptableObject
     [Tooltip("Levels in a stage. This map is one stage: its levels are played in order, each won unlocking the next.")]
     [Min(1)] public int stageSize = 10;
     public LevelDef[] levels = new LevelDef[0];
-    [Tooltip("The practice match the towers lesson drops the player into: no stop on the stage, no rewards.")]
-    public LevelDef training = new LevelDef();
     [Tooltip("The game's very first match, before the stage: no stop on the stage, no rewards. Won once, the game " +
              "opens on the home screen.")]
     public LevelDef intro = new LevelDef();

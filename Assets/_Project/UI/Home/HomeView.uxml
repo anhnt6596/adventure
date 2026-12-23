@@ -5,38 +5,33 @@
         <ui:VisualElement name="page-battle" class="page lobby-island kit">
             <ui:Button name="daily-login" class="island-tag">
                 <ui:VisualElement class="island-tail" />
-                <ui:VisualElement class="island-icon daily-gift">
-                    <ui:VisualElement class="gift-lid" />
-                    <ui:VisualElement class="gift-ribbon" />
-                </ui:VisualElement>
+                <ui:VisualElement class="island-icon icon--gift" />
                 <ui:Label name="daily-login-label" class="island-text" />
-                <ui:Label name="login-ready" class="lobby-badge" />
             </ui:Button>
             <ui:Button name="lucky-wheel" class="island-tag">
                 <ui:VisualElement class="island-tail" />
                 <ui:VisualElement class="island-icon menu-wheel" />
                 <ui:Label name="lucky-wheel-label" class="island-text" />
-                <ui:Label name="wheel-spins" class="lobby-badge" />
             </ui:Button>
             <ui:Button name="ad-gems" class="island-tag">
                 <ui:VisualElement class="island-tail" />
                 <ui:VisualElement class="island-icon icon--gem" />
                 <ui:Label name="ad-gems-label" class="island-text" />
-                <ui:Label name="ad-gems-left" class="lobby-badge" />
             </ui:Button>
             <ui:Button name="stored-chests" class="island-tag">
                 <ui:VisualElement class="island-tail" />
-                <ui:VisualElement name="stored-icon" class="island-icon menu-chest" />
+                <ui:VisualElement class="island-icon menu-chest" />
                 <ui:Label name="stored-chests-label" class="island-text" />
                 <ui:Label name="stored-count" class="lobby-badge" />
             </ui:Button>
             <ui:Button name="tab-shop" class="island-tag">
                 <ui:VisualElement class="island-tail" />
-                <ui:VisualElement class="island-icon menu-shop" />
+                <ui:VisualElement class="island-icon menu-chest" />
                 <ui:Label name="tab-shop-label" class="island-text" />
             </ui:Button>
             <ui:VisualElement class="captain">
                 <ui:VisualElement class="captain-plate">
+                    <ui:VisualElement class="pill__strip" />
                     <ui:Label name="captain-name" class="captain-name" />
                     <ui:VisualElement class="captain-progress">
                         <ui:Label name="player-level" class="captain-level" />
@@ -81,8 +76,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
-        <ui:VisualElement name="page-shop" class="page page--shop">
-            <ui:Label name="shop-title" class="game-title" />
+        <ui:VisualElement name="page-shop" class="page page--shop full-page kit">
             <ui:VisualElement name="shop-grid" class="shop-grid" />
             <ui:Button name="tab-battle" class="corner-back lobby-back" />
         </ui:VisualElement>
@@ -159,21 +153,18 @@
                         <ui:VisualElement class="ring-icon menu-cards" />
                         <ui:Label name="cards-notice" class="lobby-badge" />
                     </ui:VisualElement>
-                    <ui:Label name="tab-cards-label" class="ring-label" />
                 </ui:Button>
                 <ui:Button name="quests" class="ring-item">
                     <ui:VisualElement class="ring-disc">
                         <ui:VisualElement class="ring-icon menu-quest" />
                         <ui:Label name="quests-ready" class="lobby-badge" />
                     </ui:VisualElement>
-                    <ui:Label name="quests-label" class="ring-label" />
                 </ui:Button>
                 <ui:Button name="achievements" class="ring-item">
                     <ui:VisualElement class="ring-disc">
                         <ui:VisualElement class="ring-icon menu-trophy" />
                         <ui:Label name="achievements-ready" class="lobby-badge" />
                     </ui:VisualElement>
-                    <ui:Label name="achievements-label" class="ring-label" />
                 </ui:Button>
             </ui:VisualElement>
         </ui:VisualElement>
