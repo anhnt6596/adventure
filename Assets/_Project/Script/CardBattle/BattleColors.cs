@@ -6,6 +6,7 @@ public static class BattleColors
     public static readonly Color EnemyStructure = new Color(0.85f, 0.25f, 0.2f);
     public static readonly Color HealthPlayer = new Color(0.3f, 0.9f, 0.35f);
     public static readonly Color HealthEnemy = new Color(0.95f, 0.25f, 0.2f);
+    public static readonly Color Mana = new Color(0.25f, 0.62f, 1f);
     public static readonly Color HealthTrail = new Color(0.75f, 0.55f, 0.45f);
     public static readonly Color HealthBack = new Color(0.08f, 0.08f, 0.08f, 0.85f);
     public static readonly Color Valid = new Color(0.2f, 1f, 0.3f, 0.35f);

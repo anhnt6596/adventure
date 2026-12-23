@@ -588,6 +588,8 @@
 .chest-picture__part { position: absolute; left: 0; top: 0; width: 100%; height: 100%; -unity-background-scale-mode: scale-to-fit; }
 .chest-picture__base { background-image: url("../Icons/chest-base.svg"); }
 .chest-picture__lid { background-image: url("../Icons/chest-lid.svg"); }
+.chest-picture--premium .chest-picture__base { background-image: url("../Icons/chest-premium-base.svg"); }
+.chest-picture--premium .chest-picture__lid { background-image: url("../Icons/chest-premium-lid.svg"); }
 .chest-picture--great .chest-picture__part { -unity-background-image-tint-color: #ffe375; }
 
 .kit-frame, .card__frame {

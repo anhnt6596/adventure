@@ -11,7 +11,7 @@ public sealed class ChestPicture : VisualElement
     {
         pickingMode = PickingMode.Ignore;
         AddToClassList("chest-picture");
-        EnableInClassList("chest-picture--great", chest.id == "great");
+        AddToClassList("chest-picture--" + chest.id);   // a kind with its own look has a style for it
         Part("chest-picture__base");
         _lid = Part("chest-picture__lid");
     }

@@ -281,7 +281,104 @@ public class BattleWorld
         _hounds = HoundPack.For(this, AdmiralWith(CardKind.Hounds));
         // The Fishing Dog is at his post from the start, before the Ready; he only counts once the match is on.
         StartFishing();
+        if (ok && Level.mode == LevelMode.Formation) DrawUpEnemy();
         return ok;
+    }
+
+    // A formation battle: only troops are fought. The enemy's base falls by itself once they are all down.
+    public bool TroopsOnly => Level.mode == LevelMode.Formation;
+
+    const int ShoreRows = 3, BridgeRows = 7;   // BridgeRows: its half of the bridge
+
+    // Where the player's troops are drawn up: the ship's fore deck, for its bow faces the enemy; without the ship, the
+    // ground before the base.
+    public FormationGrid DeckFormation(int columns, int rows)
+    {
+        Gate(out Vector3 gate, out Vector3 dir, out _);
+        // Places as wide as the enemy's. Six reach out past ForeDeckSize to the turrets' feet, where a troop just clears them.
+        Vector2 area = new Vector2(columns * SlotSize, Ship != null ? Ship.ForeDeckSize.y : rows * SlotSize);
+        Vector3 front = Ship != null ? Ship.ForeDeckAt + dir * (area.y * 0.5f) : gate + dir * area.y;
+        front.y = 0f;
+        return new FormationGrid(front, dir, columns, rows, new Vector2(area.x / columns, area.y / rows));
+    }
+
+    // The enemy stands on its own half of the bridge and on the shore behind it, as wide as the bridge, from the moment the island is
+    // seen. Each keeps its own lane over the bridge, as the player's do.
+    void DrawUpEnemy()
+    {
+        Gate(out _, out Vector3 dir, out Vector3 across);
+        Vector3 front = EnemyBasePosition - dir * (_config.enemyBase.radius + ShoreRows * SlotSize);
+        float width = Tile * 2f;
+        foreach (var b in _bridges)
+            if (b != null && b.Shape is DeckRect deck)
+            {
+                front = b.transform.position + dir * (deck.length * 0.5f);
+                width = deck.width;
+            }
+        front.y = 0f;
+        front -= dir * (BridgeRows * SlotSize);
+        const int Rows = BridgeRows + ShoreRows;
+        var ground = FormationGrid.Fit(front, -dir, new Vector2(width, Rows * SlotSize), SlotSize, Rows);
+        Vector3? home = BridgeExit(_bridges, _enemyBaseAt);
+        foreach (var spot in Level.formation)
+        {
+            int place = ground.Index(spot.row, spot.column);
+            if (place < 0)
+            {
+                Debug.LogError($"[CardBattle] formation spot {spot.row}, {spot.column} is off the enemy's ground.");
+                continue;
+            }
+            var def = TroopById(spot.id);
+            Vector3 at = ground.At(place);
+            var troop = SpawnTroop(def.displayName, at, def.stats, EnemyTeam, TroopRole.Offensive);
+            if (home.HasValue) troop.SetWaypoint(home.Value + across * Vector3.Dot(at - front, across));
+        }
+    }
+
+    // The middle of the bridge the two sides meet on; without one, midway between the bases.
+    public Vector3 BridgeMiddle
+    {
+        get
+        {
+            foreach (var b in _bridges) if (b != null) return b.transform.position;
+            return (PlayerBasePosition + EnemyBasePosition) * 0.5f;
+        }
+    }
+
+    // A troop of the player's put somewhere else before the fight, its lane going with it.
+    public void Station(Troop troop, Vector3 at)
+    {
+        troop.transform.position = at;
+        Gate(out Vector3 gate, out _, out Vector3 across);
+        SetLane(troop, at, gate, across);
+        SpawnSmoke.At(at);
+    }
+
+    // ...or taken off the field.
+    public void Dismiss(Troop troop)
+    {
+        if (troop == null) return;
+        _allies.Remove(troop);
+        SpawnSmoke.At(troop.transform.position);
+        Object.Destroy(troop.gameObject);
+    }
+
+    // Player troops standing.
+    public IReadOnlyList<Troop> Allies => _allies;
+    readonly List<Troop> _allies = new List<Troop>();
+
+    public ManaRate ManaRateOf(TroopClass troop)
+    {
+        foreach (var rate in _config.mana) if (rate.troop == troop) return rate;
+        return default;
+    }
+
+    // A troop's skill came down here.
+    public event System.Action<Vector3> HeavyBlow;
+    public void LandHeavyBlow(Vector3 at)
+    {
+        HitSpark.Heavy(at);
+        HeavyBlow?.Invoke(at);
     }
 
     public void Tick()
@@ -638,7 +735,7 @@ public class BattleWorld
         get => _enemyLevel;
         set
         {
-            _enemyLevel = Mathf.Max(1, value);
+            _enemyLevel = Mathf.Max(0, value);   // 0: a step weaker than their own numbers
             _grown.Clear();
         }
     }
@@ -674,6 +771,11 @@ public class BattleWorld
                 _enemies.Remove(troop);
             };
             EnemySpawned?.Invoke(troop);
+        }
+        else
+        {
+            _allies.Add(troop);
+            troop.GetComponent<Damageable>().Died += _ => _allies.Remove(troop);
         }
         return troop;
     }
@@ -747,6 +849,7 @@ public class BattleWorld
             leveled.playerFigure = BlockFigure.ArmoredLook(leveled.playerFigure);
         }
         leveled.structureDamage *= 1f + card.ColorPerk(color, PerkKind.StructureDamage);
+        leveled.skill = card.Grade(color) >= card.troopSkillGrade ? card.troopSkill : new TroopSkill();
         return leveled;
     }
 
@@ -971,9 +1074,14 @@ public class BattleWorld
     {
         var troop = SpawnTroop(card.displayName, at, Leveled(card, card.troop), Teams.Player, TroopRole.Offensive);
         troop.BeginDeploy(_config.deployTime);
-        if (_bridgeFarEnd.HasValue) troop.SetWaypoint(_bridgeFarEnd.Value + across * Vector3.Dot(at - gate, across));
+        SetLane(troop, at, gate, across);
         SpawnSmoke.At(at);
         return troop;
+    }
+
+    void SetLane(Troop troop, Vector3 at, Vector3 gate, Vector3 across)
+    {
+        if (_bridgeFarEnd.HasValue) troop.SetWaypoint(_bridgeFarEnd.Value + across * Vector3.Dot(at - gate, across));
     }
 
     // On the ship a troop card may also be dragged onto the fore deck, between the keep's door and the bow (short of

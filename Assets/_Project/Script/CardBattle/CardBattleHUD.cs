@@ -17,6 +17,8 @@ public partial class CardBattleHUD : MonoBehaviour
     bool _hudShown;
     const float HandZoom = 96f / CardFace.Width;
     VisualElement _skill;   // the admiral's, among the cards
+    Button _fight;          // a formation battle's: both sides charge
+    bool _handAway;
     readonly VisualElement[] _cards = new VisualElement[CardCollection.MaxDeck + 1];
     readonly CooldownPie[] _cooldowns = new CooldownPie[CardCollection.MaxDeck + 1];
     Label _gold, _toast;
@@ -171,9 +173,9 @@ public partial class CardBattleHUD : MonoBehaviour
         BuildPause();
         _match.IsOverUi = OverUi;
         var level = new LevelContext(_match, _match.LevelIndex,
-            !_match.Intro && _match.Collection.LevelOpen(_match.LevelIndex + 1), FaceOf, _screen, RevealHud, HideHand, RevealSkill);
+            !_match.Intro && _match.Collection.LevelOpen(_match.LevelIndex + 1), FaceOf, _screen, RevealHud, RevealSkill, _fight);
         LevelScripts.Run(_match.Level.script, level, destroyCancellationToken).Forget();
-        if (!_match.Intro) HutLesson.Run(level, destroyCancellationToken).Forget();
+        if (!_match.Intro && !_match.Formation) HutLesson.Run(level, destroyCancellationToken).Forget();
     }
 
     async UniTask RevealHud(System.Threading.CancellationToken token)
@@ -251,7 +253,7 @@ public partial class CardBattleHUD : MonoBehaviour
         _safe.style.scale = new Scale(new Vector3(scale, scale, 1));
     }
 
-    bool CanControl => _match.State == MatchState.Playing && !_match.DialogueActive
+    bool CanControl => _match.TakesCards && !_match.DialogueActive
         && !_match.Paused && Time.timeScale > 0 && _pressSlot < 0;
 
     // The pause popup: the settings, then leave or play on. Leaving asks once more; the first battle cannot be left.
@@ -327,7 +329,7 @@ public partial class CardBattleHUD : MonoBehaviour
             return;
         }
 
-        if (_match.Intro) return;   // the first match keeps the screen to what it teaches
+        if (_match.Intro || _match.Formation) return;   // the first match keeps the screen to what it teaches; no base to win or lose
 
         // A versus strip across the top middle: the player's base on the left, the enemy's on the right.
         var strip = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -463,6 +465,14 @@ public partial class CardBattleHUD : MonoBehaviour
         _gold = AddLabel(_food, 54);
         _gold.AddToClassList("combat-number");
         _gold.AddToClassList("hud-food__count");
+        if (_match.Formation)
+        {
+            // In place of the purse, how much of the ship's room is taken.
+            _meat.style.display = DisplayStyle.None;
+            _fight = Kit.Button(L.Text("lobby.battle"), Kit.Role.Green, Kit.Size.Large, _match.Fight);
+            _fight.AddToClassList("hud-fight");
+            _safe.Add(_fight);
+        }
 
         var row = Part(_dock, "hud-hand");
         _toast = Caption(_safe, "", "combat-toast");
@@ -500,13 +510,12 @@ public partial class CardBattleHUD : MonoBehaviour
 
     VisualElement SharedFace(CardDef card)
     {
-        var face = CardFace.Card(card, _match.Collection, HandZoom);
-        return face;
+        return CardFace.Card(card, _match.Collection, HandZoom, priced: !_match.Formation);
     }
 
     VisualElement BattleCard(CardDef card, out CooldownPie cooldown, float zoom = HandZoom, bool skill = false)
     {
-        var face = skill ? new VisualElement() : CardFace.Card(card, _match.Collection, zoom);
+        var face = skill ? new VisualElement() : CardFace.Card(card, _match.Collection, zoom, priced: !_match.Formation);
         if (skill)
         {
             face.AddToClassList("hud-skill");
@@ -542,10 +551,11 @@ public partial class CardBattleHUD : MonoBehaviour
     {
         card.RegisterCallback<PointerDownEvent>(e =>
         {
-            if (_match.State != MatchState.Playing || _match.DialogueActive || _match.Paused || _pressSlot >= 0) return;
-            if (!_match.Economy.CanAfford(_match.CostOf(_match.Hand.Get(slot))))
+            if (!_match.TakesCards || _match.DialogueActive || _match.Paused || _pressSlot >= 0) return;
+            bool forming = _match.State == MatchState.Forming;
+            if (Refused(_match.Hand.Get(slot)) && !(forming && _match.Moving))   // a troop picked up goes back to the cards
             {
-                _toast.text = L.Text("hud.poor");
+                _toast.text = L.Text(forming ? "hud.full" : "hud.poor");
                 _toastUntil = Time.unscaledTime + 1.2f;
                 _toast.style.display = DisplayStyle.Flex;
                 return;
@@ -560,7 +570,7 @@ public partial class CardBattleHUD : MonoBehaviour
             if (_pressSlot != slot || !card.HasPointerCapture(e.pointerId)) return;
             if (!_dragging && ((Vector2)(e.position - _pressAt)).sqrMagnitude > DragThreshold * DragThreshold)
                 _dragging = _match.BeginDrag(slot);
-            if (_dragging) MoveGhost(e.position);
+            if (_dragging) MoveGhost(_match.Hand.Get(_match.Selected), e.position);
         });
         card.RegisterCallback<PointerUpEvent>(e =>
         {
@@ -578,6 +588,9 @@ public partial class CardBattleHUD : MonoBehaviour
         });
     }
 
+    // No meat for it, or, drawing up, no room.
+    bool Refused(CardDef card) => _match.State == MatchState.Forming ? !_match.HasRoom(card) : !_match.Economy.CanAfford(_match.CostOf(card));
+
     void ResetDrag()
     {
         _pressSlot = -1;
@@ -586,9 +599,8 @@ public partial class CardBattleHUD : MonoBehaviour
     }
 
     // The card follows the finger while it is over the HUD; over the field the ground preview takes over.
-    void MoveGhost(Vector3 panelPos)
+    void MoveGhost(CardDef card, Vector3 panelPos)
     {
-        var card = _match.Hand.Get(_match.Selected);
         var pointer = UnityEngine.InputSystem.Pointer.current;
         bool overField = pointer != null && !OverUi(pointer.position.ReadValue());
         _ghost.style.display = card != null && !overField ? DisplayStyle.Flex : DisplayStyle.None;
@@ -603,6 +615,17 @@ public partial class CardBattleHUD : MonoBehaviour
         }
         _ghost.style.left = panelPos.x - CardFace.Width * HandZoom * 0.5f;
         _ghost.style.top = panelPos.y - CardFace.Height * HandZoom * 0.5f;
+    }
+
+    // A troop dragged off the deck is a card again over the HUD, and goes back to the cards when let go there.
+    bool _troopDragged;
+    void DragTroop()
+    {
+        var card = _match.State == MatchState.Forming ? _match.DraggedOff : null;
+        var pointer = UnityEngine.InputSystem.Pointer.current;
+        if (card != null && pointer != null) MoveGhost(card, OnPanel(pointer.position.ReadValue()));
+        else if (_troopDragged) _ghost.style.display = DisplayStyle.None;
+        _troopDragged = card != null;
     }
 
     void BuildGhost()
@@ -691,7 +714,14 @@ public partial class CardBattleHUD : MonoBehaviour
         {
             if (_match.Intro || _match.State == MatchState.Preparing) return;
             RevealHud(destroyCancellationToken).Forget();
-            RevealSkill(destroyCancellationToken).Forget();
+            if (!_match.Formation) RevealSkill(destroyCancellationToken).Forget();
+        }
+        // The fight is on: the cards have done their part, the admiral's skill comes in for them.
+        if (_match.Formation && !_handAway && _match.State == MatchState.Playing)
+        {
+            _handAway = true;
+            HideHand(destroyCancellationToken).Forget();
+            if (!_match.Intro) RevealSkill(destroyCancellationToken).Forget();
         }
         FitControls();
         if (_endScreen != null)
@@ -714,7 +744,13 @@ public partial class CardBattleHUD : MonoBehaviour
 
         var world = _match.World;
         UpdateGoldPops(world);
-        _gold.text = Mathf.FloorToInt(Mathf.Max(0f, eco.Gold - _meatInAir)).ToString();
+        _gold.text = _match.Formation ? $"{_match.Carried}/{_match.Capacity}"
+            : Mathf.FloorToInt(Mathf.Max(0f, eco.Gold - _meatInAir)).ToString();
+        if (_fight != null)
+        {
+            _fight.style.display = _match.State == MatchState.Forming ? DisplayStyle.Flex : DisplayStyle.None;
+            _fight.SetEnabled(_match.Placed > 0);
+        }
         _gold.style.fontSize = _gold.text.Length > 3 ? 36 : 54;
         ShowCountdown();
         if (world != null)
@@ -733,9 +769,12 @@ public partial class CardBattleHUD : MonoBehaviour
             _cooldowns[b].Fraction = _match.Hand.CooldownFraction(i);
             int left = Mathf.CeilToInt(_match.Hand.CooldownLeft(i));
             _seconds[b].text = left > 0 ? left.ToString() : "";
-            button.EnableInClassList("hud-poor", !eco.CanAfford(_match.CostOf(card)));
+            if (_match.Formation && button != _skill)
+                button.style.display = _match.Standing(card) ? DisplayStyle.None : DisplayStyle.Flex;
+            button.EnableInClassList("hud-poor", Refused(card));
             button.EnableInClassList("battle-card-selected", i == _match.Selected);
         }
+        DragTroop();
         UpdateStructureTags(world);
         UpdateCatchCountdown(world);
 
@@ -875,9 +914,11 @@ public partial class CardBattleHUD : MonoBehaviour
     {
         var panel = _root?.panel;
         if (panel == null) return false;
-        var p = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(screen.x, Screen.height - screen.y));
-        return panel.Pick(p) != null;
+        return panel.Pick(OnPanel(screen)) != null;
     }
+
+    Vector2 OnPanel(Vector2 screen) =>
+        RuntimePanelUtils.ScreenToPanel(_root.panel, new Vector2(screen.x, Screen.height - screen.y));
 
     static VisualElement Panel(VisualElement parent, Position position)
     {

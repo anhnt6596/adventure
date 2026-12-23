@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12-23 — Battles are drawn up, then fought by themselves
+
+- **Replaced**: enemy waves against two bases. Now both sides stand in place before the fight, charge together; the
+  player loses with nobody left, and wins by beating them all, whose base then blows up.
+- **Why**: with waves a strong player beat the first ones at once and a weak one fell further behind with each, so the
+  battle could not be balanced; everyone also came to play it the same way.
+- **Admirals are equal**: each gives one skill to press, with its own cooldown.
+
 ## 2026-12-23 — Flat faces share their corners
 
 - **Joined**: a block's corner is one vertex holding its three faces' normals, not three vertices.

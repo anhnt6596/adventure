@@ -46,11 +46,15 @@ public partial class DogShip : MonoBehaviour
     const float HelmRun = 0.8f, HelmAccel = 1.2f, HelmBrake = 1.8f, HelmReact = 0.25f;
     static readonly float[] HelmLegPace = { 1f, 1f, 0.55f, 1f, 0.55f, 1f, 0.6f };
     // She runs faster than he does: enough to be through the door before he comes round the corner to it.
-    static readonly float[] NavigatorLegPace = { 1.4f, 1.4f, 1.4f, 1.4f, 0.75f };
-    // The navigator's way, hold widths: from her post at the bow down the port side, between the keep's wall and the
-    // fishing row, to the door, where it joins the helmsman's last two points.
+    static readonly float[] NavigatorLegPace = { 0.5f, 0.22f, 1.4f, 1.4f, 1.4f, 1.4f, 0.75f };
+    // The navigator's way, hold widths: from her post, the look-out on top of the port bow turret, backwards to the ladder
+    // up its back and down that; then along the port side, between the keep's wall and the fishing row, to the door, where
+    // it joins the helmsman's last two points.
+    const int NavigatorLadderLegs = 2;
+    const float RungStep = 0.05f;      // from rung to rung: a hand and a foot each
     static readonly Vector3[] NavigatorWay =
-        { new Vector3(0f, Deck, -1.04f), new Vector3(-0.57f, Deck, -0.64f), new Vector3(-0.57f, Deck, 0.62f), new Vector3(-0.45f, Deck, 0.7f) };
+        { new Vector3(-0.745f, Deck + 0.215f, -0.86f), new Vector3(-0.745f, Deck + 0.215f, -0.69f), new Vector3(-0.745f, Deck, -0.69f),
+          new Vector3(-0.57f, Deck, -0.64f), new Vector3(-0.57f, Deck, 0.62f), new Vector3(-0.45f, Deck, 0.7f) };
     const float HelmDoorReach = 0.3f;  // the door opens as one comes this close along the way
     const float DoorGap = 0.2f;        // how far one is out of the door before the next comes out
     const float HelmDoorTime = 0.25f;
@@ -125,6 +129,8 @@ public partial class DogShip : MonoBehaviour
         public List<Vector3> Way;
         public float[] LegPace;
         public float At, Speed, Wait, Length;
+        public int LadderLegs;   // the first legs of the way, which go by a ladder: facing it, up or down
+        public bool Climbing;    // on its rungs now
         public float DoorAt => Length - Vector3.Distance(Way[Way.Count - 2], Way[Way.Count - 1]);
         public bool Inside => At >= Length - 1e-4f;
         public bool Posted => At < 1e-4f;
@@ -632,7 +638,7 @@ public partial class DogShip : MonoBehaviour
         }
     }
 
-    // The helmsman at the wheel, his hands on it, and the navigator on the look-out at the bow; in battle they are
+    // The helmsman at the wheel, his hands on it, and the navigator on the look-out up the bow turret; in battle they are
     // indoors (see Run).
     void Crew(bool navigator)
     {
@@ -657,7 +663,18 @@ public partial class DogShip : MonoBehaviour
         if (navigator)
         {
             var hers = new List<Vector3>(NavigatorWay) { way[way.Count - 2], way[way.Count - 1] };
-            Muster(hers, NavigatorLegPace, ModelScales.Of(TroopFigure.AnnouncerDog), (at, h) => BlockFigure.Create(TroopFigure.AnnouncerDog, at, h));
+            var her = Muster(hers, NavigatorLegPace, ModelScales.Of(TroopFigure.AnnouncerDog), (at, h) => BlockFigure.Create(TroopFigure.AnnouncerDog, at, h));
+            her.LadderLegs = NavigatorLadderLegs;
+            her.Figure.Posing += f =>
+            {
+                if (!her.Climbing) return;
+                // Hand over hand, a foot with each.
+                float step = Mathf.Sin(her.At / RungStep * Mathf.PI) * 22f;
+                f.ArmL.localRotation = Quaternion.Euler(-128f + step, 0f, 0f);
+                f.ArmR.localRotation = Quaternion.Euler(-128f - step, 0f, 0f);
+                f.LegL.localRotation = Quaternion.Euler(-24f + step, 0f, 0f);
+                f.LegR.localRotation = Quaternion.Euler(-24f - step, 0f, 0f);
+            };
         }
         RunCrew(0f);
     }
@@ -717,11 +734,13 @@ public partial class DogShip : MonoBehaviour
         float moving = hand.Speed > 1e-4f ? Mathf.Sign(goal - hand.At) : 0f;
         Vector3 along = b - a;
         along.y = 0f;
+        bool ladder = at < hand.LadderLegs;
+        hand.Climbing = ladder && along.sqrMagnitude < 1e-8f;
         hand.Figure.Moving = _root.TransformDirection(along.normalized * moving) * (hand.Speed * _width);
         Vector3 ahead = PointAt(hand.Way, Mathf.Clamp(hand.At + moving * HelmLookAhead, 0f, hand.Length)) - hand.Spot.localPosition;
         ahead.y = 0f;
         if (ahead.sqrMagnitude < 1e-8f) ahead = along * moving;
-        hand.Figure.Aim(moving != 0f && ahead.sqrMagnitude > 1e-8f ? _root.TransformDirection(ahead) : _root.TransformDirection(Vector3.back));
+        hand.Figure.Aim(!ladder && moving != 0f && ahead.sqrMagnitude > 1e-8f ? _root.TransformDirection(ahead) : _root.TransformDirection(Vector3.back));
         hand.Spot.gameObject.SetActive(!hand.Inside);
     }
 

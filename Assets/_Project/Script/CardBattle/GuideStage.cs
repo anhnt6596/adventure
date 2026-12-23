@@ -13,9 +13,12 @@ public sealed class GuideStage : IDisposable
     readonly GuideSpeaker _hint;
     readonly GuideArrow _arrow;
     readonly float _timeScale;
+    readonly bool _still;
 
-    public GuideStage(CardBattleMatch match, VisualElement root, float dim = 0.6f)
+    // still: the world stops meanwhile; not needed before a fight, when nothing moves of itself.
+    public GuideStage(CardBattleMatch match, VisualElement root, float dim = 0.6f, bool still = true)
     {
+        _still = still;
         _match = match;
         _root = root;
         _dim = new DimmerCutout { pickingMode = PickingMode.Position };
@@ -29,7 +32,7 @@ public sealed class GuideStage : IDisposable
         root.Add(_hint);
         root.Add(_arrow);
         _timeScale = Time.timeScale;
-        Time.timeScale = 0f;
+        if (still) Time.timeScale = 0f;
     }
 
     public string Text { set => _hint.Text = value; }
@@ -58,6 +61,6 @@ public sealed class GuideStage : IDisposable
         _dim.RemoveFromHierarchy();
         _hint.RemoveFromHierarchy();
         _arrow.RemoveFromHierarchy();
-        Time.timeScale = _match.State == MatchState.Playing ? _timeScale : 1f;
+        if (_still) Time.timeScale = _match.State == MatchState.Playing ? _timeScale : 1f;
     }
 }

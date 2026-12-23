@@ -33,12 +33,16 @@
   }
   function setStatus(next) {
     status = next
-    cover.hidden = next==='playing'
+    cover.hidden = next==='playing' || next==='paused'
+    if (next==='paused') {
+      settings.english(english)
+      settings.pause(stage,{resume:()=>setStatus('playing'),leave:()=>find('#reset').click()})
+    } else stage.querySelector('.set-dim')?.remove()
     find('#layers').hidden = next==='arrival'
-    find('#layers').inert = !cover.hidden
+    find('#layers').inert = next!=='playing'
     cover.style.background = next==='arrival' ? 'transparent' : ''
     find('#cover button').textContent = {
-      paused:text('Tiếp tục','Resume'),ready:text('Sẵn sàng','Ready'),go:text('Chiến!','Go!'),arrival:''
+      ready:text('Sẵn sàng','Ready'),go:text('Chiến!','Go!'),arrival:''
     }[next] || ''
   }
   function cool(slot,seconds) {
@@ -171,7 +175,6 @@
   find('#lang').onclick = ()=>{english=!english;labels()}
   find('#size').onclick = ()=>{count=count===10?6:count+2;setup()}
   find('#pause').onclick = ()=>setStatus('paused')
-  find('#cover button').onclick = ()=>{if (status==='paused') setStatus('playing')}
   find('#reset').onclick = ()=>{
     setSpeed(1)
     progress=0
@@ -183,6 +186,7 @@
     setup()
   }
   setup()
+  if (new URLSearchParams(location.search).has('paused')) setStatus('paused')
   let last = performance.now()
   let progress = 0
   setInterval(()=>{

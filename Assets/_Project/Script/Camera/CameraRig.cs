@@ -24,7 +24,7 @@ public class CameraRig : MonoBehaviour
 
     public Transform Target { get => target; set => target = value; }
     public float Pitch { get => pitch; set => pitch = value; }
-    public float Yaw { get => yaw; set => yaw = value; }
+    public float Yaw { get => yaw; set => yaw = _targetYaw = value; }   // at once; RotateYaw turns there
     // CLAMPED ON THE WAY IN, so there is no way to end up inside the ground or looking at the world from orbit
     // — whoever sets it, and whatever they were reading when they worked the number out.
     // FIXED WHILE PLAYING. The wheel no longer moves it (see CameraInput): an arena's spawn ring is authored

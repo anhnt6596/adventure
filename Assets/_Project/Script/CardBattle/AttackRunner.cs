@@ -8,6 +8,12 @@ public interface ISwingView
     void Strike(Vector3 direction);
 }
 
+// A body with a heavier blow of its own to show: raised higher and held there before it comes down.
+public interface IHeavySwingView : ISwingView
+{
+    void HeavyWindUp(Vector3 direction, float duration);
+}
+
 // A body that also lets the shot go itself, from its own hands and with its own missile: an archer hut.
 public interface IShooterView : ISwingView
 {
@@ -58,6 +64,21 @@ public class AttackRunner
 
     public bool Swinging { get; private set; }
 
+    // An ordinary blow came down, or shot went, with its target still there.
+    public event Action Landed;
+
+    // The next blow is a special one, with a wind-up of its own. land is given what it was aimed at, null when that is
+    // gone, and answers whether the blow hit anything: until one does, the next is special again.
+    Func<IDamageable, bool> _special;
+    float _specialWindup;
+    bool _specialSwing;
+
+    public void Empower(float windup, Func<IDamageable, bool> land)
+    {
+        _specialWindup = windup;
+        _special = land;
+    }
+
     public AttackRunner(AttackTiming timing, float damage, float interval, Color color, object source,
                         Transform owner, Func<Vector3> muzzle, ISwingView visual = null, Action<IDamageable> fire = null,
                         int burst = 1, float burstGap = 0f)
@@ -100,6 +121,15 @@ public class AttackRunner
         _windup = _shot > 0 ? Mathf.Min(_timing.windup, _burstGap) : _timing.windup;
         _shot = (_shot + 1) % _burst;
         _cooldown = _shot > 0 ? 0f : _interval;
+        _specialSwing = _special != null;
+        if (_specialSwing)
+        {
+            _windup = _specialWindup;
+            _cooldown += _specialWindup - _timing.windup;   // the usual rest after it, however long it took to raise
+            if (_visual is IHeavySwingView heavy) heavy.HeavyWindUp(_swingDir, _specialWindup);
+            else _visual?.WindUp(_swingDir, _specialWindup);
+            return;
+        }
         if (_visual != null) _visual.WindUp(Toward(target), _timing.windup);
     }
 
@@ -111,7 +141,14 @@ public class AttackRunner
         bool there = target != null && target.IsAlive;
         // A blow once wound up always comes down, the animation played to its end, even on empty air.
         if (_visual != null) _visual.Strike(there ? Toward(target) : _swingDir);
+        if (_specialSwing)
+        {
+            _specialSwing = false;
+            if (_special(there ? target : null)) _special = null;
+            return;
+        }
         if (!there) return;
+        Landed?.Invoke();
         if (_fire != null) { _fire(target); return; }
         if (_timing.projectileSpeed > 0f)
         {

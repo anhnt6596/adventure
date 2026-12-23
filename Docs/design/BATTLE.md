@@ -4,8 +4,35 @@ Luật trong trận. Vì sao luật như vậy: [GAME.md](GAME.md). Các con s�
 
 ## Mở trận
 
-- Đầu trận nào tàu cũng cập bến: camera đứng yên ở góc đánh trận, tàu từ ngoài khung hình tiến thẳng vào. Tàu tới nơi, cuốn buồm hạ ván thì Ready rồi vào trận.
+- Đầu trận nào tàu cũng cập bến: camera đứng yên ở góc đánh trận, tàu từ ngoài khung hình tiến thẳng vào. Tàu tới nơi, cuốn buồm hạ ván thì tới lúc dàn trận.
 - Riêng trận đầu của game có camera bám theo tàu ([FTUE.md](FTUE.md#3-trận-tutorial)).
+
+## Dàn trận
+
+- Quân địch đã xếp sẵn trên bờ và nửa cầu phía bên nó, người chơi thấy hết trước khi xếp quân mình.
+- Người chơi xếp quân lên boong trước của tàu rồi bấm **Đánh**. Hai bên cùng lao lên từ đúng chỗ đã xếp và tự đánh; từ lúc đó không điều khiển quân.
+- Mình hết quân trước thì thua. Hạ hết quân địch thì thắng: quân mình đứng yên tại chỗ, camera tự chuyển sang nhà chính địch, nhà nổ tung. Không có đợt quân.
+- Một ô vẽ trên sàn chia thành 3×3 ô đứng. Mỗi con chiếm một ô. Boong xếp được 3 hàng × 6 cột (tạm); boong tàu được phép làm rộng ra cho đủ.
+- Tàu có **sức chứa**: mỗi loại quân chiếm một phần, tổng không vượt quá sức chứa. Ban đầu sức chứa là 3.
+- Danh sách thẻ khi dàn trận là mọi thẻ quân đang có. Mỗi thẻ là một con: xếp lên boong thì thẻ rời danh sách, cất lại thì thẻ trở về.
+- Lúc dàn trận camera lại sát khu xếp quân, xoay nhẹ để boong nằm bên trái, địch đứng đầu cầu nằm bên phải, không bị dãy thẻ che. Vẫn kéo màn hình để xem quân địch được. Bấm Đánh thì camera chuyển sang nhìn vào cầu, vừa đủ gần để thấy trọn cả hai bên.
+- Hai cách xếp, dùng cách nào cũng được: kéo thẻ vào ô; hoặc bấm thẻ rồi bấm ô.
+- Quân đã xếp kéo được sang ô khác, hoặc kéo về dãy thẻ để thành thẻ lại. Trong lúc kéo, chỗ cũ còn hình con quân trong suốt.
+- Lần xếp gần nhất được nhớ: trận sau quân đứng sẵn như vậy, khỏi xếp lại.
+- Thắng thì xem kết quả, rồi bản đồ mở ra nhìn sẵn vào trận kế tiếp, bấm Đánh là vào.
+
+## Đòn đánh, kĩ năng, nội tại của quân
+
+- Mỗi loại quân có đánh thường, một kĩ năng và một nội tại. Kĩ năng hoặc nội tại có thể trống.
+- Kĩ năng dùng **mana**. Đánh trúng được mana, có loại dính đòn cũng được mana. Đầy thì tự tung kĩ năng, mana về 0.
+- Được bao nhiêu mana tùy loại thẻ: **Đấu sĩ, Đỡ đòn, Xạ thủ, Pháp sư**.
+- Chưa mở khóa kĩ năng thì không hiện thanh mana.
+
+### Cún Phang Xương
+
+- Đấu sĩ. Đánh thường: phang một con trước mặt.
+- Nội tại: trống.
+- Kĩ năng: phang một phát nặng hơn, không kèm hiệu ứng gì khác. Giơ xương quá đầu, khựng lại một nhịp rồi giáng xuống, chỗ trúng tóe tia và rung nhẹ.
 
 ## Tài nguyên trong trận
 
@@ -36,14 +63,7 @@ Luật trong trận. Vì sao luật như vậy: [GAME.md](GAME.md). Các con s�
 - Kiểu bấm chọn thẻ rồi bấm chỗ dùng chỉ làm cho trường hợp đặc biệt.
 - Chỗ thả không hợp lệ thì báo rõ, và không mất thịt.
 
-## Gọi quân
-
-- Mỗi lần bấm gọi chỉ ra 1 quân.
-- Bấm thẻ: quân đi ra từ nhà, ở một vị trí ngẫu nhiên quanh cửa (40% ra ở chính giữa).
-- Kéo thẻ vào phần thềm tàu trước cửa (không tới ván): quân spawn ngay chỗ thả.
-- Lúc spawn có particle khói nhẹ.
-- Quân ra rồi thì tự đánh, người chơi không điều khiển.
-- Quân còn trong sân nhà (trong tường, trước cổng) thì không đánh ai và không ai nhắm vào nó; ra khỏi cổng mới vào trận.
+## Quân
 
 ### Vai trò quân cơ bản
 
@@ -58,7 +78,7 @@ Thẻ sau có thể cùng vai trò nhưng phải đổi lấy một điểm yế
 
 ### Sức mạnh quân địch
 
-- Mỗi quân địch giống một thẻ: có chỉ số cơ bản ở level 1 và % tăng mỗi level đặt riêng cho nó. Level chỉ tăng máu và sát thương.
+- Mỗi quân địch giống một thẻ: có chỉ số cơ bản ở level 1 và % tăng mỗi level đặt riêng cho nó. Level chỉ tăng máu và sát thương. Level 0 yếu hơn chỉ số cơ bản đúng một bậc.
 - Mỗi stage đặt một level địch. Mọi quân địch trong stage đó ra trận ở level này.
 
 ### Hành vi và mục tiêu
@@ -97,12 +117,11 @@ Thẻ sau có thể cùng vai trò nhưng phải đổi lấy một điểm yế
 Đô đốc là con chó ngồi trên ngai của tàu.
 
 - Mỗi deck mang **1–3** Đô đốc khác nhau, ở các slot riêng. Deck không có Đô đốc là không hợp lệ. Đầu game người chơi chọn 1 trong 3 Đô đốc khởi đầu (xem [FTUE.md](FTUE.md)).
-- Mỗi bộ có một **Thủy sư** và tối đa hai Đô đốc phụ. Ban đầu chỉ có ghế Thủy sư; ghế phụ mở bằng bảng nâng cấp (xem [GAME.md](GAME.md#bảng-nâng-cấp)). Nội tại phải mở khóa mới có, và chỉ chạy khi Đô đốc ngồi ghế sau (ghế phụ), không chạy ở ghế Thủy sư.
-- Trong bảng kĩ năng, dùng hai nhãn **Nội tại** và **Kĩ năng Thủy sư**. Chỉ Thủy sư được kích hoạt kĩ năng thứ hai.
+- Các Đô đốc ngang nhau, không ai là chính. Mỗi con cho một kĩ năng để bấm, có thời gian hồi riêng. Ban đầu có một ghế; ghế thứ hai và thứ ba mở bằng bảng nâng cấp (xem [GAME.md](GAME.md#bảng-nâng-cấp)). Nội tại phải mở khóa mới có.
+- Trong bảng kĩ năng, dùng hai nhãn **Nội tại** và **Kĩ năng**.
 - Skill không tốn thịt, dùng lại được, chỉ có thời gian init và cooldown.
 - Người chơi có cài đặt **camera theo chiêu**, nằm ở popup tạm dừng. Bật (mặc định): camera bay theo mọi lần tung chiêu. Tắt: chỉ theo lần đầu tiên mỗi chiêu được tung ra. Riêng trận đầu của game, camera luôn bay theo chiêu, bất kể cài đặt. Chiêu xong thì camera về thẳng góc nhìn trận, không quay lại chỗ Đô đốc. Với Hàng Long Chưởng, camera lùi về góc nhìn trận ngay trong lúc rồng bay và tới nơi trước khi nổ: vụ nổ nhìn từ góc nhìn trận, nổ xong không còn đoạn trả camera. Chỗ nổ nằm ngoài khung hình thì góc nhìn trận dời tới cho thấy được. Với Mưa băng, camera mở đầu nhìn ngang Bà Sương, xoay về đúng góc nhìn trận rồi chạy theo ô dọc đường. Với Gọi chó săn, camera mở đầu ngay trên ghế Tù trưởng, lùi ra trước mũi tàu nhìn lại lúc chó hiện ra trên boong, chạy theo đàn một đoạn ngắn rồi về góc nhìn trận.
 - Skill không nằm trong danh sách thẻ đánh mà ở riêng góc phải màn hình.
-- Đổi Thủy sư sẽ đổi kĩ năng kích hoạt. Khi bổ nhiệm một Đô đốc phụ, Thủy sư cũ chuyển sang vị trí phụ của người đó.
 
 ### 3 Đô đốc khởi đầu
 

@@ -29,9 +29,36 @@ public class AttackTiming
     [Min(0f)] public float projectileSpeed = 0f;
 }
 
+// What a troop is, which sets how it fills with mana (CardBattleConfig.mana).
+public enum TroopClass { Fighter, Tank, Shooter, Mage }
+
+// The mana a class of troop gains from each blow of its own that lands, and from each blow it takes.
+[Serializable]
+public struct ManaRate
+{
+    public TroopClass troop;
+    [Min(0f)] public float perHit;
+    [Min(0f)] public float perHurt;
+}
+
+// A troop's skill, used by itself in place of its next blow once its mana is full: one much heavier blow.
+[Serializable]
+public class TroopSkill
+{
+    [Tooltip("The mana it takes; 0 for no skill, and then no mana either.")]
+    [Min(0f)] public float mana;
+    [Tooltip("Times its ordinary blow's damage.")]
+    [Min(0f)] public float damage = 2.5f;
+    [Tooltip("Seconds from the arm going up, over the pause at the top, to the blow landing.")]
+    [Min(0.1f)] public float windup = 0.9f;
+}
+
 [Serializable]
 public class TroopStats
 {
+    public TroopClass troopClass = TroopClass.Fighter;
+    [Tooltip("A creature's own skill. A card's troops get theirs from the card instead (Troop Skill).")]
+    public TroopSkill skill = new TroopSkill();
     [Min(1)] public int count = 1;
     [Min(1f)] public float hp = 100f;
     [Tooltip("Cuts physical blows: 100 halves them, 200 leaves a third.")]
@@ -107,6 +134,12 @@ public class CardDef
     // Whether chests and the wheel can give it to a player of this level.
     public bool RollableAt(int playerLevel) => chestLevel >= 1 && chestLevel <= playerLevel;
     public TroopStats troop = new TroopStats();
+    [Tooltip("Its troops' skill, had from the main color below on.")]
+    public TroopSkill troopSkill = new TroopSkill();
+    [Tooltip("The main color its troops' skill opens at: 0 from the start, 1 green, 2 blue, 3 purple, 4 orange.")]
+    [Range(0, 4)] public int troopSkillGrade = 1;
+    [Tooltip("How much of the ship's capacity one of its troops takes up in a formation battle.")]
+    [Min(1)] public int load = 1;
     public CampStats camp = new CampStats();
     public RollerStats roller = new RollerStats();
     public ShooterStats shooter = new ShooterStats();
@@ -495,8 +528,19 @@ public class TroopDef
 }
 
 // One level of a stage: what the player has to fight with and how the enemy comes at them. Boss: the enemy base is
-// the boss (see BossCat), won by bringing it down.
-public enum LevelMode { Siege, Defend, Boss }
+// the boss (see BossCat), won by bringing it down. Formation: both sides are drawn up before the fight, then all charge;
+// the player loses with nobody left standing, and wins by bringing down every enemy, whose base then blows up.
+public enum LevelMode { Siege, Defend, Boss, Formation }
+
+// One enemy in its place in a formation battle: the row from the front (0 to 6 on the bridge, 7 to 9 on the shore), the column from the left as the enemy looks.
+[Serializable]
+public struct FormationSpot
+{
+    [Tooltip("A creature, by its id in the config's Troops.")]
+    public string id;
+    [Min(0)] public int row;
+    [Min(0)] public int column;
+}
 
 // The boss that stands in for the enemy base in a boss level: the Persian cat on its flying carpet.
 [Serializable]
@@ -547,7 +591,7 @@ public class LevelDef
              "magic, cube, karst, tiny, halong, mekong, basalt.")]
     public string island = "bay";
     [Tooltip("The level of every enemy troop here.")]
-    [Min(1)] public int enemyLevel = 1;
+    [Min(0)] public int enemyLevel = 1;
     [Tooltip("Whether the guards on the enemy base's towers fight.")]
     public bool enemyBaseGuards = true;
     [Tooltip("Items a win of this level may give: each rolls its own chance on every win, twice on the first.")]
@@ -561,8 +605,10 @@ public class LevelDef
     [Tooltip("Prizes given the first time this level is won, besides the card and the chest above.")]
     public Prize[] firstWinPrizes = new Prize[0];
     [Tooltip("Siege: won by bringing the enemy base down. Defend: won by outlasting the listed waves, every enemy " +
-             "of them dead, or still by bringing the enemy base down.")]
+             "of them dead, or still by bringing the enemy base down. Formation: won by bringing down every enemy drawn up.")]
     public LevelMode mode;
+    [Tooltip("Formation: the enemy, drawn up on the shore.")]
+    public FormationSpot[] formation = new FormationSpot[0];
     [Tooltip("The enemy base's health in this level; 0 or less for the config's.")]
     public float enemyBaseHp;
     [Tooltip("Gold chests laid on the bridge at the start; below 0 for the config's Chest Count.")]
@@ -748,25 +794,6 @@ public struct DeckSlotDef
     [Min(0)] public int coins;
 }
 
-// A shop bundle: so many of one chest opened at once for gems, with so many cards of a start star it is sure to give
-// among them.
-[Serializable]
-public class ShopBundle
-{
-    public string id;
-    public string displayName;
-    [Tooltip("The chest it opens, by id.")]
-    public string chest;
-    [Min(1)] public int count = 10;
-    [Min(0)] public int gemPrice = 90;
-    [Tooltip("Cards of Guaranteed Stars (start star) it gives at least, on top of what the chests roll when they " +
-             "fall short.")]
-    [Min(0)] public int guaranteedCount;
-    [Min(1)] public int guaranteedStars = 1;
-    [Tooltip("In the shop only once this many levels have been won (0: from the start).")]
-    [Min(0)] public int shopAfterLevel;
-}
-
 // One start star a chest can give, and the chance of it.
 [Serializable]
 public struct StarChance
@@ -775,8 +802,8 @@ public struct StarChance
     [Range(0f, 1f)] public float chance;
 }
 
-// A chest in the shop: free to open once every so many hours, or for gems meanwhile; it gives so many cards, each a
-// shard of a card of a start star rolled from its chances.
+// A chest in the shop, opened for Dog Coin or gems, so many times a day if it is limited, and free once every so many
+// hours if it has that; it gives so many cards, each a shard of a card of a start star rolled from its chances.
 [Serializable]
 public class ChestDef
 {
@@ -786,10 +813,14 @@ public class ChestDef
     public bool inShop = true;
     [Tooltip("In the shop only once this many levels have been won (0: from the start).")]
     [Min(0)] public int shopAfterLevel;
-    [Tooltip("Hours between free openings.")]
+    [Tooltip("Hours between free openings; 0: never free.")]
     [Min(0f)] public float freeEveryHours = 4f;
-    [Tooltip("Gems to open it while it is not free; the free timer runs on regardless.")]
+    [Tooltip("Dog Coin to open it while it is not free; 0: for gems instead.")]
+    [Min(0)] public int coinPrice;
+    [Tooltip("Gems to open it while it is not free, when it has no Dog Coin price; the free timer runs on regardless.")]
     [Min(0)] public int gemPrice = 10;
+    [Tooltip("How many times a day it can be paid for; 0: no limit.")]
+    [Min(0)] public int perDay;
     [Tooltip("Cards it gives, each one shard of a random card.")]
     [Min(1)] public int cards = 2;
     [Tooltip("The start stars it can give, with their chances; a star with no card falls back to 1 star.")]
@@ -939,8 +970,7 @@ public class CardBattleConfig : ScriptableObject
     public int lossDogCoins = 0;
     [Tooltip("What the shop holds, in the order it shows them.")]
     public ChestDef[] chests = new ChestDef[0];
-    [Tooltip("Bundles of chests the shop sells for gems, after the chests.")]
-    public ShopBundle[] bundles = new ShopBundle[0];
+
     [Tooltip("Dog Coin to unlock a card, on top of its shards (Star Shards).")]
     [Min(0)] public int unlockCoins = 100;
 
@@ -971,6 +1001,12 @@ public class CardBattleConfig : ScriptableObject
     public LevelDef intro = new LevelDef();
     [Tooltip("The card the first shop chest opened gives, by id: unlocked at once and put in the deck.")]
     public string firstChestCard;
+
+    [Tooltip("How much the player's ship carries into a formation battle, to begin with (each card's Load).")]
+    [Min(1)] public int shipCapacity = 3;
+
+    [Tooltip("How each class of troop fills with mana.")]
+    public ManaRate[] mana = new ManaRate[0];
 
     [Tooltip("Creatures sent out by id (a wave's Troops).")]
     public TroopDef[] troops = new TroopDef[0];

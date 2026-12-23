@@ -22,8 +22,13 @@ Hai trục riêng, không dính nhau.
 - **Sao khởi điểm**: thẻ mở ra ở luôn mức sao đó. Mở thẻ tốn đúng số mảnh của
   mức sao khởi điểm (không cộng dồn) + Dog Coin.
 - **Không còn rarity**: sao khởi điểm chính là độ hiếm. Rương roll theo sao khởi điểm,
-  gói shop bảo đảm theo sao, phần thưởng thẻ ngẫu nhiên theo sao, viền thẻ màu
+  phần thưởng thẻ ngẫu nhiên theo sao, viền thẻ màu
   theo sao. Đổi từ rarity cũ: Common → 1★, Rare → 2★, Epic → 3★.
+- **Rương thường**: mua bằng vàng (Dog Coin), mỗi ngày tối đa 10 lần, mỗi lần ra **1 mảnh**. Riêng rương đầu tiên
+  miễn phí ([FTUE.md](FTUE.md)).
+- **Rương cao cấp**: mua bằng kim cương, mỗi ngày tối đa 10 lần, mỗi lần ra **2 mảnh**, mỗi mảnh 30% thẻ 1★, 50% thẻ 2★,
+  20% thẻ 3★.
+- Shop rương không ghi tỉ lệ ra thẻ.
 - Mảnh thừa khi đã 6 sao: chưa chốt (nghiêng về đổi ra tiền của shop đổi item).
 - Chó câu cá: theo thiết kế thì không có level, vẫn lên sao.
 

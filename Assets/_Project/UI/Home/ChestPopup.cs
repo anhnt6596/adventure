@@ -49,9 +49,8 @@ public class ChestPopup : BasePopup
     }
 
     // fromStore: the chest came out of the stored ones, and OK opens the next of them while there are more.
-    // title: in place of the chest's name (a shop bundle's).
     public void Bind(ChestDef chest, List<CardCollection.ChestDrop> drops, CardCollection cards, CardBattleConfig config,
-                     bool fromStore = false, string title = null)
+                     bool fromStore = false)
     {
         _fromStore = fromStore;
         _nextReward = 0;
@@ -60,7 +59,7 @@ public class ChestPopup : BasePopup
         _config = config;
         _opened = -1f;
         _ribbon?.RemoveFromHierarchy();
-        _ribbon = Reveal.Ribbon(title ?? PrizeText.ChestName(chest));
+        _ribbon = Reveal.Ribbon(PrizeText.ChestName(chest));
         _dimmer.Insert(3, _ribbon);
         Reveal.Land(_ribbon, 0f);
         _summary.Clear();

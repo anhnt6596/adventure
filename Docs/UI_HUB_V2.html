@@ -58,6 +58,7 @@
     ["prepare", "Vào trận"],
     ["quick-deck", "Chọn nhanh"],
     ["combat", "HUD combat"],
+    ["settings", "Cài đặt"],
     ["dialogue", "Hội thoại"],
     ["deck", "Bộ bài"],
     ["card-detail", "Thẻ chi tiết"],
@@ -95,7 +96,7 @@
     for (const mode of modes) mode.setAttribute('aria-pressed',mode.dataset.skin===skin);
     open.href = url;
     document.getElementById('original').href = 'UI_HUB.html#'+id;
-    document.getElementById('original').hidden = ['quests','achievements','energy','prepare','quick-deck','combat','wheel'].includes(id);
+    document.getElementById('original').hidden = ['quests','achievements','energy','prepare','quick-deck','combat','wheel','settings'].includes(id);
     for (const a of nav.children) a.classList.toggle("active", a.dataset.id === id);
     nav.querySelector('.active').scrollIntoView({block:'nearest',inline:'nearest'});
   }

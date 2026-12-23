@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cài đặt và tạm dừng</title>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@400;600&display=swap" rel="stylesheet">
+<script>if (!new URLSearchParams(location.search).has('skin')) history.replaceState(null,'','?skin=c')</script>
+<script src="ui-v2.js"></script>
+<script src="settings.js"></script>
+<style>
+body {margin:0;padding:22px 32px;background:#1d1d1f;color:#e8e8ea;font:15px/1.45 "Segoe UI",sans-serif}
+h2 {font-size:19px;margin:0 0 4px} p.sub {margin:0 0 12px;color:#b4b4bd}
+.stage {position:relative;width:960px;height:540px;overflow:hidden;border-radius:7px;margin-bottom:30px;font-family:Bungee,sans-serif;background:radial-gradient(ellipse 330px 150px at 50% 52%,#8fd35c 0 78%,#f3d995 79% 90%,#8be6ea 91% 99%,transparent),linear-gradient(#3fb4dd,#1c86bb)}
+.pi {position:absolute;left:18px;bottom:16px;display:flex;align-items:flex-end;padding:0;border:0;background:none;color:#552515;font:15px/1.1 Bungee,sans-serif;text-align:left;cursor:pointer}
+.pi .rim {z-index:1;width:78px;height:78px;padding:5px;border:3px solid #643322;border-radius:50%;background:linear-gradient(#ffe98a,#d9921f)}
+.pi .rim div {height:100%;box-sizing:border-box;border:2px solid #643322;border-radius:50%;background:#a8e4ff url(img/bone_basher.png) center/cover}
+.pi .plate {margin:0 0 9px -34px;padding:7px 16px 7px 44px;background-color:#ffb347;border:3px solid #643322}
+.pi:hover {filter:brightness(1.07)} .pi:active {transform:translateY(2px)} .pi:focus-visible {outline:3px solid white;outline-offset:4px}
+iframe {display:block;width:1024px;height:640px;border:0}
+</style>
+<h2>Ở sảnh: bấm avatar</h2><p class="sub">Bấm chân dung góc dưới bên trái để mở. Đổi ngôn ngữ thì chữ đổi ngay.</p>
+<div class="stage" id="home"><button class="pi" aria-label="Mở cài đặt"><div class="rim"><div></div></div><div class="plate">CÚN VÀNG<br>LV 12</div></button></div>
+<h2>Trong trận: nút tạm dừng</h2><p class="sub">Trận đầu của game không có nút Rời trận.</p>
+<iframe title="Tạm dừng trong trận" src="combat.html?skin=c&paused"></iframe>
+<script>
+const home = document.getElementById('home')
+home.firstElementChild.onclick = () => settings.lobby(home)
+settings.lobby(home)
+</script>
+</html>

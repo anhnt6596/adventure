@@ -169,7 +169,16 @@ static class Record
             bodyRadius = Number(own, "bodyRadius"), splash = Maybe("splash"), deathBlast = Maybe("deathBlast"),
             deathBlastRadius = Maybe("deathBlastRadius"), hitsAir = Maybe("hitsAir") > 0f,
             timing = new AttackTiming { windup = Number(own, "windup"), projectileSpeed = Number(own, "projectileSpeed") },
+            skill = Skill(own),
         };
+    }
+
+    static TroopSkill Skill(string own)
+    {
+        int at = own.IndexOf("\n    troopSkill:", StringComparison.Ordinal);
+        if (at < 0) return new TroopSkill();
+        string text = own.Substring(at);
+        return new TroopSkill { mana = Number(text, "mana"), damage = Number(text, "damage"), windup = Number(text, "windup") };
     }
 
     // ---------- the troops ----------
@@ -305,13 +314,19 @@ static class Record
             Name = "Đánh", Length = stats.attackInterval * 2f, Far = shoots ? reach : 0f, Target = Vector3.forward * reach,
             Start = r => Attack(r, stats),
         });
+        if (stats.skill.mana > 0f)
+            clips.Add(new Clip
+            {
+                Name = "Kĩ năng", Length = stats.skill.windup + 1f, Target = Vector3.forward * reach,
+                Start = r => Attack(r, stats, skill: true),
+            });
         clips.Add(Hurt());
         if (given != null) clips.Add(Death(stats));
         return clips.ToArray();
     }
 
     // The troop's own attack beats (AttackRunner), wired as Troop.Spawn and ArcherHut wire them.
-    static Action<float> Attack(Rig r, TroopStats stats)
+    static Action<float> Attack(Rig r, TroopStats stats, bool skill = false)
     {
         var f = r.Figure;
         float speed = stats.timing.projectileSpeed;
@@ -328,6 +343,13 @@ static class Record
         else if (stats.splash > 0f) fire = t => r.Mover.StartCoroutine(Smash(r, t, stats.splash * BattleWorld.Tile));
         var runner = new AttackRunner(stats.timing, 1f, stats.attackInterval, Color.white, r.Mover, r.Mover.transform,
             () => f.transform.position, f, fire);
+        if (skill)   // its mana is full: the next blow is the heavy one (Troop.HeavyBlow)
+            runner.Empower(stats.skill.windup, t =>
+            {
+                t.TakeDamage(1f, r.Mover);
+                HitSpark.Heavy(t.Position + Vector3.up * (stats.bodyRadius * 1.6f));
+                return true;
+            });
         return _ => runner.Tick(_dummy, true, Dt);
     }
 

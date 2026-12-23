@@ -12,10 +12,10 @@ Quy ước chung:
 
 - Cảnh mở đầu: con tàu đang đi trên mặt nước. Giới thiệu con tàu, chưa giới thiệu đảo (giới thiệu đảo ngay sẽ ngợp).
 - Mây rẽ sang hai bên (một, hai lớp) là thấy con tàu ngay, mây rẽ xong camera mới vừa bay xuống vừa lượn mạnh quanh tàu. Thỉnh thoảng có tảng đá hay món đồ trôi lướt qua, không rải dày. Trúng pháo kích thì tàu dừng lại: từ lúc thấy đảo mèo, đảo đứng yên và không còn gì trôi. Lần đầu, camera dừng hẳn mới hiện lựa chọn English / Tiếng Việt. Nhớ lựa chọn và dùng ngôn ngữ đó từ câu thoại đầu tiên.
-- Hoa tiêu và lái tàu đại diện cho tàu suốt cốt truyện: **hoa tiêu** đứng đầu tàu báo cáo, **lái tàu** cầm lái. Tàu chạy thì cả hai ở vị trí của mình; tàu dừng thì cả hai chạy vào khoang.
+- Hoa tiêu và lái tàu đại diện cho tàu suốt cốt truyện: **hoa tiêu** đứng gác trên chòi quan sát mạn trái mũi tàu và báo cáo, **lái tàu** cầm lái. Tàu chạy thì cả hai ở vị trí của mình; tàu dừng thì cả hai chạy vào khoang, hoa tiêu trèo thang xuống trước.
 - Người nói mở đầu là **hoa tiêu** của tàu, báo cáo tình hình trời biển cho cả tàu. Không nhắc tới Đài Vương Quốc Chó.
 - Đảo mèo thấy ở rất xa, hướng một giờ rưỡi so với mũi tàu (tàu chưa tới, thấy đảo chéo góc), chính là đảo của trận đầu: đảo bé, màu nhạt tươi, cây phổ thông, nhà chính mèo đơn giản, không rối.
-- Nhìn gần khẩu pháo, pháo thủ mèo than “Á đù, hết đạn rồi!” nên mèo ngừng bắn. Dứt câu, cảnh cắt thẳng về tàu, không lia.
+- Nhìn gần khẩu pháo, pháo thủ mèo than “Á đù, hết đạn rồi!” nên mèo ngừng bắn. Dứt câu, cảnh cắt thẳng về tàu, không lia: hoa tiêu đứng trên chòi hỏi Đô đốc.
 - Camera đang đi thì không ai nói: camera dừng hẳn mới hiện thoại, đọc hết câu camera mới đi tiếp.
 - Vụ pháo kích mở đường cho cảnh chọn Đô đốc. Xem [mở đầu và lời hứa với bô lão](STORY.md#mở-đầu-và-lời-hứa-với-bô-lão).
 
@@ -34,14 +34,14 @@ Tàu đã có người chỉ huy. Khi hoa tiêu hỏi “Đô đốc ơi, giờ 
 ### 3. Trận tutorial
 
 - Tàu cập bến đảo mèo (cảnh mở trận đã có).
-- Lúc tàu cập bến, con mèo đầu tiên đã rời căn cứ đi về phía tàu, để khi gọi chó thì hai bên gặp nhau ở phía gần tàu.
-- Gọi chó xong, camera bám theo con chó vừa gọi, nhìn chếch lên phía trước nó một chút, suốt từ lúc gọi tới hết trận. Lúc nó đánh nhau thì tâm khung hình dịch vào giữa hai con, đánh xong lại dịch lên phía trước.
-- Giữ màn hình sạch khi camera theo tàu cập bến. Trận đầu không hiện Ready/Go. Khi camera ổn định, Đô đốc hô "Anh em, lên!". Đọc xong thoại thì dãy thẻ trượt vào (trận này không hiện thanh máu hai nhà), đợi thẻ đứng yên mới chỉ thao tác gọi quân. Trận này chỉ gọi một chó: gọi xong thì dãy thẻ trượt xuống và ẩn luôn.
-- Hướng dẫn gọi quân và bấm skill Đô đốc.
+- Mèo đã đứng sẵn: một con đứng hẳn lên trước, trên cầu; ba con ở sâu phía sau, cuối bờ. Hạ xong con đầu thì ba con sau mới tới.
+- Giữ màn hình sạch khi camera theo tàu cập bến. Trận đầu không hiện Ready/Go. Camera ổn định thì dãy thẻ trượt vào.
+- Hướng dẫn xếp quân: bấm thẻ Cún Phang Xương, bấm ô trên boong. Kéo thẻ vào ô cũng được. Lúc này người chơi mới có một thẻ quân nên chỉ xếp một con. Xếp xong thì chỉ vào nút **Đánh**.
+- Bấm Đánh: dãy thẻ trượt xuống, Đô đốc hô "Anh em, lên!", hai bên cùng lao lên. Camera nhìn vào cầu, thấy cả trận.
 - Mọi hướng dẫn chơi, trong trận và ngoài sảnh, chỉ là một ô chữ kèm mũi tên chỉ chỗ cần bấm, không có người dẫn chuyện. Nhân vật chỉ nói trong hội thoại.
-- Nút skill Đô đốc chưa hiện từ đầu trận. Khi đợt mèo thứ hai tới gần con chó, đủ để thấy rõ trong khung hình, trận đứng lại, bong bóng "!" bật lên trên đầu Cún Phang Xương rồi nó kêu cứu, Đô đốc đáp một câu theo tính cách của mình, rồi nút skill trượt từ mép phải màn hình vào và hướng dẫn chỉ vào nó. Các trận khác, nút trượt vào từ bên phải cùng lúc với thanh máu và dãy thẻ.
+- Nút skill Đô đốc chưa hiện từ đầu trận. Con mèo đứng trước ngã xuống, trận chạy tiếp một chút cho ba con sau ập tới gần rồi mới đứng lại, bong bóng "!" bật lên trên đầu Cún Phang Xương rồi nó kêu cứu, Đô đốc đáp một câu theo tính cách của mình, rồi nút skill trượt từ mép phải màn hình vào và hướng dẫn chỉ vào nó.
 - Một kịch bản chung cho cả 3 Đô đốc: chỉ dạy bấm skill. Cả 3 skill đều được thiết kế để dùng được ngay lúc tutorial chỉ tới.
-- Phá nhà địch: UI chiến thắng.
+- Hạ hết mèo thì camera tự chuyển sang nhà địch, nhà nổ tung, rồi UI chiến thắng.
 
 ### 4. Về đảo
 
@@ -54,7 +54,7 @@ Tàu đã có người chỉ huy. Khi hoa tiêu hỏi “Đô đốc ơi, giờ 
 ### 5. Rương đầu tiên
 
 - Hướng dẫn bấm vào model trên đảo là nơi mở rương (model sẽ design sau).
-- Mua rương thường miễn phí. Mở ra thẻ **chó câu cá**, tặng luôn cả thẻ, không kèm mảnh.
+- Mua rương thường miễn phí. Mở ra thẻ **chó ném xương**, tặng luôn cả thẻ, không kèm mảnh.
 - UI chúc mừng unlock thẻ mới. Thẻ mới tự vào deck.
 
 ### 6. Trận thứ hai
@@ -97,7 +97,7 @@ Tính năng cứng, luôn chạy mỗi lần thua, không chỉ lần đầu.
   - Có sẵn đồ mà chưa lắp.
   - Đã lắp đủ đồ mà chưa lên màu.
   - Đủ mảnh mà chưa nâng sao (xem [PROGRESSION.md](PROGRESSION.md)).
-  - Có thẻ mới đủ điều kiện mở khóa, đủ nguyên liệu ghép đồ, bộ bài còn ô trống, có rương miễn phí.
+  - Có thẻ mới đủ điều kiện mở khóa, đủ nguyên liệu ghép đồ, bộ bài còn ô trống, đủ vàng mua rương.
 - Có điểm nâng cấp thì mũi tên chỉ vào nút dẫn tới đó. Không ép bấm.
 - Bấm theo thì tới màn nâng cấp, mũi tên chỉ tiếp vào đúng nút (nâng level, lắp đồ, nâng sao). Không ép bấm. Làm xong thì mũi tên tắt.
 - Các loại điểm nâng cấp có độ ưu tiên riêng để chọn cái nào.

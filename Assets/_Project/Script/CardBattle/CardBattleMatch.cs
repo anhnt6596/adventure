@@ -7,11 +7,12 @@ using UnityEngine.SceneManagement;
 using VContainer;
 using VContainer.Unity;
 
-public enum MatchState { Lobby, Preparing, Starting, Playing, Won, Lost }
+// Forming: a formation battle's drawing up, before the fight.
+public enum MatchState { Lobby, Preparing, Forming, Starting, Playing, Won, Lost }
 
 // One card-battle match: loads the map, runs mana and the hand, turns clicks into deployments, and decides
 // the result when a base falls.
-public class CardBattleMatch : IStartable, ITickable
+public partial class CardBattleMatch : IStartable, ITickable
 {
     const float PanSpeed = 12f;
     const float PanThreshold = 12f;   // screen pixels a press must travel before it pans instead of tapping
@@ -125,7 +126,10 @@ public class CardBattleMatch : IStartable, ITickable
         {
             if (c == null) continue;
             bool officer = c.kind == CardKind.Admiral;
-            if (!Collection.InDeck(c.id) && !(officer &&
+            bool troop = c.kind == CardKind.Troop;
+            // A formation battle is drawn up from every troop card the player has, not the deck's; nothing else is placed.
+            if (def.mode == LevelMode.Formation && !officer && !troop && c.kind != CardKind.Passive) continue;
+            if (!(def.mode == LevelMode.Formation && troop ? Collection.Owns(c.id) : Collection.InDeck(c.id)) && !(officer &&
                 (c.id == Collection.Officer(Collection.ActiveDeck, CardCollection.Seat.Left) ||
                  c.id == Collection.Officer(Collection.ActiveDeck, CardCollection.Seat.Right)))) continue;
             int cardLevel = Mathf.Max(1, Collection.Level(c.id));
@@ -204,10 +208,12 @@ public class CardBattleMatch : IStartable, ITickable
         World.Gear = card => (Collection.GearStats(card) + Collection.RankStats(card), Collection.Color(card.id));
         World.SkillCamera = SkillCamera;
         World.SkillCast += card => Collection.MarkSkillCast(card.id);
+        World.HeavyBlow += _ => _jolt.Play(JoltSize, JoltTime);
+        if (_camera != null) _camera.AddModifier(_jolt);
         World.GiantBone = _giantBone;
         World.GiantBoneDamage = _giantBoneDamage;
         World.Fishing = _fishing;
-        World.FishStray = !Intro;
+        World.FishStray = !Intro && !Formation;   // there is no meat to spend in one
         World.BaseCamp = _baseCamp;
         World.ArmorUp = _armorUp;
         if (_treasure != null)
@@ -256,6 +262,7 @@ public class CardBattleMatch : IStartable, ITickable
         {
             _camera.Pitch = _config.cameraPitch;
             _camera.Yaw = Mathf.Repeat(_config.cameraYaw, 360f);
+            _facing = new Vector2(_config.cameraPitch, _config.cameraYaw);
             _camera.Distance = _config.cameraDistance;
             // On the island the camera looks at the ground itself, as the Gallery's battle view and the arrival shot's
             // end do: no lift on the pivot, so the shot hands over without a jump.
@@ -301,7 +308,9 @@ public class CardBattleMatch : IStartable, ITickable
                     _pivot.position = new Vector3(at.x, 0f, at.z);
                     _camera.enabled = true;
                     _camera.SnapToTarget();
-                    if (State == MatchState.Preparing) BeginPlay();
+                    if (State != MatchState.Preparing) return;
+                    if (Formation) BeginForming();
+                    else BeginPlay();
                 };
                 // At noon, turning to the battle's own light as the camera comes to rest on it.
                 const float SunHome = 3f;
@@ -312,7 +321,14 @@ public class CardBattleMatch : IStartable, ITickable
             }
         }
         HeadStart(StartCountdown);
-        GetReady();
+        Arrived();
+    }
+
+    // The field is there and the ship is in: to be drawn up on, or to fight on after the Ready.
+    void Arrived()
+    {
+        if (Formation) BeginForming();
+        else GetReady();
     }
 
     void GetReady()
@@ -345,7 +361,7 @@ public class CardBattleMatch : IStartable, ITickable
     {
         if (World.Playing) return;
         World.Playing = true;
-        World.Waves.Start();
+        if (!Formation) World.Waves.Start();
     }
 
     // The match is on in so many seconds: the enemy sets out its head start before that.
@@ -374,7 +390,15 @@ public class CardBattleMatch : IStartable, ITickable
         if (State == MatchState.Preparing && _readyIn >= 0f && (_readyIn -= Time.deltaTime) <= 0f)
         {
             _readyIn = -1f;
-            GetReady();
+            Arrived();
+        }
+        if (State == MatchState.Forming)
+        {
+            World.Tick();
+            ReadKeys();
+            if (State == MatchState.Forming) Form();
+            Pan();
+            return;
         }
         if (State == MatchState.Starting)
         {
@@ -391,7 +415,12 @@ public class CardBattleMatch : IStartable, ITickable
         World.Tick();
         if (_focusRing != null && (Focused == null || !Focused.Health.IsAlive)) Focus(null);   // it fell
 
-        if (World.PlayerBase == null) End(MatchState.Lost);
+        if (Formation)
+        {
+            if (World.EnemiesStanding == 0) { if (EnemyBaseFell(Time.deltaTime)) End(MatchState.Won); }
+            else if (World.Allies.Count == 0) End(MatchState.Lost);
+        }
+        else if (World.PlayerBase == null) End(MatchState.Lost);
         else if (World.EnemyBase == null || World.Level.mode == LevelMode.Defend && World.Waves.Spent && World.EnemiesStanding == 0)
             End(MatchState.Won);
         if (State != MatchState.Playing) return;
@@ -413,11 +442,10 @@ public class CardBattleMatch : IStartable, ITickable
     public bool Playable(int slot)
     {
         var card = Hand?.Get(slot);
+        if (Formation && card != null && card.kind == CardKind.Troop) return State == MatchState.Forming && HasRoom(card);
         return card != null && Hand.Ready(slot) && Economy.CanAfford(CostOf(card));
     }
 
-    // The troops a troop card just put out, for whatever wants to watch them (a level's script).
-    public event Action<CardDef, System.Collections.Generic.IReadOnlyList<Troop>> TroopsDeployed;
     // A level that shows the skill off: the camera goes with every cast, whatever the player's setting.
     public bool AlwaysFollowSkills { get; set; }
 
@@ -435,6 +463,7 @@ public class CardBattleMatch : IStartable, ITickable
 
     public void Select(int slot)
     {
+        if (State == MatchState.Forming) { PickCard(slot); return; }
         if (slot >= 0 && slot == HutOnly) return;
         Dragging = false;
         var tapped = Hand?.Get(slot);
@@ -451,10 +480,7 @@ public class CardBattleMatch : IStartable, ITickable
                 else if (tapped.kind == CardKind.DragonPalm) World.StrikeCrowd(tapped);
                 else if (tapped.kind == CardKind.IceRain || tapped.kind == CardKind.Hounds) played = World.CastSkill(tapped);
                 else
-                {
-                    var troops = World.DeployFromBase(tapped);
-                    TroopsDeployed?.Invoke(tapped, troops);
-                }
+                    World.DeployFromBase(tapped);
                 if (played) Hand.Play(slot);
             }
             return;
@@ -473,6 +499,7 @@ public class CardBattleMatch : IStartable, ITickable
     public void DebugEnd(bool won)
     {
         if (State != MatchState.Playing) return;
+        if (Formation) { End(won ? MatchState.Won : MatchState.Lost); return; }
         var loser = won ? World.EnemyBase : World.PlayerBase;
         if (won && Level.mode == LevelMode.Defend || loser == null) End(won ? MatchState.Won : MatchState.Lost);
         else loser.Health.TakeDamage(1e9f, null);
@@ -482,6 +509,8 @@ public class CardBattleMatch : IStartable, ITickable
     const float Aftermath = 1.2f;         // seconds the camera stays on what is left
     const float FinaleDistance = 22f;
     readonly ShakeModifier _shake = new ShakeModifier();
+    const float JoltSize = 0.05f, JoltTime = 0.18f;
+    readonly ShakeModifier _jolt = new ShakeModifier();   // a troop's heavy blow, felt lightly
     float _finale;
     bool _fallen;
     public bool FinaleOver => _finale <= 0f;
@@ -603,6 +632,25 @@ public class CardBattleMatch : IStartable, ITickable
         _followSpeed = Vector3.zero;
         _glide.Stop();
         _followZoom = 0f;
+        _untilThere = false;
+    }
+
+    // Eases over to a spot and a distance, turning to a pitch and a yaw (the battle's own when none), and is the
+    // player's again once there.
+    bool _untilThere;
+    void EaseCamera(Vector3 at, float distance, Vector2? facing = null)
+    {
+        FollowWithCamera(() => at, distance);
+        _facing = facing ?? new Vector2(_config.cameraPitch, _config.cameraYaw);
+        _untilThere = true;
+    }
+
+    Vector2 _facing, _turning;   // pitch and yaw it turns to, and how fast it is doing so
+    void TurnCamera(float dt)
+    {
+        if (_camera == null || dt <= 0f) return;
+        _camera.Pitch = Mathf.SmoothDampAngle(_camera.Pitch, _facing.x, ref _turning.x, FollowTime, Mathf.Infinity, dt);
+        _camera.Yaw = Mathf.SmoothDampAngle(_camera.Yaw, _facing.y, ref _turning.y, FollowTime, Mathf.Infinity, dt);
     }
 
     public void ReleaseCamera()
@@ -640,12 +688,15 @@ public class CardBattleMatch : IStartable, ITickable
     // True while the camera is held by a follow.
     bool CameraHeld()
     {
-        if (_follow == null) return false;
         float dt = Time.unscaledDeltaTime;
+        TurnCamera(dt);
+        if (_follow == null) return false;
         if (dt <= 0f) return true;
         if (_follow() is Vector3 at) _followAt = new Vector3(at.x, 0f, at.z);
         _pivot.position = Framed(Vector3.SmoothDamp(_pivot.position, _followAt, ref _followSpeed, FollowTime, Mathf.Infinity, dt));
         _camera.Distance = Mathf.SmoothDamp(_camera.Distance, _followDistance, ref _followZoom, FollowTime, Mathf.Infinity, dt);
+        // By its speed, not by where it is: the map's edge may keep it short of the spot.
+        if (_untilThere && Mathf.Abs(_camera.Distance - _followDistance) < 0.05f && _followSpeed.magnitude < 0.05f) ReleaseCamera();
         return true;
     }
 
@@ -655,7 +706,7 @@ public class CardBattleMatch : IStartable, ITickable
         bool held = CameraHeld();
 
         var pointer = Pointer.current;
-        if (pointer != null && !Dragging)
+        if (pointer != null && !Dragging && _pressed < 0)
         {
             Vector2 screen = pointer.position.ReadValue();
             if (pointer.press.wasPressedThisFrame)
@@ -740,6 +791,13 @@ public class CardBattleMatch : IStartable, ITickable
 
     public bool BeginDrag(int slot)
     {
+        if (State == MatchState.Forming)
+        {
+            if (!HasRoom(Hand.Get(slot))) return false;
+            LetGo();
+            Selected = slot;
+            return Dragging = true;
+        }
         if (State != MatchState.Playing || !Playable(slot)) return false;
         var card = Hand.Get(slot);
         if (PlayedOnTap(card))
@@ -764,6 +822,7 @@ public class CardBattleMatch : IStartable, ITickable
     public void EndDrag()
     {
         if (!Dragging) return;
+        if (State == MatchState.Forming) { DropCard(); return; }
         Dragging = false;
         var pointer = Pointer.current;
         if (pointer == null || !TryPlace(pointer.position.ReadValue())) Select(-1);
@@ -881,8 +940,8 @@ public class CardBattleMatch : IStartable, ITickable
             case CardKind.Troop when World.DeckDrops:
                 // Dragged onto the ship: up on a hut as a defender, or down on the fore deck where it was dropped.
                 int hut = HutUnder(card, screen);
-                var troops = hut >= 0 ? World.PostDefender(card, hut) : World.DeployOnDeck(card, at);
-                TroopsDeployed?.Invoke(card, troops);
+                if (hut >= 0) World.PostDefender(card, hut);
+                else World.DeployOnDeck(card, at);
                 break;
             case CardKind.Fishing: World.FillFishSlot(card, FishSlotUnder(screen)); break;
             default: World.DeployTroops(card, at); break;

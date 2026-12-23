@@ -4,9 +4,15 @@ Việc sắp làm và câu hỏi còn mở. Xong việc nào thì **xóa** khỏ
 
 ## Đang làm / làm tiếp
 
+0. **Lối đánh dàn trận** ([BATTLE.md](../design/BATTLE.md#dàn-trận)). Còn lại:
+   - Đưa màn 2 đến 10 sang dàn trận (trận tutorial và màn 1 đã xong); viết lại [FTUE.md](../design/FTUE.md) từ trận thứ hai.
+   - Ba Đô đốc cùng có nút skill trong trận; bỏ vai Thủy sư khỏi màn chuẩn bị, bảng kĩ năng và [UI_DESIGN.md](../design/UI_DESIGN.md).
+   - Bản đồ mở sẵn vào trận kế tiếp sau khi thắng.
+   - Kĩ năng và nội tại của Cún Liệng Xương, Cún Nện Đất, Cún Giật Cần, Cún Phù Thủy.
+   - Đo thời gian vào trận trên điện thoại.
 1. **Thiết kế và cân bằng đoạn đầu game** ([FTUE.md](../design/FTUE.md)). Dựng cảnh theo [danh sách bên dưới](#cảnh-cần-dựng).
    - **Thống nhất lưu tiến độ FTUE.** Rà soát các cờ hoàn thành trong `CardCollection` và cơ chế lưu từng bước của `TutorialService` để mỗi mốc chỉ có một nơi quản lý. Kiểm tra với save cũ và khi thoát giữa chừng rồi vào lại để tránh lặp hướng dẫn đã xong, bỏ sót bước hoặc nhận thưởng trùng.
-2. **Gọi quân, quân trên chòi, câu cá**: làm và cân bằng theo [BATTLE.md](../design/BATTLE.md) (Gọi quân, Quân thủ thành trên chòi, Câu cá).
+2. **Quân trên chòi, câu cá**: chờ câu hỏi mở 11.
 3. **Skill Đô đốc đầu tiên** theo [BATTLE.md](../design/BATTLE.md#đô-đốc). Chờ người dùng ra lệnh bắt đầu.
 4. **UI**: theo [UI_PLAN.html](../UI_PLAN.html), mỗi buổi một nhóm nhỏ.
    - Màn hình game chính: lobby với đảo vương quốc chó xoay, khuôn trang (tiêu đề trang, tiền tệ).
@@ -25,7 +31,7 @@ Theo [STORY.md](../design/STORY.md). Mỗi dòng là một đoạn người chơ
 
 | Đợt | Cảnh | Hình ảnh và điểm chuyển cần kiểm tra |
 | --- | --- | --- |
-| Đầu game | 03 · Cập đảo mèo | Nối vào cảnh cập bến có sẵn, chuyển từ thoại sang hướng dẫn gọi quân và dùng skill. Thắng trận thì về cảng. |
+| Đầu game | 03 · Cập đảo mèo | Nối vào cảnh cập bến có sẵn, chuyển từ thoại sang hướng dẫn dàn trận và dùng skill. Thắng trận thì về cảng. |
 | Đầu game | 04 · Lần đầu về nhà | Từ ngoài khơi vào, bay quanh đảo, về cảng. Bô lão, nhà sát nước, bãi đá ngập, chuyện lãnh chúa Mun. Bệ trống chỉ lướt qua. Kết thúc tại hướng dẫn rương đầu tiên. |
 | Hành trình | 05 · Thu hồi mảnh | Dùng lại cảnh căn cứ có mảnh phía sau, trao mảnh, cập nhật bệ ở nhà và thay đổi đường bờ. Có trạng thái trước và sau để so sánh. |
 | Hành trình | 06 · Tuyến biển quen | Dùng cùng góc máy và mốc nhận diện cho những lần đi qua sương và lúc sương tan. |
@@ -48,7 +54,11 @@ Trước khi dựng chi tiết, chạy thử chuỗi 01–04 theo hai đường 
 4. **Chưởng Rồng của Bang chủ** thay Đô đốc hỏa lực: còn giữ luật cũ của hỏa lực không (bấm nhắm địch đi xa nhất, kéo tay chọn chỗ, không có địch thì đánh nhà chính, thay thẻ thả bom)? Bang chủ màu gì? Đô đốc hỏa lực (cam) và boss mèo Cái Bang còn trong game không?
 5. **Mini game trên đảo**: phần nào của đảo có trò gì, làm phần nào trước? Quà xịn lần đầu trong ngày tính riêng từng trò hay chung cả đảo, mỗi lần bao nhiêu?
 6. **Sát thương lên địch bị đóng băng**, chọn một: (a) tỉ lệ thuộc về từng Đô đốc hay kỹ năng, nhiều nguồn cùng đóng băng một con thì lấy tỉ lệ cao nhất; (b) đóng băng luôn nhận gấp đôi sát thương, tăng cấp chỉ tăng thời gian đóng băng.
-7. **Nội tại Đô đốc**: điều kiện mở khóa là gì? Nội tại 1 của Bang chủ (Chưởng Rồng vỡ thành 5 rồng con) gắn với kĩ năng Thủy sư, mà nội tại chỉ chạy ở ghế sau: nó còn là nội tại hay thành nâng cấp của Chưởng Rồng?
+7. **Nội tại Đô đốc**: điều kiện mở khóa là gì? Nội tại 1 của Bang chủ (Chưởng Rồng vỡ thành 5 rồng con) gắn với chính kĩ năng của mình: nó là nội tại hay là nâng cấp của Chưởng Rồng?
 8. **Khi nào kể chuyện bảo vật**: bô lão nói về ngày mèo cướp bảo vật và 12 mảnh ở mốc nào? Giai đoạn 1 (lãnh chúa Mun) gồm bao nhiêu màn, thắng Mun có lấy được mảnh nào không?
 9. **Chó săn của Tù trưởng**: từ 2 con ban đầu, con tiếp theo mở khóa bằng gì: cấp Đô đốc, màu thẻ, hay cách khác?
 10. **Bảng nâng cấp** ([GAME.md](../design/GAME.md#bảng-nâng-cấp)): hình cây (đề xuất: vài trục thẳng, rẽ đôi rồi gộp, chỗ rẽ chọn 1 và đổi lại được; hay nâng được hết)? Trận lớn (thắng lần đầu cho điểm nâng cấp) là trận nào: trận boss, hay cứ mỗi mấy màn một trận? Ô deck mở dần (câu 3) mở bằng bảng này hay cách khác? Node khác: số thịt nhảy lên boong mỗi phút, nhà tự hồi máu, nhà bắn trả, thêm chỗ đứng chòi, thêm chòi, thẻ đầu trận miễn phí.
+11. **Dàn trận và phần cũ**: thịt, thẻ Action, câu cá, chòi, các mode Công thành, Tử thủ, Phá trước hạn còn vai trò gì? [BATTLE.md](../design/BATTLE.md) và [GAME.md](../design/GAME.md) vẫn ghi luật cũ của các phần này. Màn 1 đã bỏ đoạn dạy câu cá, rương đầu tiên tặng chó ném xương.
+12. **Dàn trận, luật nhỏ**: Mỗi loại quân chiếm bao nhiêu sức chứa, tăng sức chứa bằng cách nào? Thẻ bầy ra mấy con một ô? Boss chiếm mấy ô? Có cần 4 hàng để quân sau lên tiếp không? Hai bên đánh mãi không xong thì sao? Sao của trận tính theo gì (đang tính theo máu nhà mình, mà nhà mình không còn bị đánh nên thắng là 3 sao)?
+13. **Mở khóa kĩ năng của quân** bằng gì? Đang chạy thử: lên màu xanh lá.
+14. **Thưởng màn 1**: đang là mảnh chó ném xương, mà rương đầu tiên đã tặng thẻ này. Đổi sang mảnh con nào để còn đoạn dạy mở khóa thẻ ([FTUE.md](../design/FTUE.md), mục 7)?

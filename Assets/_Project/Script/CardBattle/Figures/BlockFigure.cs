@@ -8,7 +8,7 @@ using UnityEngine;
 //
 // Built in body heights: the feet are at 0 and the top of the head at about 1, and the root's scale turns
 // that into world units. Each species is a builder that lays its boxes on the bones (see Dog and Cat).
-public class BlockFigure : MonoBehaviour, ISwingView
+public class BlockFigure : MonoBehaviour, IHeavySwingView
 {
     const float TurnSpeed = 720f;      // degrees a second
     const float Stride = 0.9f;         // ground one full step cycle covers, in body heights
@@ -35,6 +35,14 @@ public class BlockFigure : MonoBehaviour, ISwingView
         { Out = 57f, OutL = 25f, Hand = -68f, Tilt = 11f, Twist = 12f, LegL = -24f, LegR = 16f, Ahead = -0.05f, Lift = -0.015f };
     static readonly Pose BatStrike = new Pose(-81f, 40f, 0f, 18f)
         { Out = 12f, OutL = 25f, Hand = -21f, Tilt = -25f, Twist = -3f, LegL = -36f, LegR = 34f, Ahead = 0.13f, Lift = -0.045f };
+    // The bat's heavy blow: heaved straight up over the head in both paws, the body reared back, held there, then brought
+    // down in front with the whole weight behind it.
+    static readonly Pose HeavyBatWindUp = new Pose(-168f, -160f, 0f, -20f)
+        { Out = 14f, OutL = 10f, Hand = -30f, LegL = -20f, LegR = 18f, Ahead = -0.07f };
+    static readonly Pose HeavyBatStrike = new Pose(-78f, -62f, 0f, 26f)
+        { Out = 2f, OutL = 6f, Hand = -34f, LegL = -38f, LegR = 34f, Ahead = 0.15f, Lift = -0.055f };
+    const float HeavyRaise = 0.42f;    // of the wind-up: the rest of it is the pause at the top
+    const float HeavyHold = 0.24f;     // the bone stays where it came down
     // A brute's fists: hung low and a little out, heaved up over the head with the body reared back, then driven into
     // the ground ahead with its whole weight over them.
     static readonly Pose PoundRest = new Pose(-8f, -8f, 0f, 0f) { Out = 7f, OutL = 7f };
@@ -633,8 +641,16 @@ public class BlockFigure : MonoBehaviour, ISwingView
         if (direction.sqrMagnitude > 1e-6f) _aim = direction.normalized;
     }
 
+    bool _heavy;   // the blow under way is a heavy one
+    public void HeavyWindUp(Vector3 direction, float duration)
+    {
+        WindUp(direction, duration);
+        _heavy = true;
+    }
+
     public void WindUp(Vector3 direction, float duration)
     {
+        _heavy = false;
         Aim(direction);
         if (_hound != null) { _hound.Bite(); return; }
         if (Holding == Hold.Crossbow) return;   // already levelled: nothing to draw back
@@ -832,6 +848,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
         {
             case Hold.Slam: windUp = SlamWindUp; strike = SlamStrike; break;
             case Hold.Slap: windUp = SlapWindUp; strike = SlapStrike; break;
+            case Hold.Bat when _heavy: windUp = HeavyBatWindUp; strike = HeavyBatStrike; break;
             case Hold.Bat: windUp = BatWindUp; strike = BatStrike; break;
             case Hold.Pound: windUp = PoundWindUp; strike = PoundStrike; break;
             case Hold.Cast: windUp = CastWindUp; strike = CastStrike; break;
@@ -849,7 +866,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
                 float fall = Holding == Hold.Butt ? ButtTime : SlamTime;
                 float up = Mathf.Max(0.01f, _windTime - fall), down = Mathf.Clamp01((_swingT - up) / fall);
                 pose = down > 0f ? Pose.Lerp(windUp, strike, down * down)
-                    : Pose.Lerp(rest, windUp, Mathf.SmoothStep(0f, 1f, _swingT / (up * 0.8f)));
+                    : Pose.Lerp(rest, windUp, Mathf.SmoothStep(0f, 1f, _swingT / (up * (_heavy ? HeavyRaise : 0.8f))));
                 if (_swingT > _windTime + StaleWindUp) Recover(strike);
                 return;
             }
@@ -875,7 +892,7 @@ public class BlockFigure : MonoBehaviour, ISwingView
                     return;
                 }
                 pose = strike;
-                if (_swingT >= (Holding == Hold.Pound ? PoundHold : Holding == Hold.Cast ? CastHold : Holding == Hold.Butt ? ButtHold : SlamTime + HoldTime)) Recover(strike);
+                if (_swingT >= (_heavy ? HeavyHold : Holding == Hold.Pound ? PoundHold : Holding == Hold.Cast ? CastHold : Holding == Hold.Butt ? ButtHold : SlamTime + HoldTime)) Recover(strike);
                 return;
             }
             case Swing.Recover:
@@ -916,11 +933,20 @@ public class BlockFigure : MonoBehaviour, ISwingView
         if (!_fading) StartFade();
         if (gone >= 1f) { Destroy(gameObject); return; }
 
-        if (_block == null) _block = new MaterialPropertyBlock();
-        _block.SetFloat(FadeId, 1f - gone);
-        foreach (var r in _renderers)
-            if (r != null) r.SetPropertyBlock(_block);
-        foreach (var model in _models) model.Fade = 1f - gone;
+        Fade = 1f - gone;
+    }
+
+    // 1 solid, 0 gone.
+    public float Fade
+    {
+        set
+        {
+            if (_block == null) _block = new MaterialPropertyBlock();
+            _block.SetFloat(FadeId, value);
+            foreach (var r in _renderers)
+                if (r != null) r.SetPropertyBlock(_block);
+            foreach (var model in _models) model.Fade = value;
+        }
     }
 
     void StartFade() => _fading = true;

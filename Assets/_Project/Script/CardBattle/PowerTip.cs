@@ -24,7 +24,7 @@ public sealed class PowerTip
             ?? For(TipKind.LevelUp, deck.FirstOrDefault(cards.CanUpgrade))
             ?? (cards.Deck.Count < cards.DeckSize
                 ? For(TipKind.Deck, config.deck.FirstOrDefault(c => cards.CanEquipCard(c) && cards.Owns(c.id) && !cards.InDeck(c.id))) : null)
-            ?? (config.chests.Any(c => c != null && c.inShop && cards.LevelOpen(c.shopAfterLevel) && cards.ChestReady(c))
+            ?? (config.chests.Any(c => c != null && c.inShop && cards.LevelOpen(c.shopAfterLevel) && cards.CanOpenChest(c))
                 ? new PowerTip { Kind = TipKind.Chest } : null);
     }
 

@@ -137,12 +137,12 @@ public static class CardFace
     const int Grades = 5;   // W G B P O: the grades the face has colors for
 
     // zoom: the face's size against its full one. unlock: given, a locked card with enough shards shows UNLOCK in
-    // place of its shard bar, doing this.
-    public static VisualElement Card(CardDef card, CardCollection cards, float zoom = 1f, Action unlock = null)
+    // place of its shard bar, doing this. priced: with its meat cost, where meat is what it is played for.
+    public static VisualElement Card(CardDef card, CardCollection cards, float zoom = 1f, Action unlock = null, bool priced = true)
     {
         bool owned = cards.Owns(card.id);
         int step = cards.Color(card.id);
-        bool cost = HasCost(card);
+        bool cost = priced && HasCost(card);
 
         var root = new VisualElement();
         root.AddToClassList("card");

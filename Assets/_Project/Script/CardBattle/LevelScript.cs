@@ -25,15 +25,14 @@ public sealed class LevelContext
     public VisualElement Overlay { get; }
     // The HUD slides in, all but the admiral's skill; in a level that does not show them at once by itself (the intro).
     public Func<CancellationToken, UniTask> RevealHud { get; }
-    // The hand bar slides down and stays away; the admiral's skill is not part of it.
-    public Func<CancellationToken, UniTask> HideHand { get; }
     // The admiral's skill slides in.
     public Func<CancellationToken, UniTask> RevealSkill { get; }
+    // A formation battle's button that starts the fight; null in any other.
+    public VisualElement FightButton { get; }
 
     public LevelContext(CardBattleMatch match, int index, bool cleared, Func<string, VisualElement> cardFace,
         VisualElement overlay, Func<CancellationToken, UniTask> revealHud,
-        Func<CancellationToken, UniTask> hideHand,
-        Func<CancellationToken, UniTask> revealSkill)
+        Func<CancellationToken, UniTask> revealSkill, VisualElement fightButton)
     {
         Match = match;
         Index = index;
@@ -41,8 +40,8 @@ public sealed class LevelContext
         CardFace = cardFace;
         Overlay = overlay;
         RevealHud = revealHud;
-        HideHand = hideHand;
         RevealSkill = revealSkill;
+        FightButton = fightButton;
     }
 }
 

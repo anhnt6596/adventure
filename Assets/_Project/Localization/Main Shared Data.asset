@@ -211,6 +211,18 @@ MonoBehaviour:
     m_Key: guide.deploy
     m_Metadata:
       m_Items: []
+  - m_Id: 466364784480256
+    m_Key: guide.form.card
+    m_Metadata:
+      m_Items: []
+  - m_Id: 466364826423296
+    m_Key: guide.form.place
+    m_Metadata:
+      m_Items: []
+  - m_Id: 466364826423298
+    m_Key: guide.form.fight
+    m_Metadata:
+      m_Items: []
   - m_Id: 1453752351
     m_Key: guide.admiral.fire
     m_Metadata:
@@ -991,6 +1003,10 @@ MonoBehaviour:
     m_Key: hud.chest.basic
     m_Metadata:
       m_Items: []
+  - m_Id: 494823715934208
+    m_Key: hud.chest.premium
+    m_Metadata:
+      m_Items: []
   - m_Id: 1457946699
     m_Key: hud.card
     m_Metadata:
@@ -1013,6 +1029,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1457946704
     m_Key: hud.poor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 466364834811904
+    m_Key: hud.full
     m_Metadata:
       m_Items: []
   - m_Id: 1457946705
@@ -1343,10 +1363,6 @@ MonoBehaviour:
     m_Key: shop.shards
     m_Metadata:
       m_Items: []
-  - m_Id: 322623555141633
-    m_Key: shop.sure
-    m_Metadata:
-      m_Items: []
   - m_Id: 322623555141634
     m_Key: shop.free
     m_Metadata:
@@ -1357,6 +1373,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 322623555141636
     m_Key: shop.wait
+    m_Metadata:
+      m_Items: []
+  - m_Id: 494823753682944
+    m_Key: shop.left
     m_Metadata:
       m_Items: []
   - m_Id: 322623555141637
@@ -1553,6 +1573,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 361919033016320
     m_Key: skill.dragonPalm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141633
+    m_Key: shop.sure
+    m_Metadata:
+      m_Items: []
+  - m_Id: 466364826423297
+    m_Key: guide.form.more
     m_Metadata:
       m_Items: []
   - m_Id: 1453752398

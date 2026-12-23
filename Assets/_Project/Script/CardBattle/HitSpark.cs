@@ -15,6 +15,17 @@ public static class HitSpark
         body.Died += source => Show(body, source, height);
     }
 
+    // A heavy blow's: a bigger burst thrown out all round.
+    public static void Heavy(Vector3 at)
+    {
+        var sparks = Spray.Create(Life * 1.6f, 4f);
+        for (int i = 0; i < 16; i++)
+        {
+            Vector3 dir = (Random.onUnitSphere + Vector3.up * 0.5f).normalized;
+            sparks.Add(at, dir * Random.Range(1.8f, 3.4f), Random.Range(0.06f, 0.11f), i % 2 == 0 ? Spark : SparkHot);
+        }
+    }
+
     static void Show(Damageable body, object source, float height)
     {
         if (body == null) return;

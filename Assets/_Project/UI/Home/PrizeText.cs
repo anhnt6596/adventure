@@ -19,6 +19,7 @@ public static class PrizeText
     public static string ChestName(ChestDef chest) => chest.id switch
     {
         "basic" => L.Text("hud.chest.basic"),
+        "premium" => L.Text("hud.chest.premium"),
         "great" => L.Text("wheel.great"),
         _ => chest.displayName
     };

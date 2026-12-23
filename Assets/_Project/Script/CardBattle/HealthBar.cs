@@ -2,7 +2,8 @@ using UnityEngine;
 
 // A bar over anything that can be hurt. Hidden at full health; the first hit fades it in. The part just lost
 // lingers as a pale trail and then drains, so a hit reads even when it was small. On death it empties where its
-// owner fell: its health drops to nothing the usual way while the bar fades out.
+// owner fell: its health drops to nothing the usual way while the bar fades out. One with a skill has its mana on a thin
+// bar right under it, and shows both as soon as there is any.
 public class HealthBar : MonoBehaviour
 {
     const float FadeTime = 0.2f;
@@ -14,7 +15,9 @@ public class HealthBar : MonoBehaviour
     static readonly int ColorId = Shader.PropertyToID("_BaseColor");
 
     Damageable _health;
-    Transform _back, _trail, _fill;
+    const float ManaHeight = 0.6f;     // of the health's
+    Transform _back, _trail, _fill, _manaFill;
+    System.Func<float> _mana;
     Renderer[] _renderers;
     Color[] _colors;
     MaterialPropertyBlock _block;
@@ -22,7 +25,8 @@ public class HealthBar : MonoBehaviour
     Camera _view;
 
     // Sized off the object it rides: as wide as its hit circle, just above its tallest renderer.
-    public static void Attach(Damageable health, float gap = DefaultGap)
+    // mana: its share of full, for one that has any.
+    public static void Attach(Damageable health, float gap = DefaultGap, System.Func<float> mana = null)
     {
         var owner = health.transform;
         float top = owner.position.y;
@@ -41,11 +45,26 @@ public class HealthBar : MonoBehaviour
         bar._back = bar.Quad(new Vector3(bar._width + height * 0.4f, height * 1.4f, 1f), 0f);
         bar._trail = bar.Quad(new Vector3(bar._width, height, 1f), -Depth);
         bar._fill = bar.Quad(new Vector3(bar._width, height, 1f), -2f * Depth);
-        bar._renderers = new[] { bar._back.GetComponent<Renderer>(), bar._trail.GetComponent<Renderer>(), bar._fill.GetComponent<Renderer>() };
+        var parts = new System.Collections.Generic.List<Transform> { bar._back, bar._trail, bar._fill };
+        var colors = new System.Collections.Generic.List<Color> { BattleColors.HealthBack, BattleColors.HealthTrail, fill };
+        if (mana != null)
+        {
+            bar._mana = mana;
+            float thin = height * ManaHeight, below = -(height * 1.4f + thin) * 0.5f;
+            var back = bar.Quad(new Vector3(bar._width + height * 0.4f, thin + height * 0.4f, 1f), 0f);
+            bar._manaFill = bar.Quad(new Vector3(bar._width, thin, 1f), -Depth);
+            back.localPosition += Vector3.up * below;
+            bar._manaFill.localPosition += Vector3.up * below;
+            parts.Add(back);
+            parts.Add(bar._manaFill);
+            colors.Add(BattleColors.HealthBack);
+            colors.Add(BattleColors.Mana);
+        }
+        bar._renderers = parts.ConvertAll(p => p.GetComponent<Renderer>()).ToArray();
         // Transparent quads are otherwise sorted by distance, and the scaled trail's centre can come out nearer
         // than the fill's, drawing the trail over the whole bar. Fixed order: back, trail, fill.
         for (int i = 0; i < bar._renderers.Length; i++) bar._renderers[i].sortingOrder = BarSortingOrder + i;
-        bar._colors = new[] { BattleColors.HealthBack, BattleColors.HealthTrail, fill };
+        bar._colors = colors.ToArray();
         bar._block = new MaterialPropertyBlock();
         bar.Apply();
         // Let go of the owner the moment the health runs out: the owner is destroyed at once on death. Before Died,
@@ -92,7 +111,7 @@ public class HealthBar : MonoBehaviour
             if (_health == null) return;
             float max = _health.MaxHp;
             frac = max > 0f ? Mathf.Clamp01(_health.Hp / max) : 0f;
-            bool hurt = frac < 0.999f && _health.IsAlive;
+            bool hurt = (frac < 0.999f || _mana != null && _mana() > 0f) && _health.IsAlive;
             // Shows at once on the first hit; only the fade-out at full health is gradual.
             _shown = hurt ? 1f : Mathf.MoveTowards(_shown, 0f, Time.deltaTime / FadeTime);
         }
@@ -102,6 +121,7 @@ public class HealthBar : MonoBehaviour
 
         Span(_fill, frac);
         Span(_trail, _trailFrac);
+        if (_mana != null) Span(_manaFill, _dead >= 0f ? 0f : _mana());
 
         if (_view == null) _view = Camera.main;
         if (_view != null) transform.rotation = _view.transform.rotation;

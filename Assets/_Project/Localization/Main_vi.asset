@@ -1762,6 +1762,34 @@ MonoBehaviour:
     m_Localized: "\u0110\u1EE7 m\u1EA3nh m\u1EDF th\u1EBB m\u1EDBi r\u1ED3i! M\u1EDF menu n\xE0o!"
     m_Metadata:
       m_Items: []
+  - m_Id: 466364784480256
+    m_Localized: "Ch\u1EA1m v\xE0o th\u1EBB {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 466364826423296
+    m_Localized: "Ch\u1EA1m v\xE0o \xF4 mu\u1ED1n cho n\xF3 \u0111\u1EE9ng"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 466364826423297
+    m_Localized: "\u0110\u1EB7t n\u1ED1t m\u1EA5y con c\xF2n l\u1EA1i, \xF4 n\xE0o c\u0169ng \u0111\u01B0\u1EE3c"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 466364826423298
+    m_Localized: "X\u1EBFp xong r\u1ED3i! B\u1EA5m \u0110\xE1nh n\xE0o"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 466364834811904
+    m_Localized: "T\xE0u \u0111\u1EA7y r\u1ED3i"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 494823715934208
+    m_Localized: "R\u01B0\u01A1ng cao c\u1EA5p"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 494823753682944
+    m_Localized: "H\xF4m nay c\xF2n {0}/{1} l\u01B0\u1EE3t"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

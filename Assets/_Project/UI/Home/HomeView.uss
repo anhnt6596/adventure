@@ -507,16 +507,10 @@
 }
 .offer__name { margin: 0; padding: 0; font-size: 50px; color: #552515; white-space: normal; -unity-text-align: middle-center; }
 .offer__show { flex-grow: 1; align-self: stretch; margin: 16px 0; align-items: center; justify-content: center; background-color: #ffcf73; border-width: 5px; border-color: #c98a4b; border-radius: 26px; overflow: hidden; }
-.offer--many .offer__show { background-color: #cda2ff; border-color: #7a4bb0; }
 .offer__light { position: absolute; width: 620px; height: 460px; -unity-background-image-tint-color: rgba(255, 252, 225, 0.9); }
 .offer__pile { width: 480px; height: 300px; }
 .offer__pile .chest-picture { position: absolute; }
-.offer__times { position: absolute; right: 22px; top: 12px; margin: 0; padding: 0; font-size: 76px; color: white; -unity-text-outline-width: 6px; -unity-text-outline-color: #402339; }
 .offer__inside { margin: 0; padding: 0; font-size: 36px; color: #66371f; -unity-font-style: bold; -unity-text-align: middle-center; white-space: normal; }
-.offer__chances { flex-direction: row; justify-content: center; margin: 12px 0 4px; }
-.offer__chance { flex-direction: row; align-items: center; height: 56px; margin: 0 8px; padding: 0 18px; background-color: #ffdf9f; border-width: 4px; border-color: #c98a4b; border-radius: 28px; }
-.offer__chance Label { margin: 0 0 0 10px; padding: 0; font-size: 28px; color: #552515; }
-.offer__star { width: 34px; height: 34px; margin: 0 1px; background-image: url("../Icons/prize-star.svg"); -unity-background-scale-mode: scale-to-fit; }
 .offer__timer { height: 46px; margin: 4px 0 8px; padding: 0; font-size: 30px; color: #8a4d2c; -unity-text-align: middle-center; }
 .offer .btn { align-self: stretch; height: 104px; font-size: 42px; }
 .offer .btn .btn__label { font-size: 42px; }

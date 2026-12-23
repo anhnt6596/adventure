@@ -304,7 +304,7 @@ Mockups: `ui-mockups/quests.html` and `ui-mockups/achievements.html`.
   Log in, open one chest, spin once, play three battles, win once, defeat 30 cats, play 20 cards and finish
   two battles with an admiral. One battle can advance several quests. Replaying old stages counts.
 - Each daily quest has its own reward. There are no extra completion milestones. Reward amounts are provisional.
-  Check that a free chest and spin are available daily and no quest requires a purchase, ad, specific card
+  Check that a free spin is available daily and no quest requires a purchase, ad, specific card
   or new stage. Test whether the admiral task feels redundant with playing three battles.
 - Achievements use a scrolling list with filters for journey, collection, battles and upgrades. Track player level
   separately from campaign stage. Count unique owned cards separately from shards.

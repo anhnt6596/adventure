@@ -8,7 +8,7 @@ Mỗi chủ đề có đúng **một** file. Quy tắc giữ docs: xem [CLAUDE.m
 | --- | --- |
 | [GAME.md](design/GAME.md) | Tổng quan: mục tiêu thiết kế, con tàu, mode chơi, meta |
 | [STORY.md](design/STORY.md) | Cốt truyện và các chi tiết gợi mở |
-| [BATTLE.md](design/BATTLE.md) | Luật trong trận: thịt, deck, dùng thẻ, gọi quân, chòi, câu cá, Đô đốc |
+| [BATTLE.md](design/BATTLE.md) | Luật trong trận: dàn trận, kĩ năng quân, thịt, deck, dùng thẻ, chòi, câu cá, Đô đốc |
 | [PROGRESSION.md](design/PROGRESSION.md) | Nâng cấp thẻ (level, sao, màu, tiến hóa), mở khóa, phần thưởng |
 | [FTUE.md](design/FTUE.md) | Đầu game: kịch bản mở đầu và các trigger |
 | [UI_DESIGN.md](design/UI_DESIGN.md) | Giao diện đã chốt |

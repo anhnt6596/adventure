@@ -1,6 +1,6 @@
 # Game — tổng quan
 
-> Xây vương quốc chó, mang bộ thẻ của mình lên tàu chèo đi chinh phạt các vương quốc mèo trong những trận tự động khoảng 2 phút, can thiệp bằng thẻ Action.
+> Xây vương quốc chó, mang bộ thẻ của mình lên tàu chèo đi chinh phạt các vương quốc mèo dàn quân trên boong, bấm Đánh rồi xem hai bên tự đánh, can thiệp bằng kĩ năng của Đô đốc.
 
 Luật trong trận: [BATTLE.md](BATTLE.md). Nâng cấp thẻ và phần thưởng: [PROGRESSION.md](PROGRESSION.md). Đoạn đầu game: [FTUE.md](FTUE.md). Giao diện: [UI_DESIGN.md](UI_DESIGN.md).
 
@@ -33,7 +33,7 @@ Luật đi kèm: không draw/shuffle, không điều khiển lính, chiến trư
 - Đảo mèo nào cũng có nhà chính và đường từ nhà chính ra cầu ở cùng một chỗ. Phần còn lại là cảnh riêng của từng đảo, không có ô xây.
 - Đảo là đảo, tàu là tàu. Đảo vương quốc chó là nhà (sảnh); người chơi ra trận bằng con tàu.
 - Dãy bên phải tàu là dãy câu cá (xem [BATTLE.md](BATTLE.md#câu-cá)).
-- Chỗ chưa mở khóa nhìn khác hẳn trên tàu, mở xong tàu đổi theo. Ghế Đô đốc phụ chưa mở thì cửa chỗ ngồi đóng.
+- Chỗ chưa mở khóa nhìn khác hẳn trên tàu, mở xong tàu đổi theo. Ghế Đô đốc chưa mở thì cửa chỗ ngồi đóng.
 - Bốn con chó chèo tàu: chỉ là animation chuyển màn.
 
 ## Mode chơi
@@ -58,6 +58,6 @@ Mỗi trận khoảng 120 giây.
 - Người chơi kiếm điểm nâng cấp, tiêu vào các node của bảng nâng cấp. Node xếp theo nhánh: nâng node trước mới mở node sau.
 - Điểm nâng cấp có được khi thắng lần đầu một trận lớn.
 - Bảng chỉ nâng thứ không thuộc thẻ nào. Chỉ số và khả năng của quân, Đô đốc, chó câu cá nâng qua thẻ, không qua bảng.
-- Node đã chốt: thêm máu nhà chính, thêm thịt ban đầu, thêm ô thẻ trong deck, thêm ghế Đô đốc phụ.
+- Node đã chốt: thêm máu nhà chính, thêm thịt ban đầu, thêm ô thẻ trong deck, thêm ghế Đô đốc.
 
 Chi tiết: [PROGRESSION.md](PROGRESSION.md).

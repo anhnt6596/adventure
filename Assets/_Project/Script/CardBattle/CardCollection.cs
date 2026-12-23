@@ -433,18 +433,47 @@ public partial class CardCollection : ISavable
         return left > System.TimeSpan.Zero ? left : System.TimeSpan.Zero;
     }
 
-    public bool ChestReady(ChestDef chest) => chest != null && ChestWait(chest) <= System.TimeSpan.Zero;
-    public bool CanOpenChest(ChestDef chest) => ChestReady(chest) || chest != null && Gems >= chest.gemPrice;
+    // Free now: its time has come, or it is the very first one.
+    public bool ChestReady(ChestDef chest) => chest != null
+        && (GivesFirstCard(chest) || chest.freeEveryHours > 0f && ChestWait(chest) <= System.TimeSpan.Zero);
+    public bool CanPayChest(ChestDef chest) =>
+        chest != null && (chest.coinPrice > 0 ? DogCoins >= chest.coinPrice : Gems >= chest.gemPrice);
+    public bool CanOpenChest(ChestDef chest) => ChestReady(chest) || CanPayChest(chest) && ChestBuysLeft(chest) > 0;
 
-    // Opened: free when its time has come (which starts the wait again), else for its gem price (the wait runs on).
+    // How often each chest was paid for today; counts start over each local day.
+    int _chestDay;
+    readonly Dictionary<string, int> _chestBuys = new Dictionary<string, int>();
+
+    public int ChestBuysLeft(ChestDef chest)
+    {
+        if (_chestDay != Today) { _chestDay = Today; _chestBuys.Clear(); }
+        if (chest.perDay <= 0) return int.MaxValue;
+        _chestBuys.TryGetValue(chest.id, out int bought);
+        return Mathf.Max(0, chest.perDay - bought);
+    }
+
+    // Opened: free when it can be (which starts its wait again), else for its price (the wait runs on).
     // It gives so many cards, each one shard of a random card of a start star rolled from the chest's chances (1 star
     // when that star has none), out of the cards that chest holds (ChestPool). Null when it can be neither.
     public List<ChestDrop> OpenChest(ChestDef chest)
     {
         if (!CanOpenChest(chest)) return null;
-        if (ChestReady(chest)) _chestFreeAt[chest.id] = System.DateTime.UtcNow.AddHours(chest.freeEveryHours).Ticks;
-        else Gems -= chest.gemPrice;
-        var drops = FirstChestDue ? FirstChest() : Roll(chest);
+        if (ChestReady(chest))
+        {
+            if (chest.freeEveryHours > 0f) _chestFreeAt[chest.id] = System.DateTime.UtcNow.AddHours(chest.freeEveryHours).Ticks;
+        }
+        else
+        {
+            if (chest.coinPrice > 0) DogCoins -= chest.coinPrice; else Gems -= chest.gemPrice;
+            _chestBuys.TryGetValue(chest.id, out int bought);
+            _chestBuys[chest.id] = bought + 1;
+        }
+        return Give(chest);
+    }
+
+    List<ChestDrop> Give(ChestDef chest)
+    {
+        var drops = GivesFirstCard(chest) ? FirstChest() : Roll(chest);
         Count(GoalStat.ChestsOpened);
         Flush();
         return drops;
@@ -907,40 +936,6 @@ public partial class CardCollection : ISavable
     List<CardDef> CommonPool(int stars) => _config.deck
         .Where(c => c != null && c.inChests && c.startStars == stars && c.RollableAt(PlayerLevel)).ToList();
 
-    public ChestDef BundleChest(ShopBundle bundle) => _config.chests.FirstOrDefault(c => c != null && c.id == bundle.chest);
-    public bool CanBuyBundle(ShopBundle bundle) => bundle != null && BundleChest(bundle) != null && Gems >= bundle.gemPrice;
-
-    // A shop bundle: its chests opened all at once for its gem price, and as many cards of its guaranteed start star
-    // added as the rolls fell short of. Every card it gave, shards added up; null when it cannot be bought.
-    public List<ChestDrop> BuyBundle(ShopBundle bundle)
-    {
-        if (!CanBuyBundle(bundle)) return null;
-        var chest = BundleChest(bundle);
-        Gems -= bundle.gemPrice;
-        var drops = new List<ChestDrop>();
-        void Add(string id, int shards)
-        {
-            int at = drops.FindIndex(d => d.id == id);
-            if (at >= 0) { var d = drops[at]; d.shards += shards; drops[at] = d; }
-            else drops.Add(new ChestDrop { id = id, shards = shards, fresh = !Owns(id) });
-        }
-        for (int i = 0; i < bundle.count; i++)
-            foreach (var d in Roll(chest)) Add(d.id, d.shards);
-
-        int missing = bundle.guaranteedCount - drops.Where(d => Def(d.id)?.startStars == bundle.guaranteedStars).Sum(d => d.shards);
-        var pool = ChestPool(chest, bundle.guaranteedStars);
-        if (missing > 0 && pool.Count == 0)
-            Debug.LogError($"[CardCollection] bundle '{bundle.id}' guarantees {bundle.guaranteedStars}-star cards but chest '{chest.id}' holds none at player level {PlayerLevel}.");
-        for (int i = 0; i < missing && pool.Count > 0; i++)
-        {
-            string id = pool[Random.Range(0, pool.Count)].id;
-            AddShards(id, 1);
-            Add(id, 1);
-        }
-        Flush();
-        return drops;
-    }
-
     // Chests won and not opened yet, by id, oldest first: kept until the player opens them, one at a time.
     readonly List<string> _stored = new List<string>();
     public int StoredChests => _stored.Count;
@@ -973,6 +968,10 @@ public partial class CardCollection : ISavable
     // The first shop chest opened gives the config's first card, and only it: unlocked and put in the deck.
     public bool FirstChestDue => !string.IsNullOrEmpty(_config.firstChestCard) && Def(_config.firstChestCard) != null
                                  && !Owns(_config.firstChestCard) && !TutorialDone(FirstChestTutorial.Id);
+
+    // The chest it comes out of: the first one in the shop.
+    public ChestDef FirstShopChest => _config.chests.FirstOrDefault(c => c != null && c.inShop);
+    bool GivesFirstCard(ChestDef chest) => FirstChestDue && chest == FirstShopChest;
 
     List<ChestDrop> FirstChest()
     {
@@ -1027,17 +1026,8 @@ public partial class CardCollection : ISavable
     public bool CanUnlock(CardDef card) =>
         card != null && !Owns(card.id) && Shards(card.id) >= UnlockShards(card) && DogCoins >= _config.unlockCoins;
 
-    // Test cheat: the chest opened whatever its timer, which it leaves as it was.
-    public List<ChestDrop> DebugOpenChest(ChestDef chest)
-    {
-        if (chest == null) return null;
-        bool had = _chestFreeAt.TryGetValue(chest.id, out long at);
-        _chestFreeAt.Remove(chest.id);
-        var drops = OpenChest(chest);
-        if (had) _chestFreeAt[chest.id] = at; else _chestFreeAt.Remove(chest.id);
-        Flush();
-        return drops;
-    }
+    // Test cheat: the chest opened for nothing, its timer and the day's count left as they were.
+    public List<ChestDrop> DebugOpenChest(ChestDef chest) => chest == null ? null : Give(chest);
 
     public void Unlock(CardDef card)
     {
@@ -1081,6 +1071,17 @@ public partial class CardCollection : ISavable
         _owned[id] = (c.Item1, c.Item2 + Mathf.Max(0, count));
     }
 
+    // How the player's troops stood when the last formation battle began: each card, by id, with its row and column.
+    readonly List<(string card, int row, int column)> _lineup = new List<(string, int, int)>();
+    public IReadOnlyList<(string card, int row, int column)> Lineup => _lineup;
+
+    public void SetLineup(IEnumerable<(string card, int row, int column)> lineup)
+    {
+        _lineup.Clear();
+        _lineup.AddRange(lineup);
+        Flush();
+    }
+
     // Anything changed: written to disk at once, and told to whatever shows it.
     public event System.Action Changed;
 
@@ -1103,7 +1104,9 @@ public partial class CardCollection : ISavable
         bag.Set("admirals", string.Join("|", _admirals));
         bag.Set("admiralSupports", string.Join("|", _supports.Select(pair => string.Join(",", pair))));
         bag.Set("chests", string.Join(";", _chestFreeAt.Select(c => $"{c.Key}:{c.Value}")));
+        bag.Set("chestBuys", string.Join(";", _chestBuys.Select(c => $"{_chestDay}:{c.Key}:{c.Value}")));
         bag.Set("stored", string.Join(",", _stored));
+        bag.Set("lineup", string.Join(";", _lineup.Select(t => $"{t.card}:{t.row}:{t.column}")));
         bag.Set("levels", OpenLevels);
         bag.Set("player", PlayerLevel);
         bag.Set("levelShown", LevelShown);
@@ -1141,7 +1144,21 @@ public partial class CardCollection : ISavable
         _owned.Clear();
         ResetDecks();
         _chestFreeAt.Clear();
+        _chestDay = 0;
+        _chestBuys.Clear();
+        foreach (var entry in bag.Get("chestBuys", "").Split(';'))
+        {
+            var p = entry.Split(':');
+            if (p.Length == 3 && int.TryParse(p[0], out int chestDay) && int.TryParse(p[2], out int times))
+                (_chestDay, _chestBuys[p[1]]) = (chestDay, times);
+        }
         _stored.Clear();
+        _lineup.Clear();
+        foreach (var entry in bag.Get("lineup", "").Split(';'))
+        {
+            var p = entry.Split(':');
+            if (p.Length == 3 && int.TryParse(p[1], out int row) && int.TryParse(p[2], out int column)) _lineup.Add((p[0], row, column));
+        }
         foreach (var id in bag.Get("stored", "").Split(','))
             if (!string.IsNullOrEmpty(id)) _stored.Add(id);
         foreach (var entry in bag.Get("chests", "").Split(';'))

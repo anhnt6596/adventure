@@ -18,7 +18,7 @@ MonoBehaviour:
   cameraYaw: -45
   cameraFov: 20
   cameraDistance: 30
-  cameraMinDistance: 15
+  cameraMinDistance: 12
   cameraMaxDistance: 30
   cameraLead: 6
   deployTime: 0
@@ -1645,13 +1645,35 @@ MonoBehaviour:
   - id: basic
     displayName: Basic Chest
     inShop: 1
-    freeEveryHours: 4
-    gemPrice: 10
-    cards: 3
+    shopAfterLevel: 0
+    freeEveryHours: 0
+    coinPrice: 100
+    gemPrice: 0
+    perDay: 10
+    cards: 1
     starChances:
     - stars: 1
       chance: 0.8
     - stars: 2
+      chance: 0.2
+    commonPool: 1
+    include: []
+    exclude: []
+  - id: premium
+    displayName: Premium Chest
+    inShop: 1
+    shopAfterLevel: 0
+    freeEveryHours: 0
+    coinPrice: 0
+    gemPrice: 20
+    perDay: 10
+    cards: 2
+    starChances:
+    - stars: 1
+      chance: 0.3
+    - stars: 2
+      chance: 0.5
+    - stars: 3
       chance: 0.2
     commonPool: 1
     include: []
@@ -1672,14 +1694,6 @@ MonoBehaviour:
     commonPool: 1
     include: []
     exclude: []
-  bundles:
-  - id: basic10
-    displayName: 10 Basic Chests
-    chest: basic
-    count: 10
-    gemPrice: 90
-    guaranteedCount: 1
-    guaranteedStars: 3
   unlockCoins: 100
   deck:
   - id: melee
@@ -1691,6 +1705,7 @@ MonoBehaviour:
     inChests: 1
     chestLevel: 1
     troop:
+      troopClass: 0
       count: 2
       hp: 100
       damage: 30
@@ -1707,6 +1722,12 @@ MonoBehaviour:
         projectileSpeed: 0
       playerFigure: 2
       enemyFigure: 1
+    troopSkill:
+      mana: 100
+      damage: 2.5
+      windup: 0.9
+    troopSkillGrade: 1
+    load: 1
     camp:
       structure:
         hp: 250
@@ -1973,6 +1994,7 @@ MonoBehaviour:
     inChests: 1
     chestLevel: 2
     troop:
+      troopClass: 2
       count: 2
       hp: 50
       damage: 25
@@ -2046,6 +2068,7 @@ MonoBehaviour:
     inChests: 1
     chestLevel: 5
     troop:
+      troopClass: 3
       count: 2
       hp: 50
       damage: 45
@@ -2100,6 +2123,7 @@ MonoBehaviour:
     inChests: 1
     chestLevel: 1
     troop:
+      troopClass: 0
       count: 1
       hp: 500
       damage: 35
@@ -3106,7 +3130,24 @@ MonoBehaviour:
       chance: 0.6
     mapId: CardBattle_L1
     island: bay
-    mode: 0
+    mode: 3
+    formation:
+    - id: RecklessCat
+      row: 0
+      column: 2
+    - id: RecklessCat
+      row: 4
+      column: 1
+    - id: RecklessCat
+      row: 4
+      column: 4
+    - id: RecklessCat
+      row: 9
+      column: 1
+    - id: RecklessCat
+      row: 9
+      column: 4
+    enemyLevel: 1
     enemyBaseGuards: 0
     unlockCard: 
     rewardChest: 
@@ -3116,134 +3157,11 @@ MonoBehaviour:
       chest: 
       stars: 1
       card: ranged
-    enemyBaseHp: 4500
-    chests: 1
+    enemyBaseHp: 300
+    chests: 0
     chestGold: 15
     chestSpot: 0.25
-    script: Level1Script
-    waves:
-      list:
-      - at: 0
-        big: 0
-        groups:
-        - after: 0
-          raiders: 0
-          brutes: 0
-          flyers: 0
-          troops:
-          - id: RecklessCat
-            count: 1
-      - at: 10
-        big: 0
-        groups:
-        - after: 0
-          raiders: 0
-          brutes: 0
-          flyers: 0
-          troops:
-          - id: RecklessCat
-            count: 2
-      - at: 20
-        big: 0
-        groups:
-        - after: 0
-          raiders: 1
-          brutes: 0
-          flyers: 0
-      - at: 29
-        big: 0
-        groups:
-        - after: 0
-          raiders: 0
-          brutes: 0
-          flyers: 0
-          troops:
-          - id: RecklessCat
-            count: 3
-      - at: 38
-        big: 0
-        groups:
-        - after: 0
-          raiders: 1
-          brutes: 0
-          flyers: 0
-          troops:
-          - id: RecklessCat
-            count: 1
-      - at: 47
-        big: 0
-        groups:
-        - after: 0
-          raiders: 0
-          brutes: 0
-          flyers: 0
-          troops:
-          - id: RecklessCat
-            count: 4
-      - at: 56
-        big: 0
-        groups:
-        - after: 0
-          raiders: 2
-          brutes: 0
-          flyers: 0
-      - at: 67
-        big: 0
-        groups:
-        - after: 0
-          raiders: 1
-          brutes: 0
-          flyers: 0
-          troops:
-          - id: RecklessCat
-            count: 2
-      - at: 76
-        big: 0
-        groups:
-        - after: 0
-          raiders: 1
-          brutes: 0
-          flyers: 0
-          troops:
-          - id: RecklessCat
-            count: 3
-      - at: 90
-        big: 1
-        groups:
-        - after: 0
-          raiders: 3
-          brutes: 0
-          flyers: 0
-          troops:
-          - id: RecklessCat
-            count: 3
-      loop:
-      - after: 14
-        raiders: 0
-        brutes: 0
-        flyers: 0
-        troops:
-        - id: RecklessCat
-          count: 3
-      - after: 12
-        raiders: 1
-        brutes: 0
-        flyers: 0
-        troops:
-        - id: RecklessCat
-          count: 1
-      firstWaveAt: 5
-      wavesPerRound: 3
-      waveInterval: 13
-      waveStartSize: 1
-      waveGrowth: 0
-      waveMaxSize: 1
-      secondBridgeFromRound: 3
-      bothBridgesFromRound: 4
-      bruteFromRound: 0
-      archerEvery: 0
-      bomberEvery: 0
-      flyerEvery: 0
+    script: 
   - name: Level 2
     itemDrops:
     - item: slipper
@@ -4357,11 +4275,25 @@ MonoBehaviour:
       flyerEvery: 0
   intro:
     name: Intro
-    startGold: 12
+    enemyLevel: 0
+    startGold: 0
     itemDrops: []
     mapId: CardBattle_L1
     island: tiny
-    mode: 0
+    mode: 3
+    formation:
+    - id: RecklessCat
+      row: 0
+      column: 2
+    - id: RecklessCat
+      row: 9
+      column: 1
+    - id: RecklessCat
+      row: 9
+      column: 2
+    - id: RecklessCat
+      row: 9
+      column: 3
     enemyBaseGuards: 0
     unlockCard: 
     rewardChest: 
@@ -4371,69 +4303,29 @@ MonoBehaviour:
     chestGold: -1
     chestSpot: -1
     script: IntroScript
-    enemyHeadStart: 7
-    waves:
-      list:
-      - at: 0
-        big: 0
-        groups:
-        - after: 0
-          raiders: 0
-          brutes: 0
-          flyers: 0
-          troops:
-          - id: RecklessCatIntro
-            count: 1
-      - at: 600
-        big: 0
-        groups:
-        - after: 0
-          raiders: 0
-          brutes: 0
-          flyers: 0
-          troops:
-          - id: RecklessCatIntro
-            count: 3
-      firstWaveAt: 5
-      wavesPerRound: 3
-      waveInterval: 13
-      waveStartSize: 1
-      waveGrowth: 0
-      waveMaxSize: 1
-      secondBridgeFromRound: 3
-      bothBridgesFromRound: 4
-      bruteFromRound: 0
-      archerEvery: 0
-      bomberEvery: 0
-      flyerEvery: 0
-  firstChestCard: goldmine
+    enemyHeadStart: 0
+  firstChestCard: ranged
+  shipCapacity: 3
+  mana:
+  - troop: 0
+    perHit: 20
+    perHurt: 8
+  - troop: 1
+    perHit: 10
+    perHurt: 20
+  - troop: 2
+    perHit: 20
+    perHurt: 0
+  - troop: 3
+    perHit: 34
+    perHurt: 0
   troops:
   - id: RecklessCat
     displayName: "M\xE8o Li\u1EC1u"
     stats:
       count: 1
-      hp: 60
-      damage: 18
-      attackInterval: 1
-      range: 0.1
-      sight: 1.5
-      speed: 0.8
-      bodyRadius: 0.175
-      mass: 1
-      priority: 1
-      color: {r: 1, g: 1, b: 1, a: 1}
-      timing:
-        windup: 0.4
-        projectileSpeed: 0
-      playerFigure: 30
-      enemyFigure: 30
-    levelStats: 0.1
-  - id: RecklessCatIntro
-    displayName: "M\xE8o Li\u1EC1u"
-    stats:
-      count: 1
-      hp: 60
-      damage: 18
+      hp: 66
+      damage: 8.8
       attackInterval: 1.2
       range: 0.1
       sight: 1.5

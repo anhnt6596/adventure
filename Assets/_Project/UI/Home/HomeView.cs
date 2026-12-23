@@ -12,7 +12,7 @@ using UnityEngine.UIElements;
 // page): the admirals and the other cards, owned first and the ones still to
 // unlock greyed after them; its back button returns to the page it was opened from.
 //
-// Shop holds the chests: each free once every few hours, or for gems meanwhile, opened there and then (ChestPopup),
+// Shop holds the chests: each for Dog Coin or gems, or free when it can be, opened there and then (ChestPopup),
 // its cards turned over one by one; while it is not free it shows how long is left.
 //
 // In the deck editor a card opens a menu: Info (CardPopup), Use or Remove, and Upgrade when the shards and
@@ -363,72 +363,47 @@ public partial class HomeView : UIView
         row.Add(cell);
     }
 
-    // The chests: each with what is in it, opened free when its time has come, else for gems; then the bundles.
+    // The chests: each with what is in it, opened free when it can be, else for its price.
     // Each shows once its Shop After Level levels have been won.
-    readonly List<(ChestDef chest, Label timer, Button free, Button gems)> _offers = new List<(ChestDef, Label, Button, Button)>();
-    readonly List<(ShopBundle bundle, Button buy)> _bundles = new List<(ShopBundle, Button)>();
+    readonly List<(ChestDef chest, Label timer, Button free, Button pay)> _offers = new List<(ChestDef, Label, Button, Button)>();
 
     void BuildShop()
     {
         _shopGrid.Clear();
         _offers.Clear();
-        _bundles.Clear();
         foreach (var chest in _config.chests)
         {
             if (chest == null || !chest.inShop || !_cards.LevelOpen(chest.shopAfterLevel)) continue;
             var c = chest;
-            var offer = Offer(PrizeText.ChestName(chest), chest, 1);
+            var offer = Offer(PrizeText.ChestName(chest), chest);
             Line(offer, "offer__inside", L.Text("shop.shards", chest.cards));
-            Chances(offer, chest);
             var timer = Line(offer, "offer__timer", "");
             var free = Kit.Button(L.Text("shop.free"), Kit.Role.Green, Kit.Size.Large, () => Open(c));
             Kit.Invite(free);
             offer.Add(free);
-            var gems = Kit.Button("", Kit.Role.Blue, Kit.Size.Large, () => { if (_cards.CanOpenChest(c)) Open(c); else OpenFreeGems(); });
-            Kit.Price(gems, L.Text("shop.open"), "icon--gem", chest.gemPrice, false);
-            offer.Add(gems);
-            _offers.Add((chest, timer, free, gems));
-        }
-        foreach (var bundle in _config.bundles)
-        {
-            var chest = bundle != null ? _cards.BundleChest(bundle) : null;
-            if (chest == null || !_cards.LevelOpen(bundle.shopAfterLevel)) continue;
-            var b = bundle;
-            var offer = Offer(BundleName(bundle), chest, bundle.count);
-            Line(offer, "offer__inside", L.Text("shop.shards", chest.cards * bundle.count));
-            Chances(offer, chest);
-            Line(offer, "offer__timer", bundle.guaranteedCount > 0
-                ? L.Text("shop.sure", bundle.guaranteedCount, bundle.guaranteedStars) : "");
-            var buy = Kit.Button("", Kit.Role.Purple, Kit.Size.Large, () => { if (_cards.CanBuyBundle(b)) Buy(b); else OpenFreeGems(); });
-            Kit.Price(buy, L.Text("shop.open"), "icon--gem", bundle.gemPrice, false);
-            offer.Add(buy);
-            _bundles.Add((bundle, buy));
+            bool coins = chest.coinPrice > 0;
+            var pay = Kit.Button("", coins ? Kit.Role.Green : Kit.Role.Blue, Kit.Size.Large,
+                () => { if (_cards.CanOpenChest(c)) Open(c); else if (!coins) OpenFreeGems(); });
+            Kit.Price(pay, L.Text("shop.open"), coins ? "icon--coin" : "icon--gem", coins ? chest.coinPrice : chest.gemPrice, false);
+            offer.Add(pay);
+            _offers.Add((chest, timer, free, pay));
         }
         RefreshOffers();
     }
 
-    string BundleName(ShopBundle bundle) => $"{bundle.count} × {PrizeText.ChestName(_cards.BundleChest(bundle))}";
-
-    VisualElement Offer(string name, ChestDef chest, int count)
+    VisualElement Offer(string name, ChestDef chest)
     {
         var offer = new VisualElement();
         offer.AddToClassList("offer");
-        offer.EnableInClassList("offer--many", count > 1);
         Line(offer, "offer__name", name);
         var show = Piece(offer, "offer__show");
         Piece(show, "offer__light").style.backgroundImage = Kit.Glow;
         var pile = Piece(show, "offer__pile");
-        // One chest in the middle, or a heap of three with how many there are.
-        foreach (var (x, y, size) in count > 1
-            ? new[] { (10f, 10f, 230f), (240f, 10f, 230f), (105f, 50f, 260f) } : new[] { (90f, 0f, 300f) })
-        {
-            var picture = new ChestPicture(chest);
-            picture.style.left = x;
-            picture.style.top = y;
-            picture.style.width = picture.style.height = size;
-            pile.Add(picture);
-        }
-        if (count > 1) Line(show, "offer__times", "×" + count);
+        var picture = new ChestPicture(chest);
+        picture.style.left = 90f;
+        picture.style.top = 0f;
+        picture.style.width = picture.style.height = 300f;
+        pile.Add(picture);
         _shopGrid.Add(offer);
         return offer;
     }
@@ -447,18 +422,6 @@ public partial class HomeView : UIView
         line.AddToClassList(cls);
         parent.Add(line);
         return line;
-    }
-
-    // How likely each start star is, for one card.
-    static void Chances(VisualElement offer, ChestDef chest)
-    {
-        var row = Piece(offer, "offer__chances");
-        foreach (var chance in chest.starChances)
-        {
-            var one = Piece(row, "offer__chance");
-            for (int i = 0; i < chance.stars; i++) Piece(one, "offer__star");
-            one.Add(new Label($"{Mathf.RoundToInt(chance.chance * 100f)}%"));
-        }
     }
 
     void ShowEnergy()
@@ -492,24 +455,18 @@ public partial class HomeView : UIView
     {
         if (_cards == null) return;
         ShowFreeTags();
-        foreach (var (chest, timer, free, gems) in _offers)
+        foreach (var (chest, timer, free, pay) in _offers)
         {
             var wait = _cards.ChestWait(chest);
-            bool ready = wait <= TimeSpan.Zero;
-            timer.text = ready ? "" : L.Text("shop.wait", $"{(int)wait.TotalHours}:{wait.Minutes:00}:{wait.Seconds:00}");
+            bool ready = _cards.ChestReady(chest);
+            int left = _cards.ChestBuysLeft(chest);
+            timer.text = ready ? "" : chest.perDay > 0 ? L.Text("shop.left", left, chest.perDay)
+                : chest.freeEveryHours <= 0f ? "" : L.Text("shop.wait", $"{(int)wait.TotalHours}:{wait.Minutes:00}:{wait.Seconds:00}");
             free.style.display = ready ? DisplayStyle.Flex : DisplayStyle.None;
-            gems.style.display = ready ? DisplayStyle.None : DisplayStyle.Flex;
-            gems.Q<Label>(className: "btn__amount").EnableInClassList("btn__amount--short", !_cards.CanOpenChest(chest));
+            pay.style.display = ready ? DisplayStyle.None : DisplayStyle.Flex;
+            pay.SetEnabled(left > 0);
+            pay.Q<Label>(className: "btn__amount").EnableInClassList("btn__amount--short", !_cards.CanPayChest(chest));
         }
-        foreach (var (bundle, buy) in _bundles)
-            buy.Q<Label>(className: "btn__amount").EnableInClassList("btn__amount--short", !_cards.CanBuyBundle(bundle));
-    }
-
-    void Buy(ShopBundle bundle)
-    {
-        var drops = _cards.BuyBundle(bundle);
-        if (drops == null) return;
-        _ui?.Show<ChestPopup>()?.Bind(_cards.BundleChest(bundle), drops, _cards, _config, title: BundleName(bundle));
     }
 
     const string HomecomingId = "story.homecoming";
@@ -548,7 +505,7 @@ public partial class HomeView : UIView
             PlayHomecoming().Forget();
             return;
         }
-        var free = Array.Find(_config.chests, c => c != null && c.inShop && c.commonPool);
+        var free = _cards.FirstShopChest;
         if (_cards.FirstChestDue && free != null) _tutorial = new FirstChestTutorial(this, _cards, free.id);
         else if (!_cards.LevelOpen(1) && !_cards.TutorialDone(PlayLevelTutorial.Id))
             _tutorial = new PlayLevelTutorial(this, _cards);
@@ -564,8 +521,8 @@ public partial class HomeView : UIView
     internal VisualElement ShopTab => _pages[Page.Shop].tab;
     internal VisualElement OpenButtonOf(string chestId)
     {
-        foreach (var (chest, _, free, gems) in _offers)
-            if (chest.id == chestId) return _cards.ChestWait(chest) <= TimeSpan.Zero ? free : gems;
+        foreach (var (chest, _, free, pay) in _offers)
+            if (chest.id == chestId) return _cards.ChestReady(chest) ? free : pay;
         return null;
     }
     internal bool OnCardsPage => _page == Page.Cards;

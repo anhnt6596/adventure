@@ -48,6 +48,9 @@ intro.bang,"Haha! Let me help. Watch this palm!","Haha! Để ta giúp, xem chư
 intro.frost,"Three cats? How about three statues?",Thế 3 bức tượng thì sao?
 intro.deploy,"Come on, pack! Charge!","Anh em, lên!"
 guide.deploy,Tap the {0} card to send it in,Chạm vào thẻ {0} để gọi quân
+guide.form.card,Tap the {0} card,Chạm vào thẻ {0}
+guide.form.place,Tap the spot where it should stand,Chạm vào ô muốn cho nó đứng
+guide.form.fight,All set! Tap Battle,Xếp xong rồi! Bấm Đánh nào
 guide.admiral.fire,Tap to activate,Bấm để kích hoạt
 guide.admiral.aim,Tap the cats to drop it on them,Chạm vào đám mèo để ngắm bắn
 guide.hut,Drag the {0} card up onto a hut to guard the ship,Kéo thẻ {0} lên chòi để canh giữ tàu
@@ -243,12 +246,14 @@ hud.unlock,Stage {0} unlocked,Đã mở màn {0}
 hud.intro,First battle,Trận đầu
 hud.level,Player level {0},Cấp người chơi {0}
 hud.chest.basic,Basic Chest,Rương thường
+hud.chest.premium,Premium Chest,Rương cao cấp
 hud.card,New card · {0},Thẻ mới · {0}
 hud.shards,{0} shards,Mảnh {0}
 hud.aim,Aim at groups of cats to hit them all with one shell.,Nhắm vào nhóm mèo để một phát pháo trúng cả bọn.
 hud.group,Send your dogs into battle together.,Cho các chú cún cùng xông lên tấn công.
 hud.upgrade,Use Dog Coins to level up your cards.,Dùng Xu Cún để nâng cấp thẻ.
 hud.poor,Not enough meat,Thiếu thịt
+hud.full,The ship is full,Tàu đầy rồi
 cards.sort,Sort by,Sắp xếp
 cards.defaultOrder,Default,Mặc định
 cards.view,View,Hiển thị
@@ -331,10 +336,10 @@ wheel.reset,New spins in {0},Lượt mới sau {0}
 wheel.won,You won!,Bạn nhận được!
 wheel.great,Great Chest,Rương lớn
 shop.shards,{0} card shards,{0} mảnh thẻ
-shop.sure,At least {0} shard of a {1}-star card,Chắc chắn có {0} mảnh thẻ {1} sao
 shop.free,Open free,Mở miễn phí
 shop.open,Open,Mở
 shop.wait,Free in {0},Miễn phí sau {0}
+shop.left,{0}/{1} left today,Hôm nay còn {0}/{1} lượt
 hud.paused,Paused,Tạm dừng
 hud.resume,Resume,Chơi tiếp
 hud.skillCamera,Camera follows skills,Camera theo chiêu

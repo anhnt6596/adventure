@@ -1762,6 +1762,34 @@ MonoBehaviour:
     m_Localized: You have enough shards for a new card! Open the menu
     m_Metadata:
       m_Items: []
+  - m_Id: 466364784480256
+    m_Localized: Tap the {0} card
+    m_Metadata:
+      m_Items: []
+  - m_Id: 466364826423296
+    m_Localized: Tap the spot where it should stand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 466364826423297
+    m_Localized: Now the others, anywhere you like
+    m_Metadata:
+      m_Items: []
+  - m_Id: 466364826423298
+    m_Localized: All set! Tap Battle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 466364834811904
+    m_Localized: The ship is full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 494823715934208
+    m_Localized: Premium Chest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 494823753682944
+    m_Localized: '{0}/{1} left today'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

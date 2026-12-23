@@ -52,6 +52,7 @@
 }
 .hud-food .icon--meat { width: 88px; height: 88px; margin-left: 6px; flex-shrink: 0; }
 .hud-food__count { flex-grow: 1; margin-right: 10px; }
+.hud-fight { position: absolute; right: 44px; bottom: 36px; }
 .hud-hand { flex-direction: row; flex-wrap: wrap; justify-content: center; }
 .hand-mask { border-radius: 16px; }
 .hud-hand .battle-card-selected { top: -20px; }

@@ -179,9 +179,46 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
         All.Add(troop);
         troop._attack = new AttackRunner(stats.timing, stats.damage, stats.attackInterval, color, troop,
             go.transform, () => troop.transform.position + Vector3.up * (MuzzleHeight + r + lift), swing, fire);
+        if (troop.HasSkill && world != null)
+        {
+            troop._manaRate = world.ManaRateOf(stats.troopClass);
+            troop._attack.Landed += () => troop.GainMana(troop._manaRate.perHit);
+            troop._self.Damaged += _ => troop.GainMana(troop._manaRate.perHurt);
+        }
         troop._self.Died += _ => Destroy(go);
-        HealthBar.Attach(troop._self);
+        HealthBar.Attach(troop._self, mana: troop.HasSkill ? () => troop.ManaShare : null);
         return troop;
+    }
+
+    // Mana: every blow it lands or takes adds some, as its class has it. Full, its next blow is its skill, which empties it
+    // again. A troop with no skill has none.
+    float _mana;
+    ManaRate _manaRate;
+    public bool HasSkill => _stats != null && _stats.skill.mana > 0f;
+    public float ManaShare => HasSkill ? Mathf.Clamp01(_mana / _stats.skill.mana) : 0f;
+
+    void GainMana(float amount)
+    {
+        if (!HasSkill || amount <= 0f) return;
+        _mana = Mathf.Min(_stats.skill.mana, _mana + amount);
+        if (_mana >= _stats.skill.mana) _attack.Empower(_stats.skill.windup, HeavyBlow);
+    }
+
+    // The skill's blow comes down. With its target gone meanwhile it takes the nearest other within reach; with none there
+    // it has hit nothing, and the mana is kept.
+    bool HeavyBlow(IDamageable target)
+    {
+        if (target == null)
+        {
+            target = FindTarget();
+            if (target == null || Gap(target, transform.position) - BodyRadius > _stats.range * BattleWorld.Tile) return false;
+            Face(target.Position - transform.position);
+        }
+        _mana = 0f;
+        Vector3 at = target.Position;
+        Harm.Deal(target, _stats.damage * _stats.skill.damage, this);
+        _world.LandHeavyBlow(at + Vector3.up * (BodyRadius * 1.6f));
+        return true;
     }
 
     float _frozen, _frozenHurt;   // seconds left in ice, and the share of damage it takes on top meanwhile
@@ -196,6 +233,9 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
         _frozen = Mathf.Max(_frozen, seconds);
         if (_figure != null) _figure.Frozen = true;
     }
+
+    // How solid its figure is: 1 whole, less and it is seen through.
+    public float Fade { set { if (_figure != null) _figure.Fade = value; } }
 
     // How much of a blow it takes, before its defences.
     public float HurtShare => Frozen ? 1f + _frozenHurt : 1f;
@@ -306,6 +346,8 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
 
         if (_role == TroopRole.Offensive)
         {
+            var foe = _world.TroopsOnly ? NearestFoe() : null;
+            if (_world.TroopsOnly && foe == null) return;   // the fight is won: it stands where it is
             if (_waypoint.HasValue)
             {
                 Vector3 left = _waypoint.Value - transform.position;
@@ -314,6 +356,7 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
             }
             Move(_waypoint.HasValue
                 ? _world.RouteDirection(_waypoint.Value, transform.position, BodyRadius)
+                : foe != null ? Chase(foe.transform.position, dt)
                 : _world.AdvanceDirection(Team, transform.position, BodyRadius));
             _walked = true;
         }
@@ -326,6 +369,20 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
     }
 
     void OnDestroy() => All.Remove(this);
+
+    // The hostile troop nearest it anywhere on the field.
+    Troop NearestFoe()
+    {
+        Troop best = null;
+        float nearest = float.MaxValue;
+        foreach (var t in All)
+        {
+            if (t == null || t.Team == Team || !t._self.IsAlive || !Reachable(t._self)) continue;
+            float d = (t.transform.position - transform.position).sqrMagnitude;
+            if (d < nearest) (best, nearest) = (t, d);
+        }
+        return best;
+    }
 
     // A blow that lands with a thump: everything hostile on the ground round where it lands takes it, in full over
     // the inner half of the reach and less further out, down to half at the rim; the dust it raises is the size of
@@ -462,12 +519,12 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
             foreach (var other in All)
                 if (other != null && other.Team != Team) Look(other._self, other.Velocity * t);
             foreach (var s in _world.Structures)
-                if (s != null && !s.Barrier && s.Health.Team != Team && s.Health.Team != Teams.Universal) Look(s.Health, Vector3.zero);
+                if (!_world.TroopsOnly && s != null && !s.Barrier && s.Health.Team != Team && s.Health.Team != Teams.Universal) Look(s.Health, Vector3.zero);
             if (nearest <= range) break;
 
             if (waypoint.HasValue && new Vector2(waypoint.Value.x - at.x, waypoint.Value.z - at.z).magnitude <= WaypointReach) waypoint = null;
             Vector2 way = nearest < Sight ? Flat(toward)
-                : _role != TroopRole.Offensive ? Vector2.zero
+                : _role != TroopRole.Offensive || _world.TroopsOnly && NearestFoe() == null ? Vector2.zero
                 : waypoint.HasValue ? _world.RouteDirection(waypoint.Value, at, BodyRadius)
                 : _world.AdvanceDirection(Team, at, BodyRadius);
             way = Vector2.ClampMagnitude(way, 1f);
@@ -574,6 +631,7 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
     bool Valid(IDamageable t)
     {
         if (t == null || !t.IsAlive || !Reachable(t)) return false;
+        if (_world.TroopsOnly && IsStructure(t)) return false;
         // A defender cannot walk up to anything: only what is already within its reach is worth choosing.
         if (_perched && Gap(t, transform.position) - BodyRadius > _stats.range * BattleWorld.Tile) return false;
         // A barrier is gone round, through the gap it leaves; only one held up by it bites it.
