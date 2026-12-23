@@ -30,7 +30,7 @@ Hai trục riêng, không dính nhau.
   20% thẻ 3★.
 - Shop rương không ghi tỉ lệ ra thẻ.
 - Mảnh thừa khi đã 6 sao: chưa chốt (nghiêng về đổi ra tiền của shop đổi item).
-- Chó câu cá: theo thiết kế thì không có level, vẫn lên sao.
+- Thẻ cần thủ: có level và sao như mọi thẻ, nâng cấp chỉ tăng sản lượng câu và dung tích xô ([GAME.md](GAME.md#khu-câu-cá)).
 
 ## Màu
 

@@ -21,7 +21,7 @@ Mọi quyết định thiết kế đều phục vụ mục tiêu này: nhiều 
 
 | Quyết định | Gỡ nguyên nhân nào |
 | --- | --- |
-| **Thịt thay vàng**: thịt đến từ thẻ (như câu cá), không kiếm từ việc giết địch | (1) thủ không còn là kiếm tiền |
+| **Thịt thay vàng**: thịt đến từ thẻ, không kiếm từ việc giết địch | (1) thủ không còn là kiếm tiền |
 | **Không xây tháp trong trận.** Thủ thành bằng quân tay dài đứng trên chòi, mỗi chòi tối đa 2 | (3) không còn xây vô hạn tháp |
 | **Mode chơi buộc phải tấn công**: Công thành phải phá nhà địch; Phá trước hạn có deadline. Tử thủ là mode dành cho deck thủ | (4) có áp lực thời gian, ngồi thủ không thắng được mọi màn |
 | **Mọi nguồn sức mạnh là thẻ, dùng chung giới hạn deck** (nhóm thẻ đang thiết kế lại) | Phòng thủ chỉ còn là một trong nhiều cách xây deck: thiên thủ, thiên quân, thiên Action, kết hợp. Để trận tự chạy hay mang 6 Action đều hợp lệ |
@@ -32,7 +32,6 @@ Luật đi kèm: không draw/shuffle, không điều khiển lính, chiến trư
 
 - Đảo mèo nào cũng có nhà chính và đường từ nhà chính ra cầu ở cùng một chỗ. Phần còn lại là cảnh riêng của từng đảo, không có ô xây.
 - Đảo là đảo, tàu là tàu. Đảo vương quốc chó là nhà (sảnh); người chơi ra trận bằng con tàu.
-- Dãy bên phải tàu là dãy câu cá (xem [BATTLE.md](BATTLE.md#câu-cá)).
 - Chỗ chưa mở khóa nhìn khác hẳn trên tàu, mở xong tàu đổi theo. Ghế Đô đốc chưa mở thì cửa chỗ ngồi đóng.
 - Bốn con chó chèo tàu: chỉ là animation chuyển màn.
 
@@ -52,6 +51,18 @@ Mỗi trận khoảng 120 giây.
 - Hòm cho mảnh thẻ. Đủ mảnh và tiền thì mở khóa hoặc nâng cấp thẻ.
 - Tiền meta dễ kiếm, mảnh thẻ là nút thắt chính.
 - Cosmetic theo theme tàu và đảo.
+
+### Khu câu cá
+
+- Gần đảo chó có một khu câu cá, nơi các thẻ cần thủ ngồi câu. Thẻ cần thủ không hỗ trợ chiến đấu.
+- Mở khóa Cún Giật Cần thì thuyền câu của nó xuất hiện ở đây. Các cần thủ khác cũng về khu này:
+  - **Cần thủ biển sâu**: câu được kho báu.
+  - **Thợ câu hấp tấp**: cơ bắp, câu nhanh nhưng ngẫu nhiên hơn.
+- Báu vật câu được rơi vào xô, có cả tiền, mảnh tướng và mảnh trang phục. Lâu lâu người chơi ghé qua lấy.
+- Cần thủ diễn cảnh câu được tiền hay món gì đó rồi thả vào xô. Chỉ diễn khi trong xô đã có đồ.
+- Bấm vào xô thì hiện tooltip liệt kê các thứ đã câu được. Bấm lần nữa thì nhận hết vào kho.
+- Thẻ cần thủ mở khóa và nâng cấp như mọi thẻ khác (thẻ 1 sao cần 10 mảnh để mở). Nâng cấp chỉ tăng sản lượng câu và dung tích xô.
+- Danh sách thẻ chia ba loại: **Đô đốc**, **Tiền tuyến** (quân ra trận), **Hậu phương** (không ra trận, như các cần thủ).
 
 ### Bảng nâng cấp
 

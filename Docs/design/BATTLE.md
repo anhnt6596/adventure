@@ -13,11 +13,13 @@ Luật trong trận. Vì sao luật như vậy: [GAME.md](GAME.md). Các con s�
 - Người chơi xếp quân lên boong trước của tàu rồi bấm **Đánh**. Hai bên cùng lao lên từ đúng chỗ đã xếp và tự đánh; từ lúc đó không điều khiển quân.
 - Mình hết quân trước thì thua. Hạ hết quân địch thì thắng: quân mình đứng yên tại chỗ, camera tự chuyển sang nhà chính địch, nhà nổ tung. Không có đợt quân.
 - Một ô vẽ trên sàn chia thành 3×3 ô đứng. Mỗi con chiếm một ô. Boong xếp được 3 hàng × 6 cột (tạm); boong tàu được phép làm rộng ra cho đủ.
-- Tàu có **sức chứa**: mỗi loại quân chiếm một phần, tổng không vượt quá sức chứa. Ban đầu sức chứa là 3.
+- Tàu có **sức chứa**: mỗi loại quân chiếm một phần, tổng không vượt quá sức chứa. Ban đầu sức chứa là 3. Địch không có giới hạn sức chứa.
 - Danh sách thẻ khi dàn trận là mọi thẻ quân đang có. Mỗi thẻ là một con: xếp lên boong thì thẻ rời danh sách, cất lại thì thẻ trở về.
 - Lúc dàn trận camera lại sát khu xếp quân, xoay nhẹ để boong nằm bên trái, địch đứng đầu cầu nằm bên phải, không bị dãy thẻ che. Vẫn kéo màn hình để xem quân địch được. Bấm Đánh thì camera chuyển sang nhìn vào cầu, vừa đủ gần để thấy trọn cả hai bên.
 - Hai cách xếp, dùng cách nào cũng được: kéo thẻ vào ô; hoặc bấm thẻ rồi bấm ô.
 - Quân đã xếp kéo được sang ô khác, hoặc kéo về dãy thẻ để thành thẻ lại. Trong lúc kéo, chỗ cũ còn hình con quân trong suốt.
+- Về sau, khi người chơi đã có nhiều thẻ, có những trận chia thành 2 đến 5 **giai đoạn**. Hết một giai đoạn thì báo xong rồi quay về màn xếp quân: quân còn sống đứng sẵn trên sân, quân đã chết không hiện nữa, người chơi thế thẻ khác vào.
+- Giữa nền đội hình hiện sức chứa đang dùng trên tổng, ví dụ 4/5.
 - Lần xếp gần nhất được nhớ: trận sau quân đứng sẵn như vậy, khỏi xếp lại.
 - Thắng thì xem kết quả, rồi bản đồ mở ra nhìn sẵn vào trận kế tiếp, bấm Đánh là vào.
 
@@ -38,7 +40,7 @@ Luật trong trận. Vì sao luật như vậy: [GAME.md](GAME.md). Các con s�
 
 - Tiền trong trận luôn là **thịt**. Thịt không tự hồi; giết địch không ra thịt.
 - Thẻ Action tiêu thịt.
-- Nguồn thịt: cá do chó câu cá câu được, và các thẻ khác cho thịt.
+- Nguồn thịt: các thẻ cho thịt.
 
 ## Deck
 
@@ -49,7 +51,7 @@ Luật trong trận. Vì sao luật như vậy: [GAME.md](GAME.md). Các con s�
 
 - Nhóm thẻ đang thiết kế lại.
 - Số thẻ hành động mang theo có giới hạn. Thẻ passive cũ vẫn giữ trong save, không đưa vào bộ bài mới. Nội tại của Đô đốc vẫn hoạt động.
-- Cún Giật Cần là thẻ xây tại điểm câu cá, tốn thịt và có hồi chiêu.
+- Cún Giật Cần không dùng trong trận (xem [Khu câu cá](GAME.md#khu-câu-cá)).
 - Không trùng thẻ trong một deck.
 - Mọi thẻ trong deck luôn nằm trên thanh thẻ: không draw, không shuffle.
 - Action tiêu thịt, có thể có cooldown riêng.
@@ -76,6 +78,37 @@ bầy        = nhanh, đông, yếu, quấy rối và chiếm chỗ
 
 Thẻ sau có thể cùng vai trò nhưng phải đổi lấy một điểm yếu hay khả năng mới, không làm thẻ khởi đầu thành vô dụng.
 
+### Danh sách quân (bản nháp)
+
+Các loại cơ bản sẽ có đầy đủ: quân lấy thịt đè người, quân tầm xa, quân đỡ đòn. Bảng dưới chỉ kể những con có nét riêng.
+
+Sẽ có nhiều con cùng chức năng nhưng lệch nhau về chỉ số, kĩ năng, nội tại; quân mình còn lệch cả số slot tốn.
+
+Quân mình:
+
+| Quân | Đặc điểm | Sức chứa |
+| --- | --- | --- |
+| **Đập xương** | Cơ bản, chỉ số tốt | 1 |
+| **Ném xương** | Tầm vừa, chỉ số ổn | |
+| **Nỏ** | Bắn xa, chậm | 2 |
+| **Pháo vồng** | Bắn xa, sát thương to, lan; không nhắm được địch ở gần | |
+| **Độc Cô Cầu Bại** | Di chuyển nhanh, đánh nhanh, sát thương to, máu ít | |
+
+**Chó sát thủ** có nhiều con, chia nhiều đẳng cấp và cách chơi. Nội tại của sát thủ đều hỗ trợ di chuyển và sát thương dồn. Khác nhau ở chỗ: con mạnh ở đánh thường, con ở kĩ năng, con đánh lan, con liều chết. Cách tiếp cận địch cũng tùy con.
+
+Quân địch:
+
+| Quân | Đặc điểm |
+| --- | --- |
+| **Khiên** | Giảm sát thương từ phía trước, với đòn có hướng: đòn cận chiến đánh từ phía trước, đạn bay thẳng như nỏ. Có 3 loại từ yếu tới mạnh, đại khái: khiên gỗ, khiên sắt thô, khiên thép |
+| **Sát thủ** | Chạy nhanh. Đòn đầu tiên nhận phải giảm còn 1 sát thương, sau đó dịch chuyển lên phía trước tối đa 4 ô |
+| **Mèo bom** | Chết thì nổ |
+
+### Icon mô tả
+
+- Mô tả quân dùng bộ icon chung. Nội tại nào nhiều con cùng có thì là một nội tại chung, chỉ cần một icon. Ví dụ: giảm sát thương đòn đầu rồi dịch chuyển lên trước.
+- Chỉ số nào cũng có icon, đi kèm con số. Ví dụ tầm đánh 4 ô: icon tầm đánh và số 4.
+
 ### Sức mạnh quân địch
 
 - Mỗi quân địch giống một thẻ: có chỉ số cơ bản ở level 1 và % tăng mỗi level đặt riêng cho nó. Level chỉ tăng máu và sát thương. Level 0 yếu hơn chỉ số cơ bản đúng một bậc.
@@ -96,21 +129,6 @@ Thẻ sau có thể cùng vai trò nhưng phải đổi lấy một điểm yế
 - Trên tàu, đang kéo thẻ quân thì khoảng boong thả được sáng lên; đưa tới đó thì thấy ngay con quân đứng ở chỗ sẽ thả. Thả ở đâu trên tàu cũng được, quân ra chỗ gần nhất của khoảng đó.
 - Kéo quân tới chòi còn chỗ thì thấy ngay con đó đứng trên chòi, kèm vòng tầm bắn. Chỉ đúng cả thân chòi, không cần trúng đỉnh.
 - Quân trên chòi vẫn có thể bị quân tay dài khác đánh.
-
-## Câu cá
-
-- Thẻ câu cá có thể xây, vào slot xây cố định của riêng nó: dãy bên phải tàu là dãy câu cá, có sẵn 4 slot câu.
-- Càng nhiều người câu, sản lượng cá câu được càng giảm.
-- Cá rơi vào xô thì thịt mới tăng.
-- Mỗi lần được thịt, icon thịt bật lên ngay chỗ đó rồi bay về ô thịt, tới nơi thì số mới tăng; được nhiều thì bay nhiều miếng.
-- Thỉnh thoảng một con cá tự nhảy từ biển lên boong tàu, giãy một lúc rồi nhảy về biển. Đầu trận cá nhảy dồn dập hơn, vì lúc đó thịt có giá trị nhất; về sau thưa dần. Bấm vào nó để lấy thịt. Có hai loại: cá thường như cá câu được, giá trị bằng một lần câu; cá to thì hiếm hơn và được nhiều thịt hơn.
-- Cầm thẻ câu cá lên thì camera tự đưa tới dãy câu.
-- Khi thêm người câu, mức giảm áp cho cả các con đã có, nhưng từ lượt câu mới: lượt đang câu dở giữ nguyên.
-- Dãy câu cá để trống. Ghế và xô không có sẵn: đánh thẻ câu cá vào slot thì mới có, đi theo thẻ (thẻ khác vào slot có thể mang thứ khác).
-- Lúc xây, các slot đặt được sáng lên; thả thẻ vào slot thì có particle khói (dùng chung với khói spawn quân).
-- Thẻ tương tác với câu cá:
-  - **Cần thủ biển sâu**: câu được kho báu; mở ra được vàng/kim cương, đôi khi câu được mảnh thẻ.
-  - **Thợ câu hấp tấp**: cơ bắp, câu nhanh nhưng ngẫu nhiên hơn. Có thể ra cá to, cá bé, đôi ủng (0 đồng), đôi khi câu ra lính (melee). Lính câu được đi bộ ra chiến trường đánh nhau luôn. Câu được hộ pháp là trúng số.
 
 ## Đô đốc
 

@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12-24 — The fishing card fishes at home
+
+- **Replaced**: a fisher built on the ship in battle, whose catch paid for the other cards. A drawn-up battle spends no
+  meat, which left the card with nothing to do.
+- **Now**: unlocking it brings a fishing boat near the dog island; its treasure gathers in a bucket for the player to collect.
+
 ## 2026-12-23 — Battles are drawn up, then fought by themselves
 
 - **Replaced**: enemy waves against two bases. Now both sides stand in place before the fight, charge together; the
