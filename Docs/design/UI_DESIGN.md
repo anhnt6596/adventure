@@ -132,7 +132,8 @@ full-screen level-up popup).
   near-black, nudged slightly toward the frame color.
 - **Rewards**: rows of reward slots, centered, starting a fixed distance below the title band. Rows are 12px apart.
 - **OK button**: anchored to the bottom of the popup, 22px above the bottom edge. The space between the last row of
-  rewards and the OK button is always the same (43px at the mockup's scale). A popup with more rows grows taller.
+  rewards and the OK button is always the same (43px at the mockup's scale).
+- **Size**: a frame's size is fixed by its kind, or by the screen where it is meant to fill it, never by what is inside.
 - **Dimmer**: a full-screen layer behind the popup, dark navy (rgb 22,24,44) at 86% opacity.
 - **Close button**: the reward popup has none. A popup that has one uses a red button with a white X.
 
@@ -163,9 +164,8 @@ Mockup: `ui-mockups/buttons.html`. Decided. Tabs are not designed yet; they come
 - **Price button**: green, the currency icon then the amount (see Icons). When the player cannot afford it, the
   amount turns red with a dark outline, and the button stays live and opens the shop.
 - **Sizes** at the mockup's scale: large 41px tall with an 18px label, for a popup's main button; medium 34px
-  with a 15px label, for lists; square icon buttons 32px, small ones 28px. The height is fixed. The width fits
-  the label with side padding (a little space on both sides, not full width), so a longer translation makes the
-  button wider rather than overflowing.
+  with a 15px label, for lists; square icon buttons 32px, small ones 28px. Width and height are both fixed by the
+  button's kind, never by its label: buttons of one kind on one screen are the same size.
 - **Price inside a button** (e.g. Level up + coin): the darker price box is centered on the bright part of the
   face, above the bottom strip, not on the whole button. It may sit 1px lower, toward the strip, so it moves
   little when the button is pressed.

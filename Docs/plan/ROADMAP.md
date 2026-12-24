@@ -23,6 +23,13 @@ Việc sắp làm và câu hỏi còn mở. Xong việc nào thì **xóa** khỏ
    - Tính năng bản đồ, mở từ chòi quan sát. Hiện bấm chòi chỉ hiện bảng "Sắp ra mắt".
    - Đưa các đảo mèo từ Gallery vào trận, thay đảo cũ còn sàn ô xây.
    - Mockup bấm được cho chuỗi lên màu, có nút quay lại.
+   - **Port lại UI từ mockup** theo luật kích thước trong [UI_DESIGN.md](../design/UI_DESIGN.md) (nút và khung có cỡ cố định, không co giãn theo nội dung). Bản port hiện tại chép máy móc từng màn, nên cùng loại nút mà mỗi màn một cỡ. **Quyết định mới đã làm trong game thì giữ nguyên**, mockup cũ hơn thì cập nhật mockup theo game, không kéo game về bản cũ. Làm lần lượt:
+     0. **Lập danh sách chỗ game khác mockup**, chia hai loại: quyết định mới (giữ, cập nhật ngược vào mockup) và port lệch (sửa game).
+     1. **Bộ dùng chung (Kit):** chốt vài cỡ nút và cỡ khung, bỏ kiểu nút rộng theo chữ, khung cao theo ruột. Chữ dài thì thu nhỏ chữ, danh sách dài thì cuộn. Chỗ nào theo màn hình (nền, trang full màn, thanh trên và dưới) thì ghi rõ là theo màn hình.
+     2. **Bỏ cỡ nút đặt riêng ở từng màn**, chuyển về cỡ của Kit: kết quả trận, nạp năng lượng, vòng quay, cửa hàng, chi tiết thẻ, trang thẻ, chuẩn bị trận.
+     3. **Khung còn cao theo ruột:** popup chung, nạp năng lượng, vòng quay, thoại chọn, bảng bản đồ, menu thẻ.
+     4. **HUD trận:** đưa kích thước đang đặt trong code về stylesheet.
+     5. Từng màn đặt cạnh mockup, so ở 16:9, 19.5:9 và 4:3, cả tiếng Việt lẫn tiếng Anh. Lệch thì sửa ở Kit trước, ở màn sau.
 5. Xóa thẻ Giant Bone, thành skill 2 của chó ném xương ([PROGRESSION.md](../design/PROGRESSION.md)).
 6. **Thiết kế lại hệ thẻ**: thẻ Setup và thẻ xây tháp đã bỏ.
 7. **Thiết kế màn hình chọn thẻ trước trận** (mở từ nút Đánh). Lúc đó xem luôn quan hệ với trang Cards trong [UI_DESIGN.md](../design/UI_DESIGN.md).
