@@ -1,6 +1,6 @@
 // Records every troop, both sides', for Docs/ui-mockups/troops.html: the game's own C# builds and moves them (Record.cs).
 // After changing a troop's code or its card's numbers: node Tools/Mockup/troops/build.mjs
-import {existsSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -84,7 +84,7 @@ const run=(name,extra,only)=>{
 run('game',[],[]);
 // A look on trial: trial/ holds changed copies of the figures' files, recorded beside the game's own for the troops
 // named here. Once approved the copies go over the game's files and trial/ goes.
-const trials=existsSync(join(here,'trial'))?['StickCat','ArmoredCat']:[];
+const trials=[];
 if(trials.length)run('trial',[`-p:Tried=${join(here,'trial')}/`],trials);
 writeFileSync(join(out,'trials.js'),`window.TROOP_TRIALS=${JSON.stringify(trials)};\n`);
 // The fisher's crate and bucket are painted; a page opened from disk may only use a picture it carries itself.

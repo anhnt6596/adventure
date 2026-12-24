@@ -12,6 +12,8 @@ using System.Text;
 using System.Text.RegularExpressions;
 using UnityEngine;
 
+namespace Mockup;
+
 static class Record
 {
     const float Dt = 1f / 60f;
@@ -25,6 +27,9 @@ static class Record
         public Damageable Self;
         public DynamicUnit Mover;
         public Action Catch, Gust;
+        public Jelly Jelly;
+        public Medic Medic;
+        public Actor Actor;
     }
 
     sealed class Clip
@@ -63,32 +68,142 @@ static class Record
             Add(side, kind.ToString(), name, role, () => Troop(kind, stats), Moves(stats));
 
         var melee = Card("melee"); var ranged = Card("ranged");
-        var wizard = Card("wizard"); var guardian = Card("guardian"); var bomber = Card("bomber");
-        var flyer = Stats("\n  flyer:"); flyer.flying = true;
+        var wizard = Card("wizard"); var guardian = Card("guardian"); var bomber = Stats("\n  bomber:");
+        var flyer = Stats("\n  - id: BalloonCat"); flyer.flying = true;
         var witch = Card("wizard"); witch.flying = true;
-        float heavy = Number(_config, "armoredSpeed");
-        var armoredMelee = Card("melee"); armoredMelee.speed *= heavy;
-        var armoredGuardian = Card("guardian"); armoredGuardian.speed *= heavy;
 
+        // No card of his own yet: he walks and falls as the bone thrower, and shoots at half the hut's pace.
+        var marksman = Card("ranged"); marksman.attackInterval = Archer.attackInterval * 2f; marksman.timing = Archer.timing; marksman.skill.mana = 0f; marksman.bodyRadius = ModelScales.Of(TroopFigure.BoneDog) / 3.2f;
         Soldier("dog", TroopFigure.BoneDog, "Cún Phang Xương", "Cận chiến", melee);
         Soldier("dog", TroopFigure.ThrowingDog, "Cún Liệng Xương", "Ném xa", ranged);
         Soldier("dog", TroopFigure.GuardDog, "Cún Nện Đất", "Hộ pháp", guardian);
         Soldier("dog", TroopFigure.WizardDog, "Cún Phù Thủy", "Phép", wizard);
+        Soldier("dog", TroopFigure.CrossbowDog, "Cún Bắn Nỏ", "Bắn xa, chậm", marksman);
         Add("dog", "Fisher", "Cún Giật Cần", "Câu cá trên tàu", Fishing,
             new Clip { Name = "Ngồi câu", Length = 8f, Every = 2, Start = _ => _ => { } },
             new Clip { Name = "Giật cá", Length = FisherShip.CatchLength + 0.8f, Start = r => At(0.2f, r.Catch) });
 
+        const float bigJelly = 0.66f, smallJelly = 0.44f;
+        void JellyDog(string id, string name, string role, bool big)
+        {
+            var moves = Moves(melee);
+            moves[moves.Length - 1] = new Clip
+            {
+                Name = big ? "Chết, tách đôi" : "Chết hẳn", Length = big ? 2.8f : 2.2f, Once = true,
+                Start = r =>
+                {
+                    var end = big ? Jelly.Burst(r.Jelly, smallJelly) : Jelly.Melt(r.Jelly);
+                    return t => end(t - 0.4f);
+                },
+            };
+            Add("dog", id, name, role, () => JellyRig(melee, big, big ? bigJelly : smallJelly), moves);
+        }
+        JellyDog("JellyBig", "Cún Thạch", "Bản nháp · chết thì tách đôi", true);
+        JellyDog("JellySmall", "Cún Thạch Nhỏ", "Bản nháp · chết là hết", false);
+
+        var plain = Card("melee"); plain.skill.mana = 0f;
+        Rig MedicRig()
+        {
+            var medic = new Medic();
+            var rig = Draft(medic.Build, plain, 0.58f);
+            rig.Medic = medic;
+            return rig;
+        }
+        Clip Grown(Clip c) { var start = c.Start; c.Start = r => { r.Medic.StartBig(); return start(r); }; return c; }
+        var medicMoves = Moves(plain).ToList();
+        var bigBlow = Moves(plain).First(c => c.Name == "Đánh"); bigBlow.Name = "Đánh lúc to";
+        medicMoves.InsertRange(3, new[]
+        {
+            new Clip { Name = "Tự tiêm, to lên", Length = 3.4f, Once = true, Start = r => At(0.3f, r.Medic.Inject) },
+            Grown(bigBlow),
+            Grown(new Clip { Name = "Hết thuốc", Length = 2.4f, Once = true, Start = r => At(0.6f, r.Medic.WearOff) }),
+        });
+        Add("dog", "MedicDog", "Cún Bác Sĩ Cục", "Bản nháp · tự tiêm rồi to lên", MedicRig, medicMoves.ToArray());
+
+        Add("dog", "MortarDog", "Cún Pháo Vồng", "Bản nháp · bắn xa, nổ lan", () => Acted(new MortarDog(), 0.6f),
+            Idle(), Walk(0.8f), Act("Bắn", "Fire", 3.2f, 3f, start: a =>
+            {
+                var gunner = (MortarDog)a;
+                gunner.Begin();
+                return t => { if (t >= MortarDog.LandsAt && t - Dt < MortarDog.LandsAt) gunner.Landed(); };
+            }), Act("Địch tới gần", "Hide", 3.7f), Hurt(), Act("Chết", "Die", 2.2f, once: true));
+        Add("dog", "SwordDog", "Độc Cô Cầu Bại", "Bản nháp · nhanh, đánh đau, máu ít", () => Acted(new SwordDog(), 0.66f),
+            Idle(), Walk(2.2f), Act("Đánh", "Cuts", 0.9f, reach: 0.75f, times: 3), Act("Kĩ năng: một bước", "Step", 3.2f, 2.7f, 1.35f, once: true), Hurt(), Death(null));
+        Add("dog", "ChefDog", "Cún Đầu Bếp", "Bản nháp · sát thủ, mạnh đánh thường", () => Acted(new ChefDog(), 0.48f),
+            Idle(), Walk(2f), Act("Đánh", "Stab", 0.62f, reach: 0.55f, times: 4), Act("Kĩ năng: đâm liên hoàn", "Flurry", 2.4f, reach: 0.55f), Hurt(), Death(null));
+        Add("dog", "DaggerDog", "Cún Dao Găm", "Bản nháp · sát thủ, mạnh đánh thường", () => Acted(new DaggerDog(), 0.48f),
+            Idle(), Walk(2f), Act("Đánh", "Stab", 0.62f, reach: 0.55f, times: 4), Act("Kĩ năng: đâm liên hoàn", "Flurry", 2.4f, reach: 0.55f), Hurt(), Death(null));
+        Add("dog", "MagicDog", "Cún Ảo Thuật", "Bản nháp · sát thủ, mạnh kĩ năng", () => Acted(new MagicDog(), 0.6f),
+            Idle(), Walk(1.8f), Act("Đánh", "Throw", 1.1f, 1.8f, 1.8f, times: 2), Act("Kĩ năng: ra sau lưng", "Smoke", 2.6f, 2.4f, 1.8f, once: true), Hurt(), Death(null));
+        Add("dog", "SmokeDog", "Cún Bóng Khói", "Bản nháp · sát thủ, mạnh kĩ năng", () => Acted(new SmokeDog(), 0.6f),
+            Idle(), Walk(1.8f), Act("Đánh", "Throw", 1.1f, 1.8f, 1.8f, times: 2), Act("Kĩ năng: ra sau lưng", "Smoke", 2.6f, 2.4f, 1.8f, once: true), Hurt(), Death(null));
+        Add("dog", "ReaperDog", "Cún Thợ Gặt", "Bản nháp · sát thủ, đánh lan", () => Acted(new ReaperDog(), 0.58f),
+            Idle(), Walk(1.6f), Act("Đánh", "Reap", 1.1f, reach: 0.65f, times: 2), Act("Kĩ năng: xoáy", "Whirl", 2.8f, reach: 0.65f), Hurt(), Death(null));
+        Add("dog", "SickleDog", "Cún Liềm Xoáy", "Bản nháp · sát thủ, đánh lan", () => Acted(new SickleDog(), 0.58f),
+            Idle(), Walk(1.6f), Act("Đánh", "Reap", 1.1f, reach: 0.65f, times: 2), Act("Kĩ năng: xoáy", "Whirl", 2.8f, reach: 0.65f), Hurt(), Death(null));
+        Clip Wounded(Clip c) { var start = c.Start; c.Start = r => { ((DesperateDog)r.Actor).Hurt(); return start(r); }; return c; }
+        var standing = Idle(); standing.Name = "Máu ít";
+        Add("dog", "PegDog", "Cún Chân Gỗ", "Bản nháp · sát thủ, liều chết", () => Acted(new PegDog(), 0.62f),
+            Idle(), Walk(1.6f), Act("Đánh", "Chop", 1.5f, reach: 0.75f, times: 2), Wounded(standing),
+            Wounded(Act("Máu ít: đánh nhanh", "Frenzy", 0.72f, reach: 0.75f, times: 4)), Act("Gục rồi gượng dậy", "Rise", 3.4f), Hurt(), Death(null));
+        Add("dog", "DesperateDog", "Cún Liều Mạng", "Bản nháp · sát thủ, liều chết", () => Acted(new DesperateDog(), 0.62f),
+            Idle(), Walk(1.6f), Act("Đánh", "Chop", 1.5f, reach: 0.75f, times: 2), Wounded(standing),
+            Wounded(Act("Máu ít: đánh nhanh", "Frenzy", 0.72f, reach: 0.75f, times: 4)), Act("Gục rồi gượng dậy", "Rise", 3.4f), Hurt(), Death(null));
+
         Soldier("cat", TroopFigure.RecklessCat, "Mèo Liều", "Lính đảo đầu", Read(Block("RecklessCat")));
-        Soldier("cat", TroopFigure.StickCat, "Mèo Gậy", "Cận chiến", melee);
-        Soldier("cat", TroopFigure.FishCat, "Mèo Xiêm Ném Xương Cá", "Ném xa", ranged);
+        var stick = Read(Block("StickCat"));
+        var stickMoves = Moves(stick).ToList();
+        stickMoves.Insert(3, new Clip
+        {
+            Name = "Kĩ năng: mài vuốt, vụt văng", Length = 3.3f, Once = true, Far = 2.05f,
+            Start = r =>
+            {
+                StickCatSkill skill = null;
+                return t =>
+                {
+                    if (skill != null || t < 0.1f) return;
+                    (skill = new StickCatSkill()).Build(r.Figure);
+                    skill.Play("Homer");
+                };
+            },
+        });
+        Add("cat", "StickCat", "Mèo Gậy", "Cận chiến", () => Troop(TroopFigure.StickCat, stick), stickMoves.ToArray());
+        Add("cat", "SiameseCat", "Mèo Xiêm Phóng Xương Cá", "Ném xa · đã vào game", () => Acted(new SiameseCat(), 0.56f),
+            Idle(), Walk(1f), Act("Đánh", "Throw", 1.1f, 1.7f, 1.7f, times: 2),
+            Act("Kĩ năng: phóng xuyên hàng", "Pierce", 3.1f, 2.7f, once: true, prepare: a => ((SiameseCat)a).Line()), Hurt(), Death(null));
+        Add("cat", "SumoCat", "Mèo Sumo", "Bản nháp · thay Mèo Mập", () => Acted(new SumoCat(), 0.76f),
+            Idle(), Walk(1f), Act("Đánh", "Stomp", 1.5f, reach: 0.75f, times: 2), Hurt(), Death(null));
         Soldier("cat", TroopFigure.FatCat, "Mèo Mập", "Hộ pháp", guardian);
         Soldier("cat", TroopFigure.WizardCat, "Mèo Phù Thủy", "Phép", wizard);
         Soldier("cat", TroopFigure.FlyingWizardCat, "Mèo Phù Thủy Cưỡi Chổi", "Phép, bay", witch);
+        Add("cat", "BalloonCat", "Mèo Bóng Bay", "Bản nháp · thay Mèo Bay", () => Acted(new BalloonCat(), BalloonCat.Tallness, BalloonCat.High),
+            Idle(), Walk(1f, "Bay"), Act("Đánh", "Throw", 1.2f, 1.7f, 1.7f, times: 2), Hurt(), Act("Chết", "Die", 2f, 1.2f, once: true));
         Soldier("cat", TroopFigure.FlyingCat, "Mèo Bay", "Ném xa, bay", flyer);
+        var bang = Death(bomber);
+        var go = bang.Start;
+        bang.Start = r => { var fall = go(r); return t => { if (t >= 0.3f && t - Dt < 0.3f) ((FuseCat)r.Actor).Light(); fall(t); ((FuseCat)r.Actor).Burn(); }; };
+        Add("cat", "FuseCat", "Mèo Đầu Bom Mới", "Bản nháp · thay Mèo Đầu Bom", () => Acted(new FuseCat(), 0.6f),
+            Idle(), Walk(1.2f, "Chạy"), Act("Đánh", "Slap", 1f, reach: 0.6f, times: 2), Hurt(), bang);
         Soldier("cat", TroopFigure.BombCat, "Mèo Đầu Bom", "Chết thì nổ", bomber);
+        Add("cat", "HunterCat", "Mèo Thợ Săn", "Bản nháp · thay Mèo Nỏ", () => Acted(new HunterCat(), 0.55f),
+            Idle(), Walk(1f), Act("Đánh", "Shoot", 2.7f, 1.7f, 1.7f), Hurt(), Death(null));
         Soldier("cat", TroopFigure.CrossbowCat, "Mèo Nỏ", "Đứng trên chòi", null);
-        Soldier("cat", TroopFigure.ArmoredCat, "Mèo Gậy mặc giáp", "Cận chiến", armoredMelee);
-        Soldier("cat", TroopFigure.ArmoredFatCat, "Mèo Mập mặc giáp", "Hộ pháp", armoredGuardian);
+
+        void Shield(string id, string name, string role, ShieldCat.Make make)
+        {
+            var clips = new List<Clip> { Idle(), Walk(1f), Act("Đánh", "Hit", 1.3f, reach: 0.65f, times: 2), Act("Đỡ đòn", "Block", 1.1f, times: 2) };
+            if (make == ShieldCat.Make.Steel) clips.Add(Act("Cắm khiên", "Plant", 2.7f));
+            clips.Add(Hurt());
+            clips.Add(Death(null));
+            Add("cat", id, name, role, () => Acted(new ShieldCat(make), make == ShieldCat.Make.Steel ? 0.64f : 0.58f), clips.ToArray());
+        }
+        Shield("ShieldWoodCat", "Mèo Khiên Gỗ", "Bản nháp · khiên yếu", ShieldCat.Make.Wood);
+        Shield("ShieldSteelCat", "Mèo Khiên Thép", "Bản nháp · khiên mạnh", ShieldCat.Make.Steel);
+        var full = Idle(); full.Name = "Đầy mana: sẵn sàng né"; full.Start = r => At(Dt * 1.5f, () => ((MaskCat)r.Actor).Ready = true);
+        var dodge = Act("Kĩ năng: thoát xác", null, 4.9f, 1.9f, once: true, start: a => ((MaskCat)a).Ambush()); dodge.Target = null;
+        Add("cat", "MaskCat", "Mèo Thoát Xác", "Bản nháp · sát thủ", () => Acted(new MaskCat(), 0.54f),
+            Idle(), Walk(2.4f, "Chạy"), Act("Đánh", "Claw", 0.85f, reach: 0.6f, times: 3),
+            full, dodge, Hurt(), Death(null));
 
         Add("boss", "PersianCat", "Mèo Ba Tư", "Boss ngồi thảm bay", Persian,
             new Clip { Name = "Ngồi thảm", Length = 8f, Every = 2, Start = _ => _ => { } },
@@ -124,6 +239,33 @@ static class Record
             clips.Add(Death(null));
             Add("boss", kind.ToString(), name, "Boss", () => Still(kind, 1f), clips.ToArray());
         }
+        // Those that fight for either side: the last clip shows the cats' colour.
+        void Wild(string id, string name, string role, float height, Func<Beast> make, params Clip[] moves)
+        {
+            var idle = Idle(); idle.Name = "Khăn phe mèo"; idle.Start = r => At(Dt * 1.5f, ((Beast)r.Actor).ForCats);   // a colour is only noted when it changes
+            Add("wild", id, name, "Bản nháp · " + role, () => Acted(make(), height), moves.Append(idle).ToArray());
+        }
+        Wild("Mole", "Chuột Chũi", "chui đất, trồi lên hàng sau", 0.52f, () => new Mole(), Idle(), Walk(1.1f), Act("Đánh", "Claw", 1.2f, reach: 0.6f, times: 2),
+            Act("Kĩ năng: chui đất", "Dig", 3.4f, 2.4f, Mole.Travel + 0.55f, once: true), Hurt(), Death(null));
+        Wild("Hive", "Tổ Ong", "đứng yên, thả ong", 0.72f, () => new Hive(), Idle(), Act("Thả ong", "Release", 4.5f, 1.6f, 1.6f), Hurt(), Act("Vỡ tổ", "Break", 3f, once: true));
+        Wild("Bee", "Ong", "ong của tổ", 0.26f, () => new Bee(), Idle(), Walk(1.8f, "Bay"), Act("Chích", "Sting", 1f, reach: 0.55f, times: 3), Hurt(), Death(null));
+        Wild("Turtle", "Rùa", "đi rất chậm, đỡ đòn", 0.68f, () => new Turtle(), Idle(), Walk(0.45f), Act("Đánh", "Bite", 1.6f, reach: 0.9f, times: 2),
+            Act("Kĩ năng: rụt vào mai", "Tuck", 3.9f), Hurt(), LieDown());
+        Wild("Rhino", "Tê Giác", "húc thẳng một đường", 0.82f, () => new Rhino { Places = 2 }, Idle(), Walk(1f), Act("Đánh", "Gore", 1.4f, reach: 1.1f, times: 2),
+            Act("Đầu trận: lao húc", "Charge", 3.4f, Rhino.Dash, 1.9f, once: true), Hurt(), LieDown());
+        Wild("Frog", "Ếch", "phóng lưỡi to, nuốt địch ít máu", 0.52f, () => new Frog(), Idle(), Walk(1.2f), Act("Đánh", "Lick", 1.3f, reach: 1.25f, times: 2),
+            Act("Kĩ năng: phóng lưỡi to", "Lash", 1.3f, 2.2f, once: true, prepare: a => ((Frog)a).Bait(0.9f)),
+            Act("Kĩ năng: nuốt địch ít máu, hồi máu", "Gulp", 1.6f, 2.2f, once: true, prepare: a => ((Frog)a).Bait(0.15f)), Hurt(), LieDown());
+        Wild("Hedgehog", "Nhím", "đánh gần bị gai đâm lại", 0.6f, () => new Hedgehog(), Idle(), Walk(1f), Act("Đánh", "Ram", 1.2f, reach: 0.7f, times: 2),
+            Act("Bị đánh gần: gai đâm", "Prick", 1.5f, reach: 0.65f), Act("Kĩ năng: bắn gai", "Shoot", 2.5f, 1.2f, 1.2f), Hurt(), LieDown());
+        Wild("Skunk", "Chồn Hôi", "xả khói thối làm địch chậm", 0.66f, () => new Skunk(), Idle(), Walk(1.2f), Act("Đánh", "Slap", 1.2f, reach: 0.65f, times: 2),
+            Act("Kĩ năng: xả khói", "Reek", 4.4f, 1.4f, 1.3f), Hurt(), LieDown());
+        Wild("Beaver", "Hải Ly", "ném rìu xuyên đường, phải đi nhặt lại", Beaver.Height, () => new Beaver(), Idle(), Walk(1.2f),
+            Act("Đánh: ném rìu rồi đi nhặt", "Throw", 4.2f, Beaver.Far, once: true, prepare: a => ((Beaver)a).Range(Beaver.Far)),
+            Act("Gần mép: rìu dừng ở mép", "Rim", 2.8f, 2.4f, once: true, prepare: a => ((Beaver)a).Range(2f)), Hurt(), Death(null));
+        Wild("Chameleon", "Tắc Kè Hoa", "tàng hình cho địch mất dấu, rồi quất lưỡi", 0.6f, () => new Chameleon(), Idle(), Walk(0.9f), Act("Đánh", "Shot", 1.5f, reach: 1.6f, far: 1.5f, times: 2),
+            Act("Kĩ năng: tàng hình rồi đánh mạnh", "Vanish", 3.8f, 1.5f, once: true, prepare: a => ((Chameleon)a).Bait()), Hurt(), LieDown());
+
         void Navigator(string id, string name, string role, Action<BlockFigure> build) =>
             Add("navigator", id, name, role, () => Still(at => BlockFigure.Create(build, at, 1f, "Draft"), 1f), Idle());
         Add("navigator", "AnnouncerDog", "Cô Áo Mưa", "Đang dùng · cầm ngược ống nhòm", () => Still(TroopFigure.AnnouncerDog, 1f), Idle());
@@ -202,6 +344,61 @@ static class Record
         return new Rig { Root = figure.transform, Figure = figure, Self = self, Mover = troop };
     }
 
+    static Rig JellyRig(TroopStats stats, bool big, float height)
+    {
+        var jelly = new Jelly();
+        var rig = Draft(f => jelly.Build(f, big), stats, height);
+        rig.Jelly = jelly;
+        rig.Self.Damaged += _ => jelly.Kick(-5f);
+        return rig;
+    }
+
+    // A troop that is only an idea yet: its own builder, on a stand-in's numbers.
+    static Rig Draft(Action<BlockFigure> build, TroopStats stats, float height, float lift = 0f)
+    {
+        var troop = new GameObject("Troop").AddComponent<Troop>();
+        troop.Stats = stats;
+        var self = troop.gameObject.AddComponent<Damageable>();
+        self.SetHitRadius(stats.bodyRadius);
+        var figure = BlockFigure.Create(build, troop.transform, height, "Draft");
+        figure.transform.localPosition = Vector3.up * lift;
+        self.Damaged += _ => figure.Flash();
+        HitSpark.Watch(self, height * 0.5f + lift);
+        return new Rig { Root = figure.transform, Figure = figure, Self = self, Mover = troop };
+    }
+
+    static Rig Acted(Actor actor, float height, float lift = 0f)
+    {
+        var stats = Card("melee");
+        stats.bodyRadius = height / 3.2f;
+        var rig = Draft(actor.Build, stats, height, lift);
+        rig.Actor = actor;
+        actor.Self = rig.Self;
+        return rig;
+    }
+
+    // A draft's own move, played times over; reach: where the one it strikes stands.
+    static Clip Act(string name, string move, float length, float far = 0f, float reach = 0f, int times = 1, bool once = false,
+                    Func<Actor, Action<float>> start = null, Action<Actor> prepare = null) => new Clip
+    {
+        Name = name, Length = length * times, Far = far, Once = once,
+        Target = reach > 0f || far > 0f && start != null ? Vector3.forward * (reach > 0f ? reach : far) : (Vector3?)null,
+        Start = r =>
+        {
+            var actor = r.Actor;
+            if (_dummy != null)
+            {
+                actor.Foe = _dummy;
+                actor.Target = _dummy.transform.position;
+                actor.Strike = () => _dummy.TakeDamage(1f, r.Mover);
+            }
+            prepare?.Invoke(actor);
+            if (start != null) return start(actor);
+            int played = 0;
+            return t => { if (played < times && t >= played * length) { played++; actor.Play(move); } };
+        },
+    };
+
     static Rig Still(TroopFigure kind, float height) => Still(at => BlockFigure.Create(kind, at, height), height);
 
     static Rig Still(Func<Transform, BlockFigure> create, float height)
@@ -266,7 +463,7 @@ static class Record
         Start = r =>
         {
             if (r.Mover != null) r.Mover.Velocity = Vector3.forward * speed;
-            else r.Figure.Moving = Vector3.forward * speed;
+            r.Figure.Moving = Vector3.forward * speed;
             return _ => { };
         },
     };
@@ -295,10 +492,20 @@ static class Record
                 if (blast) r.Figure.Detonate(DeathBlast.FuseTime, at =>
                     DeathBlast.Go(at, stats.deathBlast, stats.damageKind, stats.hitsAir, stats.deathBlastRadius * BattleWorld.Tile, Teams.Player));
                 else r.Figure.Fall();
+                r.Figure.transform.SetParent(null);   // a draft follows no unit: it does not let go of the troop by itself
                 // The troop goes with its last breath; its body stays behind and plays the fall (Troop.Spawn).
                 if (r.Mover != null) UnityEngine.Object.Destroy(r.Mover.gameObject);
             }),
         };
+    }
+
+    // One on four legs sinks where it stands instead of toppling.
+    static Clip LieDown()
+    {
+        var clip = Act("Chết", "Die", 2f, once: true);
+        var start = clip.Start;
+        clip.Start = r => { var go = start(r); return t => { if (t >= 0.2f) go(t); }; };
+        return clip;
     }
 
     static Clip[] Moves(TroopStats given)
@@ -331,15 +538,7 @@ static class Record
         var f = r.Figure;
         float speed = stats.timing.projectileSpeed;
         Action<IDamageable> fire = null;
-        if (f.Holding == BlockFigure.Hold.Crossbow)
-        {
-            var bolt = (Action<Transform>)Delegate.CreateDelegate(typeof(Action<Transform>),
-                typeof(ArcherHut).GetMethod("Bolt", BindingFlags.Static | BindingFlags.NonPublic));
-            fire = t => ThrownProp.Launch(f.Muzzle.position, t, speed, 1f, r.Mover, bolt, f.transform.lossyScale.x,
-                tumble: false, grow: 2.5f, trail: new Color(1f, 1f, 1f, 0.6f));
-        }
-        else if (speed > 0f && f.Throws) fire = t => f.Throw(t, speed, 1f, r.Mover);
-        else if (speed > 0f && f.Casts) fire = t => MagicOrb.Launch(f.Muzzle.position, t, speed, 1f, r.Mover);
+        if (speed > 0f && f.Fires) fire = t => f.Fire(t, speed, 1f, r.Mover);
         else if (stats.splash > 0f) fire = t => r.Mover.StartCoroutine(Smash(r, t, stats.splash * BattleWorld.Tile));
         var runner = new AttackRunner(stats.timing, 1f, stats.attackInterval, Color.white, r.Mover, r.Mover.transform,
             () => f.transform.position, f, fire);
@@ -420,13 +619,14 @@ static class Record
         string nodes = null;
         var written = new List<string>();
         var said = new StringBuilder();
-        int known = 0;
+        int known = 0, places = 0;
         foreach (var clip in clips)
         {
             Scene.Clear(7);
             CombatWorld.Instance.Bodies.Clear();
             World = new BattleWorld();
             var rig = build();
+            places = rig.Actor?.Places ?? 0;
             _dummy = null;
             if (clip.Target is Vector3 at)
             {
@@ -513,6 +713,7 @@ static class Record
         string bytes = Convert.ToBase64String(MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(Data)));
         return $"// Generated by Tools/Mockup/troops/build.mjs from the game's code.\nTROOP({{\"id\":\"{id}\",\"unit\":{F(Unit)}," +
             (id == "Fisher" ? $"\"water\":{F(FisherShip.Water)}," : "") +
+            (places > 0 ? $"\"places\":{places},\"place\":{F(BattleWorld.Tile / BattleWorld.SlotsPerSide)}," : "") +
             $"\"nodes\":[{nodes}],\n\"clips\":[{string.Join(",\n", written)}],\n\"data\":\"{bytes}\"}});\n";
     }
 

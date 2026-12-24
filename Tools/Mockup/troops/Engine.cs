@@ -79,7 +79,7 @@ namespace UnityEngine
             Vector3 t = Vector3.Cross(u, v) * 2f;
             return v + t * q.w + Vector3.Cross(u, t);
         }
-        public Quaternion Inverse => new Quaternion(-x, -y, -z, w);
+        public static Quaternion Inverse(Quaternion q) => new Quaternion(-q.x, -q.y, -q.z, q.w);
         Quaternion Unit { get { float m = MathF.Sqrt(x * x + y * y + z * z + w * w); return new Quaternion(x / m, y / m, z / m, w / m); } }
         public static float Dot(Quaternion a, Quaternion b) => a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
         public static Quaternion AngleAxis(float deg, Vector3 axis)
@@ -186,6 +186,7 @@ namespace UnityEngine
         public static float Cos(float a) => MathF.Cos(a);
         public static float Abs(float a) => MathF.Abs(a);
         public static float Sqrt(float a) => MathF.Sqrt(a);
+        public static float Exp(float a) => MathF.Exp(a);
         public static float Floor(float a) => MathF.Floor(a);
         public static int FloorToInt(float a) => (int)MathF.Floor(a);
         public static int RoundToInt(float a) => (int)MathF.Round(a);
@@ -202,6 +203,7 @@ namespace UnityEngine
         public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t);
         public static float InverseLerp(float a, float b, float v) => a == b ? 0f : Clamp01((v - a) / (b - a));
         public static float Repeat(float t, float l) => Clamp(t - Floor(t / l) * l, 0f, l);
+        public static float Atan2(float y, float x) => MathF.Atan2(y, x);
         public static float SmoothStep(float a, float b, float t) { t = Clamp01(t); return a + (b - a) * t * t * (3f - 2f * t); }
         public static float DeltaAngle(float a, float b) { float d = Repeat(b - a, 360f); return d > 180f ? d - 360f : d; }
         public static float MoveTowards(float a, float b, float d) => Abs(b - a) <= d ? b : a + MathF.Sign(b - a) * d;
@@ -352,7 +354,7 @@ namespace UnityEngine
         public Quaternion rotation
         {
             get => parent is null ? localRotation : parent.rotation * localRotation;
-            set => localRotation = parent is null ? value : parent.rotation.Inverse * value;
+            set => localRotation = parent is null ? value : Quaternion.Inverse(parent.rotation) * value;
         }
         public Vector3 position
         {
@@ -361,6 +363,7 @@ namespace UnityEngine
         }
         public Vector3 lossyScale => parent is null ? localScale : Vector3.Scale(parent.lossyScale, localScale);
         public Vector3 localEulerAngles => localRotation.eulerAngles;
+        public Vector3 eulerAngles => rotation.eulerAngles;
         public Vector3 forward => rotation * Vector3.forward;
         public Vector3 right => rotation * Vector3.right;
         public Vector3 up => rotation * Vector3.up;
@@ -374,7 +377,7 @@ namespace UnityEngine
         public Vector3 InverseTransformPoint(Vector3 p)
         {
             if (parent is not null) p = parent.InverseTransformPoint(p);
-            p = localRotation.Inverse * (p - localPosition);
+            p = Quaternion.Inverse(localRotation) * (p - localPosition);
             return new Vector3(p.x / localScale.x, p.y / localScale.y, p.z / localScale.z);
         }
         public Vector3 TransformDirection(Vector3 d) => rotation * d;

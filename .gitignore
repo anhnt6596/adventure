@@ -19,6 +19,7 @@
 ExportedObj/
 .consulo/
 *.csproj
+!Tools/Mockup/troops/Troops.csproj
 *.unityproj
 *.sln
 *.suo

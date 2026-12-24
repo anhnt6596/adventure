@@ -28,7 +28,9 @@ public class Damageable : MonoBehaviour, IDamageable
     public void ApplyKnockback(Vector3 shove) { }
 }
 
-public abstract class DynamicUnit : MonoBehaviour
+public abstract class Unit : MonoBehaviour { public int Team { get; set; } = Teams.Player; }
+
+public abstract class DynamicUnit : Unit
 {
     public Vector3 FacingDir => Vector3.forward;
     public Vector3 Velocity { get; set; }
@@ -42,6 +44,8 @@ public class Troop : DynamicUnit, IDealsDamage
     public static bool IsFlying(IDamageable d) => false;
     public static float Lift(IDamageable d) => 0f;
     public float HurtShare => 1f;
+    public bool Slips => false;
+    public void SlipAway(object source) { }
 }
 
 // Nothing is frozen in the demo.
@@ -82,10 +86,12 @@ public class CombatWorld
 public class CollisionSystem { public static CollisionSystem Instance => null; public bool IsWalkable(Vector3 at) => true; }
 
 public enum TroopRole { Offensive, Defensive }
+public enum BattleView { Opening, Forming, Overview, Fight, BaseFalls }
 
 public class BattleWorld
 {
     public const float Tile = 2f;
+    public const int SlotsPerSide = 3;
     public class Clock { public bool Over; public void CallNext() { } }
     public bool Playing = true;
     public Clock Waves = new Clock();

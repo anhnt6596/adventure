@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>$(NoWarn);CS0649;CS0414;CS0169;CS0660;CS0661;CS0067;CS0618;CS0108;CS0162</NoWarn>
+    <!-- Where a look on trial keeps its own copies of these four files (build.mjs). -->
+    <Tried>../../../Assets/_Project/Script/CardBattle/Figures/</Tried>
+    <Game>../../../Assets/_Project/Script/CardBattle/</Game>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Engine.cs;Game.cs;Record.cs;Drafts.cs;Jelly.cs;Medic.cs;Actor.cs;DraftDogs.cs;DraftCats.cs;NewCats.cs;Beasts.cs;$(Sliced)" />
+    <Compile Include="$(Game)CardBattleConfig.cs;$(Game)AttackRunner.cs;$(Game)Harm.cs;$(Game)HitSpark.cs;$(Game)MagicOrb.cs" />
+    <Compile Include="$(Game)BlastMark.cs;$(Game)DeathBlast.cs;$(Game)BattleVisual.cs;$(Game)BattleShell.cs;$(Game)BossCat.cs;$(Game)Collapse.cs" />
+    <Compile Include="$(Tried)BlockFigure.cs;$(Game)Figures/BlockBake.cs;$(Game)Figures/KeyedMoves.cs;$(Game)Figures/CatParts.cs;$(Game)Figures/BalloonCat.cs;$(Game)Figures/SiameseCat.cs;$(Game)Figures/Frog.cs;$(Game)Figures/Beaver.cs;$(Game)Figures/MaskCat.cs;$(Game)Figures/StrawDoll.cs;$(Game)Figures/ThrownAxe.cs;$(Game)Figures/AnimalParts.cs;$(Game)Figures/PiercingSpear.cs;$(Game)ThrownFood.cs;$(Game)Figures/SlashArc.cs;$(Game)Figures/FigureModel.cs;$(Game)Figures/BossMoves.cs" />
+    <Compile Include="$(Game)../Art/ModelKey.cs" />
+    <Compile Include="$(Game)Figures/*Dog.cs" Exclude="$(Game)Figures/Dog.cs" />
+    <Compile Include="$(Tried)Dog.cs;$(Game)Figures/DogParts.cs;$(Tried)Cat.cs;$(Game)Figures/SwordCats.cs;$(Game)Figures/WuxiaCats.cs;$(Game)Figures/ArcherHut.cs" />
+    <Compile Include="$(Tried)BoneProp.cs;$(Game)Figures/FishBone.cs;$(Game)Figures/ThrownProp.cs;$(Game)Figures/Spray.cs" />
+  </ItemGroup>
+</Project>

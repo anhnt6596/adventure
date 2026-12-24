@@ -2,6 +2,8 @@ using System;
 using UnityEngine;
 using static DogParts;
 
+namespace Mockup;
+
 // Navigators the player is to be able to change to later, on show in Docs/ui-mockups/troops.html and not in the game
 // yet. One that goes in goes into the game's own figure files and leaves here.
 static class Drafts

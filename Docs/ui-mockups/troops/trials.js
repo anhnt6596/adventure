@@ -1,1 +1,1 @@
-window.TROOP_TRIALS=["StickCat","ArmoredCat"];
+window.TROOP_TRIALS=[];

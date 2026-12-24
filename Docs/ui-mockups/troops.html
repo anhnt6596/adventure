@@ -58,7 +58,7 @@ import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);
 const Sky=0x9fd3ee,BlendTime=.15,EndHold=.7;
-const SideNames={dog:'Phe chó',cat:'Phe mèo',boss:'Boss mèo',navigator:'Hoa tiêu',herald:'Truyền lệnh'};
+const SideNames={dog:'Phe chó',cat:'Phe mèo',wild:'Cả hai phe',boss:'Boss mèo',navigator:'Hoa tiêu',herald:'Truyền lệnh'};
 
 const scene=new T.Scene();scene.background=new T.Color(Sky);scene.fog=new T.Fog(Sky,40,100);
 const camera=new T.PerspectiveCamera(28,1,.05,200);
@@ -92,6 +92,9 @@ slab(dummy,0x8a5a34,0,.06,0,.05,.12,.05);slab(dummy,0xe2c069,0,.27,0,.15,.3,.13)
 // The ship's side for the fisher.
 const quay=new T.Group();stage.add(quay);
 
+// The places of the formation a big one takes up, one behind another.
+const places=new T.Group();stage.add(places);
+
 // ---------- what a renderer is drawn with ----------
 const solid=new Map(),glass=new Map(),figure=new Map();
 const paint=(into,c)=>{
@@ -102,6 +105,13 @@ const clear=(c,a)=>{
  const key=c+'/'+a;
  if(!glass.has(key))glass.set(key,new T.MeshBasicMaterial({color:c,transparent:true,opacity:a,depthWrite:false,side:T.DoubleSide}));
  return glass.get(key);
+};
+// A see-through box that is lit (a jelly): blended over what is inside it.
+const jelly=new Map();
+const jellied=(c,a)=>{
+ const key=c+'/'+a;
+ if(!jelly.has(key)){const m=paint(new Map(),c);m.transparent=true;m.opacity=m.userData.a=a;m.depthWrite=false;jelly.set(key,m)}
+ return jelly.get(key);
 };
 let atlas;
 // A box showing cells of the props' picture; a face with none is not drawn (BlockFigure.AtlasMesh).
@@ -120,8 +130,8 @@ function painted(faces){
 function skin(look,into){
  if(look.k==='trail')return new T.Mesh(ribbon(),new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide}));
  if(look.k==='ring'){const g=new T.RingGeometry(look.r-look.w/2,look.r+look.w/2,72);g.rotateX(-Math.PI/2);return new T.Mesh(g,clear(look.c,look.a))}
- const m=look.k==='atlas'?new T.Mesh(painted(look.f),(skin.atlas=1,atlas)):new T.Mesh(shapes[look.k],look.a<1?clear(look.c,look.a):paint(into,look.c));
- if(look.a>=1)m.castShadow=!!look.s;
+ const m=look.k==='atlas'?new T.Mesh(painted(look.f),(skin.atlas=1,atlas)):new T.Mesh(shapes[look.k],look.a>=1?paint(into,look.c):look.k==='cube'?jellied(look.c,look.a):clear(look.c,look.a));
+ if(look.a>=1||look.k==='cube')m.castShadow=!!look.s;
  return m;
 }
 
@@ -175,10 +185,11 @@ function pose(){
   if(blend>0&&j&&from[j]){const w=blend/BlendTime;o.quaternion.slerp(from[j].q,w);o.position.lerp(from[j].p,w)}
   if(!o.isMesh)return;
   o.visible=!!noted(clip.v[j],i,1);
-  if(troop.nodes[j].k!=='atlas')o.material=paint(figure,noted(clip.cs[j],i,troop.nodes[j].c));
+  if(troop.nodes[j].k!=='atlas'){const n=troop.nodes[j],c=noted(clip.cs[j],i,n.c);o.material=n.a<1?jellied(c,n.a):paint(figure,c)}
  });
  const fade=noted(clip.fade,i,1);
  for(const m of figure.values()){const t=fade<1;if(m.transparent!==t){m.transparent=t;m.needsUpdate=true}m.opacity=fade}
+ for(const m of jelly.values())m.opacity=m.userData.a*fade;
  for(const e of effects){
   const n=i-e.at,on=n>=0&&n<e.n&&noted(e.v,n,1);
   e.mesh.visible=!!on;
@@ -256,7 +267,11 @@ async function choose(id,first=0,swap=false){
  rig.clear();figure.clear();parts=[];from=[];
  for(const n of t.nodes){const o=n.k?skin(n,figure):new T.Group();parts.push(o);(n.p<0?rig:parts[n.p]).add(o)}
  lawn.visible=t.water===undefined;
- quay.clear();
+ quay.clear();places.clear();
+ for(let i=0;i<(t.places||0);i++){
+  const m=new T.Mesh(new T.PlaneGeometry(t.place*.94,t.place*.94),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.38,depthWrite:false}));
+  m.rotation.x=-Math.PI/2;m.position.set(0,.004,(i-(t.places-1)/2)*t.place);places.add(m);
+ }
  if(t.water!==undefined){
   const sea=slab(quay,0x3fa9c9,0,t.water-.05,0,200,.1,200);sea.castShadow=false;
   slab(quay,0x7a4d2c,0,-.55,1.1,3,1.02,2.7);
