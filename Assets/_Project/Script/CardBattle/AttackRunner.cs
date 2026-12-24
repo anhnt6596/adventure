@@ -64,6 +64,12 @@ public class AttackRunner
 
     public bool Swinging { get; private set; }
 
+    // Times its damage its blows and shots do.
+    public float Power { get; set; } = 1f;
+
+    // Between two shots of a volley.
+    public bool MidVolley => _shot > 0;
+
     // An ordinary blow came down, or shot went, with its target still there.
     public event Action Landed;
 
@@ -94,6 +100,21 @@ public class AttackRunner
         _owner = owner;
         _muzzle = muzzle;
         _visual = visual;
+    }
+
+    // Another stands in the place of the one a swing under way is meant for.
+    public void Redirect(IDamageable from, IDamageable to)
+    {
+        if (_swingTarget == from) _swingTarget = to;
+    }
+
+    // Drops the swing under way, as if it had not begun.
+    public void Break()
+    {
+        if (Swinging || MidVolley) _cooldown = 0f;
+        Swinging = false;
+        _swingTarget = null;
+        _shot = 0;
     }
 
     // Call every frame with the attacker's current choice of target and whether it is in reach.
@@ -152,10 +173,10 @@ public class AttackRunner
         if (_fire != null) { _fire(target); return; }
         if (_timing.projectileSpeed > 0f)
         {
-            BattleShot.Launch(_muzzle(), target, _timing.projectileSpeed, _damage, _color, _source);
+            BattleShot.Launch(_muzzle(), target, _timing.projectileSpeed, _damage * Power, _color, _source);
             return;
         }
-        Harm.Deal(target, _damage, _source);
+        Harm.Deal(target, _damage * Power, _source);
     }
 
     Vector3 Toward(IDamageable target)

@@ -180,13 +180,22 @@ public static class BossFx
     // A thin bar from one point to another that narrows away.
     public static void Beam(Vector3 from, Vector3 to, float width, Color color, float life)
     {
-        var t = Holder((from + to) * 0.5f, "FxBeam");
+        FxBeam beam = null;
+        while (beam == null && FxBeam.Resting.Count > 0) beam = FxBeam.Resting.Pop();   // one resting in a scene since unloaded is gone
+        if (beam == null)
+        {
+            beam = Holder(from, "FxBeam").gameObject.AddComponent<FxBeam>();
+            beam.Glow = BlockFigure.Cube(beam.transform, Vector3.zero, Vector3.one, color, shadow: false, solo: true);
+            beam.Core = BlockFigure.Cube(beam.transform, Vector3.zero, Vector3.one, color, shadow: false, solo: true);
+        }
         Vector3 d = to - from;
-        if (d.sqrMagnitude > 1e-6f) t.rotation = Quaternion.LookRotation(d);
-        BlockFigure.Cube(t, Vector3.zero, new Vector3(width * 2.2f, width * 2.2f, d.magnitude * 0.98f), color, default, false);
-        BlockFigure.Cube(t, Vector3.zero, new Vector3(width, width, d.magnitude),
-            Color.Lerp(color, Color.white, 0.6f), default, false);
-        t.gameObject.AddComponent<FxBeam>().Life = life;
+        beam.transform.SetPositionAndRotation((from + to) * 0.5f, d.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(d) : Quaternion.identity);
+        beam.transform.localScale = Vector3.one;
+        beam.Glow.transform.localScale = new Vector3(width * 2.2f, width * 2.2f, d.magnitude * 0.98f);
+        beam.Core.transform.localScale = new Vector3(width, width, d.magnitude);
+        beam.Glow.sharedMaterial = BlockFigure.Material(color, false);
+        beam.Core.sharedMaterial = BlockFigure.Material(Color.Lerp(color, Color.white, 0.6f), false);
+        beam.Begin(life);
     }
 
     public static void Ring(Vector3 at, float radius, Color color) => BlastMark.Show(at, radius, color);
@@ -241,15 +250,25 @@ public static class BossFx
 
     sealed class FxBeam : MonoBehaviour
     {
-        internal float Life;
-        float _t;
+        internal static readonly Stack<FxBeam> Resting = new Stack<FxBeam>();
+        internal Renderer Glow, Core;
+        float _life, _t;
+
+        internal void Begin(float life)
+        {
+            _life = life;
+            _t = 0f;
+            gameObject.SetActive(true);
+        }
 
         void Update()
         {
             _t += Time.deltaTime;
-            float k = Mathf.Clamp01(_t / Life);
+            float k = Mathf.Clamp01(_t / _life);
             transform.localScale = new Vector3(1f - k, 1f - k, 1f);
-            if (_t >= Life) Destroy(gameObject);
+            if (_t < _life) return;
+            gameObject.SetActive(false);
+            Resting.Push(this);
         }
     }
 

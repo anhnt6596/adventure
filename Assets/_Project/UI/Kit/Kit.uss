@@ -22,6 +22,7 @@
 .icon--battle { background-image: url("../Icons/battle.svg"); }
 .icon--bone { background-image: url("../Icons/bone.svg"); }
 .icon--card-shards { background-image: url("../Icons/card-shards.svg"); }
+.icon--bucket { background-image: url("../Icons/bucket.svg"); }
 .icon--coin { background-image: url("../Icons/coin.svg"); }
 .icon--commander { background-image: url("../Icons/commander.svg"); }
 .icon--energy { background-image: url("../Icons/energy.svg"); }
@@ -46,7 +47,7 @@
 .icon--sort { background-image: url("../Icons/sort.svg"); }
 
 .icon--arrow-right, .icon--back, .icon--ball,
-.icon--battle, .icon--bone, .icon--card-shards, .icon--coin,
+.icon--battle, .icon--bone, .icon--bucket, .icon--card-shards, .icon--coin,
 .icon--commander, .icon--energy, .icon--filter, .icon--gem,
 .icon--gift, .icon--goal-cat, .icon--lock, .icon--map, .icon--meat,
 .icon--meat-outer, .icon--menu-cards, .icon--menu-chest, .icon--menu-quest,
@@ -77,10 +78,13 @@
 .reward-slot--xp { background-color: #8ee28d; }
 .reward-slot--chest, .reward-slot--card { background-color: #d3a8ff; }
 .reward-slot--item { background-color: #9fdc8f; }
+/* the shaded foot of a frame: a border along the bottom only, on a box taller than its corners, so it follows them
+   round and never covers the dark rim */
 .reward-slot__strip {
-    position: absolute; left: 0; right: 0; bottom: 0; height: 12px;
+    position: absolute; left: 0; right: 0; bottom: 0; height: 24px;
+    border-bottom-width: 12px;
     border-bottom-left-radius: 22px; border-bottom-right-radius: 22px;
-    background-color: rgba(145, 72, 32, 0.34);
+    border-bottom-color: rgba(145, 72, 32, 0.34);
 }
 .reward-slot__picture { width: 114px; height: 114px; -unity-background-scale-mode: scale-to-fit; }
 .reward-slot__word, .reward-slot__count {
@@ -167,10 +171,11 @@
     left: 0;
     right: 0;
     bottom: 0;
-    height: 10px;
+    height: 24px;
+    border-bottom-width: 10px;
     border-bottom-left-radius: 14px;
     border-bottom-right-radius: 14px;
-    background-color: rgba(51, 21, 54, 0.275);
+    border-bottom-color: rgba(51, 21, 54, 0.275);
 }
 
 .btn--green { background-color: #3fc94a; border-color: #24512f; color: #f3fdea; }
@@ -190,10 +195,10 @@
 }
 
 .btn--icon .btn__strip, .btn--small-icon .btn__strip {
-    height: 8px;
+    border-bottom-width: 8px;
     border-bottom-left-radius: 10px;
     border-bottom-right-radius: 10px;
-    background-color: rgba(92, 45, 26, 0.27);
+    border-bottom-color: rgba(92, 45, 26, 0.27);
 }
 
 .btn:active:enabled {
@@ -392,10 +397,11 @@
     left: 0;
     right: 0;
     bottom: 0;
-    height: 8px;
+    height: 24px;
+    border-bottom-width: 8px;
     border-bottom-left-radius: 12px;
     border-bottom-right-radius: 12px;
-    background-color: rgba(92, 45, 26, 0.27);
+    border-bottom-color: rgba(92, 45, 26, 0.27);
 }
 
 .pill__icon {
@@ -421,7 +427,7 @@
 }
 
 .pill .lobby-plus { border-color: #24512f; }
-.pill__plus .btn__strip { height: 4px; }
+.pill__plus .btn__strip { border-bottom-width: 4px; }
 
 .menu-button {
     overflow: visible;
@@ -432,8 +438,8 @@
     border-width: 6px;
 }
 
-.menu-button__notice {
-    display: none;
+/* the red dot over a thing's top-right corner, half outside it (Kit.Notice) */
+.notice {
     position: absolute;
     top: -18px;
     right: -18px;
@@ -443,7 +449,7 @@
 }
 
 .menu-button .btn__strip {
-    height: 6px;
+    border-bottom-width: 6px;
 }
 
 .menu-button__bar {
@@ -479,8 +485,8 @@
 
 .corner-back .btn__strip {
     border-radius: 0;
-    height: 6px;
-    background-color: rgb(42, 98, 192);
+    border-bottom-width: 6px;
+    border-bottom-color: rgb(42, 98, 192);
 }
 
 .corner-back:active .btn__strip {
@@ -677,7 +683,8 @@
     left: 0;
     right: 0;
     bottom: 0;
-    height: 6px;
+    height: 24px;
+    border-bottom-width: 6px;
     border-bottom-left-radius: 14px;
     border-bottom-right-radius: 14px;
 }
@@ -858,27 +865,27 @@
 }
 
 .card__unlock .btn__strip {
-    height: 6px;
+    border-bottom-width: 6px;
 }
 
 /* Grade seams use the frame fill. Inner edges mix 45% dark grade with #291c36. */
 .card--g0 .card__frame, .card--g0 .card__dots, .card--g0 .card__code { background-color: #eeeeee; }
-.card--g0 .card__strip { background-color: #a8a8a8; }
+.card--g0 .card__strip { border-bottom-color: #a8a8a8; }
 .card--g0 .card__art, .card--g0 .card__dots, .card--g0 .card__code { border-color: #625b69; }
 .card--g1 .card__frame, .card--g1 .card__dots, .card--g1 .card__code { background-color: #5fd35a; }
-.card--g1 .card__strip { background-color: #2f9a2c; }
+.card--g1 .card__strip { border-bottom-color: #2f9a2c; }
 .card--g1 .card__art, .card--g1 .card__dots, .card--g1 .card__code { border-color: #2c5532; }
 .card--g2 .card__frame, .card--g2 .card__dots, .card--g2 .card__code { background-color: #4a9cff; }
-.card--g2 .card__strip { background-color: #2a62c0; }
+.card--g2 .card__strip { border-bottom-color: #2a62c0; }
 .card--g2 .card__art, .card--g2 .card__dots, .card--g2 .card__code { border-color: #293c74; }
 .card--g3 .card__frame, .card--g3 .card__dots, .card--g3 .card__code { background-color: #b36bff; }
-.card--g3 .card__strip { background-color: #7a3cc8; }
+.card--g3 .card__strip { border-bottom-color: #7a3cc8; }
 .card--g3 .card__art, .card--g3 .card__dots, .card--g3 .card__code { border-color: #4d2a78; }
 .card--g4 .card__frame, .card--g4 .card__dots, .card--g4 .card__code { background-color: #ff9a2e; }
-.card--g4 .card__strip { background-color: #c86a10; }
+.card--g4 .card__strip { border-bottom-color: #c86a10; }
 .card--g4 .card__art, .card--g4 .card__dots, .card--g4 .card__code { border-color: #713f25; }
 .card--locked .card__frame, .card--locked .card__dots, .card--locked .card__code { background-color: #9a9aa4; }
-.card--locked .card__strip { background-color: #6a6a74; }
+.card--locked .card__strip { border-bottom-color: #6a6a74; }
 .card--locked .card__art, .card--locked .card__dots, .card--locked .card__code { border-color: #463f52; }
 
 /* a card with its shards toward the next star under it */

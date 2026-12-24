@@ -4,50 +4,61 @@
     <Style src="project://database/Assets/_Project/UI/Home/CardPopup.uss" />
     <ui:VisualElement name="dimmer" class="detail kit">
         <ui:VisualElement name="popup" class="detail__page">
-            <ui:VisualElement name="light" class="detail__light" />
-            <ui:Label name="grade" text="W" class="detail__grade" />
-            <ui:VisualElement class="detail__model">
-                <ui:VisualElement name="model-light" class="detail__model-light" />
-                <ui:Image name="picture" class="detail__unit" />
-            </ui:VisualElement>
-            <ui:VisualElement name="rank" class="detail__rank">
-                <ui:VisualElement name="stars" class="detail__stars" />
-            </ui:VisualElement>
-            <ui:VisualElement class="detail__pane">
-                <ui:VisualElement name="level-page" class="detail__tab-page">
-                    <ui:ScrollView name="level-scroll" class="detail__scroll">
-                        <ui:VisualElement name="about" class="detail__about">
-                            <ui:Image name="face" class="detail__face" />
-                            <ui:VisualElement class="detail__who">
-                                <ui:VisualElement name="level-row" class="detail__level-row">
-                                    <ui:Label class="detail__level-key" />
-                                    <ui:Label name="level" text="1" class="detail__level" />
-                                </ui:VisualElement>
-                                <ui:Label name="info" class="detail__info body-text" />
+            <ui:VisualElement class="detail__frame" picking-mode="Ignore">
+                <ui:VisualElement class="detail__body" picking-mode="Ignore">
+                    <ui:VisualElement class="detail__side" picking-mode="Ignore">
+                        <ui:VisualElement class="detail__stage" picking-mode="Ignore">
+                            <ui:VisualElement name="light" class="detail__light" />
+                            <ui:Label name="grade" text="W" class="detail__grade" />
+                            <ui:VisualElement class="detail__model">
+                                <ui:VisualElement name="model-light" class="detail__model-light" />
+                                <ui:Image name="picture" class="detail__unit" />
+                            </ui:VisualElement>
+                            <ui:VisualElement name="rank" class="detail__rank">
+                                <ui:VisualElement name="stars" class="detail__stars" />
                             </ui:VisualElement>
                         </ui:VisualElement>
-                        <ui:VisualElement name="stats" />
-                        <ui:Label name="effect" class="detail__effect body-text" />
-                    </ui:ScrollView>
-                    <ui:VisualElement name="level-actions" class="detail__actions" />
-                    <ui:VisualElement name="bubble" class="detail__bubble">
-                        <ui:Label class="detail__bubble-text body-text" />
-                        <ui:VisualElement class="detail__bubble-tail" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="detail__card" picking-mode="Ignore">
+                        <ui:VisualElement class="detail__pane">
+                            <ui:VisualElement name="level-page" class="detail__tab-page">
+                                <ui:ScrollView name="level-scroll" class="detail__scroll">
+                                    <ui:VisualElement name="about" class="detail__about">
+                                        <ui:Image name="face" class="detail__face" />
+                                        <ui:VisualElement class="detail__who">
+                                            <ui:VisualElement name="level-row" class="detail__level-row">
+                                                <ui:Label class="detail__level-key" />
+                                                <ui:Label name="level" text="1" class="detail__level" />
+                                            </ui:VisualElement>
+                                            <ui:Label name="info" class="detail__info body-text" />
+                                        </ui:VisualElement>
+                                    </ui:VisualElement>
+                                    <ui:VisualElement name="stats" />
+                                    <ui:Label name="effect" class="detail__effect body-text" />
+                                    <ui:Button name="visit" class="detail__visit" />
+                                </ui:ScrollView>
+                                <ui:VisualElement name="level-actions" class="detail__actions" />
+                                <ui:VisualElement name="bubble" class="detail__bubble">
+                                    <ui:Label class="detail__bubble-text body-text" />
+                                    <ui:VisualElement class="detail__bubble-tail" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                            <ui:VisualElement name="gear-page" class="detail__tab-page">
+                                <ui:VisualElement name="gear-header" class="gear-header">
+                                    <ui:Label name="gear-title" />
+                                    <ui:Label name="gear-count" class="gear-count" />
+                                </ui:VisualElement>
+                                <ui:VisualElement name="slots" class="detail__slots" />
+                                <ui:Label name="gear-note" class="detail__note body-text" />
+                                <ui:VisualElement name="gear-actions" class="detail__actions" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="detail__tabs">
+                            <ui:Button name="level-tab" class="detail__tab" />
+                            <ui:Button name="gear-tab" class="detail__tab" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
-                <ui:VisualElement name="gear-page" class="detail__tab-page">
-                    <ui:VisualElement name="gear-header" class="gear-header">
-                        <ui:Label name="gear-title" />
-                        <ui:Label name="gear-count" class="gear-count" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="slots" class="detail__slots" />
-                    <ui:Label name="gear-note" class="detail__note body-text" />
-                    <ui:VisualElement name="gear-actions" class="detail__actions" />
-                </ui:VisualElement>
-            </ui:VisualElement>
-            <ui:VisualElement class="detail__tabs">
-                <ui:Button name="level-tab" class="detail__tab" />
-                <ui:Button name="gear-tab" class="detail__tab" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

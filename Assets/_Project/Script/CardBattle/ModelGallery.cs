@@ -335,17 +335,17 @@ public class ModelGallery : MonoBehaviour
         }
     }
 
-    void PlayShot() => _island.PlayShot(_cam, config != null ? config.cameraPitch : 30f, config != null ? config.cameraYaw : -45f,
-        config != null ? config.cameraDistance : 30f, config != null ? config.cameraFov : 20f, _island.transform.TransformPoint(CatIsland.BattleFocus));
+    // The battle's opening angle.
+    CameraView Opening => config != null ? config.openingView : new CameraView { pitch = 30f, yaw = -45f, distance = 30f };
 
-    // The battle camera on the island (CardBattleConfig: pitch 30, yaw -45, FOV 20, 30 out), on the battle's focus, back
+    void PlayShot() => _island.PlayShot(_cam, Opening.pitch, Opening.yaw, Opening.distance, config != null ? config.cameraFov : 20f, _island.transform.TransformPoint(CatIsland.BattleFocus));
+
+    // The battle camera on the island, on the battle's focus, back
     // from the bridge's middle toward the ship.
     void BattleView()
     {
         _focus = _island != null ? _island.transform.TransformPoint(CatIsland.BattleFocus) : CatIsland.BattleFocus;
-        _pitch = config != null ? config.cameraPitch : 30f;
-        _yaw = config != null ? config.cameraYaw : -45f;
-        _distance = config != null ? config.cameraDistance : 30f;
+        (_pitch, _yaw, _distance) = (Opening.pitch, Opening.yaw, Opening.distance);
         _cam.fieldOfView = config != null ? config.cameraFov : 20f;
     }
 

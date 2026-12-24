@@ -12,10 +12,10 @@ Quy ước chung:
 
 - Cảnh mở đầu: con tàu đang đi trên mặt nước. Giới thiệu con tàu, chưa giới thiệu đảo (giới thiệu đảo ngay sẽ ngợp).
 - Mây rẽ sang hai bên (một, hai lớp) là thấy con tàu ngay, mây rẽ xong camera mới vừa bay xuống vừa lượn mạnh quanh tàu. Thỉnh thoảng có tảng đá hay món đồ trôi lướt qua, không rải dày. Trúng pháo kích thì tàu dừng lại: từ lúc thấy đảo mèo, đảo đứng yên và không còn gì trôi. Lần đầu, camera dừng hẳn mới hiện lựa chọn English / Tiếng Việt. Nhớ lựa chọn và dùng ngôn ngữ đó từ câu thoại đầu tiên.
-- Hoa tiêu và lái tàu đại diện cho tàu suốt cốt truyện: **hoa tiêu** đứng gác trên chòi quan sát mạn trái mũi tàu và báo cáo, **lái tàu** cầm lái. Tàu chạy thì cả hai ở vị trí của mình; tàu dừng thì cả hai chạy vào khoang, hoa tiêu trèo thang xuống trước.
+- Hoa tiêu và lái tàu đại diện cho tàu suốt cốt truyện: **hoa tiêu** đứng gác ở góc mũi trái, chỗ sàn nâng cao, và báo cáo, **lái tàu** cầm lái. Tàu chạy thì cả hai ở vị trí của mình; tàu dừng thì cả hai chạy vào khoang, hoa tiêu vào trước.
 - Người nói mở đầu là **hoa tiêu** của tàu, báo cáo tình hình trời biển cho cả tàu. Không nhắc tới Đài Vương Quốc Chó.
 - Đảo mèo thấy ở rất xa, hướng một giờ rưỡi so với mũi tàu (tàu chưa tới, thấy đảo chéo góc), chính là đảo của trận đầu: đảo bé, màu nhạt tươi, cây phổ thông, nhà chính mèo đơn giản, không rối.
-- Nhìn gần khẩu pháo, pháo thủ mèo than “Á đù, hết đạn rồi!” nên mèo ngừng bắn. Dứt câu, cảnh cắt thẳng về tàu, không lia: hoa tiêu đứng trên chòi hỏi Đô đốc.
+- Nhìn gần khẩu pháo, pháo thủ mèo than “Á đù, hết đạn rồi!” nên mèo ngừng bắn. Dứt câu, cảnh cắt thẳng về tàu, không lia: hoa tiêu đứng ở góc mũi hỏi Đô đốc.
 - Camera đang đi thì không ai nói: camera dừng hẳn mới hiện thoại, đọc hết câu camera mới đi tiếp.
 - Vụ pháo kích mở đường cho cảnh chọn Đô đốc. Xem [mở đầu và lời hứa với bô lão](STORY.md#mở-đầu-và-lời-hứa-với-bô-lão).
 
@@ -59,17 +59,19 @@ Tàu đã có người chỉ huy. Khi hoa tiêu hỏi “Đô đốc ơi, giờ 
 
 ### 6. Trận thứ hai
 
-- Hướng dẫn bấm vào đánh.
-- Trong trận: hướng dẫn xây thẻ câu cá trước. Camera focus vào chó câu cá cho tới khi câu được cá.
-- Có thịt từ cá thì chỉ dẫn mua chó melee.
-- Địch mở màn bằng Mèo Liều. Mèo cận chiến khỏe hơn ra mắt một mình cho người chơi kịp nhận ra, rồi các đợt trộn hai loại, đông dần tới một đợt lớn cuối. Hết đợt lớn mà nhà địch còn thì địch vẫn ra thưa cho tới khi nhà đổ.
-
-- Thắng lần đầu được mảnh thẻ **chó ném xương**, vừa đủ để mở khóa.
+- Hướng dẫn bấm vào Đánh, vào thẳng trận.
+- Lúc dàn trận, nếu thẻ **chó ném xương** còn nằm trong danh sách thì hướng dẫn kéo nó lên boong. Đã đứng trên boong rồi thì thôi. Chỉ dạy một lần.
+- Thắng lần đầu được mảnh thẻ **Cún Thạch**, vừa đủ để mở khóa.
 
 ### 7. Mở khóa thẻ đầu tiên
 
-- Về đảo, hướng dẫn bấm nút menu, vào chỗ thẻ bài trong menu, rồi bấm Mở khóa trên thẻ chó ném xương.
+- Về đảo, hướng dẫn bấm nút menu, vào chỗ thẻ bài trong menu, rồi bấm Mở khóa trên thẻ Cún Thạch.
 - UI chúc mừng unlock thẻ mới. Thẻ mới tự vào deck.
+
+### 8. Tới màn 5
+
+- Thắng lần đầu màn 3 được đủ mảnh mở **Cún Nện Đất**, màn 4 được đủ mảnh mở **Cún Bắn Nỏ**, để trước màn 5 có quân dự bị.
+- Màn 5 giới thiệu trận hai hiệp ([BATTLE.md](BATTLE.md#dàn-trận)).
 
 ## Trigger
 
@@ -81,7 +83,7 @@ Những thứ xảy ra khi đạt điều kiện.
 
 ### Lần đầu sở hữu nhiều thẻ hơn số ô deck
 
-- Bấm Đánh thì trước trận là màn hình thẻ bài: deck thực chất được chọn ở đây. Trước lúc này người chơi chưa cần quan tâm, thẻ mới tự vào deck.
+- Bấm Đánh là vào thẳng trận, thẻ mới tự vào deck. Deck chọn ở trang thẻ, hoặc ở màn hình trước trận mở từ bản đồ.
 - Lần đầu số thẻ sở hữu lớn hơn số thẻ được mang: có tutorial chọn thẻ mang vào ở màn này, một lần duy nhất.
 
 ### Bấm Đánh mà không đủ năng lượng

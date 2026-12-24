@@ -1,16 +1,9 @@
 // The dogs' ship, shared by the mockups (ship.html, cat-island.html): a plain script, so it loads from file:// too.
 // DogShipModel(THREE, parent, opts) builds it under parent (Unity axes, the caller mirrors z) and answers its handles.
-// opts.keep: the keep to build, 'now' (the model's, the default) or a variant under review: 'wall' (the tall part set
-// back, a low wall with a gate round a yard in front of its door), 'step' (a low porch in front) or 'hall' (an open
-// pavilion).
 function DogShipModel(THREE, parent, opts = {}) {
-const KeepStyle = opts.keep || 'wall';   // the walled keep, chosen 2026-12-19 (Docs/DECISIONS.md)
 // opts.hull: the hull's stepped blocks, 'now' (14 layers, slices 0.04 long) or a sparser one under review: 'A' (14
 // layers, slices 0.08 long) or 'B' (7 layers, slices 0.08 long, the 14 colour bands painted on).
-// opts.tower: the bow turrets, 'now' (round drums) or 'new' (square, in the keep's language) under review.
-const TowerStyle = opts.tower === 'new' ? 'new' : 'now';
 const HullStyle = opts.hull === 'now' || opts.hull === 'A' ? opts.hull : 'B';   // B chosen 2026-12-19
-const YardStyle = opts.yard || 'deck';   // the walled keep's yard floor: 'deck' (planks) or 'crest' (the dog inlaid)
 // What the Blender model does not have (Unity adds it in code): the dogs, the rigging, the chains, the flag.
 const extras = [];
 // Hold widths (the hold = the base square, 1.8 tiles). Unity axes: bow toward -z; mirrored on z once at the root.
@@ -19,9 +12,9 @@ const RampWidth = 1.12, RampLength = 0.6;
 const BowStart = -0.4, SternStart = 0.7;      // where the hull starts narrowing toward each end
 const BowHalf = 0.64, SternHalf = 0.5;        // half-beam at the very bow (just wider than the ramp) and stern
 const Width = 3.6, AdmiralHeight = 0.95, HelmsmanHeight = 0.68;
-// The keep's height to its roof (it was 0.4: it hid the fighting), and the sterncastle's wall: one storey above the
-// rail (it was two, raised to clear the keep's old roof).
-const KeepHeight = 0.3, CastleHeight = 0.28;
+// The dais amidships (the keep: the base the cats attack), low so that the troops drawn up before it show over it, and
+// the sterncastle's wall, one storey above the rail.
+const KeepHeight = 0.16, CastleHeight = 0.28;
 const Wood=[0.45,0.27,0.14], WoodMid=[0.52,0.32,0.17], WoodDark=[0.3,0.18,0.1], Plank=[0.8,0.62,0.4], PlankLight=[0.88,0.73,0.5],
       Copper=[0.68,0.3,0.2], CopperDark=[0.52,0.22,0.15], Cream=[0.95,0.92,0.82], Iron=[0.24,0.25,0.28], Sail=[0.97,0.94,0.86],
       SailShade=[0.88,0.84,0.74], Glass=[1,0.82,0.38], Rope=[0.82,0.72,0.5], Gold=[1,0.8,0.2], GoldDark=[0.8,0.56,0.12],
@@ -65,8 +58,8 @@ function cloth(parent, center, w, h, picture, fallback) {
   return m;
 }
 // Marks a part as one that takes shadows in Unity (its faces in the model's Takes material slot): only the three
-// floors (the deck, the keep's roof, the sterncastle's roof), the hull's sides and the walls of the keep and the
-// sterncastle, with what lies flat on those walls (doors, windows). Nothing else on the ship does.
+// floors (the deck and its raised bow corners, the dais, the sterncastle's roof), the hull's sides and the walls of the
+// dais and the sterncastle, with what lies flat on those walls (doors, windows). Nothing else on the ship does.
 function takes(m) { m.userData.takes = true; return m; }
 // A bar from a to b (points in parent space), thickness t.
 function bar(parent, a, b, t, col) {
@@ -273,6 +266,54 @@ function fisherDog(parent, at, height, yaw) {
   return { s, arms, rod, tip };
 }
 
+// ---------- the ship's painted sheets ----------
+// One picture for the hull's colour bands and the flat floors with a pattern on them (Art/Textures/HullBands.png):
+// the bands down its left edge, eight pixels each; beside them the bow corners' planks, the dais's top, its steps'
+// treads and risers, and its portholes. [x, y, width, height] in pixels.
+const Bands = 14, HullTop = Deck - 0.014, hullBand = (HullTop - Draft) / Bands;
+const bandColor = i => { const y = HullTop - (i + 0.5) * hullBand;
+  return i === 0 ? GoldDark : i === 1 ? SideDark : y > WaterY + 0.03 ? (i % 2 ? Wood : WoodMid) : y > WaterY - 0.03 ? Cream : (i % 2 ? Copper : CopperDark); };
+const SheetW = 128, SheetH = Bands * 8;
+const SheetCells = { bands: [0, 0, 8, SheetH], planks: [8, 0, 24, SheetH], dais: [32, 0, 64, 48], tread: [32, 48, 64, 16], riser: [32, 64, 64, 8],
+                     porthole: [32, 72, 16, 16], stepSide: [48, 72, 16, 16] };
+let sheetMat = null;
+if (typeof document !== 'undefined') {
+  const cv = document.createElement('canvas'); cv.width = SheetW; cv.height = SheetH; hullBands = cv;
+  const g = cv.getContext('2d');
+  const cell = (name, fn) => { const [x0, y0, w, h] = SheetCells[name];
+    fn((col, x, y, a, b) => { g.fillStyle = srgbHex(col); g.fillRect(x0 + x, y0 + y, a, b); }, w, h); };
+  cell('bands', (f, w) => { for (let i = 0; i < Bands; i++) f(bandColor(i), 0, i * 8, w, 8); });
+  cell('planks', (f, w) => { for (let i = 0; i < 8; i++) { f(i % 2 ? Plank : PlankLight, 0, i * 14, w, 14); if (i) f(WoodDark, 0, i * 14, w, 1); } });
+  // The carpet, in a gold floor, runs on over the front edge and down the middle of the steps.
+  const Run = 13;   // half the runner's width in pixels, of the 64 across
+  cell('dais', (f, w, h) => { f(Gold, 0, 0, w, h); f(GoldDark, 7, 5, w - 14, h - 10); f(Red, 8, 6, w - 16, h - 12);
+    f(GoldDark, w / 2 - Run - 1, h - 6, 2 * Run + 2, 6); f(Red, w / 2 - Run, h - 7, 2 * Run, 7); });
+  const runner = (f, w, h, wood, red) => { f(wood, 0, 0, w, h); f(Gold, w / 2 - Run - 3, 0, 2 * Run + 6, h); f(red, w / 2 - Run - 1, 0, 2 * Run + 2, h); };
+  cell('tread', (f, w, h) => { runner(f, w, h, PlankLight, Red); f(Plank, 0, h - 2, w / 2 - Run - 3, 2); f(Plank, w / 2 + Run + 3, h - 2, w / 2 - Run - 3, 2); });
+  cell('riser', (f, w, h) => runner(f, w, h, WoodMid, Red.map(v => v * 0.8)));
+  cell('stepSide', (f, w, h) => f(WoodMid, 0, 0, w, h));
+  cell('porthole', (f, w, h) => { f(SideDark, 0, 0, w, h); f(Gold, 3, 1, 10, 14); f(Gold, 1, 3, 14, 10); f(GoldDark, 4, 3, 8, 10); f(GoldDark, 3, 4, 10, 8); f(Glass, 5, 4, 6, 8); f(Glass, 4, 5, 8, 6); });
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false;
+  sheetMat = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide });
+}
+// A flat convex sheet through pts (its outline, in parent's space) seen from the side n points to, showing a cell of
+// the picture: uv, each corner's place in it, across and up, 0 to 1.
+function sheet(parent, pts, uv, name, n, shadowed = true) {
+  const [cx, cy, cw, ch] = SheetCells[name], V = a => new THREE.Vector3(...a);
+  if (V(pts[1]).sub(V(pts[0])).cross(V(pts[2]).sub(V(pts[0]))).dot(V(n)) < 0) { pts = [...pts].reverse(); uv = [...uv].reverse(); }
+  const uvs = uv.map(([u, v]) => [(cx + 0.5 + u * (cw - 1)) / SheetW, 1 - (cy + 0.5 + (1 - v) * (ch - 1)) / SheetH]), geo = new THREE.BufferGeometry(), idx = [];
+  for (let i = 1; i < pts.length - 1; i++) idx.push(0, i, i + 1);
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(pts.flatMap(() => n), 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs.flat(), 2));
+  geo.setIndex(idx);
+  const m = new THREE.Mesh(geo, sheetMat || mat(Plank));
+  m.castShadow = m.receiveShadow = true; m.userData.col = [1, 1, 1]; m.userData.sheet = { pts, uvs, n };
+  parent.add(m);
+  return m;
+}
+const Corners = [[0, 0], [1, 0], [1, 1], [0, 1]];
 // ---------- the hull's shape ----------
 // Half-beam at deck level along z: full amidships, curving in round to the bow (still wider than the ramp) and stern.
 function halfBeam(z) {
@@ -289,11 +330,11 @@ const ship = pivot(parent); ship.scale.setScalar(Width);
 const pennants = [], sails = [];
 let rampPivot, ensignPivot, helmDoor, helmHole, helmsman, helmPath, helmArms;
 const FlagThick = 0.008;   // the stern flag's sheet
-// The admirals' chairs: each one's hatch in the keep's roof (x by z), the hatches' centres (the first admiral's at
+// The admirals' chairs: each one's hatch in the dais's floor (x by z), the hatches' centres (the first admiral's at
 // the back in the middle, the two more a player can have in front of it either side), and how far down a chair is
 // stowed.
 // A chair is built at the size of ChairHatch and shrunk to ThroneSize, the admiral in it with it.
-const ThroneSize = 0.75, ChairHatch = [0.38, 0.3], ThroneHatch = ChairHatch.map(v => v * ThroneSize);
+const ThroneSize = 0.75, ChairHatch = [0.38, 0.3];
 const Thrones = [[0, 0.215], [-0.25, -0.06], [0.25, -0.06]], ThroneDrop = 0.5;   // the back one's rim at the red carpet's edge
 // Each admiral's little table beside his chair, on a lift of its own (the hatch square, its centre): the middle
 // one's on his left, the front ones' at their front outer corners. Bare: each admiral brings his own things
@@ -301,42 +342,28 @@ const Thrones = [[0, 0.215], [-0.25, -0.06], [0.25, -0.06]], ThroneDrop = 0.5;  
 // Built at TableLift's size and shrunk to TableSize.
 const TableSize = 0.7, TableLift = 0.12, TableHatch = TableLift * TableSize, Tables = [[0.23, 0.215], [-0.34, -0.26], [0.34, -0.26]];   // all as far from their chairs
 const thrones = [];
-// Where the chairs and tables stand on each keep's roof: the stepped keep's roof is shallower, so its front chairs
-// and the tables come back.
-// The walled keep's roof is shallower still: all the chairs go back, and each table keeps its place beside its chair.
-// The walled keep's terrace is shallower: its chairs (and admirals) a little smaller, SeatSize, so the three hatches
-// fit apart (back one behind the front pair, their rims clear), each table as far from its chair as before, scaled.
-const SeatSize = KeepStyle === 'wall' ? 0.65 : ThroneSize, SeatHatch = ChairHatch.map(v => v * SeatSize);
+// The dais is shallow: its chairs (and admirals) a little smaller, SeatSize, so the three hatches fit apart, each table
+// as far from its chair as before, scaled.
+const SeatSize = 0.65, SeatHatch = ChairHatch.map(v => v * SeatSize);
 // The comparison and cast previews use movable mounts starting at the legacy positions.
 // Bake the approved forward formation directly into the game ship, including hatch rims.
-const forwardSeats = KeepStyle === 'wall' && !opts.seatMounts;
+const forwardSeats = !opts.seatMounts;
 const ThronesAt = forwardSeats ? [[0,-.005],[-.27,.29],[.27,.29]]
-  : KeepStyle === 'wall' ? [[0, 0.305], [-0.25, 0.058], [0.25, 0.058]]
-  : KeepStyle === 'step' ? [[0, 0.215], [-0.25, -0.03], [0.25, -0.03]] : Thrones;
-const TablesAt = KeepStyle === 'wall'
-  ? ThronesAt.map((c, i) => [0, 1].map(a => c[a] + (Tables[i][a] - Thrones[i][a]) * SeatSize / ThroneSize
-      - (forwardSeats && i && a===1 ? .02 : 0)))
-  : KeepStyle === 'step' ? [[0.23, 0.215], [-0.36, 0.17], [0.36, 0.17]] : Tables;
+  : [[0, 0.305], [-0.25, 0.058], [0.25, 0.058]];
+const TablesAt = ThronesAt.map((c, i) => [0, 1].map(a => c[a] + (Tables[i][a] - Thrones[i][a]) * SeatSize / ThroneSize
+      - (forwardSeats && i && a===1 ? .02 : 0)));
 
 (function hull() {
-  const Bands = 14, HullTop = Deck - 0.014, hb = (HullTop - Draft) / Bands;
-  const band = i => { const y = HullTop - (i + 0.5) * hb;
-    return i === 0 ? GoldDark : i === 1 ? SideDark : y > WaterY + 0.03 ? (i % 2 ? Wood : WoodMid) : y > WaterY - 0.03 ? Cream : (i % 2 ? Copper : CopperDark); };
-  const Layers = HullStyle === 'B' ? 7 : Bands, dz = HullStyle === 'now' ? 0.04 : 0.08, h = (HullTop - Draft) / Layers;
+  const band = bandColor, Layers = HullStyle === 'B' ? 7 : Bands, dz = HullStyle === 'now' ? 0.04 : 0.08, h = (HullTop - Draft) / Layers;
   // B: each layer two bands tall, the bands painted on a strip (one texel a band) that its sides map down.
   let bandMat = null; const bandGeo = [], bandV = [];
-  if (Layers < Bands && typeof document !== 'undefined') {
-    const cv = document.createElement('canvas'); cv.width = 1; cv.height = Bands; hullBands = cv;   // saved for Unity
-    const g = cv.getContext('2d');
-    for (let i = 0; i < Bands; i++) { g.fillStyle = srgbHex(band(i)); g.fillRect(0, i, 1, 1); }
-    const tex = new THREE.CanvasTexture(cv);
-    tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false;
-    bandMat = new THREE.MeshLambertMaterial({ map: tex });
-    const per = Bands / Layers, inset = 0.5 / Bands;
+  if (Layers < Bands && sheetMat) {
+    bandMat = sheetMat;
+    const per = Bands / Layers, inset = 0.5 / SheetH;
     for (let j = 0; j < Layers; j++) {
       const g2 = box.clone(), p = g2.attributes.position, uv = g2.attributes.uv;
       const vTop = 1 - j * per / Bands - inset, vBot = 1 - (j + 1) * per / Bands + inset;
-      for (let k = 0; k < p.count; k++) uv.setXY(k, 0.5, vBot + (p.getY(k) + 0.5) * (vTop - vBot));
+      for (let k = 0; k < p.count; k++) uv.setXY(k, 4 / SheetW, vBot + (p.getY(k) + 0.5) * (vTop - vBot));
       bandGeo.push(g2); bandV.push([vBot, vTop]);
     }
   }
@@ -497,235 +524,45 @@ for (const s of [-1, 1]) {
   }
 })();
 
-// The keep amidships, where the base stood: a box one hold wide that hides where the troops appear, a big black
-// doorway in its front (gold frame, banners either side) that they come out of; corner pillars, lit windows, a gilded
-// rail round its roof terrace, and up there the admirals' chairs, which rise out of the roof for battle.
-// ---------- keep variants under review (opts.keep) ----------
-// Both lower what stands in front of the keep, so the cats fighting at its door show from the battle camera, and
-// break up its plain box: a plinth at the foot, a cornice under the roof's overhang, timber framing on the walls,
-// stout corner posts with gold caps, framed windows. Every overlay stands 0.006 or more off what it lies on.
-const StairX = 0.455;   // the stairs' inner face (they run up the keep's +x side): nothing there sticks out past it
-// The roof terrace over x0..x1, z0..z1 (as the keep's own): the blue slab, its gold edge, the red carpet, a cornice under
-// the overhang, and the gilded rail round it but for the gap at the +x back corner where the stairs come up.
-function terrace(k, x0, x1, z0, z1, top) {
-  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0;
-  takes(part(k, [cx, top, cz], [w + 0.06, 0.04, d + 0.06], Side));
-  takes(part(k, [cx, top + 0.025, cz], [w + 0.08, 0.012, d + 0.08], Gold));
-  takes(part(k, [cx, top + 0.03, cz], [w - 0.2, 0.01, d - 0.2], Red));
-  part(k, [cx, top - 0.03, cz], [w + 0.04, 0.02, d + 0.04], WoodDark);
-  const e = 0.01, xa = x0 + e, xb = x1 - e, za = z0 + e, zb = z1 - e, Gap = 0.22;
-  const posts = (a, b) => { const n = Math.max(1, Math.round((b - a) / 0.1)); return [...Array(n + 1).keys()].map(i => a + (b - a) * i / n); };
-  for (const x of posts(xa, xb)) for (const z of [za, zb]) part(k, [x, top + 0.06, z], [0.017, 0.07, 0.017], SideDark);
-  for (const z of posts(za, zb)) {
-    if (z > za + 1e-6 && z < zb - 1e-6) part(k, [xa, top + 0.06, z], [0.017, 0.07, 0.017], SideDark);
-    if (z > za + 1e-6 && z < Gap) part(k, [xb, top + 0.06, z], [0.017, 0.07, 0.017], SideDark);
-  }
-  for (const z of [za, zb]) part(k, [cx, top + 0.1, z], [w, 0.015, 0.015], Gold);
-  part(k, [xa, top + 0.1, cz], [0.015, 0.015, d], Gold);
-  part(k, [xb, top + 0.1, (z0 + Gap) / 2], [0.015, 0.015, Gap - z0], Gold);
-}
-// A framed window on the wall facing n (unit x or z, ±1) at the point c on its face: a dark frame, the lit glass
-// standing out of it.
-function windowOn(k, c, n, w, h) {
-  const [nx, nz] = n, sz = (a, b) => nx ? [a, h + b, w + b] : [w + b, h + b, a];
-  part(k, [c[0] + nx * 0.003, c[1], c[2] + nz * 0.003], sz(0.012, 0.03), WoodDark);
-  takes(part(k, [c[0] + nx * 0.009, c[1], c[2] + nz * 0.009], sz(0.012, 0), Glass, [0, 0, 0], true));
-}
-// A corner post standing proud of the corner, a gold cap on it.
-function cornerPost(k, x, z, y0, y1, t = 0.08) {
-  part(k, [x, (y0 + y1) / 2, z], [t, y1 - y0, t], WoodDark);
-  part(k, [x, y1 + 0.01, z], [t + 0.02, 0.03, t + 0.02], Gold);
-}
-// Studs (and a rail across at y) on a wall from a to b along it, standing 0.009 out of the wall's face at f (x or z).
-function framing(k, axis, f, out, a, b, y0, y1, studs, rail) {
-  const at = (u, y) => axis === 'x' ? [f + out * 0.003, y, u] : [u, y, f + out * 0.003];
-  const sz = (along, h) => axis === 'x' ? [0.012, h, along] : [along, h, 0.012];
-  for (const u of studs) part(k, at(u, (y0 + y1) / 2), sz(0.022, y1 - y0), WoodDark);
-  if (rail !== undefined) part(k, at((a + b) / 2, rail), sz(b - a, 0.02), WoodDark);
-}
-// Stepped: a low porch in front (0.43 units tall) with the doorway, the tall part with the roof terrace set back
-// behind it, so from the battle camera it no longer stands over the door.
-function stepKeep(k, H, top) {
-  const Porch = 0.12, zb = -0.2, y0 = Deck + 0.03, pt = Deck + Porch;
-  // Plinth round the foot (flush on the stairs' side).
-  takes(part(k, [(-H - 0.015 + StairX) / 2, Deck + 0.014, 0], [StairX + H + 0.015, 0.032, 0.93], WoodDark));   // its foot sunk a hair in the deck
-  // The tall part and the porch.
-  takes(part(k, [0, Deck + KeepHeight / 2, (zb + H) / 2], [0.9, KeepHeight, H - zb], WoodMid));
-  takes(part(k, [0, Deck + Porch / 2, (-H + zb) / 2 + 0.005], [0.9, Porch, zb + H + 0.01], WoodMid));
-  // The porch's roof: a slab with an overhang, a gold edge round its front, a cornice under it.
-  takes(part(k, [0, pt + 0.015, (-H - 0.03 + zb + 0.02) / 2], [0.96, 0.03, zb + 0.02 + H + 0.03], Side));
-  part(k, [0, pt + 0.036, -H - 0.025], [0.98, 0.012, 0.03], Gold);
-  for (const s of [-1, 1]) part(k, [s * 0.475, pt + 0.036, (-H - 0.04 + zb) / 2], [0.03, 0.012, zb + H + 0.04], Gold);
-  part(k, [0, pt - 0.009, (-H - 0.02 + zb) / 2], [0.94, 0.014, zb + H + 0.02], WoodDark);
-  // The doorway the troops come out of, across most of the porch's front, gold jambs and lintel.
-  takes(part(k, [0, Deck + 0.03 + (Porch - 0.05) / 2, -H - 0.004], [0.46, Porch - 0.05, 0.01], [0.05, 0.04, 0.04]));
-  for (const s of [-1, 1]) takes(part(k, [s * 0.25, Deck + 0.03 + (Porch - 0.05) / 2, -H - 0.008], [0.04, Porch - 0.05, 0.015], Gold));
-  takes(part(k, [0, Deck + Porch - 0.02, -H - 0.008], [0.54, 0.02, 0.015], Gold));
-  // Corner posts: the porch's front two, the tall part's four (not the one over the stairs).
-  for (const s of [-1, 1]) cornerPost(k, s * H, -H, y0, pt + 0.05, 0.09);   // wider than the roof's gold edge
-  for (const s of [-1, 1]) for (const z of [zb, H]) if (!(s > 0 && z === zb)) cornerPost(k, s * H, z, y0, top + 0.01, 0.09);
-  // Framing and windows. The tall part: a rail round it at the porch roof's height, studs, windows above the rail.
-  const ty = top - 0.042, wy = (pt + 0.03 + top - 0.04) / 2;
-  framing(k, 'z', zb, -1, -0.4, 0.4, pt + 0.03, ty, [-0.1, 0.1]);
-  framing(k, 'z', H, 1, -0.4, 0.4, y0, ty, [-0.3, -0.1, 0.1, 0.3], pt + 0.015);
-  for (const s of [-1, 1]) {
-    framing(k, 'x', s * H, s, zb + 0.05, H - 0.05, y0, ty, [0.02, 0.23], pt + 0.015);
-    for (const z of s < 0 ? [-0.09, 0.125, 0.34] : [-0.09]) windowOn(k, [s * H, wy, z], [s, 0], 0.08, 0.07);   // +x: the stairs cover the rest
-    windowOn(k, [s * 0.22, wy, zb], [0, -1], 0.1, 0.07);
-    windowOn(k, [s * 0.2, wy, H], [0, 1], 0.08, 0.07);
-    framing(k, 'x', s * H, s, -0.4, zb - 0.03, y0, pt - 0.018, [-0.3], (y0 + pt) / 2);
-  }
-  takes(part(k, [0, wy, zb - 0.006], [0.09, 0.06, 0.012], Gold));   // a gold plaque over the porch
-  terrace(k, -H, H, zb, H, top);
-}
-// Pavilion: the roof terrace on posts and beams, open all round, so the camera sees through between the posts; the
-// troops come up into it from a dark stairwell in its floor.
-function hallKeep(k, H, top) {
-  const y0 = Deck + 0.03, beam = top - 0.045;
-  takes(part(k, [(-H - 0.015 + StairX) / 2, Deck + 0.014, 0], [StairX + H + 0.015, 0.032, 0.93], WoodDark));   // its foot sunk a hair in the deck
-  takes(part(k, [0, y0, 0], [0.9, 0.012, 0.9], Plank));
-  // The stairwell up from the hold: dark, gold-rimmed.
-  takes(part(k, [0, y0 + 0.005, -0.24], [0.2, 0.014, 0.2], [0.05, 0.04, 0.04]));
+// The dais amidships, the keep's place: where the admirals' chairs rise for battle, behind the troops drawn up on the
+// fore deck. Low, a gilded rail round three sides, its front open: broad steps with a red runner go down to the deck.
+(function keep() {
+  const H = 0.45, zb = -0.2, h = KeepHeight, top = Deck + h, cz = (zb + H) / 2, d = H - zb;
+  // The base the cats attack: a part of its own (Keep), the only one that flashes when hit.
+  const k = pivot(ship, [0, 0, 0]); k.name = 'Keep';
+  takes(part(k, [0, Deck + 0.014, cz], [0.97, 0.032, d + 0.07], WoodDark));   // its foot sunk a hair in the deck
+  takes(part(k, [0, Deck + h / 2, cz], [0.9, h, d], SideDark));
+  part(k, [0, Deck + h * 0.42 - 0.02, cz], [0.915, 0.012, d + 0.015], Gold);
+  // Portholes, painted.
+  const R = 0.04, py = Deck + h * 0.58, hole = (a, b, n) => sheet(k, [[...a, -1], [...b, -1], [...b, 1], [...a, 1]].map(([x, z, e]) => [x, py + e * R, z]), Corners, 'porthole', n);
   for (const e of [-1, 1]) {
-    takes(part(k, [e * 0.11, y0 + 0.008, -0.24], [0.02, 0.014, 0.24], Gold));
-    takes(part(k, [0, y0 + 0.008, -0.24 + e * 0.11], [0.2, 0.014, 0.02], Gold));
+    for (const z of [-0.06, 0.125, 0.31]) hole([e * (H + 0.004), z - R], [e * (H + 0.004), z + R], [e, 0, 0]);
+    hole([e * 0.22 - R, H + 0.004], [e * 0.22 + R, H + 0.004], [0, 0, 1]);
   }
-  // Corner posts, middle posts along each side (set in from the stairs on +x), beams round the top.
-  for (const x of [-H, H]) for (const z of [-H, H]) cornerPost(k, x, z, y0 + 0.006, top + 0.01, 0.08);
-  for (const u of [-0.15, 0.15]) for (const s of [-1, 1]) {
-    for (const [x, z] of [[u, s * 0.43], [s * 0.43, u]]) {
-      part(k, [x, (y0 + beam) / 2, z], [0.05, beam - y0, 0.05], WoodDark);
-      part(k, [x, beam - 0.03, z], [0.062, 0.016, 0.062], Gold);
-      part(k, [x, y0 + 0.012, z], [0.07, 0.012, 0.07], WoodDark);
+  // Its floor: a blue edge under a gold one, the carpet painted on top.
+  part(k, [0, top - 0.03, cz], [0.94, 0.02, d + 0.04], WoodDark);
+  takes(part(k, [0, top, cz], [0.96, 0.04, d + 0.06], Side));
+  const fx = 0.49, z0 = zb - 0.04, z1 = H + 0.04, fy = top + 0.034;
+  takes(part(k, [0, top + 0.026, cz], [2 * fx, 0.014, d + 0.08], Gold));
+  sheet(k, [[-fx, fy, z0], [fx, fy, z0], [fx, fy, z1], [-fx, fy, z1]], Corners, 'dais', [0, 1, 0]);
+  // The rail: posts and a gold bar round the sides and the back; the corners' posts a little over it, all of a height.
+  const X = H - 0.01, A = zb + 0.01, B = H - 0.01;
+  const run = (x0, za, x1, zc) => {
+    const n = Math.round(Math.hypot(x1 - x0, zc - za) / 0.1);
+    for (let i = 1; i < n; i++) part(k, [x0 + (x1 - x0) * i / n, top + 0.062, za + (zc - za) * i / n], [0.017, 0.06, 0.017], SideDark);
+    part(k, [(x0 + x1) / 2, top + 0.1, (za + zc) / 2], [Math.abs(x1 - x0) + 0.016, 0.016, Math.abs(zc - za) + 0.016], Gold);
+  };
+  run(-X, B, X, B);
+  for (const e of [-1, 1]) {
+    run(e * X, A, e * X, B);
+    for (const z of [zb + 0.005, H - 0.005]) {
+      part(k, [e * (H - 0.005), Deck + (h + 0.1) / 2, z], [0.05, h + 0.1, 0.05], WoodDark);
+      part(k, [e * (H - 0.005), top + 0.108, z], [0.075, 0.018, 0.075], Gold);
     }
   }
-  for (const s of [-1, 1]) {
-    part(k, [0, beam, s * 0.43], [0.82, 0.05, 0.05], WoodDark);
-    part(k, [s * 0.43, beam, 0], [0.05, 0.05, 0.82], WoodDark);
-  }
-  terrace(k, -H, H, -H, H, top);
-}
-// Not built for now (the user keeps the yard the deck as it is); kept for later. The yard's floor: the deck's planks carried through it, painted on one quad (Docs/MODELS.md: flat detail is a
-// texture), so it reads as deck and not as a slab; opts.yard 'crest' inlays the flag's dog in a gold frame in its
-// middle. 256 by 96 over the yard's 0.82 by 0.3 (3 by 1.1 units, some 300 by 110 pixels from the battle camera).
-function yardFloor(k, x0, x1, z0, z1) {
-  const W = 256, Hh = 96, cv = document.createElement('canvas'); cv.width = W; cv.height = Hh;
-  const g = cv.getContext('2d'), fill = (c, x, y, w, h) => { g.fillStyle = srgbHex(c); g.fillRect(x, y, w, h); };
-  // Planks along the ship (down the picture), 0.04 wide as the deck's, in three tones, butt joints staggered.
-  const px = W / (x1 - x0), pw = 0.04 * px, Tones = [Plank, [0.77, 0.59, 0.38], [0.83, 0.65, 0.43]];
-  for (let i = 0; i * pw < W; i++) {
-    fill(Tones[i % 3], i * pw, 0, pw, Hh);
-    fill(WoodDark, i * pw, 0, 1, Hh);
-    const j = (i * 37) % Hh; fill(WoodDark, i * pw, j, pw, 1);
-  }
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  if (YardStyle === 'crest' && window.DefaultFlag) {
-    const img = new Image();
-    img.onload = () => {
-      const h = Hh * 0.8, w = h * img.width / img.height, x = (W - w) / 2, y = (Hh - h) / 2;
-      fill(Gold, x - 4, y - 4, w + 8, h + 8); fill(WoodDark, x - 1, y - 1, w + 2, h + 2);
-      g.drawImage(img, x, y, w, h); tex.needsUpdate = true;
-    };
-    img.src = window.DefaultFlag;
-  }
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), new THREE.MeshLambertMaterial({ map: tex }));
-  m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI;   // the picture's top toward the keep, read from the bow
-  m.position.set((x0 + x1) / 2, Deck + 0.015, (z0 + z1) / 2);
-  m.receiveShadow = true; m.userData.picture = true; k.add(m);
-  return m;
-}
-// Walled: the tall keep set back (as the stepped one) with a wide door in its front, and in front of it a low wall
-// round a yard, a wide gate in it toward the bow in line with the door: only its two posts, nothing across the top,
-// so big troops fit and several come out abreast without jamming. Our troops come out of the door, cross the
-// yard and leave by the gate; the cats fight along the outside of the wall and never get in. The wall is just tall
-// enough to read as one, so they show over it.
-const WallZ = -0.5, WallH = 0.06, WallGap = 0.56, GateH = 0.16;   // the wall's centre line, its height to the coping,
-// the gate's clear width (2 units) and its posts' height
-function wallKeep(k, H, top) {
-  const zb = -0.2, y0 = Deck + 0.03, Door = [0.34, 0.258];
-  // Plinth round the tall part's foot, broken at the door (flush on the stairs' side).
-  takes(part(k, [(-H - 0.015 + StairX) / 2, Deck + 0.014, (zb + 0.01 + H + 0.015) / 2], [StairX + H + 0.015, 0.032, H + 0.015 - zb - 0.01], WoodDark));
-  for (const [a, b] of [[-H - 0.015, -Door[0] / 2 - 0.025], [Door[0] / 2 + 0.025, StairX]]) takes(part(k, [(a + b) / 2, Deck + 0.014, zb - 0.0025], [b - a, 0.032, 0.025], WoodDark));
-  takes(part(k, [0, Deck + KeepHeight / 2, (zb + H) / 2], [0.9, KeepHeight, H - zb], WoodMid));
-  // The door, 1.2 units wide and 0.93 tall (as much as the wall below the terrace allows), dark, in a gold frame.
-  takes(part(k, [0, Deck + 0.001 + Door[1] / 2, zb - 0.004], [Door[0], Door[1], 0.01], [0.05, 0.04, 0.04]));
-  for (const s of [-1, 1]) takes(part(k, [s * (Door[0] / 2 + 0.01), Deck + Door[1] / 2, zb - 0.008], [0.02, Door[1], 0.015], Gold));
-  takes(part(k, [0, Deck + Door[1] - 0.008, zb - 0.008], [Door[0] + 0.04, 0.012, 0.015], Gold));
-  if (opts.paint) {
-    const colors={SideDark,Side,Glass,Gold,Cream,WoodDark};
-    fleetCabin((x,y,z,w,h,d,c,yaw=0)=>takes(part(k,[x,y,z],[w,h,d],colors[c],[0,yaw,0],c==='Glass')));
-  }
-  // Corner posts (not the one over the stairs), framing, windows.
-  for (const s of [-1, 1]) for (const z of [zb, H]) if (z !== zb || (!opts.paint && s < 0)) cornerPost(k, s * H, z, y0, top + 0.01, 0.09);
-  const ty = top - 0.042, wy = 0.2, rail = 0.13;
-  framing(k, 'z', zb, -1, -0.4, 0.4, y0, ty, []);
-  framing(k, 'z', H, 1, -0.4, 0.4, y0, ty, [-0.3, -0.1, 0.1, 0.3], rail);
-  for (const s of [-1, 1]) {
-    framing(k, 'x', s * H, s, zb + 0.05, H - 0.05, y0, ty, [0.02, 0.23], rail);
-    for (const z of s < 0 ? [-0.09, 0.125, 0.34] : [-0.09]) windowOn(k, [s * H, wy, z], [s, 0], opts.paint ? .145 : .08, opts.paint ? .092 : .07);   // +x: the stairs cover the rest
-    if (!opts.paint) windowOn(k, [s * 0.32, wy, zb], [0, -1], 0.08, 0.07);   // either side of the wide door
-    windowOn(k, [s * 0.2, wy, H], [0, 1], opts.paint ? .148 : .08, opts.paint ? .092 : .07);
-  }
-  terrace(k, -H, H, zb, H, top);
-  // The yard's wall: planked, a dark coping along its top, posts with gold caps along it. The front runs either side
-  // of the gate, its two posts taller; the sides come back to the keep's front corners.
-  const T = 0.04, xs = 0.43, wall = (x0, x1, z0, z1) => {
-    takes(part(k, [(x0 + x1) / 2, Deck + WallH / 2, (z0 + z1) / 2], [x1 - x0, WallH, z1 - z0], WoodMid));
-    part(k, [(x0 + x1) / 2, Deck + WallH + 0.0075, (z0 + z1) / 2], [x1 - x0 + 0.014, 0.015, z1 - z0 + 0.014], WoodDark);
-  };
-  const post = (x, z, h, t) => { part(k, [x, Deck + (h - 0.003) / 2, z], [t, h + 0.003, t], WoodDark);   // its foot a hair in the deck
-    part(k, [x, Deck + h + 0.0075, z], [t + 0.016, 0.015, t + 0.016], Gold); };
-  for (const s of [-1, 1]) {
-    wall(s < 0 ? -xs - T / 2 : WallGap / 2 + 0.02, s < 0 ? -WallGap / 2 - 0.02 : xs + T / 2, WallZ - T / 2, WallZ + T / 2);   // its end in the gatepost
-    wall(s * xs - T / 2 - (s > 0 ? 0.012 : 0), s * xs + T / 2 - (s > 0 ? 0.012 : 0), WallZ + T / 2, zb);   // +x: its coping clear of the stairs
-    post(s * (WallGap / 2 + 0.035), WallZ, GateH, 0.07);   // the gate's
-    // The corner's: small and capless, just above the coping (its top Deck + WallH + 0.015). The side's middle post
-    // is gone (the user found two inside the gate too many).
-    part(k, [s * xs, Deck + (WallH + 0.02 - 0.003) / 2, WallZ], [0.05, WallH + 0.02 + 0.003, 0.05], WoodDark);
-  }
-}
-(function keep() {
-  const H = 0.45, top = Deck + KeepHeight, v = KeepHeight / 0.4;   // v: its details' heights, scaled with it
-  // The keep is the base the cats attack: a part of its own (Keep), the only one that flashes when hit.
-  const k = pivot(ship, [0, 0, 0]); k.name = 'Keep';
-  if (KeepStyle === 'step') stepKeep(k, H, top);
-  else if (KeepStyle === 'wall') wallKeep(k, H, top);
-  else if (KeepStyle === 'hall') hallKeep(k, H, top);
-  else {
-  takes(part(k, [0, Deck + KeepHeight / 2, 0], [0.9, KeepHeight, 0.9], WoodMid));
-  for (let y = 0.08 * v; y < KeepHeight - 0.01; y += 0.08 * v) takes(part(k, [0, Deck + y, 0], [0.905, 0.006, 0.905], Wood));
-  for (const x of [-1, 1]) for (const z of [-1, 1]) {
-    part(k, [x * H, Deck + (KeepHeight + 0.02) / 2, z * H], [0.09, KeepHeight + 0.02, 0.09], WoodDark);
-    part(k, [x * H, Deck + KeepHeight + 0.03, z * H], [0.11, 0.04, 0.11], Gold);
-  }
-  takes(part(k, [0, top, 0], [0.96, 0.04, 0.96], Side));
-  takes(part(k, [0, top + 0.025, 0], [0.98, 0.012, 0.98], Gold));
-  // The doorway the troops come out of, facing the ramp.
-  // Flat on the wall, these take shadows with it (else a shadowed wall shows them as bright patches).
-  takes(part(k, [0, Deck + 0.13 * v, -H - 0.004], [0.32, 0.26 * v, 0.01], [0.05, 0.04, 0.04]));
-  takes(part(k, [0, Deck + 0.27 * v, -H - 0.008], [0.4, 0.04 * v, 0.015], Gold));
-  for (const s of [-1, 1]) takes(part(k, [s * 0.18, Deck + 0.13 * v, -H - 0.008], [0.04, 0.27 * v, 0.015], Gold));
-  takes(part(k, [0, Deck + 0.33 * v, -H - 0.01], [0.09, 0.06 * v, 0.01], Gold));
-  for (const s of [-1, 1]) {
-    takes(part(k, [s * 0.3, Deck + 0.24 * v, -H - 0.006], [0.1, 0.24 * v, 0.006], Side));
-    takes(part(k, [s * 0.3, Deck + 0.13 * v, -H - 0.006], [0.05, 0.03 * v, 0.006], Side));
-    for (const z of [-0.18, 0.18]) takes(part(k, [s * (H + 0.004), Deck + 0.24 * v, z], [0.01, 0.09 * v, 0.08], Glass, [0, 0, 0], true));
-    takes(part(k, [s * 0.2, Deck + 0.24 * v, H + 0.004], [0.08, 0.09 * v, 0.01], Glass, [0, 0, 0], true));
-  }
-  // Roof terrace: gilded posts round it but for the gap where the stairs come up, the admirals' chairs.
-  for (let i = -4; i <= 4; i++) for (const s of [-1, 1]) {
-    part(k, [i * 0.1, top + 0.06, s * 0.44], [0.017, 0.07, 0.017], SideDark);
-    if (s < 0 || i * 0.1 < 0.22) part(k, [s * 0.44, top + 0.06, i * 0.1], [0.017, 0.07, 0.017], SideDark);
-  }
-  for (const s of [-1, 1]) part(k, [0, top + 0.1, s * 0.44], [0.9, 0.015, 0.015], Gold);
-  part(k, [-0.44, top + 0.1, 0], [0.015, 0.015, 0.9], Gold);
-  part(k, [0.44, top + 0.1, -0.11], [0.015, 0.015, 0.68], Gold);
-  takes(part(k, [0, top + 0.03, 0], [0.7, 0.01, 0.7], Red));
-  }
-  // The chair comes up for battle only: a hatch in the roof, its doors hinged at the sides, and the chair on a lift
+  // The chair comes up for battle only: a hatch in the floor, its doors hinged at the sides, and the chair on a lift
   // under it with the admiral already in it. The chair: a red seat on gold legs, a tall gold back, arms either side.
-  // A hatch w by d in the roof at (x, z), its doors hinged at the sides, and the lift under it.
+  // A hatch w by d in the floor at (x, z), its doors hinged at the sides, and the lift under it.
   // In the seating preview, each lift and its whole hatch travel together.
   const roof = k;
   const lift = (name, x, z, w, d) => {
@@ -776,18 +613,15 @@ function wallKeep(k, H, top) {
     part(table, [0, 0.135, 0], [0.1, 0.012, 0.1], WoodDark);
     thrones.push({ hole: seat.hole, doors: seat.doors, chair, table: t });
   });
-  // Stairs up the keep's starboard side, rising toward the stern, a gilded handrail along their outer edge.
-  // A part of their own: they come down with the keep when it falls, and do not flash with it.
+  // The steps down its front to the fore deck. A part of their own: they go down with it when it falls, and do not flash.
   const stairs = pivot(ship, [0, 0, 0]); stairs.name = 'KeepStairs';
-  const Steps = 8, rise = KeepHeight / Steps, z0s = -0.365, z1s = 0.395, run = (z1s - z0s) / Steps;
+  const Steps = 3, W = 0.37, back = zb - 0.035, depth = (0.5 + back) / Steps;
   for (let i = 0; i < Steps; i++) {
-    const hgt = (i + 1) * rise;
-    takes(part(stairs, [0.53, Deck + hgt / 2, z0s + (i + 0.5) * run], [0.15, hgt, run], i % 2 ? WoodMid : Wood));
-    takes(part(stairs, [0.53, Deck + hgt + 0.003, z0s + (i + 0.5) * run], [0.14, 0.006, run - 0.01], PlankLight));
+    const y = Deck + (h + 0.034) * (Steps - i) / (Steps + 1), y0 = Deck + (i < Steps - 1 ? (h + 0.034) * (Steps - i - 1) / (Steps + 1) : 0), za = back - i * depth, zc = za - depth;
+    sheet(stairs, [[-W, y, zc], [W, y, zc], [W, y, za], [-W, y, za]], Corners, 'tread', [0, 1, 0]);
+    sheet(stairs, [[-W, y0, zc], [W, y0, zc], [W, y, zc], [-W, y, zc]], Corners, 'riser', [0, 0, -1]);
+    for (const e of [-1, 1]) sheet(stairs, [[e * W, Deck, zc], [e * W, Deck, za], [e * W, y, za], [e * W, y, zc]], Corners, 'stepSide', [e, 0, 0]);
   }
-  part(stairs, [0.61, Deck + 0.03, z0s - 0.01], [0.025, 0.08, 0.025], Gold);
-  bar(stairs, [0.61, Deck + 0.08, z0s], [0.61, top + 0.1, z1s - 0.02], 0.015, Gold);
-  for (let i = 1; i < Steps; i += 2) part(stairs, [0.61, Deck + (i + 1) * rise + 0.04, z0s + (i + 0.5) * run], [0.015, 0.08, 0.015], Gold);
   // A barrel on deck beside the stairs. The other side (-x) is the fishing row, cleared of its barrels, crates and
   // rope coil.
   for (const [x, z] of [[0.74, 0.18]]) {
@@ -829,59 +663,27 @@ const fishSlots = FishSlotZ.map((z, i) => {
   return { ...f, slot, glow, pad, kit, bucketSpot, line, fish, on: false, t: -1, from: null };
 });
 
-// The new turret, square in the keep's language: a plinth at its foot, a planked body with a dark band round it,
-// corner posts running up past the jutting platform (a gold band under its edge) to carry the rail, gold caps on
-// them, a gold rail between them open over the ladder at its back, the shield on its outward face. The guard
-// stands where he did.
-function squareTower(post, s, h) {
-  const B = 0.1, P = 0.11, top = h + 0.07;
-  takes(part(post, [0, 0.012, 0], [0.26, 0.03, 0.26], WoodDark));
-  takes(part(post, [0, (h - 0.036) / 2, 0], [2 * B, h - 0.024, 2 * B], WoodMid));   // its foot a hair in the deck
-  for (const [axis, f, out] of [['x', -B, -1], ['x', B, 1], ['z', -B, -1], ['z', B, 1]]) framing(post, axis, f, out, -B + 0.03, B - 0.03, 0.03, h - 0.03, [], 0.1);
-  for (const x of [-P, P]) for (const z of [-P, P]) cornerPost(post, x, z, 0.0, top - 0.01, 0.05);
-  takes(part(post, [0, h - 0.015, 0], [0.26, 0.03, 0.26], WoodDark));   // the platform the guard stands on
-  part(post, [0, h - 0.02, 0], [0.272, 0.012, 0.272], Gold);
-  const bar = (x0, z0, x1, z1) => {
-    const c = [(x0 + x1) / 2, 0, (z0 + z1) / 2], l = Math.hypot(x1 - x0, z1 - z0), sz = x0 === x1 ? [0.015, 0.015, l] : [l, 0.015, 0.015];
-    part(post, [c[0], top - 0.012, c[2]], sz, Gold);
-    part(post, [c[0], h + 0.03, c[2]], sz.map(v => v === 0.015 ? 0.01 : v), GoldDark);
-  };
-  const In = P - 0.025;
-  bar(-In, -P, In, -P); bar(-P, -In, -P, In); bar(P, -In, P, In);
-  bar(-In, P, -0.05, P); bar(0.05, P, In, P);   // open over the ladder
-  const sh = pivot(post, [s * (B + 0.006), 0.1, 0], [0, 0, s * 90]);
-  disc(sh, [0, 0, 0], 0.1, 0.012, Side); disc(sh, [0, 0.008, 0], 0.06, 0.012, SideDark); disc(sh, [0, 0.014, 0], 0.025, 0.012, Gold);
-  for (const e of [-1, 1]) part(post, [e * 0.035, h / 2, B + 0.04], [0.012, h, 0.012], WoodDark);
-  for (let i = 1; i < 5; i++) part(post, [0, i * h / 5, B + 0.04], [0.08, 0.01, 0.01], WoodDark);
-  pivot(post, [0, h + 0.015, 0]).name = 'Guard' + (s < 0 ? 0 : 1);
-}
-// A round turret at each bow corner, either side of the ramp like towers at a gate, a sentry on each throwing bones: a flared foot, a banded drum with a
-// round shield on its outward face, a jutting gold-rimmed platform with merlons capped in the side's colour, and a
-// ladder up its back.
-for (const s of [-1, 1]) {
-  const post = pivot(ship, [s * 0.745, Deck, -0.86]), h = 0.2;
-  if (TowerStyle === 'new') { squareTower(post, s, h); continue; }
-  // Keep both defender sockets at their original coordinates. Low blue
-  // parapets shield the front and sides while the aft ladder stays clear.
-  post.scale.set(.84,1,.84);
-  disc(post,[0,.025,0],.27,.05,WoodDark);
-  disc(post,[0,.106,0],.24,.13,SideDark);
-  disc(post,[0,.169,0],.29,.026,Gold);
-  disc(post,[0,.194,0],.31,.026,Side).forEach(takes);
-  disc(post,[0,.21,0],.249,.01,PlankLight).forEach(takes);
-  for(const i of [-2,-1,0,1,2]){
-    const a=i*45*D, x=.138*Math.sin(a), z=-.138*Math.cos(a);
-    part(post,[x,.228,z],[.103,.048,.031],SideDark,[0,-i*45,0]);
-    part(post,[x,.258,z],[.112,.012,.038],Gold,[0,-i*45,0]);
+// A look-out in each bow corner, the navigator's on the port side: the deck raised a little there, one painted sheet
+// running in under the bulwark. On the deck side a small rail level with the bulwark's cap, so that the two make one
+// line; open at the back, where one steps up. Their tops (Guard0-1) are the slots ranged defenders are put on.
+const PerchRise = 0.045;
+{
+  const F = Deck + PerchRise, x0 = 0.605, z0 = Bow + 0.02, z1 = -0.8, zf = Bow + 0.065, Cap = Deck + Rail + 0.008;
+  const edge = [[x0, z0], ...[-1.16, -1.1, -1.02, -0.92, z1].map(z => [halfBeam(z) - 0.02, z]), [x0, z1]];
+  for (const s of [-1, 1]) {
+    sheet(ship, edge.map(([x, z]) => [s * x, F, z]), edge.map(([x, z]) => [(x - x0) / 0.4, (z - z1) / (z0 - z1)]), 'planks', [0, 1, 0]);
+    const xe = halfBeam(z1) - 0.04, x = s * (x0 + 0.008), h = PerchRise - 0.006;
+    takes(part(ship, [x, Deck + h / 2, (zf + z1) / 2], [0.016, h, z1 - zf], SideDark));
+    takes(part(ship, [s * (x0 + xe) / 2, Deck + h / 2, z1 - 0.008], [xe - x0, h, 0.016], SideDark));
+    part(ship, [s * (x0 + xe) / 2, F, z1 - 0.004], [xe - x0, 0.01, 0.02], Gold);
+    part(ship, [x, Cap, (zf + z1) / 2], [0.026, 0.016, z1 - zf], Gold);
+    for (let i = 1; i < 4; i++) part(ship, [x, (F + Deck + Rail) / 2, z1 - 0.012 - i * 0.1], [0.018, Rail - PerchRise, 0.018], SideDark);
+    part(ship, [x, Deck + (Rail + 0.018) / 2, z1 - 0.006], [0.036, Rail + 0.018, 0.036], Gold);
+    pivot(ship, [s * 0.74, F, -0.95]).name = 'Guard' + (s < 0 ? 0 : 1);
   }
-  part(post,[0,.108,-.128],[.064,.064,.016],Gold,[0,0,45]);
-  for(const e of [-1,1]) part(post,[e*.042,.109,.135],[.014,.198,.014],WoodDark);
-  for(let i=1;i<=3;i++) part(post,[0,.052*i,.139],[.082,.012,.014],PlankLight);
-  // Its top is a slot to build a defender on later; empty for now.
-  pivot(post, [0, h + 0.015, 0]).name = 'Guard' + (s < 0 ? 0 : 1);
 }
 
-// The sterncastle: one storey, its roof level with the keep's so the helmsman sees over the whole ship, its front
+// The sterncastle: one storey, its roof above the dais so the helmsman sees over the whole ship, its front
 // wall facing the hold with a door and windows, a gilded rail round its roof, the stern gallery of lit windows and a
 // gold paw on the transom, lanterns, the wheel. A straight stair at each front corner climbs aft from the deck, up
 // through a notch in the corner onto the roof.
@@ -1071,7 +873,7 @@ function sail(parent, at, w, hgt) {
   for (const axis of [2, 0, 1]) {
     const runs = new Map();
     for (const m of ship.children) {
-      if (!m.isMesh || m.name || m.userData.picture || m.rotation.x || m.rotation.y || m.rotation.z) continue;
+      if (!m.isMesh || m.name || m.userData.picture || m.userData.sheet || m.rotation.x || m.rotation.y || m.rotation.z) continue;
       const k = [m.material.uuid, !!m.userData.takes];
       for (let j = 0; j < 3; j++) if (j !== axis) k.push(r(m.position.getComponent(j)), r(m.scale.getComponent(j)));
       const key = k.join();
@@ -1130,7 +932,7 @@ function openBox(mask, src = box) {   // src: a box with its own UVs (the painte
   });
   const blocks = [];
   ship.traverse(o => {
-    if (!o.isMesh || o.userData.picture || o.userData.atlas) return;
+    if (!o.isMesh || o.userData.picture || o.userData.atlas || o.userData.sheet) return;
     const kit = kitPart.get(o);
     if (!kit && extra.has(o)) return;
     const e = inv.clone().multiply(o.matrixWorld).elements;
@@ -1202,7 +1004,7 @@ const HelmDoorReach = 0.3, HelmDoorTime = 0.25, HelmLookAhead = 0.08;
 const helm = { at: -1, speed: 0, wait: 0, door: 0, phase: 0, yaw: Math.PI };
 return {
   get textures() { atlasMaterial(); return { hullBands, props: propsAtlas }; },
-  ship, KeepStyle, HullStyle, TowerStyle, Bow, Stern, RampLength, Width, WaterY, Deck, box, mat, D, extras, sailor, get ensign() { return ensignPivot; },
+  ship, HullStyle, Bow, Stern, RampLength, Width, WaterY, Deck, box, mat, D, extras, sailor, get ensign() { return ensignPivot; },
   get ready() { return ready; },
   get admirals() { return admirals; },
   get helmDoor() { return helm.door * helm.door * (3 - 2 * helm.door); },

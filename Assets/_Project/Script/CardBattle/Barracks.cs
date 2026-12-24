@@ -122,6 +122,8 @@ public class Barracks : MonoBehaviour
 
     // The level its troops come out at from now on.
     public int EnemyLevel { get => _world.EnemyLevel; set => _world.EnemyLevel = value; }
+    // ...and the main color, which opens their skills.
+    public int EnemyColor { get => _world.EnemyColor; set => _world.EnemyColor = value; }
 
     void Update()
     {

@@ -12,9 +12,9 @@
   const seatOrder = [1,0,2]
   const leaders = admirals.filter(entry => !entry.locked || entry.portrait==='admiral_chief')
   const samples = [
-    ['ArmoredBoneDog','Bắp'],['WizardDog','Mực'],['CrossbowDog','Đốm'],
+    ['BoneDog','Bắp'],['WizardDog','Mực'],['CrossbowDog','Đốm'],
     ['GuardDog','Gấu'],['BombDog','Bơ'],['PeaDog','Đậu'],
-    ['AnnouncerDog','Milo'],['ThrowingDog','Lucky'],['ArmoredGuardDog','Vàng']
+    ['AnnouncerDog','Milo'],['ThrowingDog','Lucky'],['PlainDog','Vàng']
   ].map(([model,title])=>({
     portrait:'sample_'+model,title,english:title,
     image:'../../Assets/_Project/Resources/FigurePortraits/'+model+'.png'

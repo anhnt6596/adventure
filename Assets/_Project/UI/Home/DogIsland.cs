@@ -217,7 +217,7 @@ public sealed partial class DogIsland : MonoBehaviour
         int clips=r.ReadUInt16();
         for(int i=0;i<clips;i++) _clips.Add(new Clip(r,all));
         foreach(var clip in _clips) clip.Play(0);
-        if(_eye) { ReadSpots(r,all); _berth=all[r.ReadUInt16()]; ReadScout(r,all); _elder=all[r.ReadUInt16()]; }
+        if(_eye) { ReadSpots(r,all); ShowFisher(null); _berth=all[r.ReadUInt16()]; ReadScout(r,all); _elder=all[r.ReadUInt16()]; }
     }
 
     // Gallery owns the camera, floor and lighting. Use the same mesh reader and
@@ -296,6 +296,7 @@ public sealed partial class DogIsland : MonoBehaviour
             _pointer=e.pointerId;
             _pressAt=e.localPosition;
             _press=SpotAt(_pressAt);
+            _held=0;
         }
         else if (e.pointerType==UnityEngine.UIElements.PointerType.touch && e.pointerId!=_pointer)
         {
@@ -320,10 +321,11 @@ public sealed partial class DogIsland : MonoBehaviour
             return;
         }
         if(e.pointerId!=_pointer) return;
-        if(_press!=null)
+        if(_press!=null || _focus!=null)
         {
             if(Vector2.Distance(e.localPosition,_pressAt)<=DragSlop) return;
             _press=null;
+            Unfocus();
         }
         // Round the island only: its tilt is fixed.
         _yaw+=(e.position.x-_last.x)*.26f;
@@ -342,6 +344,11 @@ public sealed partial class DogIsland : MonoBehaviour
 
     void Zoom(float by)
     {
+        if(_focus!=null)
+        {
+            if(by>1) Unfocus();
+            return;
+        }
         _zoom=Mathf.Clamp(_zoom*by,NearestZoom,FurthestZoom);
         _page.EnableInClassList("lobby-island--far",_zoom>IconsFrom);
     }
@@ -400,17 +407,19 @@ public sealed partial class DogIsland : MonoBehaviour
             _eye.enabled=true;
         }
         _eye.aspect=aspect;
-        Coast(Mathf.Min(Time.unscaledDeltaTime,.06f));
-        var view=_directed ? _shot : Lobby.Fitted(Narrow);
+        float dt=Mathf.Min(Time.unscaledDeltaTime,.06f);
+        Hold(dt);
+        Coast(dt);
+        var view=_directed ? _shot : Seen(dt);
         float radius=view.Far;
         _eye.fieldOfView=view.Lens;
         _eye.farClipPlane=radius+(_directed ? 640 : 360);   // a scene sees its clouds
         _light.Distance=radius;
         var rotation=Quaternion.Euler(view.Pitch,view.Yaw,0);
         _eye.transform.SetLocalPositionAndRotation(view.Aim+rotation*Vector3.back*radius,rotation);
-        MoveSpots(Mathf.Min(Time.unscaledDeltaTime,.06f));
-        Wash(Mathf.Min(Time.unscaledDeltaTime,.06f));
-        TurnClouds(Mathf.Min(Time.unscaledDeltaTime,.06f));
+        MoveSpots(dt);
+        Wash(dt);
+        TurnClouds(dt);
         PlaceTags();
     }
 
@@ -428,6 +437,7 @@ public sealed partial class DogIsland : MonoBehaviour
     {
         Release(_second);
         Release(_pointer);
+        ForgetFocus();
         ReleaseTexture();
     }
 

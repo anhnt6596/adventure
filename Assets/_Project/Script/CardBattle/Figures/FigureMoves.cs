@@ -106,8 +106,9 @@ public sealed class FigureMoves : MonoBehaviour
         PeaShot.Launch(figure.Muzzle.position, figure.transform.forward, stats, Teams.Player, figure);
     }
 
-    // The rod snaps up with a fish on it, which lets go and lands in his bucket.
-    static IEnumerator Catch(BlockFigure figure)
+    // The rod snaps up with a fish on it, which lets go and lands in his bucket. caught: what is on it instead, a child
+    // of the figure.
+    internal static IEnumerator Catch(BlockFigure figure, Transform caught = null)
     {
         Transform rod = null, tip = null, fish = null, bucket = null;
         foreach (var part in figure.GetComponentsInChildren<Transform>(true))
@@ -118,8 +119,9 @@ public sealed class FigureMoves : MonoBehaviour
                 case "Fish": fish = part; break;
                 case "Bucket": bucket = part; break;
             }
+        if (caught != null) fish = caught;
         Vector3 Hanging() => figure.transform.InverseTransformPoint(tip.position) + Vector3.down * .2f;
-        Vector3 from = default, into = figure.transform.InverseTransformPoint(bucket.position) + Vector3.up * .3f;
+        Vector3 from = default, into = figure.transform.InverseTransformPoint(bucket.position) + Vector3.up * (.05f * bucket.localScale.y);
         const float land = DogShip.LetGo + DogShip.FlyTime;
         for (float t = 0f; t < DogShip.SnapDone; t += Time.deltaTime)
         {

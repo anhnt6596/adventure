@@ -8,7 +8,7 @@ using UnityEngine;
 public sealed class HomecomingCast : MonoBehaviour
 {
     // The home island's scale against the battle's, for everyone who comes to stand among its own dogs, 1.4 tall.
-    const float Ashore = 2.2f;
+    public const float Ashore = 2.2f;
     const float Floor = .34f, Bank = 1.68f, Deck = .24f;                 // the pier, the grass beside it, the ship's deck
     const float JumpTime = .6f, JumpHeight = 1.25f, Pace = 1.7f, Turn = 420f;
     public const float LandTime = 3.2f;                                   // all of them ashore and in their places

@@ -92,21 +92,8 @@ public sealed class FreeGemsPopup : VisualElement
 
     void Fly()
     {
-        var gem = Part(this, "icon--gem");
-        gem.AddToClassList("free-gems__flying");
-        Vector2 from = this.WorldToLocal(_prize.worldBound.center), to = this.WorldToLocal(_purse.worldBound.center);
-        float start = Time.unscaledTime;
-        void Move()
-        {
-            float t = (Time.unscaledTime - start) / .52f;
-            if (t >= 1f) { gem.RemoveFromHierarchy(); return; }
-            float go = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.23f, 1f, t));
-            var at = Vector2.Lerp(from, to, go);
-            gem.style.left = at.x;
-            gem.style.top = at.y - 36f * Mathf.Sin(Mathf.Clamp01(t / .46f) * Mathf.PI);
-            gem.style.scale = new Scale(Vector3.one * Mathf.Lerp(t < .23f ? 1f + 1.5f * t : 1.35f, .6f, go));
-        }
-        Move();
-        gem.schedule.Execute(Move).Every(16);
+        var gem = new VisualElement();
+        gem.AddToClassList("icon--gem");
+        PrizeFlight.Go(this, gem, _prize.worldBound.center, _purse);
     }
 }

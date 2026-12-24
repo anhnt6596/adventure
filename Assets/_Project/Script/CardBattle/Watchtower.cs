@@ -100,6 +100,14 @@ public class Watchtower : MonoBehaviour, IDealsDamage
         _attack.Tick(_target, InRange(_target), Time.deltaTime);
     }
 
+    // Another stands in the place of the one it is shooting at.
+    public void Redirect(IDamageable from, IDamageable to)
+    {
+        if (_target != from) return;
+        _target = to;
+        _attack.Redirect(from, to);
+    }
+
     bool InRange(IDamageable t)
     {
         if (t == null || !t.IsAlive) return false;

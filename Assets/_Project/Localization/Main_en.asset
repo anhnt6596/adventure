@@ -339,7 +339,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1453752401
-    m_Localized: Catch {0} meat every {1}s.
+    m_Localized: Fishes up coins and card shards by the home island.
     m_Metadata:
       m_Items: []
   - m_Id: 1453752402
@@ -1788,6 +1788,214 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 494823753682944
     m_Localized: '{0}/{1} left today'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718450186420224
+    m_Localized: One catch every
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718450240946176
+    m_Localized: '{0} min'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718450240946177
+    m_Localized: Bucket holds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718450240946178
+    m_Localized: '{0} catches'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718450240946179
+    m_Localized: The catch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718450240946180
+    m_Localized: Tap again to take it all
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718450240946181
+    m_Localized: Full! Tap again to take it all
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718450240946182
+    m_Localized: Nothing yet. Next catch in {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718450245140480
+    m_Localized: FRONT LINE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718450245140481
+    m_Localized: HOME FRONT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720690192220160
+    m_Localized: See enemy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720690221580288
+    m_Localized: My deck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 724543356698624
+    m_Localized: Camera
+    m_Metadata:
+      m_Items: []
+  - m_Id: 736875298324480
+    m_Localized: VIEW ON ISLAND
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828507758592
+    m_Localized: Fall back! Hounds, home! Hey, why are you running ahead of me?!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450368
+    m_Localized: "Count heads! One, two\u2026 whose tail is this?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450369
+    m_Localized: Eat first, fight later. Nobody wins on an empty belly!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450370
+    m_Localized: They only won because the pack was sleepy. Early night tonight, all of you!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450371
+    m_Localized: Today we sniffed out their tricks. Next time, we bite!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450372
+    m_Localized: One left! Just one! Who stopped to scratch?!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450373
+    m_Localized: Pack up, everyone! Back to polishing my dragon palm, and next time I shove it at them again!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450374
+    m_Localized: That palm was only the warm-up. The real one's at home. Let's go get it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450375
+    m_Localized: Thirty years of training and I still slipped. Nobody saw that. Home!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450376
+    m_Localized: We're not running. This is lightfoot kung fu, pointed the other way!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450377
+    m_Localized: Remember their faces, everyone. Next time each one gets a palm of his own!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450378
+    m_Localized: One left! One! Another half a palm would have done it!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450379
+    m_Localized: Let's go home. It's too warm today, the ice won't set.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450380
+    m_Localized: Leave them be. I'd like to finish my tea before it thaws.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450381
+    m_Localized: I'm not cross. I'm simply writing down their names.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450382
+    m_Localized: 'Tomorrow''s forecast: heavy hail, right over this island.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450383
+    m_Localized: Mind the steps, dears, the deck is icy. Yes, that was me.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450384
+    m_Localized: One cat left. How very irritating.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450385
+    m_Localized: Bolt Pup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450386
+    m_Localized: Jelly Pup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450387
+    m_Localized: The Undefeated
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450388
+    m_Localized: Chef Pup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450389
+    m_Localized: Doctor Gruff
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828600033280
+    m_Localized: Closes one eye to aim. Sometimes naps with the other.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828600033281
+    m_Localized: Keep in a cool place. Do not poke.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828600033282
+    m_Localized: Spent his life looking for a defeat. Lost his glasses instead.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828600033283
+    m_Localized: Nobody complains about the food. He has two cleavers.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828600033284
+    m_Localized: Says it will not hurt. Never says whom.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 761785575964672
+    m_Localized: Drag the {0} card onto the deck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 761785643073536
+    m_Localized: Stick Cat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 761785643073537
+    m_Localized: Round {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 761785643073538
+    m_Localized: 'Hurt: sitting this battle out.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 761785643073539
+    m_Localized: Oi, you lot! Two rounds this time, you in?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 761785643073540
+    m_Localized: You're on! Who's scared of you?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 761785643073541
+    m_Localized: Not a scratch on anyone! Catch your breath and we go again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 761785643073542
+    m_Localized: Two down, and one just pretending. Carry two, no more.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 761785643073543
+    m_Localized: Whoever's down rests. Whoever's standing gets a bandage and is good as new. Line them up again!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 761785643073544
+    m_Localized: Hey, where's MY stretcher?
     m_Metadata:
       m_Items: []
   references:

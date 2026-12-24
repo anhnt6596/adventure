@@ -24,6 +24,50 @@
 .detail__page.card--g3 { background-color: rgb(179, 107, 255); }
 .detail__page.card--g4 { background-color: rgb(255, 154, 46); }
 
+/* The panel matches the screen's height, so its width varies with the screen's shape. Two blocks of fixed size stand in
+   it: the panel with its tabs by the right edge, and the stage (light, grade, model, rank) in the middle of what is
+   left. Nothing is placed from an edge its neighbour is not placed from. On a screen wider than a phone's the two stay
+   together in the middle. */
+.detail__frame {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+}
+
+.detail__body {
+    flex-grow: 1;
+    width: 100%;
+    max-width: 2340px;
+}
+
+.detail__side {
+    position: absolute;
+    left: 0;
+    right: 960px;
+    top: 0;
+    bottom: 0;
+}
+
+.detail__stage {
+    position: absolute;
+    left: 50%;
+    width: 960px;
+    margin-left: -480px;
+    top: 0;
+    bottom: 0;
+}
+
+.detail__card {
+    position: absolute;
+    width: 752px;
+    right: 192px;
+    top: 144px;
+    bottom: 32px;
+}
+
 .detail__light {
     position: absolute;
     left: -800px;
@@ -38,7 +82,7 @@
 /* the grade code: big, slim, half see-through, behind everything on the model side */
 .detail__grade {
     position: absolute;
-    right: 980px;
+    right: 20px;
     bottom: 32px;
     margin: 0;
     padding: 0;
@@ -157,11 +201,11 @@
     min-width: 324px;
 }
 
-/* the right half: the LEVEL and GEAR tabs over their panel */
+/* the LEVEL and GEAR tabs, standing on their panel */
 .detail__tabs {
     position: absolute;
-    left: 1000px;
-    top: 144px;
+    left: 24px;
+    top: 0;
     flex-direction: row;
     align-items: flex-start;
 }
@@ -209,14 +253,12 @@
 
 .detail__arrow--previous .detail__chevron { scale: -1 1; }
 
-/* A fixed width from the right edge: the panel matches the screen's height, so its width in panel units varies with
-   the screen's shape and a left anchor would squeeze or stretch the frame. */
 .detail__pane {
     position: absolute;
-    width: 752px;
-    right: 192px;
-    top: 220px;
-    bottom: 32px;
+    left: 0;
+    right: 0;
+    top: 76px;
+    bottom: 0;
     padding: 28px 32px;
     background-color: rgb(255, 246, 224);
     border-width: 6px;
@@ -324,6 +366,14 @@
 .detail__effect {
     margin: 0 0 12px 0;
     padding: 8px 24px;
+}
+
+/* the way to the card's place on the island */
+.detail__visit {
+    width: 400px;
+    margin: 8px 0 12px 0;
+    align-self: center;
+    flex-shrink: 0;
 }
 
 .detail__stat {
@@ -543,29 +593,7 @@
     color: rgb(106, 83, 48);
 }
 
-/* the title's cost: the meat with the amount on it, or the passive tag */
-.detail__cost {
-    width: 92px;
-    height: 92px;
-    translate: 0 -6px;
-}
-
-.detail__cost-text {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    bottom: 0;
-    margin: 0;
-    padding: 4px 0 0 0;
-    font-size: 40px;
-    letter-spacing: -1.6px;
-    -unity-text-align: middle-center;
-    color: rgb(255, 248, 239);
-    -unity-text-outline-width: 4px;
-    -unity-text-outline-color: rgb(27, 27, 42);
-}
-
+/* the tag after the title: passive, or at home */
 .detail__tag {
     height: 56px;
     margin: 0;

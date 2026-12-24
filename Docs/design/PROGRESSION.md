@@ -41,10 +41,11 @@ Học theo Disney Heroes. Mỗi màu có **4 ô item**; lắp đủ 4 ô thì l�
   (B1, B2).
 - Chỉ số: mỗi item đang lắp cộng ngay theo bậc item, bậc cao cộng nhiều hơn. Lên màu thì item tiêu đi, mỗi
   màu đã lên giữ thêm một phần chỉ số vĩnh viễn. Áp cho mọi chỉ số và mọi loại thẻ, cả barrier, chó đậu.
-- Skill mở theo màu. **Skill 1 là đòn đánh thường**, thẻ nào cũng có. Skill không có level riêng,
-  mạnh lên theo chỉ số của thẻ.
-- Mới có màu cho **chó melee** (G, B: thêm giáp; P: thêm sát thương lên công trình; O chưa có skill) và
-  **pháo** (G: giảm giá; B: văng mảnh; P: giảm hồi chiêu; O: để lại khói).
+- Lên màu không đổi ngoại hình của quân.
+- Skill mở theo màu. **Skill 1 là đòn đánh thường**, thẻ nào cũng có. Kĩ năng và nội tại cơ bản mở ở **Xanh lá**, con
+  nào cũng vậy. Skill không có level riêng, mạnh lên theo chỉ số của thẻ.
+- Mọi thẻ quân đang dùng đều có màu, mỗi con một bộ item riêng. Ngoài kĩ năng ở Xanh lá, **Cún Phang Xương** còn được
+  thêm giáp (G, B) và thêm sát thương lên công trình (P).
 - Item: 32 món, 4 bậc × 8. Item bậc cao ghép từ bậc thấp: 2 món cùng loại bậc dưới + 1 món bậc dưới khác + coin.
 - Rơi item: mỗi màn có bảng rơi riêng, mỗi món một tỉ lệ. Mỗi trận thắng tung một lần,
   lần thắng đầu tung hai lần.
@@ -55,7 +56,7 @@ Học theo Disney Heroes. Mỗi màu có **4 ô item**; lắp đủ 4 ô thì l�
 **Đã chốt, chưa làm:**
 - Màu mở ở level người chơi khoảng 8. Không có tutorial riêng: người chơi được chỉ qua mũi tên lúc thua (xem [FTUE.md](FTUE.md)) hoặc tự tìm thấy qua icon chấm than.
 - Độ hiếm của thẻ hiện bằng chữ, vì khung thẻ giờ là màu.
-- Màu cho các thẻ còn lại, làm từng con.
+- Màu cho thẻ câu cá; phần thưởng riêng ở B, P, O cho từng con quân.
 - Xóa thẻ bị trùng khi màu thay thế được: Armor Up (thành màu của chó melee), Giant Bone (thành skill 2 của chó
   ném xương).
 - Tool editor "Generate colors": điền item cho từng thẻ **một lần** theo độ hiếm, xong là chốt, sau chỉ sửa tay.

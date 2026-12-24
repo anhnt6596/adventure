@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Pool;
 
@@ -25,6 +26,18 @@ public static class Harm
 
     public static void Deal(IDamageable target, float amount, DamageKind kind, object source)
     {
+        var struck = target is Component c ? c.GetComponent<Troop>() : null;
+        bool slips = struck != null && struck.Slips;
+        target.TakeDamage(slips ? Mathf.Min(SlippedBlow, Of(target, amount, kind, source)) : Of(target, amount, kind, source), source);
+        if (slips) struck.SlipAway(source);
+        if (source is Watchtower tower && tower != null) tower.Landed(target);
+    }
+
+    const float SlippedBlow = 1f;   // what a blow does to one that slips away from it
+
+    // What a blow comes to on this target, its defences and the rest counted in.
+    public static float Of(IDamageable target, float amount, DamageKind kind, object source)
+    {
         float defence = 0f;
         if (target is Component c && c.TryGetComponent(out IDefended defended))
             defence = kind == DamageKind.Physical ? defended.Armor : defended.MagicResist;
@@ -33,8 +46,23 @@ public static class Harm
             && target is Component t && t.GetComponentInParent<BattleStructure>() != null)
             amount *= troop.Stats.structureDamage;
         if (target is Component body && body.TryGetComponent(out Troop struck)) amount *= struck.HurtShare;
-        target.TakeDamage(amount * Taken(defence), source);
-        if (source is Watchtower tower && tower != null) tower.Landed(target);
+        return amount * Taken(defence);
+    }
+
+    // Something flying through them: every foe it touches here and has not struck yet takes the blow. air, ground: which
+    // of the two it meets.
+    public static void Through(Vector3 at, float radius, int team, HashSet<IDamageable> struck, float amount, object source, bool air, bool ground)
+    {
+        CombatWorld.Instance.Rebuild();
+        using var pooled = ListPool<IDamageable>.Get(out var met);
+        CombatWorld.Instance.Overlap(at, radius, team, met);
+        foreach (var d in met)
+        {
+            if (d == null || !d.IsAlive || d.Team == Teams.Universal || !(Troop.IsFlying(d) ? air : ground) || !struck.Add(d)) continue;
+            Vector3 body = d.Position;
+            Deal(d, amount, source);
+            HitSpark.Heavy(new Vector3(body.x, at.y, body.z));
+        }
     }
 
     // Everything hostile to the team within the radius (world units) takes the blow; hitsAir: flyers too.

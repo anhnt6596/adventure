@@ -4,10 +4,10 @@ using UnityEngine;
 // The dogs' warship: their base in battle and the play button in the lobby, one model for both: the Blender model
 // Resources/Models/DogShip (Tools/Blender/dog_ship.py, the design in Docs/ui-mockups/ship.html). A landing ship whose
 // deck lies level with the road: a ramp as wide as the road slides straight out of its bow onto it, so the troops come
-// out of the keep's black doorway, along the front of the deck and over the ramp onto the main axis without a step.
+// down the steps of the keep, a low dais, along the front of the deck and over the ramp onto the main axis without a step.
 // The model brings the ship; this puts on what is alive or the player's: the admirals sprawled in their chairs on the
-// keep, the rigging, the anchor chains and the flag's picture. The bow turrets' tops (Guard0-1) are left empty: slots
-// for defenders built later.
+// keep, the rigging, the anchor chains and the flag's picture. The raised bow corners (Guard0-1) are left empty: slots
+// for defenders.
 //
 // Landed (in battle) the sails roll up and draw in, the yards fold down, the rigging runs in, hatches open round the
 // masts, the masts sink into the hull and the hatches close, while the ramp slides out and the anchors drop; put to
@@ -46,15 +46,14 @@ public partial class DogShip : MonoBehaviour
     const float HelmRun = 0.8f, HelmAccel = 1.2f, HelmBrake = 1.8f, HelmReact = 0.25f;
     static readonly float[] HelmLegPace = { 1f, 1f, 0.55f, 1f, 0.55f, 1f, 0.6f };
     // She runs faster than he does: enough to be through the door before he comes round the corner to it.
-    static readonly float[] NavigatorLegPace = { 0.5f, 0.22f, 1.4f, 1.4f, 1.4f, 1.4f, 0.75f };
-    // The navigator's way, hold widths: from her post, the look-out on top of the port bow turret, backwards to the ladder
-    // up its back and down that; then along the port side, between the keep's wall and the fishing row, to the door, where
-    // it joins the helmsman's last two points.
-    const int NavigatorLadderLegs = 2;
-    const float RungStep = 0.05f;      // from rung to rung: a hand and a foot each
+    static readonly float[] NavigatorLegPace = { 0.9f, 0.7f, 1.2f, 1.4f, 1.4f, 1.4f, 0.75f };
+    // The navigator's way, hold widths: from her post, the look-out in the port bow corner, back off its open end and a
+    // step down to the deck; then along the port side, between the keep and the fishing row, to the door, where it joins
+    // the helmsman's last two points. Whoever has her post runs it.
+    public static readonly Vector3 LookOut = new Vector3(-0.74f, Deck + 0.045f, -0.95f);
     static readonly Vector3[] NavigatorWay =
-        { new Vector3(-0.745f, Deck + 0.215f, -0.86f), new Vector3(-0.745f, Deck + 0.215f, -0.69f), new Vector3(-0.745f, Deck, -0.69f),
-          new Vector3(-0.57f, Deck, -0.64f), new Vector3(-0.57f, Deck, 0.62f), new Vector3(-0.45f, Deck, 0.7f) };
+        { LookOut, new Vector3(-0.72f, LookOut.y, -0.8f), new Vector3(-0.67f, Deck, -0.73f),
+          new Vector3(-0.57f, Deck, -0.62f), new Vector3(-0.57f, Deck, 0.62f), new Vector3(-0.45f, Deck, 0.7f) };
     const float HelmDoorReach = 0.3f;  // the door opens as one comes this close along the way
     const float DoorGap = 0.2f;        // how far one is out of the door before the next comes out
     const float HelmDoorTime = 0.25f;
@@ -75,7 +74,6 @@ public partial class DogShip : MonoBehaviour
     const float SternStart = 0.7f;
     const float BowHalf = 0.64f;
     const float SternHalf = 0.5f;
-    const float KeepTop = Deck + 0.3f;
     // How deep a mast sinks and how short it telescopes to: down there the hull, rounding in, is still wide enough at
     // the masts to hold them, and the stowed mast's top is under the deck.
     const float MastSink = 0.34f;
@@ -129,8 +127,6 @@ public partial class DogShip : MonoBehaviour
         public List<Vector3> Way;
         public float[] LegPace;
         public float At, Speed, Wait, Length;
-        public int LadderLegs;   // the first legs of the way, which go by a ladder: facing it, up or down
-        public bool Climbing;    // on its rungs now
         public float DoorAt => Length - Vector3.Distance(Way[Way.Count - 2], Way[Way.Count - 1]);
         public bool Inside => At >= Length - 1e-4f;
         public bool Posted => At < 1e-4f;
@@ -348,7 +344,7 @@ public partial class DogShip : MonoBehaviour
     }
 
     // As the battle's base on the island (BattleIsland): the island's own ship, which sails in and docks. It flashes when
-    // the structure is hurt; its bow turrets' tops (Guard0-1) are the huts defenders
+    // the structure is hurt; its raised bow corners (Guard0-1) are the huts defenders
     // go up on (HutPlace); a fisher sits in each slot of the fishing row the
     // Fishing Dog card is played into (Man). Answers the structure's height.
     public float Defend(BattleStructure structure)
@@ -371,7 +367,7 @@ public partial class DogShip : MonoBehaviour
         return Height;
     }
 
-    // The bow turrets' tops (Guard0-1) are the huts: a ranged troop card dragged onto one puts its troop up there as a
+    // The raised bow corners (Guard0-1) are the huts: a ranged troop card dragged onto one puts its troop up there as a
     // defender (BattleWorld.PostDefender).
     readonly List<Transform> _huts = new List<Transform>();
     public int HutCount => _huts.Count;
@@ -389,11 +385,10 @@ public partial class DogShip : MonoBehaviour
         return _root.TransformPoint(top + new Vector3(x, 0f, 0f));
     }
 
-    // The fore deck, hold widths: the open deck from the perimeter wall's outer face to the bow, between the turrets,
-    // short of the ramp. A troop card dragged here puts its troop down where it is dropped; the yard inside the wall
-    // is not part of it.
-    const float KeepFront = -0.52f;      // the perimeter wall's outer face (the keep's own front was -0.45)
-    const float ForeDeckHalf = 0.4f;     // inside the turrets' platforms, which reach in to about 0.44
+    // The fore deck, hold widths: the open deck from the foot of the keep's steps to the bow, between the raised corners,
+    // short of the ramp. A troop card dragged here puts its troop down where it is dropped; the steps are not part of it.
+    const float KeepFront = -0.52f;      // the foot of the keep's steps
+    const float ForeDeckHalf = 0.4f;
     const float ForeDeckBowGap = 0.08f;  // kept off the bow's rim, where the ramp starts
 
     // The fore deck's middle and its size, across the ship and along it, in the world.
@@ -423,18 +418,19 @@ public partial class DogShip : MonoBehaviour
         return Mathf.Abs(p.x) <= ForeDeckHalf && p.z <= KeepFront && p.z >= Bow + ForeDeckBowGap;
     }
 
-    // The keep's walls, hold widths from the ship's middle: the perimeter wall's outer face in front (KeepFront) and
-    // its sides' outer faces. The cats stand and strike along these. The base stands on the ship's middle.
+    // The keep's walls, hold widths from the ship's middle: the foot of its steps in front (KeepFront) and its
+    // sides' outer faces. The cats stand and strike along these. The base stands on the ship's middle.
     const float WallSide = 0.45f;
-    public float WallFrontReach => -KeepFront * _width;   // world units from the ship's middle out to the wall's face
+    public float WallFrontReach => -KeepFront * _width;   // world units from the ship's middle out to the steps' foot
     public float WallSideReach => WallSide * _width;
 
-    // The keep's inner door, where our troops come out, and the yard they cross to the wall's gate: hold widths.
+    // Where our troops come out: on the keep, at the head of its steps, which they run down to the deck: hold widths.
     const float InnerDoorZ = -0.2f;
     const float InnerDoorHalf = 0.17f;
-    const float GateHalf = 0.28f;        // the gate's clear width either side of the middle, open above
+    const float GateHalf = 0.28f;        // how far either side of the middle they keep on the steps
+    const float StepsBack = -0.235f, StepsFoot = -0.5f, KeepFloor = 0.194f;   // the steps' top and foot, and the floor they come down from, over the deck
 
-    // The middle of the inner door on the deck, world units, at ground height (0) as troops stand.
+    // The middle of the steps' head, world units, at ground height (0): a troop's figure is lifted by StepHeight.
     public Vector3 InnerDoor
     {
         get
@@ -447,8 +443,22 @@ public partial class DogShip : MonoBehaviour
     public float InnerDoorHalfWidth => InnerDoorHalf * _width;
     public float GateHalfWidth => GateHalf * _width;
 
-    // In the yard: between the inner door and the wall's outer face, no wider than the gate (inset by margin, world
-    // units), so a troop put there walks straight out through the gate.
+    // How high over the deck one stands on the keep or its steps, world units; 0 off them.
+    public float StepHeight(Vector3 world)
+    {
+        Vector3 p = _root.InverseTransformPoint(world);
+        return Mathf.Abs(p.x) <= WallSide && p.z <= WallSide ? KeepFloor * _width * Mathf.InverseLerp(StepsFoot, StepsBack, p.z) : 0f;
+    }
+
+    // From the foot of the ramp up over the fore deck and along the port side, past the keep, to the stern: in the world.
+    public Vector3[] WayAft => System.Array.ConvertAll(new[]
+    {
+        new Vector3(0f, Deck, Bow - RampLength), new Vector3(0f, Deck, Bow + ForeDeckBowGap),
+        NavigatorWay[3], NavigatorWay[4]
+    }, p => _root.TransformPoint(p));
+
+    // On the steps: from their head to their foot, no wider than troops keep to (inset by margin, world units), so a
+    // troop put there runs straight down them.
     public bool InYard(Vector3 world, float margin)
     {
         Vector3 p = _root.InverseTransformPoint(world);
@@ -600,7 +610,7 @@ public partial class DogShip : MonoBehaviour
         SetFlag(AssetService.Get<Texture2D>(DefaultFlag));
     }
 
-    // Something that rises out of its own hatch in the keep's roof: an admiral's chair (the admiral in it), his table.
+    // Something that rises out of its own hatch in the keep's floor: an admiral's chair (the admiral in it), his table.
     sealed class Lift
     {
         public Transform Up;
@@ -638,7 +648,7 @@ public partial class DogShip : MonoBehaviour
         }
     }
 
-    // The helmsman at the wheel, his hands on it, and the navigator on the look-out up the bow turret; in battle they are
+    // The helmsman at the wheel, his hands on it, and the navigator on the look-out in the bow corner; in battle they are
     // indoors (see Run).
     void Crew(bool navigator)
     {
@@ -663,18 +673,7 @@ public partial class DogShip : MonoBehaviour
         if (navigator)
         {
             var hers = new List<Vector3>(NavigatorWay) { way[way.Count - 2], way[way.Count - 1] };
-            var her = Muster(hers, NavigatorLegPace, ModelScales.Of(TroopFigure.AnnouncerDog), (at, h) => BlockFigure.Create(TroopFigure.AnnouncerDog, at, h));
-            her.LadderLegs = NavigatorLadderLegs;
-            her.Figure.Posing += f =>
-            {
-                if (!her.Climbing) return;
-                // Hand over hand, a foot with each.
-                float step = Mathf.Sin(her.At / RungStep * Mathf.PI) * 22f;
-                f.ArmL.localRotation = Quaternion.Euler(-128f + step, 0f, 0f);
-                f.ArmR.localRotation = Quaternion.Euler(-128f - step, 0f, 0f);
-                f.LegL.localRotation = Quaternion.Euler(-24f + step, 0f, 0f);
-                f.LegR.localRotation = Quaternion.Euler(-24f - step, 0f, 0f);
-            };
+            Muster(hers, NavigatorLegPace, ModelScales.Of(TroopFigure.AnnouncerDog), (at, h) => BlockFigure.Create(TroopFigure.AnnouncerDog, at, h));
         }
         RunCrew(0f);
     }
@@ -734,13 +733,11 @@ public partial class DogShip : MonoBehaviour
         float moving = hand.Speed > 1e-4f ? Mathf.Sign(goal - hand.At) : 0f;
         Vector3 along = b - a;
         along.y = 0f;
-        bool ladder = at < hand.LadderLegs;
-        hand.Climbing = ladder && along.sqrMagnitude < 1e-8f;
         hand.Figure.Moving = _root.TransformDirection(along.normalized * moving) * (hand.Speed * _width);
         Vector3 ahead = PointAt(hand.Way, Mathf.Clamp(hand.At + moving * HelmLookAhead, 0f, hand.Length)) - hand.Spot.localPosition;
         ahead.y = 0f;
         if (ahead.sqrMagnitude < 1e-8f) ahead = along * moving;
-        hand.Figure.Aim(!ladder && moving != 0f && ahead.sqrMagnitude > 1e-8f ? _root.TransformDirection(ahead) : _root.TransformDirection(Vector3.back));
+        hand.Figure.Aim(moving != 0f && ahead.sqrMagnitude > 1e-8f ? _root.TransformDirection(ahead) : _root.TransformDirection(Vector3.back));
         hand.Spot.gameObject.SetActive(!hand.Inside);
     }
 

@@ -26,6 +26,19 @@ public static class HitSpark
         }
     }
 
+    // Health given back: green bits rising off the body.
+    static readonly Color Mend = new Color(0.3f, 1f, 0.35f), MendPale = new Color(0.75f, 1f, 0.7f);
+    public static void Healed(Vector3 feet, float height)
+    {
+        var bits = Spray.Create(0.6f, -1.5f);
+        for (int i = 0; i < 7; i++)
+        {
+            Vector3 round = Quaternion.Euler(0f, 360f * i / 7f, 0f) * Vector3.forward;
+            bits.Add(feet + round * (height * 0.4f) + Vector3.up * (height * Random.Range(0.2f, 0.7f)), Vector3.up * Random.Range(0.4f, 0.9f),
+                Random.Range(0.05f, 0.09f), i % 2 == 0 ? Mend : MendPale, tumble: false);
+        }
+    }
+
     static void Show(Damageable body, object source, float height)
     {
         if (body == null) return;

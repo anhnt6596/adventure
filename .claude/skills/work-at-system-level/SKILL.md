@@ -90,11 +90,14 @@ a patch. Remove the cause:
 | Numbers and content: cards, troops, levels, prizes | `CardBattleConfig` and its asset, never a constant for one card |
 | A new creature | an entry in the config's `troops` (`TroopDef`: id, look, numbers), sent out by its id (a wave's `troops`), never another field per kind |
 | Where a troop will be in a moment | `Troop.PositionIn(seconds)` |
+| A troop's skill | a `SkillKind` and its numbers in `TroopSkill`, done in `Troop`; the figure plays its move and tells its beats (`BlockFigure.Cast`) |
+| A troop posed by hand | `KeyedMoves`: poses at moments of its attack and skill |
 | A card's or skill's behaviour | its `CardKind` and `BattleWorld`, the same way in as its siblings |
 | One system telling another | an event or a hook the owner sets (`BattleWorld.Gear`), not a static reached from anywhere |
 | Which island a level is fought on | `LevelDef.island`, an island's name in the island kit (`CatIslandKit.Preset`) |
 | Stopping a troop in ice | `Troop.Freeze(seconds, extraDamage)`; the look is `BlockFigure.Frozen` and `IceCrust` |
 | A skill's own camera shot | `SkillShot` |
+| A camera angle of the battle | a `CameraView` in the config (`BattleView`), set by eye in DogvsCat/Cheats/Camera, gone to with `EaseCamera` / `HoldCamera` |
 | Damage to one target, or to all in an area | `Harm.Deal`, `Harm.Area` |
 | A mesh of blocks built in code | `BlockMesh`; any other flat-faced mesh calls `FlatMesh.Weld` before upload |
 | A burst, smoke, sparks | `Spray` and the recipes on it (`SpawnSmoke`, `HitSpark`; `Collapse` for a big building coming down), `BossFx`; an admiral's skill shares `SkillFx` |
@@ -102,6 +105,7 @@ a patch. Remove the cause:
 | A 3D model shown in the UI | `ModelStudio` (its light: `StudioLight`), framed by `CardPortrait` |
 | Another light for one camera only | `SceneLighting`: holds the scene's, puts it back after |
 | A new asset file, or loading one | its kind's folder and name; `AssetService`, `ModelKey`: Docs/tech/ARCHITECTURE.md, "Assets: folders and names" |
+| The world stopped while something is said or shown in a battle | `CardBattleMatch.Hold` |
 | Text the player reads | `Core.UI.L` and `Script/Editor/Dialogue.csv`, both languages |
 | A prize shown as a picture | `PrizeIcon.Of` |
 | A card's shard progress | `CardFace.ShardBar(card, cards)` |

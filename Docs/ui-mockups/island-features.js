@@ -115,6 +115,10 @@ function islandFeatures(T,host,canvas,camera,world,landmarks,{hit:gemAt,earn},pl
   }
 
   const open={
+    fishing(){
+      show('dialog',`<section role="dialog" aria-label="Khu câu cá"><h2>Khu câu cá</h2>
+        <button class="x" data-close aria-label="Đóng">✕</button></section>`);
+    },
     lighthouse(){
       show('dialog',`<section role="dialog" aria-label="Quà hàng ngày"><h2>Quà hàng ngày</h2>
         <button class="x" data-close aria-label="Đóng">✕</button></section>`);

@@ -22,7 +22,7 @@ public class IntroScript : ILevelScript
         await level.RevealHud(ct);
         await FormationGuide.Run(level, Troops, ct);
         await UniTask.WaitUntil(() => match.State != MatchState.Forming, cancellationToken: ct);
-        await Hold(match, () => DialogueService.Play(level.Overlay, ct, (Speaker.Admiral(admiral), "intro.deploy")));
+        await match.Hold(() => DialogueService.Play(level.Overlay, ct, (Speaker.Admiral(admiral), "intro.deploy")));
 
         await CallForHelp(level, match, admiral, ct);
     }
@@ -34,7 +34,7 @@ public class IntroScript : ILevelScript
         await UniTask.WaitUntil(() => match.State != MatchState.Playing || world.EnemiesDowned >= 1, cancellationToken: ct);
         await UniTask.Delay(System.TimeSpan.FromSeconds(Breather), cancellationToken: ct);
         if (match.State != MatchState.Playing || world.EnemiesStanding == 0) return;
-        await Hold(match, async () =>
+        await match.Hold(async () =>
         {
             using (new HeadBubble(level.Overlay, match.View, () => HeadOf(world), "!"))
             {
@@ -47,20 +47,6 @@ public class IntroScript : ILevelScript
         });
         await TapCardGuide.Run(match, admiral, level.CardFace, level.Overlay, ct, "guide.admiral.fire",
             "guide.admiral.aim");
-    }
-
-    // The world stands still and takes no orders while something is said or shown.
-    static async UniTask Hold(CardBattleMatch match, System.Func<UniTask> scene)
-    {
-        float previousScale = Time.timeScale;
-        match.DialogueActive = true;
-        Time.timeScale = 0f;
-        try { await scene(); }
-        finally
-        {
-            match.DialogueActive = false;
-            Time.timeScale = previousScale;
-        }
     }
 
     static Vector3? HeadOf(BattleWorld world)

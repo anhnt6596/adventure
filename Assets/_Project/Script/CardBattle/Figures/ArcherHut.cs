@@ -14,15 +14,10 @@ public class ArcherHut : MonoBehaviour, IShooterView
     const float DogHeight = 0.55f;    // shows over the rail from the waist up
     const float StiltTop = 1f;        // the stilts stand up past the rail at the corners
     const float Corner = 0.38f;       // stilts stand this far out from the middle, both ways
-    const float BoltGrow = 2.5f;      // a bolt swells to this many times its size in the crossbow as it flies off
-    static readonly Color Trail = new Color(1f, 1f, 1f, 0.6f);
     const float DogSpacing = 0.2f;    // either side of the middle
 
     static readonly Color Wood = new Color(0.62f, 0.44f, 0.27f);
     static readonly Color WoodDark = new Color(0.42f, 0.28f, 0.16f);
-    static readonly Color Shaft = new Color(0.7f, 0.55f, 0.35f);
-    static readonly Color Head = new Color(0.45f, 0.48f, 0.52f);
-    static readonly Color Fletch = new Color(0.95f, 0.95f, 0.92f);
     static readonly Color TargetRed = new Color(0.85f, 0.2f, 0.18f);
     static readonly Color TargetWhite = new Color(0.96f, 0.94f, 0.88f);
     static readonly Color TargetGold = new Color(1f, 0.8f, 0.2f);
@@ -119,22 +114,11 @@ public class ArcherHut : MonoBehaviour, IShooterView
         if (_shooter != null) _shooter.Strike(direction);
     }
 
-    // A bolt from the shooting dog's crossbow: leaves it at the crossbow's size, swells as it flies and draws a trail,
-    // so it reads from the camera's distance.
+    // A bolt from the shooting dog's crossbow.
     public void Shoot(IDamageable target, float speed, float damage, object source)
     {
         var dog = _shooter != null ? _shooter : _dogs[0];
-        ThrownProp.Launch(dog.Muzzle.position, target, speed, damage, source, Bolt, dog.transform.lossyScale.x,
-            tumble: false, grow: BoltGrow, trail: Trail);
-    }
-
-    // Point along +z, in the dog's body heights: a shaft, a metal head and a cross of white flights.
-    static void Bolt(Transform root)
-    {
-        BlockFigure.Cube(root, Vector3.zero, new Vector3(0.025f, 0.025f, 0.3f), Shaft);
-        BlockFigure.Cube(root, new Vector3(0f, 0f, 0.16f), new Vector3(0.045f, 0.045f, 0.05f), Head, shadow: false);
-        BlockFigure.Cube(root, new Vector3(0f, 0f, -0.13f), new Vector3(0.07f, 0.008f, 0.06f), Fletch, shadow: false);
-        BlockFigure.Cube(root, new Vector3(0f, 0f, -0.13f), new Vector3(0.008f, 0.07f, 0.06f), Fletch, shadow: false);
+        dog.Fire(target, speed, damage, source);
     }
 
     void Flash()

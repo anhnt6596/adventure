@@ -1,5 +1,24 @@
 # Decisions
 
+## 2026-12-24 — Battles in rounds, one skill a round, cats that grow
+
+- **Rounds**: level 5 is the first battle fought twice over, against a new line-up. Those standing recover; the fallen are
+  out, so the cards held back count.
+- **One cast a round for each admiral**: a battle lasts seconds, so a cooldown meant one cast anyway, without saying so.
+- **Cats gain a level with each level**, replacing cats equally strong everywhere: the player's upgrades outran them.
+- **The Chieftain's hounds are weaker**: two of them won battles the Dragon Palm lost.
+- **Battle goes straight in**: the lobby's button starts the furthest level; older ones are picked on the map.
+- **Skills and passives open at green, on both sides**: cats had theirs from the first level while dogs had to earn them. A
+  level sets the cats' color beside their level; color adds no health or damage to them, so strength is counted once.
+
+## 2026-12-24 — A low, open ship to draw up troops on
+
+- **Replaced**: the walled keep with its yard and gate, and the round turrets at the bow. They stood in front of the troops
+  while they were drawn up.
+- **Now**: a low dais with steps down its open front, and the deck raised in each bow corner behind the ship's own rail.
+- **One battle angle**: drawing up, seeing both sides and the fight are looked at from the same side and height; only the
+  place and the distance change, so the camera slides and never turns.
+
 ## 2026-12-24 — The fishing card fishes at home
 
 - **Replaced**: a fisher built on the ship in battle, whose catch paid for the other cards. A drawn-up battle spends no

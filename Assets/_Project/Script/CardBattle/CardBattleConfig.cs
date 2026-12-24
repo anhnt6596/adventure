@@ -4,12 +4,14 @@ using UnityEngine;
 // Guard: never played, like a passive card; it sits in the deck (two at most, one to each post of the keep) and mans
 // a post of the keep for the whole match.
 // Passive: never played; it sits in the deck and does its part from the start of the match.
-// Fishing: build the Fishing Dog in an empty fishing slot on the ship.
+// Fishing: never in battle; it fishes near the home island, filling a bucket the player empties (the card's fishing stats).
 // DragonPalm: the Guild Master's skill, a dragon flown from the ship to any spot (the card's artillery stats).
 // IceRain: Lady Frost's skill, her umbrella flown over the lane, freezing whoever its rain touches (the card's frost stats).
 // Hounds: the Chieftain's skill, a pack of troops called up on the ship's deck (the card's troop stats, three at most).
-// Fishing is never set on a card in the config: there the card stays Passive, as it still plays on maps without the ship.
 public enum CardKind { Troop, Mine, Camp = 3, Roller, Passive = 6, Shooter, Wind, Barrier, Artillery, Admiral, Fishing, DragonPalm, IceRain, Hounds }
+
+// The lists the player sees the cards in: those who lead, those who go into battle, those who work at home.
+public enum CardGroup { Admiral, FrontLine, HomeFront }
 
 public enum TowerKind { Arrow, Mortar, Gatling }
 
@@ -18,7 +20,7 @@ public enum TowerKind { Arrow, Mortar, Gatling }
 public enum TargetPriority { Nearest, UnitsFirst, StructuresFirst }
 
 // What a troop looks like. Capsule is the placeholder every troop falls back to.
-public enum TroopFigure { Capsule, StickCat, BoneDog, ThrowingDog, CrossbowDog, PlainDog, FishCat, GuardDog, FatCat, Puppy, BombCat, FlyingCat, CrossbowCat, BombDog, AnnouncerDog, PeaDog, ArmoredCat, ArmoredFatCat, WizardDog, ArmoredBoneDog, ArmoredGuardDog, WizardCat, FlyingWizardCat, PersianCat, BeggarCat, MonkCat, ZitherCat, LionCat, NinjaCat, SamuraiCat, RecklessCat, HeraldDog, Hound, SleeperDog, LadyDog }
+public enum TroopFigure { Capsule, StickCat, BoneDog, ThrowingDog, CrossbowDog, PlainDog, GuardDog = 7, FatCat, Puppy, BombCat, FlyingCat, CrossbowCat, BombDog, AnnouncerDog, PeaDog, ArmoredCat, ArmoredFatCat, WizardDog, WizardCat = 21, FlyingWizardCat, PersianCat, BeggarCat, MonkCat, ZitherCat, LionCat, NinjaCat, SamuraiCat, RecklessCat, HeraldDog, Hound, SleeperDog, LadyDog, JellyDog, JellyPup, SwordDog, ChefDog, MedicDog, BalloonCat, SiameseCat, MaskCat, StrawDoll, Beaver, Frog }
 
 // The beats of one attack: how long the swing takes before the blow lands, and how fast its shot flies
 // (0 = a melee blow that lands at the end of the swing).
@@ -41,16 +43,50 @@ public struct ManaRate
     [Min(0f)] public float perHurt;
 }
 
-// A troop's skill, used by itself in place of its next blow once its mana is full: one much heavier blow.
+// What a troop's skill is. HeavyBlow: its next blow, much heavier. Feast: a flurry of blows on whoever is before it, food
+// flying out to its friends round about (or, short of them, just round about) that heals who it falls on; it eats too.
+// Growth: it is bigger for a while, with more health and harder blows. Pierce: one great throw, long in the drawing, through whoever it is aimed at and all those
+// behind. Bounce: its next throw, harder, that leaps on from whoever it hits onto the heads of others beside them, or onto
+// the bare ground. SlipAway: with its mana full, the next blow it takes hardly hurts: it is standing by whoever struck it,
+// with a doll left in its place for its foes to go on at. Swallow: a great lash of the tongue; whoever has little life left
+// after it is swallowed. Feast, Growth, Pierce and Swallow take a figure with that move, Bounce one that throws what it holds.
+public enum SkillKind { HeavyBlow, Feast, Growth, Pierce, Bounce, SlipAway, Swallow }
+
+// A troop's skill, used by itself once its mana is full, with a foe in reach.
 [Serializable]
 public class TroopSkill
 {
+    public SkillKind kind;
     [Tooltip("The mana it takes; 0 for no skill, and then no mana either.")]
     [Min(0f)] public float mana;
-    [Tooltip("Times its ordinary blow's damage.")]
+    [Tooltip("Times its ordinary blow's damage: the heavy blow's, each blow's of the flurry, its blows' while it is grown, or the great throw's to each it goes through.")]
     [Min(0f)] public float damage = 2.5f;
-    [Tooltip("Seconds from the arm going up, over the pause at the top, to the blow landing.")]
+    [Tooltip("Heavy blow and Bounce: seconds from the arm going up, over the pause at the top, to the blow landing.")]
     [Min(0.1f)] public float windup = 0.9f;
+    [Tooltip("Feast: bites of food thrown.")]
+    [Min(0)] public int food = 5;
+    [Tooltip("Feast: how far the food is thrown, in tiles. Pierce: how far the throw flies. Bounce: how far off the next one may stand. SlipAway: how far it may get.")]
+    [Min(0f)] public float reach = 1.5f;
+    [Tooltip("Feast: health a bite gives back, in times its ordinary blow's damage.")]
+    [Min(0f)] public float heal = 2f;
+    [Tooltip("Feast: health it gives itself back over the whole of it, in the same.")]
+    [Min(0f)] public float selfHeal = 3f;
+    [Tooltip("Growth: times its full health; what it gains is given to it at once.")]
+    [Min(1f)] public float health = 1.5f;
+    [Tooltip("Growth: seconds it lasts.")]
+    [Min(0f)] public float seconds = 6f;
+    [Tooltip("Bounce: how many more it leaps on to at most.")]
+    [Min(0)] public int bounces = 2;
+    [Tooltip("Bounce: what it does to each of those, in times its ordinary blow's damage.")]
+    [Min(0f)] public float bounceDamage = 1f;
+    [Tooltip("SlipAway: the creature (its id in Troops) that stands for it where it was.")]
+    public string doll;
+    [Tooltip("SlipAway: that one's health, as a share of its own full health.")]
+    [Range(0f, 1f)] public float dollHealth = 0.1f;
+    [Tooltip("Swallow: a troop left with less than this share of its full health is swallowed.")]
+    [Range(0f, 1f)] public float swallow = 0.2f;
+    [Tooltip("Swallow: health it gets back for finishing its foe, as a share of its own full health.")]
+    [Range(0f, 1f)] public float swallowHeal = 0.2f;
 }
 
 [Serializable]
@@ -80,6 +116,12 @@ public class TroopStats
     public TargetPriority priority = TargetPriority.Nearest;
     public Color color = Color.white;
     public AttackTiming timing = new AttackTiming();
+    [Tooltip("Blows struck, or shots fired, back to back each time it attacks, each doing its damage.")]
+    [Min(1)] public int blows = 1;
+    [Tooltip("Seconds from one of them to the next.")]
+    [Min(0f)] public float blowGap = 0.2f;
+    [Tooltip("What it throws flies on this far, in tiles, through all in its way, and it must fetch it back before it can attack again. 0 for an ordinary throw. Takes a figure with such a thing.")]
+    [Min(0f)] public float throwLength;
     [Tooltip("How this card's troops look on the player's side.")]
     public TroopFigure playerFigure = TroopFigure.Capsule;
     [Tooltip("How this card's troops look when the enemy fields them.")]
@@ -90,6 +132,12 @@ public class TroopStats
     [Min(0f)] public float deathBlast = 0f;
     [Tooltip("In tiles.")]
     [Min(0f)] public float deathBlastRadius = 1f;
+    [Tooltip("The creature (its id in Troops) it leaves when it dies; empty for none. A card's go at the card's strength.")]
+    public string leaves;
+    [Tooltip("How many of them.")]
+    [Min(1)] public int leavesCount = 2;
+    // Those creatures' numbers when they are not the creature's own: a card's, raised with it.
+    [NonSerialized] public TroopStats young;
     [Tooltip("A melee blow that lands hard enough to hurt every hostile on the ground within this many tiles of " +
              "where it lands, the one it was aimed at included: in full over the inner half, falling off to half " +
              "at the rim. 0 for one target only.")]
@@ -100,6 +148,15 @@ public class TroopStats
     [Min(0f)] public float structureDamage = 1f;
 
     public TroopStats Copy() => (TroopStats)MemberwiseClone();
+
+    // A copy with neither its skill nor its passive (what it leaves when it dies): one of too low a color.
+    public TroopStats Unskilled()
+    {
+        var copy = Copy();
+        copy.skill = new TroopSkill();
+        copy.leaves = null;
+        return copy;
+    }
 
     // A copy with health and damage scaled, for a card raised above level 1.
     public TroopStats Scaled(float factor)
@@ -134,10 +191,8 @@ public class CardDef
     // Whether chests and the wheel can give it to a player of this level.
     public bool RollableAt(int playerLevel) => chestLevel >= 1 && chestLevel <= playerLevel;
     public TroopStats troop = new TroopStats();
-    [Tooltip("Its troops' skill, had from the main color below on.")]
+    [Tooltip("Its troops' skill, had from the config's Skill Grade on.")]
     public TroopSkill troopSkill = new TroopSkill();
-    [Tooltip("The main color its troops' skill opens at: 0 from the start, 1 green, 2 blue, 3 purple, 4 orange.")]
-    [Range(0, 4)] public int troopSkillGrade = 1;
     [Tooltip("How much of the ship's capacity one of its troops takes up in a formation battle.")]
     [Min(1)] public int load = 1;
     public CampStats camp = new CampStats();
@@ -147,6 +202,7 @@ public class CardDef
     public BarrierStats barrier = new BarrierStats();
     public ArtilleryStats artillery = new ArtilleryStats();
     public FrostStats frost = new FrostStats();
+    public FishingStats fishing = new FishingStats();
     [Tooltip("Admiral card: its one skill, played as a card of this kind (with this card's stats) from the deck's " +
              "admiral slot. A deck holds exactly one admiral.")]
     public CardKind skill = CardKind.Artillery;
@@ -249,6 +305,13 @@ public class CardDef
     public int CostAt(int level) => Mathf.Max(0, cost + Mathf.RoundToInt(Perk(level, PerkKind.Cost)));
     public float CooldownAt(int level) => Mathf.Max(0f, cooldown + Perk(level, PerkKind.Cooldown));
 
+    public CardGroup Group => kind switch
+    {
+        CardKind.Admiral => CardGroup.Admiral,
+        CardKind.Fishing => CardGroup.HomeFront,
+        _ => CardGroup.FrontLine
+    };
+
     // Called down on any spot of the field.
     public bool Strikes => kind == CardKind.Artillery || kind == CardKind.DragonPalm;
 
@@ -329,8 +392,9 @@ public struct ItemPart
 // gives twice. Interval: share cut off the time between gold makings. StartGold: gold added to what a passive card
 // gives at the start. GiantBone: chance added to a passive card's giant bones.
 // GiantBoneDamage: added to the times an ordinary bone's damage a giant one does. Interval also cuts the time
-// between treasure chests. TreasureGold: gold added to both ends of a treasure chest's range.
-public enum PerkKind { Cost, Cooldown, Stats, DoubleYield, Interval, StartGold, GiantBone, Poison, Garrison, BaseHealth, GiantBoneDamage, TreasureGold, Armor = 14, StructureDamage, Shrapnel, Smoke }
+// between treasure chests and a home fisher's between catches. BucketSize: catches more its bucket holds.
+// TreasureGold: gold added to both ends of a treasure chest's range.
+public enum PerkKind { Cost, Cooldown, Stats, DoubleYield, Interval, StartGold, GiantBone, Poison, Garrison, BaseHealth, GiantBoneDamage, TreasureGold, Armor = 14, StructureDamage, Shrapnel, Smoke, BucketSize }
 
 [Serializable]
 public struct LevelPerk
@@ -542,6 +606,13 @@ public struct FormationSpot
     [Min(0)] public int column;
 }
 
+// The enemy of one more round of a formation battle.
+[Serializable]
+public class FormationRound
+{
+    public FormationSpot[] formation = new FormationSpot[0];
+}
+
 // The boss that stands in for the enemy base in a boss level: the Persian cat on its flying carpet.
 [Serializable]
 public class BossDef
@@ -591,7 +662,9 @@ public class LevelDef
              "magic, cube, karst, tiny, halong, mekong, basalt.")]
     public string island = "bay";
     [Tooltip("The level of every enemy troop here.")]
-    [Min(0)] public int enemyLevel = 1;
+    [Min(1)] public int enemyLevel = 1;
+    [Tooltip("The main color of every enemy troop here, which opens their skills as it does the dogs': 0 white, 1 green, 2 blue, 3 purple, 4 orange.")]
+    [Range(0, 4)] public int enemyColor;
     [Tooltip("Whether the guards on the enemy base's towers fight.")]
     public bool enemyBaseGuards = true;
     [Tooltip("Items a win of this level may give: each rolls its own chance on every win, twice on the first.")]
@@ -609,6 +682,9 @@ public class LevelDef
     public LevelMode mode;
     [Tooltip("Formation: the enemy, drawn up on the shore.")]
     public FormationSpot[] formation = new FormationSpot[0];
+    [Tooltip("Formation: the rounds after the first, each with its own enemies. Between two the player's troops still " +
+             "standing recover and are drawn up again; the fallen are out for the rest of the battle.")]
+    public FormationRound[] laterRounds = new FormationRound[0];
     [Tooltip("The enemy base's health in this level; 0 or less for the config's.")]
     public float enemyBaseHp;
     [Tooltip("Gold chests laid on the bridge at the start; below 0 for the config's Chest Count.")]
@@ -786,6 +862,26 @@ public struct WheelSlice
     public Color color;
 }
 
+// What a home fisher may pull out of the sea.
+[Serializable]
+public struct FishedPrize
+{
+    public Prize prize;
+    [Tooltip("How likely it is, against the others' weights.")]
+    [Min(0f)] public float weight;
+}
+
+// A fisher at the home island: a catch every so often, whether the game is open or not, until the bucket is full.
+[Serializable]
+public class FishingStats
+{
+    [Tooltip("Seconds between catches, at level 1 and the card's start star.")]
+    [Min(1f)] public float every = 600f;
+    [Tooltip("Catches the bucket holds, at level 1 and the card's start star.")]
+    [Min(1)] public int bucket = 10;
+    public FishedPrize[] prizes = new FishedPrize[0];
+}
+
 // A deck slot past the first ones: the player level it waits for, and the Dog Coin that opens it.
 [Serializable]
 public struct DeckSlotDef
@@ -834,6 +930,18 @@ public class ChestDef
 }
 
 // Everything one card-battle match is tuned by. Plain data: behaviour lives in code.
+// One of the battle camera's angles, looking at a spot counted from the one it belongs to (BattleView).
+[Serializable]
+public struct CameraView
+{
+    [Range(5f, 89f)] public float pitch;
+    [Tooltip("Turn about the vertical axis, degrees. 0 looks straight up the map.")]
+    public float yaw;
+    public float distance;
+    [Tooltip("How far to the right of its spot, and ahead of it toward the enemy, it looks.")]
+    public Vector2 look;
+}
+
 [CreateAssetMenu(menuName = "Card Battle/Config", fileName = "CardBattleConfig")]
 public class CardBattleConfig : ScriptableObject
 {
@@ -844,17 +952,44 @@ public class CardBattleConfig : ScriptableObject
     [Range(0f, 24f)] public float hour = 11f;
 
     [Header("Camera")]
-    [Range(5f, 89f)] public float cameraPitch = 30f;
-    [Tooltip("Turn about the vertical axis at the start, degrees. 0 looks straight up the map; Q/E turn from here.")]
-    public float cameraYaw = -45f;
+    [Tooltip("The angles, set by eye in DogvsCat/Cheats/Camera during a match. The ship comes in, and a battle of waves is fought, under this one.")]
+    public CameraView openingView;
+    [Tooltip("Drawing up on the deck, close by.")]
+    public CameraView formingView;
+    [Tooltip("Drawing up with both sides in the picture: what the player's camera button goes over to.")]
+    public CameraView overviewView;
+    [Tooltip("The two sides fighting on the bridge.")]
+    public CameraView fightView;
+    [Tooltip("The enemy's base coming down.")]
+    public CameraView baseFallsView;
     [Range(5f, 90f)] public float cameraFov = 20f;
-    public float cameraDistance = 30f;
     public float cameraMinDistance = 15f;
     public float cameraMaxDistance = 30f;
     [Tooltip("How far up-map from the player base the camera centres at the start.")]
     public float cameraLead = 6f;
     [Tooltip("World units the camera's view is kept inside the map's border on every side: more, and it sees less round the map.")]
     [Min(0f)] public float cameraBorderInset = 8f;
+
+    public CameraView ViewOf(BattleView view) => view switch
+    {
+        BattleView.Forming => formingView,
+        BattleView.Overview => overviewView,
+        BattleView.Fight => fightView,
+        BattleView.BaseFalls => baseFallsView,
+        _ => openingView,
+    };
+
+    public void SetView(BattleView view, CameraView angle)
+    {
+        switch (view)
+        {
+            case BattleView.Forming: formingView = angle; break;
+            case BattleView.Overview: overviewView = angle; break;
+            case BattleView.Fight: fightView = angle; break;
+            case BattleView.BaseFalls: baseFallsView = angle; break;
+            default: openingView = angle; break;
+        }
+    }
 
     [Tooltip("Seconds a placed or produced troop stands still before it moves or attacks.")]
     [Min(0f)] public float deployTime = 0f;
@@ -1014,11 +1149,13 @@ public class CardBattleConfig : ScriptableObject
     [Header("Enemy")]
     [Tooltip("What an enemy troop not listed in Troops gains with each level, as a creature's Level Stats.")]
     [Min(0f)] public float enemyLevelStats = 0.1f;
-    // The enemy fields the same units as the player: each is a deck card's stats, by card id, so a card's numbers
-    // are the same on both sides.
+    [Tooltip("The main color a troop's skill and passive open at, on either side: 0 from the start, 1 green, 2 blue, 3 purple, 4 orange.")]
+    [Range(0, 4)] public int skillGrade = 1;
+    // Raider, brute and witch are a deck card's stats, by card id, so that card's numbers are the same on both sides.
     public string raiderCard = "melee";
     public string bruteCard = "guardian";
-    public string archerCard = "ranged";
+    [Tooltip("The thrower: a creature, by its id in Troops.")]
+    public string archerTroop = "SiameseCat";
     [Tooltip("The witch, on foot and on a broomstick: this card's troop either way.")]
     public string wizardCard = "wizard";
     [Tooltip("The armored raider and brute: the raider and the brute in armor, with this much of it and this share " +
@@ -1027,8 +1164,8 @@ public class CardBattleConfig : ScriptableObject
     [Range(0.1f, 1f)] public float armoredSpeed = 0.85f;
     [Tooltip("The enemy's own: no card fields it. Goes off when it dies.")]
     public TroopStats bomber = new TroopStats();
-    [Tooltip("The enemy's own: a flying cat that throws fish bones. Only shots and the arrow and gatling towers reach it.")]
-    public TroopStats flyer = new TroopStats();
+    [Tooltip("The enemy's own that flies, by its id in Troops: only shots and the arrow and gatling towers reach it.")]
+    public string flyerTroop = "BalloonCat";
     [Tooltip("The enemy's towers, by tower id.")]
     public string enemyTower = "arrow";
     [Tooltip("How the enemy's base fights back, by tower id: the cats in the fort. The keep's dogs come from the " +

@@ -28,12 +28,14 @@ public class CardPopup : BasePopup
     int _index;
     RepeatClickManipulator _levelHold;
     readonly Label _grade, _level, _info, _effect, _gearNote;
+    readonly VisualElement _gearNotice;
+    readonly Button _visit;   // to the fisher on the island
     readonly Image _picture, _face;
     readonly ModelView _model;
     readonly PageHeader _header;
     IVisualElementScheduledItem _bubbleHide;
     bool _gearShown;
-    Action _openShop;
+    Action<CardDef> _openShop;
 
     CardDef _card;
     CardCollection _cards;
@@ -56,6 +58,13 @@ public class CardPopup : BasePopup
         _info = root.Q<Label>("info");
         _effect = root.Q<Label>("effect");
         _stats = root.Q<VisualElement>("stats");
+        _visit = root.Q<Button>("visit");
+        Kit.Dress(_visit, Kit.Role.Blue, Kit.Size.Medium);
+        _visit.clicked += () =>
+        {
+            Close();
+            HomeView.Current?.VisitFisher();
+        };
         _levelActions = root.Q<VisualElement>("level-actions");
         _bubble = root.Q<VisualElement>("bubble");
         _bubble.pickingMode = PickingMode.Ignore;
@@ -73,6 +82,7 @@ public class CardPopup : BasePopup
         foreach (var tab in new[] { _levelTab, _gearTab }) tab.RemoveFromClassList(Button.ussClassName);
         _levelTab.clicked += () => ShowTab(false);
         _gearTab.clicked += () => ShowTab(true);
+        _gearNotice = Kit.Notice(_gearTab);
 
         _levelScroll = root.Q<ScrollView>("level-scroll");
         Kit.Swipe(_levelScroll);
@@ -116,9 +126,9 @@ public class CardPopup : BasePopup
         Refresh();
     }
 
-    // openShop: where LEVEL UP goes when the player is short of Dog Coin. tip: what the player was sent here to do, its
-    // tab open and an arrow over its button until it is done.
-    public void Bind(CardDef card, CardCollection cards, CardBattleConfig config, Action openShop, List<CardDef> sequence,
+    // openShop: where a button goes when the player is short of Dog Coin, given the card shown, to come back to. tip: what
+    // the player was sent here to do, its tab open and an arrow over its button until it is done.
+    public void Bind(CardDef card, CardCollection cards, CardBattleConfig config, Action<CardDef> openShop, List<CardDef> sequence,
                      TipKind tip = TipKind.None)
     {
         _levelHold?.Cancel();
@@ -209,6 +219,7 @@ public class CardPopup : BasePopup
         ShowRank(owned);
         ShowLevel(owned);
         ShowGear(owned);
+        _gearNotice.style.display = owned && _cards.CanPromote(_card) ? DisplayStyle.Flex : DisplayStyle.None;
         ShowTab(_gearShown);
 
         // Made, the item is for putting on.
@@ -230,25 +241,15 @@ public class CardPopup : BasePopup
         _picture.style.display = portrait != null ? DisplayStyle.Flex : DisplayStyle.None;
     }
 
-    // The name, then the cost on the meat, or the passive tag for a card never played; an admiral has neither.
+    // The name, then a tag for a card never played, passive or at home.
     void ShowTitle()
     {
         _header.Title = CardFace.NameOf(_card).ToUpperInvariant();
         _header.Show(_cards);
         _header.TitleExtra.Clear();
-        if (CardFace.HasCost(_card))
+        if (_card.kind == CardKind.Passive || _card.Group == CardGroup.HomeFront)
         {
-            var meat = new VisualElement();
-            meat.AddToClassList("icon--meat");
-            meat.AddToClassList("detail__cost");
-            var cost = new Label(_cards.CostOf(_card).ToString());
-            cost.AddToClassList("detail__cost-text");
-            meat.Add(cost);
-            _header.TitleExtra.Add(meat);
-        }
-        else if (_card.kind == CardKind.Passive)
-        {
-            var tag = new Label(L.Text("cards.passive"));
+            var tag = new Label(L.Text(_card.kind == CardKind.Passive ? "cards.passive" : "cards.home"));
             tag.AddToClassList("detail__tag");
             _header.TitleExtra.Add(tag);
         }
@@ -282,7 +283,7 @@ public class CardPopup : BasePopup
                 button = Kit.Button(L.Text("cards.unlock"), Kit.Role.Green, Kit.Size.Large, () =>
                 {
                     if (_cards.CanUnlock(_card)) CardFace.Unlock(_page, _card, _cards);
-                    else { Close(); _openShop?.Invoke(); }
+                    else GoToShop();
                 });
                 if (_config.unlockCoins > 0)
                     Kit.Price(button, L.Text("cards.unlock"), "icon--coin", _config.unlockCoins, !_cards.CanUnlock(_card));
@@ -322,6 +323,8 @@ public class CardPopup : BasePopup
         string effect = Effect(_card, stats);
         _effect.text = Kit.Lines(effect);
         _effect.style.display = string.IsNullOrEmpty(effect) ? DisplayStyle.None : DisplayStyle.Flex;
+        _visit.text = L.Text("cards.visit");
+        _visit.style.display = owned && _card.kind == CardKind.Fishing && HomeView.Current != null ? DisplayStyle.Flex : DisplayStyle.None;
         _face.image = CardPortrait.For(_card);
         _face.tintColor = owned ? Color.white : Color.gray;
         _info.text = Kit.Lines(CardFace.StoryOf(_card));
@@ -385,14 +388,16 @@ public class CardPopup : BasePopup
         {
             if (capped) ShowBubble();
             else if (_cards.CanUpgrade(_card)) _cards.Upgrade(_card);
-            else
-            {
-                Close();
-                _openShop?.Invoke();
-            }
+            else GoToShop();
         });
         Kit.Price(b, L.Text("cards.levelUp"), "icon--coin", coins, !capped && _cards.DogCoins < coins);
         return b;
+    }
+
+    void GoToShop()
+    {
+        Close();
+        _openShop?.Invoke(_card);
     }
 
     void ShowBubble()
@@ -560,7 +565,7 @@ public class CardPopup : BasePopup
     {
         CardKind.Hounds => L.Text("skill.hounds", admiral.troop.count),
         CardKind.IceRain => L.Text("skill.iceRain"),
-        CardKind.Artillery => L.Text("skill.dragonPalm"),
+        CardKind.DragonPalm => L.Text("skill.dragonPalm"),
         _ => "",
     };
 
@@ -615,9 +620,9 @@ public class CardPopup : BasePopup
                 return L.Text("cards.roller");
             case CardKind.Fishing:
                 float twice = card.Perk(level, PerkKind.DoubleYield);
-                stats.Add((L.Text("cards.cooldown"), $"{card.CooldownAt(level):0.##}s"));
-                return Lines(L.Text("cards.fish", _config.fishMeat,
-                        (_config.fishInterval * (1f - card.Perk(level, PerkKind.Interval))).ToString("0.##")),
+                stats.Add((L.Text("cards.catchEvery"), L.Text("cards.minutes", (_cards.CatchEvery(card) / 60f).ToString("0.#"))));
+                stats.Add((L.Text("cards.bucket"), L.Text("cards.catches", _cards.BucketSize(card))));
+                return Lines(L.Text("cards.fish"),
                     twice > 0f ? L.Text("cards.double", twice.ToString("P0")) : null);
             case CardKind.Passive:
                 if (card.ArmorUpAt(level) > 0)

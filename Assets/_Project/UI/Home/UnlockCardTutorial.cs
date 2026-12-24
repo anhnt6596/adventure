@@ -1,6 +1,6 @@
 using UnityEngine.UIElements;
 
-// The first time a card has the shards to be unlocked, once Level 1 is won (its prize is the bone thrower's): the menu,
+// The first time a card has the shards to be unlocked, once Level 1 is won (its prize): the menu,
 // the Cards page in it, and UNLOCK on the card.
 public sealed class UnlockCardTutorial : HomeGuide
 {

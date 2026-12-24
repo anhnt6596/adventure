@@ -8,9 +8,7 @@ function section(file, start, end) {
   return s.slice(a,b);
 }
 // Compose a file:// preview without requiring a local server or modifying either source scene.
-const island = section('cat-island.html','<script src="cloths.js">','// Arrival:')
-  .replace('const M = DogShipModel(THREE, world);',
-    "const M = DogShipModel(THREE, world, {keep:'wall'});");
+const island = section('cat-island.html','<script src="cloths.js">','// Arrival:');
 const exporter = section('admirals.html','function glb(root, name)',"// The sun is behind the chairs");
 const crew = section('admirals.html','// ---------- the admirals','const bar = document')
   .replace('f = seated(g, o); f.body.scale.x = 1.15','seatedRig = f = seated(g, o); f.body.scale.x = 1.15')

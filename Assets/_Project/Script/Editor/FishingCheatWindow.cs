@@ -1,7 +1,7 @@
 using UnityEditor;
 using UnityEngine;
 
-// Dev tool: during a match with the Fishing Dog in the deck, land a catch at once instead of waiting for the next:
+// Dev tool: on the home menu, the fisher's bucket filled or emptied. During a match with the Fishing Dog in the deck, land a catch at once instead of waiting for the next:
 // one fisher's, or every fisher's (on the ship each slot played has its own); or have a fish leap onto the ship.
 public class FishingCheatWindow : EditorWindow
 {
@@ -10,8 +10,31 @@ public class FishingCheatWindow : EditorWindow
 
     void OnInspectorUpdate() => Repaint();
 
+    static void HomeBucket(CardCollection cards)
+    {
+        var fisher = cards.Fisher;
+        EditorGUILayout.LabelField("Fishing by the home island", EditorStyles.boldLabel);
+        if (fisher == null)
+        {
+            EditorGUILayout.HelpBox("The player has no fisher yet.", MessageType.Info);
+            if (GUILayout.Button("Give the Fishing Dog", GUILayout.Height(28))) cards.Grant("goldmine");
+            return;
+        }
+        int size = cards.BucketSize(fisher);
+        EditorGUILayout.LabelField($"{cards.BucketCatches(fisher)}/{size} caught, one every {cards.CatchEvery(fisher):0}s, next in {cards.NextCatchIn(fisher):0}s");
+        if (GUILayout.Button("Catch one", GUILayout.Height(28))) cards.DebugCatch(fisher, 1);
+        if (GUILayout.Button("Fill the bucket", GUILayout.Height(28))) cards.DebugCatch(fisher, size);
+        if (GUILayout.Button("Empty it", GUILayout.Height(28))) cards.DebugThrowBack(fisher);
+    }
+
     void OnGUI()
     {
+        var cards = EditorApplication.isPlaying ? HomeView.Current?.Cards : null;
+        if (cards != null)
+        {
+            HomeBucket(cards);
+            return;
+        }
         var ship = EditorApplication.isPlaying ? FindFirstObjectByType<DogShip>() : null;
         if (ship != null)
         {

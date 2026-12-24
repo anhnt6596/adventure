@@ -1,5 +1,7 @@
 using System.Linq;
+using System.Threading;
 using Core.UI;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -26,28 +28,55 @@ public partial class CardBattleHUD
         return label;
     }
 
+    const int Farewells = 5;   // lines each admiral has for a lost battle
+    bool _farewellSaid;
+
+    // The admiral calls his side back: his lines in turn from one loss to the next, and one of its own when a single
+    // enemy was left standing.
+    async UniTaskVoid SayFarewell(CancellationToken ct)
+    {
+        var cards = _match.Collection;
+        string admiral = cards.Admiral, key = Speaker.AdmiralKey("retreat", admiral);
+        long lost = cards.Lifetime(GoalStat.Battles) - cards.Lifetime(GoalStat.Wins);
+        bool close = _match.Formation && _match.World.EnemiesStanding == 1;
+        _match.DialogueActive = true;
+        try { await DialogueService.Play(_screen, ct, (Speaker.Admiral(admiral), key + (close ? ".close" : "." + (1 + Mathf.Max(0, (int)(lost % Farewells)))))); }
+        finally
+        {
+            _match.DialogueActive = false;
+            _farewellSaid = true;
+        }
+    }
+
     void ShowResults()
     {
         Time.timeScale = 1;
         _fast = false;
         _match.Paused = false;
-        bool won = _match.State == MatchState.Won;
+        bool won = _match.State == MatchState.Won, retreat = _match.Retreats;
         var cards = _match.Collection;
         _root.Clear();
         _root.pickingMode = PickingMode.Position;
         _root.AddToClassList(won ? "victory" : "defeat");
-        Part(_root, "result-light").style.backgroundImage = Kit.Glow;
-        Part(_root, "result-heart").style.backgroundImage = Kit.Glow;
-        Part(_root, "result-floor").style.backgroundImage = Kit.Rise;
+        _root.EnableInClassList("retreat", retreat);   // over the ship and her admiral, still there
+        if (!retreat)
+        {
+            Part(_root, "result-light").style.backgroundImage = Kit.Glow;
+            Part(_root, "result-heart").style.backgroundImage = Kit.Glow;
+            Part(_root, "result-floor").style.backgroundImage = Kit.Rise;
+        }
         if (won) _root.Add(Reveal.Rays());
-        _root.Add(Reveal.Weather(!won));
+        if (!retreat) _root.Add(Reveal.Weather(!won));
         _safe.Clear();
         _root.Add(_safe);
         _endScreen = Part(_safe, "result");
         _endScreen.StretchToParentSize();
-        var ribbon = Reveal.Ribbon(L.Text(won ? "hud.victory" : "hud.defeat"));
-        _endScreen.Add(ribbon);
-        Reveal.Land(ribbon, 0f, .42f);
+        if (!retreat)
+        {
+            var ribbon = Reveal.Ribbon(L.Text(won ? "hud.victory" : "hud.defeat"));
+            _endScreen.Add(ribbon);
+            Reveal.Land(ribbon, 0f, .42f);
+        }
         if (won && !_match.Intro)
         {
             var stars = Part(_endScreen, "result-stars");
@@ -59,7 +88,7 @@ public partial class CardBattleHUD
                 if (i < _match.StarsWon) Reveal.Land(Part(star, "result-star__earned"), .45f + .12f * i);
             }
         }
-        else if (!won)
+        else if (!won && !retreat)
         {
             var boat = Part(_endScreen, "adrift");
             boat.schedule.Execute(() => boat.style.translate = new Translate(0, 9 * Mathf.Sin(Time.unscaledTime * 2))).Every(32);
@@ -67,7 +96,7 @@ public partial class CardBattleHUD
 
         string title = _match.Intro ? L.Text("hud.intro")
             : L.Text(_match.FirstClear ? "hud.first" : "hud.stage", _match.LevelIndex + 1);
-        Caption(_endScreen, title, "result-stage");
+        if (!retreat) Caption(_endScreen, title, "result-stage");
         if (!_match.Intro)
         {
             ShowPrizes();
@@ -111,7 +140,8 @@ public partial class CardBattleHUD
 
     enum Destination { Home, Replay, Shop, Deck }
 
-    void Leave(Destination destination)
+    // card: the one shown when the player went to the shop.
+    void Leave(Destination destination, CardDef card = null)
     {
         if (_leaving || _refill != null) return;
         if (destination == Destination.Replay && !_match.Intro && !_match.Collection.CanAffordLevel(_match.LevelIndex))
@@ -121,7 +151,7 @@ public partial class CardBattleHUD
         }
         _leaving = true;
         if (destination == Destination.Replay) _replayLevel = _match.LevelIndex;
-        if (destination == Destination.Shop) HomeView.RequestShopOnReturn();
+        if (destination == Destination.Shop) HomeView.RequestShopOnReturn(card?.id);
         if (destination == Destination.Deck) HomeView.RequestDeckOnReturn();
         _match.Restart();
     }
@@ -196,7 +226,7 @@ public partial class CardBattleHUD
         {
             if (tip.Kind == TipKind.Chest) Leave(Destination.Shop);
             else if (tip.Kind == TipKind.Deck) Leave(Destination.Deck);
-            else _ui.Show<CardPopup>()?.Bind(tip.Card, cards, _config, () => Leave(Destination.Shop),
+            else _ui.Show<CardPopup>()?.Bind(tip.Card, cards, _config, card => Leave(Destination.Shop, card),
                 deck.Contains(tip.Card) ? deck : new System.Collections.Generic.List<CardDef> { tip.Card }, tip.Kind);
         });
         panel.Add(go);

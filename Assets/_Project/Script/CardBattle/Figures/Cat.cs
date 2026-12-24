@@ -1,7 +1,7 @@
 using UnityEngine;
 
-// The enemy's cats. Melee: a grey cat in a grey shirt with a stick in its right paw. Ranged: a tall, thin Siamese,
-// cream with dark points, throwing fish bones. Guardian: a big fat ginger tom, bare-handed, slapping in from both
+// The enemy's cats. Melee: a scowling grey cat in a dark
+// shirt, shouldering a scratching post it has wrenched loose, board and all. Guardian: a big fat ginger tom, bare-handed, slapping in from both
 // sides at once. Bomber: a black cat in a red vest whose head is a round black bomb with its fuse alight; killed,
 // it stands where it is while the bomb heats up, then goes off. Flyer: a blue-grey cat in a leather flying cap and
 // goggles on a pair of white feathered wings, hovering, legs dangling, throwing fish bones.
@@ -16,9 +16,6 @@ public static class Cat
     static readonly Color Pupil = new Color(0.05f, 0.05f, 0.05f);
     static readonly Color Wood = new Color(0.55f, 0.36f, 0.2f);
 
-    static readonly Color Cream = new Color(0.93f, 0.86f, 0.72f);
-    static readonly Color Point = new Color(0.36f, 0.26f, 0.2f);
-    static readonly Color BlueEye = new Color(0.35f, 0.7f, 1f);
     static readonly Color Ginger = new Color(0.95f, 0.6f, 0.25f);
     static readonly Color GingerStripe = new Color(0.78f, 0.4f, 0.14f);
     static readonly Color BellyCream = new Color(0.98f, 0.9f, 0.76f);
@@ -41,23 +38,53 @@ public static class Cat
     static readonly Color FuseCord = new Color(0.8f, 0.68f, 0.45f);
     static readonly Color FlameOuter = new Color(1f, 0.5f, 0.1f);
     static readonly Color FlameInner = new Color(1f, 0.92f, 0.4f);
-    const float SiameseGirth = 0.75f;
-    const float SiameseStature = 1.7f;
+
+    static readonly Color Slate = new Color(0.23f, 0.25f, 0.31f);
+    static readonly Color DarkShirt = new Color(0.1f, 0.1f, 0.125f);
+    static readonly Color Amber = new Color(1f, 0.68f, 0.05f);
+    static readonly Color Sisal = new Color(0.8f, 0.58f, 0.3f);
+    static readonly Color Board = new Color(0.34f, 0.15f, 0.06f);
+    const float MeleeGirth = 1.05f;
+    static readonly Vector3 MeleeHead = new Vector3(0.5f, 0.36f, 0.4f);
+    const float Swagger = 7f;   // degrees to each side
 
     public static void BuildMelee(BlockFigure f)
     {
-        f.Frame(legs: Fur, feet: White, torso: Shirt, sleeves: Shirt, paws: White);
-        f.Box(f.Grip, new Vector3(0f, -0.17f, 0f), new Vector3(0.045f, 0.46f, 0.045f), Wood);
+        f.Frame(legs: Slate, feet: White, torso: DarkShirt, sleeves: Slate, paws: White, girth: MeleeGirth, paw: 1.3f);
+        f.Holding = BlockFigure.Hold.Bat;
+        // The post, held by its bare end, the board it stood on still at the far one.
+        f.Box(f.Grip, new Vector3(0f, -0.05f, 0f), new Vector3(0.055f, 0.24f, 0.055f), Wood);
+        f.Box(f.Grip, new Vector3(0f, -0.34f, 0f), new Vector3(0.12f, 0.36f, 0.12f), Sisal);
+        f.Box(f.Grip, new Vector3(0f, -0.54f, 0f), new Vector3(0.27f, 0.055f, 0.27f), Board);
 
         f.Tail = f.Pivot("Tail", f.Torso, new Vector3(0f, 0.06f, -0.13f));
-        f.Box(f.Tail, new Vector3(0f, 0f, -0.08f), new Vector3(0.06f, 0.06f, 0.16f), Fur);
-        f.Box(f.Tail, new Vector3(0f, 0.1f, -0.15f), new Vector3(0.06f, 0.2f, 0.06f), Fur);
+        f.Box(f.Tail, new Vector3(0f, 0f, -0.09f), new Vector3(0.075f, 0.075f, 0.19f), Slate);
+        f.Box(f.Tail, new Vector3(0f, 0.13f, -0.15f), new Vector3(0.07f, 0.24f, 0.07f), Slate);
 
-        f.Head = f.Pivot("Head", f.Torso, new Vector3(0f, f.Neck, 0f));
-        f.Box(f.Head, new Vector3(0f, 0.18f, 0.01f), new Vector3(0.46f, 0.36f, 0.38f), Fur);
-        Face(f, f.Head, Eye, White);
-        Ear(f, f.Head, -1f, Fur);
-        Ear(f, f.Head, 1f, Fur);
+        var head = f.Head = f.Pivot("Head", f.Torso, new Vector3(0f, f.Neck, 0f));
+        f.Box(head, new Vector3(0f, 0.18f, 0.01f), MeleeHead, Slate);
+        const float face = 0.21f;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            f.Box(head, new Vector3(side * 0.12f, 0.19f, face + 0.005f), new Vector3(0.115f, 0.1f, 0.02f), Amber, shadow: false);
+            f.Box(head, new Vector3(side * 0.112f, 0.192f, face + 0.0135f), new Vector3(0.036f, 0.08f, 0.017f), Pupil, shadow: false);
+            // A heavy brow down over the eye's inner corner.
+            f.Box(head, new Vector3(side * 0.12f, 0.24f, face + 0.012f), new Vector3(0.165f, 0.05f, 0.036f), DarkShirt,
+                new Vector3(0f, 0f, side * 20f), shadow: false);
+            var ear = f.Pivot("Ear", head, new Vector3(side * 0.155f, 0.35f, -0.02f));
+            f.Box(ear, new Vector3(0f, 0.045f, 0f), new Vector3(0.14f, 0.1f, 0.09f), Slate);
+            f.Box(ear, new Vector3(0f, 0.12f, 0f), new Vector3(0.07f, 0.07f, 0.07f), Slate);
+        }
+        f.Box(head, new Vector3(0f, 0.085f, face + 0.02f), new Vector3(0.21f, 0.11f, 0.06f), White, shadow: false);
+        f.Box(head, new Vector3(0f, 0.132f, face + 0.05f), new Vector3(0.07f, 0.04f, 0.025f), Nose, shadow: false);
+
+        // It rolls its shoulders as it walks.
+        f.Posing = fig =>
+        {
+            float roll = Mathf.DeltaAngle(fig.LegR.localEulerAngles.x, fig.LegL.localEulerAngles.x) / 80f * Swagger;
+            fig.Torso.localRotation *= Quaternion.Euler(0f, 0f, roll);
+            fig.Head.localRotation *= Quaternion.Euler(0f, 0f, -roll * 0.7f);
+        };
     }
 
     static readonly Color Milk = new Color(0.97f, 0.95f, 0.9f);
@@ -121,27 +148,6 @@ public static class Cat
         Ear(f, f.Head, 1f, Fur);
     }
 
-    public static void BuildThrower(BlockFigure f)
-    {
-        f.Frame(legs: Cream, feet: Point, torso: Cream, sleeves: Cream, paws: Point,
-            girth: SiameseGirth, stature: SiameseStature);
-        // Held by the middle, ready to let go.
-        FishBone.Build(f.Grip, Vector3.zero, (p, c, s, col) => f.Box(p, c, s, col));
-        f.Thrown = root => FishBone.Build(root, Vector3.zero, (p, c, s, col) => BlockFigure.Cube(p, c, s, col));
-
-        // Long and thin, dark all along, curling up at the end.
-        f.Tail = f.Pivot("Tail", f.Torso, new Vector3(0f, 0.06f, -0.13f * SiameseGirth));
-        f.Box(f.Tail, new Vector3(0f, 0f, -0.1f), new Vector3(0.045f, 0.045f, 0.2f), Point);
-        f.Box(f.Tail, new Vector3(0f, 0.12f, -0.18f), new Vector3(0.045f, 0.24f, 0.045f), Point);
-
-        // A narrower head than the melee cat's, the dark mask over the muzzle.
-        var head = f.Head = f.Pivot("Head", f.Torso, new Vector3(0f, f.Neck, 0f));
-        f.Box(head, new Vector3(0f, 0.17f, 0.01f), new Vector3(0.4f, 0.34f, 0.36f), Cream);
-        Face(f, head, BlueEye, Point, apart: 0.1f, face: 0.19f);
-        Ear(f, head, -1f, Point, 0.12f);
-        Ear(f, head, 1f, Point, 0.12f);
-    }
-
     public static void BuildGuardian(BlockFigure f)
     {
         f.Frame(legs: Ginger, feet: BellyCream, torso: Ginger, sleeves: Ginger, paws: BellyCream, girth: TomGirth);
@@ -173,7 +179,7 @@ public static class Cat
     public static void BuildArmoredMelee(BlockFigure f)
     {
         BuildMelee(f);
-        f.Armor(1f, plateFront: 0.13f, headWidth: 0.46f, headTop: 0.36f, headDepth: 0.38f);
+        f.Armor(MeleeGirth, plateFront: 0.13f * MeleeGirth, headWidth: MeleeHead.x, headTop: MeleeHead.y, headDepth: MeleeHead.z + 0.01f);
     }
 
     // The tom in armor, the breastplate standing out over his belly.

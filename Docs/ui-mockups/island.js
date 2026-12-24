@@ -973,6 +973,17 @@ function buildDogIsland(T, OrbitControls) {
   lantern.add(beam);
 
   // The fishing craft ride the same tide as the flagship, each on its own pivot.
+  function hull(paint){
+    box(0,-.46,0,1.82,.61,4.26,dark);
+    box(0,.15,0,2.18,.23,4.63,0xe9ad61);
+    for(const k of [-1,1]){
+      box(k*1.06,.09,0,.19,.6,4.72,paint);
+      box(k*1.06,.69,0,.21,.12,4.78,cream);
+      box(0,.38,k*2.23,1.92,.31,.18,paint);
+    }
+    box(0,.08,-2.57,1.48,.59,.46,paint);
+    box(0,.67,-2.57,1.49,.13,.48,cream);
+  }
   const boats=[[-30.9,-10.1,pi/2,0x119d9b],[-31,-4.36,-pi/2,red],[-37,-14,.67,blue]]
     .map(([x,z,yaw,paint],i)=>{
       const boat=new T.Group();
@@ -980,15 +991,7 @@ function buildDogIsland(T, OrbitControls) {
       boat.rotation.order='YXZ';
       boat.rotation.y=yaw;
       world.add(boat);
-      box(0,-.46,0,1.82,.61,4.26,dark);
-      box(0,.15,0,2.18,.23,4.63,0xe9ad61);
-      for(const k of [-1,1]){
-        box(k*1.06,.09,0,.19,.6,4.72,paint);
-        box(k*1.06,.69,0,.21,.12,4.78,cream);
-        box(0,.38,k*2.23,1.92,.31,.18,paint);
-      }
-      box(0,.08,-2.57,1.48,.59,.46,paint);
-      box(0,.67,-2.57,1.49,.13,.48,cream);
+      hull(paint);
       box(0,.38,.24,1.95,.23,.47,wood);
       dog(.06,.38,-.83,.24,i===1?blue:red,'fisher');
       if(i===0){
@@ -1011,6 +1014,27 @@ function buildDogIsland(T, OrbitControls) {
       flush(boat);
       return boat;
     });
+  // The player's fishing boat, a small one of her own shape, north-west of the island (its front is the south), broadside to the lobby's view and in it between balloon and castle. The game seats the fisher and his bucket on her deck
+  // (FishingBoat.cs), so the bake has her without them.
+  landmark('fishing',-26,0,34,0,()=>{
+    const paint=0xf2a127;
+    box(0,-.3,0,1.2,.42,2.7,dark);
+    box(0,.1,0,1.44,.2,2.96,0xe9ad61);
+    for(const k of [-1,1]){
+      box(k*.71,.06,0,.14,.44,3,paint);
+      box(k*.71,.5,0,.16,.09,3.06,cream);
+      box(0,.22,k*1.42,1.28,.26,.14,paint);
+    }
+    box(0,.06,-1.66,.96,.42,.34,paint);
+    box(0,.48,-1.66,.97,.1,.36,cream);
+    box(0,.3,1.2,.09,1.7,.09,dark);
+    box(0,2,1.2,.14,.1,.14,gold);
+    box(.02,1.48,.88,.06,.42,.56,red);
+    box(.42,.3,1.08,.3,.24,.34,0x7c4a26);
+  });
+  landmarks.fishing.rotation.order='YXZ';
+  landmarks.fishing.rotation.y=1.75;
+  boats.push(landmarks.fishing);
   const gulls=Array.from({length:4},()=>{
     const bird=new T.Group();
     box(0,0,0,.23,.23,.78,white);
@@ -1203,6 +1227,26 @@ function buildDogIsland(T, OrbitControls) {
     [-13.67,4.7,-2.48,-.43,.53,17],[-12,5,13,-2.95,.53,23],[-12.4,4.5,-8.53,-.45,.54,19],
     [0,7,-5,.23,.38,35],[0,7,6,pi,.43,32],[shopX,plaza+2,shopZ,.36,.33,17],
     [27.75,1,-2.41,0,1.35,32],[0,summit+4.5,0,.24,.3,38],[-16,knoll+2.2,6,.3,.5,19],[-2,5,0,pi,.53,119]];
+  // Her fisher as the game shows him, for this page alone.
+  at(-.2,.3,.4,-.2,()=>{
+    const fur=0xf5942e,straw=0xf2cc73;
+    box(-.03,0,0,.26,.2,.3,wood);
+    for(const k of [-1,1]){
+      box(.08,.2,k*.1,.3,.12,.12,0x595980);
+      box(.21,0,k*.1,.11,.26,.11,0x595980);
+      box(.2,.42,k*.2,.34,.1,.1,fur);
+      box(0,.66,k*.25,.12,.26,.05,0x733d1f);
+    }
+    box(0,.2,0,.3,.36,.38,0x546b33);
+    box(0,.56,0,.38,.36,.46,fur);
+    box(.22,.58,0,.1,.14,.2,cream);
+    box(0,.92,0,.6,.03,.66,straw);
+    box(0,.95,0,.34,.12,.38,straw);
+    box(1.05,1.12,0,2.4,.04,.04,wood,'prop',40*pi/180);
+  },1.32);
+  box(-.15,.3,-.62,.66,.66,.66,0x85522b);
+  box(-.15,.95,-.62,.54,.08,.54,gold);
+  flush(landmarks.fishing);
   if(location.hash==='#north') views[0]=views.pop();
   const buttons=[...host.querySelectorAll('nav button')];
   const place=$('#place');
@@ -1249,7 +1293,7 @@ function buildDogIsland(T, OrbitControls) {
   const updateGems=islandGems(T,host,renderer.domElement,camera,world,water,balloon,boats,mooring,landmarks);
   features=islandFeatures(T,host,renderer.domElement,camera,world,landmarks,updateGems,{
     castle:[12.5,12.5,12],wheel:[4.8,5,2.8],chests:[6.6,5,5.4],lookout:[5.6,20,5.6],
-    balloon:[7.8,12.4,7.8],lighthouse:[4.6,12.1,4.6]
+    balloon:[7.8,12.4,7.8],lighthouse:[4.6,12.1,4.6],fishing:[5,2.8,4]
   });
   const clock=new T.Clock();
   let lastPose=-1;

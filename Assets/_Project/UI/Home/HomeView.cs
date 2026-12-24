@@ -29,9 +29,9 @@ public partial class HomeView : UIView
 
     readonly VisualElement _root;
     readonly Label _gems;
-    readonly Label _coins, _battleEmpty, _deckAverage, _levelName;
+    readonly Label _coins, _battleEmpty, _deckCount, _levelName;
     readonly VisualElement _shopGrid;
-    readonly VisualElement _battleDeck, _deckGrid, _admiralSlot, _admiralBand, _collectionGrid, _menu, _swapBanner, _levelPath;
+    readonly VisualElement _battleDeck, _deckGrid, _admiralSlot, _menu, _swapBanner, _levelPath;
     readonly PageHeader _cardsHeader, _shopHeader;
     const float DeckZoom = 150f / CardFace.Width;    // the deck's slots, smaller than the list's cards
     const float StripZoom = 86f / CardFace.Width;    // the deck under the stage
@@ -52,6 +52,7 @@ public partial class HomeView : UIView
     Page _page = Page.Battle;
     DogIsland _dogIsland;
     Page _back = Page.Battle;   // where the Cards page's back button returns
+    Action _shopBack;   // brings back the screen the shop was opened from; none, its back button returns to the island
     int _level = -1;     // the level picked on the stage
     CardDef _picked;      // the card whose menu is open
     CardDef _using;       // the card waiting for a deck slot to swap into
@@ -86,13 +87,11 @@ public partial class HomeView : UIView
         (_wheelTag = root.Q<Button>("lucky-wheel")).clicked += OpenWheel;
         _gems = root.Q<Label>("gems");
         _battleEmpty = root.Q<Label>("battle-empty");
-        _deckAverage = root.Q<Label>("deck-average");
+        _deckCount = root.Q<Label>("deck-count");
         _battleDeck = root.Q<VisualElement>("battle-deck");
         _deckGrid = root.Q<VisualElement>("deck-grid");
         _admiralSlot = root.Q<VisualElement>("admiral-slot");
-        _admiralBand = root.Q<VisualElement>("admiral-band");
         _shopGrid = root.Q<VisualElement>("shop-grid");
-        _collectionGrid = root.Q<VisualElement>("collection-grid");
         _deckTabsBattle = root.Q<VisualElement>("deck-tabs-battle");
         _deckTabsCards = root.Q<VisualElement>("deck-tabs-cards");
         _deckEditor = root.Q<VisualElement>("deck-editor");
@@ -105,7 +104,7 @@ public partial class HomeView : UIView
         _levelPath = root.Q<VisualElement>("level-path");
         _levelName = root.Q<Label>("level-name");
         _battleButton = root.Q<Button>("battle-button");
-        _battleButton.clicked += OpenPreparation;
+        _battleButton.clicked += BattleNow;
         _skipButton = root.Q<Button>("skip-button");
         _skipButton.clicked += Skip;
         _energyCount = root.Q<Label>("energy-count");
@@ -131,7 +130,11 @@ public partial class HomeView : UIView
         foreach (var kv in _pages)
         {
             var page = kv.Key;
-            kv.Value.tab.clicked += () => Show(page);
+            kv.Value.tab.clicked += () =>
+            {
+                if (page == Page.Battle && _shopBack != null) _shopBack();   // the shop's back button
+                else Show(page);
+            };
         }
 
 #if UNITY_EDITOR
@@ -156,9 +159,10 @@ public partial class HomeView : UIView
     }
 
     // Battle results reload the scene before the lobby can open its requested tab.
-    static (Page page, bool editDeck)? _asked;
-    internal static void RequestShopOnReturn() => _asked = (Page.Shop, false);
-    internal static void RequestDeckOnReturn() => _asked = (Page.Cards, true);
+    static (Page page, bool editDeck, string card)? _asked;
+    // card: the one the player was looking at, which the shop's back button opens again.
+    internal static void RequestShopOnReturn(string card = null) => _asked = (Page.Shop, false, card);
+    internal static void RequestDeckOnReturn() => _asked = (Page.Cards, true, null);
     // For the editor's stage window: the homecoming plays when the lobby next opens, seen before or not.
     static bool _homecomingAsked;
     internal static void RequestHomecoming() => _homecomingAsked = true;
@@ -174,9 +178,10 @@ public partial class HomeView : UIView
         _battle = battle;
         _cards.Changed += Rebuild;
         Current = this;
-        var (page, editDeck) = _asked ?? (_page, false);
+        var (page, editDeck, card) = _asked ?? (_page, false, null);
         _asked = null;
         Show(page, editDeck);
+        if (card != null) _shopBack = () => { Show(Page.Cards); _back = Page.Battle; OpenDetails(Def(card)); };
     }
 
     public override void OnHide()
@@ -198,12 +203,11 @@ public partial class HomeView : UIView
 
     void Show(Page page, bool editDeck = false)
     {
+        _shopBack = null;
         if (page == Page.Cards && _page != Page.Cards) _back = _page;
         _editingDeck = page == Page.Cards && editDeck;
         _cardsHeader.Title = _editingDeck ? L.Text("cards.editDeck") : L.Text("cards.title");
         _pages[Page.Cards].tab.text = L.Text("cards.title");
-        _admiralBand.parent.Q<Label>("admirals-title").text = L.Text("cards.admirals");
-        _admiralBand.parent.Q<Label>("collection-title").text = L.Text("cards.collection");
         _swapBanner.Q<Label>("swap-text").text = L.Text("cards.swap");
         _swapBanner.Q<Button>("swap-cancel").text = L.Text("cards.cancel");
         if (page == Page.Cards) _cardsScroll.scrollOffset = Vector2.zero;
@@ -230,6 +234,7 @@ public partial class HomeView : UIView
         ShowLevelUp();
         StartTutorial();
         ShowFreeTags();
+        ShowBucket();
         var goals = _cards.GoalsOpen ? DisplayStyle.Flex : DisplayStyle.None;
         _quests.style.display = _achievements.style.display = goals;
         _questsReady.style.display = _cards.AnyQuestReady ? DisplayStyle.Flex : DisplayStyle.None;
@@ -256,12 +261,13 @@ public partial class HomeView : UIView
     void BuildDeckEditor()
     {
         BuildDeckTabs(_deckTabsCards, true);
-        _deckAverage.text = $"{_cards.Deck.Count}/{_cards.DeckSize}  ·  {L.Text("cards.average")} {_cards.AverageCost(_config):0.#}";
+        _deckCount.text = $"{_cards.Deck.Count}/{_cards.DeckSize}";
         _admiralSlot.Clear();
         var admiral = Def(_cards.Admiral);
         if (admiral != null)
         {
             var view = CardFace.Slot(admiral, _cards, out var face, DeckZoom);
+            if (_cards.CardReady(admiral)) Kit.Notice(face);
             view.RegisterCallback<ClickEvent>(_ => OpenMenu(admiral, face));
             _admiralSlot.Add(view);
         }
@@ -273,6 +279,7 @@ public partial class HomeView : UIView
             {
                 var card = Def(_cards.Deck[i]);
                 var view = CardFace.Slot(card, _cards, out var face, DeckZoom);
+                if (_cards.CardReady(card)) Kit.Notice(face);
                 face.EnableInClassList("card--swap-target", _using != null);
                 view.RegisterCallback<ClickEvent>(e => { if (_using != null) SwapInto(slot); else OpenMenu(card, face); });
                 if (_using == null) Draggable(view, face, card, DeckZoom, deckSlot: slot);
@@ -318,21 +325,32 @@ public partial class HomeView : UIView
     void BuildCollection()
     {
         PrepareCollection();
-        // The list: admirals on their band, then the other cards. Each section owned first, by rank, then color,
+        // The list: a section to each group. Each section owned first, by rank, then color,
         // then level, highest first; then the ones not had yet, the closest to unlocking first. A card not had and
-        // without a shard of it does not show.
-        _admiralBand.Clear();
-        _collectionGrid.Clear();
+        // without a shard of it does not show, nor does a section with nothing in it.
         _collectionFaces.Clear();
-        foreach (var card in VisibleCards())
-            AddToList(card.kind == CardKind.Admiral ? _admiralBand : _collectionGrid, card);
+        foreach (var (group, name, title) in Sections)
+        {
+            var section = _cardsScroll.Q(name);
+            var grid = section.Q(className: "card-grid");
+            section.Q<Label>(className: "collection-heading__title").text = L.Text(title);
+            grid.Clear();
+            foreach (var card in VisibleCards().Where(c => c.Group == group)) AddToList(grid, card);
+            section.style.display = grid.childCount > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+        }
     }
+
+    static readonly (CardGroup group, string name, string title)[] Sections =
+    {
+        (CardGroup.Admiral, "section-admirals", "cards.admirals"),
+        (CardGroup.FrontLine, "section-front", "cards.front"),
+        (CardGroup.HomeFront, "section-home", "cards.home"),
+    };
 
     IEnumerable<CardDef> VisibleCards()
     {
         var shown = _config.deck.Where(c => c != null && (_cards.Owns(c.id) || _cards.Shards(c.id) > 0)).ToList();
-        return Ordered(shown.Where(c => c.kind == CardKind.Admiral))
-            .Concat(Ordered(shown.Where(c => c.kind != CardKind.Admiral)));
+        return Sections.SelectMany(s => Ordered(shown.Where(c => c.Group == s.group)));
     }
 
     IEnumerable<CardDef> Ordered(IEnumerable<CardDef> cards)
@@ -352,6 +370,7 @@ public partial class HomeView : UIView
             unlock = () => CardFace.Unlock(_pages[Page.Cards].page, card, _cards);
         var face = CardFace.Card(card, _cards, zoom, unlock);
         var cell = _collectionRows ? CollectionRow(card, face) : face;
+        if (_cards.CardReady(card)) Kit.Notice(cell);
         cell.RegisterCallback<ClickEvent>(_ =>
         {
             if (_using != null) return;
@@ -530,7 +549,7 @@ public partial class HomeView : UIView
     internal VisualElement MenuButtonHere => _page == Page.Shop ? _shopHeader.Q(className: "menu-button") : _root.Q("lobby-menu");
     internal bool OnBattlePage => _page == Page.Battle;
     internal VisualElement BattleTab => _pages[Page.Battle].tab;
-    internal VisualElement PlayButton => _preparation?.PlayButton ?? _battleButton;
+    internal VisualElement PlayButton => _battleButton;
     // Scrolled into view, when it is on the Cards page's list (the menu, say, is not: ScrollTo would throw).
     internal void Reveal(VisualElement e)
     {
@@ -602,13 +621,22 @@ public partial class HomeView : UIView
         _ui?.Show<ChestPopup>()?.Bind(chest, drops, _cards, _config);
     }
 
+    // The furthest level open; -1 for none.
+    int Furthest
+    {
+        get
+        {
+            int open = 0;
+            while (open < _config.levels.Length && _cards.LevelOpen(open)) open++;
+            return open - 1;
+        }
+    }
+
     // The stage: a stop per level, the open ones tappable, the furthest open one picked unless another is. Under it,
     // the picked level's name and the cards it is played with, its own or the deck.
     void BuildStage()
     {
-        int open = 0;
-        while (open < _config.levels.Length && _cards.LevelOpen(open)) open++;
-        if (_level < 0 || !_cards.LevelOpen(_level) || _level >= _config.levels.Length) _level = open - 1;
+        if (_level < 0 || !_cards.LevelOpen(_level) || _level >= _config.levels.Length) _level = Furthest;
 
         _levelPath.Clear();
         for (int i = 0; i < _config.stageSize; i++)
@@ -661,6 +689,7 @@ public partial class HomeView : UIView
         }
         _battleEmpty.style.display = count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
         _battleButton.SetEnabled(def != null);
+        _mapPlay.SetEnabled(def != null);
         bool skippable = def != null && _cards.Stars(_level) >= 3;
         _skipButton.style.display = skippable ? DisplayStyle.Flex : DisplayStyle.None;
         _skipButton.SetEnabled(skippable && _cards.CanSkip(_level));
@@ -670,7 +699,23 @@ public partial class HomeView : UIView
     void OpenDetails(CardDef card)
     {
         CloseMenu();
-        _ui?.Show<CardPopup>()?.Bind(card, _cards, _config, () => Show(Page.Shop), VisibleCards().ToList());
+        _ui?.Show<CardPopup>()?.Bind(card, _cards, _config, ShopFrom, VisibleCards().ToList());
+    }
+
+    // The shop, for a card the player is short of Dog Coin for: back from it is this page as it was, with the card open.
+    void ShopFrom(CardDef card)
+    {
+        Page page = _page, back = _back;
+        bool editDeck = _editingDeck;
+        Vector2 at = _cardsScroll.scrollOffset;
+        Show(Page.Shop);
+        _shopBack = () =>
+        {
+            Show(page, editDeck);
+            _back = back;
+            _cardsScroll.schedule.Execute(() => _cardsScroll.scrollOffset = at);   // once the list is laid out
+            OpenDetails(card);
+        };
     }
 
     // The menu under a tapped card: what the card can do from here.

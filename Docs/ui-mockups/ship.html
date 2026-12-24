@@ -24,8 +24,7 @@
   <button id="fisher" class="alt">Chó câu: 0</button>
   <button id="catch" class="alt">Câu cá</button>
   <button id="glow" class="alt">Sáng slot câu: tắt</button>
-  <br><button id="keep" class="alt">Nhà giữa: Hiện tại</button>
-  <button id="hull" class="alt">Thân tàu: hiện tại</button>
+  <br><button id="hull" class="alt">Thân tàu: hiện tại</button>
   <button id="cats" class="alt">Mèo đánh: tắt</button>
   <button id="battlecam" class="alt">Camera trận</button>
   <p id="tris"></p>
@@ -61,16 +60,9 @@ sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normal
 addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 const world = new THREE.Group(); world.scale.set(1, 1, -1); scene.add(world);
 
-// The keep: the model's (no keep= in the address: the Blender model is shown), or a variant under review, built by
-// the mockup itself (keep=now shows today's keep the same way, to compare like with like).
-// In the button's turn: today's and the walled one ('step' and 'hall', reviewed and dropped, still open by address).
-const KeepStyles = ['now', 'wall'], KeepNames = { now: 'Hiện tại', wall: 'Tường bao', step: 'Bậc', hall: 'Đình' };
-const keepAsked = new URLSearchParams(location.search).get('keep');
 const hullAsked = new URLSearchParams(location.search).get('hull');
-// The square turrets were turned down (squareTower() in ship-model.js is kept, unused): always the round ones.
-const towerAsked = null;
 const original = new URLSearchParams(location.search).has('original') || !!window.UnityShipCoords;
-const useFbx = original && !keepAsked && !hullAsked && !towerAsked;
+const useFbx = original && !hullAsked;
 document.getElementById('finish').textContent = useFbx ? 'Model Blender' : original ? 'Màu gốc' : 'Sơn hải quân';
 const comparePaint = document.getElementById('original');
 comparePaint.textContent = original ? 'Xem màu mới' : 'Xem màu gốc';
@@ -79,7 +71,7 @@ comparePaint.onclick = () => {
   if (original) url.searchParams.delete('original'); else url.searchParams.set('original','1');
   location.href = url.href;
 };
-const M = DogShipModel(THREE, world, { paint: original ? null : FleetPaint, keep: keepAsked in KeepNames ? keepAsked : 'wall', hull: hullAsked, tower: towerAsked });
+const M = DogShipModel(THREE, world, { paint: original ? null : FleetPaint, hull: hullAsked });
 const { Bow, RampLength, Width, WaterY, box, mat, D } = M;
 // The ship as Unity has it: the Blender model, with the dogs, rigging and flag the game adds in code.
 if (!useFbx) batchShip(THREE,M);
@@ -148,24 +140,11 @@ document.getElementById('glow').onclick = e => { M.fishGlow = !M.fishGlow; e.tar
 }
 document.getElementById('mode').onclick = () => { inBattle = !inBattle; setMode(); };
 
-// ---------- the keep under review ----------
-// The keep button reloads the page with the next variant, keeping the other settings in the address.
-{
-  const b = document.getElementById('keep'), cur = keepAsked in KeepNames ? keepAsked : 'wall';
-  b.textContent = 'Nhà giữa: ' + KeepNames[cur] + (useFbx ? ' (model)' : '');
-  b.onclick = () => {
-    const q = new URLSearchParams(location.search);
-    q.set('keep', KeepStyles[(Math.max(0, KeepStyles.indexOf(cur)) + 1) % KeepStyles.length]);
-    if (cats.visible) q.set('cats', '1'); else q.delete('cats');
-    if (camYaw !== null) q.set('yaw', camYaw); else q.delete('yaw');
-    location.search = q.toString();
-  };
-}
 // The battle camera (CardBattleConfig: pitch 30, yaw -45, fov 20, 30 units out), aimed at the keep; it can turn, so
 // the button also gives it turned 45 degrees either way. In battle the ship lies turned round, so in its own frame
 // the yaw is seen from the other side.
 let camYaw = null;
-// The hull under review: today's, or A / B (sparser blocks); reloads like the keep's button.
+// The hull under review: today's, or A / B (sparser blocks); reloads with the next one.
 {
   const HullStyles = ['now', 'A', 'B'], cur = HullStyles.includes(hullAsked) ? hullAsked : 'B';
   const b = document.getElementById('hull');
@@ -188,7 +167,7 @@ function battleCam(yaw) {
   document.getElementById('battlecam').textContent = 'Camera trận: ' + yaw + '°';
 }
 document.getElementById('battlecam').onclick = () => battleCam(camYaw === -45 ? 0 : camYaw === 0 ? -90 : -45);
-// Test cats, troop-sized (0.88 units), fighting at the keep's door; how much of them the camera sees (rays to points
+// Test cats, troop-sized (0.88 units), fighting at the dais; how much of them the camera sees (rays to points
 // all over them, stopped by anything of the ship in the way).
 const cats = new THREE.Group(); cats.visible = false; M.ship.add(cats);
 const catParts = [], catArms = [];
@@ -205,8 +184,8 @@ function testCat(x, z) {
   add(arm, [0, -0.03, 0], [0.025, 0.065, 0.025], Fur);
   add(arm, [0, -0.06, 0.04], [0.008, 0.008, 0.08], [0.75, 0.76, 0.8]);
 }
-// Outside the keep's front, or outside the walled yard's wall.
-for (const x of [-0.27, 0, 0.27]) testCat(x, M.KeepStyle === 'wall' ? -0.565 : -0.515);
+// At the foot of the dais's steps.
+for (const x of [-0.27, 0, 0.27]) testCat(x, -0.565);
 const seenOut = document.getElementById('seen'), ray = new THREE.Raycaster();
 function catsSeen() {
   if (!cats.visible) { seenOut.textContent = ''; return; }
@@ -221,7 +200,7 @@ function catsSeen() {
     ray.set(eye, dir); ray.far = dist - 0.01;
     all++; if (!ray.intersectObjects(blockers, false).length) seen++;
   }
-  seenOut.textContent = `Mèo ở cửa lộ ra: ${Math.round(100 * seen / all)}% (từ camera đang nhìn)`;
+  seenOut.textContent = `Mèo ở đài lộ ra: ${Math.round(100 * seen / all)}% (từ camera đang nhìn)`;
 }
 setInterval(catsSeen, 500);
 document.getElementById('cats').onclick = e => { cats.visible = !cats.visible; e.target.textContent = 'Mèo đánh: ' + (cats.visible ? 'bật' : 'tắt'); };

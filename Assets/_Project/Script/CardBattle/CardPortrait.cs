@@ -219,7 +219,7 @@ public static class CardPortrait
     static void Fisher(Transform parent, float height) => Dog.SeatFisher(Dog.Fisher(parent, height), ShownRod);
 
     static Setup Figure(TroopFigure kind) =>
-        new Setup(s => { BlockFigure.Create(kind, s, Height); return Framed(s, FigureFrame); }, FigureYaw, FigureRise);
+        new Setup(s => { BlockFigure.Create(kind, s, Height).Settle(); return Framed(s, FigureFrame); }, FigureYaw, FigureRise);
 
     // Builds the model on a stage in the studio turned by yaw, frames the part set answers and shoots it from rise
     // degrees above level, margin leaving room round the part.

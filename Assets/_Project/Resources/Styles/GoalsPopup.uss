@@ -8,13 +8,10 @@
 .gp-summary { height: 92px; color: #77451f; font-size: 28px; }
 .gp-line { flex-grow: 1; margin: 0 28px; height: 4px; background-color: #e4b46d; }
 .gp-tabs { height: 84px; margin-top: 18px; align-items: flex-start; }
-.gp-tab { margin: 0; padding: 4px 18px 12px; font-size: 28px; color: #79421d; }
+.gp-tab { flex-shrink: 0; margin: 0; padding: 4px 18px 12px; font-size: 28px; color: #79421d; }
 .gp-tab:hover { color: #b34b14; }
 .gp-tab.gp-active { color: #422137; border-bottom-width: 8px; border-color: #d36a1e; }
-.gp-dot {
-    position: absolute; top: 0; right: -6px; width: 24px; height: 24px;
-    border-radius: 12px; border-width: 4px; border-color: #771d35; background-color: #ff4548;
-}
+.gp-tab > Label { margin: 0; padding: 0; white-space: nowrap; }
 .gp-list { margin: 0 9% 0 10%; flex-grow: 1; flex-basis: 0; min-height: 0; }
 .gp-pair { align-items: stretch; flex-shrink: 0; }
 .gp-row {

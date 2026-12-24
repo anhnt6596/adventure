@@ -239,6 +239,8 @@
 }
 
 .head-bubble--away { scale: 0 0; }
+.head-bubble--words { width: 440px; }
+.head-bubble--words .head-bubble__mark { color: #302335; font-size: 32px; white-space: normal; }
 
 .head-bubble__mark {
     margin: 0;

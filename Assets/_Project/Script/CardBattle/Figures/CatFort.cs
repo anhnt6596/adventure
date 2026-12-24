@@ -115,7 +115,7 @@ public class CatFort : MonoBehaviour
         Height = bounds.max.y - root.position.y;
         foreach (float x in new[] { -Inset, Inset })
         {
-            var cat = Cat(root, new Vector3(x, Floor, -Inset), Vector3.back, TroopFigure.FishCat, ModelScales.Of(TroopFigure.FishCat));
+            var cat = Cat(root, new Vector3(x, Floor, -Inset), Vector3.back, TroopFigure.SiameseCat, ModelScales.Of(TroopFigure.SiameseCat));
             _guards.Add(cat.AsShooter());
             _guardBodies.Add(cat);
         }
@@ -157,7 +157,7 @@ public class CatFort : MonoBehaviour
                 if (at.z > -Inset + 0.01f || Mathf.Abs(at.x) < Inset - 0.01f) continue;
 
                 CardBox(root, at + Vector3.up * size, Box * 0.8f, edge * 90f - wobble, true, open: false);
-                var cat = Cat(root, at + Vector3.up * (size + Box * 0.8f), Vector3.back, TroopFigure.FishCat, ModelScales.Of(TroopFigure.FishCat));
+                var cat = Cat(root, at + Vector3.up * (size + Box * 0.8f), Vector3.back, TroopFigure.SiameseCat, ModelScales.Of(TroopFigure.SiameseCat));
                 _guards.Add(cat.AsShooter());
                 _guardBodies.Add(cat);
             }

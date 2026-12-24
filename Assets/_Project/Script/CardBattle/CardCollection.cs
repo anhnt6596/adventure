@@ -56,7 +56,7 @@ public partial class CardCollection : ISavable
     public bool ActionsOnly => _config.actionDeckLimit > 0;
     public int DeckSize => Mathf.Min(ActionsOnly ? _config.actionDeckLimit : _config.startDeckSlots + _slotsOpened, MaxDeck);
 
-    public bool CanEquipCard(CardDef card) => card != null && card.kind != CardKind.Admiral &&
+    public bool CanEquipCard(CardDef card) => card != null && card.Group == CardGroup.FrontLine &&
         (!ActionsOnly || card.kind != CardKind.Passive);
 
     public IOrderedEnumerable<CardDef> CardOrder(IEnumerable<CardDef> cards) =>
@@ -287,9 +287,10 @@ public partial class CardCollection : ISavable
         return true;
     }
 
-    // What the red dot on the cards tells of: a card that can go up a star or a color now. Never a level: there is
-    // nearly always coin for one.
-    public bool AnyCardReady => _config.deck.Any(c => c != null && (CanRankUp(c) || CanPromote(c)));
+    // What the red dot on a card, and on the way to the cards, tells of: it can go up a star or a color now. Never a
+    // level: there is nearly always coin for one.
+    public bool CardReady(CardDef card) => Owns(card.id) && (CanRankUp(card) || CanPromote(card));
+    public bool AnyCardReady => _config.deck.Any(c => c != null && CardReady(c));
 
     public bool CanUpgrade(CardDef card) => NextCost(card, out int coins) && DogCoins >= coins;
 
@@ -332,16 +333,6 @@ public partial class CardCollection : ISavable
         }
         else (Current[from], Current[to]) = (Current[to], Current[from]);
         Flush();
-    }
-
-    public float AverageCost(CardBattleConfig config)
-    {
-        if (Current.Count == 0) return 0f;
-        float sum = 0f;
-        foreach (var id in Current)
-            foreach (var c in config.deck)
-                if (c != null && c.id == id) sum += CostOf(c);
-        return sum / Current.Count;
     }
 
     public void ToggleDeck(string id)
@@ -411,6 +402,16 @@ public partial class CardCollection : ISavable
     {
         if (Owns(id)) return;
         _owned[id] = (1, Shards(id));
+        Flush();
+    }
+
+    // Test cheat, from the editor's card window: a card had at once at this level, star and color step, whatever the
+    // player's level and whatever it was before.
+    public void DebugSet(CardDef card, int level, int star, int color)
+    {
+        _owned[card.id] = (Mathf.Max(1, level), Shards(card.id));
+        _ranks[card.id] = Mathf.Clamp(star, 1, Mathf.Max(1, MaxRank(card)));
+        _gear[card.id] = (Mathf.Clamp(color, 0, card.colors.Length), 0);
         Flush();
     }
 
@@ -923,13 +924,18 @@ public partial class CardCollection : ISavable
                 AddShards(prize.card, prize.amount);
                 return prize.card;
             default:
-                var pool = CommonPool(prize.stars);
-                if (pool.Count == 0) pool = CommonPool(1);
-                if (pool.Count == 0) return null;
-                string card = pool[Random.Range(0, pool.Count)].id;
-                AddShards(card, prize.amount);
+                string card = RollCard(prize.stars);
+                if (card != null) AddShards(card, prize.amount);
                 return card;
         }
+    }
+
+    // A random card of the common pool of a start star, of 1 star when that has none; null for an empty pool.
+    string RollCard(int stars)
+    {
+        var pool = CommonPool(stars);
+        if (pool.Count == 0) pool = CommonPool(1);
+        return pool.Count == 0 ? null : pool[Random.Range(0, pool.Count)].id;
     }
 
     // The common pool's cards of one start star the player's level lets out.
@@ -1123,6 +1129,7 @@ public partial class CardCollection : ISavable
         bag.Set("stars", string.Join(";", _stars.Select(s => $"{s.Key}:{s.Value}")));
         bag.Set("login", $"{_loginStart}:{_loginClaimed}:{_loginCard}");
         SaveGoals(bag);
+        SaveFishing(bag);
     }
 
     // Cards renamed since a save may have been written: every id in it, whatever list it stands in, takes the new name.
@@ -1224,6 +1231,7 @@ public partial class CardCollection : ISavable
         if (login.Length == 3 && long.TryParse(login[0], out long start) && int.TryParse(login[1], out int claimed))
             (_loginStart, _loginClaimed, _loginCard) = (start, claimed, Def(login[2]) != null ? login[2] : RollFeatured(null));
         LoadGoals(bag);
+        LoadFishing(bag);
         DogCoins = bag.Get("coins", 0);
         Gems = bag.Get("gems", 0);
         string owned = bag.Get("owned", "");

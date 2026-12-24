@@ -10,21 +10,25 @@ public partial class HomeView
 {
     BattlePreparation _preparation;
 
+    // The lobby's Battle: straight into the furthest level open, whatever is picked on the map.
+    void BattleNow() => StartMatch(Furthest);
+
+    void StartMatch(int level)
+    {
+        if (_cards == null || level < 0) return;
+        if (!_cards.CanAffordLevel(level)) { OpenEnergy(); return; }
+        ClosePreparation();
+        _battle?.Invoke(level);
+    }
+
+    // Getting ready for the level picked on the map.
     void OpenPreparation() => OpenPreparation(false);
     void OpenPreparation(bool edit)
     {
         if (_preparation != null || _cards == null || _level < 0 || _level >= _config.levels.Length) return;
         int level = _level;
-        void StartMatch()
-        {
-            if (!_cards.CanAffordLevel(level)) { OpenEnergy(); return; }
-            ClosePreparation();
-            _battle?.Invoke(level);
-        }
-        _preparation = new BattlePreparation(_cards, _config, level, edit, ClosePreparation, StartMatch, OpenEnergy);
+        _preparation = new BattlePreparation(_cards, _config, level, edit, ClosePreparation, () => StartMatch(level), OpenEnergy);
         Open(_preparation);
-        if (!edit && _tutorial is PlayLevelTutorial && _tutorial.panel != null && _cards.Deck.Count > 0)
-            _tutorial.BringToFront();
     }
 
     void ClosePreparation()

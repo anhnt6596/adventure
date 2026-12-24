@@ -144,12 +144,12 @@ public sealed class GoalsPopup : VisualElement
 
     void Tab(GoalGroup? group, bool ready)
     {
-        var tab = new Button(() => { _filter = group; _list.scrollOffset = Vector2.zero; Build(); })
-            { text = L.Text("goals.tab." + (group?.ToString() ?? "All")) };
+        var tab = new Button(() => { _filter = group; _list.scrollOffset = Vector2.zero; Build(); });
+        tab.Add(new Label(L.Text("goals.tab." + (group?.ToString() ?? "All"))) { pickingMode = PickingMode.Ignore });
         tab.RemoveFromClassList(Button.ussClassName);
         tab.AddToClassList("gp-tab");
         tab.EnableInClassList("gp-active", _filter == group);
-        if (ready) Box(tab, "gp-dot").pickingMode = PickingMode.Ignore;
+        if (ready) Kit.Notice(tab);
         _tabs.Add(tab);
     }
 

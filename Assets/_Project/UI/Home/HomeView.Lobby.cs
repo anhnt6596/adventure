@@ -4,6 +4,7 @@ using UnityEngine.UIElements;
 
 public partial class HomeView
 {
+    Button _mapPlay;   // into the level picked on the map
     VisualElement _wallet, _lobbyNav, _stageMap, _quickRing, _ringBone, _lobbyNotice;
     IVisualElementScheduledItem _ringAnimation;
 
@@ -42,6 +43,9 @@ public partial class HomeView
         Kit.Dress(map, Kit.Role.Blue, Kit.Size.Icon);
         Kit.Dress(_battleButton, Kit.Role.Green, Kit.Size.Large);
         Kit.Dress(_skipButton, Kit.Role.Blue, Kit.Size.Medium);
+        _mapPlay = _root.Q<Button>("map-play");
+        Kit.Dress(_mapPlay, Kit.Role.Green, Kit.Size.Medium);
+        _mapPlay.clicked += OpenPreparation;
         map.clicked += () => { _stageMap.AddToClassList("lobby-open"); MakeWay(); };
         var back = Kit.CornerBack(CloseStageMap);
         back.AddToClassList("lobby-back");
@@ -78,6 +82,7 @@ public partial class HomeView
         _dogIsland.Hang(DogIsland.Building.Chests, _pages[Page.Shop].tab);
         _dogIsland.Hang(DogIsland.Building.Balloon, _adGems, point: 7.6f);   // the middle of the balloon
         _dogIsland.Hang(DogIsland.Building.Lighthouse, _dailyTag);
+        RaiseFisher();
         _dogIsland.Tapped += building =>
         {
             switch (building)
@@ -88,6 +93,7 @@ public partial class HomeView
                 case DogIsland.Building.Lookout: OpenLookout(); break;
                 case DogIsland.Building.Balloon: OpenFreeGems(); break;
                 case DogIsland.Building.Lighthouse: OpenDaily(); break;
+                case DogIsland.Building.Fishing: TapBucket(); break;
             }
         };
     }
@@ -108,6 +114,7 @@ public partial class HomeView
     {
         _root.EnableInClassList("home--covered", _ui != null && _ui.AnyPopup
             || _stageMap.ClassListContains("lobby-open"));
+        if (_root.ClassListContains("home--covered")) CloseBucket();
         _wallet.EnableInClassList("lobby-wallet--paid", _root.Q<FreeGemsPopup>() != null);
     }
 
@@ -181,6 +188,7 @@ public partial class HomeView
         _gems.text = _cards.Gems.ToString("N0");
         _playerLevel.text = L.Text("lobby.level", _cards.PlayerLevel);
         _skipButton.text = L.Text("lobby.skip");
+        _mapPlay.text = L.Text("prep.play");
         _battleEmpty.text = L.Text("lobby.empty");
         _pages[Page.Cards].tab.text = "";
         _lobbyNotice.style.display = _cardsNotice.style.display.value == DisplayStyle.Flex ||
@@ -199,7 +207,8 @@ public partial class HomeView
         Caption("lucky-wheel-label", "lobby.spin");
         _root.Q<Label>("ad-gems-label").text = $"+{_config.adGems}";
         int size = Mathf.Max(1, _config.stageSize);
-        _root.Q<Label>("stage-title").text = _level < 0 ? "-" : $"{1 + _level / size}-{1 + _level % size}";
+        int next = Furthest;
+        _root.Q<Label>("stage-title").text = next < 0 ? "-" : $"{1 + next / size}-{1 + next % size}";
         if (_page != Page.Battle || _tutorial != null) CloseStageMap();
 
         CloseLobbyMenu();

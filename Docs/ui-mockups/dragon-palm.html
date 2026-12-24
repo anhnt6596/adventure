@@ -164,7 +164,7 @@ Object.assign(sun.shadow.camera, { left:-42, right:42, top:42, bottom:-42, near:
 addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 const world = new THREE.Group(); world.scale.set(1, 1, -1); scene.add(world);
 
-const M = DogShipModel(THREE, world, {keep:'wall'});
+const M = DogShipModel(THREE, world);
 const { box, mat, D } = M;
 function pivot(parent, at=[0,0,0], euler=[0,0,0]) {
   const g = new THREE.Group(); g.position.set(...at); g.rotation.set(euler[0]*D, euler[1]*D, euler[2]*D, 'YXZ'); parent.add(g); return g;

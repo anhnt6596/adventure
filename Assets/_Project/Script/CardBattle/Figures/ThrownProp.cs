@@ -7,7 +7,7 @@ using UnityEngine;
 // end over end; a shot one (a bolt) flies point first in a straight line, its +z the way it goes.
 public class ThrownProp : MonoBehaviour
 {
-    const float AimHeight = 0.25f;
+    internal const float AimHeight = 0.25f;
     const float ArcPerDistance = 0.2f;   // height of the arc's top, as a share of the throw's length
     const float Spin = 900f;             // degrees a second
     const float GrowTime = 0.1f;         // swelling to full size after leaving the hand
@@ -15,6 +15,24 @@ public class ThrownProp : MonoBehaviour
     const float MissTime = 0.2f;         // carrying on past a miss, until it has shrunk away
     const float MissCarry = 0.4f;        // share of its speed it carries on with
     const float MissGravity = 9f;
+
+    // Where it leaps on to from what it hit: onto a target's head, height above where that stands, for its damage, or, with
+    // no target, to a spot on the ground, where it hops once and is gone.
+    public readonly struct Hop
+    {
+        public readonly IDamageable Target;
+        public readonly Vector3 Spot;
+        public readonly float Height, Damage;
+        public Hop(IDamageable target, float height, float damage) => (Target, Spot, Height, Damage) = (target, target.Position, height, damage);
+        public Hop(Vector3 spot) => (Target, Spot, Height, Damage) = (null, spot, 0f, 0f);
+    }
+
+    const float HopTime = 0.32f;         // from one to the next, however far
+    const float HopArc = 0.45f;          // height of its arc's top
+    const float GroundHop = 2.2f;        // how fast it goes up off the ground, a unit a second
+
+    Func<IDamageable, Hop?> _next;
+    float _height;                       // of the point aimed at, over where the target stands
 
     IDamageable _target;
     Vector3 _line, _aim;
@@ -27,7 +45,7 @@ public class ThrownProp : MonoBehaviour
 
     public static void Launch(Vector3 from, IDamageable target, float speed, float damage, object source,
                               Action<Transform> build, float scale, bool tumble = true, float grow = 1f,
-                              Color? trail = null)
+                              Color? trail = null, Func<IDamageable, Hop?> next = null)
     {
         var go = new GameObject("Thrown") { layer = BattleVisual.Layer };
         go.transform.position = from;
@@ -36,7 +54,9 @@ public class ThrownProp : MonoBehaviour
         var p = go.AddComponent<ThrownProp>();
         p._target = target;
         p._line = from;
-        p._aim = Aim(target);
+        p._height = AimHeight;
+        p._aim = p.Aim(target);
+        p._next = next;
         p._speed = speed;
         p._damage = damage;
         p._source = source;
@@ -63,7 +83,7 @@ public class ThrownProp : MonoBehaviour
         }
     }
 
-    static Vector3 Aim(IDamageable target) => target.Position + Vector3.up * (AimHeight + Troop.Lift(target));
+    Vector3 Aim(IDamageable target) => target.Position + Vector3.up * (_height + Troop.Lift(target));
 
     void Update()
     {
@@ -93,14 +113,37 @@ public class ThrownProp : MonoBehaviour
 
         if (alive)
         {
-            // Gone first, then the hit: whatever the hit sets off, this one never lands twice.
-            Destroy(gameObject);
-            enabled = false;
-            Harm.Deal(_target, _damage, _source);
+            var hit = _target;
+            float damage = _damage;
+            var hop = _next?.Invoke(hit);
+            // Gone or on its way first, then the hit: whatever the hit sets off, this one never lands twice.
+            if (hop.HasValue) Leap(hop.Value);
+            else
+            {
+                Destroy(gameObject);
+                enabled = false;
+            }
+            Harm.Deal(hit, damage, _source);
             return;
         }
         _missed = 0f;
         _velocity *= MissCarry;
+        if (_grounded) _velocity.y = GroundHop;
+    }
+
+    bool _grounded;   // its last leap was to the ground
+    void Leap(Hop hop)
+    {
+        _line = transform.position;
+        _target = hop.Target;
+        _damage = hop.Damage;
+        _height = hop.Height;
+        _grounded = hop.Target == null;
+        _aim = _grounded ? hop.Spot : Aim(hop.Target);
+        _travelled = 0f;
+        _speed = Mathf.Max(0.5f, Vector3.Distance(_line, _aim)) / HopTime;
+        _arc = HopArc;
+        if (_grounded) _next = null;
     }
 
     void Miss(float dt, float size)

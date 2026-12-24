@@ -25,6 +25,11 @@ public sealed partial class DogIsland
             return new View(look, Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg, Mathf.Asin(-way.y / far) * Mathf.Rad2Deg, far, lens, true);
         }
 
+        // Part of the way from one to another, the eye on a straight way, or over what is between by so much at the middle.
+        public static View Between(View from, View to, float k, float rise) =>
+            From(Vector3.Lerp(from.Eye, to.Eye, k) + Vector3.up * (4f * rise * k * (1f - k)), Vector3.Lerp(from.Aim, to.Aim, k),
+                Mathf.Lerp(from.Lens, to.Lens, k));
+
         public Vector3 Eye => Aim + Quaternion.Euler(Pitch, Yaw, 0f) * Vector3.back * Far;
 
         // For a page this many times too narrow: further off, or from where it stands with a wider lens.
@@ -55,6 +60,7 @@ public sealed partial class DogIsland
     {
         Release(_second);
         Release(_pointer);
+        ForgetFocus();
         if (!_directed) OpenSky(true);
         _directed = true;
         _shot = view.Fitted(Narrow);
@@ -66,6 +72,9 @@ public sealed partial class DogIsland
         OpenSky(false);
     }
 
+    // Setting off and coming to rest softly.
+    static float Soft(float t) => t * t * t * (t * (6f * t - 15f) + 10f);
+
     // From where it stands to a view, setting off and coming to rest softly, the eye on a straight way,
     // or over what is between by so much at the middle. An hour: the light goes to it on the way.
     public async UniTask Glide(View to, float seconds, CancellationToken token, float rise = 0f, float? hour = null)
@@ -74,9 +83,9 @@ public sealed partial class DogIsland
         float since = Hour;
         await Over(seconds, token, t =>
         {
-            float k = t * t * t * (t * (6f * t - 15f) + 10f);
+            float k = Soft(t);
             Hour = Mathf.Lerp(since, hour ?? since, k);
-            _shot = View.From(Vector3.Lerp(from.Eye, end.Eye, k) + Vector3.up * (4f * rise * k * (1f - k)), Vector3.Lerp(from.Aim, end.Aim, k), Mathf.Lerp(from.Lens, end.Lens, k));
+            _shot = View.Between(from, end, k, rise);
         });
     }
 

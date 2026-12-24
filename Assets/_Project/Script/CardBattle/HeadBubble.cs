@@ -3,19 +3,20 @@ using Core.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// A small bubble with a mark in it ("!") over a head on the field: it pops up, stays on the head as it or the camera
+// A small bubble with a mark in it ("!"), or a few words (words), over a head on the field: it pops up, stays on the head as it or the camera
 // moves, time standing still or not, and goes when disposed.
 public sealed class HeadBubble : IDisposable
 {
     readonly VisualElement _bubble;
 
     // top: the top of the head in the world; null once there is no head, and the bubble hides.
-    public HeadBubble(VisualElement root, Camera view, Func<Vector3?> top, string mark)
+    public HeadBubble(VisualElement root, Camera view, Func<Vector3?> top, string mark, bool words = false)
     {
         _bubble = new VisualElement { pickingMode = PickingMode.Ignore };
         _bubble.styleSheets.Add(Kit.Style("Dialogue"));
         _bubble.AddToClassList("kit");   // the game's font
         _bubble.AddToClassList("head-bubble");
+        _bubble.EnableInClassList("head-bubble--words", words);
         _bubble.AddToClassList("head-bubble--away");
         var tail = new VisualElement { pickingMode = PickingMode.Ignore };
         tail.AddToClassList("opening-card__tail");

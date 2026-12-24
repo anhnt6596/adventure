@@ -164,7 +164,7 @@ function part(parent,at,size,color,turn=[0,0,0]){
 }
 
 // ---------- the deckhand, dressed as the helmsman ----------
-const Post=[-.745,Deck+.215,-.86],hand=M.sailor(ship,Post,.62);
+const Post=[-.74,Deck+.045,-.95],hand=M.sailor(ship,Post,.62);
 function picture(fill,from,at){
   const room=new T.Scene();daylight(room).position.set(3,5,7);fill(room);
   const eye=new T.PerspectiveCamera(24,1,.1,20);eye.position.set(...from);eye.lookAt(...at);
@@ -443,9 +443,9 @@ function shots(){
 // Eye, what it looks at, and its angle; in the picture's axes (bow toward +z, starboard -x).
 const Shots={
   sail:[[7,5.2,13.6],[.5,.6,.2],38],
-  lookout:[[.35,1.5,1.55],[-13.4,-3.4,19.6],42],
+  lookout:[[.35,1.05,1.75],[-13.4,-3.4,19.6],42],
   cannon:[[-30,5.6,44],[-52.5,1.9,48.2],36],
-  orders:[[-.1,1.7,7.1],[-2.2,.85,3.3],36],
+  orders:[[-3.7,1.5,7.3],[-2.1,.75,3.3],36],
   choice:[[0,1.75,8.7],[0,.98,2.9],35],
   reply:[[.8,1.2,7.2],[.05,.5,3.8],33],
 };
@@ -488,7 +488,7 @@ function daylightOn(){
 let upset=-9,parted=0,seen=false,mood='calm',moodAt=0,yaw=180;
 const act=name=>{mood=name;moodAt=clock};
 function crew(dt){
-  const since=clock-moodAt,want={calm:180,startled:-180+Bearing,point:-180+Bearing,salute:168}[mood];
+  const since=clock-moodAt,want={calm:180,startled:-180+Bearing,point:-180+Bearing,salute:190}[mood];
   yaw+=clamp(((want-yaw+540)%360)-180,-480*dt,480*dt);
   hand.s.rotation.y=yaw*D;
   const hop=mood==='startled'?Math.max(0,Math.sin(Math.min(1,since/.34)*Math.PI))*.07:0;

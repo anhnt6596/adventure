@@ -19,6 +19,7 @@ public class MatchCheatWindow : EditorWindow
             return;
         }
         if (GUILayout.Button("+50 gold", GUILayout.Height(24))) match.DebugAddGold(50f);
+        if (match.Rounds > 1 && GUILayout.Button($"Win round {match.Round + 1} of {match.Rounds}", GUILayout.Height(24))) match.DebugClearRound();
         if (GUILayout.Button("Win", GUILayout.Height(24))) match.DebugEnd(true);
         if (GUILayout.Button("Lose", GUILayout.Height(24))) match.DebugEnd(false);
         if (GUILayout.Button("Restart", GUILayout.Height(24))) match.Restart();

@@ -55,6 +55,7 @@ viết shader mới trên `GameLit.hlsl` + `GameLitPasses.hlsl`, không sửa c�
   `GameNormal` và `GameShadowPositionCS`; mesh đã gộp không dùng được với shader khác có tính sáng (URP Lit).
 - `Game/Figure`: model Blender, màu vertex, alpha 0 lấy `_SideColor`; `_Flash`, `_Fade`.
 - `Game/Block`: khối code dựng, `_BaseColor`.
+- `Game/BlockClear`: khối trong suốt (chó thạch), độ trong là alpha của `_BaseColor`.
 - `Game/Cloth`: vải có hình (buồm, cờ): `_BaseMap` dán lên `_BaseColor`.
 - `Game/Ground`: nền và mặt biển (alpha blend).
 - Đều có ShadowCaster, DepthOnly, DepthNormals, SRP Batcher; `_Fade` dither cả bóng.

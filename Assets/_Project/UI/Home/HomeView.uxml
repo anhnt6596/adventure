@@ -70,7 +70,10 @@
                     <ui:VisualElement name="deck-tabs-battle" class="deck-tabs" />
                     <ui:VisualElement name="battle-deck" class="deck-strip" />
                     <ui:Label name="battle-empty" class="hint" />
-                    <ui:Button name="skip-button" />
+                    <ui:VisualElement class="map-actions">
+                        <ui:Button name="skip-button" />
+                        <ui:Button name="map-play" />
+                    </ui:VisualElement>
                     <ui:VisualElement name="cheats" class="cheats">
                     </ui:VisualElement>
                 </ui:VisualElement>
@@ -104,7 +107,7 @@
                 <ui:VisualElement class="menu-button__bar" />
                 <ui:VisualElement class="menu-button__bar" />
                 <ui:VisualElement class="menu-button__bar" />
-                <ui:VisualElement name="lobby-notice" class="menu-button__notice" />
+                <ui:VisualElement name="lobby-notice" class="notice" style="display: none;" />
             </ui:Button>
         </ui:VisualElement>
 
@@ -112,24 +115,36 @@
             <ui:ScrollView name="cards-scroll" class="cards-list">
                 <ui:VisualElement name="deck-editor" class="deck-block">
                     <ui:VisualElement name="deck-tabs-cards" class="deck-tabs" />
-                    <ui:Label name="deck-average" text="AVERAGE COST 0" class="deck-average" />
+                    <ui:Label name="deck-count" class="deck-count" />
                     <ui:VisualElement class="deck-row">
                         <ui:VisualElement name="admiral-slot" class="admiral-slot" />
                         <ui:VisualElement name="deck-grid" class="deck-grid" />
                     </ui:VisualElement>
                 </ui:VisualElement>
-                <ui:VisualElement class="collection-heading" picking-mode="Ignore">
-                    <ui:Label name="admirals-title" class="collection-heading__title" picking-mode="Ignore" />
-                    <ui:VisualElement class="collection-heading__diamond" picking-mode="Ignore" />
-                    <ui:VisualElement class="collection-heading__line" picking-mode="Ignore" />
+                <ui:VisualElement name="section-admirals">
+                    <ui:VisualElement class="collection-heading" picking-mode="Ignore">
+                        <ui:Label class="collection-heading__title" picking-mode="Ignore" />
+                        <ui:VisualElement class="collection-heading__diamond" picking-mode="Ignore" />
+                        <ui:VisualElement class="collection-heading__line" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="card-grid admiral-band" />
                 </ui:VisualElement>
-                <ui:VisualElement name="admiral-band" class="admiral-band" />
-                <ui:VisualElement class="collection-heading" picking-mode="Ignore">
-                    <ui:Label name="collection-title" class="collection-heading__title" picking-mode="Ignore" />
-                    <ui:VisualElement class="collection-heading__diamond" picking-mode="Ignore" />
-                    <ui:VisualElement class="collection-heading__line" picking-mode="Ignore" />
+                <ui:VisualElement name="section-front">
+                    <ui:VisualElement class="collection-heading" picking-mode="Ignore">
+                        <ui:Label class="collection-heading__title" picking-mode="Ignore" />
+                        <ui:VisualElement class="collection-heading__diamond" picking-mode="Ignore" />
+                        <ui:VisualElement class="collection-heading__line" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="card-grid" />
                 </ui:VisualElement>
-                <ui:VisualElement name="collection-grid" class="card-grid" />
+                <ui:VisualElement name="section-home">
+                    <ui:VisualElement class="collection-heading" picking-mode="Ignore">
+                        <ui:Label class="collection-heading__title" picking-mode="Ignore" />
+                        <ui:VisualElement class="collection-heading__diamond" picking-mode="Ignore" />
+                        <ui:VisualElement class="collection-heading__line" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="card-grid" />
+                </ui:VisualElement>
             </ui:ScrollView>
             <ui:VisualElement class="page-tools">
                 <ui:Button name="sort-button" class="page-tool" />

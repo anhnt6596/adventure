@@ -16,14 +16,12 @@ public static class Dog
     static readonly Color NoseBlack = new Color(0.08f, 0.07f, 0.07f);
     static readonly Color EyeShine = new Color(1f, 1f, 1f);
     static readonly Color Stock = new Color(0.55f, 0.36f, 0.2f);
-    static readonly Color Limbs = new Color(0.35f, 0.22f, 0.12f);
 
     static readonly Color Tooth = new Color(1f, 1f, 0.95f);
     static readonly Color MouthRed = new Color(0.62f, 0.12f, 0.14f);
     static readonly Color Throat = new Color(0.25f, 0.04f, 0.06f);
     static readonly Color Tongue = new Color(0.95f, 0.45f, 0.5f);
 
-    const float BulldogGirth = 1.35f;
     // Leaner than the melee dog and half a head taller, no more.
     const float ThrowerGirth = 0.82f;
     const float ThrowerStature = 1.12f;
@@ -63,33 +61,75 @@ public static class Dog
         BoneProp.Build(f.Grip, new Vector3(0f, -0.11f * MeleeBone, 0f), Boxes(f), MeleeBone, BoneCream);
     }
 
-    // Held out from the right paw along the arm, so it lies level when the arm is raised to aim; the bow across
-    // the far end.
+    // A pointer, the hunting breed: white, chocolate from the neck up but for a
+    // patch round the eye he aims with.
+    static readonly Color Chocolate = new Color(0.4f, 0.15f, 0.06f);
+    static readonly Coat PointerBody = new Coat { Fur = new Color(0.97f, 0.93f, 0.84f), Face = new Color(0.97f, 0.93f, 0.84f), Paw = new Color(0.97f, 0.93f, 0.84f) };
+    static readonly Coat PointerHead = new Coat { Fur = Chocolate, Ear = new Color(0.15f, 0.045f, 0.02f), Face = new Color(1f, 0.82f, 0.58f) };
+    static readonly Color BowRed = new Color(0.72f, 0.1f, 0.05f);
+    static readonly Color BowString = new Color(0.95f, 0.92f, 0.82f);
+    static readonly Color BoltSteel = new Color(0.62f, 0.67f, 0.74f);
+    const float BowReach = 0.38f;        // each limb's length, in body heights
+    const float BowDrawn = 0.2f;         // how far behind the limbs the string is held
+    const float ReloadBow = 0.7f;        // empty and unstrung this long after a shot
+
+    // The marksman: a crossbow as broad as he is long, held level in both paws, one eye shut along it. The string goes
+    // slack and the bolt is gone after a shot, until he has drawn it again.
     public static void BuildCrossbow(BlockFigure f)
     {
-        Mutt(f);
+        MuttBody(f, PointerBody, 1f, 1.15f);
+        MuttHead(f, PointerHead);
+        f.Box(f.Head, new Vector3(-0.11f, 0.215f, 0.212f), new Vector3(0.115f, 0.125f, 0.04f), Chocolate, shadow: false);
+        f.Box(f.Head, new Vector3(-0.11f, 0.2f, 0.235f), new Vector3(0.115f, 0.028f, 0.014f), NoseBlack, new Vector3(0f, 0f, -10f), shadow: false);
+        f.Box(f.Head, new Vector3(0.125f, 0.225f, 0.2f), new Vector3(0.17f, 0.19f, 0.018f), PointerHead.Face, shadow: false);
+
+        // Along the arm, which is held out level: down it is ahead, its z is up.
         f.Holding = BlockFigure.Hold.Crossbow;
-        var bow = f.Pivot("Crossbow", f.ArmR, new Vector3(0f, -0.2f, 0f));
-        f.Box(bow, new Vector3(0f, -0.15f, 0f), new Vector3(0.09f, 0.42f, 0.12f), Stock);
-        f.Box(bow, new Vector3(0f, -0.33f, 0f), new Vector3(0.5f, 0.06f, 0.07f), Limbs);
-        f.Muzzle = f.Pivot("Muzzle", bow, new Vector3(0f, -0.37f, 0f));
+        var bow = f.Pivot("Crossbow", f.ArmR, new Vector3(-0.1125f, -0.2f, 0.045f));
+        f.Box(bow, new Vector3(0f, -0.13f, 0f), new Vector3(0.1f, 0.62f, 0.1f), Stock);
+        var limbs = new Transform[2];
+        var strings = new Transform[2];
+        for (int i = 0; i < 2; i++)
+        {
+            float side = i * 2 - 1;
+            limbs[i] = f.Pivot("Limb", bow, new Vector3(side * 0.04f, -0.38f, 0f));
+            f.Box(limbs[i], new Vector3(side * BowReach * 0.5f, 0f, 0f), new Vector3(BowReach, 0.075f, 0.08f), BowRed);
+            strings[i] = f.Pivot("String", bow, Vector3.zero);
+            f.Box(strings[i], new Vector3(0f, 0.5f, 0f), new Vector3(0.016f, 1f, 0.016f), BowString, shadow: false);
+        }
+        var bolt = f.Pivot("Bolt", bow, new Vector3(0f, -0.38f, 0.075f));
+        f.Box(bolt, new Vector3(0f, 0.08f, 0f), new Vector3(0.035f, 0.42f, 0.035f), BowString);
+        f.Box(bolt, new Vector3(0f, -0.17f, 0f), new Vector3(0.085f, 0.1f, 0.06f), BoltSteel);
+        f.Muzzle = f.Pivot("Muzzle", bow, new Vector3(0f, -0.5f, 0.075f));
+
+        float empty = 0f, drawn = 1f;
+        f.Posing = fig =>
+        {
+            float kick = Mathf.Clamp01((-90f - Mathf.DeltaAngle(0f, fig.ArmR.localEulerAngles.x)) / 22f);
+            if (kick > 0.5f && empty <= 0f) empty = ReloadBow;
+            empty -= Time.deltaTime;
+            drawn = Mathf.MoveTowards(drawn, empty > 0.25f ? 0f : 1f, Time.deltaTime * (empty > 0.25f ? 20f : 4f));
+            bolt.gameObject.SetActive(empty <= 0f);
+            for (int i = 0; i < 2; i++)
+            {
+                float side = i * 2 - 1;
+                float bend = Mathf.Lerp(8f, 24f, drawn);
+                limbs[i].localRotation = Quaternion.Euler(0f, 0f, side * bend);
+                // From the limb's tip to the nut on the stock.
+                Vector3 tip = limbs[i].localPosition + limbs[i].localRotation * new Vector3(side * BowReach * 0.97f, 0.02f, 0.03f);
+                Vector3 nut = new Vector3(0f, Mathf.Lerp(tip.y, -0.38f + BowDrawn + 0.05f, drawn), 0.06f);
+                strings[i].localPosition = tip;
+                strings[i].localRotation = Quaternion.FromToRotation(Vector3.up, nut - tip);
+                strings[i].localScale = new Vector3(1f, (nut - tip).magnitude, 1f);
+            }
+            // The left paw crosses under the stock; the shot shoves him back on his heels.
+            fig.ArmL.localRotation = Quaternion.Euler(0f, 32f, 0f) * fig.ArmL.localRotation;
+            fig.Torso.localRotation *= Quaternion.Euler(-9f * kick, 0f, 0f);
+            fig.Body.localPosition += Vector3.back * (0.06f * kick);
+        };
     }
 
     public static void BuildPlain(BlockFigure f) => Mutt(f);
-
-    // The melee dog in armor.
-    public static void BuildArmoredMelee(BlockFigure f)
-    {
-        BuildMelee(f);
-        f.Armor(1f, plateFront: 0.13f, headWidth: 0.46f, headTop: 0.36f, headDepth: 0.38f);
-    }
-
-    // The bulldog in armor, the breastplate standing out over his belly.
-    public static void BuildArmoredGuardian(BlockFigure f)
-    {
-        BuildGuardian(f);
-        f.Armor(BulldogGirth, plateFront: 0.21f, headWidth: 0.52f, headTop: 0.35f, headDepth: 0.38f);
-    }
 
     static readonly Color PupWhite = new Color(0.97f, 0.97f, 0.95f);
     static readonly Color PupSpot = new Color(0.12f, 0.12f, 0.12f);

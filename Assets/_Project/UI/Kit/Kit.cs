@@ -37,6 +37,16 @@ public static class Kit
     // apart, and a style sheet has no line height.
     public static string Lines(string text) => string.IsNullOrEmpty(text) ? text : "<line-height=76%>" + text;
 
+    // The red dot over the thing's corner: something can be done there now. A button as wide as its text needs the text in
+    // a Label of its own: with a child, a button no longer measures its own text.
+    public static VisualElement Notice(VisualElement on)
+    {
+        var dot = new VisualElement { pickingMode = PickingMode.Ignore };
+        dot.AddToClassList("notice");
+        on.Add(dot);
+        return dot;
+    }
+
     // A button with no face: only its icon or text, light with a dark edge, straight on what is behind it.
     public static Button FlatButton(string text, Action onClick)
     {
@@ -313,9 +323,8 @@ public sealed class PageHeader : VisualElement
             bar.AddToClassList("menu-button__bar");
             menu.Add(bar);
         }
-        _menuNotice = new VisualElement { pickingMode = PickingMode.Ignore };
-        _menuNotice.AddToClassList("menu-button__notice");
-        menu.Add(_menuNotice);
+        _menuNotice = Kit.Notice(menu);
+        _menuNotice.style.display = DisplayStyle.None;
         right.Add(menu);
         Add(right);
 

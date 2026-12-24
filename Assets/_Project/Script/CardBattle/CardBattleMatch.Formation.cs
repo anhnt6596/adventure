@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -10,15 +11,6 @@ using UnityEngine.InputSystem;
 public partial class CardBattleMatch
 {
     const int FormationColumns = 6, FormationRows = 3;
-
-    // The camera comes in on the deck to draw up, and goes over to the bridge for the fight, near enough to have just both
-    // sides in the picture from where they start.
-    // The deck on the left, the first enemies on the right, both clear of the card bar and of a guide's line at the top.
-    const float FormingDistance = 13f;
-    const float FormingAhead = 1.7f;     // looks this far toward the enemy from the deck's middle,
-    const float FormingBarRoom = 0.9f;   // and this far short of that, as the camera looks
-    static readonly Vector2 FormingFacing = new Vector2(38f, -55f);   // pitch and yaw
-    const float FightDistance = 23f;
 
     FormationGrid _deck;
     (CardDef card, Troop troop)[] _line = new (CardDef, Troop)[0];
@@ -44,8 +36,18 @@ public partial class CardBattleMatch
         return false;
     }
 
+    // A battle may take several rounds, each against its own enemies. A dog that falls is out for the rest of the
+    // battle; those still standing recover and are drawn up again, and the admiral has his skill back.
+    public int Round { get; private set; }   // from 0
+    public int Rounds => Formation ? 1 + Level.laterRounds.Length : 1;
+    public bool Fallen(CardDef card) => _fell.Contains(card);
+    readonly HashSet<CardDef> _fell = new HashSet<CardDef>();
+    // Those that fell in the round just fought.
+    public IReadOnlyList<CardDef> Hurt => _hurt;
+    readonly List<CardDef> _hurt = new List<CardDef>();
+
     public bool HasRoom(CardDef card) =>
-        card != null && card.kind == CardKind.Troop && !Standing(card) && _deck != null && Placed < _deck.Count && Carried + card.load <= Capacity;
+        card != null && card.kind == CardKind.Troop && !Standing(card) && !Fallen(card) && _deck != null && Placed < _deck.Count && Carried + card.load <= Capacity;
 
     // A place to point at: the free one nearest the middle of the front.
     public Vector3? OpenPlace
@@ -65,20 +67,18 @@ public partial class CardBattleMatch
         }
     }
 
+    // Drawing up is seen from close by the deck, or from where both sides are in the picture; it is done just the same.
+    bool _overview;
+    public void SwitchView()
+    {
+        if (State != MatchState.Forming) return;
+        _overview = !_overview;
+        EaseCamera(_overview ? BattleView.Overview : BattleView.Forming);
+    }
+
     void BeginForming()
     {
-        _deck = World.DeckFormation(FormationColumns, FormationRows);
-        _line = new (CardDef, Troop)[_deck.Count];
-        State = MatchState.Forming;
-        _baseFallsIn = -1f;
-        if (_camera != null && _pivot != null)
-        {
-            Vector3 toward = World.BridgeMiddle - _deck.Middle;
-            toward.y = 0f;
-            Vector3 at = _deck.Middle + toward.normalized * FormingAhead
-                - Quaternion.Euler(0f, FormingFacing.y, 0f) * Vector3.forward * FormingBarRoom;
-            EaseCamera(at, FormingDistance, FormingFacing);
-        }
+        OpenDeck(overview: false);
         if (Intro) return;   // it teaches the drawing up: the deck starts empty, however often it is played
         foreach (var (id, row, column) in Collection.Lineup)
         {
@@ -88,10 +88,66 @@ public partial class CardBattleMatch
         }
     }
 
+    void OpenDeck(bool overview)
+    {
+        _overview = overview;
+        _deck = World.DeckFormation(FormationColumns, FormationRows);
+        _line = new (CardDef, Troop)[_deck.Count];
+        Carried = Placed = 0;
+        State = MatchState.Forming;
+        _wonFor = 0f;
+        if (_camera != null && _pivot != null) EaseCamera(overview ? BattleView.Overview : BattleView.Forming);
+    }
+
+    // The round is won: the fallen are counted, everyone stops where they are, and the camera goes back to the deck. With
+    // nobody left to go on with, the battle is lost.
+    void Rest()
+    {
+        _hurt.Clear();
+        var standing = new HashSet<Troop>(World.Allies.Select(a => a.Origin));
+        foreach (var (card, troop) in _line)
+            if (card != null && !standing.Contains(troop)) _hurt.Add(card);
+        _fell.UnionWith(_hurt);
+        bool anyLeft = Hand.BarSlots.Select(Hand.Get).Any(c => c.kind == CardKind.Troop && !Fallen(c) && c.load <= Capacity);
+        if (!anyLeft) { End(MatchState.Lost); return; }
+        PutDown();
+        World.Playing = false;
+        State = MatchState.Resting;
+        EaseCamera(BattleView.Forming);
+    }
+
+    // On to the next round, once what there was to see between the two is over (RoundBreak): its enemies stand ready,
+    // and those of the player's still standing are back in their places, as good as new. Seen from above, for the
+    // enemies are new.
+    public void NextRound()
+    {
+        if (State != MatchState.Resting) return;
+        foreach (var troop in World.Allies.ToArray()) World.Dismiss(troop);
+        Round++;
+        World.DrawUpEnemy(Level.laterRounds[Round - 1].formation);
+        Hand.MakeReady(Hand.SlotOf(Collection.Admiral));
+        var stood = _line;
+        OpenDeck(overview: true);
+        for (int i = 0; i < stood.Length; i++)
+            if (HasRoom(stood[i].card)) Place(stood[i].card, i);
+    }
+
     // Both sides charge.
     public void Fight()
     {
         if (State != MatchState.Forming || Placed == 0) return;
+        if (Round == 0) KeepLineup();
+        LetGo();
+        foreach (var mark in _placeMarks) mark.Hide();
+        PoseTroop(null);
+        Ghost(null);
+        EaseCamera(BattleView.Fight);
+        BeginPlay();
+    }
+
+    // How they stand, for the next battle.
+    void KeepLineup()
+    {
         var lineup = new List<(string, int, int)>();
         for (int i = 0; i < _line.Length; i++)
             if (_line[i].card != null)
@@ -100,29 +156,28 @@ public partial class CardBattleMatch
                 lineup.Add((_line[i].card.id, row, column));
             }
         Collection.SetLineup(lineup);
-        LetGo();
-        foreach (var mark in _placeMarks) mark.Hide();
-        PoseTroop(null);
-        Ghost(null);
-        EaseCamera(World.BridgeMiddle, FightDistance);
-        BeginPlay();
     }
 
-    // Every enemy is down: the camera goes over to their base, which blows up once it is in the picture. Answers whether
-    // it has.
-    const float BaseFallsAfter = 1.2f;
-    float _baseFallsIn;
-    bool EnemyBaseFell(float dt)
+    // Every enemy is down: a moment on the winners, then the camera goes slowly over to the enemy's base, which blows up
+    // once it is in the picture. Answers whether it has. In real seconds, as the camera moves, whatever the battle's speed.
+    const float WinnersFor = 0.6f, TurnToBase = 0.8f, BaseFallsAfter = 2.8f;
+    float _wonFor;
+    bool EnemyBaseFell()
     {
         if (World.EnemyBase == null) return true;
-        if (_baseFallsIn < 0f)
-        {
-            Vector3 at = World.EnemyBasePosition;
-            FollowWithCamera(() => at, FinaleDistance);
-            _baseFallsIn = BaseFallsAfter;
-        }
-        else if ((_baseFallsIn -= dt) <= 0f) World.EnemyBase.Health.TakeDamage(1e9f, null);
+        float before = _wonFor;
+        if (Time.timeScale > 0f) _wonFor += Time.unscaledDeltaTime;
+        if (before < WinnersFor && _wonFor >= WinnersFor)
+            HoldCamera(BattleView.BaseFalls, LookOf(BattleView.BaseFalls), TurnToBase);
+        if (_wonFor >= BaseFallsAfter) World.EnemyBase.Health.TakeDamage(1e9f, null);
         return World.EnemyBase == null;
+    }
+
+    // Every enemy of the round is down: the same moment on the winners.
+    bool RoundSettled()
+    {
+        if (Time.timeScale > 0f) _wonFor += Time.unscaledDeltaTime;
+        return _wonFor >= WinnersFor;
     }
 
     void LetGo()
@@ -156,6 +211,17 @@ public partial class CardBattleMatch
         World.Dismiss(troop);
         Carried -= card.load;
         Placed--;
+    }
+
+    // The troop of a card that has changed since it was put on the deck is called up anew, on the same place.
+    void Restand(CardDef card)
+    {
+        for (int i = 0; i < _line.Length; i++)
+        {
+            if (_line[i].card != card) continue;
+            TakeBack(i);
+            Place(card, i);
+        }
     }
 
     void Swap(int a, int b)

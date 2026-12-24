@@ -187,6 +187,78 @@ MonoBehaviour:
     m_Key: opening.frost.reply
     m_Metadata:
       m_Items: []
+  - m_Id: 758828507758592
+    m_Key: retreat.chief.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450368
+    m_Key: retreat.chief.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450369
+    m_Key: retreat.chief.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450370
+    m_Key: retreat.chief.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450371
+    m_Key: retreat.chief.5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450372
+    m_Key: retreat.chief.close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450373
+    m_Key: retreat.bang.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450374
+    m_Key: retreat.bang.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450375
+    m_Key: retreat.bang.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450376
+    m_Key: retreat.bang.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450377
+    m_Key: retreat.bang.5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450378
+    m_Key: retreat.bang.close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450379
+    m_Key: retreat.frost.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450380
+    m_Key: retreat.frost.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450381
+    m_Key: retreat.frost.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450382
+    m_Key: retreat.frost.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450383
+    m_Key: retreat.frost.5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450384
+    m_Key: retreat.frost.close
+    m_Metadata:
+      m_Items: []
   - m_Id: 28007391985664
     m_Key: intro.crowd
     m_Metadata:
@@ -217,6 +289,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 466364826423296
     m_Key: guide.form.place
+    m_Metadata:
+      m_Items: []
+  - m_Id: 761785575964672
+    m_Key: guide.form.drag
     m_Metadata:
       m_Items: []
   - m_Id: 466364826423298
@@ -253,14 +329,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1453752357
     m_Key: guide.level.battle
-    m_Metadata:
-      m_Items: []
-  - m_Id: 378863048097792
-    m_Key: guide.fish
-    m_Metadata:
-      m_Items: []
-  - m_Id: 378863060680704
-    m_Key: guide.fish.place
     m_Metadata:
       m_Items: []
   - m_Id: 386403056123904
@@ -375,6 +443,38 @@ MonoBehaviour:
     m_Key: cards.fish
     m_Metadata:
       m_Items: []
+  - m_Id: 718450186420224
+    m_Key: cards.catchEvery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718450240946176
+    m_Key: cards.minutes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718450240946177
+    m_Key: cards.bucket
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718450240946178
+    m_Key: cards.catches
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718450240946179
+    m_Key: fish.bucket
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718450240946180
+    m_Key: fish.take
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718450240946181
+    m_Key: fish.full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718450240946182
+    m_Key: fish.empty
+    m_Metadata:
+      m_Items: []
   - m_Id: 1453752402
     m_Key: cards.cooldown
     m_Metadata:
@@ -419,8 +519,16 @@ MonoBehaviour:
     m_Key: cards.admirals
     m_Metadata:
       m_Items: []
-  - m_Id: 1453752413
-    m_Key: cards.collection
+  - m_Id: 718450245140480
+    m_Key: cards.front
+    m_Metadata:
+      m_Items: []
+  - m_Id: 736875298324480
+    m_Key: cards.visit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718450245140481
+    m_Key: cards.home
     m_Metadata:
       m_Items: []
   - m_Id: 1453752414
@@ -441,10 +549,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1453752418
     m_Key: cards.use
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752419
-    m_Key: cards.average
     m_Metadata:
       m_Items: []
   - m_Id: 1453752420
@@ -489,6 +593,26 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1453752440
     m_Key: card.name.goldmine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450385
+    m_Key: card.name.crossbow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450386
+    m_Key: card.name.jelly
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450387
+    m_Key: card.name.swordsman
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450388
+    m_Key: card.name.chef
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828587450389
+    m_Key: card.name.medic
     m_Metadata:
       m_Items: []
   - m_Id: 1453752441
@@ -1035,6 +1159,10 @@ MonoBehaviour:
     m_Key: hud.full
     m_Metadata:
       m_Items: []
+  - m_Id: 724543356698624
+    m_Key: hud.view
+    m_Metadata:
+      m_Items: []
   - m_Id: 1457946705
     m_Key: cards.sort
     m_Metadata:
@@ -1503,6 +1631,26 @@ MonoBehaviour:
     m_Key: card.story.goldmine
     m_Metadata:
       m_Items: []
+  - m_Id: 758828600033280
+    m_Key: card.story.crossbow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828600033281
+    m_Key: card.story.jelly
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828600033282
+    m_Key: card.story.swordsman
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828600033283
+    m_Key: card.story.chef
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758828600033284
+    m_Key: card.story.medic
+    m_Metadata:
+      m_Items: []
   - m_Id: 350825027633159
     m_Key: card.story.startgold
     m_Metadata:
@@ -1573,6 +1721,66 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 361919033016320
     m_Key: skill.dragonPalm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 761785643073536
+    m_Key: speaker.stickcat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 761785643073537
+    m_Key: hud.round
+    m_Metadata:
+      m_Items: []
+  - m_Id: 761785643073538
+    m_Key: hud.fallen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 761785643073539
+    m_Key: round.shout.cat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 761785643073540
+    m_Key: round.shout.dog
+    m_Metadata:
+      m_Items: []
+  - m_Id: 761785643073541
+    m_Key: round.unhurt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 761785643073542
+    m_Key: round.faker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 761785643073543
+    m_Key: round.rule
+    m_Metadata:
+      m_Items: []
+  - m_Id: 761785643073544
+    m_Key: round.dragged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 378863048097792
+    m_Key: guide.fish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 378863060680704
+    m_Key: guide.fish.place
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752419
+    m_Key: cards.average
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720690192220160
+    m_Key: hud.seeEnemy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720690221580288
+    m_Key: hud.seeDeck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752413
+    m_Key: cards.collection
     m_Metadata:
       m_Items: []
   - m_Id: 322623555141633

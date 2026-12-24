@@ -179,6 +179,7 @@ public class BattleWorld
         if (terrain != null) Tile = terrain.CellSize;
         Waves = new EnemyWaves(Level.waves);
         EnemyLevel = Level.enemyLevel;
+        EnemyColor = Level.enemyColor;
         var bridges = map.GetComponentsInChildren<Bridge>(true);
         _bridges = bridges;
         _chestsLaid = false;
@@ -218,10 +219,10 @@ public class BattleWorld
                     var bossStats = Level.enemyBaseHp > 0f ? _config.boss.body.WithHp(Level.enemyBaseHp) : _config.boss.body;
                     BossCat boss = null;
                     EnemyBase = Track(BattleStructure.Build("Boss", m.Position, bossStats, EnemyTeam, _root,
-                        b => (boss = BossCat.Build(b, this, _config.boss, Card(_config.raiderCard).troop, _playerBaseAt - m.Position)).Height, ""));
-                    Barracks.AttachToWaves(EnemyBase, this, Waves, Card(_config.raiderCard).troop, Card(_config.bruteCard).troop,
-                        Card(_config.archerCard).troop, Level.waves.archerEvery, _config.bomber, Level.waves.bomberEvery, _config.flyer, Level.waves.flyerEvery,
-                        bossStats.radius + GateStep, BridgeExit(bridges, m.Position), EnemyTeam).Extras(ArmoredRaider, ArmoredBrute, Card(_config.wizardCard).troop, FlyingWizard);
+                        b => (boss = BossCat.Build(b, this, _config.boss, Foe(_config.raiderCard), _playerBaseAt - m.Position)).Height, ""));
+                    Barracks.AttachToWaves(EnemyBase, this, Waves, Foe(_config.raiderCard), Foe(_config.bruteCard),
+                        TroopById(_config.archerTroop).stats, Level.waves.archerEvery, _config.bomber, Level.waves.bomberEvery, TroopById(_config.flyerTroop).stats, Level.waves.flyerEvery,
+                        bossStats.radius + GateStep, BridgeExit(bridges, m.Position), EnemyTeam).Extras(ArmoredRaider, ArmoredBrute, Foe(_config.wizardCard), FlyingWizard);
                     break;
                 case BattleMarkerKind.EnemyBase:
                     _enemyBaseAt = m.Position;
@@ -237,10 +238,10 @@ public class BattleWorld
                     for (int i = 0; i < catPosts.Length; i++)
                         Watchtower.Attach(this, EnemyBase, Tower(_config.baseGuard), 1f, catPosts[i], catSpots[i]);
                     // The enemy's waves march out of its base, as the player's troops do out of the player's.
-                    Barracks.AttachToWaves(EnemyBase, this, Waves, Card(_config.raiderCard).troop, Card(_config.bruteCard).troop,
-                        Card(_config.archerCard).troop, Level.waves.archerEvery, _config.bomber, Level.waves.bomberEvery, _config.flyer, Level.waves.flyerEvery,
+                    Barracks.AttachToWaves(EnemyBase, this, Waves, Foe(_config.raiderCard), Foe(_config.bruteCard),
+                        TroopById(_config.archerTroop).stats, Level.waves.archerEvery, _config.bomber, Level.waves.bomberEvery, TroopById(_config.flyerTroop).stats, Level.waves.flyerEvery,
                         _config.enemyBase.radius + GateStep, BridgeExit(bridges, m.Position),
-                        EnemyTeam).Extras(ArmoredRaider, ArmoredBrute, Card(_config.wizardCard).troop, FlyingWizard);
+                        EnemyTeam).Extras(ArmoredRaider, ArmoredBrute, Foe(_config.wizardCard), FlyingWizard);
                     break;
                 case BattleMarkerKind.EnemyTower:
                     BuildTower(Tower(_config.enemyTower), m.Position, EnemyTeam);
@@ -281,7 +282,7 @@ public class BattleWorld
         _hounds = HoundPack.For(this, AdmiralWith(CardKind.Hounds));
         // The Fishing Dog is at his post from the start, before the Ready; he only counts once the match is on.
         StartFishing();
-        if (ok && Level.mode == LevelMode.Formation) DrawUpEnemy();
+        if (ok && Level.mode == LevelMode.Formation) DrawUpEnemy(Level.formation);
         return ok;
     }
 
@@ -295,7 +296,7 @@ public class BattleWorld
     public FormationGrid DeckFormation(int columns, int rows)
     {
         Gate(out Vector3 gate, out Vector3 dir, out _);
-        // Places as wide as the enemy's. Six reach out past ForeDeckSize to the turrets' feet, where a troop just clears them.
+        // Places as wide as the enemy's. Six reach out past ForeDeckSize to the raised corners, where a troop just clears them.
         Vector2 area = new Vector2(columns * SlotSize, Ship != null ? Ship.ForeDeckSize.y : rows * SlotSize);
         Vector3 front = Ship != null ? Ship.ForeDeckAt + dir * (area.y * 0.5f) : gate + dir * area.y;
         front.y = 0f;
@@ -304,7 +305,7 @@ public class BattleWorld
 
     // The enemy stands on its own half of the bridge and on the shore behind it, as wide as the bridge, from the moment the island is
     // seen. Each keeps its own lane over the bridge, as the player's do.
-    void DrawUpEnemy()
+    public void DrawUpEnemy(FormationSpot[] spots)
     {
         Gate(out _, out Vector3 dir, out Vector3 across);
         Vector3 front = EnemyBasePosition - dir * (_config.enemyBase.radius + ShoreRows * SlotSize);
@@ -320,7 +321,7 @@ public class BattleWorld
         const int Rows = BridgeRows + ShoreRows;
         var ground = FormationGrid.Fit(front, -dir, new Vector2(width, Rows * SlotSize), SlotSize, Rows);
         Vector3? home = BridgeExit(_bridges, _enemyBaseAt);
-        foreach (var spot in Level.formation)
+        foreach (var spot in spots)
         {
             int place = ground.Index(spot.row, spot.column);
             if (place < 0)
@@ -366,6 +367,68 @@ public class BattleWorld
     // Player troops standing.
     public IReadOnlyList<Troop> Allies => _allies;
     readonly List<Troop> _allies = new List<Troop>();
+    // How many of them the fight goes on with: those too that are about to come out of one that died.
+    public int AlliesStanding => _allies.Count + _unborn[0];
+
+    // What a dead troop leaves (TroopStats.leaves): counted as standing from its death on. Answers the call that brings
+    // them out where it burst, springing off to either side, to go on as it was going.
+    readonly int[] _unborn = new int[2];   // the player's, the enemy's
+    const float BroodGap = 0.72f;          // between two of them as they land, world units
+
+    public System.Action<Vector3> Brood(Troop parent)
+    {
+        var stats = parent.Stats;
+        var origin = parent.Origin;
+        int team = parent.Team, side = team == EnemyTeam ? 1 : 0, count = stats.leavesCount;
+        var role = parent.Role;
+        var waypoint = parent.Waypoint;
+        Vector3 ahead = parent.FacingDir, across = Vector3.Cross(Vector3.up, ahead).normalized;
+        _unborn[side] += count;
+        return at =>
+        {
+            _unborn[side] -= count;
+            at.y = 0f;
+            var def = TroopById(stats.leaves);
+            if (def == null) return;
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 off = across * ((i - (count - 1) * 0.5f) * BroodGap);
+                for (int k = 0; k < 4 && !Walkable(at + off); k++) off *= 0.5f;   // near the water's edge
+                var troop = SpawnTroop(def.displayName, at + off, stats.young ?? def.stats, team, role);
+                troop.CameOutOf(origin);
+                troop.Face(ahead);
+                if (waypoint.HasValue) troop.SetWaypoint(waypoint.Value);
+                troop.SpringFrom(at);
+            }
+        };
+    }
+
+    // Left standing where a troop was, in its place (Troop.SlipAway). It is no troop to be counted, and goes with the one
+    // it stands for.
+    public Troop SetDoll(Troop of, string id, float hp)
+    {
+        var def = TroopById(id);
+        var stats = def.stats.Copy();
+        stats.hp = hp;
+        var doll = Troop.Spawn(def.displayName, of.transform.position, stats, of.Team, of.Role, this, _root);
+        doll.StandFor(of);
+        return doll;
+    }
+
+    // Whether a troop of the team's can stand there: ground or deck, and nothing built on it.
+    public static bool Stands(Vector3 at, int team) => Walkable(at) && !NavBlockers.Contains(at, team);
+
+    // How far along that way, up to length, the ground goes on without a break or anything built on it, a little short of
+    // the edge.
+    public static float ClearWay(Vector3 from, Vector3 way, float length, int team)
+    {
+        const float Step = 0.1f, Rim = 0.2f;
+        float clear = 0f;
+        while (clear < length && Stands(from + way * (clear + Rim), team)) clear += Step;
+        return Mathf.Min(clear, length);
+    }
+
+    static bool Walkable(Vector3 at) => CollisionSystem.Instance == null || CollisionSystem.Instance.IsWalkable(at);
 
     public ManaRate ManaRateOf(TroopClass troop)
     {
@@ -696,22 +759,34 @@ public class BattleWorld
 
     // Enemy troops standing, counted from spawn to fall: not by IsAlive, which a body only reads true from its first
     // frame.
-    public int EnemiesStanding { get; private set; }
+    public int EnemiesStanding => _enemiesUp + _unborn[1];
+    int _enemiesUp;
     // Enemy troops downed this match.
     public int EnemiesDowned { get; private set; }
 
     // Every enemy troop as it comes out, for a level's script to watch.
     public event System.Action<Troop> EnemySpawned;
+    // An enemy troop that has a card's numbers has that troop's skill too, from the start: the enemy unlocks nothing.
+    TroopStats Foe(string cardId)
+    {
+        if (_foes.TryGetValue(cardId, out var foe)) return foe;
+        var card = Card(cardId);
+        foe = card.troop.Copy();
+        foe.skill = card.troopSkill;
+        return _foes[cardId] = foe;
+    }
+    readonly Dictionary<string, TroopStats> _foes = new Dictionary<string, TroopStats>();
+
     // The raider and the brute in armor: the same but for the armor, a little slower, and dressed for it.
-    TroopStats ArmoredRaider => Armored(Card(_config.raiderCard).troop);
-    TroopStats ArmoredBrute => Armored(Card(_config.bruteCard).troop);
+    TroopStats ArmoredRaider => Armored(Foe(_config.raiderCard));
+    TroopStats ArmoredBrute => Armored(Foe(_config.bruteCard));
 
     // The witch on a broomstick: the witch's own troop, up in the air.
     TroopStats FlyingWizard
     {
         get
         {
-            var flying = Card(_config.wizardCard).troop.Copy();
+            var flying = Foe(_config.wizardCard).Copy();
             flying.flying = true;
             flying.enemyFigure = TroopFigure.FlyingWizardCat;
             return flying;
@@ -727,25 +802,36 @@ public class BattleWorld
         return armored;
     }
 
-    public bool IsBrute(Troop troop) => troop != null && troop.Stats == AtEnemyLevel(Card(_config.bruteCard).troop);
-
     // The level the enemy's troops come out at: the stage level's own, from Build.
     public int EnemyLevel
     {
         get => _enemyLevel;
         set
         {
-            _enemyLevel = Mathf.Max(0, value);   // 0: a step weaker than their own numbers
+            _enemyLevel = Mathf.Max(1, value);
             _grown.Clear();
         }
     }
     int _enemyLevel = 1;
+
+    // The main color they come out at, the stage level's own too: it opens their skills and passives.
+    public int EnemyColor
+    {
+        get => _enemyColor;
+        set
+        {
+            _enemyColor = value;
+            _grown.Clear();
+        }
+    }
+    int _enemyColor;
     readonly Dictionary<TroopStats, TroopStats> _grown = new Dictionary<TroopStats, TroopStats>();   // by its level-1 stats
 
-    // An enemy troop's stats at that level, the same object every time.
+    // An enemy troop's stats at that level and color, the same object every time.
     TroopStats AtEnemyLevel(TroopStats plain)
     {
-        if (_enemyLevel == 1) return plain;
+        bool skilled = _enemyColor >= _config.skillGrade;
+        if (_enemyLevel == 1 && skilled) return plain;
         if (_grown.TryGetValue(plain, out var grown)) return grown;
         float share = _config.enemyLevelStats;
         foreach (var t in _config.troops)
@@ -753,6 +839,7 @@ public class BattleWorld
         float factor = Mathf.Pow(1f + share, _enemyLevel - 1);
         grown = plain.Scaled(factor);
         grown.deathBlast *= factor;
+        if (!skilled) grown = grown.Unskilled();
         return _grown[plain] = grown;
     }
 
@@ -762,11 +849,11 @@ public class BattleWorld
         var troop = Troop.Spawn(name, at, stats, team, role, this, _root);
         if (team == EnemyTeam)
         {
-            EnemiesStanding++;
+            _enemiesUp++;
             _enemies.Add(troop);
             troop.GetComponent<Damageable>().Died += _ =>
             {
-                EnemiesStanding--;
+                _enemiesUp--;
                 EnemiesDowned++;
                 _enemies.Remove(troop);
             };
@@ -835,21 +922,24 @@ public class BattleWorld
     // How much stronger what a card fields is: its level's, times its gear's (the items slotted and the colors reached).
     public float Boost(CardDef card) => card.StatsAt(LevelOf(card)) * (1f + (Gear != null ? Gear(card).stats : 0f));
 
-    // A card's troops as they go out: scaled to its level and its gear, and armored by its colors or a passive card
-    // that dresses them, wrecking buildings harder for its colors.
+    // A card's troops as they go out: scaled to its level and its gear, tougher and harder on buildings for its
+    // colors. They look the same at every level, star and color.
     TroopStats Leveled(CardDef card, TroopStats stats)
+    {
+        var leveled = Raised(card, stats);
+        if (card.Grade(Gear != null ? Gear(card).color : 0) < _config.skillGrade) return leveled.Unskilled();
+        leveled.skill = card.troopSkill;
+        if (!string.IsNullOrEmpty(stats.leaves) && TroopById(stats.leaves) is TroopDef young) leveled.young = Raised(card, young.stats);
+        return leveled;
+    }
+
+    TroopStats Raised(CardDef card, TroopStats stats)
     {
         int color = Gear != null ? Gear(card).color : 0;
         float boost = Boost(card);
         var leveled = boost == 1f ? stats.Copy() : stats.Scaled(boost);
-        float armor = card.ColorPerk(color, PerkKind.Armor) + (ArmorUp.TryGetValue(card.id, out float up) ? up : 0f);
-        if (armor > 0f)
-        {
-            leveled.armor += armor;
-            leveled.playerFigure = BlockFigure.ArmoredLook(leveled.playerFigure);
-        }
+        leveled.armor += card.ColorPerk(color, PerkKind.Armor) + (ArmorUp.TryGetValue(card.id, out float up) ? up : 0f);
         leveled.structureDamage *= 1f + card.ColorPerk(color, PerkKind.StructureDamage);
-        leveled.skill = card.Grade(color) >= card.troopSkillGrade ? card.troopSkill : new TroopSkill();
         return leveled;
     }
 
@@ -891,7 +981,7 @@ public class BattleWorld
 
     public bool CanDeployTroop(Vector3 at)
     {
-        if (CollisionSystem.Instance != null && !CollisionSystem.Instance.IsWalkable(at)) return false;
+        if (!Walkable(at)) return false;
         if (_terrain == null) return true;
         // The enemy's island is the land the enemy base stands on, as the tilemap joins it: bridges are decks
         // over water, not tiles, so they do not join it to the outer land. Decks themselves refuse placement.
@@ -990,14 +1080,14 @@ public class BattleWorld
     Vector3 GateOf(Vector3 basePosition, Vector3 dir) => basePosition + dir * (PlayerFrontReach + GateStep);
 
     // How far the player's base reaches out in front, world units: its square's half side, or on the ship out to the
-    // perimeter wall's outer face (ShipFootprint).
+    // foot of the keep's steps (ShipFootprint).
     float _shipFrontReach;
     float PlayerFrontReach => _shipFrontReach > 0f ? _shipFrontReach : _config.playerBase.radius;
 
-    // The ship's footprint: its keep's sides as the square's, its front out at the perimeter wall's outer face, so
-    // the cats stand and strike along the wall and never walk into the yard. The oblong is the same length behind
-    // as in front (only the stern is there, where no cat goes). Our own troops pass through it: they come out of the
-    // keep's inner door and cross the yard to the gate (DeployFromBase).
+    // The ship's footprint: its keep's sides as the square's, its front out at the foot of the keep's steps, so
+    // the cats stand and strike there and never walk up them. The oblong is the same length behind
+    // as in front (only the stern is there, where no cat goes). Our own troops pass through it: they come out at
+    // the steps' head and run down them (DeployFromBase).
     void ShipFootprint(DogShip ship)
     {
         float side = Mathf.Max(_config.playerBase.radius, ship.WallSideReach);
@@ -1008,7 +1098,7 @@ public class BattleWorld
         PlayerBase.GetComponent<CollisionBody>().SetLets(Teams.Player);
     }
 
-    // On the ship a summoned troop stays this far (world units) inside the gate's sides, so it walks out clear of them.
+    // On the ship a summoned troop stays this far (world units) inside the way down the keep's steps.
     const float GateMargin = 0.25f;
 
     // A troop card's troops come out of the player's base, at its front edge, facing the enemy, somewhere across it.
@@ -1031,8 +1121,8 @@ public class BattleWorld
     const float DoorSpreadAcross = 0.5f;
     const float DoorSpreadOut = 0.4f;
 
-    // On the ship the door is the keep's inner door: a troop comes out there, or round it within the yard and no
-    // wider than the gate, and walks out through the gate in the perimeter wall.
+    // On the ship the door is the head of the keep's steps: a troop comes out there, or round it on the steps, and runs
+    // down them to the deck.
     public List<Troop> DeployFromBase(CardDef card)
     {
         Gate(out Vector3 gate, out Vector3 dir, out Vector3 across);
@@ -1047,8 +1137,9 @@ public class BattleWorld
         return new List<Troop> { CallTroop(card, at, gate, across) };
     }
 
-    // Inside the player's yard on the ship, between the keep's inner door and the gate in the perimeter wall.
+    // On the steps of the ship's keep, on the way out.
     public bool InYard(Vector3 at) => Ship != null && Ship.InYard(at, 0f);
+    public float StepHeight(Vector3 at) => Ship != null ? Ship.StepHeight(at) : 0f;
 
     // The middle of the base's door, the way out of it toward the enemy and the way across it.
     void Gate(out Vector3 gate, out Vector3 dir, out Vector3 across)
@@ -1075,7 +1166,7 @@ public class BattleWorld
         var troop = SpawnTroop(card.displayName, at, Leveled(card, card.troop), Teams.Player, TroopRole.Offensive);
         troop.BeginDeploy(_config.deployTime);
         SetLane(troop, at, gate, across);
-        SpawnSmoke.At(at);
+        SpawnSmoke.At(at + Vector3.up * StepHeight(at));
         return troop;
     }
 
@@ -1084,7 +1175,7 @@ public class BattleWorld
         if (_bridgeFarEnd.HasValue) troop.SetWaypoint(_bridgeFarEnd.Value + across * Vector3.Dot(at - gate, across));
     }
 
-    // On the ship a troop card may also be dragged onto the fore deck, between the keep's door and the bow (short of
+    // On the ship a troop card may also be dragged onto the fore deck, between the keep's steps and the bow (short of
     // the ramp), clear of the base's own body: its one troop is put down right where it is dropped.
     public bool DeckDrops => Ship != null;
 
@@ -1115,7 +1206,7 @@ public class BattleWorld
         return new List<Troop> { CallTroop(card, at, gate, across) };
     }
 
-    // Defenders on the huts (the ship's bow turrets, DogShip.HutPlace): a ranged troop card that does not fly, dragged
+    // Defenders on the huts (the ship's raised bow corners, DogShip.HutPlace): a ranged troop card that does not fly, dragged
     // onto a hut, puts its troop up there for good, its reach DefenderRangeBonus times its own. At most HutPlaces
     // stand on a hut. They can still be shot down.
     public const int HutPlaces = 2;

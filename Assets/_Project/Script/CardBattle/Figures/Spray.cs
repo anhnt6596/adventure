@@ -25,6 +25,14 @@ public class Spray : MonoBehaviour
         return s;
     }
 
+    // Bits of one colour thrown out every way from a spot.
+    public static void Burst(Vector3 at, int count, float size, Color color, float speed, float life, float gravity = 5f)
+    {
+        var bits = Create(life, gravity);
+        for (int i = 0; i < count; i++)
+            bits.Add(at, Random.onUnitSphere * speed * Random.Range(0.5f, 1f), size * Random.Range(0.6f, 1.2f), color);
+    }
+
     public void Add(Vector3 at, Vector3 velocity, float size, Color color, bool tumble = true)
     {
         if (_bits.Count == _cubes.Count)

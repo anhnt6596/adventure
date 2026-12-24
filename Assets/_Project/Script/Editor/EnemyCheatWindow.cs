@@ -22,6 +22,8 @@ public class EnemyCheatWindow : EditorWindow
         }
         int level = EditorGUILayout.IntField("Enemy level", gate.EnemyLevel);
         if (level != gate.EnemyLevel) gate.EnemyLevel = level;
+        int color = EditorGUILayout.Popup("Enemy color", gate.EnemyColor, CardCollection.ColorNames);
+        if (color != gate.EnemyColor) gate.EnemyColor = color;
         if (GUILayout.Button("Raider", GUILayout.Height(24))) gate.SendGroup(1, 0, 0);
         if (GUILayout.Button("Brute", GUILayout.Height(24))) gate.SendGroup(0, 1, 0);
         if (GUILayout.Button("Archer", GUILayout.Height(24))) gate.DebugSpawn(Barracks.Kind.Archer);

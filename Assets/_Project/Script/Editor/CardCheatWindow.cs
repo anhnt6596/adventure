@@ -1,12 +1,14 @@
 using UnityEditor;
 using UnityEngine;
 
-// Dev tool: every card in the config with its level and shards, and buttons to unlock it or add shards. In play,
-// on the home menu, the change goes straight into the player's collection (and so the save).
+// Dev tool, in play: any card had at once at a level, star and color of choice, and every card in the config with its
+// level and shards. It goes straight into the player's collection (and so the save); in a match a card that is played
+// joins the hand at once too.
 public class CardCheatWindow : EditorWindow
 {
     CardBattleConfig _config;
     Vector2 _scroll;
+    int _pick = -1, _level = 1, _star = 1, _color;
 
     [MenuItem("DogvsCat/Cheats/Cards")]
     static void Open() => GetWindow<CardCheatWindow>("Cards");
@@ -23,12 +25,16 @@ public class CardCheatWindow : EditorWindow
             EditorGUILayout.HelpBox("No CardBattleConfig in the project.", MessageType.Warning);
             return;
         }
-        var cards = EditorApplication.isPlaying && HomeView.Current != null ? HomeView.Current.Cards : null;
-        if (cards == null)
+        var hud = EditorApplication.isPlaying ? FindFirstObjectByType<CardBattleHUD>() : null;
+        var match = hud != null ? hud.Match : null;
+        if (match == null)
         {
-            EditorGUILayout.HelpBox("Enter play mode and open the home menu to use this.", MessageType.Info);
+            EditorGUILayout.HelpBox("Enter play mode to use this.", MessageType.Info);
             return;
         }
+        var cards = match.Collection;
+        Give(match, cards);
+        EditorGUILayout.Space();
 
         EditorGUILayout.BeginHorizontal();
         EditorGUILayout.LabelField($"Player Lv {cards.PlayerLevel}  ({cards.Xp}/{cards.XpToNext} XP)", GUILayout.Width(220));
@@ -63,6 +69,39 @@ public class CardCheatWindow : EditorWindow
             EditorGUILayout.EndHorizontal();
         }
         EditorGUILayout.EndScrollView();
+    }
+
+    void Give(CardBattleMatch match, CardCollection cards)
+    {
+        var all = System.Array.FindAll(_config.deck, c => c != null);
+        if (all.Length == 0) return;
+        EditorGUILayout.LabelField("Give a card", EditorStyles.boldLabel);
+        int pick = EditorGUILayout.Popup("Card", Mathf.Clamp(_pick, 0, all.Length - 1),
+            System.Array.ConvertAll(all, c => $"{c.kind}/{c.displayName} ({c.id})"));
+        var card = all[pick];
+        if (pick != _pick)   // start from what the player has of it
+        {
+            _pick = pick;
+            _level = Mathf.Max(1, cards.Level(card.id));
+            _star = Mathf.Max(card.startStars, cards.Rank(card.id));
+            _color = cards.Color(card.id);
+        }
+        // A card is never below the star it is unlocked at.
+        int least = Mathf.Max(1, card.startStars), most = Mathf.Max(least, cards.MaxRank(card));
+        _level = EditorGUILayout.IntSlider("Level", _level, 1, Mathf.Max(_config.playerLevelXp.Length + 1, _level));
+        _star = EditorGUILayout.IntSlider("Star", _star, least, most);
+        var colors = new string[card.colors.Length + 1];
+        for (int i = 0; i < colors.Length; i++) colors[i] = card.ColorName(i);
+        _color = EditorGUILayout.Popup("Color", Mathf.Clamp(_color, 0, card.colors.Length), colors);
+
+        bool fighting = match.Hand != null, joins = match.DebugCanDeal(card);
+        if (GUILayout.Button(joins ? "Give, and into this match's hand" : "Give", GUILayout.Height(26)))
+        {
+            cards.DebugSet(card, _level, _star, _color);
+            match.DebugDeal(card);
+        }
+        if (fighting && !joins)
+            EditorGUILayout.HelpBox("This card cannot join the hand of this match now: it goes into the collection only.", MessageType.Info);
     }
 
     void OnInspectorUpdate() => Repaint();

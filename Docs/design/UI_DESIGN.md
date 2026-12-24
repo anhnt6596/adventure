@@ -54,8 +54,7 @@ The card face is the same in the collection and in the battle hand. Mockup: `ui-
   - The dots sit in a pocket at the top-right corner, flush right and joined to the frame. The top edge has no
     bump. The dots are vertically centered in the colored area, about 1.5px from both the top and the bottom.
 - **Cost**: paid in meat, the battle resource, so it is the meat icon (see Icons) on the top-left corner with
-  the amount centered on it. A card with a cost always shows it, in the collection too. Passive cards have no
-  cost and show nothing there.
+  the amount centered on it. Shown only on the cards of a battle that spends meat; nowhere else.
   - The meat sits over the corner, about 10px left and 13px above it at the mockup's scale.
   - A card with a cost has its top-left corner rounded (18px) so the corner stays hidden under the meat. A card
     without a cost keeps the plain corner.
@@ -162,7 +161,8 @@ Mockup: `ui-mockups/buttons.html`. Decided. Tabs are not designed yet; they come
   - Purple: watch an ad, so it never looks like a paid button.
   - Grey: disabled.
 - **Price button**: green, the currency icon then the amount (see Icons). When the player cannot afford it, the
-  amount turns red with a dark outline, and the button stays live and opens the shop.
+  amount turns red with a dark outline, and the button stays live and opens the shop. Back from the shop returns
+  to the screen it was opened from.
 - **Sizes** at the mockup's scale: large 41px tall with an 18px label, for a popup's main button; medium 34px
   with a 15px label, for lists; square icon buttons 32px, small ones 28px. Width and height are both fixed by the
   button's kind, never by its label: buttons of one kind on one screen are the same size.
@@ -213,8 +213,8 @@ the middle of a turn, it runs on and slows down by itself, as the battle's camer
   chests, the lookout tower opens the map, the balloon opens the free gems, and the lighthouse
   opens the daily gift. The building squashes and glows
   under the finger and the feature opens at once; the camera stays where it is. A drag that starts on a building
-  only rotates the island. The camera can also fly to any one of these buildings and frame it; this is kept for the
-  tutorial. Mockup: `ui-mockups/island.html`.
+  only rotates the island. Holding a building instead flies the camera to it and frames it, and opens nothing; only its
+  own label stays up. A drag or zooming out brings the camera back. Mockup: `ui-mockups/island.html`.
 - **Free gems (the balloon)**: each ad watched to the end gives 20 gems, up to 5 times a day. Its label
   is there while turns are left today.
 - **Mini games (later)**: each part of the island gets its own mini game, opened from the island.
@@ -384,9 +384,9 @@ Mockup: `ui-mockups/deck.html`. See [pre-battle selection](../UI_HUB_V2.html#pre
   - **Admirals** (Đô đốc) in their own row at the top, on a slightly darker band.
   - **Cards** (Thẻ bài) below.
 - Grid view fits six cards per row. List view fits two per row. Use a square portrait with a colored rim,
-  the meat cost on the top left and grade code or lock on the bottom right. Place the name, level,
+  grade code or lock on the bottom right. Place the name, level,
   gold rank dots and shard progress beside the portrait.
-- **Locked cards** sit at the end of their section, greyed, their meat cost greyed too. They show their start
+- **Locked cards** sit at the end of their section, greyed. They show their start
   star(s) like an owned card, and a shard bar `have/need` at the bottom, where need is the start star's entry in
   the star table (PROGRESSION.md, e.g. 0/50 for a 3★ start). With enough shards the bar becomes an UNLOCK Invite button. A locked card with 0 shards is not shown at all.
   A gold padlock icon (`icons/lock.svg`) sits in the middle, in color over the greyed picture.
@@ -412,6 +412,8 @@ The HTML previews are the visual reference for all five states.
   indicate the newly opened stage when applicable. Place Replay beside Home and show the stage's energy
   cost inside Replay. Keep current and maximum energy at the top right. If short, open the refill popup.
   The HTML demo simulates a repeat win. In battle the energy charge happens only on victory.
+- A lost battle, except a boss's, has no Defeat title: the admiral speaks first, then the same content shows over the
+  battlefield, with the admiral still in view above it.
 - Defeat shows earned rewards and one recommended card with its portrait, name and action. Equip and
   Promote open Gear. Level Up and Rank Up open Level. Opening the popup never spends resources or
   changes the card. Back returns to the same defeat screen. Both results offer Home and Replay in the
@@ -426,8 +428,11 @@ Mockup: `ui-mockups/card-detail.html`. Decided. Opened by tapping a card.
 - Tapping Level Up buys one level. Holding repeats after 400 ms, then every 160 ms. Check cost and
   player level each time. Stop on release, drag off, navigation, cap or insufficient coins. Running out of
   coins during a hold leaves the player on the current card.
-- **Header**: the card's name as the page title, followed by its cost (meat icon, amount on it, like the card face)
-  or a "Passive" tag for passive cards. An admiral costs nothing, so has neither, here or on the card face.
+- **Header**: the card's name as the page title, followed by a tag for a card never played (passive, or at home).
+- **Red dot**: a card that can go up a star or a color carries it on its corner in the Cards page; inside, so does the
+  Gear tab while the color can go up.
+- **Screen shape**: the panel keeps its size by the right edge, the model stays in the middle of what is left; on a very
+  wide screen the two stay together in the middle.
 - **Background**: the whole page under the header takes the card's color grade (light around the model, deeper at
   the edges), so the model side and the info side are one scene, with no divider. It need not be the grade's exact
   color: clear and easy to look at comes first. The white grade uses grey.

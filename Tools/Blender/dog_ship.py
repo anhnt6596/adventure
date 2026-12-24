@@ -4,8 +4,8 @@
 # Built in hold widths (the keep's square is 1) and exported at the battle's width, 3.6 units (1.8 tiles); DogShip
 # scales it for any other. Moving parts: Ramp; Mast0-3, each with Mast<i>_Yard<k>L/R, Mast<i>_Sail0/1 and
 # Mast<i>_Pennant under it; Keep (the base the cats attack, the only part that flashes when hit) with Throne<i>/Table<i>,
-# their Hole and DoorL/R under it; KeepStairs (they fall with the keep); Mast<i>_Hole (shown while its hatch is open) and Mast<i>_DoorL/R; Anchor0-1; Ensign (the
-# flag's picture is hung on it in Unity, as on the sails). Attach points: Guard0-1 (the bow turrets' tops, slots to build on), Admiral0-2 (the admirals' seats),
+# their Hole and DoorL/R under it; KeepStairs (the steps down its front; they fall with it); Mast<i>_Hole (shown while its hatch is open) and Mast<i>_DoorL/R; Anchor0-1; Ensign (the
+# flag's picture is hung on it in Unity, as on the sails). Attach points: Guard0-1 (the raised bow corners, defenders' slots), Admiral0-2 (the admirals' seats),
 # Fish0-3 (the fishing row's slots along the -x side, on the deck where a fisher's seat goes, facing out to -x). The dogs,
 # the rigging, the chains, the flag and a fisher's kit are left out: Unity adds them. Faces the mockup leaves out (no
 # camera sees them: see cullUnseen in ship-model.js) are not built.
@@ -27,6 +27,8 @@ Chrome = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 def srgb(c): return c * 12.92 if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
 
 
+BandU = 4 / 128   # across the hull's picture, the middle of its bands (SheetCells in ship-model.js)
+
 # A block's faces, as lib.box makes them: -x, +x, -y, +y, -z, +z (corner i at x = i >> 2, y = i >> 1 & 1, z = i & 1).
 Quads = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
 
@@ -35,7 +37,7 @@ def open_box(fr, color, hide, picture=0, takes=False, bands=None):
     """lib.box for the unit block under fr, without the faces in hide (bits in Quads' order). Each face is wound
     outward from the block's centre; finish() keeps that (wound).
     picture: 1 both faces across z take ClothNoShadows (the ensign), 2 only the -z one (a sail's front, toward the
-    bow; its back stays plain cloth). bands: (v at its foot, v at its top) on the hull's band strip: all its faces
+    bow; its back stays plain cloth). bands: (v at its foot, v at its top) on the hull's bands: all its faces
     take HullBands, v up its height."""
     o, m = fr.obj, fr.m
     centre = o.local(m @ Vector((0, 0, 0)))
@@ -63,11 +65,23 @@ def open_box(fr, color, hide, picture=0, takes=False, bands=None):
         if bands:
             f.material_index = o.slot("HullBands")
             for loop, i in zip(f.loops, q):
-                loop[o.uv].uv = (0.5, bands[0] + (i >> 1 & 1) * (bands[1] - bands[0]))
+                loop[o.uv].uv = (BandU, bands[0] + (i >> 1 & 1) * (bands[1] - bands[0]))
         if picture == 1 and k >= 4 or picture == 2 and k == 4:
             f.material_index = o.slot("ClothNoShadows")
             for loop, i in zip(f.loops, q):
                 loop[o.uv].uv = ((i >> 2) & 1, (i >> 1) & 1)
+
+
+def sheet(o, p):
+    """A flat painted sheet: its outline, each corner's place in the hull's picture, and the way it faces."""
+    pts, uvs = [o.local(q) for q in p["pts"]], p["uvs"]
+    if (pts[1] - pts[0]).cross(pts[2] - pts[0]).dot(o.fig.u2b(p["n"])) < 0:
+        pts, uvs = pts[::-1], uvs[::-1]
+    f = o.bm.faces.new([o.bm.verts.new(q) for q in pts])
+    f.material_index = o.slot("HullBands")
+    for loop, uv in zip(f.loops, uvs):
+        loop[o.col] = (1, 1, 1, 1)
+        loop[o.uv].uv = uv
 
 
 def dump():
@@ -106,6 +120,8 @@ def build():
             continue
         open_box(Frame(m, frames[p["mover"]].obj), rgb(*(srgb(v) for v in p["c"][:3])), p.get("h", 0),
                  picture=p.get("p", 0), takes=bool(p.get("t")), bands=p.get("u") or None)
+    for p in data["sheets"]:
+        sheet(frames[p["mover"]].obj, p)
     for s in data["spots"]:
         fig.spot(s["name"], s["at"])
     finish(fig, [("stern", (-2.6, 2.4, 4.6), (0, 0.25, 0.1)), ("bow", (3.4, 2.0, -3.6), (0, 0.2, -0.3)),

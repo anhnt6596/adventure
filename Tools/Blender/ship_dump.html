@@ -19,16 +19,22 @@ const extra = new Set();
 for (const e of M.extras) e.traverse(o => extra.add(o));
 const isSpot = name => /^(Admiral\d|Guard\d|Helm\d+|Fish\d)$/.test(name);
 const named = o => { for (let p = o; p && p !== ship; p = p.parent) if (p.name && !isSpot(p.name)) return p.name; return null; };
-const movers = [], parts = [], at = [];
+const movers = [], parts = [], sheets = [], at = [];
 ship.traverse(o => {
   if (o === ship) return;
   if (isSpot(o.name)) { at.push({ name: o.name, at: new THREE.Vector3().setFromMatrixPosition(inShip(o)).toArray() }); return; }
   if (extra.has(o)) return;
   if (o.name) movers.push({ name: o.name, parent: named(o.parent), at: new THREE.Vector3().setFromMatrixPosition(inShip(o)).toArray() });
+  // A painted sheet: its corners in the ship's frame, their places in the picture, the way it faces.
+  if (o.userData.sheet) {
+    const { pts, uvs, n } = o.userData.sheet, at = inShip(o);
+    sheets.push({ mover: named(o), pts: pts.map(p => new THREE.Vector3(...p).applyMatrix4(at).toArray()), uvs, n, t: o.receiveShadow ? 1 : 0 });
+    return;
+  }
   // A sail carries its picture on its front only.
   if (o.isMesh) parts.push({ mover: named(o), m: inShip(o).elements.map(v => +v.toFixed(6)), c: o.userData.col, p: o.userData.picture === 'front' ? 2 : o.userData.picture ? 1 : 0, u: o.userData.bands || 0, t: o.userData.takes ? 1 : 0, h: o.userData.hide || 0 });
 });
-// The hull's band strip and the cloth's picture, for Unity (Art/Textures/HullBands.png, Resources/Flags/default.png).
+// The hull's bands with the painted sheets, and the cloth's picture, for Unity (Art/Textures/HullBands.png, Resources/Flags/default.png).
 const textures = { hullBands: M.textures.hullBands.toDataURL(), flag: fleetSail(THREE).image.toDataURL() };
-document.getElementById('out').textContent = JSON.stringify({ movers, parts, spots: at, textures });
+document.getElementById('out').textContent = JSON.stringify({ movers, parts, sheets, spots: at, textures });
 </script></body></html>

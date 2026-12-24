@@ -112,64 +112,47 @@ function LobbyDogShip(T,parent) {
       face(point(s,0,2),point(s,2,2),point(t,0,2),point(t,2,2),gold);
     });
   }
-  // Compact bow stations sit fully inside the rail.
-  function drum(x,y,z,r,h,c){
-    const b=batches.get(false);
-    for(let i=0;i<8;i++){
-      const a=(i+.5)*Math.PI/4,t=a+Math.PI/4,j=b.points.length/3;
-      for(const angle of [a,t]) for(const dy of [0,h]){
-        b.points.push(x+r*Math.cos(angle),y+dy,z+r*Math.sin(angle));
-        b.colors.push(...new T.Color(c).toArray());
-      }
-      b.indices.push(j,j+1,j+2,j+2,j+1,j+3);
-      b.points.push(x,y+h,z);b.colors.push(...new T.Color(c).toArray());
-      b.indices.push(j+4,j+3,j+1);
+  // The raised look-out in each bow corner, one sheet of the deck's planks running in under the rail.
+  function corner(k){
+    const b=batches.get('deck'),i=b.points.length/3;
+    const edge=[[.6,-1.16],[.68,-1.14],[.78,-1.04],[.86,-.91],[.9,-.8],[.6,-.8]];
+    for(const [x,z] of edge){
+      b.points.push(k*x,.065,z);b.colors.push(1,1,1);
+      b.uv.push(.75+z*.17,(130.5-k*x*90)/256);
     }
+    for(let j=1;j<5;j++) b.indices.push(i,...(k>0?[i+j+1,i+j]:[i+j,i+j+1]));
+    block(k*.613,.02,-.965,.016,.044,.33,navy);
+    block(k*.755,.02,-.803,.3,.044,.016,navy);
+    rail(k*.613,.057,-.965,.026,.33);
+    // Its open end: a gold sill and post, so the step up reads from the lobby's camera.
+    block(k*.765,.058,-.803,.27,.016,.032,gold);
+    block(k*.613,.02,-.803,.044,.142,.044,gold);
   }
   for(const k of [-1,1]){
     for(const z of [-.46,.01,.48]){
       block(k*.976,-.198,z,.09,.11,.17,coal);
       block(k*1.025,-.172,z,.09,.063,.095,iron);
     }
-    const x=k*.694;
-    drum(x,.02,-.836,.098,.14,navy);
-    drum(x,.16,-.836,.12,.023,gold);
-    drum(x,.183,-.836,.122,.021,blue);
-    drum(x,.204,-.836,.098,.011,plank);
-    block(x,.204,-.927,.115,.051,.033,navy);
-    block(x,.255,-.927,.126,.014,.04,gold);
-    for(const a of [-1,1]){
-      block(x+.094*a,.204,-.847,.031,.051,.111,navy);
-      block(x+.094*a,.255,-.847,.04,.014,.116,gold);
-    }
+    corner(k);
     block(k*.606,.02,-1.157,.09,.137,.093,oak);
     block(k*.606,.157,-1.157,.104,.038,.104,gold);
   }
   block(0,.02,-1.156,1.12,.009,.089,wood,true);
   gunwale();
 
-  // Walled keep at midships. Its court opens forward to the landing lane.
-  block(0,.02,.125,.9,.3,.65,wood,true);
-  block(0,.02,-.208,.344,.255,.023,coal,true);
-  block(0,.275,-.221,.41,.031,.035,gold);
-  for(const k of [-1,1]){
-    block(k*.19,.02,-.222,.036,.255,.034,gold);
-
-    block(k*.424,.02,-.355,.05,.071,.3,oak,true);
-    block(k*.424,.091,-.355,.056,.022,.3,gold);
-    block(k*.347,.02,-.48,.087,.076,.052,wood);
-    block(k*.283,.02,-.5,.067,.16,.068,oak);
-    block(k*.283,.18,-.5,.086,.026,.084,gold);
+  // The dais amidships: low, a rail round three sides, steps with a red runner down its open front.
+  block(0,.02,.125,.9,.16,.65,navy,true);
+  block(0,.175,.125,.96,.035,.704,blue,true);
+  block(0,.21,.125,.988,.02,.731,gold,true,false);
+  floor(0,.23,.125,.988,.731,true);
+  rail(0,.23,.44,.9,.025);
+  for(const k of [-1,1]) rail(k*.44,.23,.125,.025,.65);
+  for(let i=0;i<3;i++){
+    const h=.0485*(3-i),z=-.285-i*.088;
+    block(0,.02,z,.74,h,.088,wood,true);
+    block(0,.02+h,z,.74,.003,.088,FleetPaint.PlankLight,true);
+    block(0,.02,z-.003,.3,h+.006,.088,FleetPaint.Red,true);
   }
-  fleetCabin((x,y,z,w,h,d,c,a)=>block(x,y-h/2,z,w,h,d,FleetPaint[c],false,true,a),true);
-  block(0,.32,.125,.96,.035,.704,blue,true);
-  block(0,.355,.125,.988,.024,.731,gold,true,false);
-  floor(0,.379,.125,.988,.731,true);
-  rail(0,.379,-.22,.953,.025);
-  rail(0,.379,.47,.953,.025);
-  rail(-.472,.379,.125,.024,.654);
-  rail(.472,.379,-.007,.024,.39);
-  stairs(.541,-.354,.653,.154,.35,6);
 
   // A visible run of bare deck separates the keep's back wall (+.45)
   // from the raised quarterdeck (+.78). The wheel stands on the open roof.

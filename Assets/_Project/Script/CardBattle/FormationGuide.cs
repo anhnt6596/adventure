@@ -10,6 +10,43 @@ using UnityEngine.UIElements;
 // Finishes when the fight is on.
 public static class FormationGuide
 {
+    const string Added = "formation.add", Second = "ranged";
+    const float Trip = 1.4f;   // seconds the arrow takes from the card to its place
+
+    // The first time the player has a second troop to draw up and it is still among the cards, whichever battle that is:
+    // shown being dragged onto the deck. It is over as soon as it stands there, however it got there.
+    public static async UniTask AddAnother(LevelContext level, CancellationToken ct)
+    {
+        var match = level.Match;
+        if (match.Collection.TutorialDone(Added)) return;
+        await UniTask.WaitUntil(() => match.State == MatchState.Forming && !match.DialogueActive, cancellationToken: ct);
+        var card = match.Hand.Get(match.Hand.SlotOf(Second));
+        var face = level.CardFace(Second);
+        if (card == null || face == null) return;
+        if (!match.Standing(card))
+        {
+            if (!match.HasRoom(card)) return;
+            using var stage = new GuideStage(match, level.Overlay, still: false);
+            stage.Text = L.Text("guide.form.drag", CardFace.NameOf(card));
+            while (match.State == MatchState.Forming && match.OpenPlace is Vector3 at && !match.Standing(card))
+            {
+                Vector2 goal = stage.OnScreen(at) + Vector2.down * GuideArrow.Bob;
+                if (match.Selected >= 0 || match.Moving)
+                {
+                    stage.Clear();
+                    stage.PointAt(goal);
+                }
+                else
+                {
+                    Vector2 from = stage.Light(face).center;
+                    stage.PointAt(Vector2.Lerp(from, goal, Mathf.SmoothStep(0f, 1f, Mathf.Repeat(Time.unscaledTime / Trip, 1f) * 1.25f)));
+                }
+                await UniTask.Yield(PlayerLoopTiming.Update, ct);
+            }
+        }
+        if (match.Standing(card)) match.Collection.MarkTutorial(Added);
+    }
+
     public static async UniTask Run(LevelContext level, string cardId, CancellationToken ct)
     {
         var match = level.Match;

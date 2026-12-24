@@ -106,6 +106,29 @@
     font-size: 22px;
     white-space: nowrap;
 }
+/* The fisher's bucket: its label, green when full, and the bubble of what it holds. */
+.bucket-tag--full, .bucket-tag--full > .island-tail { background-color: #a9ec8f; }
+.bucket-bubble {
+    position: absolute;
+    bottom: 72px;
+    width: 588px;
+    padding: 18px 20px 20px;
+    align-items: center;
+    background-color: #fff1d0;
+    border-width: 5px;
+    border-color: #402339;
+    border-radius: 26px;
+}
+#bucket-title { margin: 0 0 12px; padding: 0; font-size: 32px; color: #653a22; }
+.bucket-bubble__row { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+.bucket-bubble .reward-slot { width: 118px; height: 118px; margin: 0 7px 20px; padding-bottom: 14px; border-width: 5px; border-radius: 20px; }
+.bucket-bubble .reward-slot--shard { padding: 5px 5px 13px 5px; }
+.bucket-bubble .reward-slot__strip { border-bottom-width: 9px; border-bottom-left-radius: 15px; border-bottom-right-radius: 15px; }
+.bucket-bubble .reward-slot__picture { width: 74px; height: 74px; }
+.bucket-bubble .reward-slot--shard .reward-slot__picture { width: 100%; height: 100%; border-width: 3px; border-radius: 12px; }
+.bucket-bubble .reward-slot__count { font-size: 30px; bottom: -10px; -unity-text-outline-width: 4px; text-shadow: 0 3px 0 #291831; }
+.bucket-bubble__hint { margin: 0; padding: 0; font-size: 27px; color: #653a22; white-space: normal; -unity-text-align: middle-center; }
+
 #daily-login { left: 17.19%; top: 55.56%; }
 #lucky-wheel { left: 83.33%; top: 61.11%; }
 #ad-gems { left: 71.88%; top: 74.07%; }
@@ -178,7 +201,7 @@
     -unity-background-scale-mode: scale-to-fit;
 }
 .free-gems__label { margin: 0; padding: 0; }
-.free-gems__flying { position: absolute; width: 90px; height: 90px; translate: -50% -50%; }
+.prize-flight { position: absolute; width: 90px; height: 90px; translate: -50% -50%; }
 .kit-dimmer .lookout-map { min-height: 0; padding: 36px; align-items: center; }
 .lookout-map > .chart-icon { width: 330px; height: 330px; }
 .lookout-map > Label { font-size: 42px; color: #552515; }
@@ -268,7 +291,7 @@
     -unity-text-outline-color: #1b1b2a;
     -unity-text-outline-width: 5px;
 }
-.lobby-play .btn__strip { height: 10px; border-radius: 8px; }
+.lobby-play .btn__strip { border-bottom-width: 10px; border-radius: 8px; }
 .lobby-play:disabled { opacity: 0.68; }
 .lobby-stage, .lobby-battle {
     flex-direction: row;
@@ -315,6 +338,7 @@
 }
 .map-board .level-path { margin: 22px 0 50px 0; }
 .map-board .hint { font-size: 24px; }
+.map-actions { flex-direction: row; justify-content: center; margin-top: 12px; }
 .map-board .cheats { margin-top: 20px; }
 .map-board .deck-tab { height: 54px; font-size: 23px; }
 .lobby-back, .cards-page > .corner-back {
@@ -727,7 +751,7 @@
 }
 
 .page-tool .btn__strip {
-    height: 6px;
+    border-bottom-width: 6px;
 }
 
 /* ---- the deck being edited, at the top of the list ---- */
@@ -744,7 +768,7 @@
     margin: 0 12px 0 0;
 }
 
-.deck-average {
+.deck-count {
     margin: 0 0 12px 0;
     padding: 0;
     font-size: 24px;

@@ -9,7 +9,7 @@ using UnityEngine.UIElements;
 public sealed partial class DogIsland
 {
     // In the order dog_island_dump.js writes them.
-    public enum Building { Castle, Wheel, Chests, Lookout, Balloon, Lighthouse }
+    public enum Building { Castle, Wheel, Chests, Lookout, Balloon, Lighthouse, Fishing }
 
     const float TagTail = 12f;    // how far a label's tail (.island-tail) reaches below it
     const float DragSlop = 14f;   // panel units a finger may slip and still tap
@@ -60,6 +60,7 @@ public sealed partial class DogIsland
         float near = float.PositiveInfinity;
         foreach (var spot in _spots)
         {
+            if (!spot.node.gameObject.activeInHierarchy) continue;
             var box = new Bounds(spot.node.position + Vector3.up * (spot.size.y * .5f), spot.size);
             if (!box.IntersectRay(ray, out float distance) || distance >= near) continue;
             best = spot;
@@ -97,10 +98,15 @@ public sealed partial class DogIsland
 
     void Tap(Spot spot, Vector2 at)
     {
-        spot.speed = 3.4f;
-        spot.glow = 1f;
+        Bounce(spot);
         _page.Add(new TapBurst(at));
         Tapped?.Invoke((Building)_spots.IndexOf(spot));
+    }
+
+    static void Bounce(Spot spot)
+    {
+        spot.speed = 3.4f;
+        spot.glow = 1f;
     }
 
     void MoveSpots(float dt)
@@ -131,6 +137,7 @@ public sealed partial class DogIsland
         foreach (var spot in _spots)
         {
             if (spot.tag == null) continue;
+            ShowTag(spot);
             var size = spot.tag.layout.size;
             if (!float.IsFinite(size.x) || !float.IsFinite(size.y)) continue;
             var at = _eye.WorldToViewportPoint(spot.node.position + Vector3.up * (spot.point ?? spot.size.y + .4f));

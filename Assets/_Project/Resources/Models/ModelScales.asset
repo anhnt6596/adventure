@@ -15,13 +15,9 @@ MonoBehaviour:
   models:
   - model: BoneDog
     scale: 0.58
-  - model: ArmoredBoneDog
-    scale: 0.58
   - model: ThrowingDog
     scale: 0.58
   - model: GuardDog
-    scale: 0.7
-  - model: ArmoredGuardDog
     scale: 0.7
   - model: WizardDog
     scale: 0.5
@@ -31,6 +27,18 @@ MonoBehaviour:
     scale: 0.41
   - model: PlainDog
     scale: 0.68
+  - model: CrossbowDog
+    scale: 0.58
+  - model: JellyDog
+    scale: 0.66
+  - model: JellyPup
+    scale: 0.44
+  - model: SwordDog
+    scale: 0.66
+  - model: ChefDog
+    scale: 0.48
+  - model: MedicDog
+    scale: 0.58
   - model: HeraldDog
     scale: 0.68
   - model: Hound
@@ -39,8 +47,6 @@ MonoBehaviour:
     scale: 0.58
   - model: ArmoredCat
     scale: 0.58
-  - model: FishCat
-    scale: 0.5
   - model: FatCat
     scale: 0.7
   - model: ArmoredFatCat
@@ -51,6 +57,18 @@ MonoBehaviour:
     scale: 0.5
   - model: FlyingCat
     scale: 0.5
+  - model: BalloonCat
+    scale: 0.5
+  - model: SiameseCat
+    scale: 0.56
+  - model: MaskCat
+    scale: 0.54
+  - model: StrawDoll
+    scale: 0.54
+  - model: Beaver
+    scale: 0.6
+  - model: Frog
+    scale: 0.52
   - model: BombCat
     scale: 0.58
   - model: RecklessCat

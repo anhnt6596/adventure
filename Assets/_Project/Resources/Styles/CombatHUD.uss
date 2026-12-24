@@ -52,7 +52,9 @@
 }
 .hud-food .icon--meat { width: 88px; height: 88px; margin-left: 6px; flex-shrink: 0; }
 .hud-food__count { flex-grow: 1; margin-right: 10px; }
-.hud-fight { position: absolute; right: 44px; bottom: 36px; }
+.hud-fight, .hud-look { position: absolute; right: 44px; width: 260px; }
+.hud-fight { bottom: 36px; }
+.hud-look { bottom: 134px; }
 .hud-hand { flex-direction: row; flex-wrap: wrap; justify-content: center; }
 .hand-mask { border-radius: 16px; }
 .hud-hand .battle-card-selected { top: -20px; }
@@ -88,6 +90,8 @@
 .hud--covered .hud-skill { margin-right: -260px; opacity: 0; }
 .victory { background-color: #16265b; overflow: hidden; }
 .defeat { background-color: #201c3b; overflow: hidden; }
+/* Straight over the battle, dimmed. */
+.retreat { background-color: rgba(10,8,30,0.6); }
 .defeat .ribbon__title { background-image: url("../../UI/Kit/RibbonRed.png"); }
 /* The screen's light: a wide one, a hot one in its middle, and the dark coming up from the floor. */
 .result-light, .result-heart { position: absolute; left: 50%; top: 46%; translate: -50% -50%; }

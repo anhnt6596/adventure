@@ -17,7 +17,7 @@ clip([],joints.filter(b=>!runners.has(b)),8,poseResidents);
 clip(moving,[],Math.PI*2/.31,ocean);
 
 // The buildings the player taps, in the order of DogIsland.Building, with the size of each tap box.
-for(const key of ['castle','wheel','chests','lookout','balloon','lighthouse']){
+for(const key of ['castle','wheel','chests','lookout','balloon','lighthouse','fishing']){
   word(id(landmarks[key]));places[key].forEach(num);
 }
 word(id(mooring));   // the ship at her berth, for the homecoming

@@ -41,26 +41,3 @@ function fleetSail(T) {
   return tex;
 }
 
-// Common silhouette for both ship scales. Coordinates are in hold widths.
-// The wings turn outwards, leaving the troop doorway clear between them.
-function fleetCabin(add,mini=false) {
-  for (const s of [-1,1]) {
-    const a=-s*17, r=a*Math.PI/180;
-    const wing=(u,y,v,w,h,d,c)=>add(.318*s+u*Math.cos(r)+v*Math.sin(r),y,
-      -.216-u*Math.sin(r)+v*Math.cos(r),w,h,d,c,a);
-    wing(0,.175,0,.206,.221,.116,'SideDark');
-    wing(0,.187,-.061,.161,.098,.014,'Glass');
-    wing(0,.123,-.012,.217,.019,.145,'Gold');
-    wing(0,.272,-.008,.222,.034,.154,'Side');
-    if (!mini) {
-      wing(0,.187,-.073,.014,.106,.014,'WoodDark');
-      wing(0,.247,-.056,.193,.013,.038,'Cream');
-    }
-  }
-  // Projecting visor with a bone badge above the open gangway.
-  add(0,.315,-.252,.48,.056,.105,'SideDark');
-  add(0,.346,-.257,.506,.014,.117,'Gold');
-  add(0,.361,-.303,.183,.109,.026,'Side');
-  add(0,.36,-.319,.102,.023,.012,'Cream');
-  for(const s of [-1,1]) add(s*.054,.36,-.32,.026,.052,.014,'Cream');
-}

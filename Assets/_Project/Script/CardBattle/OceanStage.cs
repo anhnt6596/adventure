@@ -20,9 +20,9 @@ public sealed partial class OceanStage : MonoBehaviour
     }
 
     public static readonly Shot Sail = new(new(7f, 5.2f, -13.6f), new(.5f, .6f, -.2f), 38f);
-    public static readonly Shot Lookout = new(new(.35f, 1.5f, -1.55f), new(-13.4f, -3.4f, -19.6f), 42f);
+    public static readonly Shot Lookout = new(new(.35f, 1.05f, -1.75f), new(-13.4f, -3.4f, -19.6f), 42f);
     public static readonly Shot Cannon = new(new(-30f, 5.6f, -44f), new(-52.5f, 1.9f, -48.2f), 36f);
-    public static readonly Shot Orders = new(new(-.1f, 1.7f, -7.1f), new(-2.2f, .85f, -3.3f), 36f);
+    public static readonly Shot Orders = new(new(-3.7f, 1.5f, -7.3f), new(-2.1f, .75f, -3.3f), 36f);
     public static readonly Shot Choice = new(new(0f, 1.75f, -8.7f), new(0f, .98f, -2.9f), 35f);
     public static readonly Shot Reply = new(new(.8f, 1.2f, -7.2f), new(.05f, .5f, -3.8f), 33f);
     // What the camera passes on its way to the lookout, over the navigator's shoulder.
@@ -33,7 +33,6 @@ public sealed partial class OceanStage : MonoBehaviour
     const float FarClip = 250f;                        // the sky's clouds stand past the fog
     const float DescentTime = 6f, TurnFrom = 196f, TurnTo = 27f, DescentAway = 53f, DescentRise = 60f;
     static readonly Vector3 Sunward = new(9f, 16f, -8f);
-    static readonly Vector3 Post = new(-.745f, Deck + .215f, -.86f);   // the navigator's, up the port bow turret, in hold widths
 
     [SerializeField] Shader sea, vapour;
 
@@ -63,7 +62,7 @@ public sealed partial class OceanStage : MonoBehaviour
         RenderSettings.sun.transform.rotation = Quaternion.LookRotation(-Sunward);
         view.farClipPlane = FarClip;
         _ship = DogShip.Create(transform, Width, BattleColors.PlayerStructure, Vector3.back, navigator: false).transform;
-        _navigator = Pivot(_ship, Post);
+        _navigator = Pivot(_ship, DogShip.LookOut);
         _navigator.localScale = Vector3.one / Width;
         var navigator = BlockFigure.Create(f => NavigatorDog.Build(f, holding: false), _navigator, ModelScales.Of(TroopFigure.AnnouncerDog), "NavigatorDogFree");
         navigator.Posing += PoseNavigator;   // after her scarf's own
@@ -215,10 +214,10 @@ public sealed partial class OceanStage : MonoBehaviour
     {
         float since = _clock - _moodAt, k = Ease(since / .22f), sway = Mathf.Sin(_clock * 1.6f) * 4f;
         // Startled or pointing, she turns to the island the shot came from, and points with the arm on the camera's side.
-        float facing = _mood switch { Mood.Startled or Mood.Point => -180f + Bearing, Mood.Salute => 168f, _ => 180f };
+        float facing = _mood switch { Mood.Startled or Mood.Point => -180f + Bearing, Mood.Salute => 190f, _ => 180f };
         _yaw = Mathf.MoveTowardsAngle(_yaw, facing, 480f * dt);
         float hop = _mood == Mood.Startled ? Mathf.Sin(Mathf.Min(1f, since / .34f) * Mathf.PI) * .07f : 0f;
-        _navigator.localPosition = Post + Vector3.up * Mathf.Max(0f, hop);
+        _navigator.localPosition = DogShip.LookOut + Vector3.up * Mathf.Max(0f, hop);
         var (left, right, wide) = _mood switch
         {
             Mood.Startled => (-150f, -150f, 24f),
