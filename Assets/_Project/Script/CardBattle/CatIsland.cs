@@ -246,8 +246,6 @@ public class CatIsland : MonoBehaviour
     public bool Shooting => _shot >= 0f;
     // How long the shot runs, start to the battle camera.
     public static float ShotLength => ShotKeys[ShotKeys.Length - 1];
-    // Called as the shot runs, with the seconds left of it.
-    public event System.Action<float> ShotRuns;
     // Called when the shot ends on the battle camera.
     public event System.Action ShotDone;
 
@@ -272,7 +270,6 @@ public class CatIsland : MonoBehaviour
         if (_shot < 0f) return;
         _shot = -1f;
         _hold = 0f;
-        ShotRuns?.Invoke(0f);
         ShotDone?.Invoke();
     }
 
@@ -300,7 +297,6 @@ public class CatIsland : MonoBehaviour
         }
         _shot += dt;
         if (_shot >= ShotLength) { StopShot(); return; }
-        ShotRuns?.Invoke(ShotLength - _shot);
         Transform ship = Ship.transform;
         Vector3 shipPos = ship.position, astern = Vector3.ProjectOnPlane(ship.forward, Vector3.up).normalized;
         Vector3 helmEye = ship.TransformPoint(HelmEye), helmLook = ship.TransformPoint(HelmLook);

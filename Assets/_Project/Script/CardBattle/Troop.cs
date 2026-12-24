@@ -642,6 +642,9 @@ public class Troop : Unit, IDealsDamage, IDefended
         _figure.transform.localPosition = Vector3.up * (t < 0f ? step : Mathf.Sin(t * Mathf.PI) * _world.BarrierHeight);
     }
 
+    // Stands where it was drawn up, the fight not yet its own (FormationSpot.waits).
+    public bool Waiting { get; set; }
+
     void Think()
     {
         if (_standsFor != null) DrawFire();
@@ -661,7 +664,7 @@ public class Troop : Unit, IDealsDamage, IDefended
             _attack.Tick(null, false, dt);
             return;
         }
-        if (_world.AtEase) { _attack.Tick(null, false, dt); return; }
+        if (_world.AtEase || Waiting) { _attack.Tick(null, false, dt); return; }
         if (_axe != null) { Fetch(dt); return; }
 
         // Until its first blow the troop keeps choosing again, flyers it can reach first, then the nearest, out of
@@ -1058,7 +1061,7 @@ public class Troop : Unit, IDealsDamage, IDefended
     public Vector3 PositionIn(float seconds)
     {
         Vector3 at = transform.position;
-        if (_doll || _perched || Fighting || _onBuilding && Valid(_target)) return at;
+        if (_doll || _perched || Waiting || Fighting || _onBuilding && Valid(_target)) return at;
         if (_axe != null) return Vector3.MoveTowards(at, new Vector3(_axe.Spot.x, at.y, _axe.Spot.z), MoveSpeed * seconds);
         float range = Mathf.Max(Range, _world.Board.Side - 2f * BodyRadius);
         Vector3? waypoint = _waypoint;

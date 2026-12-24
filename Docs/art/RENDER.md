@@ -32,8 +32,8 @@ Khu đánh nhau vẫn phẳng ở mức 0, lưới ô giữ nguyên. 3D chỉ l�
 - Ambient kiểu Trilight (trời, chân trời, đất) của Lighting settings; shader đọc qua `SampleSH`.
 - Fog linear của URP.
 - Model hiện trong UI có đèn riêng, dịu và chủ yếu là ambient, không theo giờ hay cảnh phía sau.
-- Cảnh mở đầu ngoài khơi và cú máy tàu cập đảo ở trận đầu dùng nắng trưa của cảnh về đảo (cùng một bảng màu), có bầu trời và
-  vài đám mây to ở xa; riêng cú máy cập đảo dịu dần về ánh sáng trận khi camera về góc đánh.
+- Cảnh mở đầu ngoài khơi, cú máy tàu cập đảo và mọi trận dùng chung một bộ ánh sáng (nắng, bóng, ambient, sương), không
+  đổi giữa chừng. Chỉnh thì chỉnh một chỗ, tất cả đổi theo. Hai cảnh mở đầu có bầu trời và vài đám mây to ở xa.
 - Trận trên đảo có nền trời, mặt trời thấp và 3 đám mây ở xa sau đảo. Camera trận nhìn xuống nên chỉ thấy lúc tàu vào
   và lúc camera theo chưởng.
 - Mở Gallery là 10h (`ModelGallery.startHour`).
@@ -119,7 +119,7 @@ Chỉ để nhìn. Sương có logic gameplay là chuyện khác, làm sau, khô
   hemisphere, màu sương; chuyển mượt giữa các mốc. Ban ngày (giờ trận, 11h) đúng giá trị mockup.
 - **Combat**: mỗi level có giờ riêng, cố định trong cả trận.
 - **Lobby (đảo)**: bảng màu riêng (`Resources/DayLights/DayLightIsland`), đứng ở 9h, đúng giá trị mockup. Cảnh về đảo lần
-  đầu ở 12h: nắng mạnh gấp đôi, hơi vàng, trời xanh đậm hơn, mặt trời chếch bên trái phía trước lúc camera bay tới đảo, nắng chiếu từ đúng phía đó; cuối cảnh chuyển mượt về 9h.
+  đầu cũng ở đúng giờ và ánh sáng đó, không đổi giữa chừng.
 - Phần đồng hồ dùng lại `DayNightClock`. Màn tối phủ cảnh cũ (`LightManager`, `ShadowMask`) không còn được
   điều khiển; trong trận nó để trắng, không đổi gì.
 

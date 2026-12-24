@@ -57,7 +57,6 @@ public sealed partial class OceanStage : MonoBehaviour
     {
         _view = view;
         BattleIsland.Light(view);
-        BattleIsland.Sunny(view, 1f);
         BattleSky.Behind(view, "Look/Sky");
         RenderSettings.sun.transform.rotation = Quaternion.LookRotation(-Sunward);
         view.farClipPlane = FarClip;

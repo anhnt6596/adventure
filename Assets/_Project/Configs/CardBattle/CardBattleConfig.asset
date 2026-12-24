@@ -2106,7 +2106,7 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 1
-      hp: 130
+      hp: 325
       armor: 0
       magicResist: 0
       damage: 20
@@ -2387,7 +2387,7 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 2
-      hp: 100
+      hp: 250
       armor: 0
       magicResist: 0
       damage: 30
@@ -2669,7 +2669,7 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 2
-      hp: 50
+      hp: 125
       armor: 0
       magicResist: 0
       damage: 25
@@ -2954,7 +2954,7 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 2
-      hp: 50
+      hp: 125
       armor: 0
       magicResist: 0
       damage: 45
@@ -3230,7 +3230,7 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 1
-      hp: 500
+      hp: 1250
       armor: 0
       magicResist: 0
       damage: 35
@@ -3705,7 +3705,7 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 1
-      hp: 60
+      hp: 150
       armor: 0
       magicResist: 0
       damage: 70
@@ -3985,7 +3985,7 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 1
-      hp: 60
+      hp: 150
       armor: 0
       magicResist: 0
       damage: 26
@@ -4265,7 +4265,7 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 1
-      hp: 75
+      hp: 188
       armor: 0
       magicResist: 0
       damage: 12
@@ -4300,8 +4300,8 @@ MonoBehaviour:
       windup: 0.9
       food: 5
       reach: 1.5
-      heal: 2.5
-      selfHeal: 4
+      heal: 6.25
+      selfHeal: 10
       health: 1.5
       seconds: 6
     load: 1
@@ -4552,7 +4552,7 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 1
-      hp: 110
+      hp: 275
       armor: 0
       magicResist: 0
       damage: 26
@@ -4839,7 +4839,7 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 1
-      hp: 90
+      hp: 225
       armor: 0
       magicResist: 0
       damage: 20
@@ -5127,7 +5127,7 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 1
-      hp: 80
+      hp: 200
       armor: 0
       magicResist: 0
       damage: 25
@@ -5411,7 +5411,7 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 2
-      hp: 80
+      hp: 200
       armor: 0
       magicResist: 0
       damage: 15
@@ -5677,14 +5677,14 @@ MonoBehaviour:
       length: 3
       wall: 0.3
     artillery:
-      damage: 45
+      damage: 112.5
       radius: 0.5
       fullDamageWithin: 0.667
       fallTime: 0.8
-      shrapnelDamage: 15
+      shrapnelDamage: 37.5
       shrapnelRadius: 0.4
       shrapnelFlight: 0.5
-      smokeDps: 8
+      smokeDps: 20
     frost:
       freeze: 2
       extraDamage: 1
@@ -5995,16 +5995,20 @@ MonoBehaviour:
     formation:
     - id: RecklessCat
       row: 0
-      column: 2
-    - id: StickCat
-      row: 2
       column: 1
+      waits: 0
     - id: RecklessCat
-      row: 2
+      row: 0
       column: 3
-    - id: StickCat
-      row: 4
-      column: 2
+      waits: 0
+    - id: RecklessCat
+      row: 3
+      column: 1
+      waits: 1
+    - id: RecklessCat
+      row: 3
+      column: 3
+      waits: 1
     enemyBaseHp: 300
     chests: 0
     chestGold: 15
@@ -6331,15 +6335,19 @@ MonoBehaviour:
     - id: RecklessCat
       row: -2
       column: 2
+      waits: 0
     - id: RecklessCat
       row: 4
       column: 1
+      waits: 1
     - id: RecklessCat
       row: 4
       column: 2
+      waits: 1
     - id: RecklessCat
       row: 4
       column: 3
+      waits: 1
     enemyBaseHp: 150
     chests: 0
     chestGold: -1
@@ -6390,7 +6398,7 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 1
-      hp: 60
+      hp: 150
       armor: 0
       magicResist: 0
       damage: 12
@@ -6424,7 +6432,7 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 1
-      hp: 100
+      hp: 250
       armor: 0
       magicResist: 0
       damage: 30
@@ -6465,7 +6473,7 @@ MonoBehaviour:
         health: 1.5
         seconds: 6
       count: 1
-      hp: 50
+      hp: 125
       armor: 0
       magicResist: 0
       damage: 25
@@ -6503,7 +6511,7 @@ MonoBehaviour:
         doll: StrawDoll
         dollHealth: 0.1
       count: 1
-      hp: 70
+      hp: 175
       armor: 0
       magicResist: 0
       damage: 9
@@ -6573,7 +6581,7 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 1
-      hp: 80
+      hp: 200
       armor: 0
       magicResist: 0
       damage: 25
@@ -6611,7 +6619,7 @@ MonoBehaviour:
         swallow: 0.2
         swallowHeal: 0.2
       count: 1
-      hp: 110
+      hp: 275
       armor: 0
       magicResist: 0
       damage: 16
@@ -6645,7 +6653,7 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 1
-      hp: 50
+      hp: 125
       armor: 0
       magicResist: 0
       damage: 10
@@ -6679,7 +6687,7 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 1
-      hp: 40
+      hp: 100
       armor: 0
       magicResist: 0
       damage: 10
@@ -6719,7 +6727,7 @@ MonoBehaviour:
       damage: 2.5
       windup: 0.9
     count: 1
-    hp: 54
+    hp: 135
     armor: 0
     magicResist: 0
     damage: 15
@@ -6738,7 +6746,7 @@ MonoBehaviour:
     playerFigure: 13
     enemyFigure: 10
     flying: 0
-    deathBlast: 90
+    deathBlast: 225
     deathBlastRadius: 1
     splash: 0
     hitsAir: 1

@@ -610,6 +610,8 @@ public struct FormationSpot
     public string id;
     [Range(-3, 4)] public int row;
     [Min(0)] public int column;
+    [Tooltip("Stands where it is until those that do not wait have all fallen, or one that waits is struck.")]
+    public bool waits;
 }
 
 // The enemy of one more round of a formation battle.

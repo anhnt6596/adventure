@@ -76,15 +76,13 @@ public sealed partial class DogIsland
     static float Soft(float t) => t * t * t * (t * (6f * t - 15f) + 10f);
 
     // From where it stands to a view, setting off and coming to rest softly, the eye on a straight way,
-    // or over what is between by so much at the middle. An hour: the light goes to it on the way.
-    public async UniTask Glide(View to, float seconds, CancellationToken token, float rise = 0f, float? hour = null)
+    // or over what is between by so much at the middle.
+    public async UniTask Glide(View to, float seconds, CancellationToken token, float rise = 0f)
     {
         View from = _shot, end = to.Fitted(Narrow);
-        float since = Hour;
         await Over(seconds, token, t =>
         {
             float k = Soft(t);
-            Hour = Mathf.Lerp(since, hour ?? since, k);
             _shot = View.Between(from, end, k, rise);
         });
     }

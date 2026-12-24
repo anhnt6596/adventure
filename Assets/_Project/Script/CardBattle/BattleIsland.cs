@@ -57,21 +57,7 @@ public static class BattleIsland
     static readonly Color FogColor = new Color(0.6235f, 0.8275f, 0.9333f);
     const float FogStart = 40f, FogEnd = 100f;
 
-    // From the battle's light (0) to a scene's bright noon (1), the home island's own (Resources/DayLights/DayLightIsland).
-    // After Light, whose sun's direction and fog's distances stay.
-    public static void Sunny(Camera cam, float k)
-    {
-        var noon = AssetService.Get<DayLightConfig>("DayLights/DayLightIsland").Evaluate(0.5f);
-        var sun = RenderSettings.sun;
-        sun.color = Color.Lerp(Color.white, noon.lightColor, k);
-        sun.intensity = Mathf.Lerp(SunIntensity, noon.lightIntensity, k);
-        sun.shadowStrength = Mathf.Lerp(CatIsland.ShadowStrength, noon.shadowStrength, k);
-        var (sky, equator, ground) = noon.Ambient;
-        SceneLighting.Ambient(Color.Lerp(AmbientSky, sky, k), Color.Lerp(AmbientEquator, equator, k), Color.Lerp(AmbientGround, ground, k));
-        RenderSettings.fogColor = Color.Lerp(FogColor, noon.fogColor, k);
-        cam.backgroundColor = RenderSettings.fogColor;
-    }
-
+    // The one light of everything outside the lobby: the opening at sea, the ship's arrival and every battle.
     public static void Light(Camera cam)
     {
         var dayNight = Object.FindFirstObjectByType<DayNightLighting>();

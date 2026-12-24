@@ -39,15 +39,10 @@ public class IntroScript : ILevelScript
     static async UniTask CallForHelp(LevelContext level, CardBattleMatch match, string admiral, int downed, CancellationToken ct)
     {
         var world = match.World;
-        float since = 0f;
-        while (match.State == MatchState.Playing && since < Breather)
-        {
-            // With the first still up it is the second one near him that counts.
-            bool beaten = world.EnemiesDowned > downed;
-            if (NearADog(world) >= (beaten ? 1 : 2)) break;
-            if (beaten) since += Time.deltaTime;
+        // The others wait for it to fall before they set off (FormationSpot.waits).
+        await UniTask.WaitUntil(() => match.State != MatchState.Playing || world.EnemiesDowned > downed, cancellationToken: ct);
+        for (float since = 0f; match.State == MatchState.Playing && since < Breather && !CatNear(world); since += Time.deltaTime)
             await UniTask.Yield(PlayerLoopTiming.Update, ct);
-        }
         if (match.State != MatchState.Playing || world.EnemiesStanding == 0) return;
         world.AtEase = true;
         try { await AskAdmiral(level, match, admiral, ct); }
@@ -71,18 +66,12 @@ public class IntroScript : ILevelScript
             "guide.admiral.aim", still: false);
     }
 
-    // How many cats are near a dog, for the dog with the most of them.
-    static int NearADog(BattleWorld world)
+    static bool CatNear(BattleWorld world)
     {
-        int most = 0;
         foreach (var dog in world.Allies)
-        {
-            int near = 0;
             foreach (var cat in world.Enemies)
-                if (Vector3.Distance(cat.transform.position, dog.transform.position) <= Near * BattleWorld.Tile) near++;
-            most = Mathf.Max(most, near);
-        }
-        return most;
+                if (Vector3.Distance(cat.transform.position, dog.transform.position) <= Near * BattleWorld.Tile) return true;
+        return false;
     }
 
     static Vector3? HeadOf(BattleWorld world)

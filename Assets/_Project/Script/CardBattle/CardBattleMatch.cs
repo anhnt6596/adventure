@@ -303,9 +303,6 @@ public partial class CardBattleMatch : IStartable, ITickable
                 if (Formation) BeginForming();
                 else BeginPlay();
             };
-            // At noon, turning to the battle's own light as the camera comes to rest on it.
-            const float SunHome = 3f;
-            island.ShotRuns += left => BattleIsland.Sunny(cam, Mathf.SmoothStep(0f, 1f, left / SunHome));
             island.PlayShot(cam, opening.pitch, opening.yaw, opening.distance, _config.cameraFov, _camera.At);
             HeadStart(CatIsland.ShotLength);
             return;

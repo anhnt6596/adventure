@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12-25 — The light never changes between a scene and the play after it
+
+- **Replaced**: a bright noon of their own for the opening, the first arrival and the first way home, fading to the softer
+  light of the battle or the lobby.
+- **Why**: the light was asked to be softer, and changed only in the battle; every start of the game then showed the jump.
+- **Now**: the opening scenes use the battle's light, the way home the lobby's. Changed once, it changes for all.
+
 ## 2026-12-25 — A board of 5 by 12, the scene laid to its squares
 
 - **Replaced**: 6 columns of smaller squares that nothing in the scene matched; troops looked small on a wide island.

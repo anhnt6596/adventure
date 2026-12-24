@@ -1527,6 +1527,18 @@ MonoBehaviour:
     m_Key: hud.resume
     m_Metadata:
       m_Items: []
+  - m_Id: 322623555141638
+    m_Key: hud.skillCamera
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141639
+    m_Key: hud.on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141640
+    m_Key: hud.off
+    m_Metadata:
+      m_Items: []
   - m_Id: 322623555141641
     m_Key: hud.graphics
     m_Metadata:
@@ -1765,18 +1777,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 761785643073544
     m_Key: round.dragged
-    m_Metadata:
-      m_Items: []
-  - m_Id: 322623555141638
-    m_Key: hud.skillCamera
-    m_Metadata:
-      m_Items: []
-  - m_Id: 322623555141639
-    m_Key: hud.on
-    m_Metadata:
-      m_Items: []
-  - m_Id: 322623555141640
-    m_Key: hud.off
     m_Metadata:
       m_Items: []
   - m_Id: 378863048097792

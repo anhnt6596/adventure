@@ -11,7 +11,6 @@ using UnityEngine.UIElements;
 public static class Homecoming
 {
     const string Away = "home--scene";
-    const float Noon = 12f;   // the sun at its strongest
 
     // The views as the mockup writes them: aim, yaw and pitch in radians, distance.
     static DogIsland.View At(float x, float y, float z, float yaw, float pitch, float far) =>
@@ -54,7 +53,6 @@ public static class Homecoming
         scene.StretchToParentSize();
         root.Add(scene);
         root.AddToClassList(Away);
-        if (island) island.Hour = Noon;
         try
         {
             using var box = new DialogueBox(scene);
@@ -71,7 +69,6 @@ public static class Homecoming
             {
                 GullFlight.Show(island, GullFlight.Seconds);
                 cast.Finish();
-                island.Hour = DogIsland.LobbyHour;
                 island.Release();
             }
             root.RemoveFromClassList(Away);
@@ -111,7 +108,7 @@ public static class Homecoming
                 who == Who.Admiral ? Speaker.AdmiralKey(line, admiral) : line, token);
         }
         box.Quiet();
-        if (island) await island.Glide(island.Lobby, 2.6f, token, rise: 4f, hour: DogIsland.LobbyHour);
+        if (island) await island.Glide(island.Lobby, 2.6f, token, rise: 4f);
     }
 
     // Through the dark: the camera and everybody are there when it lifts.

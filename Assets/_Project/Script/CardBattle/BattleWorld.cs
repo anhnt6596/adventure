@@ -302,6 +302,13 @@ public class BattleWorld
     public void DrawUpEnemy(FormationSpot[] spots)
     {
         var ground = Field.Enemy;
+        var waiting = new List<Troop>();
+        int ahead = 0;   // still up of those they wait for
+        void Rouse()
+        {
+            foreach (var t in waiting) if (t != null) t.Waiting = false;
+            waiting.Clear();
+        }
         foreach (var spot in spots)
         {
             Vector3 at = ground.At(spot.row, spot.column);
@@ -311,8 +318,21 @@ public class BattleWorld
                 continue;
             }
             var def = TroopById(spot.id);
-            SpawnTroop(def.displayName, at, def.stats, EnemyTeam, TroopRole.Offensive);
+            var troop = SpawnTroop(def.displayName, at, def.stats, EnemyTeam, TroopRole.Offensive);
+            var body = troop.GetComponent<Damageable>();
+            if (spot.waits)
+            {
+                troop.Waiting = true;
+                waiting.Add(troop);
+                body.Damaged += _ => Rouse();
+            }
+            else
+            {
+                ahead++;
+                body.Died += _ => { if (--ahead == 0) Rouse(); };
+            }
         }
+        if (ahead == 0) Rouse();
     }
 
     // The middle of the bridge the two sides meet on; without one, midway between the bases.
