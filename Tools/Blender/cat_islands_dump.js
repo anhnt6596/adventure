@@ -97,7 +97,7 @@ function bakeParts(){
       if(!node&&pivots.has(p))node=pivots.get(p);
       if(p.userData.layer)layer=p.userData.layer;
     }
-    if(ship)return;
+    if(ship||layer==='bridge'&&!shared)return;   // the bridge is the same on every island
     const m=o.material, g=o.geometry, a=g.attributes, map=m.map;
     if(Array.isArray(m))throw Error('Several materials on one mesh');
     if(!m.visible||m.opacity===0)return;

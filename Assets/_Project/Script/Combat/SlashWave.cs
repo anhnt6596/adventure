@@ -183,7 +183,6 @@ public class SlashWave : Projectile
 
     void Update()
     {
-        CombatWorld.Instance.Rebuild();   // once for the whole move, however many hops it takes
 
         // WALKED, NOT JUMPED, and it matters more here than for a knife: this thing is deliberately thin, so a
         // fast one testing only where it ended up would step clean over a whole rank between two frames. Hops

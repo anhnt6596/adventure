@@ -52,7 +52,6 @@ public class ShapeAttack : AttackAbility
             else Projectile.CancelIn(Centre, Facing, size.x * 0.5f, size.y * 0.5f, Team);
         }
 
-        CombatWorld.Instance.Rebuild();
         if (shape == Shape.Circle)
             CombatWorld.Instance.Overlap(Centre, radius, Team, _hits);
         else

@@ -20,7 +20,7 @@ public enum TowerKind { Arrow, Mortar, Gatling }
 public enum TargetPriority { Nearest, UnitsFirst, StructuresFirst }
 
 // What a troop looks like. Capsule is the placeholder every troop falls back to.
-public enum TroopFigure { Capsule, StickCat, BoneDog, ThrowingDog, CrossbowDog, PlainDog, GuardDog = 7, FatCat, Puppy, BombCat, FlyingCat, CrossbowCat, BombDog, AnnouncerDog, PeaDog, ArmoredCat, ArmoredFatCat, WizardDog, WizardCat = 21, FlyingWizardCat, PersianCat, BeggarCat, MonkCat, ZitherCat, LionCat, NinjaCat, SamuraiCat, RecklessCat, HeraldDog, Hound, SleeperDog, LadyDog, JellyDog, JellyPup, SwordDog, ChefDog, MedicDog, BalloonCat, SiameseCat, MaskCat, StrawDoll, Beaver, Frog }
+public enum TroopFigure { Capsule, StickCat, BoneDog, ThrowingDog, CrossbowDog, PlainDog, GuardDog = 7, FatCat, Puppy, BombCat, FlyingCat, CrossbowCat, BombDog, AnnouncerDog, PeaDog, ArmoredCat, ArmoredFatCat, WizardDog, WizardCat = 21, FlyingWizardCat, PersianCat, BeggarCat, MonkCat, ZitherCat, LionCat, NinjaCat, SamuraiCat, RecklessCat, HeraldDog, Hound, SleeperDog, LadyDog, JellyDog, JellyPup, SwordDog, ChefDog, MedicDog, BalloonCat, SiameseCat, MaskCat, StrawDoll, Beaver, Frog, ReaperDog }
 
 // The beats of one attack: how long the swing takes before the blow lands, and how fast its shot flies
 // (0 = a melee blow that lands at the end of the swing).
@@ -49,8 +49,9 @@ public struct ManaRate
 // behind. Bounce: its next throw, harder, that leaps on from whoever it hits onto the heads of others beside them, or onto
 // the bare ground. SlipAway: with its mana full, the next blow it takes hardly hurts: it is standing by whoever struck it,
 // with a doll left in its place for its foes to go on at. Swallow: a great lash of the tongue; whoever has little life left
-// after it is swallowed. Feast, Growth, Pierce and Swallow take a figure with that move, Bounce one that throws what it holds.
-public enum SkillKind { HeavyBlow, Feast, Growth, Pierce, Bounce, SlipAway, Swallow }
+// after it is swallowed. Whirl: round and round, each cut hurting every foe round about. Feast, Growth, Pierce, Swallow
+// and Whirl take a figure with that move, Bounce one that throws what it holds.
+public enum SkillKind { HeavyBlow, Feast, Growth, Pierce, Bounce, SlipAway, Swallow, Whirl }
 
 // A troop's skill, used by itself once its mana is full, with a foe in reach.
 [Serializable]
@@ -59,13 +60,13 @@ public class TroopSkill
     public SkillKind kind;
     [Tooltip("The mana it takes; 0 for no skill, and then no mana either.")]
     [Min(0f)] public float mana;
-    [Tooltip("Times its ordinary blow's damage: the heavy blow's, each blow's of the flurry, its blows' while it is grown, or the great throw's to each it goes through.")]
+    [Tooltip("Times its ordinary blow's damage: the heavy blow's, each blow's of the flurry, each cut's of the whirl, its blows' while it is grown, or the great throw's to each it goes through.")]
     [Min(0f)] public float damage = 2.5f;
     [Tooltip("Heavy blow and Bounce: seconds from the arm going up, over the pause at the top, to the blow landing.")]
     [Min(0.1f)] public float windup = 0.9f;
     [Tooltip("Feast: bites of food thrown.")]
     [Min(0)] public int food = 5;
-    [Tooltip("Feast: how far the food is thrown, in tiles. Pierce: how far the throw flies. Bounce: how far off the next one may stand. SlipAway: how far it may get.")]
+    [Tooltip("Feast: how far the food is thrown, in tiles. Pierce: how far the throw flies. Bounce: how far off the next one may stand. SlipAway: how far it may get. Whirl: how far it cuts, from its body.")]
     [Min(0f)] public float reach = 1.5f;
     [Tooltip("Feast: health a bite gives back, in times its ordinary blow's damage.")]
     [Min(0f)] public float heal = 2f;
@@ -108,10 +109,11 @@ public class TroopStats
     [Min(0.05f)] public float attackInterval = 1f;
     [Tooltip("Reach from body edge to target edge, in tiles.")]
     [Min(0f)] public float range = 0.25f;
-    [Tooltip("How far it notices hostiles, in tiles. Capped by the combat index cell (4 tiles).")]
+    [Tooltip("How far it notices hostiles, in tiles.")]
     [Range(0.25f, 4f)] public float sight = 2f;
     [Min(0f)] public float speed = 1f;
     [Min(0.05f)] public float bodyRadius = 0.28f;
+    [Tooltip("How well it stands against the wind. Troops do not push each other.")]
     [Min(0f)] public float mass = 1f;
     public TargetPriority priority = TargetPriority.Nearest;
     public Color color = Color.white;
@@ -142,6 +144,9 @@ public class TroopStats
              "where it lands, the one it was aimed at included: in full over the inner half, falling off to half " +
              "at the rim. 0 for one target only.")]
     [Min(0f)] public float splash = 0f;
+    [Tooltip("A melee blow that mows: it hurts every hostile on the ground before it, within this many tiles of its body. " +
+             "0 for one target only.")]
+    [Min(0f)] public float sweep = 0f;
     [Tooltip("Its splash and its death blast reach up to what is in the air (flyers) as well as the ground.")]
     public bool hitsAir;
     [Tooltip("Times its damage it does to buildings.")]
@@ -596,13 +601,14 @@ public class TroopDef
 // the player loses with nobody left standing, and wins by bringing down every enemy, whose base then blows up.
 public enum LevelMode { Siege, Defend, Boss, Formation }
 
-// One enemy in its place in a formation battle: the row from the front (0 to 6 on the bridge, 7 to 9 on the shore), the column from the left as the enemy looks.
+// One enemy in its place in a formation battle: the row from the front (0 and 1 at the
+// bridge's end, 2 to 4 on the shore; below 0 for one sent ahead, out on the bridge), the column from the left as the enemy looks.
 [Serializable]
 public struct FormationSpot
 {
     [Tooltip("A creature, by its id in the config's Troops.")]
     public string id;
-    [Min(0)] public int row;
+    [Range(-3, 4)] public int row;
     [Min(0)] public int column;
 }
 
@@ -1112,6 +1118,9 @@ public class CardBattleConfig : ScriptableObject
     [Header("Deck")]
     [Tooltip("Up to 10 cards on the bar.")]
     public CardDef[] deck = new CardDef[0];
+    [Tooltip("Cards kept out of the game for now, with their numbers: nothing gives, shows or plays one. Moving a card back " +
+             "into the deck brings it back.")]
+    public CardDef[] shelved = new CardDef[0];
 
     [Header("Towers")]
     public TowerDef[] towers = new TowerDef[0];

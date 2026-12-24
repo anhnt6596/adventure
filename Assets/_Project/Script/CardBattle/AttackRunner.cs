@@ -24,7 +24,8 @@ public interface IShooterView : ISwingView
 public interface ILobberView : ISwingView
 {
     Vector3 Muzzle { get; }
-    void Dress(Transform shell);
+    void Dress(Transform shell);   // once for each shell: they are used again, by every one of the same type
+    float ShellScale { get; }
     void Burst(Vector3 at, float radius);
 }
 
@@ -32,7 +33,7 @@ public interface ILobberView : ISwingView
 public interface IGatlingView : ISwingView
 {
     Vector3 Muzzle { get; }
-    void Dress(Transform round);
+    void Dress(Transform round);   // once for each round, as a lobber's shells
 }
 
 // The beats of one attack, shared by troops and towers: lock on to a target, wind up, release, then wait out the

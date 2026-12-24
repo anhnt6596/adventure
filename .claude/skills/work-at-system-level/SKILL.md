@@ -89,6 +89,7 @@ a patch. Remove the cause:
 | Progress: owned, won, seen, done once | `CardCollection` (once-only things: `MarkTutorial` / `TutorialDone`) |
 | Numbers and content: cards, troops, levels, prizes | `CardBattleConfig` and its asset, never a constant for one card |
 | A new creature | an entry in the config's `troops` (`TroopDef`: id, look, numbers), sent out by its id (a wave's `troops`), never another field per kind |
+| Where a troop stands and walks, shoving or moving one | the squares of `BattleBoard`: `Troop.PutAt`, `Shove`, `Drift`. Never `transform.position` from outside |
 | Where a troop will be in a moment | `Troop.PositionIn(seconds)` |
 | A troop's skill | a `SkillKind` and its numbers in `TroopSkill`, done in `Troop`; the figure plays its move and tells its beats (`BlockFigure.Cast`) |
 | A troop posed by hand | `KeyedMoves`: poses at moments of its attack and skill |
@@ -97,10 +98,13 @@ a patch. Remove the cause:
 | Which island a level is fought on | `LevelDef.island`, an island's name in the island kit (`CatIslandKit.Preset`) |
 | Stopping a troop in ice | `Troop.Freeze(seconds, extraDamage)`; the look is `BlockFigure.Frozen` and `IceCrust` |
 | A skill's own camera shot | `SkillShot` |
+| Where the battle's camera looks | `BattleCamera`, the only thing that places it: `Go` (the player may take over), `Hold` / `Release`, `Shake`. Nothing else moves it, bar a `SkillShot` |
+| The squares a battle is on, where each side is drawn up | `BattleField` |
 | A camera angle of the battle | a `CameraView` in the config (`BattleView`), set by eye in DogvsCat/Cheats/Camera, gone to with `EaseCamera` / `HoldCamera` |
 | Damage to one target, or to all in an area | `Harm.Deal`, `Harm.Area` |
 | A mesh of blocks built in code | `BlockMesh`; any other flat-faced mesh calls `FlatMesh.Weld` before upload |
 | A burst, smoke, sparks | `Spray` and the recipes on it (`SpawnSmoke`, `HitSpark`; `Collapse` for a big building coming down), `BossFx`; an admiral's skill shares `SkillFx` |
+| A new effect or shot that belongs to nobody on the field | taken from a `LoosePool` and rested there when done; a rare one is made with `BattleVisual.Loose(name)` |
 | How big a character is, anywhere | its standard scale in `Resources/Models/ModelScales`, read with `ModelScales.Of` |
 | A 3D model shown in the UI | `ModelStudio` (its light: `StudioLight`), framed by `CardPortrait` |
 | Another light for one camera only | `SceneLighting`: holds the scene's, puts it back after |

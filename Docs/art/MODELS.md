@@ -85,8 +85,8 @@ Items have no 3D model: an item is a 2D icon (`ItemDef.icon`); until it has a pi
 The admirals: made from their mockup, each model's look on one texture (its skin); see
 [ADMIRALS.md](ADMIRALS.md).
 
-The ship: `blender -b -P Tools/Blender/build.py -- DogShip` rebuilds `DogShip.fbx`. Its ramp is 6 planks with gaps
-on 2 beams, still sliding in and out.
+The ship: `blender -b -P Tools/Blender/build.py -- DogShip` rebuilds `DogShip.fbx`. Its ramp
+(`Ramp`) is the bow's rail: laid down in the model, it turns up about its heel, in the middle of its own thickness.
 
 ## Cat forts
 
@@ -147,7 +147,8 @@ trees, houses, soil, paint, water, and one of the 18 bases. No combination is ba
 
 - `CatIsland_<shape>`: the shape's land, sea and landmarks, then its trees of each kind and its houses of each style.
   A block is stored as its place, turn, size and faces; Unity builds and merges the meshes.
-- `CatIslandForts`: the 18 bases, standing still. `CatIslandKit`: the choices, their names, the presets (each with its own
+- `CatIslandForts`: the 18 bases, standing still. `CatIslandBridge`: the bridge and the paving before the base, one for
+  every island. `CatIslandKit`: the choices, their names, the presets (each with its own
   base) and the shared pictures. `DogShipDock`: the ship at the bridge.
 - A colour is a swatch: the palette it follows (none, soil, paint or water) and its value under each choice. The bake
   finds this by moving one palette at a time, and stops if a colour follows two.
@@ -158,8 +159,9 @@ mockup's own lists, so new shapes, trees, houses and colours need nothing else.
 
 ## The cat island
 
-Built in code from its mockup (`Docs/ui-mockups/cat-island.html` → `Script/CardBattle/CatIsland.cs`), not in
-Blender. What is never seen is never built, and what is seen keeps its detail; the full rules are the
+Baked from its mockup (`Docs/ui-mockups/cat-island.html`, by `Tools/Blender/cat_islands.py`), put together by
+`CatIslandMix`; `CatIsland` lays it out for the battle, with the ship. The land stands at `CatIsland.LandScale` of the
+map's measure, the troops and the ship at their own size. What is never seen is never built, and what is seen keeps its detail; the full rules are the
 `cut-unseen-geometry` skill (`.claude/skills/cut-unseen-geometry/SKILL.md`):
 
 - Build the full circumference of every island, including rear islands, inner channels and coves. Check the

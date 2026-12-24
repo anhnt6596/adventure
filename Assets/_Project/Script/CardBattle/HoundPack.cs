@@ -26,5 +26,17 @@ public sealed class HoundPack : IHoundPack
 
     public bool Cast(Camera follow) => _skills.Cast(_card.troop.count, follow);
 
-    public Transform Appear(int i, Vector3 at) => _world.Playing ? _world.CallTroop(_card, at).transform : null;
+    // On the front row of the deck's squares, spread about its middle.
+    public Vector3 Place(int i, int count, Vector3 usual)
+    {
+        if (_world.Field == null) return usual;
+        var deck = _world.DeckFormation;
+        int middle = deck.Columns / 2;
+        return deck.At(0, count == 2 ? middle - 1 + 2 * i : middle - count / 2 + i);
+    }
+
+    public void Appear(int i, Vector3 at)
+    {
+        if (_world.Playing) _world.CallTroop(_card, at);
+    }
 }

@@ -52,7 +52,6 @@ public partial class HomeView : UIView
     Page _page = Page.Battle;
     DogIsland _dogIsland;
     Page _back = Page.Battle;   // where the Cards page's back button returns
-    Action _shopBack;   // brings back the screen the shop was opened from; none, its back button returns to the island
     int _level = -1;     // the level picked on the stage
     CardDef _picked;      // the card whose menu is open
     CardDef _using;       // the card waiting for a deck slot to swap into
@@ -130,11 +129,7 @@ public partial class HomeView : UIView
         foreach (var kv in _pages)
         {
             var page = kv.Key;
-            kv.Value.tab.clicked += () =>
-            {
-                if (page == Page.Battle && _shopBack != null) _shopBack();   // the shop's back button
-                else Show(page);
-            };
+            kv.Value.tab.clicked += () => Show(page);
         }
 
 #if UNITY_EDITOR
@@ -159,10 +154,9 @@ public partial class HomeView : UIView
     }
 
     // Battle results reload the scene before the lobby can open its requested tab.
-    static (Page page, bool editDeck, string card)? _asked;
-    // card: the one the player was looking at, which the shop's back button opens again.
-    internal static void RequestShopOnReturn(string card = null) => _asked = (Page.Shop, false, card);
-    internal static void RequestDeckOnReturn() => _asked = (Page.Cards, true, null);
+    static (Page page, bool editDeck)? _asked;
+    internal static void RequestShopOnReturn() => _asked = (Page.Shop, false);
+    internal static void RequestDeckOnReturn() => _asked = (Page.Cards, true);
     // For the editor's stage window: the homecoming plays when the lobby next opens, seen before or not.
     static bool _homecomingAsked;
     internal static void RequestHomecoming() => _homecomingAsked = true;
@@ -178,10 +172,9 @@ public partial class HomeView : UIView
         _battle = battle;
         _cards.Changed += Rebuild;
         Current = this;
-        var (page, editDeck, card) = _asked ?? (_page, false, null);
+        var (page, editDeck) = _asked ?? (_page, false);
         _asked = null;
         Show(page, editDeck);
-        if (card != null) _shopBack = () => { Show(Page.Cards); _back = Page.Battle; OpenDetails(Def(card)); };
     }
 
     public override void OnHide()
@@ -203,7 +196,6 @@ public partial class HomeView : UIView
 
     void Show(Page page, bool editDeck = false)
     {
-        _shopBack = null;
         if (page == Page.Cards && _page != Page.Cards) _back = _page;
         _editingDeck = page == Page.Cards && editDeck;
         _cardsHeader.Title = _editingDeck ? L.Text("cards.editDeck") : L.Text("cards.title");
@@ -699,23 +691,7 @@ public partial class HomeView : UIView
     void OpenDetails(CardDef card)
     {
         CloseMenu();
-        _ui?.Show<CardPopup>()?.Bind(card, _cards, _config, ShopFrom, VisibleCards().ToList());
-    }
-
-    // The shop, for a card the player is short of Dog Coin for: back from it is this page as it was, with the card open.
-    void ShopFrom(CardDef card)
-    {
-        Page page = _page, back = _back;
-        bool editDeck = _editingDeck;
-        Vector2 at = _cardsScroll.scrollOffset;
-        Show(Page.Shop);
-        _shopBack = () =>
-        {
-            Show(page, editDeck);
-            _back = back;
-            _cardsScroll.schedule.Execute(() => _cardsScroll.scrollOffset = at);   // once the list is laid out
-            OpenDetails(card);
-        };
+        _ui?.Show<CardPopup>()?.Bind(card, _cards, _config, VisibleCards().ToList());
     }
 
     // The menu under a tapped card: what the card can do from here.

@@ -4,6 +4,7 @@ Offline directory must contain three.module.js and OrbitControls.js.
 
 Every island is one file: the parts that never change, its trees of each kind and its houses of each style. Unity
 (CatIslandMix) puts one of each together, in the chosen soil, paint and water, so nothing is baked per combination.
+The forts and the bridge, the same on every island, are files of their own.
 A colour is kept as a swatch: the one palette it follows and its value under each choice of that palette.
 """
 import base64
@@ -98,13 +99,28 @@ def prepare(folder):
 
 
 def run(folder, name, url):
-    dom = subprocess.check_output([str(CHROME), "--headless=new", "--no-first-run", "--disable-background-networking",
-        "--enable-unsafe-swiftshader", "--allow-file-access-from-files", "--user-data-dir=" + str(folder / threading.current_thread().name),
-        "--dump-dom", (folder / url.split("?")[0]).as_uri() + "?" + url.split("?")[1]], stderr=subprocess.DEVNULL, timeout=120)
+    # Now and then a Chrome never ends: it is stopped, with its children, and the page asked for again.
+    for profile in range(3):
+        dom = page_of(folder, url, f"{threading.current_thread().name}-{profile}")
+        if dom:
+            break
+    else:
+        raise RuntimeError(name + ": Chrome never finished")
     raw = re.search(rb'<pre id="out">(.{1000,}?)</pre>', dom, re.S)
     if not raw:
         raise RuntimeError(name + " " + dom.split(b"<body")[-1][-650:].decode("utf8", "replace"))
     return raw[1]
+
+
+def page_of(folder, url, profile, seconds=40):
+    chrome = subprocess.Popen([str(CHROME), "--headless=new", "--no-first-run", "--disable-background-networking",
+        "--enable-unsafe-swiftshader", "--allow-file-access-from-files", "--user-data-dir=" + str(folder / profile),
+        "--dump-dom", (folder / url.split("?")[0]).as_uri() + "?" + url.split("?")[1]], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    try:
+        return chrome.communicate(timeout=seconds)[0]
+    except subprocess.TimeoutExpired:
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(chrome.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        chrome.communicate()
 
 
 class Swatches:
@@ -239,7 +255,7 @@ def bake():
                 for shape in shapes for p, (s, c, w) in enumerate(moves)}
         jobs[("DogShipPaint", 0)] = "ship.html?shape=bay"
         jobs[("DogShipDock", 0)] = "ship.html?shape=bay#dock"
-        with ThreadPoolExecutor(8) as pool:
+        with ThreadPoolExecutor(4) as pool:
             done = dict(zip(jobs, pool.map(lambda j: run(folder, f"{j[0]}{j[1]}", jobs[j]), jobs)))
     files, textures, known = {}, [], {}
     for ship in ("DogShipPaint", "DogShipDock"):
@@ -260,6 +276,9 @@ def bake():
             swatches = Swatches()
             forts = layers(runs, [f"fort{i}" for i in range(len(runs[0]["forts"]))], swatches, local)
             files["CatIslandForts"] = swatches.write() + forts
+            swatches = Swatches()
+            bridge = layers(runs, ["bridge"], swatches, local)
+            files["CatIslandBridge"] = swatches.write() + bridge
     files["CatIslandKit"] = kit(choices, textures)
     return files
 

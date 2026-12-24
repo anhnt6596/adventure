@@ -50,7 +50,7 @@ function DogShipFbx(THREE, GLTFLoader, M) {
       let sink = span(r, 0.46, 0.89), ramp = span(r, 0.43, 0.83), hatch = span(r, 0.37, 0.46) * (1 - span(r, 0.89, 1));
       if (!M.landed) { hatch = span(r, 1, 0.9) * span(r, 0.37, 0.45); sink = span(r, 0.45, 0.9); ramp = span(r, 0.5, 0.9); }
       // x is turned round in this frame: turns about y and z change sign, turns about x keep it.
-      parts.Ramp.position.z = base.Ramp.z - RampLength * Width * ramp;
+      parts.Ramp.rotation.x = (1 - ramp) * Math.PI / 2;
       let n = 0;
       for (let i = 0; i < 4; i++) {
         const mast = parts['Mast' + i]; if (!mast) continue;

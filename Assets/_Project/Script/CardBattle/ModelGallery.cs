@@ -140,7 +140,7 @@ public class ModelGallery : MonoBehaviour
         // every one's passive can run. Practice cats walk down the main axis for the skills to hit.
         _lists[5].Add(new Entry("Đô đốc · Island", parent =>
         {
-            var island = CatIsland.Create(parent);
+            var island = FirstIsland(parent);
             var sides = System.Array.FindAll(new[] { "Bang", "Frost", "Chief" }, who => who != _commander);
             island.Ship.SeatOfficers(_commander, sides[0], sides[1]);
             _cats = new SkillCats(island.transform) { Shown = true };
@@ -165,10 +165,10 @@ public class ModelGallery : MonoBehaviour
             Sea(parent, DogShip.WaterY * 3.6f);
             return Bounds(ship.transform);
         }));
-        // The cats' first island as its mockup builds it (Docs/ui-mockups/cat-island.html), the ship at its bridge.
+        // The cats' first island as the battle has it, the ship at its bridge.
         _lists[4].Add(new Entry("Cat island 1", parent =>
         {
-            CatIsland.Create(parent);
+            FirstIsland(parent);
             return new Bounds(CatIsland.BridgeMiddle, Vector3.one);
         }));
         for (int i = 0; i < CatFortPreview.Labels.Length; i++)
@@ -191,6 +191,9 @@ public class ModelGallery : MonoBehaviour
                 }));
         Pick(0);
     }
+
+    static CatIsland FirstIsland(Transform parent) =>
+        CatIsland.Create(parent, CatIslandKit.Load() ? CatIslandKit.Presets[0].Recipe : default, fort: true);
 
     void AddIsland(string label, string resource, Vector3 center, float width)
     {
@@ -717,9 +720,9 @@ public class ModelGallery : MonoBehaviour
             GUI.enabled = _admiral == null || _admiral.Seated;
             if (GUILayout.Button("Tung chưởng"))
             {
-                var at = _island != null ? _island.transform.TransformPoint(new Vector3(40, .07f, 42))
+                var at = _island != null ? _island.transform.TransformPoint(CatIsland.OnLand(new Vector3(40, .07f, 42)))
                     : _dragon.transform.position + _dragon.transform.forward * 8f;
-                _dragon.Cast(at, _fragments, _followDragon ? _cam : null, _distance);
+                _dragon.Cast(at, _fragments, _followDragon ? _cam : null);
             }
             if (GUILayout.Button("Rồng bay dọc")) _dragon.Pass(0);
             _dragon.Repeat = GUILayout.Toggle(_dragon.Repeat, "Auto 3s");
@@ -762,7 +765,6 @@ public class ModelGallery : MonoBehaviour
                 EndSkillShots();
                 BattleView();
             }
-            if (GUILayout.Button(_island.CombatOnly ? "Show dressing" : "Combat strip only")) _island.CombatOnly = !_island.CombatOnly;
         }
         if (_boss != null)
         {

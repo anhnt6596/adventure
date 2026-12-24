@@ -64,12 +64,12 @@ public partial class DogShip : MonoBehaviour
     const float ThroneDrop = 0.5f;     // how far down the admiral's chair is stowed, in hold widths
 
     // The hull, in hold widths, as the model has it.
-    const float Bow = -1.2f;
+    public const float Bow = -1.2f;
     const float Stern = 1.3f;
-    const float Deck = 0.02f;
-    public const float WaterY = -0.2f;
+    public const float Deck = 0.02f;
+    public const float WaterY = -0.2f;       // where she floats, unless told another (Waterline)
     const float Rail = 0.08f;
-    const float RampLength = 0.6f;
+    public const float RampLength = 0.12f;   // from the bow to the bridge's end, which the plank comes down on
     const float BowStart = -0.4f;
     const float SternStart = 0.7f;
     const float BowHalf = 0.64f;
@@ -105,6 +105,7 @@ public partial class DogShip : MonoBehaviour
     {
         public Transform Body, Chain;
         public Vector3 Rest, Hawse;
+        public float? Bed;   // the seabed's level under it, hold widths, where it is known (AnchorOn)
     }
 
     static readonly (float x, float z, float top)[] Masts =
@@ -116,7 +117,7 @@ public partial class DogShip : MonoBehaviour
     readonly List<Anchor> _anchors = new List<Anchor>();
     readonly List<BlockFigure> _dogs = new List<BlockFigure>();
     Transform _root, _ramp;
-    Vector3 _rampRest;
+    bool _rampDown;
     readonly List<Throne> _thrones = new List<Throne>();
     // One of the crew who has a post at sea and is indoors in battle: the way from the post (0) to inside the door
     // (Length), in the root's frame, and how far along it.
@@ -388,7 +389,7 @@ public partial class DogShip : MonoBehaviour
     // The fore deck, hold widths: the open deck from the foot of the keep's steps to the bow, between the raised corners,
     // short of the ramp. A troop card dragged here puts its troop down where it is dropped; the steps are not part of it.
     const float KeepFront = -0.52f;      // the foot of the keep's steps
-    const float ForeDeckHalf = 0.4f;
+    const float ForeDeckHalf = 0.5f;
     const float ForeDeckBowGap = 0.08f;  // kept off the bow's rim, where the ramp starts
 
     // The fore deck's middle and its size, across the ship and along it, in the world.
@@ -500,6 +501,9 @@ public partial class DogShip : MonoBehaviour
 
     // The bare model under parent, for anything that only shows it (the lobby, the gallery): at sea, sails set.
     // navigator: hers at the bow; false where the scene puts its own there.
+    // The water's level, hold widths: she is as deep in it as the sea she is put on makes her.
+    public float Waterline { get; set; } = WaterY;
+
     public static DogShip Create(Transform parent, float width, Color side, Vector3 facing, bool navigator = true)
     {
         var root = new GameObject("DogShip") { layer = BattleVisual.Layer }.transform;
@@ -555,7 +559,6 @@ public partial class DogShip : MonoBehaviour
     void Rigging()
     {
         _ramp = Part("Ramp");
-        _rampRest = _ramp.localPosition;
         _pennants.Add(Part("Ensign"));
         for (int i = 0; i < Masts.Length; i++)
         {
@@ -598,6 +601,18 @@ public partial class DogShip : MonoBehaviour
                 Body = body, Rest = body.localPosition, Chain = Line(0.012f, Iron),
                 Hawse = V(s * (HalfBeam(Z) + 0.01f), Deck - 0.02f, Z),
             });
+        }
+    }
+
+    // Where she lies now her anchors go down to the seabed and a third of the way into it. seabed: its height under a
+    // place, both in the world.
+    public void AnchorOn(System.Func<Vector3, float> seabed)
+    {
+        foreach (var an in _anchors)
+        {
+            Vector3 under = _root.TransformPoint(an.Hawse);
+            under.y = seabed(under);
+            an.Bed = _root.InverseTransformPoint(under).y;
         }
     }
 
@@ -892,7 +907,7 @@ public partial class DogShip : MonoBehaviour
         outward.y = 0f;
         outward = outward.sqrMagnitude > 1e-8f ? outward.normalized : Vector3.left;
         // The line, each point along it where the end of a line that long would have been a moment before.
-        float rest = tip.y - WaterY;
+        float rest = tip.y - Waterline;
         Vector3 prev = tip;
         for (int i = 0; i < s.LineBits.Count; i++)
         {
@@ -907,8 +922,8 @@ public partial class DogShip : MonoBehaviour
 
         // Rings where the line meets the water: small and slow while he waits, a splash as the fish comes out and as
         // the line drops back in.
-        bool hookWet = hook.y <= WaterY + 0.005f;
-        Vector3 onWater = new Vector3(hook.x, WaterY, hook.z);
+        bool hookWet = hook.y <= Waterline + 0.005f;
+        Vector3 onWater = new Vector3(hook.x, Waterline, hook.z);
         if (hookWet != s.HookWet)
         {
             s.HookWet = hookWet;
@@ -989,7 +1004,7 @@ public partial class DogShip : MonoBehaviour
                 ring.Bits.Add(BlockFigure.Cube(ring.Root, Vector3.zero, Vector3.one, Foam, shadow: false, solo: true).transform);
             _ripples.Add(ring);
         }
-        ring.Root.localPosition = new Vector3(at.x, WaterY + 0.002f, at.z);
+        ring.Root.localPosition = new Vector3(at.x, Waterline + 0.002f, at.z);
         ring.Age = 0f;
         ring.Wait = wait;
         ring.Reach = reach;
@@ -1046,6 +1061,9 @@ public partial class DogShip : MonoBehaviour
         }
     }
 
+    // A hop between a and b, h high.
+    static float Hop(float u, float a, float b, float h) => u <= a || u >= b ? 0f : h * 4f * (u - a) * (b - u) / ((b - a) * (b - a));
+
     static float Span(float u, float a, float b)
     {
         float k = Mathf.Clamp01((u - a) / (b - a));
@@ -1070,7 +1088,15 @@ public partial class DogShip : MonoBehaviour
             ramp = Span(r, 0.5f, 0.9f);
         }
 
-        _ramp.localPosition = _rampRest + Vector3.back * (RampLength * ModelWidth * ramp);
+        // Let go, the plank turns down about its heel, faster and faster, and hops twice; it is drawn up evenly.
+        const float DropFrom = 0.43f, DropTo = 0.83f, Falls = 0.6f;   // Falls: the share of it before it first lands
+        float u = Mathf.InverseLerp(DropFrom, DropTo, r);
+        float down = _target < 0.5f ? ramp : u < Falls ? u * u / (Falls * Falls) : 1f - Hop(u, Falls, 0.84f, 0.07f) - Hop(u, 0.84f, 1f, 0.015f);
+        _ramp.localRotation = Quaternion.Euler((1f - down) * 90f, 0f, 0f);
+        bool landed = u >= Falls && _target > 0.5f;
+        if (landed && !_rampDown && _root.gameObject.activeInHierarchy && r < 1f)
+            foreach (float x in new[] { -0.45f, -0.15f, 0.15f, 0.45f }) SpawnSmoke.At(_root.TransformPoint(new Vector3(x, Deck, Bow - RampLength)));
+        _rampDown = landed;
 
         // The admirals come up once the ship is in: each hatch opens and its chair rises through it (back to sea,
         // down and shut). A chair with no admiral stays down, its hatch shut.
@@ -1119,11 +1145,12 @@ public partial class DogShip : MonoBehaviour
         for (int i = 0; i < _anchors.Count; i++)
         {
             var an = _anchors[i];
-            float drop = ramp * (Deck + 0.03f - (WaterY - 0.45f));
+            const float OverBed = 0.12f, Hangs = 0.45f;   // its ring over the seabed; under the water, where that is not known
+            float drop = ramp * (Deck + 0.03f - (an.Bed + OverBed ?? Waterline - Hangs));
             an.Body.localPosition = an.Rest + Vector3.down * (drop * ModelWidth);
             // Rings where it goes into the water or comes out of it.
             Vector3 at = _root.InverseTransformPoint(an.Body.position);
-            bool wet = at.y < WaterY;
+            bool wet = at.y < Waterline;
             while (_anchorWet.Count <= i) _anchorWet.Add(wet);
             if (wet != _anchorWet[i])
             {

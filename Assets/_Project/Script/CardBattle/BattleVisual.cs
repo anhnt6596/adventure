@@ -26,6 +26,16 @@ public class BattleVisual : MonoBehaviour, ISwingView
 
     static readonly Dictionary<Color, Material> Materials = new Dictionary<Color, Material>();
 
+    // A new effect or shot that belongs to nobody on the field: all of them stand under one object, not loose in the scene.
+    static Transform _effects;
+    public static GameObject Loose(string name)
+    {
+        if (_effects == null) _effects = new GameObject("Effects").transform;   // it goes with its scene
+        var go = new GameObject(name) { layer = Layer };
+        go.transform.SetParent(_effects, false);
+        return go;
+    }
+
     public static BattleVisual Attach(GameObject owner, PrimitiveType shape, Vector3 size, Color color)
     {
         var mesh = Model(owner.transform, shape, size, color);
@@ -63,9 +73,15 @@ public class BattleVisual : MonoBehaviour, ISwingView
     public static GameObject Disc(Transform parent, float radius, Color color)
     {
         var disc = Primitive(PrimitiveType.Cylinder, parent, color);
-        disc.transform.localScale = new Vector3(radius * 2f, 0.01f, radius * 2f);
         disc.transform.localPosition = new Vector3(0f, 0.02f, 0f);
+        SetDisc(disc, radius, color);
         return disc;
+    }
+
+    public static void SetDisc(GameObject disc, float radius, Color color)
+    {
+        disc.transform.localScale = new Vector3(radius * 2f, 0.01f, radius * 2f);
+        Recolor(disc, color);
     }
 
     public static void Recolor(GameObject go, Color color) => go.GetComponent<Renderer>().sharedMaterial = Material(color);
@@ -96,7 +112,6 @@ public class BattleVisual : MonoBehaviour, ISwingView
     // A thin circle on the ground: reach of a tower, a sight radius.
     public static LineRenderer Ring(Transform parent, float radius, Color color)
     {
-        const int Segments = 72;
         var go = new GameObject("Ring") { layer = Layer };
         go.transform.SetParent(parent, false);
         go.transform.localPosition = new Vector3(0f, 0.04f, 0f);
@@ -104,16 +119,22 @@ public class BattleVisual : MonoBehaviour, ISwingView
         line.sharedMaterial = LineMaterial;
         line.useWorldSpace = false;
         line.loop = true;
-        line.positionCount = Segments;
         line.startWidth = line.endWidth = RingWidth;
-        line.startColor = line.endColor = color;
         line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        SetRing(line, radius, color);
+        return line;
+    }
+
+    public static void SetRing(LineRenderer line, float radius, Color color)
+    {
+        const int Segments = 72;
+        line.positionCount = Segments;
+        line.startColor = line.endColor = color;
         for (int i = 0; i < Segments; i++)
         {
             float a = Mathf.PI * 2f * i / Segments;
             line.SetPosition(i, new Vector3(Mathf.Cos(a) * radius, 0f, Mathf.Sin(a) * radius));
         }
-        return line;
     }
 
     public static Material LineMaterial

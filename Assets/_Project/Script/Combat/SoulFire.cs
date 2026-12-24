@@ -164,7 +164,6 @@ public class SoulFire : Projectile
     IDamageable Contact()
     {
         Vector3 from = transform.position;
-        CombatWorld.Instance.Rebuild();
         CombatWorld.Instance.Overlap(from, hitPadding, Team, _found);
 
         IDamageable best = null;

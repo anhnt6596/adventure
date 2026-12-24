@@ -24,7 +24,7 @@ public sealed class SkillCats : IFrostTargets, IHoundPack
     readonly Transform _root;
     static Material _ice;
 
-    // A tight group and a few strays (Unity x and z on the island), so a skill's choice shows.
+    // A tight group and a few strays (x and z on the island's map), so a skill's choice shows.
     static readonly Vector2[] Start =
     {
         new Vector2(39.5f, 44f), new Vector2(40.3f, 44.4f), new Vector2(40.9f, 43.8f), new Vector2(40f, 45.1f),
@@ -36,7 +36,11 @@ public sealed class SkillCats : IFrostTargets, IHoundPack
         _root = new GameObject("SkillCats") { layer = island.gameObject.layer }.transform;
         _root.SetParent(island, false);
         _ice ??= BlockFigure.Material(IceCrust.Ice, false);
-        foreach (var at in Start) All.Add(Build(at.x, at.y, hp));
+        foreach (var at in Start)
+        {
+            Vector3 on = CatIsland.OnLand(new Vector3(at.x, 0f, at.y));
+            All.Add(Build(on.x, on.z, hp));
+        }
         Shown = false;
     }
 
@@ -155,7 +159,7 @@ public sealed class SkillCats : IFrostTargets, IHoundPack
     readonly State[] _state = new State[3];
     readonly float[] _clock = new float[3];
 
-    public Transform Appear(int i, Vector3 at)
+    public void Appear(int i, Vector3 at)
     {
         if (_hounds[i] == null) _hounds[i] = HoundFigure.Create((HoundFigure.Coat)i, _root.parent, HoundScale);
         var dog = _hounds[i];
@@ -164,7 +168,6 @@ public sealed class SkillCats : IFrostTargets, IHoundPack
         dog.Show(false, false);
         dog.Show(true);
         Set(i, State.Appear);
-        return dog.transform;
     }
 
     void Set(int i, State state)

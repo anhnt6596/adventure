@@ -42,6 +42,7 @@ namespace UnityEngine
         public static Vector3 back => new Vector3(0, 0, -1);
         public float sqrMagnitude => x * x + y * y + z * z;
         public float magnitude => MathF.Sqrt(sqrMagnitude);
+        public void Normalize() => this = normalized;
         public Vector3 normalized { get { float m = magnitude; return m > 1e-5f ? this / m : zero; } }
         public static Vector3 operator +(Vector3 a, Vector3 b) => new Vector3(a.x + b.x, a.y + b.y, a.z + b.z);
         public static Vector3 operator -(Vector3 a, Vector3 b) => new Vector3(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -471,7 +472,7 @@ namespace UnityEngine
         public void SetPosition(int i, Vector3 p) => Radius = p.magnitude;
     }
 
-    public class TrailRenderer : Renderer { public float time, startWidth, endWidth; public Color startColor, endColor; }
+    public class TrailRenderer : Renderer { public void Clear() { } public float time, startWidth, endWidth; public Color startColor, endColor; }
 
     // Runs what is alive a frame at a time, in Unity's order: starts, updates, coroutines, late updates, then the
     // destroyed go.

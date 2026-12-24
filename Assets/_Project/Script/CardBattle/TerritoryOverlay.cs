@@ -14,7 +14,7 @@ public static class TerritoryOverlay
         for (int y = 0; y < terrain.Height; y++)
         for (int x = 0; x < terrain.Width; x++)
             if (terrain.RegionOf(x, y) == region) cells.Add(terrain.CellToWorld(x, y));
-        return Cells(cells, terrain.CellSize, color, parent);
+        return Cells(cells, terrain.CellSize * terrain.transform.lossyScale.x, color, parent);
     }
 
     // A square of the given side flat on the ground at each point, all in one mesh.

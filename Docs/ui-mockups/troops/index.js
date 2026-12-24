@@ -14,7 +14,7 @@ window.TROOPS=[
 {"id":"DaggerDog","side":"dog","name":"Cún Dao Găm","role":"Bản nháp · sát thủ, mạnh đánh thường"},
 {"id":"MagicDog","side":"dog","name":"Cún Ảo Thuật","role":"Bản nháp · sát thủ, mạnh kĩ năng"},
 {"id":"SmokeDog","side":"dog","name":"Cún Bóng Khói","role":"Bản nháp · sát thủ, mạnh kĩ năng"},
-{"id":"ReaperDog","side":"dog","name":"Cún Thợ Gặt","role":"Bản nháp · sát thủ, đánh lan"},
+{"id":"ReaperDog","side":"dog","name":"Cún Thợ Gặt","role":"Đánh lan"},
 {"id":"SickleDog","side":"dog","name":"Cún Liềm Xoáy","role":"Bản nháp · sát thủ, đánh lan"},
 {"id":"PegDog","side":"dog","name":"Cún Chân Gỗ","role":"Bản nháp · sát thủ, liều chết"},
 {"id":"DesperateDog","side":"dog","name":"Cún Liều Mạng","role":"Bản nháp · sát thủ, liều chết"},

@@ -4,7 +4,8 @@ using UnityEngine;
 // Something a figure throws or shoots: it flies along a low arc to the target, following it if it moves, and does
 // its damage only when it arrives. If the target is gone before then the shot has missed: it keeps to its path to
 // where the target last was, then carries on a little past it, dropping and shrinking away. A thrown thing tumbles
-// end over end; a shot one (a bolt) flies point first in a straight line, its +z the way it goes.
+// end over end; a shot one (a bolt) flies point first in a straight line, its +z the way it goes. Then it rests for the
+// next one of its look.
 public class ThrownProp : MonoBehaviour
 {
     internal const float AimHeight = 0.25f;
@@ -31,6 +32,10 @@ public class ThrownProp : MonoBehaviour
     const float HopArc = 0.45f;          // height of its arc's top
     const float GroundHop = 2.2f;        // how fast it goes up off the ground, a unit a second
 
+    static readonly LoosePool<ThrownProp> Pool = new LoosePool<ThrownProp>("Thrown");
+
+    Action<Transform> _look;
+    TrailRenderer _trail;
     Func<IDamageable, Hop?> _next;
     float _height;                       // of the point aimed at, over where the target stands
 
@@ -43,15 +48,17 @@ public class ThrownProp : MonoBehaviour
     Vector3 _velocity;
     float _missed = -1f;   // seconds since it passed a target that had gone; below 0 until then
 
+    // look builds it, and is a kept delegate, the same one each time: its props are used again.
     public static void Launch(Vector3 from, IDamageable target, float speed, float damage, object source,
-                              Action<Transform> build, float scale, bool tumble = true, float grow = 1f,
+                              Action<Transform> look, float scale, bool tumble = true, float grow = 1f,
                               Color? trail = null, Func<IDamageable, Hop?> next = null)
     {
-        var go = new GameObject("Thrown") { layer = BattleVisual.Layer };
-        go.transform.position = from;
-        go.transform.localScale = Vector3.one * scale;
+        var p = Pool.Take(out bool fresh, look);
+        p.transform.SetPositionAndRotation(from, Quaternion.identity);
+        p.transform.localScale = Vector3.one * scale;
+        p._look = look;
+        if (fresh) look(p.transform);
 
-        var p = go.AddComponent<ThrownProp>();
         p._target = target;
         p._line = from;
         p._height = AimHeight;
@@ -63,24 +70,41 @@ public class ThrownProp : MonoBehaviour
         p._tumble = tumble;
         p._scale = scale;
         p._grow = grow;
+        p._age = p._travelled = 0f;
+        p._velocity = Vector3.zero;
+        p._missed = -1f;
+        p._grounded = false;
         p._arc = tumble ? ArcPerDistance * Vector3.Distance(from, p._aim) : 0f;
 
         Vector3 flat = p._aim - from;
         flat.y = 0f;
-        if (flat.sqrMagnitude > 1e-6f) go.transform.rotation = Quaternion.LookRotation(flat);
-        build(go.transform);
+        if (flat.sqrMagnitude > 1e-6f) p.transform.rotation = Quaternion.LookRotation(flat);
 
         if (trail.HasValue)
         {
-            var t = go.AddComponent<TrailRenderer>();
-            t.sharedMaterial = BattleVisual.LineMaterial;
-            t.time = TrailTime;
+            var t = p._trail;
+            if (t == null)
+            {
+                t = p._trail = p.gameObject.AddComponent<TrailRenderer>();
+                t.sharedMaterial = BattleVisual.LineMaterial;
+                t.time = TrailTime;
+                t.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
             t.startWidth = scale * grow * 0.08f;
             t.endWidth = 0f;
             t.startColor = trail.Value;
             t.endColor = new Color(trail.Value.r, trail.Value.g, trail.Value.b, 0f);
-            t.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            t.Clear();   // nothing of its last flight
         }
+        if (p._trail != null) p._trail.enabled = trail.HasValue;
+    }
+
+    void Rest()
+    {
+        _target = null;
+        _source = null;
+        _next = null;
+        Pool.Rest(this, _look);
     }
 
     Vector3 Aim(IDamageable target) => target.Position + Vector3.up * (_height + Troop.Lift(target));
@@ -115,15 +139,12 @@ public class ThrownProp : MonoBehaviour
         {
             var hit = _target;
             float damage = _damage;
+            object source = _source;
             var hop = _next?.Invoke(hit);
             // Gone or on its way first, then the hit: whatever the hit sets off, this one never lands twice.
             if (hop.HasValue) Leap(hop.Value);
-            else
-            {
-                Destroy(gameObject);
-                enabled = false;
-            }
-            Harm.Deal(hit, damage, _source);
+            else Rest();
+            Harm.Deal(hit, damage, source);
             return;
         }
         _missed = 0f;
@@ -149,7 +170,7 @@ public class ThrownProp : MonoBehaviour
     void Miss(float dt, float size)
     {
         _missed += dt;
-        if (_missed >= MissTime) { Destroy(gameObject); return; }
+        if (_missed >= MissTime) { Rest(); return; }
         _velocity.y -= MissGravity * dt;
         transform.position += _velocity * dt;
         transform.localScale = Vector3.one * (size * (1f - _missed / MissTime));

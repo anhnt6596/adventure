@@ -127,30 +127,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 620481402096309031, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
-      propertyPath: pitch
-      value: 40
-      objectReference: {fileID: 0}
-    - target: {fileID: 620481402096309031, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
-      propertyPath: smooth
-      value: 0.02
-      objectReference: {fileID: 0}
-    - target: {fileID: 620481402096309031, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
-      propertyPath: target
-      value: 
-      objectReference: {fileID: 0}
-    - target: {fileID: 620481402096309031, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
-      propertyPath: distance
-      value: 8
-      objectReference: {fileID: 0}
-    - target: {fileID: 620481402096309031, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
-      propertyPath: maxDistance
-      value: 12
-      objectReference: {fileID: 0}
-    - target: {fileID: 620481402096309031, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
-      propertyPath: minDistance
-      value: 7
-      objectReference: {fileID: 0}
     - target: {fileID: 3781071600342696188, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
       propertyPath: m_Name
       value: Main Camera (1)
@@ -195,13 +171,18 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 620481402096309031, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
+    - {fileID: 8846619239206603098, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 3781071600342696188, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1534016995}
+    - targetCorrespondingSourceObject: {fileID: 3781071600342696188, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1534016997}
   m_SourcePrefab: {fileID: 100100000, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
 --- !u!1 &642295460
 GameObject:
@@ -239,7 +220,7 @@ MonoBehaviour:
   - {fileID: 2063203228}
   - {fileID: 1534016988}
   - {fileID: 0}
-  _cameraRig: {fileID: 1534016991}
+  _camera: {fileID: 1534016997}
   _dayLightConfig: {fileID: 11400000, guid: 3a9e46664b911c74a9f5754174ea3c5b, type: 2}
   _config: {fileID: 11400000, guid: ee1da99204b64401ae34b0b2f0180bf4, type: 2}
 --- !u!4 &642295462
@@ -310,17 +291,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 3781071600342696188, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
   m_PrefabInstance: {fileID: 143667938}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &1534016991 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 620481402096309031, guid: ad83cf337a9df9e43a7a7b4d3b9e9bc7, type: 3}
-  m_PrefabInstance: {fileID: 143667938}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1534016988}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c8e875f5e26bee541975ba29978c267a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CameraRig
 --- !u!114 &1534016995
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -333,6 +303,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 950454e2e50a5274f8e0fcde0ce6c2fa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DayNightLighting
+--- !u!114 &1534016997
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1534016988}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 823ce94ce478076f58bfc5900cf8426a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BattleCamera
 --- !u!1 &2063203228
 GameObject:
   m_ObjectHideFlags: 0

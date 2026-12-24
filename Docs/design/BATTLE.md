@@ -9,10 +9,15 @@ Luật trong trận. Vì sao luật như vậy: [GAME.md](GAME.md). Các con s�
 
 ## Dàn trận
 
-- Quân địch đã xếp sẵn trên bờ và nửa cầu phía bên nó, người chơi thấy hết trước khi xếp quân mình.
+- Quân địch đã xếp sẵn trên bờ và cuối cầu phía bên nó, người chơi thấy hết trước khi xếp quân mình.
 - Người chơi xếp quân lên boong trước của tàu rồi bấm **Đánh**. Hai bên cùng lao lên từ đúng chỗ đã xếp và tự đánh; từ lúc đó không điều khiển quân.
 - Mình hết quân trước thì thua. Thua là **rút quân**, không phải mất hết: Đô đốc và tàu vẫn còn, về nhà rồi đánh lại. Thua trận thường thì camera quay lại Đô đốc, Đô đốc nói một câu gọi quân về; mỗi Đô đốc có mấy câu riêng xoay vòng, thêm một câu cho lúc địch chỉ còn đúng một con. Nói xong thì phần thưởng, gợi ý nâng cấp và hai nút Về đảo, Đánh lại hiện ngay trên cảnh trận. Trận boss giữ màn hình thua riêng. Hạ hết quân địch thì thắng: quân mình đứng yên tại chỗ, camera tự chuyển sang nhà chính địch, nhà nổ tung. Không có đợt quân.
-- Một ô vẽ trên sàn chia thành 3×3 ô đứng. Mỗi con chiếm một ô. Boong xếp được 3 hàng × 6 cột (tạm); boong tàu được phép làm rộng ra cho đủ.
+- Sân là 5 cột × 12 hàng ô vuông: boong 3 hàng, mũi tàu và ván chung 1, cầu 5, bờ 3. Mỗi con chiếm một ô. Mình xếp trên 3 hàng boong; địch xếp trên 2 hàng cuối cầu và 3 hàng bờ. Giữa hai bên trống 4 hàng; trận đầu của game có một con đứng lên trước, giữa cầu.
+- Cảnh dựng khớp theo ô: mỗi ô một tấm ván trên boong, một viên đá trên cầu và trên bờ ([hình sân](../ui-mockups/img/battle-board.png)). Cầu và nền đá trước nhà địch giống nhau ở mọi đảo.
+- Lan can mũi tàu đổ xuống thành ván nối với cầu ([hình mũi tàu lúc dựng](../ui-mockups/img/battle-bow-gate.png)).
+- Trong lúc đánh, mỗi con cũng luôn giữ một ô riêng và giữ trước ô kế tiếp rồi mới bước sang, nên không con nào đè hay đẩy con nào. Người chơi không thấy ô, chỉ thấy quân chạy liền mạch. Gặp con khác chắn thì đi vòng.
+- Cận chiến đánh được 8 ô quanh mình. Quanh một con địch hết chỗ thì đi đánh con khác, không còn con nào thì đứng sau chờ.
+- Quân chỉ đi trong làn từ boong tàu qua cầu tới nhà địch, rộng bằng cầu.
 - Tàu có **sức chứa**: mỗi loại quân chiếm một phần, tổng không vượt quá sức chứa. Ban đầu sức chứa là 3. Địch không có giới hạn sức chứa.
 - Danh sách thẻ khi dàn trận là mọi thẻ quân đang có. Mỗi thẻ là một con: xếp lên boong thì thẻ rời danh sách, cất lại thì thẻ trở về.
 - Lúc dàn trận camera lại sát khu xếp quân, xoay nhẹ để boong nằm bên trái, địch đứng đầu cầu nằm bên phải, không bị dãy thẻ che. Vẫn kéo màn hình để xem quân địch được. Có nút **Đổi cam**, đổi qua lại giữa góc này và góc nhìn từ trên thấy cả hai bên; ở góc nào cũng xếp quân được. Trận đầu của game không có nút này. Bấm Đánh thì camera chuyển sang nhìn vào cầu, vừa đủ gần để thấy trọn cả hai bên.
@@ -109,6 +114,7 @@ Quân mình:
 | **Chó jelly** | Chết thì tách thành 2 chó jelly nhỏ. Con nhỏ chết là hết, không tách nữa; hình dáng con nhỏ phải cho thấy ngay là nó không tách thêm được | |
 | **Chó bác sĩ cục** | Kĩ năng: tự tiêm vào tay, tăng kích cỡ, máu tối đa và sát thương trong một thời gian. Máu tối đa tăng bao nhiêu thì máu hiện tại tăng thêm bấy nhiêu; hết thời gian, máu hiện tại không bị giảm | |
 | **Chó đầu bếp** | Hai tay hai dao. Kĩ năng: chém liên tiếp, văng đồ ăn ra vài chỗ quanh đó, ưu tiên chỗ có đồng minh; đồ ăn rơi trúng đồng minh nào thì hồi máu cho con đó. Trong lúc đó đầu bếp cũng tự hồi máu | |
+| **Chó thợ gặt** | Một lưỡi hái dài, đánh lan phía trước. Kĩ năng: xoáy lưỡi hái nhiều vòng, chém mọi địch xung quanh | |
 
 **Chó sát thủ** có nhiều con, chia nhiều đẳng cấp và cách chơi. Nội tại của sát thủ đều hỗ trợ di chuyển và sát thương dồn. Khác nhau ở chỗ: con mạnh ở đánh thường, con ở kĩ năng, con đánh lan, con liều chết. Cách tiếp cận địch cũng tùy con.
 
@@ -175,7 +181,7 @@ Quân dùng được cho cả hai phe, là động vật không phải chó mèo
 - Các Đô đốc ngang nhau, không ai là chính. Mỗi con cho một kĩ năng để bấm, có thời gian hồi riêng. Ban đầu có một ghế; ghế thứ hai và thứ ba mở bằng bảng nâng cấp (xem [GAME.md](GAME.md#bảng-nâng-cấp)). Nội tại phải mở khóa mới có.
 - Trong bảng kĩ năng, dùng hai nhãn **Nội tại** và **Kĩ năng**.
 - Skill không tốn thịt, số lần dùng theo [luật dàn trận](#dàn-trận). Ngoài trận dàn quân thì dùng lại được, chỉ có thời gian init và cooldown.
-- Người chơi có cài đặt **camera theo chiêu**, nằm ở popup tạm dừng. Bật (mặc định): camera bay theo mọi lần tung chiêu. Tắt: chỉ theo lần đầu tiên mỗi chiêu được tung ra. Riêng trận đầu của game, camera luôn bay theo chiêu, bất kể cài đặt. Chiêu xong thì camera về thẳng góc nhìn trận, không quay lại chỗ Đô đốc. Với Hàng Long Chưởng, camera lùi về góc nhìn trận ngay trong lúc rồng bay và tới nơi trước khi nổ: vụ nổ nhìn từ góc nhìn trận, nổ xong không còn đoạn trả camera. Chỗ nổ nằm ngoài khung hình thì góc nhìn trận dời tới cho thấy được. Với Mưa băng, camera mở đầu nhìn ngang Bà Sương, xoay về đúng góc nhìn trận rồi chạy theo ô dọc đường. Với Gọi chó săn, camera mở đầu ngay trên ghế Tù trưởng, lùi ra trước mũi tàu nhìn lại lúc chó hiện ra trên boong, chạy theo đàn một đoạn ngắn rồi về góc nhìn trận.
+- Mỗi lần Đô đốc ra chiêu có cảnh quay cận Đô đốc. Người chơi bật tắt được bằng cài đặt "Camera theo chiêu", mặc định bật; riêng trận mở đầu của game thì luôn có. Trong lúc camera theo chiêu, cả trận tua chậm cùng nhịp. Khi tắt thì camera giữ nguyên góc nhìn trận, tốc độ bình thường. Chiêu xong thì camera về thẳng góc nhìn trận, không quay lại chỗ Đô đốc. Chỗ nổ nằm ngoài khung hình thì góc nhìn trận dời tới cho thấy được. Với chiêu của cả ba Đô đốc, camera nhìn thấp và sát Đô đốc lúc bật dậy ra chiêu, nhích nhẹ quanh Đô đốc chứ không đứng im, thấy chiêu vừa bay ra một chút (rồng ra khoảng một phần ba con) thì cắt thẳng về góc nhìn trận, không lướt.
 - Skill không nằm trong danh sách thẻ đánh mà ở riêng góc phải màn hình.
 
 ### 3 Đô đốc khởi đầu
@@ -191,20 +197,20 @@ Mỗi con một hướng chơi. Chi tiết skill chốt khi thiết kế tướn
 ### Bang chủ
 
 - Con chó trong vai bang chủ một bang võ hiệp. Tên trong game là tên của mình, không dùng tên Kim Dung.
-- Skill **Chưởng Rồng**: nhắm một vị trí trên bản đồ. Rồng bay từ tàu đến điểm đã chọn, gây sát thương tại đó, không đẩy lùi. Từ tâm ra 2/3 bán kính ăn đủ sát thương, ra tới rìa giảm dần còn một nửa.
+- Skill **Chưởng Rồng**: nhắm một vị trí trên bản đồ. Bang chủ vừa nhảy vọt lên khỏi ghế vừa vận công, từ trên không vỗ chưởng xuống, rồng lao thẳng từ tay xuống điểm đã chọn, gây sát thương tại đó, không đẩy lùi. Từ tâm ra 2/3 bán kính ăn đủ sát thương, ra tới rìa giảm dần còn một nửa.
   Chạm vào thẻ thì tự nhắm chỗ đông quân địch nhất, tính theo vị trí chúng sẽ đứng lúc rồng tới nơi. Kéo thẻ thì rơi đúng chỗ thả.
 - **Nội tại 1**: khi Chưởng Rồng chạm đất, rồng lớn vỡ thành 5 rồng con văng ngẫu nhiên ra xung quanh điểm rơi.
 - **Nội tại 2**: định kỳ bắn một rồng nhỏ từ chỗ Bang chủ ngồi về nhà chính đối thủ. Vừa qua mép mái khoang, rồng chọn làn ngẫu nhiên và liệng xuống làn đó. Khi xuống ngang tầm lính, rồng bay thẳng dọc bản đồ. Mỗi khi chạm mục tiêu, rồng gây sát thương. Nếu đòn đó kết liễu mục tiêu, rồng bay tiếp. Nếu mục tiêu sống sót, rồng phát nổ tại chỗ.
 
 ### Bà Sương
 
-- Skill **Mưa băng**: Bà Sương vừa đứng dậy vừa tung chiếc ô lên trời. Ô bung to ra và bay từ phía mình sang phía đối thủ, mưa băng rơi dưới tán ô suốt đường bay, dừng khi mưa chạm nhà chính đối thủ. Quân địch dính mưa bị đóng băng vài giây, số giây tăng theo nâng cấp. Tới nơi, ô thu nhỏ rồi biến mất, hiện lại trên tay bà và bà ngồi xuống.
+- Skill **Mưa băng**: Bà Sương vừa đứng dậy vừa xoay một vòng rồi tung chiếc ô lên trời. Ô bung to ra và bay từ phía mình sang phía đối thủ, mưa băng rơi dưới tán ô suốt đường bay, dừng khi mưa chạm nhà chính đối thủ. Quân địch dính mưa bị đóng băng vài giây, số giây tăng theo nâng cấp. Tới nơi, ô thu nhỏ rồi biến mất, hiện lại trên tay bà và bà ngồi xuống.
 - Quân địch đang bị đóng băng nhận thêm 100% sát thương (gấp đôi) khi Bà Sương ở cấp 1.
 - **Nội tại**: định kỳ bắn một tia băng vào kẻ địch gần cầu nhất, đóng băng nó.
 
 ### Tù trưởng
 
-- Skill **Gọi chó săn**: Tù trưởng đứng dậy, chĩa gậy, đầu lâu trên gậy phun luồng khói ma thuật xuống boong. Mỗi chó săn hiện ra trong khói và là một lính bình thường: tự tiến lên, tự đánh, còn máu thì còn ở lại trận. Chó săn chạy rất nhanh, sát thương to.
+- Skill **Gọi chó săn**: Tù trưởng vừa đứng dậy vừa múa gậy một vòng bên hông, đưa qua đầu rồi quật chĩa xuống gọi luôn (không nhảy), đầu lâu trên gậy phun luồng khói ma thuật xuống hàng ô đầu trên boong. Mỗi chó săn hiện ra trong khói, mỗi con một ô, và là một lính bình thường: tự tiến lên, tự đánh, còn máu thì còn ở lại trận. Chó săn chạy rất nhanh, sát thương to.
 - **Nội tại**: định kỳ thả một đám mây mù xuống chỗ đông quân địch nhất. Quân địch trong mây bị làm chậm và mất máu mỗi giây.
 
 ### Đô đốc dự kiến

@@ -8,7 +8,8 @@ const HullStyle = opts.hull === 'now' || opts.hull === 'A' ? opts.hull : 'B';   
 const extras = [];
 // Hold widths (the hold = the base square, 1.8 tiles). Unity axes: bow toward -z; mirrored on z once at the root.
 const Bow = -1.2, Stern = 1.3, Deck = 0.02, Draft = -0.62, WaterY = -0.2, Rail = 0.08;
-const RampWidth = 1.12, RampLength = 0.6;
+const RampWidth = 1.12;
+const RampLength = 0.12;   // from the bow to the bridge's end, which the plank comes down on
 const BowStart = -0.4, SternStart = 0.7;      // where the hull starts narrowing toward each end
 const BowHalf = 0.64, SternHalf = 0.5;        // half-beam at the very bow (just wider than the ramp) and stern
 const Width = 3.6, AdmiralHeight = 0.95, HelmsmanHeight = 0.68;
@@ -377,32 +378,27 @@ const TablesAt = ThronesAt.map((c, i) => [0, 1].map(a => c[a] + (Tables[i][a] - 
   };
   // Every slice the same length, dz, bow and stern included: the steps only roughly follow the rounding.
   const sliceLength = () => dz;
-  // The ramp's slot: a real opening in the bow, under the deck, the ramp's width and depth, that it slides into.
-  // Slices of the hull it cuts are built round it (either side, and under it); a dark plate at its far end.
-  const Slot = { x: RampWidth / 2 + 0.03, y0: Deck - 0.052, y1: Deck - 0.016, z1: Bow + RampLength };
+  // The step cut in the bow for the plank: the slices of the hull it cuts are built round it, either side and under it.
+  const Step = { x: RampWidth / 2 + 0.03, y0: Deck - 0.052, z1: Bow + 0.035 };
   for (let i = 0; i < Layers; i++) {
     const d = (i + 0.5) / Layers, y = HullTop - (i + 0.5) * h;
     const col = bandMat ? band(i * Bands / Layers) : band(i);
-    let slotEnd = null;
     for (let z0 = bowAt(d), len; z0 < sternAt(d) - 1e-4; z0 += len) {
       len = sliceLength(z0, d);
       const z = Math.min(z0 + len/2, sternAt(d) - len/2), W = widest(z, len) * sideAt(d), sy = h + 0.002, sz = len + 0.002;
-      if (z - sz / 2 < Slot.z1 && y + sy / 2 > Slot.y0 && y - sy / 2 < Slot.y1 && W > Slot.x) {
+      if (z - sz / 2 < Step.z1 && y + sy / 2 > Step.y0 && W > Step.x) {
         for (const e of [-1, 1]) {
-          const m = takes(part(ship, [e * (Slot.x + W) / 2, y, z], [W - Slot.x, sy, sz], col));
+          const m = takes(part(ship, [e * (Step.x + W) / 2, y, z], [W - Step.x, sy, sz], col));
           if (bandMat) { m.material = bandMat; m.geometry = bandGeo[i]; m.userData.bands = bandV[i]; }
         }
-        // Under the slot (a hair narrower than the gap, so its ends meet the sides' faces edge to edge, not in them).
+        // Under it a hair narrower than the gap, so its ends meet the sides' faces edge to edge, not in them.
         const yb = y - sy / 2;
-        if (Slot.y0 > yb) takes(part(ship, [0, (yb + Slot.y0) / 2, z], [2 * Slot.x - 0.002, Slot.y0 - yb, sz], col));
-        slotEnd = z + sz / 2;
+        if (Step.y0 > yb) takes(part(ship, [0, (yb + Step.y0) / 2, z], [2 * Step.x - 0.002, Step.y0 - yb, sz], col));
         continue;
       }
       const m = takes(part(ship, [0, y, z], [2 * W, sy, sz], col));
       if (bandMat) { m.material = bandMat; m.geometry = bandGeo[i]; m.userData.bands = bandV[i]; }
     }
-    if (slotEnd !== null)
-      takes(part(ship, [0, (Slot.y0 + Slot.y1) / 2, slotEnd - 0.002], [2 * Slot.x - 0.004, Slot.y1 - Slot.y0 - 0.002, 0.003], [0.06, 0.04, 0.03]));
   }
   // Keel and rudder.
   const k0 = bowAt(1), k1 = sternAt(1);
@@ -422,16 +418,29 @@ const TablesAt = ThronesAt.map((c, i) => [0, 1].map(a => c[a] + (Tables[i][a] - 
         for (const e of [-1, 1]) takes(part(ship, [e * (SillHalf + 0.002 + w) / 2, Deck - 0.006, z], [w - SillHalf - 0.002, 0.02, 0.042], Plank));
       continue;
     }
-    takes(part(ship, [0, Deck - 0.006, z], [2 * hb - 0.06, 0.02, 0.042], Plank));
+    takes(part(ship, [0, Deck - 0.0075, z], [2 * hb - 0.06, 0.02, 0.042], Plank.map(v => v * 0.72)));
   }
-  for (let i = -4; i <= 4; i++) takes(part(ship, [i * 0.2, Deck + 0.004, 0.05], [0.006, 0.012, 2.1], WoodDark));
-  // A low darker sill along the bow's edge over the ramp's slot, running on past the two dog-head posts.
+  const Cell = 0.2, Back = -1.121;   // a board to a square of the battle's board
+  const wob = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v) - 0.5; };
+  const sh = (c, k) => c.map(v => v * k);
+  // One floor of big boards all over the deck, a board to a square, each its own shade.
+  const seam = sh(Plank, 0.72), Rows = 11;
+  for (let r = 0; r < Rows; r++) {
+    const za = Back + r * Cell, zb = za + Cell, half = Math.min(halfBeam(za), halfBeam(zb), halfBeam((za + zb) / 2)) - 0.035;
+    for (let c = -5; c <= 5; c++) {
+      const x0 = Math.max(-half, (c - 0.5) * Cell), x1 = Math.min(half, (c + 0.5) * Cell);
+      if (x1 - x0 < 0.02) continue;
+      const w0 = r ? wob(r * 7, c) * 0.008 : 0, w1 = wob(r * 7 + 7, c) * 0.008, tone = 0.985 + wob(r * 3 + 1, c * 5 + 2) * 0.07;
+      takes(part(ship, [(x0 + x1) / 2, Deck, (za + w0 + zb + w1) / 2], [x1 - x0 - 0.006, 0.014, Cell + w1 - w0 - 0.005], sh(Plank, tone)));
+    }
+  }
+  // A low darker sill along the bow's edge over the bow, running on past the two dog-head posts.
   // Its outer edge at the bow's, a hair past the deck planks' fronts (-1.201) rather than in their plane.
   // A sturdier board where feet land most: it caps the deck's front edge too, down to the planks' underside (a hair
-  // below it, -0.0165, so their bottoms sit inside it), the lintel over the ramp's slot.
+  // below it, -0.0165, so their bottoms sit inside it).
   // Flush with the deck (top at Deck + 0.004, the planks' top): the planks under it are left out. To the dog-head
   // posts' outer faces (0.64), a hair past them; back to the first full plank's front face (-1.121).
-  takes(part(ship, [0, (Deck + 0.004 + Deck - 0.0165) / 2, (-1.206 - 1.121) / 2], [2 * SillHalf, 0.0205, 1.206 - 1.121], Wood));
+  takes(part(ship, [0, (Deck + 0.004 + Deck - 0.0265) / 2, (-1.168 - 1.121) / 2], [2 * SillHalf, 0.0305, 1.168 - 1.121], Wood));
   // Bulwark following the curve, a gold cap on it, round shields in the side's colour along its outside.
   const rail = [];
   // The handrail rises with the two aft stairs. Nothing continues through the sterncastle.
@@ -503,21 +512,39 @@ for (const s of [-1, 1]) {
 
 
 (function ramp() {
-  // Stored under the front deck in its slot; it slides straight out through the bow.
-  // Its top just under the deck's planks (their underside at Deck - 0.016), so it runs in the slot, clear of them.
-  rampPivot = pivot(ship, [0, Deck - 0.018, Bow + RampLength]); rampPivot.name = 'Ramp';
-  // Boards laid across it with a thin gap between, in three wood tones, on two dark runners underneath that show
-  // through the gaps; all within the old slab's depth (0 down to -0.03) so it still stows in the bow.
-  const Boards = 6, Pitch = RampLength / Boards, Tones = [Plank, PlankLight, opts.paint ? Plank.map(c=>c*.87) : [0.74, 0.57, 0.37]];
-  for (let i = 0; i < Boards; i++)
-    takes(part(rampPivot, [0, -0.009, -(i + 0.5) * Pitch], [RampWidth - 0.08, 0.018, Pitch - 0.012], Tones[(i * 2 + (i >> 1)) % 3]));
-  for (const s of [-1, 1]) takes(part(rampPivot, [s * 0.3, -0.024, -RampLength / 2], [0.08, 0.012, RampLength - 0.02], WoodDark));
-  for (const s of [-1, 1]) takes(part(rampPivot, [s * (RampWidth / 2 - 0.01), -0.019, -RampLength / 2], [0.03, 0.03, RampLength + 0.012], Gold));
+  // The bow's front rail, let into the sill and turning about the middle of its own thickness, in the middle of the
+  // step cut for it: up or down its heel fills the step. Up it closes the bow, down it is the way onto the bridge.
+  const T = 0.025, H = T / 2, Far = 0.135, W = RampWidth - 0.03;       // thickness, half of it, axis to far end, width
+  const gate = rampPivot = pivot(ship, [0, Deck + 0.004 - H, Bow + 0.018]); gate.name = 'Ramp';
+  takes(part(gate, [0, 0.0005, (H - Far + 0.004) / 2], [W, 0.01, Far - 0.004 + H], Plank));
+  const Board = (Far - 0.014 + H - 0.001) / 2;
+  for (const i of [0, 1]) takes(part(gate, [0, H - 0.0035, H - 0.001 - (i + 0.5) * Board], [W - 0.004, 0.007, Board - (i ? 0 : 0.004)], [Plank, PlankLight][i]));
+  // Its outer face, seen while it is up: the bulwark's own colour, a shield in the middle.
+  part(gate, [0, -H + 0.004, (H - 0.001 - Far + 0.014) / 2], [W - 0.004, 0.008, Far - 0.014 + H - 0.001], SideDark);
+  part(gate, [0, -H - 0.003, -0.055], [0.054, 0.012, 0.054], Gold, [0, 45, 0]);
+  part(gate, [0, -H - 0.009, -0.055], [0.04, 0.012, 0.04], Side, [0, 45, 0]);
+  part(gate, [0, -H - 0.015, -0.055], [0.017, 0.012, 0.017], Cream, [0, 45, 0]);
+  // The gold cap along its top, the rail's own; down, the lip that rests on the bridge.
+  part(gate, [0, -0.0005, -Far + 0.007], [W + 0.006, 0.028, 0.014], Gold);
+  // The step it stands in: its floor, and the sill whole again on either side, under the posts.
+  part(ship, [0, Deck - 0.03875, Bow + 0.0155], [1.288, 0.0325, 0.035], Wood);
+  for (const s of [-1, 1]) part(ship, [s * 0.5975, Deck - 0.01, Bow + 0.0155], [0.093, 0.028, 0.035], Wood);
+  // Two strap hinges: three knuckles in a row on the axis, two of the ship's and one of the rail's between them, all but
+  // flush with the rail up or down; a leaf on the sill, a strap on the rail.
+  const Hinge = [0.13, 0.045, 0.024], Nail = [0.2, 0.075, 0.036];
+  for (const x of [-0.47, 0.47]) {
+    part(ship, [x, Deck + 0.0025, Bow + 0.0541], [0.078, 0.006, 0.0408], Hinge);
+    for (const e of [-1, 1]) part(ship, [x + e * 0.0285, Deck + 0.004 - H, Bow + 0.018], [0.019, 0.0285, 0.0285], Hinge);
+    part(gate, [x, 0, 0], [0.034, 0.0285, 0.0285], Nail);
+    part(gate, [x, H, -0.0435], [0.036, 0.0065, 0.057], Hinge);
+    part(gate, [x, H - 0.0002, -0.072], [0.036, 0.0065, 0.036], Hinge, [0, 45, 0]);
+    part(gate, [x, H + 0.0035, -0.072], [0.013, 0.004, 0.013], Nail);
+  }
   // Gold dog heads on the bow posts either side of the ramp, looking ahead.
   for (const s of [-1, 1]) {
     const post = pivot(ship, [s * (RampWidth / 2 + 0.045), Deck, Bow + 0.03]);
-    part(post, [0, 0.07, 0], [0.07, 0.14, 0.07], WoodDark);
-    const head = pivot(post, [0, 0.17, -0.005]);   // its back just behind the post's, not flush with it
+    part(post, [0, 0.09, 0], [0.07, 0.18, 0.07], WoodDark);
+    const head = pivot(post, [0, 0.21, -0.005]);   // the ears hang clear over the plank's cap
     part(head, [0, 0, 0], [0.1, 0.08, 0.09], Gold); part(head, [0, -0.01, -0.06], [0.06, 0.045, 0.05], Gold);
     for (const e of [-1, 1]) part(head, [e * 0.055, -0.01, 0.01], [0.02, 0.08, 0.05], GoldDark);
     part(head, [0, 0, -0.088], [0.025, 0.02, 0.01], WoodDark);
@@ -943,7 +970,7 @@ function openBox(mask, src = box) {   // src: a box with its own UVs (the painte
     const ext = [0, 1, 2].map(k => dir.reduce((s, d, i) => s + half[i] * Math.abs(d.getComponent(k)), 0));
     const name = partOf(o), still = !kit && (name === null || name === 'Keep' || name === 'KeepStairs');
     blocks.push({ o, c, dir, half, part: kit ? kit[0] : still ? '' : name,
-                  level: kit ? kit[1] : still || /^(Ramp|Throne\d|Table\d|Mast\d|HelmDoor|.*Hole)$/.test(name),
+                  level: kit ? kit[1] : still || /^(Throne\d|Table\d|Mast\d|HelmDoor|.*Hole)$/.test(name),
                   lo: [c.x - ext[0], c.y - ext[1], c.z - ext[2]], hi: [c.x + ext[0], c.y + ext[1], c.z + ext[2]] });
   });
   const clip = (poly, f) => {
@@ -1022,19 +1049,25 @@ return {
   snap() { ready = rampTarget; helm.at = -1; },
   update(dt, t, rocking) {
   // Into battle, one timeline played forward (back to sea, played backward): sails furl, hatches open, masts sink,
-  // hatches close, and the ramp slides out of the bow.
+  // hatches close, and the plank comes down from the bow.
   ready += Math.sign(rampTarget - ready) * Math.min(Math.abs(rampTarget - ready), dt / 2.3);
   const span = (a, b) => { const u = Math.min(1, Math.max(0, (ready - a) / (b - a))); return u * u * (3 - 2 * u); };
+  const drop = u => {
+    u = Math.min(1, Math.max(0, u));
+    const hop = (a, b, h) => u <= a || u >= b ? 0 : h * 4 * (u - a) * (b - u) / (b - a) ** 2;
+    return u < 0.6 ? (u / 0.6) ** 2 : 1 - hop(0.6, 0.84, 0.07) - hop(0.84, 1, 0.015);
+  };
   // The ramp starts as the masts go down and is out a moment before they are.
   let f = span(0, 0.23), gather = span(0.23, 0.3), fold = span(0.29, 0.4), sink = span(0.46, 0.89), k = span(0.43, 0.83);
   let hatch = span(0.37, 0.46) * (1 - span(0.89, 1));
   if (rampTarget < 0.5) {
-    // Back to sea: hatches open, then the ramp draws in while the masts rise, all at once; then the sails go up.
+    // Back to sea: hatches open, then the plank comes up while the masts rise, all at once; then the sails go up.
     hatch = span(1, 0.9) * span(0.37, 0.45);
     sink = span(0.45, 0.9); k = span(0.5, 0.9);
     fold = span(0.3, 0.4); gather = span(0.23, 0.3); f = span(0, 0.23);
   }
-  rampPivot.position.z = Bow + RampLength * (1 - k);
+  // Let go, the plank falls faster and faster and hops twice; back up it is drawn, evenly.
+  rampPivot.rotation.x = (1 - (rampTarget < 0.5 ? k : drop((ready - 0.43) / 0.4))) * Math.PI / 2;
   // The admiral comes up once the ship is in: the hatch opens and the chair rises through it (back to sea, down and shut).
   const roofOpen = span(0.5, 0.6), rise = span(0.58, 0.88);
   // The helmsman, as DogShip.Helmsman in Unity: off a moment after the order, speeding up and slowing down, slower

@@ -9,7 +9,7 @@ using VContainer;
 public partial class CardBattleHUD : MonoBehaviour
 {
     CardBattleMatch _match;
-    CameraRig _cameraRig;
+    BattleCamera _camera;
 
     const float DragThreshold = 12f;   // panel pixels a press must travel before it counts as a drag
 
@@ -77,14 +77,14 @@ public partial class CardBattleHUD : MonoBehaviour
     SettingsService _settings;
 
     [Inject]
-    public void Construct(CardBattleMatch match, CardBattleConfig config, IUISystem ui, CameraRig cameraRig,
+    public void Construct(CardBattleMatch match, CardBattleConfig config, IUISystem ui, BattleCamera camera,
         SettingsService settings)
     {
         _settings = settings;
         _match = match;
         _config = config;
         _ui = ui;
-        _cameraRig = cameraRig;
+        _camera = camera;
     }
 
     void Start()
@@ -127,7 +127,7 @@ public partial class CardBattleHUD : MonoBehaviour
             _match.BeginIntro();
             return;
         }
-        await OpeningSequence.Run(_screen, _cameraRig, cards, _settings, _config.intro.island, token);
+        await OpeningSequence.Run(_screen, _camera, cards, _settings, _config.intro.island, token);
         token.ThrowIfCancellationRequested();
         var curtain = new VisualElement();
         curtain.StretchToParentSize();

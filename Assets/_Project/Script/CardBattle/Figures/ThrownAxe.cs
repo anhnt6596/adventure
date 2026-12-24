@@ -12,7 +12,7 @@ public class ThrownAxe : MonoBehaviour
     const float TurnsPerUnit = 0.6f, Fades = 0.25f;
     static readonly Color Dirt = new Color(0.3f, 0.16f, 0.07f);
 
-    static readonly Dictionary<Action<Transform>, Stack<ThrownAxe>> Resting = new Dictionary<Action<Transform>, Stack<ThrownAxe>>();
+    static readonly LoosePool<ThrownAxe> Pool = new LoosePool<ThrownAxe>("ThrownAxe");
 
     readonly HashSet<IDamageable> _struck = new HashSet<IDamageable>();
     Action<Transform> _look;
@@ -30,15 +30,9 @@ public class ThrownAxe : MonoBehaviour
     public static ThrownAxe Launch(Vector3 from, Vector3 way, float length, IDamageable at, bool building, float speed, float damage,
                                    int team, Component owner, Action<Transform> look, float scale)
     {
-        if (!Resting.TryGetValue(look, out var resting)) Resting[look] = resting = new Stack<ThrownAxe>();
-        ThrownAxe a = null;
-        while (a == null && resting.Count > 0) a = resting.Pop();   // one resting in a scene since unloaded is gone
-        if (a == null)
-        {
-            a = new GameObject("ThrownAxe") { layer = BattleVisual.Layer }.AddComponent<ThrownAxe>();
-            a._look = look;
-            look(a.transform);
-        }
+        var a = Pool.Take(out bool fresh, look);
+        a._look = look;
+        if (fresh) look(a.transform);
         (a._from, a._way, a._length, a._speed, a._damage, a._team, a._owner, a._scale) = (from, way, length, speed, damage, team, owner, scale);
         a._building = building ? at : null;
         a._lift = Troop.Lift(at);
@@ -50,7 +44,6 @@ public class ThrownAxe : MonoBehaviour
         a._struck.Clear();
         a.transform.localScale = Vector3.one * scale;
         a.Place();
-        a.gameObject.SetActive(true);
         if (a.Lies) a.Land();
         return a;
     }
@@ -67,8 +60,7 @@ public class ThrownAxe : MonoBehaviour
         _owner = null;
         _building = null;
         _struck.Clear();
-        gameObject.SetActive(false);
-        Resting[_look].Push(this);
+        Pool.Rest(this, _look);
     }
 
     void Place()

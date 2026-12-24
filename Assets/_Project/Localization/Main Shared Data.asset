@@ -359,6 +359,10 @@ MonoBehaviour:
     m_Key: cards.level
     m_Metadata:
       m_Items: []
+  - m_Id: 791820188553216
+    m_Key: cards.poor
+    m_Metadata:
+      m_Items: []
   - m_Id: 1453752370
     m_Key: cards.cap
     m_Metadata:
@@ -613,6 +617,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 758828587450389
     m_Key: card.name.medic
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758829000000001
+    m_Key: card.name.reaper
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758829000000002
+    m_Key: card.name.beaver
     m_Metadata:
       m_Items: []
   - m_Id: 1453752441
@@ -1515,18 +1527,6 @@ MonoBehaviour:
     m_Key: hud.resume
     m_Metadata:
       m_Items: []
-  - m_Id: 322623555141638
-    m_Key: hud.skillCamera
-    m_Metadata:
-      m_Items: []
-  - m_Id: 322623555141639
-    m_Key: hud.on
-    m_Metadata:
-      m_Items: []
-  - m_Id: 322623555141640
-    m_Key: hud.off
-    m_Metadata:
-      m_Items: []
   - m_Id: 322623555141641
     m_Key: hud.graphics
     m_Metadata:
@@ -1651,6 +1651,14 @@ MonoBehaviour:
     m_Key: card.story.medic
     m_Metadata:
       m_Items: []
+  - m_Id: 758829000000003
+    m_Key: card.story.reaper
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758829000000004
+    m_Key: card.story.beaver
+    m_Metadata:
+      m_Items: []
   - m_Id: 350825027633159
     m_Key: card.story.startgold
     m_Metadata:
@@ -1757,6 +1765,18 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 761785643073544
     m_Key: round.dragged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141638
+    m_Key: hud.skillCamera
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141639
+    m_Key: hud.on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141640
+    m_Key: hud.off
     m_Metadata:
       m_Items: []
   - m_Id: 378863048097792

@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Lady Frost's skills, presentation only (Docs/design/BATTLE.md, Bà Sương; ported from Docs/ui-mockups/dragon-palm.js).
-// Cast, Mưa băng: she tosses her umbrella up as she stands; it opens out huge and glides to the cat house, a sleet of
+// Cast, Mưa băng: she turns once as she stands and tosses her umbrella up; it opens out huge and glides to the cat house, a sleet of
 // ice needles and snow falling under it, a cold light in its canopy, glitter behind it and frost on the ground; every
 // cat the rain touches freezes for the upgrade's seconds. Over the cat house it shrinks away, pops back into her paw
 // and she sits. Passive, Tia băng: now and then, from her chair, she levels the umbrella like a lance and a beam of ice
@@ -296,25 +296,13 @@ public sealed class FrostSkills : MonoBehaviour
         _frostEdge.startColor = _frostEdge.endColor = SkillFx.Hex(0xeefaff, .3f * lay);
     }
 
-    const float ShotBack = .5f;    // seconds from the umbrella's end to the battle's own view
-
-    // Level with her from the side; as the umbrella leaves, round to the battle's own angle and along the lane with it;
-    // the rain over, on to the battle's view, the angle never changing again.
+    // From the side until the umbrella has left, then it cuts to the battle's view.
     void LateUpdate()
     {
-        if (!Following || _t < 0f) return;
-        var c = _clip;
-        float t = _t;
-        if (t >= c.gone + ShotBack) { EndShot(); return; }
-        float f = SkillFx.Smooth(c.toss - .1f, c.apex + .25f, t);
-        float along = 0f;
-        for (int i = -3; i <= 3; i++) along += UmbrellaAt(t + i * .1f).z / 7f;   // evened out, so the camera starts and stops softly
-        var focus = Vector3.Lerp(Local(transform.position) + Vector3.up * .35f, new Vector3(40f, 4f, along), f);
-        Vector3 home = _shot.Home.eulerAngles;
-        var rotation = Quaternion.Euler(Mathf.LerpAngle(8f, home.x, f), Mathf.LerpAngle(home.y - 45f, home.y, f), 0f);
-        float far = 4f * Mathf.Pow(34f / 4f, f) * Mathf.Max(1f, 1.48f / _shot.Camera.aspect);
-        _shot.Place(_island.TransformPoint(focus) - rotation * Vector3.forward * far, rotation, Mathf.Lerp(34f, _shot.HomeFov, f),
-            SkillFx.Smooth(c.glideEnd - .2f, c.gone + ShotBack, t));
+        if (!Following) return;
+        float cut = _clip.toss + SkillShot.CutAfter;
+        if (_t < 0f || _t >= cut) { EndShot(); return; }
+        _shot.Close(_island, transform.position, new Vector3(0f, .42f, .05f), new Vector3(2.1f, .35f, 2.1f), new Vector3(2.9f, .1f, 1.5f), _t / cut);
     }
 
     public void EndShot() => _shot.End();

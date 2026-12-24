@@ -7,14 +7,10 @@ public enum TroopRole
     Defensive,   // holds its post, fights what comes near, returns when the threat is gone
 }
 
-// One fighting body in a card battle. Movement and collision come from DynamicUnit; this only decides
-// where to go and what to hit.
-public class Troop : DynamicUnit, IDealsDamage, IDefended
+// One fighting body in a card battle: where it goes, on the squares of the board (BattleBoard), and what it hits.
+public class Troop : Unit, IDealsDamage, IDefended
 {
     const float RescanInterval = 0.25f;
-    // Held up: walking yet covering under this share of its pace, for this long. Only then does a barrier in the way
-    // become worth biting.
-    const float StallPace = 0.25f;
     const float StuckAfter = 0.6f;
     const float LeashFactor = 1.5f;   // a defender gives up a target this many sight-radii from its post
     const float ProvokedReach = 3f;   // sight multiple out to which an attacker it was hit by stays in its view
@@ -44,10 +40,6 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
 
     static readonly List<Troop> All = new List<Troop>();
     const float GroupLink = 4f;        // defenders posted this close to one another fight as one group
-    Vector3 _chaseStep;
-    float _repath;
-
-    const float RepathInterval = 0.3f;
 
     const float WaypointReach = 1.5f;
 
@@ -98,15 +90,14 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
 
     // Up on a hut of the base as a defender (BattleWorld.PostDefender): it never walks, shoots only what is within its
     // reach, and is out of reach of melee blows and ground slams, which do not climb up there; shots still find it.
-    // Its body leaves the collision world, so nothing on the deck below shoves it off.
+    // It holds no square of the board.
     bool _perched;
     public bool Perched => _perched;
 
     public void Perch()
     {
         _perched = true;
-        var b = GetComponent<CollisionBody>();
-        if (b != null) b.enabled = false;
+        LeaveBoard();
     }
 
     public static bool IsPerched(IDamageable d) => d is Component c && c != null && c.GetComponent<Troop>() is Troop t && t._perched;
@@ -119,11 +110,8 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
     public override int Team => _health != null ? _health.Team : Teams.Universal;
     public override IDamageableConfig DamageableConfig => _health;
     public override IStat MaxHpStat => _maxHp;
-    protected override float MoveSpeed => _stats != null ? _stats.speed : 0f;
-    protected override float AttackSpeed => 1f;
-    protected override float Mass => _stats != null ? _stats.mass : 1f;
-    public override float Recovery => 0f;
-    public override float AttackPower => _stats != null ? _stats.damage * Power : 0f;
+    float MoveSpeed => _stats != null ? _stats.speed : 0f;
+    public float AttackPower => _stats != null ? _stats.damage * Power : 0f;
     float Power => _attack != null ? _attack.Power : 1f;
     public DamageKind DamageKind => _stats != null ? _stats.damageKind : DamageKind.Physical;
     public float Armor => _stats != null ? _stats.armor : 0f;
@@ -158,11 +146,7 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
         // It comes in facing the other side's base, not the unit's default (+x), so it does not turn on the spot.
         if (world != null) troop.Face((team == Teams.Player ? world.EnemyBasePosition : world.PlayerBasePosition) - at);
 
-        var body = go.AddComponent<CollisionBody>();
-        body.SetRadius(stats.bodyRadius);
-        body.SetAirborne(stats.flying);
-        body.SetFaction(team);
-
+        troop.BodyRadius = stats.bodyRadius;
         troop._self = go.AddComponent<Damageable>();
         troop._self.SetHitRadius(stats.bodyRadius);
 
@@ -217,6 +201,7 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
         }
         if (!shoots && stats.splash > 0f)
             fire = t => troop.StartCoroutine(troop.Smash(stats.damage * troop.Power, stats.splash * BattleWorld.Tile));
+        else if (!shoots && stats.sweep > 0f) fire = _ => troop.Sweep(stats.damage * troop.Power, stats.sweep * BattleWorld.Tile);
         // A flyer is the same troop drawn up in the air: everything it is drawn with goes up, so do its shots.
         float lift = stats.flying ? FlyHeight : 0f;
         if (stats.flying)
@@ -314,13 +299,13 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
     IDamageable Nearby()
     {
         var target = FindTarget();
-        if (target == null || Gap(target, transform.position) - BodyRadius > _stats.range * BattleWorld.Tile) return null;
+        if (target == null || !InReach(target)) return null;
         Face(target.Position - transform.position);
         return target;
     }
 
     // A skill with a move of its own in place of a blow. The figure plays it and tells its beats.
-    bool OwnMove => HasSkill && _stats.skill.kind is SkillKind.Feast or SkillKind.Growth or SkillKind.Pierce or SkillKind.Swallow && _figure != null && _figure.Cast != null;
+    bool OwnMove => HasSkill && _stats.skill.kind is SkillKind.Feast or SkillKind.Growth or SkillKind.Pierce or SkillKind.Swallow or SkillKind.Whirl && _figure != null && _figure.Cast != null;
     bool SkillReady => OwnMove && _mana >= _stats.skill.mana;
 
     void UseSkill()
@@ -333,9 +318,15 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
             SkillKind.Feast => Serve,
             SkillKind.Pierce => Pierce,
             SkillKind.Swallow => Lash,
+            SkillKind.Whirl => Whirl,
             _ => (_, __) => Grow(),
         });
     }
+
+    // Each beat is one cut, at every foe round about.
+    void Whirl(int beat, int beats) =>
+        Harm.Area(transform.position, BodyRadius + _stats.skill.reach * BattleWorld.Tile, Team, AttackPower * _stats.skill.damage,
+            DamageKind, this, _stats.hitsAir);
 
     // The great throw goes at the move's last beat, at the one it was drawn on, or, with that one gone, the nearest in reach.
     // With none there nothing is thrown.
@@ -370,7 +361,7 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
         way.y = 0f;
         Harm.Deal(foe, amount, this);
         if (!foe.IsAlive) Fed();
-        else if (prey != null) prey._self.ApplyKnockback(way.normalized * LashShove);
+        else if (prey != null) prey.Shove(way.normalized * LashShove);
     }
 
     void Fed()
@@ -404,6 +395,12 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
         _mana = 0f;
         if (_figure != null) _figure.Primed = false;
         Vector3 from = transform.position, to = SlipSpot(source, out Vector3 at);
+        if (_cell != BattleBoard.None)
+        {
+            LeaveBoard();
+            Claim(to);
+            to = _cell != BattleBoard.None ? new Vector3(Board.At(_cell).x, from.y, Board.At(_cell).z) : from;
+        }
         _world.SetDoll(this, _stats.skill.doll, _self.MaxHp * _stats.skill.dollHealth);
         SpawnSmoke.At(from, SlipPuff);
         transform.position = to;
@@ -411,7 +408,8 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
         _attack.Break();
         _target = null;
         _locked = _onBuilding = false;
-        _rescan = _repath = 0f;
+        _rescan = _ask = 0f;
+        _shoved = Vector3.zero;
         Face(at - to);
         if (_figure == null) return;
         _figure.transform.rotation = Quaternion.LookRotation(FacingDir);
@@ -460,7 +458,7 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
             t._target = _self;
             t._locked = true;
             t._onBuilding = false;
-            t._repath = 0f;
+            t._ask = 0f;
             t._attack.Redirect(was, _self);
         }
         foreach (var s in _world.Structures)
@@ -468,7 +466,7 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
     }
 
     // What it throws lies where it came down until it has walked over to it; it has nothing else to fight with.
-    const float FetchReach = 0.25f;
+    const float FetchReach = 0.75f;   // in squares: from the middle of any square to anywhere in it
     ThrownAxe _axe;
 
     void Hurl(IDamageable target)
@@ -485,15 +483,9 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
     {
         _attack.Tick(null, false, dt);
         if (!_axe.Lies) return;
-        Vector3 off = _axe.Spot - transform.position;
-        off.y = 0f;
         // Held off it by the crowd, its arm grows as long as it takes.
-        if (!_perched && off.magnitude > BodyRadius + FetchReach + (Stuck ? _stalled : 0f))
-        {
-            Move(Chase(_axe.Spot, dt));
-            _walked = true;
-            return;
-        }
+        if (!_perched && !WalkTo(_axe.Spot, Board.Side * FetchReach + _waited, dt)) return;
+        _waited = 0f;
         _axe.Take();
         _axe = null;
         _figure.Unarmed = false;
@@ -509,7 +501,7 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
     void Serve(int beat, int beats)
     {
         var skill = _stats.skill;
-        var foe = Valid(_target) && Gap(_target, transform.position) - BodyRadius <= _stats.range * BattleWorld.Tile ? _target : Nearby();
+        var foe = Valid(_target) && InReach(_target) ? _target : Nearby();
         if (foe != null) Harm.Deal(foe, AttackPower * skill.damage, this);
         _self.Heal(AttackPower * skill.selfHeal / beats);
         if (beat % 3 == 0) HitSpark.Healed(transform.position, Height);
@@ -579,7 +571,7 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
         _maxHp.BaseValue = _stats.hp * health;
         _attack.Power = power;
         _self.SetHitRadius(_stats.bodyRadius * size);
-        if (body != null) body.SetRadius(_stats.bodyRadius * size);
+        BodyRadius = _stats.bodyRadius * size;
     }
 
     float _frozen, _frozenHurt;   // seconds left in ice, and the share of damage it takes on top meanwhile
@@ -607,16 +599,26 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
         if (!Frozen && _figure != null) _figure.Frozen = false;
     }
 
-    protected override void Update()
+    void Update()
     {
+        Velocity = Vector3.zero;
+        Marching = false;
         if (_stats != null && _self != null && _self.IsAlive && _world != null && _world.Playing)
         {
             if (_grown > 0f && (_grown -= Time.deltaTime) <= 0f) WearOff();
+            if (_cell == BattleBoard.None && !_perched) Settle();
             if (Frozen) Thaw(Time.deltaTime);
-            else Think();
+            else if (_shoved != Vector3.zero) Slide(Time.deltaTime);
+            else if (_perched || _cell != BattleBoard.None) Think();
         }
-        base.Update();
         Climb();
+    }
+
+    void Slide(float dt)
+    {
+        Vector3 step = Vector3.ClampMagnitude(_shoved, ShoveSpeed * dt);
+        transform.position += step;
+        _shoved = _shoved.sqrMagnitude <= step.sqrMagnitude + 1e-8f ? Vector3.zero : _shoved - step;
     }
 
     // Over a wall of its own side's it climbs: its figure goes up and over in an arc, to the wall's top, as its body
@@ -640,26 +642,12 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
         _figure.transform.localPosition = Vector3.up * (t < 0f ? step : Mathf.Sin(t * Mathf.PI) * _world.BarrierHeight);
     }
 
-    float _stalled;    // seconds it has walked without getting anywhere
-    bool _walked;      // it was walking last frame
-    Vector3 _lastAt;
-    bool Stuck => _stalled >= StuckAfter;
-
     void Think()
     {
         if (_standsFor != null) DrawFire();
         if (_doll) return;
         float dt = Time.deltaTime;
         if (_deploying > 0f) { _deploying -= dt; return; }
-
-        if (_walked)
-        {
-            Vector3 moved = transform.position - _lastAt;
-            moved.y = 0f;
-            _stalled = moved.magnitude < MoveSpeed * dt * StallPace ? _stalled + dt : 0f;
-        }
-        _walked = false;
-        _lastAt = transform.position;
 
         // Mid-swing it stands its ground and finishes the blow, to the end of the animation, not just the hit.
         if (_attack.Swinging || _attack.MidVolley)
@@ -673,6 +661,7 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
             _attack.Tick(null, false, dt);
             return;
         }
+        if (_world.AtEase) { _attack.Tick(null, false, dt); return; }
         if (_axe != null) { Fetch(dt); return; }
 
         // Until its first blow the troop keeps choosing again, flyers it can reach first, then the nearest, out of
@@ -680,21 +669,21 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
         // end: until it is gone or out of view. Striking a building holds it only while no hostile troop is in view:
         // one that is draws it off the building.
         _rescan -= dt;
+        if (_shutFor > 0f && (_shutFor -= dt) <= 0f) _shut = null;
         if (InYard) { _target = null; _locked = false; _onBuilding = false; }
         else if (!Valid(_target) || (!_locked && _rescan <= 0f))
         {
             var next = _onBuilding && Valid(_target) ? FindTarget(troopsOnly: true) ?? _target : FindTarget();
-            if (next != _target) { _locked = false; _onBuilding = false; _repath = 0f; }
+            // With no room round the only one in sight, it goes for one further off.
+            if (_world.TroopsOnly && next != null && ReferenceEquals(next, _shut) && !_perched) next = NearestFoe()?._self ?? next;
+            if (next != _target) { _locked = false; _onBuilding = false; _ask = 0f; }
             _target = next;
             _rescan = RescanInterval;
         }
 
         if (_target != null)
         {
-            Vector3 to = _target.Position - transform.position;
-            to.y = 0f;
-            float gap = Gap(_target, transform.position) - BodyRadius;
-            bool inReach = gap <= _stats.range * BattleWorld.Tile;
+            bool inReach = _perched ? InReach(_target) : Close(_target, dt);
 
             if (inReach) AimAt(_target);
             if (inReach && SkillReady)
@@ -708,11 +697,6 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
                 _onBuilding = IsStructure(_target);
                 _locked = !_onBuilding;
             }
-            else if (!_perched)
-            {
-                Move(Chase(ApproachPoint(_target), dt));
-                _walked = true;
-            }
             return;
         }
         _attack.Tick(null, false, dt);
@@ -724,21 +708,15 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
             if (_world.TroopsOnly && foe == null) return;   // the fight is won: it stands where it is
             if (_waypoint.HasValue)
             {
-                Vector3 left = _waypoint.Value - transform.position;
-                left.y = 0f;
-                if (left.sqrMagnitude <= WaypointReach * WaypointReach) _waypoint = null;
+                if (Off(_waypoint.Value, transform.position) > WaypointReach) { WalkTo(_waypoint.Value, WaypointReach, dt); return; }
+                _waypoint = null;
             }
-            Move(_waypoint.HasValue
-                ? _world.RouteDirection(_waypoint.Value, transform.position, BodyRadius)
-                : foe != null ? Chase(foe.transform.position, dt)
-                : _world.AdvanceDirection(Team, transform.position, BodyRadius));
-            _walked = true;
+            var goal = foe != null ? foe._self : HostileBase;
+            if (goal != null) WalkTo(goal, dt);
         }
         else
         {
-            Vector3 home = _post - transform.position;
-            home.y = 0f;
-            if (home.sqrMagnitude > 0.25f) Move(Flat(home));
+            WalkTo(_post, Board.Side * FetchReach, dt);
         }
     }
 
@@ -750,7 +728,20 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
         if (_figure != null) _figure.TargetOff = to.magnitude;
     }
 
-    void OnDestroy() => All.Remove(this);
+    void OnDestroy()
+    {
+        All.Remove(this);
+        LeaveBoard();
+    }
+
+    Damageable HostileBase
+    {
+        get
+        {
+            var s = Team == Teams.Player ? _world.EnemyBase : _world.PlayerBase;
+            return s != null && s.Health.IsAlive ? s.Health : null;
+        }
+    }
 
     // The hostile troop nearest it anywhere on the field.
     Troop NearestFoe()
@@ -761,6 +752,7 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
         {
             if (t == null || t.Team == Team || !t._self.IsAlive || !Reachable(t._self)) continue;
             float d = (t.transform.position - transform.position).sqrMagnitude;
+            if (ReferenceEquals(t._self, _shut)) d += LeftAside;
             if (d < nearest) (best, nearest) = (t, d);
         }
         return best;
@@ -783,14 +775,25 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
         SmashAt(at + FacingDir * BlowAhead, damage, radius);
     }
 
+    // Whom a blow at more than one can hurt.
+    bool Catches(IDamageable d) =>
+        d != null && d.IsAlive && d.Team != Teams.Universal && (_stats.hitsAir || !IsFlying(d)) && !IsPerched(d);
+
+    // All before it, out to that far from its body.
+    void Sweep(float damage, float reach)
+    {
+        CombatWorld.Instance.Overlap(transform.position, BodyRadius + reach, Team, Struck);
+        foreach (var d in Struck)
+            if (Catches(d) && Vector3.Dot(FacingDir, d.Position - transform.position) > 0f) Harm.Deal(d, damage, this);
+    }
+
     void SmashAt(Vector3 at, float damage, float radius)
     {
         at.y = 0f;
-        CombatWorld.Instance.Rebuild();
         CombatWorld.Instance.Overlap(at, radius, Team, Struck);
         foreach (var d in Struck)
         {
-            if (d == null || !d.IsAlive || d.Team == Teams.Universal || IsFlying(d) && !_stats.hitsAir || IsPerched(d)) continue;
+            if (!Catches(d)) continue;
             Harm.Deal(d, damage * Harm.Fade(d, at, radius, 0.5f), this);
         }
         BlastMark.Show(at, radius, Dust);
@@ -830,52 +833,224 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
         foreach (var t in group) t.See(attacker);
     }
 
-    // Straight at the target when nothing is in the way; otherwise along a path, so a river is walked round by
-    // its bridge instead of stared across.
-    // Where to stand to hit a target: on the near side of it, at striking distance off its outline (a square
-    // base's walls, a round body's rim). A melee troop whose spot is already taken by a friend closer in takes the
-    // nearest free spot beside it along the outline, one model's width at a time, never further than a quarter of
-    // the way round: a second attacker comes up alongside the first instead of shoving it from behind or walking
-    // round the back.
-    Vector3 ApproachPoint(IDamageable target)
-    {
-        Vector3 centre = target.Position;
-        if (_stats.timing.projectileSpeed > 0f) return centre;   // a shooter stops at range, not on a spot
-        Vector3 local = transform.position - centre;
-        local.y = 0f;
-        if (local.sqrMagnitude < 1e-6f) return centre;
-        float stand = BodyRadius + _stats.range * BattleWorld.Tile * 0.5f;
-        float myGap = Gap(target, transform.position);
-        float step = BodyRadius * 4f;   // the model is wider than its body
-        Vector2 half = RectHalf(target);
+    // ---- standing and walking: on the squares of the board (BattleBoard).
 
-        if (half.x > 0f)
-        {
-            Vector2 h = half + Vector2.one * stand;
-            float start = RectParam(local, h);
-            for (float d = 0f; d <= h.x + h.y; d += step)
-                foreach (float side in d == 0f ? Once : BothWays)
-                {
-                    Vector3 spot = centre + RectPoint(start + d * side, h);
-                    if (!SpotTaken(spot, target, myGap)) return spot;
-                }
-        }
-        else
-        {
-            float ring = target.HitRadius + stand;
-            Vector3 away = local.normalized;
-            float angleStep = Mathf.Rad2Deg * step / ring;
-            for (float angle = 0f; angle <= 90f; angle += angleStep)
-                foreach (float side in angle == 0f ? Once : BothWays)
-                {
-                    Vector3 spot = centre + Quaternion.Euler(0f, angle * side, 0f) * away * ring;
-                    if (!SpotTaken(spot, target, myGap)) return spot;
-                }
-        }
-        return centre;
+    const float Lean = 0.3f;         // how far out of the middle of its square it steps to close with its foe
+    const float AskAgain = 0.15f;    // held up, it looks for a way this often
+    const float Patience = 0.4f;     // held up this long, it goes round those it was waiting for
+    const float ShutFor = 1f;        // a foe with no way to it is left aside this long for any other
+    const float LeftAside = 50000f;  // how far off it is then counted, squared
+    const float QueueNear = 3f;      // squares
+    const float ShoveSpeed = 4f;
+
+    BattleBoard Board => _world.Board;
+    int _cell = BattleBoard.None;    // its square
+    int _left = BattleBoard.None;    // the one it is coming out of: still its own until it is nearer the next
+    float _ask, _waited;             // seconds until it looks for a way again, and since it last had one
+    IDamageable _shut;
+    float _shutFor;
+    Vector3 _shoved;                 // how far it has still to slide
+
+    public Vector3 Velocity { get; private set; }
+    public Vector3 FacingDir { get; private set; } = Vector3.right;
+    public float BodyRadius { get; private set; }
+
+    // Walking on, so its square will soon be free.
+    public bool Marching { get; private set; }
+
+    // Held up for long enough that a barrier in the way becomes worth biting.
+    bool Stuck => _waited >= StuckAfter;
+
+    public void Face(Vector3 way)
+    {
+        way.y = 0f;
+        if (way.sqrMagnitude > 1e-6f) FacingDir = way.normalized;
     }
 
-    static readonly float[] Once = { 1f }, BothWays = { 1f, -1f };
+    // Put down at a spot. Its square there is taken when it next has to move: before a fight there are none.
+    public void PutAt(Vector3 at)
+    {
+        LeaveBoard();
+        transform.position = at;
+    }
+
+    void LeaveBoard()
+    {
+        if (_world == null || Board == null) return;
+        Board.Leave(this, _cell);
+        Board.Leave(this, _left);
+        _cell = _left = BattleBoard.None;
+    }
+
+    // Everyone's at once, or the first to walk would take the square another is standing in.
+    static void Settle()
+    {
+        foreach (var t in All)
+            if (t != null && t._cell == BattleBoard.None && !t._perched && t._self.IsAlive && t._world != null) t.Claim(t.transform.position);
+    }
+
+    bool Claim(Vector3 near)
+    {
+        int cell = Board.Free(near, this);
+        if (cell == BattleBoard.None || !Board.Take(this, cell)) return false;
+        if (cell != _cell) Board.Leave(this, _cell);
+        if (cell != _left) Board.Leave(this, _left);
+        (_cell, _left) = (cell, BattleBoard.None);
+        return true;
+    }
+
+    // Pushed by a blow, this far over the ground. Far enough, and it comes down in a free square there; a light one only
+    // knocks it off its stand for a moment.
+    public void Shove(Vector3 by)
+    {
+        by.y = 0f;
+        if (_perched || _cell == BattleBoard.None) return;
+        if (by.magnitude < Board.Side * 0.5f) { _shoved = by; return; }
+        float far = BattleWorld.ClearWay(transform.position, by.normalized, by.magnitude, Team);
+        if (Claim(transform.position + by.normalized * far)) _shoved = Vector3.Scale(Board.At(_cell) - transform.position, new Vector3(1f, 0f, 1f));
+    }
+
+    // Carried along by the wind.
+    public void Drift(Vector3 by)
+    {
+        if (!BattleWorld.Stands(transform.position + by, Team)) return;
+        transform.position += by;
+        if (_cell != BattleBoard.None && Board.CellOf(transform.position) != _cell) Claim(transform.position);
+    }
+
+    // Where it is walking to: within reach of a target, or this near a spot.
+    IDamageable _goal;
+    Troop _goalTroop;
+    Vector2 _goalHalf;
+    Vector3 _goalSpot;
+    float _goalNear;
+
+    bool WalkTo(IDamageable target, float dt)
+    {
+        if (!ReferenceEquals(target, _goal))
+        {
+            _goal = target;
+            _goalTroop = (target as Component)?.GetComponent<Troop>();
+            _goalHalf = RectHalf(target);
+        }
+        _goalSpot = target.Position;
+        return Walk(dt);
+    }
+
+    bool WalkTo(Vector3 spot, float near, float dt)
+    {
+        _goal = null;
+        (_goalSpot, _goalNear) = (spot, near);
+        return Walk(dt);
+    }
+
+    // Whether a square is one it is walking to.
+    public bool There(int cell) => _goal != null ? Reaches(_goal, _goalTroop, _goalHalf, cell) : Off(Board.At(cell), _goalSpot) <= _goalNear;
+
+    // One step on. True once it stands where it was going.
+    bool Walk(float dt)
+    {
+        // Past half way into its square it may turn to the next: so it cuts the corners and never stops on the way.
+        if (_left == BattleBoard.None)
+        {
+            if (There(_cell))
+            {
+                _waited = 0f;
+                return Step(Board.At(_cell), dt);
+            }
+            _ask -= dt;
+            if (_ask <= 0f)
+            {
+                int next = Board.Next(this, _cell, _goalSpot, _waited < Patience, out bool arrives);
+                if (!arrives && _goalTroop != null && _goal != null) (_shut, _shutFor) = (_goal, ShutFor);
+                // No room at its foe and right behind those who have it: it waits there for its turn.
+                if (!arrives && Off(Board.At(_cell), _goalSpot) <= Board.Side * QueueNear) next = _cell;
+                if (next != _cell && Board.Take(this, next))
+                {
+                    (_left, _cell) = (_cell, next);
+                    _ask = _waited = 0f;
+                }
+                else _ask = AskAgain;
+            }
+        }
+        // Held up it goes on to the middle of its square, but takes no step back for it.
+        Vector3 middle = Board.At(_cell);
+        bool stands = _left == BattleBoard.None && Vector3.Dot(middle - transform.position, FacingDir) <= 0f || Step(middle, dt);
+        Marching = !stands;
+        if (stands) _waited += dt;
+        return false;
+    }
+
+    // Straight on toward a spot. True when it is there.
+    bool Step(Vector3 to, float dt)
+    {
+        Vector3 at = transform.position, way = new Vector3(to.x - at.x, 0f, to.z - at.z);
+        float left = way.magnitude, go = MoveSpeed * dt;
+        bool there = left <= Mathf.Max(go, 1e-3f);
+        if (there) transform.position = at + way;
+        else
+        {
+            way /= left;
+            transform.position = at + way * go;
+            Velocity = way * MoveSpeed;
+            Face(way);
+        }
+        if (_left != BattleBoard.None && Off(transform.position, Board.At(_cell)) <= Off(transform.position, Board.At(_left)))
+        {
+            Board.Leave(this, _left);
+            _left = BattleBoard.None;
+        }
+        return there;
+    }
+
+    static float Off(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
+
+    // Whether it hits a target from where it stands: one in a square beside its own always, whatever the size of the two;
+    // further off, by its range, from edge to edge.
+    bool InReach(IDamageable target) => _perched || _cell == BattleBoard.None
+        ? Gap(target, transform.position) - BodyRadius <= Range
+        : _left == BattleBoard.None && Reaches(target, (target as Component)?.GetComponent<Troop>(), RectHalf(target), _cell);
+
+    float Range => _stats.range * BattleWorld.Tile;
+
+    bool Reaches(IDamageable target, Troop troop, Vector2 half, int cell)
+    {
+        if (troop != null && Board.Beside(cell, troop._cell)) return true;
+        float gap = Gap(target, Board.At(cell), half);
+        return gap - BodyRadius <= Range || troop == null && gap <= Board.Side * 0.9f;
+    }
+
+    // Up to its target: to a square it reaches it from, then, one that strikes hand to hand, a little out of the middle of it
+    // to close with the other. Once it is striking it stands. True when it can strike.
+    bool Close(IDamageable target, float dt)
+    {
+        if (!InReach(target)) { WalkTo(target, dt); return false; }
+        _waited = 0f;
+        Vector3 stand = Stand(target);
+        if (_locked)
+        {
+            if (Off(transform.position, stand) > Lean * 0.5f) Step(stand, dt);
+            return true;
+        }
+        return Step(stand, dt);
+    }
+
+    Vector3 Stand(IDamageable target)
+    {
+        Vector3 mine = Board.At(_cell);
+        if (_stats.timing.projectileSpeed > 0f) return mine;
+        var foe = (target as Component)?.GetComponent<Troop>();
+        Vector3 at = foe != null && foe._cell != BattleBoard.None ? Board.At(foe._cell) : target.Position;
+        Vector2 half = RectHalf(target);
+        if (half.x > 0f) at = new Vector3(Mathf.Clamp(mine.x, at.x - half.x, at.x + half.x), 0f, Mathf.Clamp(mine.z, at.z - half.y, at.z + half.y));
+        Vector3 way = at - mine;
+        way.y = 0f;
+        float off = way.magnitude, over = off - (half.x > 0f ? 0f : target.HitRadius) - BodyRadius - Range * 0.5f;
+        if (over <= 0f || off < 1e-3f) return mine;
+        // Two that fight each other come half the way each.
+        if (foe != null && ReferenceEquals(foe._target, _self) && foe._stats.timing.projectileSpeed <= 0f) over *= 0.5f;
+        return mine + way / off * Mathf.Min(over, Lean);
+    }
 
     // Where it will be standing so many seconds from now, as far as can be told: it walks its way on, turns to what comes
     // into its view, and stays where it gets to grips with it. Hostile troops are taken to keep walking as they do now.
@@ -885,7 +1060,7 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
         Vector3 at = transform.position;
         if (_doll || _perched || Fighting || _onBuilding && Valid(_target)) return at;
         if (_axe != null) return Vector3.MoveTowards(at, new Vector3(_axe.Spot.x, at.y, _axe.Spot.z), MoveSpeed * seconds);
-        float range = _stats.range * BattleWorld.Tile;
+        float range = Mathf.Max(Range, _world.Board.Side - 2f * BodyRadius);
         Vector3? waypoint = _waypoint;
         for (float t = Mathf.Max(0f, _deploying, _frozen); t < seconds; t += ForecastStep)
         {
@@ -907,99 +1082,27 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
 
             if (waypoint.HasValue && new Vector2(waypoint.Value.x - at.x, waypoint.Value.z - at.z).magnitude <= WaypointReach) waypoint = null;
             Vector2 way = nearest < Sight ? Flat(toward)
-                : _role != TroopRole.Offensive || _world.TroopsOnly && NearestFoe() == null ? Vector2.zero
-                : waypoint.HasValue ? _world.RouteDirection(waypoint.Value, at, BodyRadius)
-                : _world.AdvanceDirection(Team, at, BodyRadius);
-            way = Vector2.ClampMagnitude(way, 1f);
+                : _role != TroopRole.Offensive ? Vector2.zero
+                : waypoint.HasValue ? Flat(waypoint.Value - at)
+                : (_world.TroopsOnly ? NearestFoe()?._self : HostileBase) is Damageable ahead ? Flat(ahead.Position - at)
+                : Vector2.zero;
             at += new Vector3(way.x, 0f, way.y) * (MoveSpeed * Mathf.Min(ForecastStep, seconds - t));
         }
         return at;
     }
 
-    static float SquareHalf(IDamageable t) =>
-        t is Component c && c.TryGetComponent<BattleStructure>(out var s) ? s.SquareHalf : 0f;
-
     static Vector2 RectHalf(IDamageable t) =>
         t is Component c && c.TryGetComponent<BattleStructure>(out var s) ? s.RectHalf : Vector2.zero;
 
     // How far a point is from a target's outline: its square's (or the ship's oblong's) walls, or its round body's rim.
-    static float Gap(IDamageable t, Vector3 from)
+    static float Gap(IDamageable t, Vector3 from) => Gap(t, from, RectHalf(t));
+
+    static float Gap(IDamageable t, Vector3 from, Vector2 half)
     {
         Vector3 d = from - t.Position;
-        Vector2 half = RectHalf(t);
         if (half.x <= 0f) return new Vector2(d.x, d.z).magnitude - t.HitRadius;
         float dx = Mathf.Max(Mathf.Abs(d.x) - half.x, 0f), dz = Mathf.Max(Mathf.Abs(d.z) - half.y, 0f);
         return Mathf.Sqrt(dx * dx + dz * dz);
-    }
-
-    // An oblong of half sizes h (x across, y along z) walked round from its (h.x, -h.y) corner, as the square below:
-    // the distance along it of the point nearest a position, and the point a distance along it.
-    static float RectParam(Vector3 p, Vector2 h)
-    {
-        float x = Mathf.Clamp(p.x, -h.x, h.x), z = Mathf.Clamp(p.z, -h.y, h.y);
-        if (Mathf.Abs(p.x) * h.y >= Mathf.Abs(p.z) * h.x)
-            return p.x >= 0f ? z + h.y : 2f * h.y + 2f * h.x + h.y - z;
-        return p.z >= 0f ? 2f * h.y + h.x - x : 4f * h.y + 2f * h.x + h.x + x;
-    }
-
-    static Vector3 RectPoint(float s, Vector2 h)
-    {
-        s = Mathf.Repeat(s, 4f * (h.x + h.y));
-        if (s < 2f * h.y) return new Vector3(h.x, 0f, s - h.y);
-        s -= 2f * h.y;
-        if (s < 2f * h.x) return new Vector3(h.x - s, 0f, h.y);
-        s -= 2f * h.x;
-        if (s < 2f * h.y) return new Vector3(-h.x, 0f, h.y - s);
-        s -= 2f * h.y;
-        return new Vector3(s - h.x, 0f, -h.y);
-    }
-
-    // A square of half side h walked round from its (h, -h) corner: the distance along it of the point nearest
-    // a position, and the point a distance along it.
-    static float SquareParam(Vector3 p, float h)
-    {
-        float x = Mathf.Clamp(p.x, -h, h), z = Mathf.Clamp(p.z, -h, h);
-        if (Mathf.Abs(p.x) >= Mathf.Abs(p.z))
-            return p.x >= 0f ? z + h : 5f * h - z;
-        return p.z >= 0f ? 3f * h - x : 7f * h + x;
-    }
-
-    static Vector3 SquarePoint(float s, float h)
-    {
-        s = Mathf.Repeat(s, 8f * h);
-        if (s < 2f * h) return new Vector3(h, 0f, s - h);
-        if (s < 4f * h) return new Vector3(3f * h - s, 0f, h);
-        if (s < 6f * h) return new Vector3(-h, 0f, 5f * h - s);
-        return new Vector3(s - 7f * h, 0f, -h);
-    }
-
-    // A friend standing on the spot, nearer the target than this one: it got there first.
-    bool SpotTaken(Vector3 spot, IDamageable target, float myGap)
-    {
-        foreach (var t in All)
-        {
-            if (t == null || t == this || t.Team != Team || t._self == null || !t._self.IsAlive) continue;
-            Vector3 d = t.transform.position - spot;
-            d.y = 0f;
-            float room = (BodyRadius + t.BodyRadius) * 2f;   // the models are wider than their bodies
-            if (d.sqrMagnitude < room * room && Gap(target, t.transform.position) < myGap) return true;
-        }
-        return false;
-    }
-
-    Vector2 Chase(Vector3 goal, float dt)
-    {
-        var path = GridPath.Instance;
-        Vector3 from = transform.position;
-        if (path == null || path.CanWalkStraight(from, goal, BodyRadius, Team)) { _repath = 0f; return Flat(goal - from); }
-
-        _repath -= dt;
-        if (_repath <= 0f)
-        {
-            _repath = RepathInterval;
-            if (!path.Steer(from, goal, BodyRadius, out _chaseStep)) _chaseStep = goal;
-        }
-        return Flat(_chaseStep - from);
     }
 
     float Sight => _stats.sight * BattleWorld.Tile;
@@ -1036,7 +1139,6 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
     // troopsOnly: buildings left out, for a troop striking one to look for a troop to turn to.
     IDamageable FindTarget(bool troopsOnly = false)
     {
-        CombatWorld.Instance.Rebuild();
         CombatWorld.Instance.Overlap(transform.position, Sight, Team, Buffer);
         _attackers.RemoveAll(a => a == null || !a.IsAlive);
         foreach (var a in _attackers) if (!Buffer.Contains(a)) Buffer.Add(a);
@@ -1058,6 +1160,7 @@ public class Troop : DynamicUnit, IDealsDamage, IDefended
             if (troopsOnly && structure) continue;
             if (_stats.priority == TargetPriority.StructuresFirst && !structure) score += 10000f;
             if (d is Component c && c.GetComponentInParent<BattleStructure>() is BattleStructure s && s.Loot) score += 100000f;   // loot comes last
+            if (ReferenceEquals(d, _shut)) score += LeftAside;
             if (IsFlying(d)) score -= 100000f;   // few things can reach a flyer, so whatever can, does
 
             if (score < bestScore) { bestScore = score; best = d; }

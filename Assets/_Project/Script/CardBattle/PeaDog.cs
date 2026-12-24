@@ -57,7 +57,6 @@ public class PeaDog : MonoBehaviour
 
     IDamageable Nearest()
     {
-        CombatWorld.Instance.Rebuild();
         CombatWorld.Instance.Overlap(transform.position, _stats.range * BattleWorld.Tile, _self.Team, Buffer);
         IDamageable best = null;
         float bestSq = float.MaxValue;
@@ -115,7 +114,6 @@ public class PeaShot : MonoBehaviour
         transform.position += _dir * step;
         _left -= step;
 
-        CombatWorld.Instance.Rebuild();
         CombatWorld.Instance.Overlap(transform.position, HitRadius, _team, Buffer);
         foreach (var d in Buffer)
         {

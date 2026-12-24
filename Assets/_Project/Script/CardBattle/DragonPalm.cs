@@ -37,7 +37,7 @@ public static class DragonPalm
             spot.y = 0f;
             Harm.Area(spot, main ? radius : small, team, (main ? stats.damage : stats.shrapnelDamage) * scale, DamageKind.Physical,
                 full: main ? stats.fullDamageWithin : 1f);
-        });
+        }, radius: radius);
         if (!cast) return false;
         mark = BattleVisual.Ring(parent, radius, Gold);
         mark.transform.position = at + Vector3.up * .04f;

@@ -19,7 +19,7 @@ public sealed class SettingsService : ISavable
         _save.Register(this);
     }
 
-    // The camera goes with every cast of an admiral's skill; off, only with the first one ever of each skill.
+    // An admiral's cast is seen up close, the battle slowed meanwhile. Off, only in the game's first match.
     public bool FollowSkills { get => _followSkills; set => Set(ref _followSkills, value); }
 
     // The collection shown as rows instead of a grid.

@@ -7,12 +7,13 @@ using UnityEngine.UIElements;
 // For a level's script: make the player play one card. The world stands still, everything dims but that card on
 // the hand bar, and the guide dog says to tap it; tapping it plays it as usual and lets the world run on. A card that is
 // placed on the map, once picked up, lifts the dimming and asks for a spot instead; put down again, it is back to
-// the card. spot: where on the map the arrow then points, if anywhere. Finishes once it has been played.
+// the card. spot: where on the map the arrow then points, if anywhere. still: as in GuideStage. Finishes once it has
+// been played.
 public static class TapCardGuide
 {
     public static async UniTask Run(CardBattleMatch match, string cardId, System.Func<string, VisualElement> faceOf,
                                     VisualElement root, CancellationToken ct, string tapKey = "guide.deploy",
-                                    string placeKey = "guide.place", Vector3? spot = null)
+                                    string placeKey = "guide.place", Vector3? spot = null, bool still = true)
     {
         await UniTask.WaitUntil(() => match.State == MatchState.Playing, cancellationToken: ct);
         int slot = match.Hand.SlotOf(cardId);
@@ -26,7 +27,7 @@ public static class TapCardGuide
         bool played = false;
         void OnPlayed(int s) { if (s == slot) played = true; }
         match.Hand.Played += OnPlayed;
-        using var stage = new GuideStage(match, root);
+        using var stage = new GuideStage(match, root, still: still);
         try
         {
             // The card can move as the HUD lays out: keep the light on it until it is tapped.

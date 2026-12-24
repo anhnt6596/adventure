@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 // A bite of food tossed through the air to a spot on the ground (the chef's skill). Down there, it is asked whether anyone
@@ -33,9 +32,9 @@ public class ThrownFood : MonoBehaviour
             Box(t, new Vector3(0f, 0.08f, 0f), new Vector3(1.1f, 0.24f, 0.2f), Sausage);
         },
     };
-    static readonly Stack<ThrownFood>[] Resting = { new Stack<ThrownFood>(), new Stack<ThrownFood>(), new Stack<ThrownFood>() };
+    static readonly LoosePool<ThrownFood> Pool = new LoosePool<ThrownFood>("ThrownFood");
 
-    int _dish;
+    Action<Transform> _dish;
     Vector3 _from, _to;
     float _age, _size;
     bool _down;
@@ -45,16 +44,10 @@ public class ThrownFood : MonoBehaviour
 
     public static void Toss(Vector3 from, Vector3 to, float size, Func<Vector3, bool> landed)
     {
-        int dish = UnityEngine.Random.Range(0, Dishes.Length);
-        ThrownFood food = null;
-        while (food == null && Resting[dish].Count > 0) food = Resting[dish].Pop();   // one resting in a scene since unloaded is gone
-        if (food == null)
-        {
-            food = new GameObject("ThrownFood") { layer = BattleVisual.Layer }.AddComponent<ThrownFood>();
-            food._dish = dish;
-            Dishes[dish](food.transform);
-        }
-        food.gameObject.SetActive(true);
+        var dish = Dishes[UnityEngine.Random.Range(0, Dishes.Length)];
+        var food = Pool.Take(out bool fresh, dish);
+        food._dish = dish;
+        if (fresh) dish(food.transform);
         food._from = from;
         food._to = new Vector3(to.x, size * 0.3f, to.z);
         food._size = size;
@@ -88,7 +81,6 @@ public class ThrownFood : MonoBehaviour
     void Rest()
     {
         _landed = null;
-        gameObject.SetActive(false);
-        Resting[_dish].Push(this);
+        Pool.Rest(this, _dish);
     }
 }

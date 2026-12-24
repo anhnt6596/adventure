@@ -50,6 +50,7 @@ public class FisherShip : MonoBehaviour
         ship._fishSlots[0].On = true;
         return ship;
     }
+    const float Waterline = WaterY;
     public static float Water => (WaterY - Deck) * _width;
     public static float CatchLength => CatchTime + LineLag;
     public BlockFigure Figure => _fishSlots[0].Fisher;

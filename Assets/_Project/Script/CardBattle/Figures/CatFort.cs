@@ -12,14 +12,15 @@ using UnityEngine;
 // troop-sized whatever the footprint. Its front is turned square to the grid toward whatever it is told to face:
 // the player's base.
 //
-// On a mixed island (Style) the base is that island's own, one of cat-forts.js's 18, at the mockup's size whatever
-// the footprint, painted in the island's paint; its two sentries then stand at the front corners of its yard.
+// On a mixed island (Style) the base is that island's own, one of cat-forts.js's 18, drawn for a square
+// StyledFor wide and as much smaller as its own is, painted in the island's paint; its two sentries then stand at the front corners of its yard.
 public class CatFort : MonoBehaviour
 {
     const float FlashTime = 0.08f;
     const float KingHeight = 0.65f;
     const float PennantFlap = 12f;
     const float Floor = 0.02f;
+    const float StyledFor = 3.6f;
     const float Inset = 0.38f;         // the box wall's middle line, from the square's middle
     const float Box = 0.08f;           // a wall box's side
     const float GateGap = 0.2f;        // wide enough for the troops coming out, no more
@@ -102,7 +103,7 @@ public class CatFort : MonoBehaviour
     bool Styled(Transform root, Style style)
     {
         var holder = Pivot("Model", root, Vector3.zero);
-        holder.localScale = Vector3.one / _width;
+        holder.localScale = Vector3.one / StyledFor;
         var model = FigureModel.Spawn($"CatFort{style.Number:00}", holder, style.Paint.linear);
         if (model == null)
         {

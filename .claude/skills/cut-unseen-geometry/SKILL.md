@@ -53,7 +53,7 @@ Derive the rules from that, by yourself. The user expects it without being told 
 - The water's depth texture stays fine (0.5 unit a texel): its foam and colour read it per pixel, so a coarse water
   mesh does not spoil the shore.
 - Small flat things (cobbles, pavers, flagstones, 1-2 cm tall) cast no shadow.
-- In Unity (CatIsland.cs, Bake), still boxes merge into one mesh per 16x16 square, per group (combat strip or
+- In Unity (CatIslandMix), still boxes merge into one mesh per 16x16 square, per group (combat strip or
   dressing), per casts/takes shadows and per detail.
   - Small details (under 0.6) go on layer 9, which the camera stops drawing at 60 (`layerCullDistances`), deep in
     the fog by then.

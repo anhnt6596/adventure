@@ -19,10 +19,10 @@ public static class OpeningSequence
     const float CardGap = 25f, TailTip = 21f;
     public static readonly string[] Starters = { "Chief", "Bang", "Frost" };   // the admirals to choose from, by name
 
-    public static async UniTask Run(VisualElement root, CameraRig rig, CardCollection cards, SettingsService settings,
+    public static async UniTask Run(VisualElement root, BattleCamera rig, CardCollection cards, SettingsService settings,
         string island, CancellationToken token)
     {
-        var camera = rig.GetComponent<Camera>();
+        var camera = rig.View;
         var overlay = new VisualElement();
         overlay.AddToClassList("kit");
         overlay.StretchToParentSize();
@@ -173,7 +173,7 @@ public static class OpeningSequence
     static async UniTask ChooseAdmiral(VisualElement root, OceanStage stage, DialogueBox box, CardCollection cards, CancellationToken token)
     {
         stage.Act(OceanStage.Mood.Salute);
-        RaiseSoon(stage, token).Forget();
+        BringSoon(stage, token).Forget();
         await stage.Travel(OceanStage.Choice, .9f, token);
         int chosen = await Pick(root, stage, token);
         string id = AdmiralFigure.CardOf(Starters[chosen]);
@@ -185,10 +185,10 @@ public static class OpeningSequence
         box.Quiet();
     }
 
-    static async UniTaskVoid RaiseSoon(OceanStage stage, CancellationToken token)
+    static async UniTaskVoid BringSoon(OceanStage stage, CancellationToken token)
     {
-        await stage.Later(.25f, token);
-        stage.RaisePlatform();
+        await stage.Later(.6f, token);
+        stage.BringAdmirals();
     }
 
     // The three to turn between, by arrow or by tapping one; Choose, then Confirm or Change.

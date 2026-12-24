@@ -3,6 +3,7 @@ using UnityEngine;
 
 // A gatling tower's round: shot straight at where its target was, fast, it hurts the first hostile it touches on
 // the way. One that touches nothing flies on a little past where it was aimed and is gone.
+// It then rests for the next one of its look.
 public class GatlingShot : MonoBehaviour
 {
     const float Touch = 0.12f;                            // how close a body must come for the round to hit it
@@ -11,6 +12,9 @@ public class GatlingShot : MonoBehaviour
     static readonly Color Orange = new Color(1f, 0.55f, 0.1f);
     static readonly List<IDamageable> Buffer = new List<IDamageable>();
 
+    static readonly LoosePool<GatlingShot> Pool = new LoosePool<GatlingShot>("GatlingShot");
+
+    System.Type _look;
     Vector3 _dir;
     float _speed, _damage, _left;
     int _team;
@@ -20,8 +24,8 @@ public class GatlingShot : MonoBehaviour
     public static void Launch(Vector3 from, Vector3 aim, float speed, float damage, int team, object source,
                               IGatlingView look = null)
     {
-        var go = new GameObject("GatlingShot") { layer = BattleVisual.Layer };
-        var s = go.AddComponent<GatlingShot>();
+        var s = Pool.Take(out bool fresh, look?.GetType());
+        s._look = look?.GetType();
         Vector3 way = aim - from;
         s._dir = way.sqrMagnitude > 1e-6f ? way.normalized : Vector3.forward;
         s._left = way.magnitude + Overshoot;
@@ -29,15 +33,21 @@ public class GatlingShot : MonoBehaviour
         s._damage = damage;
         s._team = team;
         s._source = source;
-        go.transform.position = from;
-        go.transform.rotation = Quaternion.LookRotation(s._dir);
+        s.transform.SetPositionAndRotation(from, Quaternion.LookRotation(s._dir));
+        if (!fresh) return;
         if (look != null)
         {
-            var body = new GameObject("Body") { layer = go.layer }.transform;
-            body.SetParent(go.transform, false);
+            var body = new GameObject("Body") { layer = s.gameObject.layer }.transform;
+            body.SetParent(s.transform, false);
             look.Dress(body);
         }
-        else BattleVisual.Model(go.transform, PrimitiveType.Sphere, Vector3.one * Size, Orange);
+        else BattleVisual.Model(s.transform, PrimitiveType.Sphere, Vector3.one * Size, Orange);
+    }
+
+    void Rest()
+    {
+        _source = null;
+        Pool.Rest(this, _look);
     }
 
     void Update()
@@ -51,14 +61,15 @@ public class GatlingShot : MonoBehaviour
             var hit = FirstAt(at);
             if (hit != null)
             {
-                Harm.Deal(hit, _damage, _source);
-                Destroy(gameObject);
+                object source = _source;
+                Rest();   // before the hit: whatever that sets off, this one never lands twice
+                Harm.Deal(hit, _damage, source);
                 return;
             }
         }
         transform.position += _dir * step;
         _left -= step;
-        if (_left <= 0f) Destroy(gameObject);
+        if (_left <= 0f) Rest();
     }
 
     IDamageable FirstAt(Vector3 at)

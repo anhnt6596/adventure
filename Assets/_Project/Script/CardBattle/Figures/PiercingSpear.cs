@@ -9,7 +9,7 @@ public class PiercingSpear : MonoBehaviour
 {
     const float Speed = 9f, Width = 0.15f, Fades = 0.12f;
 
-    static readonly Dictionary<Action<Transform>, Stack<PiercingSpear>> Resting = new Dictionary<Action<Transform>, Stack<PiercingSpear>>();
+    static readonly LoosePool<PiercingSpear> Pool = new LoosePool<PiercingSpear>("PiercingSpear");
 
     readonly HashSet<IDamageable> _struck = new HashSet<IDamageable>();
     Action<Transform> _look;
@@ -22,15 +22,9 @@ public class PiercingSpear : MonoBehaviour
     // length: how far it flies over the ground. look is a kept delegate, the same one each time: its spears are used again.
     public static void Launch(Vector3 from, IDamageable at, float length, float damage, int team, object source, Action<Transform> look, float scale)
     {
-        if (!Resting.TryGetValue(look, out var resting)) Resting[look] = resting = new Stack<PiercingSpear>();
-        PiercingSpear s = null;
-        while (s == null && resting.Count > 0) s = resting.Pop();   // one resting in a scene since unloaded is gone
-        if (s == null)
-        {
-            s = new GameObject("PiercingSpear") { layer = BattleVisual.Layer }.AddComponent<PiercingSpear>();
-            s._look = look;
-            look(s.transform);
-        }
+        var s = Pool.Take(out bool fresh, look);
+        s._look = look;
+        if (fresh) look(s.transform);
         Vector3 way = at.Position - from;
         way.y = 0f;
         s._from = from;
@@ -42,7 +36,6 @@ public class PiercingSpear : MonoBehaviour
         s._struck.Clear();
         s.transform.localScale = Vector3.one * scale;
         s.Place();
-        s.gameObject.SetActive(true);
     }
 
     void Place()
@@ -67,7 +60,6 @@ public class PiercingSpear : MonoBehaviour
         if (over < 1f) return;
         _source = null;
         _struck.Clear();
-        gameObject.SetActive(false);
-        Resting[_look].Push(this);
+        Pool.Rest(this, _look);
     }
 }

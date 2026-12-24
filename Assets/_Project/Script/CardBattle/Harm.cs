@@ -53,7 +53,6 @@ public static class Harm
     // of the two it meets.
     public static void Through(Vector3 at, float radius, int team, HashSet<IDamageable> struck, float amount, object source, bool air, bool ground)
     {
-        CombatWorld.Instance.Rebuild();
         using var pooled = ListPool<IDamageable>.Get(out var met);
         CombatWorld.Instance.Overlap(at, radius, team, met);
         foreach (var d in met)
@@ -70,7 +69,6 @@ public static class Harm
     public static void Area(Vector3 at, float radius, int team, float amount, DamageKind kind, object source = null, bool hitsAir = true,
                             float full = 1f)
     {
-        CombatWorld.Instance.Rebuild();
         // Its own list: a blow may set off another area before this one is done.
         using var pooled = ListPool<IDamageable>.Get(out var caught);
         CombatWorld.Instance.Overlap(at, radius, team, caught);

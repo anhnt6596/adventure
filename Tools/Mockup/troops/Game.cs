@@ -46,6 +46,7 @@ public class Troop : DynamicUnit, IDealsDamage
     public float HurtShare => 1f;
     public bool Slips => false;
     public void SlipAway(object source) { }
+    public void Shove(Vector3 by) { }
 }
 
 // Nothing is frozen in the demo.
@@ -96,6 +97,7 @@ public class BattleWorld
     public bool Playing = true;
     public Clock Waves = new Clock();
     public BattleStructure PlayerBase => null;
+    public Vector3 PlayerBasePosition => Vector3.forward * 100f;
     public Vector2 AdvanceDirection(int team, Vector3 at, float radius) => Vector2.zero;
     public void SpawnTroop(string name, Vector3 at, TroopStats stats, int team, TroopRole role) { }
 }
@@ -131,5 +133,5 @@ public sealed class HoundFigure
     public bool Biting => false;
     public static HoundFigure CreateNext(Transform parent, float scale) => new HoundFigure();
     public void Run(float speed) { }
-    public void Bite() { }
+    public void Bite(float reach = 0f) { }
 }

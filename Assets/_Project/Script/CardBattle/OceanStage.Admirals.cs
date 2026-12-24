@@ -1,21 +1,15 @@
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// The three admirals to choose from, on a round platform that rises out of the foredeck: part of the ship, so it rocks
-// with her. It turns the short way to the chosen one; they come and go in the smoke the hounds use.
+// The three admirals to choose from, on the red carpet of the ship's dais: part of the ship, so they rock with her. They
+// turn the short way to the chosen one, and come and go in the smoke the hounds use.
 public sealed partial class OceanStage
 {
-    static readonly Vector3 Stand = new(0f, Deck, -2.95f / Width);   // in hold widths
-    const float Ring = .86f, StandTop = .15f, RiseTime = .5f, Below = 2.2f;
-    // The admirals' mockup's own units (their heights below) in the platform's.
+    static readonly Vector3 Stand = new(0f, .214f, .125f);   // the middle of the carpet, in hold widths
+    const float Ring = .86f;
+    // The admirals' mockup's own units (their heights below) in the stage's.
     const float Tall = 1.12f / 1.4f;
     static readonly float[] Heights = { 1.7f, 1.375f, 1.9f };
-
-    static readonly (float radius, float height, float y, int color)[] Discs =
-    {
-        (1.42f, .12f, .04f, 0x6f4127), (1.36f, .1f, .09f, 0xffc23c), (1.27f, .1f, .1f, 0x2f62b8),
-        (.5f, .1f, .105f, 0xffc23c), (.4f, .1f, .11f, 0x2f62b8),
-    };
 
     sealed class Candidate
     {
@@ -27,33 +21,28 @@ public sealed partial class OceanStage
     }
 
     Candidate[] _admirals;
-    Transform _platform, _ring;
-    float _raised, _turned;
+    Transform _company, _ring;
+    float _turned;
     int _chosen;
-    bool _raising, _alone;
+    bool _here, _alone;
 
     // The one in front.
     public int Front => (_chosen % 3 + 3) % 3;
     public bool Settled => Mathf.Abs(_turned - _chosen * -120f) < 4f;
     public void Turn(int steps) => _chosen += steps;
-    public void RaisePlatform() => _raising = true;
+    public void BringAdmirals() => _here = true;
     // The chosen one stays; the other two go up in smoke.
     public void LeaveAlone() => _alone = true;
 
     void BuildAdmirals(string[] models)
     {
-        _platform = Pivot(_ship, Stand);
-        _platform.localScale = Vector3.one / Width;
-        foreach (var (radius, height, y, color) in Discs)
-        {
-            var disc = Piece(_platform, Own(Disc(radius, height)), BlockFigure.Material(Rgb(color), true), true);
-            disc.transform.localPosition = Vector3.up * y;
-        }
-        _ring = Pivot(_platform, Vector3.zero);
+        _company = Pivot(_ship, Stand);
+        _company.localScale = Vector3.one / Width;
+        _ring = Pivot(_company, Vector3.zero);
         _admirals = new Candidate[models.Length];
         for (int i = 0; i < _admirals.Length; i++)
         {
-            var foot = Pivot(Pivot(_ring, Vector3.zero, new Vector3(0f, i * 120f, 0f)), new Vector3(0f, StandTop, -Ring));
+            var foot = Pivot(Pivot(_ring, Vector3.zero, new Vector3(0f, i * 120f, 0f)), new Vector3(0f, 0f, -Ring));
             var body = Pivot(foot, Vector3.zero);
             var root = Pivot(body, Vector3.zero);
             var figure = AdmiralFigure.Create(models[i], root);
@@ -67,22 +56,19 @@ public sealed partial class OceanStage
             };
             body.gameObject.SetActive(false);
         }
-        _platform.gameObject.SetActive(false);
+        _company.gameObject.SetActive(false);
     }
 
-    void TurnPlatform(float dt)
+    void TurnAdmirals(float dt)
     {
-        _raised = Mathf.MoveTowards(_raised, _raising ? 1f : 0f, dt / RiseTime);
-        _platform.gameObject.SetActive(_raised > 0f);
-        if (_raised <= 0f) return;
-        float left = _raised - 1f, up = 1f + 2.2f * left * left * left + 1.2f * left * left;   // a small overshoot as it stops
-        _platform.localPosition = Stand + Vector3.down * (Below / Width * (1f - up));
+        _company.gameObject.SetActive(_here);
+        if (!_here) return;
         _turned += (_chosen * -120f - _turned) * (1f - Mathf.Exp(-dt * 7f));
         _ring.localRotation = Quaternion.Euler(0f, _turned, 0f);
         for (int i = 0; i < _admirals.Length; i++)
         {
             var a = _admirals[i];
-            bool front = i == Front, here = _raised > .7f && (front || !_alone);
+            bool front = i == Front, here = front || !_alone;
             if (here != a.Here) a.Smoke.Show(a.Here = here);
             a.Body.localScale = Vector3.one * (front ? 1.06f : .94f);
             float away = Mathf.DeltaAngle(0f, i * 120f + _turned);   // those behind look out to the front too
@@ -115,29 +101,5 @@ public sealed partial class OceanStage
             (hit, nearest) = (i, away);
         }
         return hit < 0 ? 0 : ((hit - Front + 3) % 3) switch { 1 => 1, 2 => -1, _ => 0 };
-    }
-
-    static Mesh Disc(float radius, float height)
-    {
-        const int Round = 32;
-        var points = new Vector3[Round * 3 + 1];
-        var normals = new Vector3[points.Length];
-        var triangles = new int[Round * 9];
-        points[^1] = Vector3.up * (height / 2f);
-        normals[^1] = Vector3.up;
-        for (int i = 0; i < Round; i++)
-        {
-            float a = i * Mathf.PI * 2f / Round;
-            var way = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
-            points[i] = points[i + Round] = way * radius + Vector3.up * (height / 2f);
-            points[i + Round * 2] = way * radius + Vector3.down * (height / 2f);
-            normals[i] = Vector3.up;
-            normals[i + Round] = normals[i + Round * 2] = way;
-            int next = (i + 1) % Round, t = i * 9;
-            (triangles[t], triangles[t + 1], triangles[t + 2]) = (points.Length - 1, i, next);
-            (triangles[t + 3], triangles[t + 4], triangles[t + 5]) = (i + Round, i + Round * 2, next + Round);
-            (triangles[t + 6], triangles[t + 7], triangles[t + 8]) = (next + Round, i + Round * 2, next + Round * 2);
-        }
-        return new Mesh { name = "Disc", vertices = points, normals = normals, triangles = triangles };
     }
 }

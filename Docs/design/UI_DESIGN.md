@@ -161,8 +161,8 @@ Mockup: `ui-mockups/buttons.html`. Decided. Tabs are not designed yet; they come
   - Purple: watch an ad, so it never looks like a paid button.
   - Grey: disabled.
 - **Price button**: green, the currency icon then the amount (see Icons). When the player cannot afford it, the
-  amount turns red with a dark outline, and the button stays live and opens the shop. Back from the shop returns
-  to the screen it was opened from.
+  amount turns red with a dark outline, and the button stays live: a tap shows a bubble over it saying what is short.
+  It never opens the Chests.
 - **Sizes** at the mockup's scale: large 41px tall with an 18px label, for a popup's main button; medium 34px
   with a 15px label, for lists; square icon buttons 32px, small ones 28px. Width and height are both fixed by the
   button's kind, never by its label: buttons of one kind on one screen are the same size.
@@ -429,7 +429,7 @@ Mockup: `ui-mockups/card-detail.html`. Decided. Opened by tapping a card.
   player level each time. Stop on release, drag off, navigation, cap or insufficient coins. Running out of
   coins during a hold leaves the player on the current card.
 - **Header**: the card's name as the page title, followed by a tag for a card never played (passive, or at home).
-- **Red dot**: a card that can go up a star or a color carries it on its corner in the Cards page; inside, so does the
+- **Red dot**: a card that can be unlocked, or go up a star or a color, carries it on its corner in the Cards page; inside, so does the
   Gear tab while the color can go up.
 - **Screen shape**: the panel keeps its size by the right edge, the model stays in the middle of what is left; on a very
   wide screen the two stay together in the middle.

@@ -2,11 +2,14 @@ using UnityEngine;
 
 // A placeholder shot: a ray that grows from the shooter toward the target, following it if it moves, and does its
 // damage only when it arrives. If the target is gone by then the shot carries on to where it last was and misses.
+// It then rests for the next one.
 public class BattleShot : MonoBehaviour
 {
     const float Width = 0.14f;
     const float FadeTime = 0.12f;
     const float AimHeight = 0.6f;
+
+    static readonly LoosePool<BattleShot> Pool = new LoosePool<BattleShot>("Shot");
 
     IDamageable _target;
     Vector3 _from, _head, _lastSeen;
@@ -17,8 +20,7 @@ public class BattleShot : MonoBehaviour
 
     public static void Launch(Vector3 from, IDamageable target, float speed, float damage, Color color, object source)
     {
-        var go = new GameObject("Shot") { layer = BattleVisual.Layer };
-        var p = go.AddComponent<BattleShot>();
+        var p = Pool.Take(out bool fresh);
         p._target = target;
         p._from = p._head = from;
         p._lastSeen = target.Position + Vector3.up * (AimHeight + Troop.Lift(target));
@@ -26,13 +28,17 @@ public class BattleShot : MonoBehaviour
         p._damage = damage;
         p._source = source;
         p._color = color;
+        p._fade = -1f;
 
-        p._line = go.AddComponent<LineRenderer>();
-        p._line.sharedMaterial = BattleVisual.LineMaterial;
-        p._line.positionCount = 2;
-        p._line.startWidth = Width * 0.4f;
-        p._line.endWidth = Width;
-        p._line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        if (fresh)
+        {
+            p._line = p.gameObject.AddComponent<LineRenderer>();
+            p._line.sharedMaterial = BattleVisual.LineMaterial;
+            p._line.positionCount = 2;
+            p._line.startWidth = Width * 0.4f;
+            p._line.endWidth = Width;
+            p._line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
         p.Draw(1f);
     }
 
@@ -41,8 +47,10 @@ public class BattleShot : MonoBehaviour
         if (_fade >= 0f)
         {
             _fade += Time.deltaTime / FadeTime;
-            if (_fade >= 1f) { Destroy(gameObject); return; }
-            Draw(1f - _fade);
+            if (_fade < 1f) { Draw(1f - _fade); return; }
+            _target = null;
+            _source = null;
+            Pool.Rest(this);
             return;
         }
 

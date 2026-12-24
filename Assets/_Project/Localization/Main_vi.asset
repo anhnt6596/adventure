@@ -18,6 +18,22 @@ MonoBehaviour:
   m_Metadata:
     m_Items: []
   m_TableData:
+  - m_Id: 758829000000004
+    m_Localized: "C\u1EA3 \u0111\u1EDDi c\xF3 m\u1ED7i c\xE1i r\xECu. N\u1EEDa ng\xE0y n\xE9m, n\u1EEDa ng\xE0y \u0111i nh\u1EB7t."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758829000000003
+    m_Localized: "Ra \u0111\u1EA3o g\u1EB7t l\xFAa thu\xEA. T\u1EDBi n\u01A1i m\u1EDBi bi\u1EBFt \u0111\u1EA3o kh\xF4ng tr\u1ED3ng l\xFAa."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758829000000002
+    m_Localized: "H\u1EA3i Ly"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758829000000001
+    m_Localized: "C\xFAn Th\u1EE3 G\u1EB7t"
+    m_Metadata:
+      m_Items: []
   - m_Id: 1411809280
     m_Localized: "\u0110\xE0i V\u01B0\u01A1ng Qu\u1ED1c Ch\xF3"
     m_Metadata:
@@ -1996,6 +2012,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 761785643073544
     m_Localized: "\u01A0, th\u1EBF c\xE1ng c\u1EE7a tao \u0111\xE2u?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 791820188553216
+    m_Localized: "Ch\u01B0a \u0111\u1EE7 Xu C\xFAn"
     m_Metadata:
       m_Items: []
   references:

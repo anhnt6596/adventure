@@ -168,9 +168,10 @@ public class BossCat : MonoBehaviour, IDealsDamage
     // Along the way the enemy's troops take to the player's base.
     void Fly(float dt)
     {
-        Vector2 dir = _world.AdvanceDirection(_self.Team, transform.position, _def.body.radius);
-        if (dir.sqrMagnitude < 1e-6f) return;
-        Vector3 step = new Vector3(dir.x, 0f, dir.y);
+        Vector3 step = _world.PlayerBasePosition - transform.position;
+        step.y = 0f;
+        if (step.sqrMagnitude < 1e-6f) return;
+        step.Normalize();
         transform.position += step * (_def.flySpeed * Pace * BattleWorld.Tile * dt);
         _carpet.rotation = Quaternion.Slerp(_carpet.rotation, Quaternion.LookRotation(step, Vector3.up), dt * 4f);
         _cat.Aim(step);
@@ -180,7 +181,6 @@ public class BossCat : MonoBehaviour, IDealsDamage
     IDamageable Nearest()
     {
         float reach = _def.range * BattleWorld.Tile;
-        CombatWorld.Instance.Rebuild();
         CombatWorld.Instance.Overlap(transform.position, reach, _self.Team, Buffer);
         IDamageable best = null;
         float bestSq = float.MaxValue;
@@ -228,16 +228,15 @@ public class BossCat : MonoBehaviour, IDealsDamage
         yield return new WaitForSeconds(_def.gustWarning / Pace);
         if (_self == null || !_self.IsAlive) yield break;
         _cat.Strike(ahead);
-        CombatWorld.Instance.Rebuild();
         CombatWorld.Instance.Overlap(centre, reach * 0.5f, _self.Team, Buffer);
         foreach (var d in Buffer)
         {
             if (d == null || !d.IsAlive || d.Team == Teams.Universal || d.Team == _self.Team) continue;
-            if (!(d is Damageable body) || body.GetComponent<Troop>() == null) continue;
+            if (!(d is Damageable body) || !body.TryGetComponent(out Troop troop)) continue;
             Harm.Deal(d, _def.gustDamage, this);
             Vector3 away = d.Position - transform.position;
             away.y = 0f;
-            body.ApplyKnockback((away.sqrMagnitude > 1e-6f ? away.normalized : ahead) * (_def.gustPush * BattleWorld.Tile));
+            troop.Shove((away.sqrMagnitude > 1e-6f ? away.normalized : ahead) * (_def.gustPush * BattleWorld.Tile));
         }
     }
 

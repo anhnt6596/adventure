@@ -9,11 +9,6 @@ public class BattleWorld
     readonly CardBattleConfig _config;
     readonly MatchEconomy _economy;
     readonly Transform _root;
-    // One field per enemy structure: attackers head for whichever is the shortest walk away, so where a card is
-    // dropped decides which bridge it takes and what it hits first.
-    readonly FlowField _toPlayerBase = new FlowField();
-    readonly FlowField _toEnemyBase = new FlowField();
-    readonly List<(Vector3 exit, FlowField field)> _routes = new List<(Vector3, FlowField)>();
     const float ExitBeyondDeck = 1.5f;
     const float BastionRangeBonus = 1.2f;   // an enemy tower up on a bridge's bastion reaches further
 
@@ -21,7 +16,7 @@ public class BattleWorld
     public static float Tile { get; private set; } = 2f;
 
     // A camp is a floor over its whole cell with its hut standing in the cell's north-west corner.
-    public float CampFloorSide => (_terrain != null ? _terrain.CellSize : 2f) * 0.9f;
+    public float CampFloorSide => CellSide * 0.9f;
     public Vector3 CampHutOffset
     {
         get
@@ -44,10 +39,13 @@ public class BattleWorld
     readonly Dictionary<Vector2Int, BattleStructure> _slots = new Dictionary<Vector2Int, BattleStructure>();
     readonly HashSet<Vector2Int> _heldMiddles = new HashSet<Vector2Int>();
 
-    float SlotSize => (_terrain != null ? _terrain.CellSize : 2f) / SlotsPerSide;
+    // A cell of the map as it lies in the world. Not Tile, what every range and speed is counted in: the land may be laid
+    // smaller than its map.
+    float CellSide => _terrain != null ? _terrain.CellSize * _terrain.transform.lossyScale.x : 2f;
+    float SlotSize => CellSide / SlotsPerSide;
     // The outer corner of cell (0, 0), where slot (0, 0) starts.
     Vector3 SlotOrigin => _terrain != null
-        ? _terrain.CellToWorld(0, 0) - new Vector3(_terrain.CellSize, 0f, _terrain.CellSize) * 0.5f
+        ? _terrain.CellToWorld(0, 0) - new Vector3(CellSide, 0f, CellSide) * 0.5f
         : Vector3.zero;
     Vector3 SlotCentre(Vector2Int s) => SlotOrigin + new Vector3((s.x + 0.5f) * SlotSize, 0f, (s.y + 0.5f) * SlotSize);
 
@@ -140,11 +138,15 @@ public class BattleWorld
     Vector3 _playerBaseAt, _enemyBaseAt;
 
     // Each base fills 2x2 cells, centred on the road that runs out of it: a little short of two tiles a side.
-    float BaseSide => Tile * 1.8f;
+    float BaseSide => CellSide * 1.8f;
+    // The enemy's base, as much smaller as the land it stands on.
+    float EnemyBaseRadius => _config.enemyBase.radius * CellSide / Tile;
 
     // The island's ship, standing in for the player's keep on the island (BattleIsland); null on the flat maps. Set
     // before Build.
     public DogShip Ship { get; set; }
+    // The squares of a formation battle, the island's (CatIsland.Field). Set before Build.
+    public BattleField Field { get; set; }
     // The cat base's look on a mixed island (BattleIsland); the cardboard fort by default.
     public CatFort.Style FortStyle { get; set; }
 
@@ -156,6 +158,9 @@ public class BattleWorld
     public BattleStructure EnemyBase { get; private set; }
     public IReadOnlyList<BattleStructure> Structures => _structures;
     public bool Playing { get; set; }
+
+    // The fight holds its breath: every troop ends the blow it is at, then stands where it is, still alive to look at.
+    public bool AtEase { get; set; }
     public EnemyWaves Waves { get; private set; }
 
     public Vector3 PlayerBasePosition => PlayerBase != null ? PlayerBase.transform.position : _playerBaseAt;
@@ -168,6 +173,9 @@ public class BattleWorld
         _root = root;
     }
 
+    // On an island the player's base is wherever the ship lies.
+    Vector3 PlayerBaseOn(BattleMarker marker) => Ship != null ? Vector3.Scale(Ship.transform.position, new Vector3(1f, 0f, 1f)) : marker.Position;
+
     public bool Build(GameObject map, TerrainGrid terrain)
     {
         NavBlockers.Clear();
@@ -177,6 +185,10 @@ public class BattleWorld
         _heldMiddles.Clear();
         _terrain = terrain;
         if (terrain != null) Tile = terrain.CellSize;
+        if (TroopsOnly && Field == null) { Debug.LogError("[CardBattle] a formation battle needs an island.", map); return false; }
+        Board = TroopsOnly ? new BattleBoard(Field.Corner, BattleField.Columns, BattleField.Rows, BattleField.Side, OpenTo, GroundVersion)
+            : new BattleBoard(SlotOrigin, (terrain != null ? terrain.Width : 40) * SlotsPerSide, (terrain != null ? terrain.Height : 40) * SlotsPerSide,
+            SlotSize, OpenTo, GroundVersion);
         Waves = new EnemyWaves(Level.waves);
         EnemyLevel = Level.enemyLevel;
         EnemyColor = Level.enemyColor;
@@ -188,20 +200,20 @@ public class BattleWorld
         foreach (var m in markers)   // bridge exits are told apart by which end faces away from the enemy base
         {
             if (m.kind == BattleMarkerKind.EnemyBase) _enemyBaseAt = m.Position;
-            if (m.kind == BattleMarkerKind.PlayerBase) _playerBaseAt = m.Position;   // each base faces the other
+            if (m.kind == BattleMarkerKind.PlayerBase) _playerBaseAt = PlayerBaseOn(m);   // each base faces the other
         }
         foreach (var m in markers)
         {
             switch (m.kind)
             {
                 case BattleMarkerKind.PlayerBase:
-                    _playerBaseAt = m.Position;
+                    _playerBaseAt = PlayerBaseOn(m);
                     var keepStats = _config.playerBase.WithHp(_config.playerBase.hp * (1f + BaseHealthBoost));
                     if (Ship != null)
                     {
                         // On the island the base is the dogs' ship docked at the bridge's foot (BattleIsland).
                         var ship = Ship;
-                        PlayerBase = Track(BattleStructure.Build("PlayerBase", m.Position, keepStats, Teams.Player, _root,
+                        PlayerBase = Track(BattleStructure.Build("PlayerBase", _playerBaseAt, keepStats, Teams.Player, _root,
                             b => ship.Defend(b), ""));
                         ShipFootprint(ship);
                         WatchGarrison();
@@ -227,10 +239,12 @@ public class BattleWorld
                 case BattleMarkerKind.EnemyBase:
                     _enemyBaseAt = m.Position;
                     CatFort fort = null;
+                    var baseStats = _config.enemyBase.WithHp(Level.enemyBaseHp > 0f ? Level.enemyBaseHp : _config.enemyBase.hp);
+                    baseStats.radius = EnemyBaseRadius;
                     EnemyBase = Track(BattleStructure.Build("EnemyBase", m.Position,
-                        Level.enemyBaseHp > 0f ? new StructureStats { hp = Level.enemyBaseHp, radius = _config.enemyBase.radius } : _config.enemyBase, EnemyTeam, _root,
+                        baseStats, EnemyTeam, _root,
                         b => (fort = CatFort.Build(b, BaseSide, BattleColors.EnemyStructure, _playerBaseAt - m.Position, FortStyle)).Height, ""));
-                    EnemyBase.MakeSquare(_config.enemyBase.radius);
+                    EnemyBase.MakeSquare(EnemyBaseRadius);
                     // In a level without them the guards are not there at all, not just idle.
                     if (!Level.enemyBaseGuards) fort.SendGuardsAway();
                     var catPosts = fort.Guards;
@@ -240,11 +254,12 @@ public class BattleWorld
                     // The enemy's waves march out of its base, as the player's troops do out of the player's.
                     Barracks.AttachToWaves(EnemyBase, this, Waves, Foe(_config.raiderCard), Foe(_config.bruteCard),
                         TroopById(_config.archerTroop).stats, Level.waves.archerEvery, _config.bomber, Level.waves.bomberEvery, TroopById(_config.flyerTroop).stats, Level.waves.flyerEvery,
-                        _config.enemyBase.radius + GateStep, BridgeExit(bridges, m.Position),
+                        EnemyBaseRadius + GateStep, BridgeExit(bridges, m.Position),
                         EnemyTeam).Extras(ArmoredRaider, ArmoredBrute, Foe(_config.wizardCard), FlyingWizard);
                     break;
                 case BattleMarkerKind.EnemyTower:
                     BuildTower(Tower(_config.enemyTower), m.Position, EnemyTeam);
+                    NavBlockers.Add(m.Position, Vector2.one * Tower(_config.enemyTower).stats.structure.radius * 2f);
                     break;
             }
         }
@@ -254,12 +269,12 @@ public class BattleWorld
         if (EnemyBase == null) { Debug.LogError("[CardBattle] map has no EnemyBase marker.", map); ok = false; }
 
         BuildBastions(map.GetComponentsInChildren<BattleBridgeArt>());
-        _bridgeFarEnd = BridgeEntry(bridges, _enemyBaseAt);
+        if (!TroopsOnly) _bridgeFarEnd = BridgeEntry(bridges, _enemyBaseAt);   // in a formation battle they go for each other, in no lanes
         LayBattlefield();
         // A base stands on the corner its marker sits on and covers the 2x2 cells round it.
         foreach (var (ox, oz) in new[] { (-1, -1), (-1, 1), (1, -1), (1, 1) })
         {
-            if (!CellAt(_playerBaseAt + new Vector3(ox, 0f, oz) * (Tile * 0.5f), out var baseCell)) continue;
+            if (!CellAt(_playerBaseAt + new Vector3(ox, 0f, oz) * (CellSide * 0.5f), out var baseCell)) continue;
             _heldMiddles.Add(baseCell);
         }
         if (terrain != null && EnemyBase != null && terrain.WorldToCell(_enemyBaseAt, out int ex, out int ey))
@@ -269,15 +284,6 @@ public class BattleWorld
             _forbidden.SetActive(false);
         }
 
-        _toEnemyBase.Walker = Teams.Player;
-        _toEnemyBase.Bind(terrain, () => EnemyBase != null ? EnemyBase.transform.position : (Vector3?)null);
-        _toPlayerBase.Bind(terrain, () => PlayerBase != null ? PlayerBase.transform.position : (Vector3?)null);
-        foreach (var r in _routes)
-        {
-            Vector3 exit = r.exit;
-            r.field.Bind(terrain, () => exit);
-        }
-        GridPath.Bind(terrain);
         _frost = IceRain.For(this, AdmiralWith(CardKind.IceRain));
         _hounds = HoundPack.For(this, AdmiralWith(CardKind.Hounds));
         // The Fishing Dog is at his post from the start, before the Ready; he only counts once the match is on.
@@ -289,50 +295,23 @@ public class BattleWorld
     // A formation battle: only troops are fought. The enemy's base falls by itself once they are all down.
     public bool TroopsOnly => Level.mode == LevelMode.Formation;
 
-    const int ShoreRows = 3, BridgeRows = 7;   // BridgeRows: its half of the bridge
+    // Where the player's troops are drawn up: the ship's fore deck, for its bow faces the enemy.
+    public FormationGrid DeckFormation => Field.Deck;
 
-    // Where the player's troops are drawn up: the ship's fore deck, for its bow faces the enemy; without the ship, the
-    // ground before the base.
-    public FormationGrid DeckFormation(int columns, int rows)
-    {
-        Gate(out Vector3 gate, out Vector3 dir, out _);
-        // Places as wide as the enemy's. Six reach out past ForeDeckSize to the raised corners, where a troop just clears them.
-        Vector2 area = new Vector2(columns * SlotSize, Ship != null ? Ship.ForeDeckSize.y : rows * SlotSize);
-        Vector3 front = Ship != null ? Ship.ForeDeckAt + dir * (area.y * 0.5f) : gate + dir * area.y;
-        front.y = 0f;
-        return new FormationGrid(front, dir, columns, rows, new Vector2(area.x / columns, area.y / rows));
-    }
-
-    // The enemy stands on its own half of the bridge and on the shore behind it, as wide as the bridge, from the moment the island is
-    // seen. Each keeps its own lane over the bridge, as the player's do.
+    // The enemy stands on its own end of the bridge and on the shore behind it, from the moment the island is seen.
     public void DrawUpEnemy(FormationSpot[] spots)
     {
-        Gate(out _, out Vector3 dir, out Vector3 across);
-        Vector3 front = EnemyBasePosition - dir * (_config.enemyBase.radius + ShoreRows * SlotSize);
-        float width = Tile * 2f;
-        foreach (var b in _bridges)
-            if (b != null && b.Shape is DeckRect deck)
-            {
-                front = b.transform.position + dir * (deck.length * 0.5f);
-                width = deck.width;
-            }
-        front.y = 0f;
-        front -= dir * (BridgeRows * SlotSize);
-        const int Rows = BridgeRows + ShoreRows;
-        var ground = FormationGrid.Fit(front, -dir, new Vector2(width, Rows * SlotSize), SlotSize, Rows);
-        Vector3? home = BridgeExit(_bridges, _enemyBaseAt);
+        var ground = Field.Enemy;
         foreach (var spot in spots)
         {
-            int place = ground.Index(spot.row, spot.column);
-            if (place < 0)
+            Vector3 at = ground.At(spot.row, spot.column);
+            if (!Field.Contains(at))
             {
-                Debug.LogError($"[CardBattle] formation spot {spot.row}, {spot.column} is off the enemy's ground.");
+                Debug.LogError($"[CardBattle] formation spot {spot.row}, {spot.column} is off the board.");
                 continue;
             }
             var def = TroopById(spot.id);
-            Vector3 at = ground.At(place);
-            var troop = SpawnTroop(def.displayName, at, def.stats, EnemyTeam, TroopRole.Offensive);
-            if (home.HasValue) troop.SetWaypoint(home.Value + across * Vector3.Dot(at - front, across));
+            SpawnTroop(def.displayName, at, def.stats, EnemyTeam, TroopRole.Offensive);
         }
     }
 
@@ -341,6 +320,7 @@ public class BattleWorld
     {
         get
         {
+            if (Field != null) return Field.BridgeMiddle;
             foreach (var b in _bridges) if (b != null) return b.transform.position;
             return (PlayerBasePosition + EnemyBasePosition) * 0.5f;
         }
@@ -349,7 +329,7 @@ public class BattleWorld
     // A troop of the player's put somewhere else before the fight, its lane going with it.
     public void Station(Troop troop, Vector3 at)
     {
-        troop.transform.position = at;
+        troop.PutAt(at);
         Gate(out Vector3 gate, out _, out Vector3 across);
         SetLane(troop, at, gate, across);
         SpawnSmoke.At(at);
@@ -360,6 +340,7 @@ public class BattleWorld
     {
         if (troop == null) return;
         _allies.Remove(troop);
+        if (_enemies.Remove(troop)) _enemiesUp--;
         SpawnSmoke.At(troop.transform.position);
         Object.Destroy(troop.gameObject);
     }
@@ -428,6 +409,18 @@ public class BattleWorld
         return Mathf.Min(clear, length);
     }
 
+    // The squares troops stand on and walk by.
+    public BattleBoard Board { get; private set; }
+
+    // As Stands, the two bases counted in: the player's own troops walk through theirs.
+    bool OpenTo(Vector3 at, int team) => Stands(at, team) && !On(EnemyBase, at) && (team == Teams.Player || !On(PlayerBase, at));
+
+    static bool On(BattleStructure s, Vector3 at) => Standing(s)
+        && Mathf.Abs(at.x - s.transform.position.x) < s.RectHalf.x && Mathf.Abs(at.z - s.transform.position.z) < s.RectHalf.y;
+
+    int GroundVersion() => ((CollisionSystem.Instance != null ? CollisionSystem.Instance.Query.WalkVersion : 0), NavBlockers.Version,
+        Standing(EnemyBase), Standing(PlayerBase)).GetHashCode();
+
     static bool Walkable(Vector3 at) => CollisionSystem.Instance == null || CollisionSystem.Instance.IsWalkable(at);
 
     public ManaRate ManaRateOf(TroopClass troop)
@@ -455,9 +448,6 @@ public class BattleWorld
         LayChests();
         StartFishing();
         OpenBaseCamp();
-        _toEnemyBase.Tick();
-        foreach (var r in _routes) r.field.Tick();
-        _toPlayerBase.Tick();
     }
 
     // Gold chests on the bridge, laid once as the field comes up, before the countdown ends, and not replaced. The deck, clear of its ends,
@@ -583,30 +573,6 @@ public class BattleWorld
         _gridTaken = TerritoryOverlay.Cells(taken, side, BattleColors.BuildTaken, _root);
     }
 
-    // Toward the hostile base, whatever else stands on the way (a troop only turns aside for what it sees):
-    // straight when the way is clear, by the flow field when something is in the way.
-    public Vector2 AdvanceDirection(int team, Vector3 from, float radius) => team == Teams.Player
-        ? Steer(_toEnemyBase, from, EnemyBasePosition, radius)
-        : Steer(_toPlayerBase, from, PlayerBasePosition, radius);
-
-    // Toward a fixed point (a barracks' exit), by its own field when something is in the way.
-    public Vector2 RouteDirection(Vector3 exit, Vector3 from, float radius)
-    {
-        foreach (var r in _routes)
-            if (r.exit == exit) return Steer(r.field, from, exit, radius);
-        return Flat(exit - from);
-    }
-
-    Vector2 Steer(FlowField field, Vector3 from, Vector3 goal, float radius)
-    {
-        Vector3 straight = goal - from;
-        straight.y = 0f;
-        Vector2 direct = straight.sqrMagnitude > 1e-6f ? new Vector2(straight.x, straight.z).normalized : Vector2.zero;
-        if (!field.Ready || field.CanWalkStraight(from, goal, radius)) return direct;
-        Vector3 downhill = field.DirectionAt(from);
-        return downhill.sqrMagnitude > 1e-6f ? new Vector2(downhill.x, downhill.z) : direct;
-    }
-
     // The far end of the bridge nearest a point: the end away from the enemy base, a little past the deck.
     Vector3? BridgeExit(Bridge[] bridges, Vector3 near) => BridgeEnds(bridges, near)?.exit;
 
@@ -636,9 +602,6 @@ public class BattleWorld
         Vector3 exit = aFar ? a : b2, entry = aFar ? b2 : a;
         exit.y = entry.y = 0f;
 
-        bool known = false;
-        foreach (var r in _routes) if (r.exit == exit) known = true;
-        if (!known) _routes.Add((exit, new FlowField()));
         return (exit, entry);
     }
 
@@ -702,19 +665,19 @@ public class BattleWorld
         Vector3 best = EnemyBasePosition;
         int most = 0;
         float nearest = float.MaxValue;
-        var ahead = new List<Vector3>();
+        var ahead = new List<(Vector3 at, float body)>();
         foreach (var enemy in _enemies)
         {
             if (enemy == null) continue;
             Vector3 there = enemy.PositionIn(StrikeDelay(card, enemy.transform.position));
-            ahead.Add(enemy.PositionIn(StrikeDelay(card, there)));   // a nearer spot is reached sooner
+            ahead.Add((enemy.PositionIn(StrikeDelay(card, there)), enemy.BodyRadius));   // a nearer spot is reached sooner
         }
-        foreach (var at in ahead)
+        foreach (var (at, _) in ahead)
         {
             if (!CanStrike(at)) continue;
             int caught = 0;
             foreach (var other in ahead)
-                if ((other - at).sqrMagnitude <= reach * reach) caught++;
+                if ((other.at - at).magnitude <= reach + other.body) caught++;
             float home = (at - PlayerBasePosition).sqrMagnitude;
             if (caught < most || caught == most && home >= nearest) continue;
             (best, most, nearest) = (at, caught, home);
@@ -732,10 +695,8 @@ public class BattleWorld
     // his last cast.
     public bool CastSkill(CardDef card)
     {
-        var follow = SkillCamera?.Invoke(card, null);
-        bool cast = card.kind == CardKind.IceRain ? _frost != null && _frost.Cast(follow) : _hounds != null && _hounds.Cast(follow);
-        if (cast) SkillCast?.Invoke(card);
-        return cast;
+        var follow = SkillCamera?.Invoke(null);
+        return card.kind == CardKind.IceRain ? _frost != null && _frost.Cast(follow) : _hounds != null && _hounds.Cast(follow);
     }
 
     // A wind card: it blows from the player's base toward the enemy's for its seconds.
@@ -746,15 +707,15 @@ public class BattleWorld
         Wind.Blow(this, wind, _root);
     }
 
-    // The way the wind carries an enemy standing here: back along the way it walks to the player's base, or straight
-    // from base to base where that way cannot be read.
-    public Vector3 Downwind(Vector3 at)
+    // The way the wind carries the enemy: back from the player's base to its own.
+    public Vector3 Downwind
     {
-        Vector3 back = -_toPlayerBase.DirectionAt(at);
-        if (back.sqrMagnitude > 1e-6f) return back;
-        Vector3 toward = EnemyBasePosition - PlayerBasePosition;
-        toward.y = 0f;
-        return toward.sqrMagnitude > 1e-6f ? toward.normalized : Vector3.forward;
+        get
+        {
+            Vector3 toward = EnemyBasePosition - PlayerBasePosition;
+            toward.y = 0f;
+            return toward.sqrMagnitude > 1e-6f ? toward.normalized : Vector3.forward;
+        }
     }
 
     // Enemy troops standing, counted from spawn to fall: not by IsAlive, which a body only reads true from its first
@@ -766,7 +727,7 @@ public class BattleWorld
 
     // Every enemy troop as it comes out, for a level's script to watch.
     public event System.Action<Troop> EnemySpawned;
-    // An enemy troop that has a card's numbers has that troop's skill too, from the start: the enemy unlocks nothing.
+    // An enemy troop that has a card's numbers has that troop's skill too, which the level's color opens (EnemyColor).
     TroopStats Foe(string cardId)
     {
         if (_foes.TryGetValue(cardId, out var foe)) return foe;
@@ -947,9 +908,8 @@ public class BattleWorld
     public System.Func<CardDef, (float stats, int color)> Gear { get; set; }
 
     // The camera that goes with a skill's cast, if it is to follow this one, given where the skill lands when it was
-    // aimed; and told of each cast made.
-    public System.Func<CardDef, Vector3?, Camera> SkillCamera { get; set; }
-    public event System.Action<CardDef> SkillCast;
+    // aimed.
+    public System.Func<Vector3?, Camera> SkillCamera { get; set; }
 
     // Armor the passive cards add to troop cards' troops, by card id.
     public IReadOnlyDictionary<string, float> ArmorUp { get; set; } = new Dictionary<string, float>();
@@ -1095,7 +1055,6 @@ public class BattleWorld
         Vector3 bow = -ship.transform.forward;   // the ship is turned so its bow (local -z) faces the island
         if (Mathf.Abs(bow.z) >= Mathf.Abs(bow.x)) PlayerBase.MakeRect(side, _shipFrontReach);
         else PlayerBase.MakeRect(_shipFrontReach, side);
-        PlayerBase.GetComponent<CollisionBody>().SetLets(Teams.Player);
     }
 
     // On the ship a summoned troop stays this far (world units) inside the way down the keep's steps.
@@ -1526,9 +1485,6 @@ public class BattleWorld
             var piece = Track(BattleStructure.Build(card.displayName, p, stats, Teams.Player, _root,
                 b => Palisade.Build(b.transform, across, home, SlotSize, BarrierHeight), ""));
             piece.Barrier = true;
-            var wall = piece.GetComponent<CollisionBody>();
-            wall.SetRect(size);
-            wall.SetLets(Teams.Player);
             piece.Health.SetHitRadius(SlotSize * 0.5f);
             _barrierSlots[slot] = piece;
             NavBlockers.Add(p, size, BarrierInflate, Teams.Player);
@@ -1549,7 +1505,7 @@ public class BattleWorld
     // where the fighting is asks this.
     public RectInt Battlefield { get; private set; }
 
-    public bool OnBattlefield(Vector3 at) =>
+    public bool OnBattlefield(Vector3 at) => TroopsOnly ? Field.Contains(at) :
         _terrain != null && _terrain.WorldToCell(at, out int x, out int y)
         && x >= Battlefield.xMin && x < Battlefield.xMax && y >= Battlefield.yMin && y < Battlefield.yMax;
 
@@ -1561,7 +1517,7 @@ public class BattleWorld
         toward.y = 0f;
         if (toward.sqrMagnitude < 1e-6f) return;
         Vector3 dir = toward.normalized, across = Vector3.Cross(Vector3.up, dir);
-        float laneHalf = Tile * 0.5f;
+        float laneHalf = CellSide * 0.5f;
         foreach (var b in _bridges)
             if (b != null && b.Shape is DeckRect deck) laneHalf = Mathf.Max(laneHalf, deck.width * 0.5f);
         float enemyHalf = EnemyBase != null ? EnemyBase.RectHalf.y : _config.enemyBase.radius;
@@ -1582,11 +1538,16 @@ public class BattleWorld
     GameObject _battlefieldShown;
     public void ShowBattlefield(bool on)
     {
-        if (on && _battlefieldShown == null && _terrain != null && Battlefield.width > 0)
+        var tint = new Color(1f, 0.55f, 0.1f, 0.35f);
+        if (on && _battlefieldShown == null && TroopsOnly)
+        {
+            _battlefieldShown = BattleVisual.Plate(_root, BattleField.Size, tint);
+            _battlefieldShown.transform.position = Field.Middle + Vector3.up * 0.08f;
+        }
+        else if (on && _battlefieldShown == null && _terrain != null && Battlefield.width > 0)
         {
             Vector3 a = _terrain.CellToWorld(Battlefield.xMin, Battlefield.yMin), b = _terrain.CellToWorld(Battlefield.xMax - 1, Battlefield.yMax - 1);
-            _battlefieldShown = BattleVisual.Plate(_root, new Vector2(Mathf.Abs(b.x - a.x) + Tile, Mathf.Abs(b.z - a.z) + Tile),
-                new Color(1f, 0.55f, 0.1f, 0.35f));
+            _battlefieldShown = BattleVisual.Plate(_root, new Vector2(Mathf.Abs(b.x - a.x) + CellSide, Mathf.Abs(b.z - a.z) + CellSide), tint);
             _battlefieldShown.transform.position = (a + b) * 0.5f + Vector3.up * 0.05f;
         }
         if (_battlefieldShown != null) _battlefieldShown.SetActive(on);
@@ -1608,11 +1569,8 @@ public class BattleWorld
         // The Guild Master casts from his chair, his colors breaking the dragon into small ones as they break a shell
         // into shrapnel; on a map without the ship there is nobody to, and the shell falls.
         if (card.kind == CardKind.DragonPalm && DragonPalm.Cast(Ship, at, card.artillery, shrapnel, Boost(card), Teams.Player, _root,
-                SkillCamera?.Invoke(card, at)))
-        {
-            SkillCast?.Invoke(card);
+                SkillCamera?.Invoke(at)))
             return;
-        }
         Artillery.Fire(at, card.artillery, Boost(card), shrapnel, card.ColorPerk(color, PerkKind.Smoke), Teams.Player, _root);
     }
 

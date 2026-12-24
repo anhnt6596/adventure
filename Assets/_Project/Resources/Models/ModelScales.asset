@@ -35,6 +35,8 @@ MonoBehaviour:
     scale: 0.44
   - model: SwordDog
     scale: 0.66
+  - model: ReaperDog
+    scale: 0.58
   - model: ChefDog
     scale: 0.48
   - model: MedicDog
@@ -42,7 +44,7 @@ MonoBehaviour:
   - model: HeraldDog
     scale: 0.68
   - model: Hound
-    scale: 0.73
+    scale: 0.62
   - model: StickCat
     scale: 0.58
   - model: ArmoredCat

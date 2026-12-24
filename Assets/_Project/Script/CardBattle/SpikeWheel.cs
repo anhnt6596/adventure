@@ -91,7 +91,6 @@ public class SpikeWheel : MonoBehaviour, IDealsDamage
         float hop = Mathf.Abs(Mathf.Sin(_rolled / HopEvery * Mathf.PI)) * HopHeight;
         _axle.localPosition = new Vector3(0f, Diameter * 0.5f + hop, 0f);
 
-        CombatWorld.Instance.Rebuild();
         CombatWorld.Instance.OverlapBox(transform.position, _dir, _halfWidth, Diameter * 0.5f, _team, Buffer);
         foreach (var d in Buffer)
         {

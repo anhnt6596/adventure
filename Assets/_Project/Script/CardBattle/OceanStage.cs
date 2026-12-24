@@ -4,7 +4,7 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 
 // The opening's stage: the dogs' ship at sea, shot at from the cats' island, and the choice of the first admiral on her
-// foredeck, exactly as Docs/ui-mockups/opening.html draws it; its numbers are the mockup's (which counts z the other
+// dais, exactly as Docs/ui-mockups/opening.html draws it; its numbers are the mockup's (which counts z the other
 // way for the camera and the shots). OpeningSequence tells the story on it. The ship stays at the origin, bow to -z,
 // and the sea runs past her. All of it keeps the stage's own clock, so nothing falls out of step on a slow machine.
 public sealed partial class OceanStage : MonoBehaviour
@@ -23,12 +23,12 @@ public sealed partial class OceanStage : MonoBehaviour
     public static readonly Shot Lookout = new(new(.35f, 1.05f, -1.75f), new(-13.4f, -3.4f, -19.6f), 42f);
     public static readonly Shot Cannon = new(new(-30f, 5.6f, -44f), new(-52.5f, 1.9f, -48.2f), 36f);
     public static readonly Shot Orders = new(new(-3.7f, 1.5f, -7.3f), new(-2.1f, .75f, -3.3f), 36f);
-    public static readonly Shot Choice = new(new(0f, 1.75f, -8.7f), new(0f, .98f, -2.9f), 35f);
-    public static readonly Shot Reply = new(new(.8f, 1.2f, -7.2f), new(.05f, .5f, -3.8f), 33f);
+    public static readonly Shot Choice = new(new(0f, 2.3f, -5.3f), new(0f, 1.53f, .5f), 35f);
+    public static readonly Shot Reply = new(new(.8f, 1.75f, -3.8f), new(.05f, 1.05f, -.4f), 33f);
     // What the camera passes on its way to the lookout, over the navigator's shoulder.
     public static readonly Vector3 OverShoulder = new(.2f, 3.1f, -8.5f);
 
-    const float Width = 3.6f, Deck = .02f;             // the ship's hold width, and her deck in hold widths
+    const float Width = 3.6f;                          // the ship's hold width
     const float SeaLevel = DogShip.WaterY * Width;
     const float FarClip = 250f;                        // the sky's clouds stand past the fog
     const float DescentTime = 6f, TurnFrom = 196f, TurnTo = 27f, DescentAway = 53f, DescentRise = 60f;
@@ -84,7 +84,7 @@ public sealed partial class OceanStage : MonoBehaviour
         _ship.localPosition = Vector3.up * (.032f * Mathf.Sin(_clock * 1.7f) + _bob.At);
         _ship.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(_clock * 1.1f) * .75f + _roll.At);
         Drift(dt);
-        TurnPlatform(dt);
+        TurnAdmirals(dt);
         MoveFort();
         MoveNavigator(dt);
         MoveShot();

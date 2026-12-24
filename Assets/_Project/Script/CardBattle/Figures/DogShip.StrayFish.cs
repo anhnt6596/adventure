@@ -37,7 +37,7 @@ public partial class DogShip
         _leapTo = new Vector3(Random.Range(-1f, 1f) * (ForeDeckHalf - Inside), Deck + 0.06f * size,
             Random.Range(Bow + ForeDeckBowGap + Inside, KeepFront - Inside));
         _aboardFor = stays;
-        Go(Leap.In, new Vector3(LeapSea, WaterY, _leapTo.z + Random.Range(-0.1f, 0.2f)));
+        Go(Leap.In, new Vector3(LeapSea, Waterline, _leapTo.z + Random.Range(-0.1f, 0.2f)));
         PlaceStray();
         _stray.gameObject.SetActive(true);
     }

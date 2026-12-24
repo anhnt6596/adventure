@@ -4,15 +4,30 @@ using UnityEngine;
 // island and its sea as the level's preset mixes them (LevelDef.island, CatIslandMix), and the dogs' ship
 // (CatIsland), in place of the map's flat art; the Gallery's light, ambient and fog
 // at its opening hour; the battle camera's angle on the bridge's middle; and, before the Ready, the ship sailing in,
-// straight under that camera (CatIsland.SailIn) or, in the game's first match, with the camera riding it (PlayShot). The map prefab still gives the grid, the bridge and the markers: only
-// its own art is hidden. The old day-night lighting stays in the scene, switched off here.
+// straight under that camera (CatIsland.SailIn) or, in the game's first match, with the camera riding it (PlayShot). The map prefab still gives the grid, the bridge and the markers, laid
+// over the land (Fit): only its own art is hidden. The old day-night lighting stays in the scene, switched off here.
 public static class BattleIsland
 {
     // The maps the island stands in for: CatIsland is laid out on CardBattle_L1's cells.
     public static bool For(string mapId) => mapId == "CardBattle_L1";
 
-    // None if the kit is not baked.
-    static IslandRecipe? Art(string island) => CatIslandKit.Load() ? CatIslandKit.Preset(island) : null;
+    static IslandRecipe? Art(string island) => CatIslandKit.Load() ? CatIslandKit.Preset(island) : null;   // none if the kit is not baked
+
+    // The loaded map laid over the island's land, its bridge the strip of squares the battle is on, so that all of it can
+    // be stood on. Before anything asks the map where one can stand.
+    public static void Fit(GameObject map)
+    {
+        CatIsland.LayOnLand(map.transform);
+        var field = new BattleField(CatIsland.OnLand(new Vector3(40f, 0f, 38f)));
+        foreach (var bridge in map.GetComponentsInChildren<Bridge>(true))
+        {
+            if (!(bridge.Shape is DeckRect deck)) continue;
+            bridge.enabled = false;   // on again it takes its new place at once
+            bridge.transform.position = field.Middle;
+            (deck.width, deck.length) = (BattleField.Size.x / CatIsland.LandScale, BattleField.Size.y / CatIsland.LandScale);
+            bridge.enabled = true;
+        }
+    }
 
     // The cats' base as that island has it: its fort, in its paint.
     public static CatFort.Style Fort(string name) => Art(name) is IslandRecipe art
@@ -28,11 +43,8 @@ public static class BattleIsland
         foreach (var f in map.GetComponentsInChildren<MeshFilter>(true)) Object.Destroy(f);
         foreach (var g in map.GetComponentsInChildren<GrassField>(true)) Object.Destroy(g);
         var holder = new GameObject("Island") { layer = BattleVisual.Layer }.transform;
-        var island = CatIsland.Create(holder, Art(name));
-        // The cat fort is the enemy base's own: BattleWorld builds the same model on the same cells.
-        var fort = island.GetComponentInChildren<CatFort>(true);
-        if (fort != null) Object.Destroy(fort.gameObject);
-        return island;
+        // Without the cat fort: it is the enemy base's own, which BattleWorld builds on the same cells.
+        return CatIsland.Create(holder, Art(name) ?? default);
     }
 
     // The Gallery's scene (DogvsCat/Gallery) at its opening hour, 10h: its sun, ambient and fog, as ModelGallery

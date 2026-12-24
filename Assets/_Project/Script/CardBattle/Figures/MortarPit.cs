@@ -198,9 +198,10 @@ public class MortarPit : MonoBehaviour, ILobberView
     public void Dress(Transform shell)
     {
         Balloon(shell, (p, c, s, col) => BlockFigure.Cube(p, c, s, col));
-        shell.localScale = Vector3.one * transform.lossyScale.x;
         shell.gameObject.AddComponent<Wobble>();
     }
+
+    public float ShellScale => transform.lossyScale.x;
 
     // Where the shell lands: a sheet of water spreading out to the blast's edge along the ground, and drops thrown
     // up out of the middle.

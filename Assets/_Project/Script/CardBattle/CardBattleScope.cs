@@ -5,13 +5,13 @@ using VContainer.Unity;
 // Scene scope for the card-battle prototype.
 public class CardBattleScope : LifetimeScope
 {
-    [SerializeField] CameraRig _cameraRig;
+    [SerializeField] BattleCamera _camera;
     [SerializeField] DayLightConfig _dayLightConfig;
     [SerializeField] CardBattleConfig _config;
 
     protected override void Configure(IContainerBuilder builder)
     {
-        builder.RegisterComponent(_cameraRig);
+        builder.RegisterComponent(_camera);
         builder.RegisterInstance(_dayLightConfig);
         builder.RegisterInstance(_config);
         builder.RegisterInstance<ITimeOfDay>(new FixedTimeOfDay(_config != null ? _config.hour : 12f));

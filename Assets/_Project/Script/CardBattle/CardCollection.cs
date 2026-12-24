@@ -91,7 +91,7 @@ public partial class CardCollection : ISavable
     // XP still to win for the next level; 0 at the top.
     public int XpToNext => PlayerLevel - 1 < _config.playerLevelXp.Length ? _config.playerLevelXp[PlayerLevel - 1] : 0;
 
-    // Things that happen once per player, by id: the tutorials played through, the skills cast.
+    // Things that happen once per player, by id: the tutorials played through.
     readonly HashSet<string> _tutorials = new HashSet<string>();
     public bool TutorialDone(string id) => _tutorials.Contains(id);
 
@@ -100,20 +100,10 @@ public partial class CardCollection : ISavable
         if (_tutorials.Add(id)) Flush();
     }
 
-    static string FirstCast(string skill) => "cast-" + skill;
-    public bool SkillCast(string skill) => TutorialDone(FirstCast(skill));
-    public void MarkSkillCast(string skill) => MarkTutorial(FirstCast(skill));
-
     // Test cheat, from the stage window: the admiral chosen in the opening is taken again.
     public void DebugForgetOpening()
     {
         if (_tutorials.Remove(OpeningSequence.Id)) Flush();
-    }
-
-    // Test cheat, from the stage window: each skill's next cast is its first again.
-    public void DebugForgetCasts()
-    {
-        if (_tutorials.RemoveWhere(id => id.StartsWith(FirstCast(""))) > 0) Flush();
     }
 
     // Test cheat, from the editor's card window: every home tutorial plays again when its time comes.
@@ -287,9 +277,9 @@ public partial class CardCollection : ISavable
         return true;
     }
 
-    // What the red dot on a card, and on the way to the cards, tells of: it can go up a star or a color now. Never a
+    // What the red dot on a card, and on the way to the cards, tells of: it can be unlocked, or go up a star or a color, now. Never a
     // level: there is nearly always coin for one.
-    public bool CardReady(CardDef card) => Owns(card.id) && (CanRankUp(card) || CanPromote(card));
+    public bool CardReady(CardDef card) => CanUnlock(card) || Owns(card.id) && (CanRankUp(card) || CanPromote(card));
     public bool AnyCardReady => _config.deck.Any(c => c != null && CardReady(c));
 
     public bool CanUpgrade(CardDef card) => NextCost(card, out int coins) && DogCoins >= coins;

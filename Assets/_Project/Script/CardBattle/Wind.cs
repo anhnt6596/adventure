@@ -39,10 +39,7 @@ public class Wind : MonoBehaviour
             if (troop == null) continue;
             var stats = troop.Stats;
             float mass = stats != null && stats.mass > 0f ? stats.mass : 1f;
-            // No further in a frame than most of its body, so the walls it is pressed against still hold it.
-            float most = stats != null ? stats.bodyRadius * 0.9f : 0.1f;
-            float step = Mathf.Min(push / mass * dt, most);
-            troop.transform.position += _world.Downwind(troop.transform.position) * step;
+            troop.Drift(_world.Downwind * (push / mass * dt));
         }
 
         _streak -= dt;
@@ -62,7 +59,7 @@ public class Wind : MonoBehaviour
             : Vector3.Lerp(_world.PlayerBasePosition, _world.EnemyBasePosition, Random.value);
         at += new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)) * BattleWorld.Tile * 0.6f;
         at.y = StreakHeight + Random.Range(-0.15f, 0.25f);
-        WindStreak.Show(at, _world.Downwind(at), transform);
+        WindStreak.Show(at, _world.Downwind, transform);
     }
 
     sealed class WindStreak : MonoBehaviour

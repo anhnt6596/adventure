@@ -175,19 +175,15 @@ const Faces={chief:'img/admiral_chief.png',bang:'img/admiral_bang.png',frost:'im
   deckhand:picture(room=>{M.sailor(room,[0,0,0],Width).s.rotation.y=-28*D},[0,1.05,3.3],[0,.83,0])};   // one body height tall, three quarters on
 renderer.setSize(stage.clientWidth,stage.clientHeight,false);
 
-// ---------- the three admirals, on a round platform that rises out of the foredeck ----------
-const Stand=[0,Deck,-2.95/Width],Ring=.86,Tall=1.12;
-const ringLift=pivot(ship,Stand),ring=pivot(ringLift);   // part of the ship: it rocks with her
-ringLift.scale.setScalar(1/Width);
-{
-  const disc=(r,h,y,c)=>{const m=new T.Mesh(new T.CylinderGeometry(r,r,h,32),M.mat(rgb(c)));m.position.y=y;m.castShadow=m.receiveShadow=true;ringLift.add(m)};
-  disc(1.42,.12,.04,0x6f4127);disc(1.36,.1,.09,0xffc23c);disc(1.27,.1,.1,0x2f62b8);disc(.5,.1,.105,0xffc23c);disc(.4,.1,.11,0x2f62b8);
-}
+// ---------- the three admirals, on the red carpet of the dais amidships ----------
+const Stand=[0,.214,.125],Ring=.86,Tall=1.12;           // the middle of the carpet, in hold widths
+const company=pivot(ship,Stand),ring=pivot(company);   // part of the ship: they rock with her
+company.scale.setScalar(1/Width);
 const admirals=await(async()=>{
   const {head,view,mesh}=await openBaked(T,BakedAdmirals),Order=['chief','bang','frost'],puff=smokeBombFactory(T);
   const all=head.nodes.map(n=>({...n,g:pivot(ring),track:view(Float32Array,n.track,head.frames*10),fade:n.fade<0?null:view(Float32Array,n.fade,head.frames),looks:[]}));
   const made=Order.map((key,i)=>{
-    const place=pivot(ring,[0,0,0],[0,i*120,0]),foot=pivot(place,[0,.15,-Ring]),hop=pivot(foot),root=pivot(hop);root.scale.setScalar(Tall/1.4);
+    const place=pivot(ring,[0,0,0],[0,i*120,0]),foot=pivot(place,[0,0,-Ring]),hop=pivot(foot),root=pivot(hop);root.scale.setScalar(Tall/1.4);
     const height=head.admirals.find(a=>a.key===key).height*Tall/1.4,smoke=puff(foot,hop,height);smoke.set(false,false);
     return {key,hop,root,height,smoke};
   });
@@ -446,8 +442,8 @@ const Shots={
   lookout:[[.35,1.05,1.75],[-13.4,-3.4,19.6],42],
   cannon:[[-30,5.6,44],[-52.5,1.9,48.2],36],
   orders:[[-3.7,1.5,7.3],[-2.1,.75,3.3],36],
-  choice:[[0,1.75,8.7],[0,.98,2.9],35],
-  reply:[[.8,1.2,7.2],[.05,.5,3.8],33],
+  choice:[[0,2.3,5.3],[0,1.53,-.5],35],
+  reply:[[.8,1.75,3.8],[.05,1.05,.4],33],
 };
 const view={eye:new T.Vector3(),aim:new T.Vector3(),fov:40},from={eye:new T.Vector3(),aim:new T.Vector3(),fov:40};
 let goal=Shots.sail,was=goal,moved=0,moving=1,cut=false,past=null;
@@ -498,20 +494,17 @@ function crew(dt){
   left.rotation.set(mix(left.rotation.x,l*D,k),0,mix(left.rotation.z,-out*D,k));
   right.rotation.set(mix(right.rotation.x,r*D,k),0,mix(right.rotation.z,out*D,k));
 }
-// The admirals' platform: up out of the deck, turning the short way to the chosen one, the others gone once he is confirmed.
+// The admirals: turning the short way to the chosen one, the others gone once he is confirmed.
 // They come and go in the smoke the hounds use.
-let raised=0,wanted=0,turned=0,chosen=0,alone=false;
+let come=false,turned=0,chosen=0,alone=false;
 const settled=()=>Math.abs(turned-chosen*-120)<4;
 function stagecraft(dt){
-  raised+=clamp(wanted-raised,-dt/.5,dt/.5);
-  ringLift.visible=raised>0;if(!raised)return;
-  const back=k=>1+2.2*(k-1)**3+1.2*(k-1)**2;            // a small overshoot as it stops
-  ringLift.position.y=Stand[1]-2.2/Width*(1-(wanted?back(raised):raised));
+  company.visible=come;if(!come)return;
   const goal=chosen*-120;turned+=(goal-turned)*(1-Math.exp(-dt*7));ring.rotation.y=turned*D;
   admirals.idle();
   admirals.list.forEach((a,i)=>{
     const front=((chosen%3)+3)%3===i;
-    const here=raised>.7&&(front||!alone);if(here!==a.smoke.shown)a.smoke.set(here);
+    const here=(front||!alone);if(here!==a.smoke.shown)a.smoke.set(here);
     a.smoke.tick(dt);a.hop.scale.setScalar(front?1.06:.94);
     const away=((i*120+turned+540)%360+360)%360-180;a.root.rotation.y=(180-away*.85)*D;   // those behind look out to the front too
   });
@@ -650,7 +643,7 @@ const Beats=[
   // A straight cut back to the ship.
   ['Xin lệnh',async mine=>{act('salute');await travel('orders',0,mine);await later(.3,mine);await speak('deckhand','orders',mine)}],
   ['Chọn Đô đốc',async mine=>{
-    $('actions').hidden=true;act('salute');chosen=0;turned=0;alone=false;later(.25,mine).then(()=>wanted=1,()=>{});
+    $('actions').hidden=true;act('salute');chosen=0;turned=0;alone=false;later(.6,mine).then(()=>come=true,()=>{});
     await travel('choice',.9,mine);
     const who=await choose(mine);
     alone=true;await travel('reply',.8,mine);
@@ -662,7 +655,7 @@ const Choosing=5;
 async function play(first=0){
   const mine=++turn;cut=false;leave?.('left');leave=null;
   sailing=first<3;way=sailing?1:0;for(const o of passing)o.gone=!sailing;
-  quiet();$('actions').hidden=$('language').hidden=$('fade').hidden=true;wanted=raised=0;alone=false;for(const a of admirals.list)a.smoke.set(false,false);seen=first>1;$('veil').style.opacity=first?0:1;parted=first?1:0;act('calm');shot.at=fired=-9;shot.struck=true;water.uniforms.hit.value.z=-1;drops.visible=false;
+  quiet();$('actions').hidden=$('language').hidden=$('fade').hidden=true;come=false;alone=false;for(const a of admirals.list)a.smoke.set(false,false);seen=first>1;$('veil').style.opacity=first?0:1;parted=first?1:0;act('calm');shot.at=fired=-9;shot.struck=true;water.uniforms.hit.value.z=-1;drops.visible=false;
   try{
     for(let i=first;i<Beats.length;i++){
       [...$('beats').children].forEach((b,j)=>b.ariaPressed=String(i===j));

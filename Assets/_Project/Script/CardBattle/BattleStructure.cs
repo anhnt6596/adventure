@@ -51,7 +51,7 @@ public class BattleStructure : Unit, IDefended
         return structure;
     }
 
-    // A bare one for a body to be built on and pictured (a card's portrait): no health, no collision, no bar.
+    // A bare one for a body to be built on and pictured (a card's portrait): no health, no bar.
     public static BattleStructure Stand(Transform parent)
     {
         var go = new GameObject("Stand");
@@ -74,10 +74,6 @@ public class BattleStructure : Unit, IDefended
         structure.MagicResist = stats.magicResist;
         structure.Caption = caption ?? name;
 
-        var body = go.AddComponent<CollisionBody>();
-        body.SetRadius(stats.radius);
-        body.SetMass(0f);
-
         structure.Health = go.AddComponent<Damageable>();
         structure.Health.SetHitRadius(stats.radius);
         structure.Health.Died += _ => Destroy(go);
@@ -85,21 +81,14 @@ public class BattleStructure : Unit, IDefended
         return structure;
     }
 
-    // Half the side of a square footprint (a base), 0 for a round one: troops line up along its walls and measure
-    // their reach to them, and its body is the square, not a circle in it.
-    public float SquareHalf { get; private set; }
-    // The footprint's half sizes along world x and z (x, y here): the same both ways for a square, longer one way
-    // for the ship, whose perimeter wall stands further out in front than its keep's sides. Zero for a round one.
+    // The half sizes of an oblong footprint (a base) along world x and z (x, y here): troops line up along its walls and
+    // measure their reach to them. The same both ways for a square, longer one way for the ship, whose perimeter wall
+    // stands further out in front than its keep's sides. Zero for a round one.
     public Vector2 RectHalf { get; private set; }
 
     public void MakeSquare(float half) => MakeRect(half, half);
 
-    public void MakeRect(float halfX, float halfZ)
-    {
-        SquareHalf = Mathf.Max(halfX, halfZ);
-        RectHalf = new Vector2(halfX, halfZ);
-        GetComponent<CollisionBody>().SetRect(RectHalf * 2f);
-    }
+    public void MakeRect(float halfX, float halfZ) => RectHalf = new Vector2(halfX, halfZ);
 
     // Built over again: more health, both the ceiling and what it has now, and a taller body, its bar riding up.
     public void Reinforce(float addHp, float heightFactor)

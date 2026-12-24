@@ -36,7 +36,6 @@ public partial class CardBattleHUD
         if (_startStage is not GameStage stage) return false;
         _startStage = null;
         var cards = _match.Collection;
-        if (stage <= GameStage.FirstBattle) cards.DebugForgetCasts();
         if (stage == GameStage.Opening)
         {
             if (_askLanguage) _settings.LanguageChosen = false;

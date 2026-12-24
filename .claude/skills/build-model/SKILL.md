@@ -20,7 +20,8 @@ rules are in `Docs/art/MODELS.md` and `Docs/art/RENDER.md`; read the parts you t
   `Tools/Blender/blocks/`), then `build.py -- blocks`. After changing a figure's code, dump and build again.
 - **The ship**: built from `Docs/ui-mockups/ship-model.js` (dumped by `Tools/Blender/ship_dump.html`);
   `build.py -- DogShip`.
-- **The cat island**: built in code from its mockup (`cat-island.html` → `CatIsland.cs`), not in Blender.
+- **The cat islands and their one bridge**: baked from their mockup (`cat-island.html`) by `Tools/Blender/cat_islands.py`
+  (Blender's own Python runs it), put together by `CatIslandMix`.
 - **Items have no 3D model**: an item is a 2D icon (`ItemDef.icon`).
 
 ## Rules for every model

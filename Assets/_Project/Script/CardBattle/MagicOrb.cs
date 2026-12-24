@@ -2,7 +2,8 @@ using UnityEngine;
 
 // A spell from a wand: a glowing ball that flickers as it flies straight at its target, following it if it moves,
 // shedding sparkles, and bursts in a shower of sparks where it lands. The damage is the caster's, magic when the
-// caster's is. If the target is gone by then it bursts where the target last was, harming nobody.
+// caster's is. If the target is gone by then it bursts where the target last was, harming nobody. It then rests for the next
+// one cast.
 public class MagicOrb : MonoBehaviour
 {
     const float AimHeight = 0.4f;
@@ -15,29 +16,37 @@ public class MagicOrb : MonoBehaviour
     static readonly Color HaloBright = new Color(0.95f, 0.6f, 1f);
     static readonly Color SparkBlue = new Color(0.55f, 0.75f, 1f);
 
+    static readonly LoosePool<MagicOrb> Pool = new LoosePool<MagicOrb>("MagicOrb");
+
     IDamageable _target;
     Vector3 _lastSeen;
     float _speed, _damage, _sparkle;
     object _source;
     Transform _halo;
     Renderer _haloPaint;
+    TrailRenderer _trail;
 
     public static void Launch(Vector3 from, IDamageable target, float speed, float damage, object source)
     {
-        var go = new GameObject("MagicOrb") { layer = BattleVisual.Layer };
-        go.transform.position = from;
-        var orb = go.AddComponent<MagicOrb>();
+        var orb = Pool.Take(out bool fresh);
+        orb.transform.position = from;
+        if (fresh) orb.Build();
+        orb._trail.Clear();   // nothing of its last flight
+        orb._sparkle = 0f;
         orb._target = target;
         orb._lastSeen = Aim(target);
         orb._speed = speed;
         orb._damage = damage;
         orb._source = source;
+    }
 
-        BlockFigure.Cube(go.transform, Vector3.zero, Vector3.one * CoreSize, Core, shadow: false);
-        orb._haloPaint = BlockFigure.Cube(go.transform, Vector3.zero, Vector3.one * HaloSize, Halo, shadow: false);
-        orb._halo = orb._haloPaint.transform;
+    void Build()
+    {
+        BlockFigure.Cube(transform, Vector3.zero, Vector3.one * CoreSize, Core, shadow: false);
+        _haloPaint = BlockFigure.Cube(transform, Vector3.zero, Vector3.one * HaloSize, Halo, shadow: false);
+        _halo = _haloPaint.transform;
 
-        var trail = go.AddComponent<TrailRenderer>();
+        var trail = _trail = gameObject.AddComponent<TrailRenderer>();
         trail.sharedMaterial = BattleVisual.LineMaterial;
         trail.time = 0.2f;
         trail.startWidth = HaloSize * 0.8f;
@@ -71,9 +80,12 @@ public class MagicOrb : MonoBehaviour
         transform.position = Vector3.MoveTowards(transform.position, _lastSeen, _speed * dt);
         if ((transform.position - _lastSeen).sqrMagnitude > 1e-4f) return;
 
-        if (alive) Harm.Deal(_target, _damage, _source);
+        var (target, damage, source) = (_target, _damage, _source);
+        _target = null;
+        _source = null;
         Burst(transform.position);
-        Destroy(gameObject);
+        Pool.Rest(this);   // before the hit: whatever that sets off, this one never lands twice
+        if (alive) Harm.Deal(target, damage, source);
     }
 
     static void Burst(Vector3 at)

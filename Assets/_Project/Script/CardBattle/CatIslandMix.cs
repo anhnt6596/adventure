@@ -241,17 +241,28 @@ public sealed class CatIslandMix : MonoBehaviour
         if (!CatIslandKit.Load()) return null;
         using var island = CatIslandKit.Open("CatIsland_" + CatIslandKit.Shapes[recipe.shape].Key);
         using var forts = CatIslandKit.Open("CatIslandForts");
-        if (island == null || forts == null) return null;
+        using var bridge = CatIslandKit.Open("CatIslandBridge");
+        if (island == null || forts == null || bridge == null) return null;
         var root = new GameObject("Cat island") { layer = parent.gameObject.layer };
         root.transform.SetParent(parent, false);
         var mix = root.AddComponent<CatIslandMix>();
         mix.Recipe = recipe;
-        mix.Build(island, fort ? forts : null);
+        mix.Build(island, bridge, fort ? forts : null);
         if (!ship) return mix;
         var docked = DogIsland.Preview(root.transform, "DogShipDock", SeaArea);
         if (docked != null) mix.TriangleCount += docked.TriangleCount;
         return mix;
     }
+
+    // The height of the seabed under a place, both in the island's own frame.
+    public float SeabedAt(Vector3 at)
+    {
+        const float WaterY = -0.72f, Deepest = 6f;   // the mockup's water level; the depth a full texel stands for
+        int x = Mathf.Clamp((int)((at.x - SeaArea.x) / SeaArea.z * DepthSize), 0, DepthSize - 1);
+        int z = Mathf.Clamp((int)((at.z - SeaArea.y) / SeaArea.w * DepthSize), 0, DepthSize - 1);
+        return WaterY - _depths[z * DepthSize + x] / 255f * Deepest;
+    }
+    byte[] _depths;
 
     // A part that bobs, sways or turns on its own.
     sealed class Mover
@@ -314,7 +325,8 @@ public sealed class CatIslandMix : MonoBehaviour
         return bucket;
     }
 
-    void Build(BinaryReader island, BinaryReader forts)
+    // bridge: the one bridge of every island, with the paving before the base.
+    void Build(BinaryReader island, BinaryReader bridge, BinaryReader forts)
     {
         var colours = new CatIslandKit.Swatches(island).In(Recipe);
         var nodes = new Transform[island.ReadByte() + 1];
@@ -331,6 +343,7 @@ public sealed class CatIslandMix : MonoBehaviour
         for (int i = 0; i < CatIslandKit.Count(CatIslandKit.TreePart); i++) ReadLayer(island, colours, i == Recipe.tree);
         for (int i = 0; i < CatIslandKit.Count(CatIslandKit.HomePart); i++) ReadLayer(island, colours, i == Recipe.home);
 
+        ReadLayer(bridge, new CatIslandKit.Swatches(bridge).In(Recipe), true);
         if (forts != null)
         {
             colours = new CatIslandKit.Swatches(forts).In(Recipe);
@@ -356,7 +369,8 @@ public sealed class CatIslandMix : MonoBehaviour
         material.SetColor("_Mid", water[1]);
         material.SetColor("_Deep", water[2]);
         var depth = Own(new Texture2D(DepthSize, DepthSize, TextureFormat.R8, false, true) { wrapMode = TextureWrapMode.Clamp });
-        depth.LoadRawTextureData(r.ReadBytes(DepthSize * DepthSize));
+        _depths = r.ReadBytes(DepthSize * DepthSize);
+        depth.LoadRawTextureData(_depths);
         depth.Apply(false, true);
         material.SetTexture("_DepthTex", depth);
         material.SetVector("_Area", SeaArea);

@@ -9,8 +9,10 @@ using UnityEngine;
 // are demo values.
 public interface IHoundPack
 {
-    // The smoke of hound i of a cast has reached its place (world): it appears there. Answers its body.
-    Transform Appear(int i, Vector3 at);
+    // The smoke of hound i of a cast has reached its place (world): it appears there.
+    void Appear(int i, Vector3 at);
+    // Where hound i of so many is called to (world); usual: the mockup's place for it.
+    Vector3 Place(int i, int count, Vector3 usual) => usual;
 }
 
 [DefaultExecutionOrder(100)]   // its shot over the camera rig's
@@ -45,7 +47,7 @@ public sealed class ChiefSkills : MonoBehaviour
     static CastData _data;
     static FogClip _fogClip;
 
-    static readonly Vector3 Deck = new Vector3(40f, 0f, 34.56f);
+    static readonly Vector3 Deck = new Vector3(40f, 0f, 36.2f);
     static readonly Vector3 Skull = new Vector3(0f, 1.02f, 0f);
     const int PuffsPer = 14;
 
@@ -61,11 +63,9 @@ public sealed class ChiefSkills : MonoBehaviour
     Light _staffLight;
 
     IHoundPack _hounds;
-    readonly Transform[] _called = new Transform[3];
+    readonly Vector3[] _spots = new Vector3[3];   // where each of a cast is called to
 
     readonly SkillShot _shot = new SkillShot();
-    float _follow, _held;    // how far the camera has gone over to the pack, 0 to 1; seconds since it let the pack run on
-    Vector3 _pack;           // the middle of it, the camera's
     public bool Following => _shot.On;
 
     public bool Busy => _t >= 0f;
@@ -116,7 +116,8 @@ public sealed class ChiefSkills : MonoBehaviour
         for (int i = 0; i < _clip.hounds.Length; i++)
         {
             var h = _clip.hounds[i];
-            var to = Deck + new Vector3(h.x, .32f, h.z);
+            _spots[i] = Local(_hounds.Place(i, _clip.hounds.Length, _island.TransformPoint(Deck + new Vector3(h.x, 0f, h.z))));
+            var to = _spots[i] + Vector3.up * .32f;
             var mid = Vector3.Lerp(from, to, .5f) + new Vector3((h.x != 0f ? h.x : .2f) * .9f, .7f, 0f);
             _curves[i, 0] = from;
             _curves[i, 1] = mid;
@@ -124,9 +125,6 @@ public sealed class ChiefSkills : MonoBehaviour
         }
         _cast.Pose(_clip, 0f);
         _t = 0f;
-        System.Array.Clear(_called, 0, _called.Length);
-        _follow = _held = 0f;
-        _pack = Deck + Vector3.up * .6f;
         _shot.Begin(follow);
         return true;
     }
@@ -136,7 +134,6 @@ public sealed class ChiefSkills : MonoBehaviour
         if (_island == null) return;
         float dt = Time.deltaTime;
         if (_t >= 0f) Play(dt);
-        if (Following) Watch(dt);
         Fog(dt);
     }
 
@@ -148,7 +145,7 @@ public sealed class ChiefSkills : MonoBehaviour
         if (_t <= _clip.End) _cast.Pose(_clip, t);
         else _cast.Rest();
         float release = _data.release, stream = _data.stream;
-        float charge = SkillFx.Smooth(.4f, release - .05f, t) * (1f - SkillFx.Smooth(release, release + .25f, t));
+        float charge = SkillFx.Smooth(0f, .3f, t) * (1f - SkillFx.Smooth(release, release + .25f, t));
         var tip = _t <= _clip.End && AdmiralCast.StandingAt(_clip, t) ? SkullAt : Local(transform.position);
         for (int i = 0; i < _wisps.Length; i++)
         {
@@ -185,59 +182,20 @@ public sealed class ChiefSkills : MonoBehaviour
                 _orbs[s].localRotation = Quaternion.Euler(t * 9f * Mathf.Rad2Deg, t * 7f * Mathf.Rad2Deg, 0f);
                 _orbs[s].localScale = Vector3.one * .08f;
             }
-            if (h != null && previous < h.arrive && _t >= h.arrive) _called[s] = _hounds.Appear(s, _island.TransformPoint(Deck + new Vector3(h.x, 0f, h.z)));
+            if (h != null && previous < h.arrive && _t >= h.arrive) _hounds.Appear(s, _island.TransformPoint(_spots[s]));
         }
-        if (_t > _clip.End && !Following) _t = -1f;
+        if (_t > _clip.End) _t = -1f;
     }
 
     Vector3 Curve(int s, float u) => SkillFx.Bezier(_curves[s, 0], _curves[s, 1], _curves[s, 2], u);
 
-    const float FollowTo = 1.5f;     // units of its run the camera goes with the pack
-    const float Longest = 2f;        // seconds it waits at most for the pack to have run them
-    const float ShotBack = .6f;      // seconds it then takes back to the battle's view
-
-    // Goes with the pack from when it sets off, over the first stretch of its run only.
-    void Watch(float dt)
-    {
-        int running = 0;
-        bool near = false;
-        var centre = Vector3.zero;
-        for (int i = 0; i < _clip.hounds.Length; i++)
-        {
-            if (_called[i] == null) continue;
-            var at = Local(_called[i].position);
-            float run = Vector3.Distance(at, Deck + new Vector3(_clip.hounds[i].x, 0f, _clip.hounds[i].z));
-            if (run < .05f) continue;
-            running++;
-            centre += at;
-            near |= run <= FollowTo;
-        }
-        if (running > 0 || _follow > 0f) _follow = Mathf.Min(1f, _follow + dt * 1.5f);
-        bool late = _t > _clip.hounds[^1].arrive + Longest;
-        if (running > 0 && near && !late && _held <= 0f)
-        {
-            _pack = centre / running;
-            _pack.y = .6f;
-        }
-        else if (_follow > 0f || late) _held += dt;
-    }
-
-    // As the mockup: just over his seat, then out in front of the ship on the deck where the hounds appear, and along
-    // with them as they set off.
+    // From his staff's side until he has brought it down, then it cuts to the battle's view, where the smoke comes down.
     void LateUpdate()
     {
-        if (!Following || _t < 0f) return;
-        if (_held >= ShotBack) { EndShot(); return; }
-        float release = _data.release, f = SkillFx.Smooth(release - .2f, release + .5f, _t);
-        var seat = Local(transform.position);
-        Vector3 nearOff = new Vector3(.46f, 2.25f, 3.75f), front = new Vector3(2.2f, 2.6f, 5.2f);
-        var deck = Vector3.Lerp(Deck, seat, .35f);
-        deck.y = .6f;
-        var focus = Vector3.Lerp(Vector3.Lerp(seat + new Vector3(0f, .02f, -.04f), deck, f), _pack, Mathf.SmoothStep(0f, 1f, _follow));
-        var offset = Vector3.Lerp(nearOff, front, f).normalized * Mathf.Lerp(nearOff.magnitude, front.magnitude, f);
-        offset *= Mathf.Max(1f, 1.48f / _shot.Camera.aspect);
-        var eye = _island.TransformPoint(focus + offset);
-        _shot.Place(eye, Quaternion.LookRotation(_island.TransformPoint(focus) - eye), 34f, SkillFx.Smooth(0f, ShotBack, _held));
+        if (!Following) return;
+        float cut = _data.release + SkillShot.CutAfter;
+        if (_t < 0f || _t >= cut) { EndShot(); return; }
+        _shot.Close(_island, transform.position, new Vector3(.05f, .42f, .1f), new Vector3(-1.7f, .3f, 2.7f), new Vector3(-1.2f, .05f, 2.7f), _t / cut);
     }
 
     public void EndShot() => _shot.End();

@@ -3,7 +3,10 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
   const v=(...a)=>new T.Vector3(...a), smooth=(a,b,t)=>T.MathUtils.smoothstep(t,a,b);
   const $=id=>document.getElementById(id), params=new URLSearchParams(location.search);
   const bang=slots.find(slot=>slot.key==='bang'), target=v(40,.07,-42);
-  const seat=bang.s.getWorldPosition(v()), origin=seat.clone().add(v(0,.296,-.573));
+  // He leaps straight out of his chair, still sitting as he leaves it, and strikes from the top of the leap, so the dragon dives.
+  const leap=1.15, up0=.02, top=.4, hang=.57, land=.89, swapAt=.1;
+  const height=t=>t<up0||t>land?0:t<top?leap*Math.sin(Math.PI/2*(t-up0)/(top-up0)):t<hang?leap:leap*(1-((t-hang)/(land-hang))**2);
+  const seat=bang.s.getWorldPosition(v()), origin=seat.clone().add(v(0,.22+leap,-.66));
   const down=v(0,-1,0);
   // Continuous floor from the inner door to the stone bridge, in ship widths.
   function onDeckOrRamp(at){
@@ -17,21 +20,36 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
     const arm=rig.arms[side], aim=(x,y,z)=>new T.Quaternion().setFromUnitVectors(down,v(side*x,y,z).normalize());
     const seated=seatedRig.arms[side];
     return {arm,seated,seatRest:seated.quaternion.clone(),rest:arm.quaternion.clone(),
-      ready:aim(.46,-.78,.47),wind:aim(.52,-.45,.72),push:aim(-.44,.08,1)};
+      ready:aim(.46,-.78,.47),wind:aim(.52,-.45,.72),push:aim(-.44,-.12,1)};
   });
+  // Poses an admiral with his feet this far off the ground. Down again first: the pose hands the head over from one body
+  // to the other where it stands.
+  function leapPose(slot,h){
+    if(slot.raised)slot.raised.body.position.y-=slot.raised.by;
+    pose(slot);
+    const body=slot.stand.visible?slot.stand:slot.seat;
+    slot.raised={body,by:h/body.parent.getWorldScale(v()).y};
+    body.position.y+=slot.raised.by;
+  }
   function cast(t) {
-    const swap=.55*.4, lift=smooth(0,swap,t), wind=smooth(swap,launch-.12,t);
+    const swap=swapAt, lift=smooth(0,swap,t), wind=smooth(swap,launch-.12,t);
+    const gather=smooth(0,.24,t);   // his hands close on the ball from the moment he jumps
     const push=smooth(launch-.12,launch+.05,t), relax=smooth(launch+.32,launch+.93,t);
-    bang.k=Math.min(1,t/.55,Math.max(0,(launch+1.61-t)/.55));
-    pose(bang);
-    const pitch=(-.18*wind+.5*push)*(1-relax);
+    bang.k=Math.min(1,.4*t/swap,Math.max(0,(launch+1.61-t)/.55));
+    leapPose(bang,height(t));
+    const over=.3*smooth(launch-.14,launch+.03,t)*(1-smooth(hang,land-.04,t));
+    if(bang.stand.visible){
+      // Chest first over the edge of the leap, upright again to land.
+      bang.stand.rotation.x+=over;
+    }
+    const pitch=(-.3*wind+.6*push)*(1-relax);
     rig.torso.rotation.x=pitch;
-    rig.neck.rotation.x=-pitch*.85;
+    rig.neck.rotation.x=-pitch*.85-over;
     rig.torso.rotation.y=Math.atan2(origin.x-target.x,origin.z-target.z)*wind*(1-relax);
     for(const a of arms){
       // Both bodies meet in the same raised-arm pose at the chair swap.
-      a.seated.quaternion.copy(a.seatRest).slerp(a.ready,lift*(1-relax));
-      a.arm.quaternion.copy(a.ready).slerp(a.wind,wind).slerp(a.push,push).slerp(a.rest,relax);
+      a.seated.quaternion.copy(a.seatRest).slerp(a.ready.clone().slerp(a.wind,gather),lift*(1-relax));
+      a.arm.quaternion.copy(a.ready).slerp(a.wind,gather).slerp(a.push,push).slerp(a.rest,relax);
     }
   }
 
@@ -158,12 +176,12 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
   const ball=new T.Mesh(new T.IcosahedronGeometry(1,1),mats.get(ivory));scene.add(ball);
   const sparks=Array.from({length:54},(_,i)=>block(scene,i%2?gold:ivory,0,0,0,1,1,1));
   const light=new T.PointLight(0xffb332,0,4);scene.add(light);
-  const launch=.60, flightSpeed=1.12, mainScale=.8;
+  const launch=.45, mainScale=.8;
   function flight(){
-    const d=origin.distanceTo(target), h=2.2+.24*d;
+    const sway=.02*origin.distanceTo(target), lift=.12;
     const side=v().subVectors(target,origin).cross(v(0,1,0)).normalize();
-    const point=(u,y,x)=>origin.clone().lerp(target,u).setY(y).addScaledVector(side,x);
-    return new T.CatmullRomCurve3([origin,point(.19,h*.81,.045*d),point(.51,h,-.045*d),point(.86,h*.77,-.045*d),target]);
+    const point=(u,y,x)=>origin.clone().lerp(target,u).add(v(0,y,0)).addScaledVector(side,x);
+    return new T.CatmullRomCurve3([origin,point(.19,lift*.6,sway),point(.51,lift,-sway),point(.86,lift*.5,-sway),target]);
   }
   const flick=new T.Quaternion().setFromUnitVectors(down,v(.14,-.16,1).normalize());
   // Keep each rotating part in its own local frame. In particular the arm inherits the
@@ -201,13 +219,14 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
         matrix.decompose(p,q,s);
         values.push(...p.toArray(),...q.toArray(),...s.toArray());
       }
-      const times=Array.from({length:134},(_,i)=>i/60);
-      times.push(.21999,.22,.22001,1.98999,1.99,1.99001,2.21);
+      const times=Array.from({length:Math.ceil((launch+1.61)*60)},(_,i)=>i/60);
+      for(const s of [swapAt,launch+1.61-.22])times.push(s-1e-5,s,s+1e-5);
+      times.push(launch+1.61);
       track.standing=[];
       // The island scene mirrors Z for display. Store offsets in the admiral's own frame.
       const curve=flight();
       track.flight=[];
-      track.duration=(1.05+origin.distanceTo(target)*.06)/flightSpeed;
+      track.duration=.25+origin.distanceTo(target)*.03;
       track.mainScale=mainScale;
       const local=bang.s.matrixWorld.clone().invert();
       for(let i=0;i<=100;i++){
@@ -379,7 +398,7 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
   let path,length,hit;
   function aim(){
     path=flight();
-    length=path.getLength(); hit=launch+(1.05+origin.distanceTo(target)*.06)/flightSpeed;
+    length=path.getLength(); hit=launch+.25+origin.distanceTo(target)*.03;
     marker.position.copy(target);wave.position.copy(target).y+=.02;
     edge.position.copy(target);edge.scale.setScalar(.88);
   }
@@ -394,7 +413,7 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
     cast(t);
     const u=T.MathUtils.clamp((t-launch)/(hit-launch),0,1);
     const travel=length*(.8*u+.2*u**4)+Math.max(0,t-hit)*length*1.6/(hit-launch);
-    const charge=smooth(.2,launch-.04,t)*(1-smooth(launch-.04,launch+.14,t));
+    const charge=smooth(0,.24,t)*(1-smooth(launch-.04,launch+.14,t));
     const burst=smooth(hit-.05,hit+.09,t)*(1-smooth(hit+.09,hit+.44,t));
     const p=path.getPointAt(Math.min(1,travel/length));
     const scale=smooth(0,1.8,travel);
@@ -411,11 +430,12 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
       orient(g,dist/length);
       g.scale.setScalar(size*smooth(0,1.3,dist));
     });
-    ball.visible=charge+burst>0;ball.position.copy(burst?target:origin);
+    const palms=origin.clone().add(v(0,t<launch?height(t)-leap:0,0));   // where his hands are by now
+    ball.visible=charge+burst>0;ball.position.copy(burst?target:palms);
     ball.scale.setScalar(.105*charge+burst*.87);
-    halo.position.copy(origin);halo.quaternion.copy(camera.quaternion);
+    halo.position.copy(palms);halo.quaternion.copy(camera.quaternion);
     halo.material.opacity=charge;halo.scale.setScalar(.42-.22*charge);
-    light.position.copy(charge?origin:p);light.intensity=charge*.52+burst*10+(head.visible?2:0);
+    light.position.copy(charge?palms:p);light.intensity=charge*.52+burst*10+(head.visible?2:0);
     marker.material.opacity=.85+.14*Math.sin(t*8);marker.scale.setScalar(.83);
     marker.visible=edge.visible=t<hit;
     const age=Math.max(0,t-hit);
@@ -429,22 +449,27 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
       if(!m.visible)return;
       const angle=impact?a:a+t*5, radius=impact?(1+r*2)*q:(charge ? .62-.42*charge : .55)*r;
       if(impact)m.position.copy(target).add(v(Math.cos(a)*radius,6*r*q*(1-q),Math.sin(a)*radius));
-      else m.position.copy(path.getPointAt(Math.max(0,(travel-i*.095)/length))).add(v(Math.cos(angle)*radius,Math.sin(angle)*radius,0));
+      else m.position.copy(path.getPointAt(Math.max(0,(travel-i*.095)/length))).add(v(Math.cos(angle)*radius,Math.sin(angle)*radius,0)).add(v(0,palms.y-origin.y,0));
       m.rotation.set(a,t*7,a);
       m.scale.setScalar(impact ? .11*(1-q) : .028*(charge||scale));m.scale.y*=2;
     });
     return p;
   }
-  // The chief's cast: he stands, lifts the staff, points it at the deck and its skull shoots a stream of magic smoke
+  // The chief's cast: he swings the staff up as he stands and brings it down to point at the deck and its skull shoots a stream of magic smoke
   // to each hound's place; each hound appears in its puff. From then on a hound lives on its own clock, outside the
   // seekable cast: it runs over the ramp and bridge to the cat house, bites it once and vanishes.
   const chiefSlot=slots.find(slot=>slot.key==='chief'), up=v(0,1,0);
-  const houndScale=.558, deckSpot=v(40,0,-34.56), gateZ=-48.2-deckSpot.z;
-  const formations={1:[[0,0]],2:[[.48,-.05],[-.48,.05]],3:[[.84,.1],[-.84,.1],[0,-.25]]}, turns=[.14,-.28,.04];
-  const rise=.55, release=.95, stream=.45, stagger=.14, runSpeed=2.4, stride=2, biteZ=gateZ+.9;
-  const chiefArm=chiefRig.arms[-1], chiefRest=chiefArm.quaternion.clone();
-  const lift=new T.Quaternion().setFromUnitVectors(down,v(-.3,.8,.45).normalize());
-  const thrust=new T.Quaternion().setFromUnitVectors(down,v(-.1,.25,1).normalize());
+  // The hounds come up on the front row of the deck's squares, as in the game: past the plank's one row, half a square in.
+  const square=.72, bridgeFoot=M.ship.localToWorld(v(0,0,M.Bow-M.RampLength)).z;
+  const houndScale=.558, deckSpot=v(40,0,bridgeFoot+1.5*square), gateZ=-48.2-deckSpot.z;
+  const formations={1:[[0,0]],2:[[square,0],[-square,0]],3:[[square,0],[0,0],[-square,0]]}, turns=[.14,-.28,.04];
+  const rise=.3, sit=.55, release=.58, stream=.4, stagger=.1, runSpeed=2.4, stride=2, biteZ=gateZ+.9;
+  const chiefArm=chiefRig.arms[-1], chiefRest=chiefArm.quaternion.clone(), chiefFree=chiefRig.arms[1], freeRest=chiefFree.quaternion.clone();
+  const reach=(x,y,z)=>new T.Quaternion().setFromUnitVectors(down,v(x,y,z).normalize());
+  const chiefSeatArm=chiefSeatRig.arms[-1], seatArmRest=chiefSeatArm.quaternion.clone(), beside=reach(-1,.3,.3);
+  const freeWind=reach(.6,.35,.8), freeStrike=reach(.75,-.35,-.75);
+  const lift=new T.Quaternion().setFromUnitVectors(down,v(-1,.8,.1).normalize());
+  const thrust=new T.Quaternion().setFromUnitVectors(down,v(-.3,-.1,1).normalize());
   const smokeMats=[0x58d8c8,0xeefff6,0x1d9aa6].map(c=>new T.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.55}));
   const puffGeo=new T.IcosahedronGeometry(1,0), puffsPer=14;
   const streams=[0,1,2].map(()=>({
@@ -459,7 +484,7 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
     const n=packCount(), spots=formations[n];
     plan=spots.map(([x,z],i)=>({i,x,z,start:release+i*stagger,arrive:release+i*stagger+stream}));
     sitAt=plan.at(-1).arrive+.5;
-    castEnd=sitAt+rise+.2;
+    castEnd=sitAt+sit+.2;
     // The streams leave the skull where it is at the release.
     chiefCast(release);
     const from=skull();
@@ -470,25 +495,39 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
     }
   }
   function chiefCast(t){
-    chiefSlot.k=Math.min(1,t/rise,Math.max(0,(sitAt+rise-t)/rise));
-    pose(chiefSlot);
-    const raise=smooth(.3,.72,t), point=smooth(release-.16,release+.02,t), relax=smooth(sitAt-.45,sitAt+.05,t);
-    chiefArm.quaternion.copy(chiefRest).slerp(lift,raise).slerp(thrust,point).slerp(chiefRest,relax);
-    chiefRig.torso.rotation.x=(-.1*raise*(1-point)+.2*point)*(1-relax);
+    chiefSlot.k=Math.min(1,t/rise,Math.max(0,(sitAt+sit-t)/sit));
+    // The staff is twirling before he has left the chair: one full turn at his side as he stands, clear of
+    // him and his chair, up and back, and on over into the blow with his weight behind it.
     const prop=chiefSlot.prop;
-    if(!chiefSlot.stand.visible)return;
+    if(chiefSlot.held)prop.quaternion.copy(chiefSlot.held);   // without the turn: the pose hands it on as it is held
+    pose(chiefSlot);
+    const u=T.MathUtils.clamp((t-release+.17)/.17,0,1), after=t-release;
+    const present=smooth(0,.12,t), raise=smooth(.2,.42,t), point=u*u, relax=smooth(sitAt-.45,sitAt+.05,t), on=1-relax;
+    // The blow goes a little too far and comes back.
+    const jolt=after>0?Math.exp(-after*9)*Math.sin(after*22):0;
+    chiefSeatArm.quaternion.copy(seatArmRest).slerp(beside,present*on);
+    chiefArm.quaternion.copy(chiefRest).slerp(beside,present).slerp(lift,raise).slerp(thrust,point).slerp(chiefRest,relax);
+    chiefFree.quaternion.copy(freeRest).slerp(freeWind,raise).slerp(freeStrike,point).slerp(freeRest,relax);
+    const bend=(-.28*raise*(1-point)+.34*point+.12*jolt)*on, twist=(-.4*raise*(1-point)+.28*point)*on;
+    chiefRig.torso.rotation.set(bend,twist,0);
+    chiefRig.neck.rotation.set(-.75*bend,-.8*twist,0);
     chiefSlot.s.updateMatrixWorld(true);
     // Directions are turned into the paw's own frame through points: the island mirrors Z.
     const parent=prop.parent, grip=prop.getWorldPosition(v()), base=parent.worldToLocal(grip.clone());
     const toward=d=>new T.Quaternion().setFromUnitVectors(up,parent.worldToLocal(grip.clone().add(d)).sub(base).normalize());
     const ahead=deckSpot.clone().sub(grip).setY(0).normalize();
-    const held=toward(up.clone().addScaledVector(ahead,.2).normalize());
+    const spin=T.MathUtils.clamp(t/.42,0,1), side=v(1,0,0), axis=parent.worldToLocal(grip.clone().add(side)).sub(base).normalize();
+    const held=toward(v(.12,1,.75).normalize());
     const aim=toward(deckSpot.clone().add(v(0,.45,0)).sub(grip).normalize());
-    prop.quaternion.slerp(held,raise).slerp(aim,point).slerp(new T.Quaternion(),relax);
+    // Upright while it turns, whatever his arm does; held by the middle of the shaft for the turn.
+    prop.quaternion.slerp(toward(up),present*on).slerp(held,raise).slerp(toward(up),4*point*(1-point)*.6).slerp(aim,point).slerp(new T.Quaternion(),relax);
+    chiefSlot.held=prop.quaternion.clone();
+    prop.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(axis,2*Math.PI*spin*(1.4-.4*spin)));   // quick off the chair
+    prop.position.set(0,-.28*present*(1-smooth(.36,.46,t)),0).applyQuaternion(prop.quaternion);
   }
   function chiefFrame(t){
     chiefCast(t);
-    const charge=smooth(.4,release-.05,t)*(1-smooth(release,release+.25,t));
+    const charge=smooth(0,.3,t)*(1-smooth(release,release+.25,t));
     const tip=chiefSlot.stand.visible?skull():seat;
     wisps.forEach((m,i)=>{
       m.visible=charge>0;
@@ -550,8 +589,6 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
   function clearHounds(){
     for(const h of hounds)if(h){h.state='off';h.dog.summon(false,false);h.dog.root.visible=false}
   }
-  let follow=0;
-  const followTo=4.5, packCentre=v();
 
   // The chief's passive, independent of the cast. Interval, size, slow, damage and HP are demo values.
   // Now and then the skull on his staff spits a ball of magic smoke at the densest group of cats; it lands as a low
@@ -679,8 +716,10 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
   // away, pops back into her paw and she sits. The cast is seekable; the cats live on their own clock. Sizes, times and HP are demo values.
   const frostSlot=slots.find(slot=>slot.key==='frost');
   const frostArm=frostRig.arms[-1], frostRest=frostArm.quaternion.clone();
-  const tossUp=new T.Quaternion().setFromUnitVectors(down,v(-.15,1,.25).normalize());
-  const toss=.45, apex=1.15, glideEnd=2.85, gone=3.1, back=3.3, frostEnd=4.05, rainOn=toss, rainOff=glideEnd;
+  const frostFree=frostRig.arms[1], frostFreeRest=frostFree.quaternion.clone();
+  const tossUp=reach(-.15,1,.2), sweep=reach(-1,-.15,.25), freeSweep=reach(1,.1,-.1), freeUp=reach(.55,1,.15);
+  let fist=null;   // where the umbrella's grip is on her arm
+  const toss=.4, apex=1, glideEnd=2.7, gone=2.95, back=3.15, frostEnd=3.9, rainOn=toss, rainOff=glideEnd;
   // The rain's front edge stops at the face of the cat house (Unity z 48.2).
   const skyY=4.6, canopyR=2.6, rainFall=.45, glideTo=-48.2+canopyR, thrownFrom=v();
   const flyer=new T.Group();scene.add(flyer);flyer.visible=false;
@@ -803,10 +842,36 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
     frostEdge.position.set(at.x,.035,at.z);frostEdge.scale.setScalar(canopyR*1.05);frostEdge.material.opacity=.3*lay;
   }
   function frostFrame(t){
-    frostSlot.k=Math.min(1,t/rise,Math.max(0,(frostEnd-.15-t)/rise));
-    pose(frostSlot);
-    const up=smooth(toss-.12,toss+.06,t)*(1-smooth(toss+.5,toss+.95,t));
-    frostArm.quaternion.copy(frostRest).slerp(tossUp,up);
+    frostSlot.k=Math.min(1,t/rise,Math.max(0,(frostEnd-.15-t)/sit));
+    // One turn on her toes as she rises, both arms out, the umbrella sweeping round and up out of her paw at the top;
+    // she comes down slowly, her arms after it.
+    const hop=t<toss?smooth(.04,toss,t):1-smooth(toss+.12,toss+.6,t);
+    leapPose(frostSlot,.2*hop);
+    const out=smooth(.1,.24,t), up=smooth(toss-.13,toss+.02,t), down1=smooth(toss+.4,toss+.95,t);
+    frostArm.quaternion.copy(frostRest).slerp(sweep,out).slerp(tossUp,up).slerp(frostRest,down1);
+    frostFree.quaternion.copy(frostFreeRest).slerp(freeSweep,out).slerp(freeUp,smooth(toss-.1,toss+.12,t)).slerp(frostFreeRest,down1);
+    const arch=(.12*out*(1-up)-.24*up)*(1-down1);
+    frostRig.torso.rotation.x=arch;frostRig.neck.rotation.x=arch*.8;
+    if(frostSlot.stand.visible){
+      const s=T.MathUtils.clamp((t-.1)/(toss+.04-.1),0,1), turn=s*s*(3-2*s)*2*Math.PI;
+      frostSlot.stand.quaternion.multiply(new T.Quaternion().setFromAxisAngle(v(0,1,0),turn));
+      if(t<toss){
+        // The umbrella goes with the paw, leaning out as she turns, upright as it leaves.
+        const prop=frostSlot.prop, parent=prop.parent;
+        const arm=frostArm.quaternion.clone();
+        if(!fist){
+          frostArm.quaternion.copy(frostRest);frostSlot.s.updateMatrixWorld(true);
+          fist=frostArm.worldToLocal(parent.getWorldPosition(v()));
+          frostArm.quaternion.copy(arm);
+        }
+        frostSlot.s.updateMatrixWorld(true);
+        const at=frostArm.localToWorld(fist.clone()), outward=at.clone().sub(frostRig.torso.getWorldPosition(v())).setY(0).normalize();
+        const base=parent.worldToLocal(at.clone());
+        const lean=v(0,1,0).addScaledVector(outward,.7*out*(1-up)).normalize();
+        const q=new T.Quaternion().setFromUnitVectors(v(0,1,0),parent.worldToLocal(at.clone().add(lean)).sub(base).normalize());
+        prop.position.copy(base);prop.quaternion.slerp(q,out);
+      }
+    }
     frostSlot.prop.visible=t<toss || t>=back;
     // Back in her paw with a small overshoot.
     if(t>=back){const u=Math.min(1,(t-back)/.28);frostSlot.prop.scale.setScalar(u<1?Math.sin(u*Math.PI/2)*(1+.25*Math.sin(u*Math.PI)):1)}
@@ -1049,6 +1114,7 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
   }
 
   const view=$('view'),seek=$('seek'),commander=$('commander');
+  if(params.has('bare'))document.head.append(Object.assign(document.createElement('style'),{textContent:'body>*:not(canvas){visibility:hidden}canvas{visibility:visible}'}));
   let t=Number(params.get('t'))||0,playing=false,manual=false,aiming=false;
   view.value=params.get('view')==='auto'?'auto':'battle';
   camera.near=.05;
@@ -1058,36 +1124,31 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
     camera.position.copy(target).add(offset.multiplyScalar(Math.max(1,1.48/camera.aspect)));
     camera.fov=fov;camera.updateProjectionMatrix();
   }
-  const closeOn=()=>[seat.clone().add(v(0,.02,.04)),v(.46,2.25,-3.75)];
-  function shot(p){
+  // Low and close, never quite still: it drifts round him from one place to the other until the cut.
+  function closeUp(at,focus,from,to,t){
+    place(at.clone().add(v(...focus)),v(...from).lerp(v(...to),Math.min(1,t/cutAt())),40);
+  }
+  // Each is looked at until the skill has left their hands, then it cuts to the battle's view.
+  // As in the game, everything runs at half speed until the cut.
+  const cutAfter=.09, slow=.5;
+  const cutAt=()=>({frost:toss,chief:release}[commander.value]??launch)+cutAfter;
+  function shot(){
     if(manual)return;
     const key=commander.value;
     if(view.value==='battle'){battleView();return}
     if(key==='frost'){
-      // Level with her from the side; as the umbrella leaves, round to the battle's own angle and along the lane with it;
-      // the rain over, on to the battle's view, the angle never changing again.
-      const f=smooth(toss-.1,apex+.25,t), b=smooth(glideEnd-.2,gone+.5,t), mix=T.MathUtils.lerp;
-      let z=0;
-      for(let i=-3;i<=3;i++)z+=umbrellaAt(t+i*.1).z/7;   // evened out, so the camera starts and stops softly
-      const her=frostSlot.s.getWorldPosition(v()).add(v(0,.35,0));
-      const focus=her.lerp(v(40,4,z),f).lerp(v(40,0,-38),b);
-      const yaw=mix(-90,-45,f)*Math.PI/180, pitch=mix(8,30,f)*Math.PI/180, far=mix(4*Math.pow(34/4,f),30,b);
-      place(focus,v(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(far),mix(34,20,f));
+      if(t>=cutAt()){battleView();return}
+      closeUp(frostSlot.s.getWorldPosition(v()),[0,.42,-.05],[2.1,.35,-2.1],[2.9,.1,-1.5],t);
       return;
     }
     if(key==='chief'){
-      const [near,nearOff]=closeOn();
-      // The cast's own shot: from the chief out to the deck where the hounds appear. After it, a short follow of the
-      // pack (p), then held.
-      const f=smooth(release-.2,release+.5,t), front=v(2.2,2.6,-5.2), w=follow*follow*(3-2*follow);
-      const length=T.MathUtils.lerp(nearOff.length(),front.length(),f);
-      place(near.lerp(deckSpot.clone().lerp(seat,.35).setY(.6),f).lerp(p,w),nearOff.lerp(front,f).setLength(length),34);
+      if(t>=cutAt()){battleView();return}
+      closeUp(chiefSlot.s.getWorldPosition(v()),[.05,.42,-.1],[-1.7,.3,-2.7],[-1.2,.05,-2.7],t);
       return;
     }
-    const f=smooth(launch-.08,launch+.73,t)*(1-smooth(+seek.max-.63,+seek.max,t));
-    const focus=seat.clone().add(v(0,.02,.04));
-    const look=p.clone().lerp(target,.14).setY(Math.max(.6,p.y-.68));
-    place(focus.lerp(look,f),v(.46,2.25,-3.75).lerp(v(12,6,4),f),34);
+    // Looks at him from ahead, rising with his leap, and cuts to the battle's view with a third of the dragon out.
+    if(t>=cutAt()){battleView();return}
+    closeUp(seat,[0,.35+.7*height(t),-.1],[1.5,.5,-2.9],[.7,-.1,-2.9],t);
   }
   function playback(run){
     aiming=false;playing=run;
@@ -1096,7 +1157,7 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
   }
   $('aim').onclick=()=>{t=0;playback(false);manual=true;aiming=true};
   function restart(){hintUntil=0;t=0;if(commander.value==='bang')scatter();playback(true)}
-  $('cast').onclick=()=>{manual=false;follow=0;castId++;restart()};
+  $('cast').onclick=()=>{manual=false;castId++;restart()};
   $('play').onclick=()=>playback(!playing);
   view.onchange=()=>{manual=false;aiming=false};
   seek.oninput=()=>{t=+seek.value;playback(false)};
@@ -1128,7 +1189,6 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
     if(!$('passive').hidden){previousLane=$('lane').checked;$('lane').checked=false;$('lane').onchange()}
     t=0;playback(false);manual=false;aiming=false;frame(0);
     if(pack){chiefFrame(0);clearHounds()}
-    follow=0;
     // Move the complete rig and personal table kit together, retaining the chair mounts.
     const first=slots.findIndex(s=>s.key===key);
     slots.forEach((s,i)=>{
@@ -1171,7 +1231,8 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
   const clock=new T.Clock();
   renderer.setAnimationLoop(()=>{
     const delta=clock.getDelta(),dt=Math.min(.09,delta);
-    const rate=parseFloat($('rate').value), previous=t;
+    const close=playing && !manual && view.value==='auto' && t<cutAt();
+    const rate=parseFloat($('rate').value)*(close?slow:1), previous=t;
     if(playing){
       t+=dt*rate;
       // The chief's cast stops on its last frame so its shot holds; Bang chủ's rewinds.
@@ -1190,15 +1251,7 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
       if(playing)for(const h of plan)if(previous<h.arrive && t>=h.arrive)spawn(h);
       advanceHounds(dt*rate);
       fogPassive.advance(dt*rate);
-      // Follow from the moment the pack starts running, over its first stretch only.
-      const going=alive().filter(h=>h.state==='run');
-      if(going.length && going.some(h=>h.s<=followTo)){
-        follow=Math.min(1,follow+dt*rate*1.5);
-        packCentre.set(0,0,0);
-        for(const h of going)packCentre.add(h.dog.root.getWorldPosition(v()));
-        packCentre.divideScalar(going.length).setY(.6);
-      }
-      shot(packCentre);
+      shot();
     }
     else{
       shot(frame(t));
@@ -1208,7 +1261,7 @@ function startDragon({THREE:T,M,scene,renderer,camera,controls,slots,rig,seatedR
     seek.value=t;$('time').value=t.toFixed(2)+' s';
     $('phase').textContent=aiming||performance.now()<hintUntil?'Chọn boong, cầu hoặc sân mèo':
       key==='chief' && !playing && t>=+seek.max?(alive().length?'Chó săn tới nhà chính':'Kết thúc'):
-      !playing && t===0?'Sẵn sàng':key==='chief'?chiefPhase():key==='frost'?frostPhase():t<launch?'Đứng dậy · Tụ khí':t<hit-.55?'Xuất chưởng':t<hit?'Bổ xuống':
+      !playing && t===0?'Sẵn sàng':key==='chief'?chiefPhase():key==='frost'?frostPhase():t<launch?'Nhảy lên + Tụ khí':t<hit-.55?'Xuất chưởng':t<hit?'Bổ xuống':
       t>=hit+1?'Kết thúc':count?count+' rồng con':'Chấn động';
     renderer.render(scene,camera);
   });

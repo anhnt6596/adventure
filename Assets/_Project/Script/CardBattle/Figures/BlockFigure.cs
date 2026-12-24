@@ -177,6 +177,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
     internal bool Unarmed;                   // ...which is lying out there
     internal bool Primed;                    // full of mana, for one whose skill waits for a blow
     internal float TargetOff = 1f;           // how far off the one it is fighting stands, in the world
+    const float HalfBody = 0.12f;            // and about how far its front is from its middle
     internal float Walking => _walk;   // 0 standing, 1 on the move
     internal float Pace { get; private set; }   // how fast it goes, world units a second
     // The side it is built for; the player's when it belongs to none.
@@ -202,7 +203,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
     readonly List<FigureModel> _models = new List<FigureModel>();   // its Blender models, if it has any: the boxes not in _renderers
     HoundFigure _hound;   // one on four legs moves itself; it has no bones of its own here
 
-    DynamicUnit _unit;
+    Troop _unit;
     Vector3? _aim;         // facing when there is no unit to follow; none: as its parent faces, turning with it
     float _height, _seed;
     float _walk, _phase;
@@ -227,7 +228,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
     bool _fading;
 
     // One that follows a troop: walks when it walks, turns where it faces.
-    public static BlockFigure Create(TroopFigure kind, DynamicUnit unit, float height)
+    public static BlockFigure Create(TroopFigure kind, Troop unit, float height)
     {
         var figure = Create(kind, unit.transform, height);
         figure._unit = unit;
@@ -300,6 +301,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
             case TroopFigure.SwordDog: SwordDog.Build(figure); break;
             case TroopFigure.SiameseCat: SiameseCat.Build(figure); break;
             case TroopFigure.BalloonCat: BalloonCat.Build(figure); break;
+            case TroopFigure.ReaperDog: ReaperDog.Build(figure); break;
             case TroopFigure.ChefDog: ChefDog.Build(figure); break;
             case TroopFigure.MedicDog: MedicDog.Build(figure); break;
             case TroopFigure.MaskCat: MaskCat.Build(figure); break;
@@ -712,7 +714,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
     {
         _heavy = false;
         Aim(direction);
-        if (_hound != null) { _hound.Bite(); return; }
+        if (_hound != null) { _hound.Bite((TargetOff - HalfBody) / transform.lossyScale.y * HoundFigure.Tall); return; }
         if (Moves != null) { Moves.WindUp(duration); return; }
         if (Holding == Hold.Crossbow) return;   // already levelled: nothing to draw back
         _swing = Swing.WindUp;

@@ -91,7 +91,6 @@ public class Knife : Projectile
             art.localRotation = Quaternion.Euler(0f, _spun, 0f) * _artRest;
         }
 
-        CombatWorld.Instance.Rebuild();   // once for the whole move, however many hops it takes
 
         // WALKED, NOT JUMPED. The knife covers the frame in hops no longer than it is wide, testing where it
         // lands each time, so a fast one cannot step clean over a target between two frames. Testing only where

@@ -85,6 +85,7 @@ cards.rankUp,RANK UP,NÂNG SAO
 cards.promote,PROMOTE,THĂNG BẬC
 cards.gear,GEAR,ĐỒ
 cards.level,LEVEL,CẤP
+cards.poor,Not enough Dog Coins,Chưa đủ Xu Cún
 cards.cap,Card level can't exceed player level,Cấp thẻ không thể cao hơn cấp người chơi
 cards.passive,PASSIVE,BỊ ĐỘNG
 cards.unlock,UNLOCK,MỞ KHÓA
@@ -149,6 +150,8 @@ card.name.jelly,Jelly Pup,Cún Thạch
 card.name.swordsman,The Undefeated,Độc Cô Cầu Bại
 card.name.chef,Chef Pup,Cún Đầu Bếp
 card.name.medic,Doctor Gruff,Bác Sĩ Cục
+card.name.reaper,Reaper Pup,Cún Thợ Gặt
+card.name.beaver,Beaver,Hải Ly
 card.name.startgold,Start Gold,Vàng Khởi Đầu
 card.name.giantbone,Giant Bone,Xương Khổng Lồ
 card.name.treasurerain,Treasure Rain,Mưa Kho Báu
@@ -408,6 +411,8 @@ card.story.jelly,Keep in a cool place. Do not poke.,"Để nơi thoáng mát, đ
 card.story.swordsman,Spent his life looking for a defeat. Lost his glasses instead.,"Cả đời đi tìm một lần thua mà không thấy. Giờ đang tìm cái kính."
 card.story.chef,Nobody complains about the food. He has two cleavers.,"Cơm mặn hay nhạt cũng chưa ai dám chê, vì đầu bếp cầm hai con dao."
 card.story.medic,Says it will not hurt. Never says whom.,"Bảo tiêm không đau đâu, tại toàn tự tiêm cho mình."
+card.story.reaper,Came for the harvest. Nobody told him this is an island.,Ra đảo gặt lúa thuê. Tới nơi mới biết đảo không trồng lúa.
+card.story.beaver,Owns one axe. Spends half the day fetching it.,"Cả đời có mỗi cái rìu. Nửa ngày ném, nửa ngày đi nhặt."
 card.story.startgold,Found under the captain's pillow. Don't tell the captain.,Moi được dưới gối thuyền trưởng. Đừng ai mách nhé.
 card.story.giantbone,No one asks what animal it came from.,To thế này là xương con gì? Cả tàu đều nhìn đi chỗ khác.
 card.story.treasurerain,The weather dog said cloudy with a chance of treasure.,"Dự báo hôm nay nhiều mây, rải rác có rương. Ra đường nhớ đội nồi."

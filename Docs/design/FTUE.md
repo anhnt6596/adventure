@@ -4,7 +4,7 @@ Kịch bản trải nghiệm đầu game của người chơi. Tham khảo: đo�
 
 Quy ước chung:
 - Hội thoại của người hướng dẫn có thể chen vào bất kỳ đoạn nào, kịch bản không ghi từng câu.
-- Khi tutorial chỉ một thao tác, thế giới trong trận **dừng lại** cho tới khi người chơi làm đúng. Mọi thứ bị làm mờ trừ thứ cần bấm. Với thứ kéo thả lên bản đồ, nhấc lên thì bỏ lớp mờ và chuyển sang hỏi chỗ thả; đặt lại thì quay về bước bấm.
+- Khi tutorial chỉ một thao tác, thế giới trong trận **dừng lại** cho tới khi người chơi làm đúng. Mọi thứ bị làm mờ trừ thứ cần bấm. Riêng đoạn gọi Đô đốc cứu ở trận mở đầu, từ lúc hiện chấm than tới lúc người chơi bấm chiêu, quân hai bên chỉ thôi đi và thôi đánh, animation vẫn chạy. Bấm rồi thì đánh tiếp ngay, cả trận tua chậm cùng nhịp với chiêu cho tới khi camera về góc nhìn trận. Chiêu ở trận này không mạnh hơn bình thường. Với thứ kéo thả lên bản đồ, nhấc lên thì bỏ lớp mờ và chuyển sang hỏi chỗ thả; đặt lại thì quay về bước bấm.
 
 ## Kịch bản đầu game
 
@@ -39,9 +39,11 @@ Tàu đã có người chỉ huy. Khi hoa tiêu hỏi “Đô đốc ơi, giờ 
 - Hướng dẫn xếp quân: bấm thẻ Cún Phang Xương, bấm ô trên boong. Kéo thẻ vào ô cũng được. Lúc này người chơi mới có một thẻ quân nên chỉ xếp một con. Xếp xong thì chỉ vào nút **Đánh**.
 - Bấm Đánh: dãy thẻ trượt xuống, Đô đốc hô "Anh em, lên!", hai bên cùng lao lên. Camera nhìn vào cầu, thấy cả trận.
 - Mọi hướng dẫn chơi, trong trận và ngoài sảnh, chỉ là một ô chữ kèm mũi tên chỉ chỗ cần bấm, không có người dẫn chuyện. Nhân vật chỉ nói trong hội thoại.
-- Nút skill Đô đốc chưa hiện từ đầu trận. Con mèo đứng trước ngã xuống, trận chạy tiếp một chút cho ba con sau ập tới gần rồi mới đứng lại, bong bóng "!" bật lên trên đầu Cún Phang Xương rồi nó kêu cứu, Đô đốc đáp một câu theo tính cách của mình, rồi nút skill trượt từ mép phải màn hình vào và hướng dẫn chỉ vào nó.
+- Nút skill Đô đốc chưa hiện từ đầu trận. Con mèo đứng trước ngã xuống, ba con sau vừa tới gần mà chưa kịp đánh thì trận đứng lại, bong bóng "!" bật lên trên đầu Cún Phang Xương rồi nó kêu cứu, Đô đốc đáp một câu theo tính cách của mình, rồi nút skill trượt từ mép phải màn hình vào và hướng dẫn chỉ vào nó.
 - Một kịch bản chung cho cả 3 Đô đốc: chỉ dạy bấm skill. Cả 3 skill đều được thiết kế để dùng được ngay lúc tutorial chỉ tới.
+- Trong trận này chưởng luôn tự ngắm và trúng đám mèo, không kéo để ngắm được.
 - Hạ hết mèo thì camera tự chuyển sang nhà địch, nhà nổ tung, rồi UI chiến thắng.
+- Thua thì quay lại ngay lúc bắt đầu xếp quân, đánh lại từ đầu, không hiện UI thua.
 
 ### 4. Về đảo
 
@@ -61,11 +63,11 @@ Tàu đã có người chỉ huy. Khi hoa tiêu hỏi “Đô đốc ơi, giờ 
 
 - Hướng dẫn bấm vào Đánh, vào thẳng trận.
 - Lúc dàn trận, nếu thẻ **chó ném xương** còn nằm trong danh sách thì hướng dẫn kéo nó lên boong. Đã đứng trên boong rồi thì thôi. Chỉ dạy một lần.
-- Thắng lần đầu được mảnh thẻ **Cún Thạch**, vừa đủ để mở khóa.
+- Thắng lần đầu được 5 mảnh thẻ **Cún Đầu Bếp**, một nửa số mảnh cần để mở khóa. Thắng lần đầu màn 2 được 5 mảnh nữa, vừa đủ.
 
 ### 7. Mở khóa thẻ đầu tiên
 
-- Về đảo, hướng dẫn bấm nút menu, vào chỗ thẻ bài trong menu, rồi bấm Mở khóa trên thẻ Cún Thạch.
+- Thắng màn 2 xong về đảo, hướng dẫn bấm nút menu, vào chỗ thẻ bài trong menu, rồi bấm Mở khóa trên thẻ Cún Đầu Bếp.
 - UI chúc mừng unlock thẻ mới. Thẻ mới tự vào deck.
 
 ### 8. Tới màn 5

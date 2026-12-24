@@ -120,20 +120,22 @@ public static class BossFx
 {
     static Transform Holder(Vector3 at, string name)
     {
-        var t = new GameObject(name) { layer = BattleVisual.Layer }.transform;
+        var t = BattleVisual.Loose(name).transform;
         t.position = at;
         return t;
     }
 
     // One flying bit: velocity in world units a second; it shrinks away over its life.
-    public static Transform Bit(Vector3 at, Vector3 size, Color color, Vector3 velocity, float life, float gravity = 0f,
-                                float spin = 0f, float grow = 0f, Quaternion? facing = null)
+    public static void Bit(Vector3 at, Vector3 size, Color color, Vector3 velocity, float life, float gravity = 0f,
+                           float spin = 0f, float grow = 0f, Quaternion? facing = null)
     {
-        var t = Holder(at, "FxBit");
-        if (facing.HasValue) t.rotation = facing.Value;
-        BlockFigure.Cube(t, Vector3.zero, size, color, default, false);
-        Fly(t, velocity, life, gravity, spin, grow);
-        return t;
+        var bit = FxBit.Pool.Take(out bool fresh);
+        if (fresh) bit.Cube = BlockFigure.Cube(bit.transform, Vector3.zero, size, color, shadow: false, solo: true);
+        bit.Cube.transform.localScale = size;
+        bit.Cube.sharedMaterial = BlockFigure.Material(color, false);
+        bit.transform.SetPositionAndRotation(at, facing ?? Quaternion.identity);
+        bit.transform.localScale = Vector3.one;
+        bit.Fly(velocity, life, gravity, spin, grow);
     }
 
     // A bit made of several boxes (a star), built by the caller on the holder.
@@ -143,18 +145,8 @@ public static class BossFx
         var t = Holder(at, "FxShape");
         if (facing.HasValue) t.rotation = facing.Value;
         build(t);
-        Fly(t, velocity, life, 0f, spin, 0f);
+        t.gameObject.AddComponent<FxBit>().Fly(velocity, life, 0f, spin, 0f);
         return t;
-    }
-
-    static void Fly(Transform t, Vector3 velocity, float life, float gravity, float spin, float grow)
-    {
-        var bit = t.gameObject.AddComponent<FxBit>();
-        bit.Velocity = velocity;
-        bit.Life = Mathf.Max(0.05f, life);
-        bit.Gravity = gravity;
-        bit.Spin = spin;
-        bit.Grow = grow;
     }
 
     public static void Burst(Vector3 at, int count, float size, Color color, float speed, float life, float gravity = 0f)
@@ -180,11 +172,9 @@ public static class BossFx
     // A thin bar from one point to another that narrows away.
     public static void Beam(Vector3 from, Vector3 to, float width, Color color, float life)
     {
-        FxBeam beam = null;
-        while (beam == null && FxBeam.Resting.Count > 0) beam = FxBeam.Resting.Pop();   // one resting in a scene since unloaded is gone
-        if (beam == null)
+        var beam = FxBeam.Pool.Take(out bool fresh);
+        if (fresh)
         {
-            beam = Holder(from, "FxBeam").gameObject.AddComponent<FxBeam>();
             beam.Glow = BlockFigure.Cube(beam.transform, Vector3.zero, Vector3.one, color, shadow: false, solo: true);
             beam.Core = BlockFigure.Cube(beam.transform, Vector3.zero, Vector3.one, color, shadow: false, solo: true);
         }
@@ -228,29 +218,36 @@ public static class BossFx
 
     sealed class FxBit : MonoBehaviour
     {
-        internal Vector3 Velocity;
-        internal float Life, Gravity, Spin, Grow;
-        float _t;
-        Vector3 _size;
+        internal static readonly LoosePool<FxBit> Pool = new LoosePool<FxBit>("FxBit");
+        internal Renderer Cube;   // its one box; without one it is a shape built once, not used again
+        Vector3 _velocity, _size;
+        float _life, _gravity, _spin, _grow, _t;
 
-        void Start() => _size = transform.localScale;
+        internal void Fly(Vector3 velocity, float life, float gravity, float spin, float grow)
+        {
+            (_velocity, _life, _gravity, _spin, _grow) = (velocity, Mathf.Max(0.05f, life), gravity, spin, grow);
+            _size = transform.localScale;
+            _t = 0f;
+        }
 
         void Update()
         {
             float dt = Time.deltaTime;
             _t += dt;
-            Velocity += Vector3.down * Gravity * dt;
-            transform.position += Velocity * dt;
-            if (Spin != 0f) transform.Rotate(Vector3.up, Spin * dt, Space.Self);
-            float k = _t / Life;
-            transform.localScale = _size * Mathf.Max(0f, (1f + Grow * k) * (1f - k * k));
-            if (_t >= Life) Destroy(gameObject);
+            _velocity += Vector3.down * _gravity * dt;
+            transform.position += _velocity * dt;
+            if (_spin != 0f) transform.Rotate(Vector3.up, _spin * dt, Space.Self);
+            float k = _t / _life;
+            transform.localScale = _size * Mathf.Max(0f, (1f + _grow * k) * (1f - k * k));
+            if (_t < _life) return;
+            if (Cube != null) Pool.Rest(this);
+            else Destroy(gameObject);
         }
     }
 
     sealed class FxBeam : MonoBehaviour
     {
-        internal static readonly Stack<FxBeam> Resting = new Stack<FxBeam>();
+        internal static readonly LoosePool<FxBeam> Pool = new LoosePool<FxBeam>("FxBeam");
         internal Renderer Glow, Core;
         float _life, _t;
 
@@ -258,7 +255,6 @@ public static class BossFx
         {
             _life = life;
             _t = 0f;
-            gameObject.SetActive(true);
         }
 
         void Update()
@@ -267,8 +263,7 @@ public static class BossFx
             float k = Mathf.Clamp01(_t / _life);
             transform.localScale = new Vector3(1f - k, 1f - k, 1f);
             if (_t < _life) return;
-            gameObject.SetActive(false);
-            Resting.Push(this);
+            Pool.Rest(this);
         }
     }
 

@@ -22,23 +22,16 @@ public sealed class FormationGrid
         Place = place;
     }
 
-    // As many places of about a side as fit an area of the ground, sharing it out between them; rows at most.
-    public static FormationGrid Fit(Vector3 front, Vector3 ahead, Vector2 area, float side, int rows)
-    {
-        const float Slack = 0.05f;   // a place may be this much of itself narrower
-        int columns = Mathf.Max(1, Mathf.FloorToInt(area.x / side + Slack));
-        rows = Mathf.Clamp(Mathf.FloorToInt(area.y / side + Slack), 1, rows);
-        return new FormationGrid(front, ahead, columns, rows, new Vector2(area.x / columns, area.y / rows));
-    }
-
     public Vector3 Middle => _front - _ahead * (Rows * Place.y * 0.5f);
 
     public int Index(int row, int column) => row >= 0 && row < Rows && column >= 0 && column < Columns ? row * Columns + column : -1;
     public (int row, int column) Of(int place) => (place / Columns, place % Columns);
 
-    public Vector3 At(int place)
+    public Vector3 At(int place) => At(Of(place).row, Of(place).column);
+
+    // A row below 0 is that many ahead of the front one.
+    public Vector3 At(int row, int column)
     {
-        var (row, column) = Of(place);
         return _front + _right * ((column + 0.5f - Columns * 0.5f) * Place.x) - _ahead * ((row + 0.5f) * Place.y);
     }
 }

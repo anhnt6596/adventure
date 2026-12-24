@@ -121,7 +121,6 @@ public class Watchtower : MonoBehaviour, IDealsDamage
 
     IDamageable Nearest()
     {
-        CombatWorld.Instance.Rebuild();
         CombatWorld.Instance.Overlap(Origin, _reach, _self.Team, Buffer);
 
         IDamageable best = null;

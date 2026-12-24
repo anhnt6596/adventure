@@ -12,7 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Engine.cs;Game.cs;Record.cs;Drafts.cs;Jelly.cs;Medic.cs;Actor.cs;DraftDogs.cs;DraftCats.cs;NewCats.cs;Beasts.cs;$(Sliced)" />
-    <Compile Include="$(Game)CardBattleConfig.cs;$(Game)AttackRunner.cs;$(Game)Harm.cs;$(Game)HitSpark.cs;$(Game)MagicOrb.cs" />
+    <Compile Include="$(Game)CardBattleConfig.cs;$(Game)AttackRunner.cs;$(Game)Harm.cs;$(Game)HitSpark.cs;$(Game)MagicOrb.cs;$(Game)LoosePool.cs" />
     <Compile Include="$(Game)BlastMark.cs;$(Game)DeathBlast.cs;$(Game)BattleVisual.cs;$(Game)BattleShell.cs;$(Game)BossCat.cs;$(Game)Collapse.cs" />
     <Compile Include="$(Tried)BlockFigure.cs;$(Game)Figures/BlockBake.cs;$(Game)Figures/KeyedMoves.cs;$(Game)Figures/CatParts.cs;$(Game)Figures/BalloonCat.cs;$(Game)Figures/SiameseCat.cs;$(Game)Figures/Frog.cs;$(Game)Figures/Beaver.cs;$(Game)Figures/MaskCat.cs;$(Game)Figures/StrawDoll.cs;$(Game)Figures/ThrownAxe.cs;$(Game)Figures/AnimalParts.cs;$(Game)Figures/PiercingSpear.cs;$(Game)ThrownFood.cs;$(Game)Figures/SlashArc.cs;$(Game)Figures/FigureModel.cs;$(Game)Figures/BossMoves.cs" />
     <Compile Include="$(Game)../Art/ModelKey.cs" />

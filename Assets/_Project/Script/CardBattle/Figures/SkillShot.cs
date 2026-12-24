@@ -1,23 +1,26 @@
 using UnityEngine;
 
-// The camera taken over for a skill's own shot and given back. In a battle a rig places the camera anew every frame, and
-// where the rig has it is where the shot returns to; elsewhere that is where it was taken from. Whoever uses it places
-// it in LateUpdate, after the rig (DefaultExecutionOrder 100).
+// The camera taken over for a skill's own shot and given back. In a battle BattleCamera places it anew every frame, and
+// where that has it is where the shot returns to; elsewhere that is where it was taken from. Whoever uses it places
+// it in LateUpdate, after BattleCamera (DefaultExecutionOrder 100). In a battle all of it runs slower meanwhile, the
+// skill and those fighting alike.
 public sealed class SkillShot
 {
-    CameraRig _rig;
+    const float Slow = .5f;   // the battle's speed during it, in times its own
+    const float Fov = 40f;
+    // Seconds from the skill leaving the admiral's hands to the cut to the battle's own view: it is seen on its way.
+    public const float CutAfter = .09f;
+
+    BattleCamera _rig;
     Vector3 _eye;
     Quaternion _rotation;
-    float _fov, _distance;
+    float _fov;
+    float _speed, _slowed;   // the battle's speed before, and during it
 
     public Camera Camera { get; private set; }
     public bool On => Camera != null;
-    // How the view it returns to looks at the field.
-    public Quaternion Home => _rotation;
-    public float HomeFov => _fov;
 
-    // distance: how far off the view it returns to looks, when there is no rig to tell.
-    public void Begin(Camera follow, float distance = 10f)
+    public void Begin(Camera follow)
     {
         if (follow == null || On) return;
         Camera = follow;
@@ -25,36 +28,20 @@ public sealed class SkillShot
         _eye = follow.transform.position;
         _rotation = follow.transform.rotation;
         _fov = follow.fieldOfView;
-        _distance = distance;
+        _speed = _slowed = Time.timeScale;
+        if (_rig != null) Time.timeScale = _slowed = _speed * Slow;
     }
 
-    // back: how far it is on its way home, 0 to 1.
-    public void Place(Vector3 eye, Quaternion rotation, float fov, float back)
+    // Low and close to an admiral, never quite still: it drifts round him from one place to the other (u, 0 to 1).
+    // at: where he sits (world). focus, from it, and the places, from the focus: in the frame's axes, z ahead of him.
+    public void Close(Transform frame, Vector3 at, Vector3 focus, Vector3 from, Vector3 to, float u)
     {
         if (!On) return;
         var t = Camera.transform;
-        Follow(t);
-        t.SetPositionAndRotation(Vector3.Lerp(eye, _eye, back), Quaternion.Slerp(rotation, _rotation, back));
-        Camera.fieldOfView = Mathf.Lerp(fov, _fov, back);
-    }
-
-    // The same, swinging home about what it looks at, so the way back never cuts through what lies between.
-    public void Orbit(Vector3 focus, Vector3 offset, float fov, float back)
-    {
-        if (!On) return;
-        var t = Camera.transform;
-        Follow(t);
-        Vector3 look = _eye + _rotation * Vector3.forward * _distance;
-        focus = Vector3.Lerp(focus, look, back);
-        offset = Vector3.Slerp(offset, _eye - look, back);
-        t.SetPositionAndRotation(focus + offset, Quaternion.LookRotation(-offset));
-        Camera.fieldOfView = Mathf.Lerp(fov, _fov, back);
-    }
-
-    void Follow(Transform camera)
-    {
-        if (_rig == null) return;
-        (_eye, _rotation, _distance) = (camera.position, camera.rotation, _rig.Distance);
+        if (_rig != null) (_eye, _rotation) = (t.position, t.rotation);
+        var offset = frame.TransformVector(Vector3.Lerp(from, to, u)) * Mathf.Max(1f, 1.48f / Camera.aspect);   // a narrow screen sees as much
+        t.SetPositionAndRotation(at + frame.TransformVector(focus) + offset, Quaternion.LookRotation(-offset));
+        Camera.fieldOfView = Fov;
     }
 
     public void End()
@@ -64,5 +51,6 @@ public sealed class SkillShot
         if (_rig == null || !_rig.isActiveAndEnabled) Camera.transform.SetPositionAndRotation(_eye, _rotation);
         Camera.fieldOfView = _fov;
         Camera = null;
+        if (Time.timeScale == _slowed) Time.timeScale = _speed;   // not when it was paused or set anew meanwhile
     }
 }

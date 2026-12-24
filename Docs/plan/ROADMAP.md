@@ -5,8 +5,10 @@ Việc sắp làm và câu hỏi còn mở. Xong việc nào thì **xóa** khỏ
 ## Đang làm / làm tiếp
 
 0. **Lối đánh dàn trận** ([BATTLE.md](../design/BATTLE.md#dàn-trận)). Còn lại:
-   - Đưa màn 6 đến 10 sang dàn trận.
    - Ba Đô đốc cùng có nút skill trong trận; bỏ vai Thủy sư khỏi màn chuẩn bị, bảng kĩ năng và [UI_DESIGN.md](../design/UI_DESIGN.md).
+   - Chơi thử sân mới và camera mới ở trận đầu, màn 1 đến 5; chỉnh góc camera bằng mắt.
+   - **Chỉnh từng đảo mèo theo sân mới**, làm sau khi chốt cỡ và vị trí nhà chính (chờ tới vòng có boss): chừa chỗ cho cầu to ra (bờ, đá, cây sát cầu) và chỗ cho nhà chính. Rà mọi đảo.
+   - Xóa code của game đi cảnh cũ (nhân vật chính, AI quái, arena, túi đồ, map cũ) cùng vật lý va chạm chỉ nó còn dùng.
    - Làm các quân trong [danh sách bản nháp](../design/BATTLE.md#danh-sách-quân-bản-nháp).
    - Bộ [icon mô tả](../design/BATTLE.md#icon-mô-tả) cho chỉ số và nội tại chung.
    - Kĩ năng và nội tại của Cún Nện Đất, Cún Giật Cần, Cún Phù Thủy; nội tại của Cún Liệng Xương.
@@ -34,7 +36,7 @@ Việc sắp làm và câu hỏi còn mở. Xong việc nào thì **xóa** khỏ
 5. Xóa thẻ Giant Bone, thành skill 2 của chó ném xương ([PROGRESSION.md](../design/PROGRESSION.md)).
 6. **Thiết kế lại hệ thẻ**: thẻ Setup và thẻ xây tháp đã bỏ.
 7. **Thiết kế màn hình chọn thẻ trước trận** (mở từ nút Vào trận trong bản đồ). Lúc đó xem luôn quan hệ với trang Cards trong [UI_DESIGN.md](../design/UI_DESIGN.md).
-8. **Design lại lính chó.** Đang có trong game: Cún Phang Xương, Cún Liệng Xương, Cún Nện Đất, Cún Giật Cần, Cún Phù Thủy, Cún Bắn Nỏ, Cún Thạch, Độc Cô Cầu Bại, Cún Đầu Bếp, Bác Sĩ Cục. Các lính chó còn lại phải design lại. Thẻ cũ đã xóa; code và hình còn sót của chúng dọn dần. Xem và duyệt trên [troops.html](../ui-mockups/troops.html).
+8. **Design lại lính chó.** Đang có trong game: Cún Phang Xương, Cún Liệng Xương, Cún Nện Đất, Cún Giật Cần, Cún Phù Thủy, Cún Bắn Nỏ, Độc Cô Cầu Bại, Cún Đầu Bếp, Bác Sĩ Cục, Cún Thợ Gặt. Cún Thạch tạm khóa vì thân trong suốt, trong trận khó nhìn. Các lính chó còn lại phải design lại. Thẻ cũ đã xóa; code và hình còn sót của chúng dọn dần. Xem và duyệt trên [troops.html](../ui-mockups/troops.html).
 9. **Cho người chơi đổi hoa tiêu.** Đang dùng Cô Áo Mưa. Sáu mẫu để đổi: Cô Ngủ Gật, Tiểu Thư Xù, Cụ Râu Bạc, Nhóc Loa To, Thầy Gió, Lão Chột, xem trên [troops.html](../ui-mockups/troops.html).
 
 ## Cảnh cần dựng

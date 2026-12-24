@@ -428,11 +428,9 @@
     font-size: 28px;
 }
 
-/* the bubble over the grey LEVEL UP: why it does nothing, fading out by itself */
+/* the bubble over a button that does nothing (placed there in code): why, fading out by itself */
 .detail__bubble {
     position: absolute;
-    left: 50%;
-    bottom: 124px;
     max-width: 700px;
     padding: 12px 24px 8px 24px;
     translate: -50% 12px;

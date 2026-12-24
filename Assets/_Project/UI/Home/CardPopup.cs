@@ -35,7 +35,6 @@ public class CardPopup : BasePopup
     readonly PageHeader _header;
     IVisualElementScheduledItem _bubbleHide;
     bool _gearShown;
-    Action<CardDef> _openShop;
 
     CardDef _card;
     CardCollection _cards;
@@ -126,9 +125,8 @@ public class CardPopup : BasePopup
         Refresh();
     }
 
-    // openShop: where a button goes when the player is short of Dog Coin, given the card shown, to come back to. tip: what
-    // the player was sent here to do, its tab open and an arrow over its button until it is done.
-    public void Bind(CardDef card, CardCollection cards, CardBattleConfig config, Action<CardDef> openShop, List<CardDef> sequence,
+    // tip: what the player was sent here to do, its tab open and an arrow over its button until it is done.
+    public void Bind(CardDef card, CardCollection cards, CardBattleConfig config, List<CardDef> sequence,
                      TipKind tip = TipKind.None)
     {
         _levelHold?.Cancel();
@@ -139,7 +137,6 @@ public class CardPopup : BasePopup
         _levelScroll.scrollOffset = Vector2.zero;
         _cards = cards;
         _config = config;
-        _openShop = openShop;
         _header.Q<Button>(className: "menu-button").style.display =
             HomeView.Current == null ? DisplayStyle.None : DisplayStyle.Flex;
         _tip = tip;
@@ -212,7 +209,6 @@ public class CardPopup : BasePopup
         _levelTab.text = L.Text("cards.level");
         _gearTab.text = L.Text("cards.gear");
         _levelRow.Q<Label>(className: "detail__level-key").text = _levelTab.text;
-        _bubble.Q<Label>(className: "detail__bubble-text").text = L.Text("cards.cap");
         ShowTitle();
         ShowModel(owned);
 
@@ -283,7 +279,7 @@ public class CardPopup : BasePopup
                 button = Kit.Button(L.Text("cards.unlock"), Kit.Role.Green, Kit.Size.Large, () =>
                 {
                     if (_cards.CanUnlock(_card)) CardFace.Unlock(_page, _card, _cards);
-                    else GoToShop();
+                    else ShowBubble(button, "cards.poor");
                 });
                 if (_config.unlockCoins > 0)
                     Kit.Price(button, L.Text("cards.unlock"), "icon--coin", _config.unlockCoins, !_cards.CanUnlock(_card));
@@ -357,8 +353,8 @@ public class CardPopup : BasePopup
         _levelActions.Add(LevelButton());
     }
 
-    // LEVEL UP with its Dog Coin price. At the player's level it is grey and only explains why; short of Dog Coin
-    // the price turns red and the tap opens the shop.
+    // LEVEL UP with its Dog Coin price. At the player's level it is grey; short of Dog Coin the price turns red. The
+    // tap then only explains why.
     Button LevelButton()
     {
         if (!_cards.LevelCost(_card, out int coins))
@@ -384,24 +380,25 @@ public class CardPopup : BasePopup
             upgrade.AddManipulator(_levelHold);
             return upgrade;
         }
-        var b = Kit.Button("", capped ? Kit.Role.Grey : Kit.Role.Green, Kit.Size.Large, () =>
+        Button b = null;
+        b = Kit.Button("", capped ? Kit.Role.Grey : Kit.Role.Green, Kit.Size.Large, () =>
         {
-            if (capped) ShowBubble();
+            if (capped) ShowBubble(b, "cards.cap");
             else if (_cards.CanUpgrade(_card)) _cards.Upgrade(_card);
-            else GoToShop();
+            else ShowBubble(b, "cards.poor");
         });
         Kit.Price(b, L.Text("cards.levelUp"), "icon--coin", coins, !capped && _cards.DogCoins < coins);
         return b;
     }
 
-    void GoToShop()
-    {
-        Close();
-        _openShop?.Invoke(_card);
-    }
+    const float BubbleGap = 24f;   // its tail's room above the button
 
-    void ShowBubble()
+    void ShowBubble(Button over, string key)
     {
+        _bubble.Q<Label>(className: "detail__bubble-text").text = L.Text(key);
+        Vector2 at = _page.WorldToLocal(new Vector2(over.worldBound.center.x, over.worldBound.yMin));
+        _bubble.style.left = at.x;
+        _bubble.style.bottom = _page.layout.height - at.y + BubbleGap;
         _bubble.AddToClassList("detail__bubble--shown");
         _bubbleHide?.Pause();
         _bubbleHide = _bubble.schedule.Execute(() => _bubble.RemoveFromClassList("detail__bubble--shown")).StartingIn(BubbleMs);

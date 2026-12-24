@@ -28,7 +28,7 @@ public sealed class Collapse : MonoBehaviour
 
     static Collapse Begin(Vector3 at, float width, float height, Transform body, Color[] bits)
     {
-        var c = new GameObject("Collapse") { layer = BattleVisual.Layer }.AddComponent<Collapse>();
+        var c = BattleVisual.Loose("Collapse").AddComponent<Collapse>();
         c.transform.position = new Vector3(at.x, 0f, at.z);
         c._width = width;
         c._height = height;

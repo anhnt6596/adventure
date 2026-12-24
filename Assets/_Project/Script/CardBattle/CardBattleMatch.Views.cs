@@ -12,7 +12,7 @@ public partial class CardBattleMatch
     // The spot an angle's look is counted from.
     Vector3 AnchorOf(BattleView view) => view switch
     {
-        BattleView.Forming => World.DeckFormation(FormationColumns, FormationRows).Middle,
+        BattleView.Forming => World.DeckFormation.Middle,
         BattleView.Overview or BattleView.Fight => World.BridgeMiddle,
         BattleView.BaseFalls => World.EnemyBasePosition,
         _ => _openingAt,
@@ -34,20 +34,11 @@ public partial class CardBattleMatch
         return AnchorOf(view) + right * look.x + ahead * look.y;
     }
 
-    // Goes over to one of the battle's angles, and is the player's again once there.
-    void EaseCamera(BattleView view)
-    {
-        HoldCamera(view, LookOf(view));
-        _untilThere = true;
-    }
+    // Goes over to one of the battle's angles; the player may take it on the way.
+    void EaseCamera(BattleView view) => _camera.Go(LookOf(view), _config.ViewOf(view));
 
     // ...or stays, looking at a spot from that angle.
-    void HoldCamera(BattleView view, Vector3 at, float time = FollowTime)
-    {
-        var angle = _config.ViewOf(view);
-        FollowWithCamera(() => at, angle.distance, time);
-        _facing = new Vector2(angle.pitch, angle.yaw);
-    }
+    void HoldCamera(BattleView view, Vector3 at, float time = BattleCamera.GoTime) => _camera.Hold(at, _config.ViewOf(view), time);
 
     // Stays on the admiral in his chair, seen from ahead and a little to the side, in the upper part of the picture: what
     // is written goes under him.
@@ -55,20 +46,19 @@ public partial class CardBattleMatch
     {
         const float Pitch = 24f, Aside = 140f, Distance = 9f, Above = 0.45f;   // Above: of the way from the middle of the picture to its top
         var admiral = World.Ship != null ? World.Ship.Officer(AdmiralFigure.NameOf(Collection.Admiral)) : null;
-        if (admiral == null || _camera == null) return;
+        if (admiral == null) return;
         float yaw = Quaternion.LookRotation(Ways().ahead).eulerAngles.y - Aside;
         Vector3 at = admiral.transform.position, way = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
         // The camera looks at a spot on the ground: the one past him by his height, and back toward it by what lifts him.
         float up = Above * Distance * Mathf.Tan(_config.cameraFov * 0.5f * Mathf.Deg2Rad);
         at += way * (at.y / Mathf.Tan(Pitch * Mathf.Deg2Rad) - up / Mathf.Sin(Pitch * Mathf.Deg2Rad));
-        FollowWithCamera(() => at, Distance);
-        _pastEdge = true;   // the ship lies off the map
-        _facing = new Vector2(Pitch, yaw);
+        // The ship lies off the map.
+        _camera.Hold(at, new CameraView { pitch = Pitch, yaw = yaw, distance = Distance }, pastEdge: true);
     }
 
 #if UNITY_EDITOR
     // For the window that sets the angles (DogvsCat/Cheats/Camera).
-    public bool CameraFree => _camera != null && _pivot != null && World != null && !Paused
+    public bool CameraFree => World != null && !Paused
         && (State == MatchState.Forming || State == MatchState.Starting || State == MatchState.Playing);
     public bool DebugTurning { get; set; }   // the right mouse button turns the camera
 
@@ -76,7 +66,7 @@ public partial class CardBattleMatch
     public CameraView DebugView(BattleView view)
     {
         var (ahead, right) = Ways();
-        Vector3 off = _pivot.position - AnchorOf(view);
+        Vector3 off = _camera.At - AnchorOf(view);
         return new CameraView
         {
             pitch = _camera.Pitch, yaw = Mathf.DeltaAngle(0f, _camera.Yaw), distance = _camera.Distance,
@@ -88,21 +78,7 @@ public partial class CardBattleMatch
     public void DebugSetView(BattleView view, CameraView angle)
     {
         var (ahead, right) = Ways();
-        _follow = null;
-        _glide.Stop();
-        Face(angle.pitch, angle.yaw);
-        _camera.Distance = angle.distance;
-        Vector3 at = AnchorOf(view) + right * angle.look.x + ahead * angle.look.y;
-        _pivot.position = Framed(new Vector3(at.x, 0f, at.z));
-        _camera.SnapToTarget();
-    }
-
-    void Face(float pitch, float yaw)
-    {
-        _facing = new Vector2(Mathf.Clamp(pitch, 5f, 89f), yaw);
-        _turning = Vector2.zero;
-        _camera.Pitch = _facing.x;
-        _camera.Yaw = Mathf.Repeat(yaw, 360f);
+        _camera.Put(AnchorOf(view) + right * angle.look.x + ahead * angle.look.y, angle);
     }
 
     void DebugTurn()
@@ -112,8 +88,7 @@ public partial class CardBattleMatch
         if (!DebugTurning || mouse == null || !mouse.rightButton.isPressed) return;
         Vector2 by = mouse.delta.ReadValue() * DegreesPerPixel;
         if (by == Vector2.zero) return;
-        _follow = null;
-        Face(_camera.Pitch - by.y, _camera.Yaw + by.x);
+        _camera.Face(_camera.Pitch - by.y, _camera.Yaw + by.x);
     }
 #endif
 }

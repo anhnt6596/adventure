@@ -137,8 +137,10 @@ static class Record
             Idle(), Walk(1.8f), Act("Đánh", "Throw", 1.1f, 1.8f, 1.8f, times: 2), Act("Kĩ năng: ra sau lưng", "Smoke", 2.6f, 2.4f, 1.8f, once: true), Hurt(), Death(null));
         Add("dog", "SmokeDog", "Cún Bóng Khói", "Bản nháp · sát thủ, mạnh kĩ năng", () => Acted(new SmokeDog(), 0.6f),
             Idle(), Walk(1.8f), Act("Đánh", "Throw", 1.1f, 1.8f, 1.8f, times: 2), Act("Kĩ năng: ra sau lưng", "Smoke", 2.6f, 2.4f, 1.8f, once: true), Hurt(), Death(null));
-        Add("dog", "ReaperDog", "Cún Thợ Gặt", "Bản nháp · sát thủ, đánh lan", () => Acted(new ReaperDog(), 0.58f),
-            Idle(), Walk(1.6f), Act("Đánh", "Reap", 1.1f, reach: 0.65f, times: 2), Act("Kĩ năng: xoáy", "Whirl", 2.8f, reach: 0.65f), Hurt(), Death(null));
+        var reaper = Card("reaper"); reaper.skill.mana = 0f;   // his skill is a move of his own, below
+        var mowing = Moves(reaper).ToList();
+        mowing.Insert(3, new Clip { Name = "Kĩ năng: xoáy", Length = 2.8f, Far = 0.65f, Start = r => At(0.15f, () => r.Figure.Cast((_, _) => { })) });
+        Add("dog", "ReaperDog", "Cún Thợ Gặt", "Đánh lan", () => Troop(TroopFigure.ReaperDog, reaper), mowing.ToArray());
         Add("dog", "SickleDog", "Cún Liềm Xoáy", "Bản nháp · sát thủ, đánh lan", () => Acted(new SickleDog(), 0.58f),
             Idle(), Walk(1.6f), Act("Đánh", "Reap", 1.1f, reach: 0.65f, times: 2), Act("Kĩ năng: xoáy", "Whirl", 2.8f, reach: 0.65f), Hurt(), Death(null));
         Clip Wounded(Clip c) { var start = c.Start; c.Start = r => { ((DesperateDog)r.Actor).Hurt(); return start(r); }; return c; }

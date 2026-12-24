@@ -1,5 +1,22 @@
 # Decisions
 
+## 2026-12-25 — A board of 5 by 12, the scene laid to its squares
+
+- **Replaced**: 6 columns of smaller squares that nothing in the scene matched; troops looked small on a wide island.
+- **Now**: 5 columns, a board or a stone to each square, from the deck to the cats' door. The bow's rail falls to make the
+  way onto the bridge, in place of a ramp sliding out of the hull.
+- **The island is drawn smaller, not the troops bigger**: the troops, the ship and every reach and speed stay as they were,
+  and the picture is the one that was agreed.
+- **One bridge for all islands**, on legs long enough for any seabed, so it is made and corrected in one place.
+- **One owner for the battle's camera**: several pieces of code used to move it, and it fought the player's hand.
+
+## 2026-12-24 — Troops hold squares, nobody is pushed
+
+- **Replaced**: bodies that ran into each other and were pushed apart by weight, on paths that saw water and buildings but
+  no troops. Those behind shoved those in front.
+- **Now**: each troop holds a square and takes the next before it steps there, as in auto-chess games. The squares are not shown.
+- **Levels 6–10 are deleted**: they were the last sieges, and kept the old way of moving alive.
+
 ## 2026-12-24 — Battles in rounds, one skill a round, cats that grow
 
 - **Rounds**: level 5 is the first battle fought twice over, against a new line-up. Those standing recover; the fallen are

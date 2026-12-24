@@ -7,7 +7,7 @@ using UnityEngine;
 // outlives what made it; add its bits right after Create and keep no hold on it.
 public class Spray : MonoBehaviour
 {
-    static readonly Stack<Spray> Resting = new Stack<Spray>();
+    static readonly LoosePool<Spray> Pool = new LoosePool<Spray>("Spray");
 
     readonly List<Renderer> _cubes = new List<Renderer>();   // every one it has made; the first _bits.Count are flying
     readonly List<(Transform t, Vector3 v, Vector3 spin, float size)> _bits = new List<(Transform, Vector3, Vector3, float)>();
@@ -15,10 +15,7 @@ public class Spray : MonoBehaviour
 
     public static Spray Create(float life, float gravity)
     {
-        Spray s = null;
-        while (s == null && Resting.Count > 0) s = Resting.Pop();   // one resting in a scene since unloaded is gone
-        if (s == null) s = new GameObject("Spray") { layer = BattleVisual.Layer }.AddComponent<Spray>();
-        else s.gameObject.SetActive(true);
+        var s = Pool.Take(out _);
         s._age = 0f;
         s._life = life;
         s._gravity = gravity;
@@ -51,8 +48,7 @@ public class Spray : MonoBehaviour
     {
         foreach (var bit in _bits) bit.t.gameObject.SetActive(false);
         _bits.Clear();
-        gameObject.SetActive(false);
-        Resting.Push(this);
+        Pool.Rest(this);
     }
 
     void Update()

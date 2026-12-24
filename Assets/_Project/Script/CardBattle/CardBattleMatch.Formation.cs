@@ -10,8 +10,6 @@ using UnityEngine.InputSystem;
 // stood when the fight began is kept, and stands ready the next time.
 public partial class CardBattleMatch
 {
-    const int FormationColumns = 6, FormationRows = 3;
-
     FormationGrid _deck;
     (CardDef card, Troop troop)[] _line = new (CardDef, Troop)[0];
     readonly List<SlotMark> _placeMarks = new List<SlotMark>();
@@ -50,21 +48,20 @@ public partial class CardBattleMatch
         card != null && card.kind == CardKind.Troop && !Standing(card) && !Fallen(card) && _deck != null && Placed < _deck.Count && Carried + card.load <= Capacity;
 
     // A place to point at: the free one nearest the middle of the front.
-    public Vector3? OpenPlace
+    public Vector3? OpenPlace => FirstOpen() is >= 0 and var place ? _deck.At(place) : (Vector3?)null;
+
+    int FirstOpen()
     {
-        get
+        int best = -1;
+        float nearest = float.MaxValue;
+        for (int i = 0; i < _line.Length; i++)
         {
-            int best = -1;
-            float nearest = float.MaxValue;
-            for (int i = 0; i < _line.Length; i++)
-            {
-                if (_line[i].card != null) continue;
-                var (row, column) = _deck.Of(i);
-                float d = row * _deck.Columns + Mathf.Abs(column + 0.5f - _deck.Columns * 0.5f);
-                if (d < nearest) (best, nearest) = (i, d);
-            }
-            return best >= 0 ? _deck.At(best) : (Vector3?)null;
+            if (_line[i].card != null) continue;
+            var (row, column) = _deck.Of(i);
+            float d = row * _deck.Columns + Mathf.Abs(column + 0.5f - _deck.Columns * 0.5f);
+            if (d < nearest) (best, nearest) = (i, d);
         }
+        return best;
     }
 
     // Drawing up is seen from close by the deck, or from where both sides are in the picture; it is done just the same.
@@ -83,20 +80,21 @@ public partial class CardBattleMatch
         foreach (var (id, row, column) in Collection.Lineup)
         {
             var card = Hand.Get(Hand.SlotOf(id));
-            int place = _deck.Index(row, column);
-            if (place >= 0 && _line[place].card == null && HasRoom(card)) Place(card, place);
+            if (!HasRoom(card)) continue;
+            int place = _deck.Index(row, column);   // off the deck when it was wider then: the best place left
+            Place(card, place >= 0 && _line[place].card == null ? place : FirstOpen());
         }
     }
 
     void OpenDeck(bool overview)
     {
         _overview = overview;
-        _deck = World.DeckFormation(FormationColumns, FormationRows);
+        _deck = World.DeckFormation;
         _line = new (CardDef, Troop)[_deck.Count];
         Carried = Placed = 0;
         State = MatchState.Forming;
         _wonFor = 0f;
-        if (_camera != null && _pivot != null) EaseCamera(overview ? BattleView.Overview : BattleView.Forming);
+        EaseCamera(overview ? BattleView.Overview : BattleView.Forming);
     }
 
     // The round is won: the fallen are counted, everyone stops where they are, and the camera goes back to the deck. With
@@ -110,10 +108,33 @@ public partial class CardBattleMatch
         _fell.UnionWith(_hurt);
         bool anyLeft = Hand.BarSlots.Select(Hand.Get).Any(c => c.kind == CardKind.Troop && !Fallen(c) && c.load <= Capacity);
         if (!anyLeft) { End(MatchState.Lost); return; }
+        StandDown();
+    }
+
+    // Everyone stops where they are, and the camera goes back to the deck.
+    void StandDown()
+    {
         PutDown();
         World.Playing = false;
         State = MatchState.Resting;
         EaseCamera(BattleView.Forming);
+    }
+
+    // Nobody is left standing: the battle is lost. The game's first is only fought over again (StartOver, called by its script).
+    void Beaten()
+    {
+        if (Intro) StandDown();
+        else End(MatchState.Lost);
+    }
+
+    // The same battle from its drawing up: the deck empty, every enemy back in its place, the admiral's skill ready.
+    public void StartOver()
+    {
+        if (State != MatchState.Resting) return;
+        foreach (var troop in World.Allies.Concat(World.Enemies).ToArray()) World.Dismiss(troop);
+        World.DrawUpEnemy(Level.formation);
+        Hand.MakeReady(Hand.SlotOf(Collection.Admiral));
+        OpenDeck(overview: false);
     }
 
     // On to the next round, once what there was to see between the two is over (RoundBreak): its enemies stand ready,
@@ -298,7 +319,7 @@ public partial class CardBattleMatch
                     else if (place >= 0) Swap(_held, place);
                     _held = -1;
                 }
-                else if (!overUi && (_pressed >= 0 || _fieldPress && !Panning)) TapPlace(place);
+                else if (!overUi && (_pressed >= 0 || _camera.Pressed && !Panning)) TapPlace(place);
                 _pressed = -1;
                 _dragged = false;
             }

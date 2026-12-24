@@ -18,6 +18,22 @@ MonoBehaviour:
   m_Metadata:
     m_Items: []
   m_TableData:
+  - m_Id: 758829000000004
+    m_Localized: Owns one axe. Spends half the day fetching it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758829000000003
+    m_Localized: Came for the harvest. Nobody told him this is an island.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758829000000002
+    m_Localized: Beaver
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758829000000001
+    m_Localized: Reaper Pup
+    m_Metadata:
+      m_Items: []
   - m_Id: 1411809280
     m_Localized: Dog Kingdom Radio
     m_Metadata:
@@ -1996,6 +2012,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 761785643073544
     m_Localized: Hey, where's MY stretcher?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 791820188553216
+    m_Localized: Not enough Dog Coins
     m_Metadata:
       m_Items: []
   references:

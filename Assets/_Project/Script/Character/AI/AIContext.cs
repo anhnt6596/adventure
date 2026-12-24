@@ -86,7 +86,6 @@ public class AIContext
     static readonly List<IDamageable> _buf = new List<IDamageable>();
     public IDamageable FindHostile(float radius)
     {
-        CombatWorld.Instance.Rebuild();
         CombatWorld.Instance.Overlap(Tr.position, radius, controller.Team, _buf);
 
         IDamageable best = null;

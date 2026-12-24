@@ -140,8 +140,7 @@ public partial class CardBattleHUD
 
     enum Destination { Home, Replay, Shop, Deck }
 
-    // card: the one shown when the player went to the shop.
-    void Leave(Destination destination, CardDef card = null)
+    void Leave(Destination destination)
     {
         if (_leaving || _refill != null) return;
         if (destination == Destination.Replay && !_match.Intro && !_match.Collection.CanAffordLevel(_match.LevelIndex))
@@ -151,7 +150,7 @@ public partial class CardBattleHUD
         }
         _leaving = true;
         if (destination == Destination.Replay) _replayLevel = _match.LevelIndex;
-        if (destination == Destination.Shop) HomeView.RequestShopOnReturn(card?.id);
+        if (destination == Destination.Shop) HomeView.RequestShopOnReturn();
         if (destination == Destination.Deck) HomeView.RequestDeckOnReturn();
         _match.Restart();
     }
@@ -226,7 +225,7 @@ public partial class CardBattleHUD
         {
             if (tip.Kind == TipKind.Chest) Leave(Destination.Shop);
             else if (tip.Kind == TipKind.Deck) Leave(Destination.Deck);
-            else _ui.Show<CardPopup>()?.Bind(tip.Card, cards, _config, card => Leave(Destination.Shop, card),
+            else _ui.Show<CardPopup>()?.Bind(tip.Card, cards, _config,
                 deck.Contains(tip.Card) ? deck : new System.Collections.Generic.List<CardDef> { tip.Card }, tip.Kind);
         });
         panel.Add(go);

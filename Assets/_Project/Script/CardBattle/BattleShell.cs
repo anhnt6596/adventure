@@ -3,11 +3,14 @@ using UnityEngine;
 
 // A mortar shell: lobbed in an arc at a spot on the ground, it bursts where it lands and hurts every hostile within
 // its radius. It does not follow its target; a troop that has moved on by then is missed.
+// It then rests for the next one of its look.
 public class BattleShell : MonoBehaviour
 {
     const float Size = 0.22f;
     const float ArcPerDistance = 0.4f;   // apex height for each unit of flight
     const float BurstTime = 0.25f;
+
+    static readonly LoosePool<BattleShell> Pool = new LoosePool<BattleShell>("Shell");
 
     Vector3 _from, _to;
     float _time, _flight, _damage, _radius, _arc, _burst = -1f;
@@ -23,8 +26,7 @@ public class BattleShell : MonoBehaviour
                               object source, ILobberView look = null, bool hitsAir = false)
     {
         to.y = 0f;
-        var go = new GameObject("Shell") { layer = BattleVisual.Layer };
-        var s = go.AddComponent<BattleShell>();
+        var s = Pool.Take(out bool fresh, look?.GetType());
         s._from = from;
         s._to = to;
         float distance = Vector3.Distance(new Vector3(from.x, 0f, from.z), to);
@@ -36,19 +38,29 @@ public class BattleShell : MonoBehaviour
         s._team = team;
         s._source = source;
         s._look = look;
-        if (look != null)
+        s._time = 0f;
+        s._burst = -1f;
+        s.transform.position = from;
+        s.transform.localScale = Vector3.one * (look != null ? look.ShellScale : 1f);
+        if (fresh && look != null)
         {
-            s._ball = new GameObject("Body") { layer = go.layer }.transform;
-            s._ball.SetParent(go.transform, false);
+            s._ball = new GameObject("Body") { layer = s.gameObject.layer }.transform;
+            s._ball.SetParent(s.transform, false);
             look.Dress(s._ball);
         }
-        else
+        else if (fresh)
         {
-            s._ball = BattleVisual.Model(go.transform, PrimitiveType.Sphere, Vector3.one * Size, color).transform;
-            s._ring = BattleVisual.Ring(go.transform, Mathf.Max(0.05f, radius), color);
-            s._ring.enabled = false;
+            s._ball = BattleVisual.Model(s.transform, PrimitiveType.Sphere, Vector3.one * Size, color).transform;
+            s._ring = BattleVisual.Ring(s.transform, Mathf.Max(0.05f, radius), color);
         }
-        go.transform.position = from;
+        else if (look == null)
+        {
+            BattleVisual.Recolor(s._ball.gameObject, color);
+            BattleVisual.SetRing(s._ring, Mathf.Max(0.05f, radius), color);
+        }
+        if (s._ring != null) s._ring.enabled = false;
+        s._ball.position = from;
+        s._ball.gameObject.SetActive(true);
     }
 
     void Update()
@@ -56,7 +68,11 @@ public class BattleShell : MonoBehaviour
         if (_burst >= 0f)
         {
             _burst += Time.deltaTime / BurstTime;
-            if (_burst >= 1f) Destroy(gameObject);
+            if (_burst < 1f) return;
+            var look = _look?.GetType();
+            _look = null;
+            _source = null;
+            Pool.Rest(this, look);
             return;
         }
 

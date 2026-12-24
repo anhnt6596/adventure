@@ -13,6 +13,7 @@ public sealed class HomecomingCast : MonoBehaviour
     const float JumpTime = .6f, JumpHeight = 1.25f, Pace = 1.7f, Turn = 420f;
     public const float LandTime = 3.2f;                                   // all of them ashore and in their places
 
+    // The pier's boards run from 2.8 to 5.2 in z: whoever stands on it keeps clear of its edges and piles.
     static readonly Vector3 Elder = new(23.9f, Floor, 3.6f), Crowd = new(27f, 0f, 3.9f);
 
     // The grass ledge above the flooded street, and what they look at from there.
@@ -69,14 +70,14 @@ public sealed class HomecomingCast : MonoBehaviour
         _herald = BlockFigure.Create(TroopFigure.HeraldDog, Spot(HeraldWay[0]), ModelScales.Of(TroopFigure.HeraldDog) * Ashore);
         _herald.transform.parent.gameObject.SetActive(false);
 
-        var navigator = Aboard(27.6f, 3.5f, new Vector3(27.4f, Floor, 2.7f), new Vector3(-15.1f, Ledge, -12.45f), 0f);
-        var helmsman = Aboard(28.5f, 3.5f, new Vector3(28.5f, Floor, 2.9f), new Vector3(-16.3f, Ledge, -12.45f), .35f);
+        var navigator = Aboard(27.6f, 3.5f, new Vector3(27.4f, Floor, 3.5f), new Vector3(-15.1f, Ledge, -12.45f), 0f);
+        var helmsman = Aboard(28.5f, 3.5f, new Vector3(28.5f, Floor, 3.5f), new Vector3(-16.3f, Ledge, -12.45f), .35f);
         navigator.Dog = BlockFigure.Create(f => NavigatorDog.Build(f, holding: false), navigator.Body, ModelScales.Of(TroopFigure.AnnouncerDog) * Ashore, "NavigatorDogFree");
         helmsman.Dog = BlockFigure.Create(global::Dog.BuildHelmsman, helmsman.Body, ModelScales.Of("Helmsman") * Ashore, "Helmsman");
         _crew = new[] { navigator, helmsman };
         if (admiral != null)
         {
-            var leader = Aboard(29.4f, 4.4f, new Vector3(26.2f, Floor, 3.9f), new Vector3(-11.6f, Ledge, -12.2f), .7f);
+            var leader = Aboard(29.4f, 4.4f, new Vector3(26.2f, Floor, 4.2f), new Vector3(-11.6f, Ledge, -12.2f), .7f);
             leader.Body.localScale = Vector3.one * Ashore;
             leader.Admiral = AdmiralFigure.Create(admiral, leader.Body);
             if (leader.Admiral != null)

@@ -33,6 +33,9 @@ public sealed class HoundFigure : MonoBehaviour
     float _pace = 1f;
     public bool Still { get; set; }        // held as it is
     public bool Biting => _bite < .7f;
+    // How far ahead of its middle its nose is, at scale 1: standing, and where a full leap's bite lands.
+    const float Nose = 1.05f, Leap = 1.76f;
+    float _short;   // how much short of a full leap this bite falls
 
     internal readonly List<FigureModel> Models = new List<FigureModel>();
     internal readonly List<Renderer> Boxes = new List<Renderer>();
@@ -100,9 +103,12 @@ public sealed class HoundFigure : MonoBehaviour
         }
     }
 
-    public void Bite()
+    // reach: how far ahead of its middle the bite is to land, at scale 1; what it bites may stand nearer than a full leap.
+    public void Bite(float reach = Leap)
     {
-        if (Shown && _bite >= .7f) _bite = 0f;
+        if (!Shown || _bite < .7f) return;
+        _bite = 0f;
+        _short = Leap - Mathf.Clamp(reach, Nose, Leap);
     }
 
     void Update()
@@ -119,6 +125,9 @@ public sealed class HoundFigure : MonoBehaviour
         float idle = Mathf.Repeat(_time, 3f);
         float run = Mathf.Repeat(_time, _motion.period) / _motion.period;
         float attack = Mathf.SmoothStep(0f, 1f, Mathf.Min(_bite, .7f - _bite) / .1f);
+        // Out with the leap and home with it, as the bite was animated.
+        float leap = SkillFx.Smooth(.14f, .34f, _bite) - SkillFx.Smooth(.45f, .69f, _bite);
+        _visual.transform.localPosition = Vector3.back * (_short * leap);
         for (int i = 0; i < _parts.Length; i++)
         {
             var t = _parts[i];

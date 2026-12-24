@@ -2,7 +2,7 @@
 # ship-model.js, made of blocks; this makes the same blocks in Blender (ship_dump.html builds the mockup in headless
 # Chrome and lists them), so the ship is changed in one place, the mockup, and rebuilt here.
 # Built in hold widths (the keep's square is 1) and exported at the battle's width, 3.6 units (1.8 tiles); DogShip
-# scales it for any other. Moving parts: Ramp; Mast0-3, each with Mast<i>_Yard<k>L/R, Mast<i>_Sail0/1 and
+# scales it for any other. Moving parts: Ramp (the plank, laid down; it turns up about its heel); Mast0-3, each with Mast<i>_Yard<k>L/R, Mast<i>_Sail0/1 and
 # Mast<i>_Pennant under it; Keep (the base the cats attack, the only part that flashes when hit) with Throne<i>/Table<i>,
 # their Hole and DoorL/R under it; KeepStairs (the steps down its front; they fall with it); Mast<i>_Hole (shown while its hatch is open) and Mast<i>_DoorL/R; Anchor0-1; Ensign (the
 # flag's picture is hung on it in Unity, as on the sails). Attach points: Guard0-1 (the raised bow corners, defenders' slots), Admiral0-2 (the admirals' seats),

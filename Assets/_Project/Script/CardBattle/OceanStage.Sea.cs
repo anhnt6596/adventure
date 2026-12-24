@@ -200,14 +200,14 @@ public sealed partial class OceanStage
 
     GameObject Show(Transform parent, BlockMesh blocks, Material look) => Piece(parent, Own(blocks.Mesh), look);
 
-    static GameObject Piece(Transform parent, Mesh mesh, Material look, bool shadow = false)
+    static GameObject Piece(Transform parent, Mesh mesh, Material look)
     {
         var piece = new GameObject(mesh.name) { layer = BattleVisual.Layer };
         piece.transform.SetParent(parent, false);
         piece.AddComponent<MeshFilter>().sharedMesh = mesh;
         var renderer = piece.AddComponent<MeshRenderer>();
         renderer.sharedMaterial = look;
-        renderer.shadowCastingMode = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
+        renderer.shadowCastingMode = ShadowCastingMode.Off;
         return piece;
     }
 
