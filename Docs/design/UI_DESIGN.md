@@ -284,7 +284,11 @@ ship's wheel at the right. Its flat look without outlines is for the map alone.
 - **Left alone the scene still moves**: clouds fly, each at its own speed, waves run, now and then a fish leaps and gulls cross. Turning adds to
   that. A cloud passing the sun covers its lower part, so that the sun looks out over it.
 - **A chapter's light**: every chapter has the same scene, going on where it was, in its own light and colours, which fade over. A scene gives only a few colours (sky, sea, light,
-  glow, beams) and whether it has sun or moon, and all the rest is worked out from them. Chapter 2 is night: a moon with soft rings, its path on the water, and stars.
+  glow, beams) and whether it has sun or moon, and all the rest is worked out from them.
+  How it is built: [MAP_SCENE.md](../art/MAP_SCENE.md).
+- **The scenes by chapter**: 1 sun; 2 night, a crescent with soft rings, its path on the water, and stars; 3 rain, heavy clouds and now and then lightning; 4 rain by night;
+  5 snow, lying on islands and rail; 6 snow by night; 7 a full moon, much brighter; 9 dusk, the sun low and large; 10 aurora in a sky without clouds;
+  11 the land of fire, with a volcano and a burnt island of its own, smoke and sparks, no fish and no gulls. 8 and 12 are open.
 - **Stage popup** ("Stage info"): the chapter and the stage with its stars; its enemies, and how many rounds when more than one;
   its rewards, the first win's until it is won, all of them in sight without scrolling. Tapping an item says its name and how likely it is; the chance is not written on it.
 - **Skip**: one time, or as many as the energy allows, up to ten; everything won is put together in one list. It takes three stars: until then the

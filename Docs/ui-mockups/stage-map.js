@@ -304,7 +304,7 @@
 
   const fewStars = [...stars]   // each demo starts from these
   const demos = [
-    [['Bản đồ','Map'],() => { stars.splice(1,0,...Array.from({length:4},() => Array(stageData.Boss).fill(3))); draw(last()); openPage(root) }],
+    [['Bản đồ','Map'],() => { stars.splice(1,0,...Array.from({length:9},() => Array(stageData.Boss).fill(3))); draw(last()); openPage(root) }],
     [['Mới có 2 chapter','2 chapters'],() => draw(last())],
     [['Vừa mở màn mới','New stage'],revealStage],
     [['Vừa mở chapter mới','New chapter'],revealChapter],

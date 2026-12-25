@@ -24,7 +24,7 @@ Việc sắp làm và câu hỏi còn mở. Xong việc nào thì **xóa** khỏ
 3. **Skill Đô đốc đầu tiên** theo [BATTLE.md](../design/BATTLE.md#đô-đốc). Chờ người dùng ra lệnh bắt đầu.
 4. **UI**: theo [UI_PLAN.html](../UI_PLAN.html), mỗi buổi một nhóm nhỏ.
    - **26/12/2026: thiết kế lại vòng quay, popup kim cương, năng lượng và tiền** (mockup trước, rồi vào game).
-   - **Đưa bánh lái và khung cảnh mới của bản đồ vào game** ([UI_DESIGN.md](../design/UI_DESIGN.md#stage-map)): bấm và kéo để xoay, cảnh chuyển động, ánh sáng theo chapter. Chọn cảnh cho các chapter còn lại.
+   - **27/12/2026: đưa bánh lái và khung cảnh mới của bản đồ vào game** ([UI_DESIGN.md](../design/UI_DESIGN.md#stage-map), cách làm: [MAP_SCENE.md](../art/MAP_SCENE.md)): bấm và kéo để xoay, cảnh chuyển động, ánh sáng theo chapter. Cảnh nắng trước, khớp demo rồi mới thêm các cảnh khác. Còn chọn cảnh cho chapter 8 và 12.
    - Màn hình game chính: lobby với đảo vương quốc chó xoay, khuôn trang (tiêu đề trang, tiền tệ).
    - **Làm lại một lượt UI đánh trận**: trong trận, thắng thua. Đã muốn có:
      - Hết một trận có nút đánh ngay trận mới, không phải về đảo.

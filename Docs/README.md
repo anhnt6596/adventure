@@ -27,6 +27,7 @@ Mỗi chủ đề có đúng **một** file. Quy tắc giữ docs: xem [CLAUDE.m
 | [RENDER.md](art/RENDER.md) | Render 3D: toon shader, bóng, sương, ngày đêm, thời tiết, nước |
 | [MODELS.md](art/MODELS.md) | Quy tắc model 3D, pipeline Blender |
 | [ADMIRALS.md](art/ADMIRALS.md) | Đô đốc: ngoại hình, tư thế ngồi/đứng, bàn, idle, đứng lên ngồi xuống, model trong game |
+| [MAP_SCENE.md](art/MAP_SCENE.md) | Khung cảnh sau bánh lái ở bản đồ: cách vẽ, chuyển động, công thức màu, thêm cảnh mới, màn hình dài ngắn, đưa vào game |
 | [ARCHITECTURE.md](tech/ARCHITECTURE.md) | Boot flow, DI scopes, modules, conventions |
 
 ## Khác

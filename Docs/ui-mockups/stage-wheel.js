@@ -22,17 +22,32 @@ const stageWheel = (() => {
   const image = (src,x,y,s) => `<image href="icons/${src}.svg" x="${x-s/2}" y="${y-s/2}" width="${s}" height="${s}"/>`
   const starRow = (n,x,y,s=17) => [0,1,2].map(i => `<g ${i<n?'':'style="filter:brightness(.35) saturate(.4)" opacity=".7"'}>${image('star',x+(i-1)*s,y,s)}</g>`).join('')
   const arrow = (x,y,more='') => `<image class="bob" ${more} href="icons/guide-arrow.svg" x="${x-25}" y="${y-58}" width="50" height="58"/>`
+  const X = 664, Y = 240, Notch = 45, Ring = stageData.Boss-1, Ink = Line
   // The scenes: the same shapes in another light. A colour in the drawing is var(--at-name,its colour by day); a scene gives only these,
   // and lookOf works out every colour from them:
   //   sky, sea   their own colour (the sea's: its farthest layer)
   //   light      what falls on things: white leaves them as by day
   //   glow, ray  round the sun or moon, and its beams
-  //   moon       0 the sun with beams, 1 the moon with rings and its path on the water; stars 0 to 1
+  //   moon       0 the sun with beams, 1 the moon with rings and its path on the water; stars, rain, snow 0 to 1. Rain hides sun and moon.
+  //   low        1 the sun down near the sea, larger, its shadows longer and its path on the water; under: the clouds' lower side, where the light makes it wrong
+  //   aurora     0 to 1, curtains of light, in a sky clear of clouds
+  //   lava       1 the mountain a volcano: lava, smoke, sparks going up, heavy clouds
+  //   smoke      the clouds' colour, where they are not the light's
+  //   full       1 a full moon, shining much brighter, 0 a crescent
+  //   sun        how strong the sun shows, where it is not simply there or not
   const scenes = {
     day:{sky:'#5ec4ee',sea:'#37a5d8',light:'#ffffff',glow:'#fff8d2',ray:'#f8ffff',moon:0,stars:0},
-    night:{sky:'#2c4488',sea:'#2b5f9f',light:'#a8aef2',glow:'#ffeebb',ray:'#c9d2ff',moon:1,stars:1}
+    night:{sky:'#2c4488',sea:'#2b5f9f',light:'#a8aef2',glow:'#ffeebb',ray:'#c9d2ff',moon:1,stars:1},
+    rain:{sky:'#7f97ae',sea:'#4d7f9e',light:'#c0c4d3',glow:'#dfe8ee',ray:'#c2d0dc',moon:0,stars:0,rain:1},
+    rainNight:{sky:'#33446b',sea:'#2a5577',light:'#97a5cf',glow:'#dfe8ee',ray:'#8fa3c8',moon:0,stars:0,rain:1},
+    snow:{sky:'#93b7d2',sea:'#5a96b8',light:'#e2eaf7',glow:'#fdf4e2',ray:'#e6f0f8',moon:0,stars:0,snow:1,sun:.6},
+    fullMoon:{sky:'#3c66bd',sea:'#3a7cc4',light:'#c9d1fd',glow:'#f1f3ff',ray:'#e6ecff',moon:1,full:1,stars:.75},
+    snowNight:{sky:'#33498a',sea:'#2f6096',light:'#b7c1f2',glow:'#fff0c8',ray:'#cdd7ff',moon:1,stars:.6,snow:1},
+    dusk:{sky:'#f59a6b',sea:'#7a6fb0',light:'#ffcfae',glow:'#ffe3a0',ray:'#ffd99a',under:'#ee9a8e',moon:0,stars:0,low:1},
+    aurora:{sky:'#1d2d66',sea:'#1f5c7c',light:'#b0b6e4',glow:'#b8f7e0',ray:'#9fd8e8',moon:0,sun:0,stars:1,aurora:1},
+    volcano:{sky:'#c2604c',sea:'#6a4468',light:'#e0a596',glow:'#ff9d4d',smoke:'#743f4b',ray:'#ffb48a',moon:0,sun:0,stars:0,lava:1}
   }
-  const sceneOf = c => scenes[['day','night'][c]] || scenes.day   // chapter by chapter; by day where none is given
+  const sceneOf = c => scenes[['day','night','rain','rainNight','snow','snowNight','fullMoon','day','dusk','aurora','volcano'][c]] || scenes.day   // chapter by chapter; by day where none is given
   const rgb = hex => [1,3,5].map(k => parseInt(hex.slice(k,k+2),16))
   const mix = (a,b,k) => a.map((v,n) => v+(b[n]-v)*k), times = (a,b) => a.map((v,n) => v*b[n]/255), White = [255,255,255]
   let byDay
@@ -42,13 +57,14 @@ const stageWheel = (() => {
     // The dimmer the light, the more the air's own colour lies over things, most on what stands far off. White light leaves all as it is.
     const air = mix(sky,light,.6), dim = 1-(light[0]*.3+light[1]*.6+light[2]*.1)/255
     const lit = (color,by,thick) => mix(times(color,by),air,dim*thick)
-    const near = mix(White,light,.4)    // the wheel and the fish keep most of their own colour: they are looked at
+    const near = mix(White,light,.65)    // the wheel and the fish keep more of their own colour: they are looked at
     const dark = sky[0]*.3+sky[1]*.6+sky[2]*.1<110
     const own = {sky,ray,'sea-far':sea,sea:times(sea,[199,227,236]),'sea-near':times(sea,[144,193,211]),glow,'glow-near':mix(glow,White,.3),
-      'beam-near':mix(sky,ray,.8),beam:mix(sky,ray,.2),'beam-far':mix(sky,ray,.11),gull:dark ? mix(sky,light,.65) : mix(sky,[83,95,133],.75)}
+      'beam-near':mix(sky,ray,.8),beam:mix(sky,ray,.2),'beam-far':mix(sky,ray,.11),...(scene.smoke && {bank:rgb(scene.smoke),'bank-dark':times(rgb(scene.smoke),[205,205,205]),cloud:mix(rgb(scene.smoke),light,.3),'cloud-under':mix(rgb(scene.smoke),light,.08)}),...(scene.under && {'cloud-under':rgb(scene.under)}),gull:dark ? mix(sky,light,.65) : mix(sky,[83,95,133],.75)}
     const look = Object.fromEntries(Object.entries(byDay).map(([name,color]) => [name,own[name] ||
       (/^(wheel|fish)/.test(name) ? lit(color,near,0) : lit(color,light,/^(sand|green|trunk|leaf|rock|snow|foot)/.test(name) ? 1.1 : .75))]))
-    return {...look,moon:[scene.moon],sun:[1-scene.moon],stars:[scene.stars]}
+    const sun = scene.sun ?? 1-Math.max(scene.moon,scene.rain || 0)
+    return {...look,moon:[scene.moon],sun:[sun],snowing:[scene.snow || 0],full:[scene.full || 0],low:[scene.low || 0],aurora:[scene.aurora || 0],clouds:[1-(scene.aurora || 0)],lava:[scene.lava || 0],'green-land':[1-(scene.lava || 0)],banks:[Math.max(scene.rain || 0,scene.lava || 0)],path:[Math.max(scene.moon,scene.low || 0,scene.lava || 0)],stars:[scene.stars],rain:[scene.rain || 0],cast:[Math.max(scene.moon,sun,.15)],calm:[1-Math.max(scene.rain || 0,scene.lava || 0)]}
   }
   function paint(board,look) {
     board.look = look
@@ -65,6 +81,7 @@ const stageWheel = (() => {
       if (k<1) requestAnimationFrame(step)
     })
   }
+  const chance = seed => { const v = Math.sin(seed*127.1)*43758.5453; return v-Math.floor(v) }
   // The wheel turns the ship: one turn of it, once about, and all comes back to its place. High up the eye takes in more of the way round:
   // the sun is in view two thirds of a turn, the islands at eye level half of it, and so go by faster; a cloud is between them, by its height.
   // Each is half the way round.
@@ -72,30 +89,34 @@ const stageWheel = (() => {
   // The sun crosses the sky all but level, from off one side to off the other in one turn of the wheel. on: how far along, 0 to 1.
   // Its beams spread from it and go along with it, brightest close by; all of its light fades as it leaves, so that it may come in again on the other side.
   const Corner = .733   // where the sun is when the wheel is first seen, in the upper right
-  function sunAt(on) {
+  function sunAt(on,low=0) {
     const x = (2*on-1)*Sky, light = 1-Math.abs(x/Sky)**3
-    return {x,light:light.toFixed(3),place:`translate(${(X+x).toFixed(1)} ${(72+18*(x/Sky)**2).toFixed(1)})`,
+    return {x,light:light.toFixed(3),place:`translate(${(X+x).toFixed(1)} ${(72+18*(x/Sky)**2+112*low).toFixed(1)}) scale(${(1+.3*low).toFixed(3)})`,
       // A post's shadow on the deck, from its foot toward us and away from the sun. at: the post, from the middle.
-      shadow:at => { const lean = (at-x)/6.5; return `M-14 0H22L${(22+lean).toFixed(1)} 40H${(lean-14).toFixed(1)}Z` }}
+      shadow:at => { const lean = (at-x)/6.5*(1+.8*low); return `M-14-4H22V0L${(22+lean).toFixed(1)} 40H${(lean-14).toFixed(1)}L-14 0Z` }}
   }
   const sun = (far,now) => { const beams = Array.from({length:12},(_,k) => { const at = d => { const a = (k*30+d)*Math.PI/180; return `${(far*Math.cos(a)).toFixed()} ${(far*Math.sin(a)).toFixed()}` }
       return `M0 0L${at(-7.5)}L${at(7.5)}Z` }).join('')
     return `<radialGradient id="beam" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="620"><stop offset="0" stop-color="var(--at-beam-near,#d9f5ff)"/><stop offset=".6" stop-color="var(--at-beam,#7fd4f5)"/><stop offset="1" stop-color="var(--at-beam-far,#70ccf1)"/></radialGradient>
       <radialGradient id="glow"><stop offset="0" stop-color="var(--at-glow-near,#fffbe0)" stop-opacity=".95"/><stop offset=".25" stop-color="var(--at-glow,#fff8d2)" stop-opacity=".55"/><stop offset=".6" stop-color="var(--at-glow,#fff8d2)" stop-opacity=".16"/><stop offset="1" stop-color="var(--at-glow,#fff8d2)" stop-opacity="0"/></radialGradient>
-      <g class="sun" transform="${now.place}"><g opacity="var(--at-moon,0)"><g class="moonlight" opacity="${now.light}" fill="var(--at-ray,#f8ffff)"><g class="rings">${[[62,.3],[100,.2],[152,.15],[220,.11],[308,.08]].map(([r,o]) => `<circle r="${r}" opacity="${o}"/>`).join('')}</g></g></g>
+      <g class="sun" transform="${now.place}"><g opacity="var(--at-moon,0)"><g class="moonlight" opacity="${now.light}" fill="var(--at-ray,#f8ffff)"><g class="rings">${[[62,.3],[100,.2],[152,.15],[220,.11],[308,.08]].map(([r,o]) => `<circle r="${r}" opacity="${o}"/>`).join('')}</g><circle r="430" fill="url(#glow)" opacity="var(--at-full,0)"/></g></g>
       <g opacity="var(--at-sun,1)"><g class="sunlight" opacity="${now.light}"><path d="${beams}" fill="url(#beam)"/><circle r="400" fill="url(#glow)"/></g></g>
-      <g opacity="var(--at-sun,1)"><g fill="#ffb938">${Array.from({length:12},(_,k) => `<path transform="rotate(${k*30})" d="M-8-40L0-55L8-40Z"/>`).join('')}</g><circle r="36" fill="#ffcf3f"/><circle r="27" fill="#ffe07a"/></g><g opacity="var(--at-moon,0)"><circle r="40" fill="#5b6db4"/><path d="M14-37A40 40 0 1 0 37 14A31 31 0 1 1 14-37Z" fill="#ffe9a6"/><path d="M-37 14A40 40 0 0 0 37 14A31 31 0 0 1 -3 20A40 40 0 0 1 -37 14Z" fill="#f6d583"/></g></g>` }
+      <g opacity="var(--at-sun,1)"><g fill="#ffb938">${Array.from({length:12},(_,k) => `<path transform="rotate(${k*30})" d="M-8-40L0-55L8-40Z"/>`).join('')}</g><circle r="36" fill="#ffcf3f"/><circle r="27" fill="#ffe07a"/></g><g opacity="var(--at-moon,0)"><circle r="40" fill="#5b6db4"/><path d="M14-37A40 40 0 1 0 37 14A31 31 0 1 1 14-37Z" fill="#ffe9a6"/><path d="M-37 14A40 40 0 0 0 37 14A31 31 0 0 1 -3 20A40 40 0 0 1 -37 14Z" fill="#f6d583"/></g><g opacity="var(--at-full,0)"><circle r="46" fill="#fff6d6"/><path d="M33-32A46 46 0 1 1 -40 23A46 46 0 0 0 33-32Z" fill="#fbe6a6"/><g fill="#f0d590"><circle cx="-15" cy="-14" r="10"/><circle cx="14" cy="10" r="13"/><circle cx="-14" cy="20" r="6"/><circle cx="17" cy="-21" r="5"/></g></g></g>` }
   // Clouds, and islands standing behind the farthest wave: flat shapes, pale with distance, each a light side and a darker one.
-  const cloud = '<path d="M-62 16A17 17 0 0 1-50-14A25 25 0 0 1-6-27A29 29 0 0 1 41-11A15 15 0 0 1 60 16Z" fill="var(--at-cloud,#fff)"/><path d="M-62 16A17 17 0 0 1-66 3Q-30 12 4 3T66 1A15 15 0 0 1 60 16Z" fill="var(--at-cloud-under,#d3eefa)"/>'
+  const cloud = '<g opacity="var(--at-clouds,1)"><path d="M-62 16A17 17 0 0 1-50-14A25 25 0 0 1-6-27A29 29 0 0 1 41-11A15 15 0 0 1 60 16Z" fill="var(--at-cloud,#fff)"/><path d="M-62 16A17 17 0 0 1-66 3Q-30 12 4 3T66 1A15 15 0 0 1 60 16Z" fill="var(--at-cloud-under,#d3eefa)"/></g>'
   const leaf = 'M0 0Q-13-13-27-3Q-14-6 0 0Q-9-22-22-21Q-8-16 0 0Q4-21 18-22Q8-12 0 0Q14-12 27-1Q13-5 0 0Z'
   const islands = {
     palm:`<path d="M-78 22Q-52-3 0-5Q54-3 80 22Z" fill="var(--at-sand,#f3dfae)"/><path d="M-56 4Q-42-34-12-37Q20-36 36 3Q-10-5-56 4Z" fill="var(--at-green,#7ccb9c)"/><path d="M-12-37Q20-36 36 3L6-2Q8-24-12-37Z" fill="var(--at-green-dark,#59b18d)"/>
-      <path d="M40 4Q46-22 38-44L43-45Q53-22 48 4Z" fill="var(--at-trunk,#b98a68)"/><path transform="translate(40 -44)" d="${leaf}" fill="var(--at-leaf,#4fa583)"/>`,
-    peak:`<path d="M-72 22L-26-58L-8-33L12-49L70 22Z" fill="var(--at-rock,#9db9d6)"/><path d="M-26-58L-8-33L-14-8L-2 22H-30L-20-20ZM12-49L70 22H26L16-14Z" fill="var(--at-rock-dark,#7d9dc0)"/><path d="M-26-58L-38-37L-29-41L-23-34L-16-44Z" fill="var(--at-snow,#fff)"/><path d="M-84 22Q-58 2-30 9Q6-2 40 8Q66 4 86 22Z" fill="var(--at-foot,#6fc09a)"/>`}
+      <path d="M40 4Q46-22 38-44L43-45Q53-22 48 4Z" fill="var(--at-trunk,#b98a68)"/><path transform="translate(40 -44)" d="${leaf}" fill="var(--at-leaf,#4fa583)"/><g opacity="var(--at-snowing,0)" fill="var(--at-cap,#ffffff)"><path d="M-47-13Q-36-35-12-37Q20-36 28-12Q21-20 13-13Q5-22-4-14Q-14-24-24-13Q-35-21-47-13Z"/><path transform="translate(40 -46.500) scale(.86 .72)" d="${leaf}"/></g>`,
+    peak:`<path d="M-72 22L-26-58L-8-33L12-49L70 22Z" fill="var(--at-rock,#9db9d6)"/><path d="M-26-58L-8-33L-14-8L-2 22H-30L-20-20ZM12-49L70 22H26L16-14Z" fill="var(--at-rock-dark,#7d9dc0)"/><path d="M-26-58L-38-37L-29-41L-23-34L-16-44Z" fill="var(--at-snow,#fff)"/><path d="M-84 22Q-58 2-30 9Q6-2 40 8Q66 4 86 22Z" fill="var(--at-foot,#6fc09a)"/><path opacity="var(--at-snowing,0)" fill="var(--at-cap,#ffffff)" d="M-26-58L-49-18L-39-25L-31-13L-21-27L-13-16L-8-33ZM12-49L1-40L6-28L14-36L21-22L30-27Z"/>`}
+  // In the land of fire both are others: burnt rock with a bare tree, and a volcano, lava running down it. Black stone takes no colour from the light.
+  const burnt = `<path d="M-82 22Q-62-10-32-12Q-10-32 14-15Q50-10 82 22Z" fill="#54333f"/><path d="M-6-24Q6-22 14-15Q50-10 82 22H22Q20-6-6-24Z" fill="#3f2531"/><path d="M-62 16L-44 5L-31 12L-17-3L-6 7L6 1M-31 12L-26 21M20 8L36 2L47 12L62 14" fill="none" stroke="#ff8433" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 0Q45-22 38-46M42-16L58-32M41-28L25-43M39-40L49-57" fill="none" stroke="#2c1922" stroke-width="5" stroke-linecap="round"/>`
+  const volcano = `<radialGradient id="crater"><stop offset="0" stop-color="#ffb14d" stop-opacity=".95"/><stop offset=".4" stop-color="#ff7a3a" stop-opacity=".45"/><stop offset="1" stop-color="#ff7a3a" stop-opacity="0"/></radialGradient>${'<circle class="puff" r="0" fill="#5d3743"/>'.repeat(7)}<circle class="crater" cx="1" cy="-74" r="92" fill="url(#crater)"/><path d="M-106 24Q-52 2-31-62L-20-72H22L33-61Q54 4 108 24Z" fill="#5b3745"/><path d="M22-72L33-61Q54 4 108 24H30Q36-8 17-34Z" fill="#412632"/><path d="M-9-70Q-11-50-5-40T-11-14Q-18 4-10 24H8Q-1 6 5-10T7-38Q3-52 7-70ZM12-69Q22-48 18-34T32-4L25-2Q12-22 13-36Q14-52 8-70Z" fill="#f2602c"/><path d="M-5-70Q-7-50-1-40T-6-14Q-12 4-5 24H3Q-5 6 1-12T3-38Q-1-52 3-70Z" fill="#ffc04a"/><path d="M-20-72Q1-60 22-72Q1-82-20-72Z" fill="#ffd467"/>`
+  const orBurnt = (usual,other) => `<g opacity="var(--at-green-land,1)">${usual}</g><g opacity="var(--at-lava,0)">${other}</g>`
   // Where each is from the middle, how high (the high cloud hides the foot of the sun as it passes, the others go by below), how large, and how far the wind carries it in a second.
   const drifting = [
     {look:cloud,at:-218,y:123,size:.98,wind:5},{look:cloud,at:58,y:198,size:.6,wind:10},{look:cloud,at:262,y:232,size:.7,wind:18},
-    {look:islands.palm,at:-256,y:318,size:.9},{look:islands.peak,at:238,y:318,size:.9}]
+    {look:orBurnt(islands.palm,burnt),at:-256,y:318,size:.9},{look:orBurnt(islands.peak,volcano),at:238,y:318,size:.9}]
   // The night's stars, behind the clouds; they keep their places about the moon.
   const starry = Array.from({length:18},(_,k) => ({at:-430+k*50,y:[34,118,64,172,92,214,46,146,26][k%9],size:[.9,.55,.7,.45][k%4],half:Sky,
     look:'<path opacity="var(--at-stars,0)" d="M0-7L1.700-1.700L7 0L1.700 1.700L0 7L-1.700 1.700L-7 0L-1.700-1.700Z" fill="#fff3c4"/>'})).filter(({at,y}) => Math.hypot(at-210,y-75)>75)
@@ -106,7 +127,69 @@ const stageWheel = (() => {
   const Wave = 178, swells = [{y:326,at:151,color:'var(--at-sea-far,#37a5d8)',run:1,roll:9},{y:353,at:107,color:'var(--at-sea,#2b93c8)',run:1.1,roll:15},{y:408,at:40,color:'var(--at-sea-near,#1f7db3)',run:1.2,roll:23}]
   // The moon's path on the water, under it: flat strokes, wider toward us, each stretching and shrinking in its own time.
   const strokes = [[331,0,30],[340,5,44],[350,-7,34],[361,4,58],[400,-6,60],[411,8,86],[423,-9,66],[435,5,98],[447,-4,80]]
-  const path = `<g opacity="var(--at-moon,0)"><g class="moonpath" fill="var(--at-glow,#fff8d2)">${strokes.map(([y,x,wide],k) => `<g transform="translate(${x} ${y})"><rect class="stroke" x="${-wide/2}" y="-2" width="${wide}" height="4" rx="2" opacity="${(.75-.03*k).toFixed(2)}"/></g>`).join('')}</g></g>`
+  const path = `<g opacity="var(--at-path,0)"><g class="moonpath" fill="var(--at-glow,#fff8d2)">${strokes.map(([y,x,wide],k) => `<g transform="translate(${x} ${y})"><rect class="stroke" x="${-wide/2}" y="-2" width="${wide}" height="4" rx="2" opacity="${(.75-.03*k).toFixed(2)}"/></g>`).join('')}</g></g>`
+  // Rain: clouds hanging in along the top, streaks in three layers, and rings where drops land. All of it stands behind the wheel.
+  const Slant = .2, Tile = 300, Bank = 260
+  const bank = (y,color) => { const n = Array.from({length:7},() => [[96,30],[62,19],[102,36]].map(([w,h]) => `a${w/2} ${h} 0 0 0 ${w} 0`).join('')).join('')
+    return `<path class="bank" d="M${-3*Bank} -40V${y}${n}V-40Z" fill="${color}"/>` }
+  const banks = `<g opacity="var(--at-banks,0)">${bank(50,'var(--at-bank-dark,#a9bccd)')}${bank(22,'var(--at-bank,#d3e0ea)')}</g>`
+  const falls = [{many:17,long:15,wide:1.3,o:.4,speed:430,run:.75},{many:10,long:26,wide:2,o:.45,speed:640,run:1},{many:5,long:40,wide:2.8,o:.45,speed:900,run:1.2},
+    {snow:1,many:24,long:0,wide:3.2,o:.8,speed:24,run:.75},{snow:1,many:13,long:0,wide:5.5,o:.9,speed:40,run:1},{snow:1,many:5,long:0,wide:8.5,o:.9,speed:62,run:1.2},
+    {ember:1,many:13,long:0,wide:2.8,o:.85,speed:-32,run:.9},{ember:1,many:6,long:0,wide:4.4,o:.95,speed:-55,run:1.2}]
+  const fall = k => { const {many,long,wide,o,snow,ember} = falls[k], d = Array.from({length:many},(_,n) => { const x = chance(n*3+k*50+1)*Tile, y = chance(n*7+k*50+2)*Tile
+      return [-2,-1,0,1].flatMap(i => [-1,0,1].map(j => `M${(x+i*Tile).toFixed(1)} ${(y+j*Tile).toFixed(1)}l${Slant*long} ${long}`)).join('') }).join('')
+    return `<g opacity="var(--at-${ember ? 'lava' : snow ? 'snowing' : 'rain'},0)"><path class="fall" data-layer="${k}" transform="translate(${X} 0)" d="${d}" fill="none" stroke="${ember ? '#ffae45' : snow ? '#fff' : '#e6f0f7'}" stroke-width="${wide}" stroke-linecap="round" opacity="${o}"/></g>` }
+  // Where drops land: on the water, where the rings go along with the layer of sea they are on, and on the deck, where they stay with the ship.
+  const drops = (many,where) => `<g opacity="var(--at-rain,0)" fill="none" stroke="#e6f0f7" stroke-width="1.600">${Array.from({length:many},() => `<ellipse class="drop" data-where="${where}" rx="0" ry="0"/>`).join('')}</g>`
+  const lands = {sea:[[336,349,0],[357,372,1],[412,444,2]],deck:[[461,478]]}   // from, to, which layer
+  // Lightning, once in a while: the sky lights up behind clouds and islands, twice and softly, and a bolt stands at one side of the wheel.
+  const flash = (cx,half,top,foot) => `<g opacity="var(--at-rain,0)"><rect class="flash" x="${cx-half}" y="${top}" width="${2*half}" height="${foot-top}" fill="#eef4ff" opacity="0"/><path class="bolt" d="M4 0L-20 104L-3 100L-26 186L-10 182L-34 292L16 160L-1 164L24 82L6 86L28 0Z" fill="#fffbe2" opacity="0"/></g>`
+  // Aurora: two curtains of light hung in folds, made of upright rays side by side, each bright at its foot and fading upward. They go by with the sky.
+  const Ray = 5, rays = 122
+  const curtains = [{y:150,tall:135,k:4,o:.6,foot:'#6fd8ff',head:'#a06cf5'},{y:212,tall:185,k:0,o:.95,foot:'#74ffb8',head:'#5a86f0'}]
+  const aurora = `<g opacity="var(--at-aurora,0)" shape-rendering="crispEdges">${curtains.map(({foot,head},n) => `<linearGradient id="ray${n}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${foot}" stop-opacity="0"/><stop offset=".1" stop-color="${foot}" stop-opacity=".9"/><stop offset=".4" stop-color="${foot}" stop-opacity=".45"/><stop offset=".7" stop-color="${head}" stop-opacity=".25"/><stop offset="1" stop-color="${head}" stop-opacity="0"/></linearGradient><g class="curtain" fill="url(#ray${n})">${Array.from({length:rays},(_,i) => `<rect x="${X-304+i*Ray}" width="${Ray}" height="0"/>`).join('')}</g>`).join('')}</g>`
+  function wave(board,time,about) {
+    if (!board.look?.aurora?.[0]) return
+    board.querySelectorAll('.curtain').forEach((g,n) => { const {y,tall,k,o} = curtains[n]
+      for (let i=0; i<rays; i++) { const at = i*Ray-304-about*pace(Sky), ray = g.children[i]
+        const foot = y+34*Math.sin(at/74+time*.2+k)+13*Math.sin(at/31-time*.33+2*k)
+        const high = tall*(.7+.2*Math.sin(at/47-time*.4+k)+.1*Math.sin(at/11+time*.9))
+        const bright = o*(.55+.3*Math.sin(at/61+time*.45+3*k)+.15*Math.sin(at/13-time*1.1+k))
+        ray.setAttribute('y',(foot-high).toFixed(1)); ray.setAttribute('height',high.toFixed(1)); ray.setAttribute('opacity',Math.max(0,bright).toFixed(2)) } })
+  }
+  function strike(board,time,about) {
+    let bolt = board.bolt
+    if (!bolt || time-bolt.when>1) bolt = board.bolt = {when:time+(bolt ? between(8,18) : 3),at:(Math.random()<.5?-1:1)*between(215,265),way:Math.random()<.5?-1:1}
+    const age = time-bolt.when
+    if (age>=0) bolt.about ??= about
+    const bright = age<0 ? 0 : age<.08 ? 1 : age<.17 ? .3 : age<.27 ? .85 : Math.max(0,.85*(1-(age-.27)/.55))
+    const soft = Math.min(1,.4+board.look.sky[1]/250)   // a dark sky lights up less, or it would dazzle
+    board.querySelectorAll('.flash').forEach((g,k) => g.setAttribute('opacity',(bright*(k ? .14 : .6)*soft).toFixed(3)))
+    const line = board.querySelector('.bolt')
+    line.setAttribute('opacity',age<.42 ? bright.toFixed(3) : 0)
+    if (bright) line.setAttribute('transform',`translate(${(X+bolt.at+(about-bolt.about)*pace(Sea)).toFixed(1)} 36) scale(${bolt.way} 1)`)
+  }
+  function pour(board,time,about) {
+    const {rain:[rain],snowing:[snow],lava:[lava]} = board.look || {rain:[0],snowing:[0],lava:[0]}
+    const over = (v,size) => ((v%size)+size)%size
+    // Snow comes down slowly, swaying, and sparks go up so; rain straight along its slant.
+    if (rain || snow || lava) board.querySelectorAll('.fall').forEach((g,k) => { const {speed,run,long} = falls[g.dataset.layer], gone = time*speed, light = !long
+      g.setAttribute('transform',`translate(${(X+over(Math.abs(gone)*(light ? .4 : Slant)+(light ? 12*Math.sin(time*.7+2*k) : 0)+about*run*pace(Sea),Tile)).toFixed(1)} ${over(gone,Tile).toFixed(1)})`) })
+    if (rain || lava) board.querySelectorAll('.bank').forEach((g,k) => g.setAttribute('transform',`translate(${(X+over(k*90+time*(6+5*k)+about*pace(Sky),Bank)).toFixed(1)} 0)`))
+    // The volcano's smoke, puff after puff, leaning with the wind; its glow breathes.
+    if (lava) {
+      board.querySelectorAll('.puff').forEach((g,k,all) => { const p = over(time/9+k/all.length,1)
+        g.setAttribute('cx',(1+44*p*p+5*Math.sin(5*p+k)).toFixed(1)); g.setAttribute('cy',(-72-125*p).toFixed(1)); g.setAttribute('r',(9+26*p).toFixed(1)); g.setAttribute('opacity',(.85*Math.min(1,8*p)*(1-p*p)).toFixed(2)) })
+      board.querySelector('.crater').setAttribute('opacity',(.8+.2*Math.sin(time*2.1)*Math.sin(time*.7)).toFixed(2))
+    }
+    if (!rain) return
+    strike(board,time,about)
+    board.querySelectorAll('.drop').forEach((g,k) => { const age = time/(.55+.3*chance(k+9))+chance(k)*5, turn = Math.floor(age), p = age-turn, bands = lands[g.dataset.where]
+      const [from,to,layer] = bands[Math.floor(chance(turn*5+k)*bands.length)], size = 3+9*p
+      const sea = swells[layer], gone = sea ? about*sea.run*pace(Sea)+time*sea.roll : 0
+      g.setAttribute('cx',(X-330+over(660*chance(turn*13+k*7)+gone,660)).toFixed(1)); g.setAttribute('cy',(from+(to-from)*chance(turn*17+k*3)).toFixed(1))
+      g.setAttribute('rx',size.toFixed(1)); g.setAttribute('ry',(size*.32).toFixed(1)); g.setAttribute('opacity',(.75*(1-p)).toFixed(2)) })
+  }
   // Now and then a fish leaps from behind the middle wave, and a few gulls cross the sky: seldom, so that the wheel stays what one looks at.
   const fish = `<g class="fish" visibility="hidden"><path d="M-12 0L-25-9Q-20 0-25 9Z" fill="var(--at-fish-dark,#e8803a)"/><path d="M-17 0Q-3-13 16 0Q-3 13-17 0Z" fill="var(--at-fish,#ffa24f)"/><path d="M-17 0Q0 5 16 0Q-3 13-17 0Z" fill="var(--at-fish-belly,#ffd9a0)"/><path d="M-5-7Q-6-14-13-13Q-10-8-10-5Z" fill="var(--at-fish-dark,#e8803a)"/><circle cx="7" cy="-2" r="2" fill="#26304f"/></g>`
   const flock = [[0,0,1],[-34,14,.8],[-30,-17,.7]]   // each gull: where in the flock, how large
@@ -142,19 +225,18 @@ const stageWheel = (() => {
     const bar = (y,wide,color) => `<path d="M${cx-half} ${y+bow}Q${cx} ${y-bow} ${cx+half} ${y+bow}" fill="none" stroke="${color}" stroke-width="${wide}"/>`
     // Each post stands square to the bow of the deck where it is, its foot along the floor and its head along the rail.
     const post = x => { const y = 458+12*(x/300)**2, lean = Math.atan(24*x/90000)*180/Math.PI
-      return `<g transform="translate(${cx+x} ${y.toFixed(1)}) rotate(${lean.toFixed(2)})"><path class="shade" data-at="${x}" d="${now.shadow(x)}" opacity="${now.light}" fill="var(--at-shade,#c08a63)"/><path d="M-14-80H14V0H-14Z" fill="var(--at-wood,#d2956a)"/><path d="M14-80H22V0H14Z" fill="var(--at-wood-dark,#ad7050)"/></g>` }
+      return `<g transform="translate(${cx+x} ${y.toFixed(1)}) rotate(${lean.toFixed(2)})"><path class="shade" data-at="${x}" d="${now.shadow(x)}" opacity="${now.light}" fill-opacity="var(--at-cast,1)" fill="var(--at-shade,#c08a63)"/><path d="M-14-80H16V0H-14Z" fill="var(--at-wood,#d2956a)"/><path d="M14-80H22V0H14Z" fill="var(--at-wood-dark,#ad7050)"/></g>` }
     const swell = ({y,at,color}) => { const from = cx-half-Wave, n = Math.ceil((2*half+356)/89)
       return `<path class="swell" transform="translate(${at})" d="M${from} ${y}q45-16 89 0${'t89 0'.repeat(n)}V${foot}H${from}Z" fill="${color}"/>` }
     const posts = [108,206,304,402].filter(x => x<half).flatMap(x => [-x,x]).sort((a,b) => a-b)
-    return `<rect x="${cx-half}" y="${top}" width="${2*half}" height="${foot-top}" fill="var(--at-sky,#5ec4ee)"/>${sun(2*half+600,now)}${drifting.map(d => `<g class="drift" transform="${driftAt(cx,d,0)}">${d.look}</g>`).join('')}${birds}
-      ${swell(swells[0])}${fish}${swells.slice(1).map(swell).join('')}${path}
-      <path d="${from(451)}" fill="var(--at-floor,#dfab80)"/>${posts.map(post).join('')}
-      ${bar(389,10,'var(--at-wood-dark,#ad7050)')}${bar(381,16,'var(--at-wood,#d2956a)')}${bar(374,7,'var(--at-wood-lit,#f3c797)')}
+    return `<rect x="${cx-half}" y="${top}" width="${2*half}" height="${foot-top}" fill="var(--at-sky,#5ec4ee)"/>${sun(2*half+600,now)}${aurora}${flash(cx,half,top,foot)}${drifting.map(d => `<g class="drift" transform="${driftAt(cx,d,0)}">${d.look}</g>`).join('')}<g opacity="var(--at-calm,1)">${birds}</g>${banks}${fall(0)}${fall(3)}
+      ${swell(swells[0])}<g opacity="var(--at-green-land,1)">${fish}</g>${swells.slice(1).map(swell).join('')}${path}${drops(16,'sea')}${fall(1)}${fall(4)}${fall(6)}
+      <path d="${from(451)}" fill="var(--at-floor,#dfab80)"/><g opacity="var(--at-snowing,0)">${bar(454,8,'var(--at-cap,#ffffff)')}</g>${posts.map(post).join('')}
+      ${bar(389,10,'var(--at-wood-dark,#ad7050)')}${bar(381,16,'var(--at-wood,#d2956a)')}${bar(374,7,'var(--at-wood-lit,#f3c797)')}<g opacity="var(--at-snowing,0)">${bar(370,8,'var(--at-cap,#ffffff)')}<g fill="var(--at-cap,#ffffff)">${[-262,-171,-94,88,152,247].filter(x => Math.abs(x)<half).map((x,k) => `<ellipse cx="${cx+x}" cy="${(368+bow*(x/half)**2).toFixed(1)}" rx="${[24,17,21][k%3]}" ry="${[6,5,7][k%3]}"/>`).join('')}</g></g>${drops(7,'deck')}
       <path d="M${cx-38} 250H${cx+38}L${cx+58} 481V${foot}H${cx-58}V481Z" fill="var(--at-mast,#b57653)"/><path d="M${cx+20} 250H${cx+38}L${cx+58} 481V${foot}H${cx+31}V481Z" fill="var(--at-mast-dark,#965b44)"/>
-      <clipPath id="post"><path d="M${cx-38} 250H${cx+38}L${cx+58} 481V${foot}H${cx-58}V481Z"/></clipPath><g clip-path="url(#post)" fill="none" stroke="#6b3a35" opacity=".3"><circle cx="${cx+10}" cy="258" r="71" fill="#6b3a35" stroke="none"/><circle cx="${cx+10}" cy="258" r="163" stroke-width="34"/></g>`
+      <clipPath id="post"><path d="M${cx-38} 250H${cx+38}L${cx+58} 481V${foot}H${cx-58}V481Z"/></clipPath><g clip-path="url(#post)" fill="none" stroke="#6b3a35" opacity=".3"><circle cx="${cx+10}" cy="258" r="71" fill="#6b3a35" stroke="none"/><circle cx="${cx+10}" cy="258" r="163" stroke-width="34"/></g>${fall(2)}${fall(5)}${fall(7)}<g opacity="var(--at-rain,0)"><rect class="flash" x="${cx-half}" y="${top}" width="${2*half}" height="${foot-top}" fill="#eef4ff" opacity="0"/></g>`
   }
   // Coasts inked on the chart: where, how far across, the seed of the shape. Fine lines only, like the compass.
-  const chance = seed => { const v = Math.sin(seed*127.1)*43758.5453; return v-Math.floor(v) }
   const coast = (x,y,size,seed) => {
     const N = 90, waves = [2,3,5,7,11,17].map((f,n) => [f,chance(seed*9+n)*6.28,[.2,.13,.08,.05,.03,.018][n]])
     const line = grow => 'M'+Array.from({length:N},(_,k) => {
@@ -172,7 +254,6 @@ const stageWheel = (() => {
       <g clip-path="url(#view)">${deck(X)}<rect width="371" height="481" fill="${Line}" opacity=".2"/><rect x="-4" y="-4" width="370" height="489" fill="url(#aged)"/>
         <path d="M365 0V481" stroke="#5f3a20" stroke-width="2.600"/><path d="M353 0V481" stroke="#8a5228" stroke-width="1.800" opacity=".85"/></g>`
   }
-  const X = 664, Y = 240, Notch = 45, Ring = stageData.Boss-1, Ink = Line
   // A chapter's stamp round 0,0. c past the symbols, or hidden: a faded "?" with a lock, for the next chapter.
   const stamp = (c,hidden) => `<g ${hidden?'opacity=".55" style="filter:saturate(.25)"':''}><circle cy="3" r="44" fill="${Ink}"/><circle r="44" fill="${colors[c]}" stroke="${Ink}" stroke-width="4"/>
     <circle r="36" fill="none" stroke="#fff1cf" stroke-width="2" stroke-dasharray="4 4"/>
@@ -235,18 +316,28 @@ const stageWheel = (() => {
   // Clouds and waves: where the ship's turning puts them, and what wind and sea have carried them since on top of it.
   function blow(board) {
     const time = board.time || 0, about = board.top-board.dawn
+    const sky = sunAt((((Corner+about/Ring)%1)+1)%1,board.look?.low?.[0]), set = (part,name,value) => board.querySelector(part).setAttribute(name,value)
+    set('.sun','transform',sky.place)
+    set('.sunlight','opacity',sky.light)
+    set('.moonlight','opacity',sky.light)
+    const fire = board.look?.lava?.[0]>.5   // the path on the water is the volcano's, where there is one
+    set('.moonpath','opacity',fire ? 1 : sky.light)
+    set('.moonpath','transform',fire ? driftAt(X,drifting[drifting.length-1],about).replace(/ [\d.]+\).*/,' 0)') : `translate(${(X+sky.x).toFixed(1)} 0)`)
+    board.querySelectorAll('.shade').forEach(g => { g.setAttribute('d',sky.shadow(+g.dataset.at)); g.setAttribute('opacity',sky.light) })
     board.querySelectorAll('.drift').forEach((g,k) => g.setAttribute('transform',driftAt(X,drifting[k],about,time)))
     visit(board,time,about)
-    board.querySelectorAll('.stroke').forEach((g,k) => g.setAttribute('transform',`scale(${(.78+.3*Math.sin(time*(1.3+.13*k)+2.3*k)).toFixed(3)} 1)`))
+    pour(board,time,about)
+    wave(board,time,about)
+    board.querySelectorAll('.stroke').forEach((g,k) => g.setAttribute('transform',`scale(${((1+.7*Math.max(board.look?.full?.[0] || 0,board.look?.low?.[0] || 0))*(.78+.3*Math.sin(time*(1.3+.13*k)+2.3*k))).toFixed(3)} 1)`))
     board.querySelector('.rings').setAttribute('transform',`scale(${(1+.035*Math.sin(time*.9)).toFixed(4)})`)
     // Past a whole wave the sea starts over, unseen. Each layer heaves a little too, in its own time.
     board.querySelectorAll('.swell').forEach((g,k) => { const {at,run,roll} = swells[k]
-      g.setAttribute('transform',`translate(${(((at+about*run*pace(Sea)+time*roll)%Wave+Wave)%Wave).toFixed(2)} ${(2.5*Math.sin(time*(1.1+.25*k)+2*k)).toFixed(2)})`) })
+      g.setAttribute('transform',`translate(${(((at+about*run*pace(Sea)+time*roll)%Wave+Wave)%Wave).toFixed(2)} ${((2.5+2.5*(board.look?.rain?.[0] || 0))*Math.sin(time*(1.1+.25*k)+2*k)).toFixed(2)})`) })
   }
   // The next chapter's board takes over the sky of the one before it, as it stood.
   function follow(board,before,top) {
     if (before?.dawn===undefined) return
-    Object.assign(board,{look:before.look,time:before.time,leap:before.leap,dawn:top-(before.top-before.dawn)})
+    Object.assign(board,{look:before.look,bolt:before.bolt,time:before.time,leap:before.leap,dawn:top-(before.top-before.dawn)})
   }
   // Keeps them going for as long as the board is on the page.
   function sail(board) {
@@ -264,13 +355,6 @@ const stageWheel = (() => {
   function turn(board,top) {
     board.top = top
     board.dawn ??= top
-    const sky = sunAt((((Corner+(top-board.dawn)/Ring)%1)+1)%1), set = (part,name,value) => board.querySelector(part).setAttribute(name,value)
-    set('.sun','transform',sky.place)
-    set('.sunlight','opacity',sky.light)
-    set('.moonlight','opacity',sky.light)
-    set('.moonpath','opacity',sky.light)
-    set('.moonpath','transform',`translate(${(X+sky.x).toFixed(1)} 0)`)
-    board.querySelectorAll('.shade').forEach(g => { g.setAttribute('d',sky.shadow(+g.dataset.at)); g.setAttribute('opacity',sky.light) })
     blow(board)
     const at = (s,half=0) => (s+half-top)*Notch
     board.querySelectorAll('.spoke').forEach((g,s) => g.setAttribute('transform',`rotate(${at(s)})`))
