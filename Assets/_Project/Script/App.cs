@@ -10,8 +10,6 @@ public class App : LifetimeScope
     private static App _instance;
 
     [SerializeField] private UISystem _uiSystem;
-    [SerializeField] private ConfigRegistry _configRegistry;
-    [SerializeField] private PrefabRegistry _prefabRegistry;
 
     protected override void Awake()
     {
@@ -33,15 +31,9 @@ public class App : LifetimeScope
 
     protected override void Configure(IContainerBuilder builder)
     {
-        builder.RegisterInstance(_configRegistry);
-        builder.RegisterInstance(_prefabRegistry);
         builder.RegisterInstance(new SaveService());   // default JSON serializer; instance dodges the optional-ctor-param resolve
         builder.Register<SettingsService>(Lifetime.Singleton);
         builder.RegisterEntryPoint<GraphicsQuality>();
-
-        // App scope on purpose: art by name has no scene state, and every UI view is built by the App-scope
-        // UISystem — so this is one of the few things a popup can simply [Inject] instead of being handed.
-        builder.Register<IArtProvider, ArtProvider>(Lifetime.Singleton);
 
         builder.Register<IEventBus, EventBus>(Lifetime.Singleton);
         builder.Register<Core.Tutorial.TutorialService>(Lifetime.Singleton);
@@ -49,7 +41,6 @@ public class App : LifetimeScope
         builder.RegisterComponent(_uiSystem).As<IUISystem>().AsSelf();
 
         builder.Register<ISceneService, SceneService>(Lifetime.Singleton);
-        builder.Register<IInputGate, InputGate>(Lifetime.Singleton);
 
         // App scope, so the beat survives a scene load: what is counting seconds is the game running, not the
         // level that happens to be loaded. AsSelf because subscribers name the concrete service — there is one

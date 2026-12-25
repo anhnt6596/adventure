@@ -827,7 +827,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1457946639
-    m_Localized: Clear stage {0}
+    m_Localized: Clear {0} stages
     m_Metadata:
       m_Items: []
   - m_Id: 1457946640
@@ -1479,7 +1479,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 317599034802177
-    m_Localized: Stage {0} skipped
+    m_Localized: Stage {0} skipped x{1}
     m_Metadata:
       m_Items: []
   - m_Id: 322623538364416
@@ -2140,6 +2140,146 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1122211501342722
     m_Localized: No stages give this card yet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040137146368
+    m_Localized: Stage info
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089408
+    m_Localized: Stage {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089409
+    m_Localized: Enemies
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089410
+    m_Localized: '{0} rounds'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089411
+    m_Localized: Rewards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089412
+    m_Localized: First win rewards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089413
+    m_Localized: Lineup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089414
+    m_Localized: Skip x{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089415
+    m_Localized: 3 stars needed to skip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089416
+    m_Localized: Win the stage before it first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089417
+    m_Localized: Beat the boss to open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089418
+    m_Localized: Coming soon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089419
+    m_Localized: Have {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089420
+    m_Localized: Fish Pier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089421
+    m_Localized: Moon Cove
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089422
+    m_Localized: Ridgeback
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089423
+    m_Localized: Archipelago
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089424
+    m_Localized: Limestone Isle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089425
+    m_Localized: Mushroom Isle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089426
+    m_Localized: Cloud Isle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089427
+    m_Localized: Lotus Isle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089428
+    m_Localized: Cube Isle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089429
+    m_Localized: Crystal Isle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089430
+    m_Localized: Fire Isle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089431
+    m_Localized: Cat King's Keep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089432
+    m_Localized: Cards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089433
+    m_Localized: Quests
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089434
+    m_Localized: Achievements
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1206486295416832
+    m_Localized: Admirals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1206486303805440
+    m_Localized: Choose admirals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1206486303805441
+    m_Localized: At home
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1206486303805442
+    m_Localized: Who does {0} replace?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1206486303805443
+    m_Localized: Every admiral you have is on board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1206486303805444
+    m_Localized: At least one admiral must stay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1214241618038784
+    m_Localized: Refill
     m_Metadata:
       m_Items: []
   references:

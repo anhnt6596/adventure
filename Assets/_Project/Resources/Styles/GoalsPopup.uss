@@ -1,7 +1,6 @@
 @import url("../../UI/Kit/Kit.uss");
 
-.goals-page .corner-back { align-items: center; justify-content: center; }
-.gp-summary, .gp-tabs, .gp-pair, .gp-track, .gp-top, .gp-bottom, .gp-loot, .gp-toast {
+.gp-summary, .gp-tabs, .gp-pair, .gp-track, .gp-top, .gp-bottom, .gp-loot {
     flex-direction: row; align-items: center;
 }
 .gp-summary, .gp-tabs { margin: 0 10%; flex-shrink: 0; justify-content: space-between; }
@@ -17,7 +16,7 @@
 .gp-row {
     margin: 0 12px 20px 0; padding: 14px 30px;
     background-color: #fff1ce; border-width: 4px; border-bottom-width: 9px;
-    border-color: #b47643; border-radius: 30px; flex-shrink: 0;
+    border-color: #b47643; border-radius: 28px; flex-shrink: 0;
 }
 .gp-ready { border-color: #985320; background-color: #ffe598; border-bottom-color: #e49c23; }
 .gp-claimed { background-color: #f2deb4; border-color: #c69d60; }
@@ -46,7 +45,7 @@
     font-size: 26px; color: white; -unity-text-outline: 3px #322637;
 }
 .gp-track .gp-loot { width: 280px; justify-content: center; }
-.gp-loot .gp-label, .gp-toast .gp-label { margin: 0 14px 0 8px; padding: 0; }
+.gp-loot .gp-label { margin: 0 14px 0 8px; padding: 0; }
 .gp-action { width: 208px; align-items: center; }
 .gp-action .gp-claim { width: 100%; height: 80px; font-size: 32px; border-radius: 20px; background-color: #46cc4c; border-color: #285220; }
 .gp-check { color: #426434; font-size: 27px; }
@@ -55,16 +54,11 @@
     width: 16px; height: 30px; margin: 0 12px 8px 0; rotate: 42deg;
     border-right-width: 6px; border-bottom-width: 6px; border-color: #426434;
 }
-.gp-toast {
-    position: absolute; right: 28px; top: 136px; background-color: rgba(45,34,57,0.94);
-    color: #fff5b5; padding: 12px 28px; border-radius: 32px;
-}
-.gp-back { background-image: url("../../UI/Icons/back.svg"); }
-.gp-menu-trophy { background-image: url("../../UI/Icons/menu-trophy.svg"); }
-.gp-menu-quest { background-image: url("../../UI/Icons/menu-quest.svg"); }
+.gp-menu-trophy { background-image: url("../../UI/Icons/menu-trophy.png"); }
+.gp-menu-quest { background-image: url("../../UI/Icons/menu-quest.png"); }
 .gp-sea-chart { background-image: url("../../UI/Icons/sea-chart.svg"); }
 .gp-menu-wheel { background-image: url("../../UI/Icons/menu-wheel.svg"); }
 .gp-menu-chest { background-image: url("../../UI/Icons/menu-chest.svg"); }
-.gp-menu-cards { background-image: url("../../UI/Icons/menu-cards.svg"); }
+.gp-menu-cards { background-image: url("../../UI/Icons/menu-cards.png"); }
 .gp-battle { background-image: url("../../UI/Icons/battle.svg"); }
 .gp-goal-cat { background-image: url("../../UI/Icons/goal-cat.svg"); }

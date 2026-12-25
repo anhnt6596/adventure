@@ -1,0 +1,12 @@
+@import url("../../UI/Kit/Kit.uss");
+
+.toast { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center; }
+.toast__plate {
+    max-width: 80%;
+    padding: 22px 44px 26px;
+    background-color: rgba(43, 33, 64, 0.94);
+    border-radius: 28px;
+    font-size: 36px;
+    color: #fff0c4;
+}
+.toast__plate Label { margin: 0; padding: 0; white-space: normal; -unity-text-align: middle-center; }

@@ -84,7 +84,7 @@ The card face is the same in the collection and in the battle hand. Mockup: `ui-
 ## Reward slot
 
 One slot for every kind of reward: Dog Coin, gems, card shards, items, chests, energy. Mockup: the tiles in `ui-mockups/results.html`. Every
-screen that lists rewards uses this slot (results, battle preparation, chests, daily gifts, level up), never its own.
+screen that lists rewards uses this slot (results, the stage popup, chests, daily gifts, level up), never its own.
 
 - **Shape**: a rounded square with a dark outline and a darker strip along the bottom, the picture in the middle.
 - **Color**: one for each kind of reward: gold for Dog Coin, blue for gems, green for XP and gear, purple for chests, teal for energy.
@@ -133,8 +133,26 @@ full-screen level-up popup).
 - **OK button**: anchored to the bottom of the popup, 22px above the bottom edge. The space between the last row of
   rewards and the OK button is always the same (43px at the mockup's scale).
 - **Size**: a frame's size is fixed by its kind, or by the screen where it is meant to fill it, never by what is inside.
-- **Dimmer**: a full-screen layer behind the popup, dark navy (rgb 22,24,44) at 86% opacity.
-- **Close button**: the reward popup has none. A popup that has one uses a red button with a white X.
+- **Dimmer**: a full-screen layer behind the popup, dark navy (rgb 22,24,44) at 86% opacity as a browser shows it; the game must look as dark.
+- **Close button**: the reward popup has none. A popup that has one uses a red button with a white X, at its top-right.
+- **One frame**: every popup window has this frame, title and dimmer.
+
+## Corners
+
+Four sizes for the whole UI, by what the thing is:
+
+| Size | For |
+|---|---|
+| 8 | thin bars |
+| 14 | small things, up to about 60 high: tags, labels, icon buttons, small boxes |
+| 20 | buttons, currency slots, cards, the cream paper inside a frame |
+| 28 | popup frames, panels, list rows, reward slots and other big tiles |
+
+- What lies inside a border takes the outer corner less the border's width (a 20 button with a 6 border: 14 inside), so the
+  two curves run side by side.
+- Round things are fully round: half their own height.
+- The character's picture on the card detail page, large and small, is square.
+- The small parts of a card's face keep the sizes of the card's own design.
 
 ## Daily turns
 
@@ -145,7 +163,7 @@ and the turns left, "Mở 5/5". No line of text beside it. With none left the ti
 ## Energy refill
 
 See [V2 energy preview](../UI_HUB_V2.html#energy). Open from the energy plus or when Replay needs
-more energy. Show current/maximum energy and gem balance above two choices.
+more energy. The same window as the coin popup: current/maximum energy and gem balance above two choices, each a card with its pile, what it gives and its button.
 
 - Each completed ad grants 30 energy, up to three times a day. In this preview, keep any excess over the cap.
 - Gems refill to the cap. Highlight the current price in the sequence 10 → 50 → 100. Further refills cost 100.
@@ -203,8 +221,8 @@ A full-screen popup. Mockup: the second part of `ui-mockups/popup.html`.
 ## Lobby
 
 Mockup: `ui-mockups/lobby.html`. Decided. The lobby screen is a 3D island, the dog kingdom, that the player can turn
-round and bring nearer or further (pinch, wheel). Its tilt is fixed. Let go in
-the middle of a turn, it runs on and slows down by itself, as the battle's camera does.
+round and bring nearer or further (pinch, wheel). From the furthest view a drag across the whole screen turns it 180 degrees; from the nearest, 120. Its tilt is fixed. Let go in
+the middle of a turn, it runs on only a little and slows down by itself.
 
 - **Layout**: currencies and the menu button at the top-right, player info at the bottom-left, the Battle button
   at the bottom-right. Cards, Quests and Achievements have no lobby button and are reached from
@@ -220,7 +238,7 @@ the middle of a turn, it runs on and slows down by itself, as the battle's camer
   opens the daily gift. The building squashes and glows
   under the finger and the feature opens at once; the camera stays where it is. A drag that starts on a building
   only rotates the island. Holding a building instead flies the camera to it and frames it, and opens nothing; only its
-  own label stays up. A drag or zooming out brings the camera back. Mockup: `ui-mockups/island.html`.
+  own label stays up. A drag or zooming out draws the camera back, the island then seen from the side the camera was looking from, so it does not swing round. Mockup: `ui-mockups/island.html`.
 - **Free gems (the balloon)**: each ad watched to the end gives 20 gems, up to 5 times a day. Its label
   is there while turns are left today.
 - **Mini games (later)**: each part of the island gets its own mini game, opened from the island.
@@ -236,14 +254,38 @@ the middle of a turn, it runs on and slows down by itself, as the battle's camer
 - **Making way**: while any popup or the map is open over the lobby (not the menu), its controls are gone at once, with no slide; when it
   closes they slide back in from their own edge of the screen. The wallet stays for the free gems, which fly into it. In a battle the
   controls do the same while it is paused.
+- **The "+" of a currency**: energy opens the energy popup, Dog Coin the popup that swaps gems for coins, gems the free gems.
+  None of them opens the chests.
 - **Battle button** (bottom-right, lifted a little off the bottom edge): a green button, 194x80. It always goes to
   the highest stage unlocked, so no arrow points the player to the next stage.
   - Top line, small (14px): the stage as chapter-stage ("2-12" = chapter 2, stage 12), with a small white dot on
     each side as decoration.
   - Below, large (34px): the crossed-swords icon (`icons/battle.svg`) then BATTLE, in white with a dark outline.
-  - No energy cost on it: tapping Battle opens a separate pre-battle screen, which shows the cost. That screen is the card screen: the deck is picked there, right before the battle.
+  - No energy cost on it: tapping it opens that stage's popup over the lobby, the same one as on the map.
 - **Map button**: a blue icon button just above Battle, with the map icon (`icons/map.svg`) and the label MAP under
-  it. It opens the stage map to pick another stage.
+  it. It opens the [stage map](#stage-map) to pick another stage.
+
+## Stage map
+
+Mockup: `ui-mockups/stage-map.html`. A full-screen page: the chapters on a sheet at the left, the picked chapter's stages on a
+ship's wheel at the right. Its flat look without outlines is for the map alone.
+
+- **Chapters**: each a round stamp with its picture and colour, one under the other from side to side, joined by a dashed course.
+  Under it, the stars won out of all it has. The chapter after the last one open is a "?" with a lock. The header names the picked
+  chapter and shows its stars.
+- **Stages**: nine to a chapter, eight round the wheel and the boss in the middle. A stage won has the chapter's colour and
+  its stars, the one to play is yellow with the arrow over it, the rest are grey with a lock. The wheel stands with the stage to play at the top.
+- **Stage popup** ("Stage info"): the chapter and the stage with its stars; its enemies, and how many rounds when more than one;
+  its rewards, the first win's until it is won, all of them in sight without scrolling. Tapping an item says its name and how likely it is; the chance is not written on it.
+- **Skip**: one time, or as many as the energy allows, up to ten; everything won is put together in one list. It takes three stars: until then the
+  buttons are grey, and a tap says why.
+- **Something new**, played once when the map is next opened: a new stage turns the wheel a notch, a little too far and
+  back, and lights up; a new chapter's stamp lands where the "?" was.
+
+## Short messages
+
+Every short message that jumps up and goes by itself (such as why something cannot be done) looks and moves the
+same on every screen: light words on a dark plate in the middle, rising in, gone after a moment. One at a time.
 
 ## Kingdom flags
 
@@ -267,26 +309,38 @@ ad spins (see Daily turns). Spend a turn only after a completed ad. The collecti
 
 Mockup: `ui-mockups/menu.html`. Decided.
 
-- **Menu button**: a blue icon button with three bars (☰), at the far right of the top-right currency row, in the
+- **Menu button**: it belongs to the screen, not to any page, like the back button. A blue icon button with the bone that stands
+  at the heart of the menu (`ui-mockups/icons/menu-bone.svg`), at the far right of the top-right currency row, in the
   lobby and in full-screen pages. Show one red dot while any menu feature has a dot or positive count.
   Opening or closing the ring preserves the dot. Ignore notifications exclusive to the island.
+- **Where a red dot stands**: always half on its button, its middle on the button's edge. This holds for every red dot in the game.
 - **Cards' dot**: only while some card can go up a star or a color, never for a level.
-- **Navigation popup**: tapping ☰ opens a popup over the current screen. The screen underneath does not move or
+- **Navigation popup**: tapping the menu button opens a popup over the current screen. The screen underneath does not move or
   resize. The popup holds buttons to the core features, laid on a circle around a bone in the center:
   - behind the buttons is a dark round band, a ring with a hollow middle, so the bone sits on the lighter center;
-  - each button is a round cream disc with the feature icon alone, no name, and carries that feature's red dot or
-    count, its middle on the disc's rim;
+  - each button is a flat round disc, a little lighter than the band and with no border, with the feature's icon, its name
+    over the disc's lower edge, and that feature's red dot or count half on the disc;
   - tapping a button opens that feature's full-screen page;
   - tapping outside the ring closes the popup; inside it only the buttons do anything.
+- **Where it opens**: from the menu button, in that corner of the screen, growing out of the button; from the lobby's
+  castle, in the middle of the screen.
 - **Opening animation**: the band grows in, all buttons pop out from the center together, and the bone spins in
   while scaling up. The bone stops spinning when the buttons finish (0.35 s), and it stops lying horizontal.
 - **Ring layout**: Cards at the top, the Bag at the bottom, Quests at lower right and Achievements at lower left.
   Reserve the two positions left as empty, non-interactive circles without labels or badges.
 - **Bag**: a popup listing the items held, each with its icon, name and count, the lowest color first. A tap on one
   shows where it is found.
-- **Icons**: V2 uses SVGs in `ui-mockups/icons/menu-*.svg`.
-- **Back button**: every full-screen page has a back button glued to the bottom-right corner of the screen, with
-  only its top-left corner rounded. It is the page's close button: it returns to the previous screen. Its icon is a
+- **Icons**: `ui-mockups/icons/menu-*.svg`.
+- **Header**: one header for the lobby and every full-screen page, its title of one size on all: the resources and the menu button never change or move when a page
+  comes or goes, only what is under them does. A page gives it its title and says which currencies show; the others are hidden (the map shows energy alone). Over the lobby it has no band.
+  Every currency slot at the top-right has the same fixed size, however long its number.
+- **Opening a full-screen page**: what is in it comes up a tenth too large and settles to its size in a quarter of a second, fast at first
+  and slower and slower. The header, the back button and the menu button stand still. Closing has no effect.
+- **Opening a popup window**: every one the same: it grows from a little too small to its size, a touch past it and back, in a
+  quarter of a second.
+- **Back button**: one button that belongs to the screen, not to any page: the same one, in the same place, over every
+  full-screen page. It is glued to the bottom-right corner, with only its top-left corner rounded and no edge at its
+  foot. It closes the page on top and nothing else: the page under it is there as it was left, with no opening effect. Its icon is a
   U-turn arrow (`ui-mockups/icons/back.svg`): it goes right, curves down, and comes back left.
 - Watch out: the lobby's Battle button is also at the bottom-right. Repeated back taps can land on Battle once the
   player reaches the lobby.
@@ -319,7 +373,7 @@ Mockups: `ui-mockups/quests.html` and `ui-mockups/achievements.html`.
   number of milestones already claimed. Leave it blank before the first claim. Never show the total number
   of tiers, future targets or a maximum rank. Claiming advances one milestone and preserves lifetime progress.
 - Put claimable rewards first, ongoing tasks next and finished entries last. Use a green Claim button
-  only when the player can collect a reward. The menu dot clears once no feature has an action available.
+  only when the player can collect a reward. A claimed reward flies from its row to its count at the top right. The menu dot clears once no feature has an action available.
 
 ## Combat HUD preview
 
@@ -341,50 +395,21 @@ Catch simulates a successful fishing event.
 The prototype uses the same deck landing zone for every card to test drag feedback. Real targeting
 depends on the card. Skill effects and combat are outside this HTML preview.
 
-## Pre-battle selection
+## Choosing admirals
 
-[Quick selection](../UI_HUB_V2.html#quick-deck). Battle opens the stage overview. Show energy
-in the header, 1–3 admirals on the left and stage name, rewards and Battle cost on the right.
-Tap an admiral or a vacant seat (+) to open the picker. Save edits to the active preset immediately.
+Battle in the lobby opens the furthest stage's popup; Battle in a stage's popup goes into the battle. There is no deck to
+pick: the troops are chosen while drawing up. Only the admirals are chosen, in a popup opened from the stage's popup.
 
-- Use the full bottom row for horizontally scrolling action cards. Group selected cards first.
-  Within each group sort by stars, color and level, all descending. Mark selections with an animated
-  green frame that leaves the illustration clear. Tap to add or remove a card. At the default limit
-  of six, remove a card before adding another. Keep at least one card to start battle.
-- The [older editor](../UI_HUB_V2.html#prepare) remains available separately. Done closes it.
-
-- Keep rewards within the width of Battle. Up to six fit. For longer lists, show five rewards
-  and a rounded square with three dots. Tapping it opens the complete list in a small scrollable
-  dialog with the same item tooltips.
-- Show the applicable win rewards above Battle. The HTML preview uses a demo switch for first win
-  and replay. In game this follows stage completion. Tap an icon for a tooltip with the item name
-  and, on a second line, the probability of receiving at least one. Omit the second line for
-  guaranteed rewards. With two independent first-win rolls this is
-  `1 - (1 - p)²`. Replay uses one roll.
-
-- Both screens share a dropdown showing only each deck name and its 1–3 admiral portraits. Allow more
-  entries by scrolling. Additional preset purchases are undecided. Remember the active deck and its edits.
-- Tap the admiral row to select 1–3 distinct owned admirals per deck. The first saved admiral is
-  the commander (Thủy sư), displayed in the middle with a crown. Promoting a support admiral
-  swaps the two roles. Keep the active seats fixed above a horizontally scrolling row of reserves.
-  Save left and right support seats separately. Removing an admiral leaves that seat empty. If both
-  are empty, selecting a reserve highlights both seats until the player chooses a side. Fill a single
-  vacancy immediately. Preserve the side in the editor, preset list, battle overview and ready screen.
-  With a full lineup, select a reserve and then the seat to replace. Hide promotion controls while
-  choosing a seat. Keep portrait sizes and positions fixed and use the same glow and gentle
-  shake as card replacement. Tapping the reserve again cancels. Admirals use no card slots.
-- In the older editor, a check marks cards in use. Tap to add or remove. At capacity,
-  picking an incoming card keeps the replaceable slots glowing and gently shaking until the swap is
-  confirmed or dismissed. Use only the glow with reduced motion. Tap a slot to replace it or tap the incoming
-  card again to deselect it. Done discards any unconfirmed replacement.
-- Keep the selected cards and Done button visible while the collection scrolls.
-  Check energy before battle. In the preview the Ready screen ends the interaction without spending energy.
+- One to three different admirals, all equal. The three seats stand in a row, and those staying home in a row under them that scrolls sideways.
+- Tap one at home to seat it. With every seat taken, tap the seat it is to take; tapping it again cancels.
+- Tap one seated to send it home. The last one stays.
+- Every change is kept at once.
 
 ## Cards page (deck list)
 
-Mockup: `ui-mockups/deck.html`. See [pre-battle selection](../UI_HUB_V2.html#prepare) for the deck editor.
+Mockup: `ui-mockups/deck.html`.
 
-- Full-screen page: title THẺ, currencies and ☰ in the header, the corner back button.
+- Full-screen page: title THẺ, currencies and the menu button in the header, the corner back button.
 - **One scrolling list** with room for controls on the left. The right margin keeps
   the list clear of the back button; the list runs down to the bottom edge. No frame or border around it.
 - **Two sections** with left-aligned headings followed by a small diamond and a thin horizontal rule. Keep the headings flat, without a button frame or totals.
@@ -416,7 +441,7 @@ The HTML previews are the visual reference for all five states.
   grade color and code in place. The portrait stays still during the change.
 - Victory shows three dim five-pointed star slots immediately for every score. Animate only the earned
   gold stars over those slots, from left to right. Show first-win rewards or replay rewards and
-  indicate the newly opened stage when applicable. Place Replay beside Home and show the stage's energy
+  indicate the newly opened stage when applicable: that is a button, which opens the map turned to the new stage. Place Replay beside Home and show the stage's energy
   cost inside Replay. Keep current and maximum energy at the top right. If short, open the refill popup.
   The HTML demo simulates a repeat win. In battle the energy charge happens only on victory.
 - A lost battle, except a boss's, has no Defeat title: the admiral speaks first, then the same content shows over the
@@ -472,7 +497,7 @@ Mockup: `ui-mockups/card-detail.html`. Decided. Opened by tapping a card.
   - **Gear tab**: 4 item slots, the item icon filling the slot. An item not yet in: the slot is
     covered by a dark veil with, centered on it, a flat light "+" and EQUIP when the player has it, or a flat light
     arrow and FIND when not. FIND shows the item and the two furthest stages open that drop it, as circles; a tap on a
-    circle raises a small "Battle" over it, which opens the preparation for that stage. Tap EQUIP to put it in. No auto-equip button. With all 4 in, a PROMOTE button appears
+    circle raises a small "Battle" over it, which opens the map on that stage's popup, the item marked among the rewards. Tap EQUIP to put it in. No auto-equip button. With all 4 in, a PROMOTE button appears
     at the bottom.
 - **RANK UP and PROMOTE** use the Invite button (see Buttons).
 

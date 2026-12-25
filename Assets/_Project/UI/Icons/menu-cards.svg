@@ -1,4 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke="#402339" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
-  <rect x="7" y="8" width="34" height="44" rx="5" transform="rotate(-12 24 30)" fill="#ff805b"/>
-  <g transform="rotate(10 37 34)"><rect x="19" y="9" width="36" height="48" rx="5" fill="#ffda64"/><rect x="23" y="13" width="28" height="39" rx="3" fill="#419ef4" stroke-width="2"/><path d="M25 33V16h24Z" fill="#7eeafa" stroke="none"/><g fill="#fff8dc" stroke="none"><ellipse cx="30" cy="29" rx="3" ry="4"/><ellipse cx="37" cy="25" rx="3" ry="4"/><ellipse cx="44" cy="29" rx="3" ry="4"/><path d="M29 40Q37 24 45 40Q47 46 37 43Q27 46 29 40"/></g></g>
-</svg>

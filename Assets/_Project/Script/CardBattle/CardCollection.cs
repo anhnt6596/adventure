@@ -180,7 +180,17 @@ public partial class CardCollection : ISavable
     public void AssignOfficer(Seat seat, string id)
     {
         if (seat < Seat.Left || seat > Seat.Right) return;
-        if (seat == Seat.Commander) { SetAdmiral(id); return; }
+        if (seat == Seat.Commander)
+        {
+            if (id != null) { SetAdmiral(id); return; }
+            // The middle seat is never empty: one from beside it moves in. The last admiral stays.
+            int side = System.Array.FindIndex(_supports[_active], s => !string.IsNullOrEmpty(s));
+            if (side < 0) return;
+            _admirals[_active] = _supports[_active][side];
+            _supports[_active][side] = null;
+            Flush();
+            return;
+        }
         if (id != null && (!Owns(id) || !IsAdmiral(id) || id == Admiral || _supports[_active].Contains(id))) return;
         if (Officer(_active, seat) == id || Admiral == null) return;
         _admirals[_active] = Admiral;
@@ -349,13 +359,26 @@ public partial class CardCollection : ISavable
         return dogCoins;
     }
 
-    // Levels: how many are open, from the first; winning the last open one opens the next, up to the stage's end.
+    // Levels: how many are open, from the first; winning the last open one opens the next, up to the last there is.
     public int OpenLevels { get; private set; } = 1;
     public bool LevelOpen(int level) => level >= 0 && level < OpenLevels;
 
-    public bool CompleteLevel(int level, int stageSize)
+    // The last level opens none after it: its stars tell that it was won.
+    public bool Won(int level) => LevelOpen(level + 1) || Stars(level) > 0;
+
+    // The furthest level the map has shown as open; one past it is a level just opened, which the map plays once.
+    public int MapShown { get; private set; }
+
+    public void MarkMapShown()
     {
-        if (level != OpenLevels - 1 || OpenLevels >= stageSize) return false;
+        if (MapShown >= OpenLevels - 1) return;
+        MapShown = OpenLevels - 1;
+        Flush();
+    }
+
+    public bool CompleteLevel(int level)
+    {
+        if (level != OpenLevels - 1 || OpenLevels >= _config.levels.Length) return false;
         OpenLevels++;
         Flush();
         return true;
@@ -874,21 +897,27 @@ public partial class CardCollection : ISavable
         Flush();
     }
 
-    // A level won with three stars may be skipped: its energy paid and a win's reward given at once, no match.
-    public bool CanSkip(int level) => Stars(level) >= 3 && CanAffordLevel(level);
+    // A level won with three stars may be skipped, so many times at once: its energy paid and a win's reward given for
+    // each, no match.
+    public bool Skippable(int level) => Stars(level) >= 3;
+    public bool CanSkip(int level, int times = 1) => Skippable(level) && times > 0 && Energy >= EnergyCost(level) * times;
 
-    public (int dogCoins, int xp) Skip(int level, List<string> items, List<Prize> shards)
+    public (int dogCoins, int xp) Skip(int level, int times, List<string> items, List<Prize> shards)
     {
-        if (!CanSkip(level)) return default;
-        SpendEnergy(EnergyCost(level));
-        int coins = Reward(level, true, false, out _);
-        AddXp(_config.winXp);
-        items.AddRange(DropItems(_config.levels[level], false));
-        shards.AddRange(DropShards(_config.levels[level], false));
-        Count(GoalStat.Skips);
-        Count(GoalStat.Wins);
+        if (!CanSkip(level, times)) return default;
+        SpendEnergy(EnergyCost(level) * times);
+        int coins = 0;
+        for (int i = 0; i < times; i++)
+        {
+            coins += Reward(level, true, false, out _);
+            items.AddRange(DropItems(_config.levels[level], false));
+            foreach (var shard in DropShards(_config.levels[level], false)) Prize.Gather(shards, shard);
+        }
+        AddXp(_config.winXp * times);
+        Count(GoalStat.Skips, times);
+        Count(GoalStat.Wins, times);
         Flush();
-        return (coins, _config.winXp);
+        return (coins, _config.winXp * times);
     }
 
     public void DebugEnergy(int add)
@@ -1111,7 +1140,7 @@ public partial class CardCollection : ISavable
 
     public void DebugOpenAllLevels()
     {
-        OpenLevels = Mathf.Max(OpenLevels, _config.stageSize);
+        OpenLevels = Mathf.Max(OpenLevels, _config.levels.Length);
         Flush();
     }
 
@@ -1149,10 +1178,12 @@ public partial class CardCollection : ISavable
 
     // Anything changed: written to disk at once, and told to whatever shows it.
     public event System.Action Changed;
+    public int Version { get; private set; }   // one more at each change: what was drawn at the same one still stands
 
     void Flush()
     {
         _save.Save(SaveKey);
+        Version++;
         Changed?.Invoke();
     }
 
@@ -1173,6 +1204,7 @@ public partial class CardCollection : ISavable
         bag.Set("stored", string.Join(",", _stored));
         bag.Set("lineup", string.Join(";", _lineup.Select(t => $"{t.card}:{t.row}:{t.column}")));
         bag.Set("levels", OpenLevels);
+        bag.Set("mapShown", MapShown);
         bag.Set("player", PlayerLevel);
         bag.Set("levelShown", LevelShown);
         bag.Set("tutorials", string.Join(",", _tutorials));
@@ -1233,6 +1265,7 @@ public partial class CardCollection : ISavable
             if (p.Length == 2 && long.TryParse(p[1], out long at)) _chestFreeAt[p[0]] = at;
         }
         OpenLevels = Mathf.Max(1, bag.Get("levels", 1));
+        MapShown = Mathf.Clamp(bag.Get("mapShown", OpenLevels - 1), 0, OpenLevels - 1);
         PlayerLevel = Mathf.Max(1, bag.Get("player", 1));
         LevelShown = Mathf.Clamp(bag.Get("levelShown", PlayerLevel), 1, PlayerLevel);
         _tutorials.Clear();

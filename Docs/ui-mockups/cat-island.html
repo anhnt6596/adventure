@@ -635,37 +635,40 @@ const Cell = 1.2, Cols = 5;
   const span = pivot(top, [0, 0, 0]); span.userData.layer = 'bridge';
   // It runs on into the island by one square, where its rails end in two posts. Its feet are all as long, past the
   // deepest seabed of any island: what is too long stands in the sand.
-  const In = Cell, Foot = WaterY - OpenDepth - 0.3, Cap = [0.74, 0.755, 0.77];
+  const In = Cell, Foot = WaterY - OpenDepth - 0.3;
+  // Of the island's own stone, so that it belongs on every soil: the stones pale, what they lie in and the rails deep.
+  const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+  const Paved = tint(mix(Stone, Cliff, 0.16), 0.86), Bedded = tint(mix(Cliff, Dirt, 0.4), 0.62), Cap = tint(mix(Stone, Cliff, 0.12), 0.92);
   // Everyone stands at 0: that is where the stones' tops are, and the bed they lie in is a little under it. Ashore the
   // ground itself is at 0, so there bed and paving lie as thin on it as they can.
   const Bed = -0.035;
-  part(span, [x, (Bed - 0.115) / 2, (z0 + z1) / 2], [2 * Half, Bed + 0.115, L], StoneDark);
+  part(span, [x, (Bed - 0.115) / 2, (z0 + z1) / 2], [2 * Half, Bed + 0.115, L], Bedded);
   const Over = 0.06;   // the grass hangs over the shore by a little less
-  part(span, [x, -0.055, z1 + (In - Over) / 2], [2 * Half, 0.12, In + Over], StoneDark);
-  part(span, [x, -0.225, (z0 + z1 + In) / 2], [2 * Half + 0.4, 0.33, L + In], StoneDark);
+  part(span, [x, -0.055, z1 + (In - Over) / 2], [2 * Half, 0.12, In + Over], Bedded);
+  part(span, [x, -0.225, (z0 + z1 + In) / 2], [2 * Half + 0.4, 0.33, L + In], Bedded);
   // The ledge the ship's plank comes down on: past the deck's end, lower by the plank's thickness.
-  part(span, [x, -0.2675, z0 - 0.1], [2 * Half + 0.4, 0.245, 0.2], StoneDark);
+  part(span, [x, -0.2675, z0 - 0.1], [2 * Half + 0.4, 0.245, 0.2], Bedded);
   // Rails with evenly spaced post caps.
   const caps = Math.round(L / 1.2) + 1;
   for (const s of [-1, 1]) {
     const rail = x + s * (Half + 0.1), post = x + s * (Half + 0.16);
-    part(span, [rail, 0.12, (z0 + z1 + In) / 2], [0.2, 0.36, L + In], StoneDark);
+    part(span, [rail, 0.12, (z0 + z1 + In) / 2], [0.2, 0.36, L + In], Bedded);
     for (let i = 0; i < caps; i++) part(span, [rail, 0.34, z0 + 0.15 + i * (L - 0.3) / (caps - 1)], [0.3, 0.1, 0.3], Cap);
-    part(span, [post, 0.24, z1 + In], [0.44, 0.66, 0.44], StoneDark);
+    part(span, [post, 0.24, z1 + In], [0.44, 0.66, 0.44], Bedded);
     part(span, [post, 0.61, z1 + In], [0.54, 0.1, 0.54], Cap);
     flag(span, [post, 0.66, z1 + In], 2.0);
     // Abutments holding the bank.
     const abut = (out, z, wide, deep, up, c) => part(span, [x + s * (Half + out), (up + Foot) / 2, z], [wide, up - Foot, deep], c);
-    abut(0.22, z1 - 0.02, 0.62, 0.9, -0.05, StoneDark);
-    abut(0.66, z1 + 0.03, 0.5, 0.62, -0.22, tint(StoneDark, 1.12));
+    abut(0.22, z1 - 0.02, 0.62, 0.9, -0.05, Bedded);
+    abut(0.66, z1 + 0.03, 0.5, 0.62, -0.22, tint(Bedded, 1.12));
   }
   // Piers spread evenly over the whole span, one under each end: the ship's end too, the island's end against the
   // shore.
   const PierD = 0.9, MaxSpan = 3, piers = Math.max(2, Math.ceil(L / MaxSpan) + 1);
   for (let i = 0; i < piers; i++) {
     const z = z0 + PierD / 2 + i * (L - PierD) / (piers - 1), cap = -0.73;
-    part(span, [x, -0.43, i ? z : z - 0.1], [2 * Half - 0.64, 0.6, i ? PierD : PierD + 0.199], StoneDark);
-    for (const s of [-1, 1]) part(span, [x + s * (Half - 0.96), (cap + Foot) / 2, z], [0.8, cap - Foot, 0.8], StoneDark);
+    part(span, [x, -0.43, i ? z : z - 0.1], [2 * Half - 0.64, 0.6, i ? PierD : PierD + 0.199], Bedded);
+    for (const s of [-1, 1]) part(span, [x + s * (Half - 0.96), (cap + Foot) / 2, z], [0.8, cap - Foot, 0.8], Bedded);
   }
 
   // The stones: each an uneven block with its corners knocked off, no two alike, none taking from rnd().
@@ -697,17 +700,17 @@ const Cell = 1.2, Cols = 5;
     }
   };
   const left = x - Cols * Cell / 2;
-  // On the bridge, plain worn blocks in a few greys.
-  const Greys = [[0.70, 0.72, 0.74], [0.66, 0.68, 0.71], [0.74, 0.755, 0.765], [0.69, 0.70, 0.70]];
+  // On the bridge, plain worn blocks in a few shades.
+  const Shades = [1, 0.93, 1.06, 0.97].map(k => tint(Paved, k));
   for (let r = 0; r < Math.round(L / Cell); r++) for (let c = 0; c < Cols; c++) {
     const x0 = left + c * Cell + 0.03 - (c ? 0 : 0.13), x1 = left + (c + 1) * Cell - 0.03 + (c === Cols - 1 ? 0.13 : 0);
     const za = z0 + r * Cell + 0.03, zb = z0 + (r + 1) * Cell - 0.03;
     const corners = [[x0, za], [x1, za], [x1, zb], [x0, zb]].map(p => [p[0] + rr(-0.03, 0.03), p[1] + rr(-0.03, 0.03)]);
     const cut = corners.map(() => { const e = rn() < 0.2 ? rr(0.2, 0.27) : rr(0.07, 0.15); return [e, e * rr(0.7, 1.3)]; });
-    block(corners, cut, rr(-0.008, 0), Bed - 0.01, 0.05, Greys[rn() * 4 | 0]);
+    block(corners, cut, rr(-0.008, 0), Bed - 0.01, 0.05, Shades[rn() * 4 | 0]);
   }
   // On the shore, paving in the same squares, flat on top, some of it cracked across.
-  const Pave = [0.76, 0.775, 0.79], tone = k => Pave.map(v => v * k), shift = (s, n) => (hash(s, n) - 0.5) * 0.1;
+  const Pave = tint(Paved, 1.1), tone = k => Pave.map(v => v * k), shift = (s, n) => (hash(s, n) - 0.5) * 0.1;
   const slab = (corners, k, e) => block(corners.map(p => [left + p[0], z1 + p[1]]), corners.map(() => [e, e]),
     0.014 + 0.006 * hash(Math.round(corners[0][0] * 31), Math.round(corners[0][1] * 17)), -0.01, 0, tone(k));
   for (let i = 0; i < 3; i++) for (let k = 0; k < Cols; k++) {

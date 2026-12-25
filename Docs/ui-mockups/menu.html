@@ -2,6 +2,7 @@
 <html lang="vi"><head><meta charset="utf-8"><title>menu</title>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&display=swap" rel="stylesheet">
 <script src="ui-v2.js"></script>
+<link rel="stylesheet" href="screen-buttons.css">
 <style>
   body { margin:0; padding:24px 32px; background:#1d1d1f; color:#e8e8ea; font-family:"Segoe UI",system-ui,sans-serif; }
   h2 { margin:0 0 6px; font-size:22px; } h3 { font-size:16px; margin:30px 0 4px; }
@@ -21,17 +22,10 @@
   .ava .xp i { display:block; width:62%; height:100%; background:#5fd35a; }
 
   /* currencies */
-  .cur { right:10px; top:10px; display:flex; gap:8px; align-items:center; }
-  .pill { height:32px; display:flex; align-items:center; gap:5px; padding:1px 4px 0 4px; background:#fff1d0; border:2px solid #1b1b2a; border-radius:4px; box-shadow:inset 0 -2px 0 #d8c296; color:#2e2416; font-size:14px; }
-  .pill img { width:24px; height:24px; }
-  .pill .v { padding:0 2px; }
-  .plus { width:20px; height:20px; background:#3fc94a; border:2px solid #1b1b2a; border-radius:3px; box-shadow:inset 0 -2px 0 #238a2c; color:#f3fdea; font-size:13px; display:flex; align-items:center; justify-content:center; padding-bottom:1px; }
 
   /* buttons, same language as buttons.html */
   .b { display:flex; align-items:center; justify-content:center; border:3px solid #1b1b2a; border-radius:4px; color:#f3fdea; background:#3fc94a; box-shadow:inset 0 -3px 0 #238a2c; }
   .b.blue { background:#4a9cff; box-shadow:inset 0 -3px 0 #2a62c0; color:#f2f7ff; }
-  .menu { width:40px; height:40px; flex-direction:column; gap:4px; }
-  .menu i { display:block; width:20px; height:3.5px; background:#f2f7ff; border-radius:1px; }
   .back { width:64px; height:56px; font-size:26px; padding:0 4px 2px 0; }
 
   /* feature button: cream block, emoji stands in for the feature art, label under it */
@@ -73,8 +67,6 @@
 
   /* sub page */
   .page { background:#ffe2a8; }
-  .page .head { left:0; right:0; top:0; height:58px; background:#ffb347; border-bottom:3px solid #1b1b2a; box-shadow:inset 0 -3px 0 #d0811a; }
-  .page .title { left:16px; top:12px; font-size:24px; color:#36220e; letter-spacing:1px; }
   .page .body { left:16px; right:16px; top:74px; bottom:16px; background:#fff6e0; border:2px solid #1b1b2a; border-radius:4px; padding:14px; display:grid; grid-template-columns:repeat(8, 1fr); gap:12px; align-content:start; }
   .page .slot { aspect-ratio:4/5; background:#e9dcbc; border:2px solid #b7a67e; border-radius:3px; }
 
@@ -128,8 +120,6 @@
   .b.menu { cursor:pointer; }
   .hint2 { right:64px; top:56px; padding:3px 8px 1px; background:#fff1d0; border:2px solid #1b1b2a; border-radius:4px; color:#2e2416; font-size:11px; }
   /* back = close: a tab glued to the bottom-right screen corner */
-  .cornerback { right:0; bottom:0; width:84px; height:70px; background:#4a9cff; border-top:3px solid #1b1b2a; border-left:3px solid #1b1b2a; border-top-left-radius:14px; box-shadow:inset 0 -3px 0 #2a62c0; display:flex; align-items:center; justify-content:center; padding:0 0 3px 2px; }
-  .cornerback img { width:46px; height:46px; }
   .page.full .body { right:16px; bottom:16px; grid-template-columns:repeat(8, 1fr); }
   .ring .nb.empty {width:72px;height:72px;margin:-36px;border:2px solid #ffffff30;border-radius:50%;cursor:default}
   .stage:has(#nav .badge) #navbtn {position:relative}
@@ -140,7 +130,7 @@
 <p class="subtitle">Chấm đỏ trên ☰ cho biết có mục đang báo bên trong. Mở menu để xem từng mục và số lượng.</p>
 <h3>Popup điều hướng (bấm ☰ để thử)</h3>
 <div class="stage"><div class="abs ava"><div class="face">🐶<span class="lvl">12</span></div><div class="xp"><i></i></div></div><div class="abs cur"><div class="pill"><img src="icons/energy.svg"><span class="v">48/60</span><span class="plus">+</span></div><div class="pill"><img src="icons/coin.svg"><span class="v">1.250</span><span class="plus">+</span></div><div class="pill"><img src="icons/gem.svg"><span class="v">85</span><span class="plus">+</span></div><div class="b blue menu" id="navbtn"><i></i><i></i><i></i></div></div><div class="tag" style="left:165px;top:300px"><span class="ic">🎁</span>Quà ngày<span class="badge dot"></span></div><div class="tag" style="left:800px;top:330px"><span class="ic">🎡</span>Vòng quay<span class="badge">2</span></div><div class="tag" style="left:735px;top:440px"><span class="ic">📺</span>Gem miễn phí<span class="badge">3</span></div><div class="tag" style="left:250px;top:440px"><span class="ic">📦</span>Rương<span class="badge">1</span></div><div class="abs battle"><div class="stg">Màn 12 · ★★☆</div><div class="b go">ĐÁNH<small>⚡6</small></div></div><div class="abs navpop" id="nav"><div class="ring"><div class="band"></div><img class="bone" src="icons/bone.svg"><div class="nb" style="--x:0px;--y:-155px"><div class="disc">🃏</div><span class="lb">Thẻ</span></div><div class="nb empty" style="--x:134px;--y:-77px"></div><div class="nb" style="--x:134px;--y:77px"><div class="disc">📜<span class="badge dot"></span></div><span class="lb">Nhiệm vụ</span></div><div class="nb empty" style="--x:0px;--y:155px"></div><div class="nb" style="--x:-134px;--y:77px"><div class="disc">🏆<span class="badge dot"></span></div><span class="lb">Thành tựu</span></div><div class="nb empty" style="--x:-134px;--y:-77px"></div></div></div></div>
-<p class="note">Bấm ☰ để mở hoặc đóng menu. Ba vị trí trống dành cho tính năng sau này. Trong V2, chọn Thẻ, Nhiệm vụ hoặc Thành tựu để xem từng trang.</p>
+<p class="note">Bấm ☰ để mở hoặc đóng menu. Hai vị trí trống dành cho tính năng sau này. Trong V2, chọn Thẻ, Nhiệm vụ hoặc Thành tựu để xem từng trang.</p>
 <h3>UI full màn: back ở góc dưới-phải = nút đóng</h3>
 <div class="stage page full"><div class="abs head"></div><div class="abs title">THẺ</div><div class="abs cur"><div class="pill"><img src="icons/energy.svg"><span class="v">48/60</span><span class="plus">+</span></div><div class="pill"><img src="icons/coin.svg"><span class="v">1.250</span><span class="plus">+</span></div><div class="pill"><img src="icons/gem.svg"><span class="v">85</span><span class="plus">+</span></div><div class="b blue menu"><i></i><i></i><i></i></div></div><div class="abs body"><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div></div><div class="abs cornerback"><img src="icons/back.svg"></div></div>
 <p class="note">Mọi UI full màn có một nút ở góc dưới-phải, <b>bám sát góc màn hình</b> (chỉ bo góc trên-trái). Nó chính là nút đóng: bấm là đóng UI, về màn trước. Icon là mũi tên quay đầu: đi sang phải, vòng xuống, quay về trái. ☰ vẫn ở header nên từ đây mở được popup điều hướng.</p>

@@ -7,7 +7,7 @@ using static DogParts;
 // grows as he draws right back, and he throws it through the whole file of them.
 sealed class SiameseCat : KeyedMoves
 {
-    static readonly Color Coat = new Color(1f, 0.8f, 0.55f), Warm = new Color(0.62f, 0.38f, 0.2f), Point = new Color(0.27f, 0.125f, 0.065f);
+    static readonly Color Coat = new Color(1f, 0.8f, 0.55f), Warm = new Color(0.48f, 0.19f, 0.048f), Point = new Color(0.16f, 0.06f, 0.023f);
     static readonly Color Blue = new Color(0.12f, 0.75f, 1f), Collar = new Color(0.72f, 0.03f, 0.03f), Bell = new Color(0.95f, 0.58f, 0.05f);
     static readonly Color Bone = new Color(0.95f, 0.92f, 0.8f);
     const float Leaves = 0.72f, Again = 1.22f;         // seconds into the skill: the spear goes, another is taken from behind his back

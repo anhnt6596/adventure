@@ -5,10 +5,12 @@
 // - flat: a box adding next to nothing to the outline of the one it lies on (a patch, a stripe, a band): to be painted.
 //   A part that moves against it is let be, and so are those in flat.json, each with its reason.
 // - size: no line in ModelScales.asset.
+// - colour: colours that do not go together (palette.mjs, which says how it measures them).
 // The recording mirrors z: "z-" is a figure's front.
 // node Tools/Mockup/troops/check.mjs HagglerDog ...
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
+import {colourFaults} from './palette.mjs';
 const Near=.003,Least=.00004,Same=.0009,Flat=.014;   // how close two planes may lie, the overlap worth telling, one plane, and how far out is flat, in units
 const mul=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
 const turn=(q,v)=>mul(mul(q,[...v,0]),[-q[0],-q[1],-q[2],q[3]]).slice(0,3);
@@ -119,6 +121,7 @@ export function faults(id,t=load(id)){
   out.push({kind:'flat',text:`flat  ${a} "${name}" stands only ${by.toFixed(4)} out of ${b} ${hex(t.nodes[b])}: paint it`});
  }
  if(!sized.has(id.split('.')[0]))out.push({kind:'size',text:'size  no line in ModelScales.asset'});
+ out.push(...colourFaults(id.split('.')[0],t));
  return out;
 }
 

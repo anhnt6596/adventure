@@ -5,7 +5,7 @@
 .dl-side { width: 27%; margin-right: 30px; }
 .dl-today, .dl-featured {
     align-items: center; background-color: #fff1ce;
-    border-width: 5px; border-bottom-width: 11px; border-color: #b47643; border-radius: 32px;
+    border-width: 5px; border-bottom-width: 11px; border-color: #b47643; border-radius: 28px;
 }
 .dl-today { flex-grow: 1; justify-content: center; padding: 14px 28px 22px; background-color: #ffe598; border-color: #985320; border-bottom-color: #e49c23; }
 .dl-stand { width: 240px; height: 250px; margin-bottom: 18px; align-items: center; justify-content: center; }
@@ -31,7 +31,7 @@
 .dl-day {
     position: absolute; left: 2px; top: 2px; min-width: 50px; height: 42px; margin: 0; padding: 0 8px;
     -unity-text-align: middle-center; font-size: 24px; color: white;
-    background-color: #8a5632; border-width: 4px; border-color: #643322; border-radius: 18px;
+    background-color: #8a5632; border-width: 4px; border-color: #643322; border-radius: 14px;
 }
 .dl-day--now { background-color: #e2711d; }
 .dl-tick {

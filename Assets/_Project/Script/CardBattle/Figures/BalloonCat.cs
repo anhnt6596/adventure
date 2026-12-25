@@ -6,7 +6,7 @@ using static DogParts;
 // nothing at all, then down on his face.
 sealed class BalloonCat : KeyedMoves
 {
-    static readonly Color Fur = new Color(0.19f, 0.27f, 0.42f), Straps = new Color(0.32f, 0.13f, 0.04f), Lens = new Color(0.3f, 0.85f, 1f);
+    static readonly Color Fur = new Color(0.068f, 0.15f, 0.41f), Straps = new Color(0.32f, 0.13f, 0.04f), Lens = new Color(0.084f, 0.63f, 0.96f);
     static readonly Color Skin = new Color(0.92f, 0.2f, 0.03f), Fin = new Color(1f, 0.62f, 0.04f), Rope = new Color(0.95f, 0.92f, 0.8f);
     static readonly Color Dust = new Color(0.36f, 0.24f, 0.12f);
     const float Pops = 0.15f, Hangs = 0.42f;           // seconds after its death: the balloon bursts, he starts to drop

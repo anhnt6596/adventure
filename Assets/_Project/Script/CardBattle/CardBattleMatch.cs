@@ -580,6 +580,7 @@ public partial class CardBattleMatch : IStartable, ITickable
         // The intro gives nothing and opens nothing.
         if (!Intro)
         {
+            bool wonBefore = Collection.Won(LevelIndex), firstWin = won && !wonBefore;
             // Winning is starred by how much of its health the base kept.
             if (won)
             {
@@ -588,21 +589,20 @@ public partial class CardBattleMatch : IStartable, ITickable
                 FirstClear = Collection.Stars(LevelIndex) == 0;
                 Collection.RecordStars(LevelIndex, StarsWon);
             }
-            bool wonBefore = Collection.LevelOpen(LevelIndex + 1), firstWin = won && !wonBefore;
             DogCoinsWon = Collection.Reward(LevelIndex, won, firstWin, out int gems);
             GemsWon = gems;
             // A level not won yet teaches something even when lost; one won before does not.
             XpWon = firstWin ? _config.firstWinXp : won || !wonBefore ? _config.winXp : 0;
             Collection.AddXp(XpWon);
-            UnlockedNext = won && Collection.CompleteLevel(LevelIndex, _config.stageSize);
+            UnlockedNext = won && Collection.CompleteLevel(LevelIndex);
             // The first win of a level that gives a card hands it over, into the deck.
             string gift = Level.unlockCard;
-            GrantedCard = UnlockedNext && !string.IsNullOrEmpty(gift) ? gift : null;
+            GrantedCard = firstWin && !string.IsNullOrEmpty(gift) ? gift : null;
             if (GrantedCard != null && !Collection.Grant(GrantedCard)) GrantedCard = null;
             if (won) ItemsWon.AddRange(Collection.DropItems(Level, firstWin));
             if (won)
                 foreach (var shard in Collection.DropShards(Level, firstWin)) Prize.Gather(PrizesWon, shard);
-            if (UnlockedNext)
+            if (firstWin)
                 foreach (var prize in Level.firstWinPrizes)
                 {
                     string card = Collection.GivePrize(prize);

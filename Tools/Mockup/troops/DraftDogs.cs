@@ -4,7 +4,7 @@ using static DogParts;
 
 namespace Mockup;
 
-// Draft dogs: the mortar, the swordsman nobody has beaten, and the four assassins.
+// Draft dogs: the mortar, the swordsman nobody has beaten, and the assassins.
 
 // Old, thin and tall, one eye scarred shut, a torn red scarf blowing: he stands half turned away with his wooden sword
 // behind him. His skill is one step through whoever is in the way; the cuts show only once he has lowered the sword.
@@ -91,7 +91,7 @@ sealed class SwordDog : Actor
     }
 }
 
-// The four assassins share the hood and the cloth over the muzzle; each differs in build, colour and weapon.
+// What the assassins share.
 abstract class AssassinDog : Actor
 {
     protected static readonly Color Steel = new Color(0.68f, 0.74f, 0.8f), Night = new Color(0.035f, 0.035f, 0.05f);
@@ -179,73 +179,7 @@ class SmokeDog : AssassinDog
     }
 }
 
-// The broad one: a sickle in each paw, and round he goes.
-class SickleDog : AssassinDog
-{
-    protected virtual void Dress(BlockFigure f)
-    {
-        Color moss = new Color(0.1f, 0.26f, 0.05f), dark = new Color(0.035f, 0.09f, 0.03f), fur = new Color(0.4f, 0.2f, 0.08f);
-        f.Frame(legs: dark, feet: fur, torso: dark, sleeves: fur, paws: fur, girth: 1.3f, stature: 0.95f, paw: 1.1f);
-        B(f, f.Torso, 0f, 0.05f, 0f, 0.49f, 0.08f, 0.36f, Leather);
-        B(f, f.Torso, 0f, f.Neck - 0.04f, 0f, 0.55f, 0.11f, 0.4f, moss);
-        Tail(f, fur, fur);
-        Hooded(f, fur, moss, dark, new Color(1f, 0.75f, 0.1f));
-        LeftGrip();
-        Sickle(f, f.Grip, -1);
-        Sickle(f, GripL, 1);
-    }
-
-    protected override void Lay(BlockFigure f)
-    {
-        Dress(f);
-        Rest = Rest with { R = V(-22f, 0f, 22f), L = V(-22f, 0f, -22f), HR = V(-62f, 26f), HL = V(-62f, -26f), Torso = V(6f) };
-        Stride = Rest with { R = V(20f, 0f, 24f), L = V(20f, 0f, -24f), HR = V(-20f, 30f), HL = V(-20f, -30f), Torso = V(14f) };
-        Swing = 16f;
-        Stand();
-        K open = Rest with { R = V(-84f, 78f), L = V(-84f, -78f), HR = V(-90f, 82f), HL = V(-90f, -82f), Torso = V(-8f), LegL = -18f, LegR = 18f };
-        K shut = Rest with { R = V(-84f, -6f), L = V(-72f, 6f), HR = V(-92f, -20f), HL = V(-80f, 20f), Torso = V(16f), At = V(0f, 0f, 0.1f), LegL = -30f, LegR = 30f, Snap = true };
-        Define("Reap", new[] { Rest, open with { T = 0.35f }, shut with { T = 0.45f }, shut with { T = 0.65f }, Rest with { T = 0.95f } },
-            (0.43f, () => { Cut(World(0f, 0.55f, 0.1f), F.transform.rotation, 0.75f * Tall, 170f, Slash, 0.06f); Strike(); }));
-        // The left blade turned over, so that both lead with the edge.
-        K spin = Rest with { R = V(-88f, 90f), L = V(-88f, -90f), HR = V(-90f, 90f), HL = V(90f, -90f, 180f), Torso = V(8f), Low = 0.06f, LegL = -8f, LegR = 8f };
-        const float turns = 5f, start = 0.45f, end = 1.85f;
-        var events = new System.Collections.Generic.List<(float, Action)>();
-        for (int i = 0; i < 10; i++)
-        {
-            int n = i;
-            events.Add((start + 0.1f + i * 0.13f, () =>
-            {
-                foreach (int s in Blades) Cut(World(0f, 0.5f, 0f), Quaternion.Euler(0f, F.Body.eulerY() + s * 90f, 0f), 0.85f * Tall, 110f, Slash, 0.05f, 0.2f);
-                if (n % 3 == 1) Strike();
-                if (n % 5 == 0) BossFx.Ring(F.transform.position + Vector3.up * 0.02f, 1.05f * Tall, new Color(0.75f, 0.9f, 0.6f));
-            }));
-        }
-        Define("Whirl", new[]
-        {
-            Rest, spin with { T = 0.35f, Yaw = 50f, Torso = V(4f, 20f) }, spin with { T = start, Yaw = 20f, Snap = true },
-            spin with { T = start + 0.0001f, Yaw = 20f }, spin with { T = end, Yaw = 20f - 360f * turns },
-            spin with { T = end + 0.25f, Yaw = -360f * turns }, Rest with { T = end + 0.6f, Yaw = -360f * turns },
-        }, events.ToArray());
-    }
-
-    protected virtual void Stand() { }
-    protected virtual int[] Blades => Sides;
-
-    static void Sickle(BlockFigure f, Transform on, int side)
-    {
-        B(f, on, 0f, -0.05f, 0f, 0.045f, 0.32f, 0.045f, Leather);
-        var at = f.Pivot("Blade", on, V(0f, -0.2f));
-        // Out, over and back to a point.
-        (float x, float y, float w, float h, float turn)[] parts =
-            { (0.02f, -0.06f, 0.075f, 0.16f, 28f), (0.1f, -0.155f, 0.07f, 0.16f, 66f), (0.225f, -0.17f, 0.055f, 0.14f, 104f), (0.32f, -0.125f, 0.034f, 0.11f, 134f) };
-        float d = 0.03f;
-        foreach (var (x, y, w, h, turn) in parts) { B(f, at, side * x, y, 0f, w, h, d, Steel, rz: side * turn); d -= 0.004f; }
-    }
-}
-
-// The same four in another guise: dogs of the island with a trade each, fighting as the ones above do.
-
-// The conjuror: cards from his sleeve, and himself gone in a puff.
+// The same one in another guise, a dog of the island with a trade. The conjuror: cards from his sleeve, and himself gone in a puff.
 sealed class MagicDog : SmokeDog
 {
     static readonly Color Coat = new Color(0.045f, 0.035f, 0.09f), Card = new Color(0.97f, 0.96f, 0.92f), Silk = new Color(0.75f, 0.02f, 0.1f);
@@ -291,56 +225,6 @@ sealed class MagicDog : SmokeDog
         for (int i = 0; i < 9; i++)
             BossFx.Bit(World(0f, 0.6f, 0f), V(0.08f, 0.115f, 0.01f), i % 3 == 0 ? Silk : Card, Quaternion.Euler(0f, i * 40f, 0f) * V(0f, 1.5f, 0.9f), 0.8f, 3.5f, 300f + i * 40f);
     }
-}
-
-// The reaper of the fields: dungarees, a kerchief, and one scythe taller than he is.
-sealed class ReaperDog : SickleDog
-{
-    static readonly Color Kerchief = new Color(0.07f, 0.36f, 0.1f);
-    protected override int[] Blades => new[] { 1 };
-
-    protected override void Dress(BlockFigure f)
-    {
-        Color fur = new Color(0.85f, 0.62f, 0.32f), denim = new Color(0.05f, 0.15f, 0.36f), shirt = new Color(0.86f, 0.78f, 0.62f);
-        f.Frame(legs: denim, feet: Leather, torso: shirt, sleeves: shirt, paws: fur, girth: 1.3f, stature: 0.95f, paw: 1.2f);
-        B(f, f.Torso, 0f, 0.06f, 0f, 0.49f, 0.15f, 0.36f, denim);
-        B(f, f.Torso, 0f, 0.17f, 0.165f, 0.29f, 0.16f, 0.03f, denim);
-        foreach (int s in Sides)
-        {
-            B(f, f.Torso, s * 0.14f, 0.21f, 0f, 0.055f, 0.25f, 0.362f, denim);
-            B(f, f.Torso, s * 0.115f, 0.225f, 0.185f, 0.045f, 0.045f, 0.02f, Brass);
-        }
-        Tail(f, fur, White);
-        var head = Head(f, fur);
-        foreach (int s in Sides) { Eye(f, head, s, 0.17f); Floppy(f, head, s, Leather, 0.2f); }
-        B(f, head, 0f, 0.075f, 0.25f, 0.24f, 0.12f, 0.12f, White);
-        B(f, head, 0f, 0.12f, 0.315f, 0.1f, 0.06f, 0.04f, Black);
-        B(f, head, 0.1f, 0.03f, 0.37f, 0.02f, 0.02f, 0.2f, Brass, ry: 24f);   // a straw to chew on
-        // The kerchief, green with white checks, knotted behind.
-        B(f, head, 0f, 0.31f, 0f, 0.5f, 0.12f, 0.42f, Kerchief);
-        B(f, head, 0f, 0.385f, -0.01f, 0.42f, 0.05f, 0.35f, Kerchief);
-        for (int i = -2; i <= 2; i++) B(f, head, i * 0.1f, i % 2 == 0 ? 0.335f : 0.285f, 0.21f, 0.05f, 0.05f, 0.012f, White);
-        foreach (int s in Sides) B(f, head, s * 0.07f, 0.24f, -0.25f, 0.09f, 0.16f, 0.04f, Kerchief, rz: s * 26f);
-
-        LeftGrip();
-        B(f, f.Grip, 0f, -0.2f, 0f, 0.05f, 0.94f, 0.05f, new Color(0.4f, 0.2f, 0.07f));
-        B(f, f.Grip, 0f, -0.63f, 0f, 0.075f, 0.09f, 0.075f, Night);
-        (float x, float y, float l, float h, float turn)[] parts = { (-0.09f, -0.645f, 0.2f, 0.12f, 6f), (-0.255f, -0.615f, 0.19f, 0.1f, -12f), (-0.4f, -0.56f, 0.16f, 0.075f, -28f), (-0.51f, -0.49f, 0.12f, 0.042f, -40f) };
-        float d = 0.034f;
-        foreach (var (x, y, l, h, turn) in parts) { B(f, f.Grip, x, y, 0f, l, h, d, Steel, rz: turn); d -= 0.004f; }
-    }
-
-    // The scythe stands beside him, its blade ahead over his shoulder.
-    protected override void Stand()
-    {
-        Rest = Rest with { R = V(-30f, 0f, 24f), HR = V(-180f, 90f), L = V(-12f, 0f, -16f) };
-        Stride = Rest with { HR = V(-196f, 90f), L = V(0f, 0f, -16f), Torso = V(10f) };
-    }
-}
-
-static class Turning
-{
-    public static float eulerY(this Transform t) => t.rotation.eulerAngles.y;
 }
 
 // The one who lives in a ship's barrel. While the troops are drawn up his head is out of it, the lid for a hat; a coward,

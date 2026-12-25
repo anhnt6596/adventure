@@ -9,8 +9,8 @@ public static class NavigatorDog
 {
     public static void Build(BlockFigure f, bool holding = true)
     {
-        Color fur = new Color(0.95f, 0.58f, 0.3f), dark = new Color(0.55f, 0.2f, 0.07f);
-        Color coat = new Color(1f, 0.6f, 0.02f), fold = new Color(0.78f, 0.38f, 0.01f), pink = new Color(0.95f, 0.42f, 0.42f);
+        Color fur = new Color(0.87f, 0.35f, 0.084f), dark = new Color(0.55f, 0.2f, 0.07f);
+        Color coat = new Color(1f, 0.6f, 0.02f), fold = new Color(0.78f, 0.38f, 0.01f), pink = new Color(0.91f, 0.25f, 0.25f);
         f.Frame(legs: fur, feet: Red, torso: coat, sleeves: coat, paws: Cream);
         foreach (var leg in new[] { f.LegL, f.LegR }) B(f, leg, 0f, -0.17f, 0.005f, 0.15f, 0.09f, 0.172f, Red);
         B(f, f.Torso, 0f, 0.03f, 0f, 0.43f, 0.12f, 0.33f, coat);

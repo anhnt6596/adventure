@@ -1,124 +1,84 @@
 using Core.UI;
 using Cysharp.Threading.Tasks;
-using UnityEngine;
 using UnityEngine.UIElements;
 
+// Energy for an ad, or full for gems: the same window as gems for coins (CoinPopup), its two offers side by side.
 public sealed class EnergyPopup : VisualElement
 {
     readonly CardCollection _cards;
-    readonly Label _held, _gems, _status, _adLabel, _cost;
-    readonly Button _buy, _ad, _close;
+    readonly Label _held, _gems, _status, _cost;
+    readonly Button _buy, _ad;
     readonly Label[] _prices;
     bool _waiting;
 
     public EnergyPopup(CardCollection cards)
     {
         _cards = cards;
+        styleSheets.Add(Kit.Style("CoinPopup"));
         styleSheets.Add(Kit.Style("EnergyPopup"));
-        AddToClassList("kit");
-        AddToClassList("refill-overlay");
-        var box = Part(this, "refill-box");
-        TextPart(box, "refill-heading", L.Text("refill.title"));
-        var body = Part(box, "refill-content");
-        var wallet = Part(body, "refill-wallet");
+        AddToClassList("coin-popup");
+        AddToClassList("energy-popup");
+        var body = new VisualElement();
+        body.AddToClassList("coin-popup__body");
+        var wallet = Part(body, "coin-popup__held");
         Part(wallet, "icon--energy");
-        _held = TextPart(wallet, "refill-value");
-        Part(wallet, "refill-divider");
+        _held = Text(wallet, "coin-popup__count");
         Part(wallet, "icon--gem");
-        _gems = TextPart(wallet, "refill-value");
+        _gems = Text(wallet, "coin-popup__count");
 
-        var options = Part(body, "refill-options");
-        var left = Option(options, false, L.Text("refill.reward", cards.RefillAdReward));
-        left.AddToClassList("refill-option--ad");
+        var row = Part(body, "coin-popup__packs");
+        var free = Offer(row, 0, L.Text("refill.reward", cards.RefillAdReward));
         _ad = Kit.Button("", Kit.Role.Green, Kit.Size.Medium, () => RefillForAd().Forget());
-        _ad.AddToClassList("refill-ad");
-        Part(_ad, "refill-play");
-        _adLabel = TextPart(_ad, "refill-label");
-        left.Add(_ad);
+        free.Add(_ad);
 
-        var right = Option(options, true, L.Text("refill.top"));
-        var prices = Part(right, "refill-prices");
+        var full = Offer(row, 2, L.Text("refill.top"));
+        // What it costs each time today, the price now in blue.
+        var prices = Part(full, "energy-popup__prices");
         _prices = new Label[cards.RefillPrices.Count];
         for (int i = 0; i < _prices.Length; i++)
         {
-            if (i > 0) Part(prices, "refill-arrow");
-            _prices[i] = TextPart(prices, "refill-price", cards.RefillPrices[i].ToString());
+            if (i > 0) Part(prices, "energy-popup__arrow");
+            _prices[i] = Text(prices, "energy-popup__price", cards.RefillPrices[i].ToString());
         }
         _buy = Kit.Button("", Kit.Role.Blue, Kit.Size.Medium, () => _cards.BuyRefill());
-        _buy.AddToClassList("refill-buy");
-        Part(_buy, "icon--gem");
-        _cost = TextPart(_buy, "refill-label");
-        right.Add(_buy);
-        _status = TextPart(body, "refill-status");
+        Kit.Price(_buy, L.Text("refill.buy"), "icon--gem", 0, false);
+        _cost = _buy.Q<Label>(className: "btn__amount");
+        full.Add(_buy);
+        _status = Text(body, "energy-popup__status");
         _status.AddToClassList("body-text");
-        _close = Kit.Button("", Kit.Role.Red, Kit.Size.Icon, Close);
-        _close.AddToClassList("refill-close");
-        Part(_close, "refill-cross");
-        Part(_close, "refill-cross").AddToClassList("refill-cross-other");
-        box.Add(_close);
 
-        RegisterCallback<ClickEvent>(e => { if (e.target == this) Close(); e.StopPropagation(); });
-        RegisterCallback<KeyDownEvent>(e =>
-        {
-            if (e.keyCode == KeyCode.Escape) { Close(); e.StopPropagation(); }
-            if (e.keyCode != KeyCode.Tab) return;
-            e.StopPropagation();
-            var buttons = new[] { _close, _ad, _buy };
-            int index = System.Array.IndexOf(buttons, e.target as Button);
-            for (int i = 0; i < buttons.Length; i++)
-            {
-                index = (index + (e.shiftKey ? 2 : 1)) % buttons.Length;
-                if (!buttons[index].enabledInHierarchy) continue;
-                buttons[index].Focus();
-                break;
-            }
-        });
-        RegisterCallback<AttachToPanelEvent>(_ =>
-        {
-            _cards.Changed += Refresh;
-            Refresh();
-            _close.Focus();
-        });
+        var overlay = Kit.Popup(L.Text("refill.title"), body, Close);
+        Add(overlay);
+        overlay.RegisterCallback<ClickEvent>(e => { if (e.target == overlay) Close(); });
+        focusable = true;
+        RegisterCallback<NavigationCancelEvent>(e => { Close(); e.StopPropagation(); });
+        RegisterCallback<AttachToPanelEvent>(_ => { _cards.Changed += Refresh; Refresh(); Focus(); });
         RegisterCallback<DetachFromPanelEvent>(_ => _cards.Changed -= Refresh);
         schedule.Execute(Refresh).Every(1000);
-        schedule.Execute(() => box.AddToClassList("refill-open")).StartingIn(16);
     }
 
     void Close()
     {
-        if (_waiting) return;
-        var host = parent;
-        RemoveFromHierarchy();
-        host?.Focus();
+        if (!_waiting) RemoveFromHierarchy();
     }
 
-    static VisualElement Option(VisualElement parent, bool full, string reward)
+    static VisualElement Offer(VisualElement row, int pile, string gives)
     {
-        var option = Part(parent, "refill-option");
-        var art = Part(option, "refill-art");
-        var glow = Part(art, "refill-glow");
-        glow.style.backgroundImage = Kit.Glow;
-        art.Add(Reveal.Rays());
-        if (full)
-        {
-            Part(art, "icon--energy").AddToClassList("refill-left");
-            Part(art, "icon--energy").AddToClassList("refill-right");
-        }
-        Part(art, "icon--energy");
-        TextPart(option, "refill-reward", reward);
-        return option;
+        var offer = Part(row, "coin-popup__pack");
+        CoinPopup.Pile(Part(offer, "coin-popup__art"), "icon--energy", pile);
+        Text(offer, "coin-popup__amount", gives);
+        return offer;
     }
 
     static VisualElement Part(VisualElement parent, string cls)
     {
         var part = new VisualElement();
-        if (parent is Button) part.pickingMode = PickingMode.Ignore;
         part.AddToClassList(cls);
         parent.Add(part);
         return part;
     }
 
-    static Label TextPart(VisualElement parent, string cls, string text = "")
+    static Label Text(VisualElement parent, string cls, string text = "")
     {
         var label = new Label(text) { pickingMode = PickingMode.Ignore };
         label.AddToClassList(cls);
@@ -132,13 +92,14 @@ public sealed class EnergyPopup : VisualElement
         bool full = held >= _cards.EnergyMax;
         int price = _cards.RefillGems;
         int ads = _cards.RefillAdsLeft;
-        _held.text = $"{held} / {_cards.EnergyMax}";
+        _held.text = $"{held}/{_cards.EnergyMax}";
         _gems.text = _cards.Gems.ToString("N0");
-        _adLabel.text = $"{L.Text("refill.watch")} {ads}/{_cards.RefillAdsDaily}";
+        _ad.text = $"{L.Text("refill.watch")} {ads}/{_cards.RefillAdsDaily}";
         _cost.text = price.ToString();
+        _cost.EnableInClassList("btn__amount--short", _cards.Gems < price);
         int tier = _cards.RefillTier;
         for (int i = 0; i < _prices.Length; i++)
-            _prices[i].EnableInClassList("refill-current", tier == i);
+            _prices[i].EnableInClassList("energy-popup__price--now", tier == i);
         _buy.SetEnabled(!_waiting && !full && tier >= 0 && price >= 0 && _cards.Gems >= price);
         _ad.SetEnabled(!_waiting && !full && ads > 0);
         _status.text = full ? L.Text("refill.full") : price > _cards.Gems

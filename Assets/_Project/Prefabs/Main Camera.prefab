@@ -11,8 +11,6 @@ GameObject:
   - component: {fileID: 3805254027030119076}
   - component: {fileID: 4808505440231231657}
   - component: {fileID: 3378789615317792026}
-  - component: {fileID: 620481402096309031}
-  - component: {fileID: 8846619239206603098}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -130,36 +128,3 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
---- !u!114 &620481402096309031
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3781071600342696188}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c8e875f5e26bee541975ba29978c267a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CameraRig
-  target: {fileID: 0}
-  pitch: 35
-  yaw: 44.999996
-  distance: 8
-  pivotOffset: {x: 0, y: 0.5, z: 0}
-  smooth: 0.05
-  snapSpeed: 8
---- !u!114 &8846619239206603098
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3781071600342696188}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7a8069d0ce48e254fb500eb14a86de1b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CameraInput
-  rig: {fileID: 620481402096309031}
-  snapStep: 45

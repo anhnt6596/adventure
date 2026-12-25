@@ -7,8 +7,8 @@ public static class SleeperDog
 {
     public static void Build(BlockFigure f)
     {
-        Color fur = new Color(0.4f, 0.47f, 0.62f), silk = new Color(0.36f, 0.3f, 0.78f), pale = new Color(0.72f, 0.7f, 0.95f);
-        Color pink = new Color(0.95f, 0.38f, 0.45f), moon = new Color(1f, 0.72f, 0.2f);
+        Color fur = new Color(0.4f, 0.47f, 0.62f), silk = new Color(0.17f, 0.098f, 0.81f), pale = new Color(0.72f, 0.7f, 0.95f);
+        Color pink = new Color(1f, 0.27f, 0.38f), moon = new Color(1f, 0.58f, 0.045f);
         f.Frame(legs: silk, feet: pink, torso: silk, sleeves: silk, paws: White, stature: 0.86f);
         // Bunny slippers.
         foreach (var leg in new[] { f.LegL, f.LegR })

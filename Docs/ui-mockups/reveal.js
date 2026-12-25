@@ -33,15 +33,19 @@
   const rankDots = count => `<div class="rank-dots" aria-label="${count} ${text('sao','stars')}">${Array.from({length:count},(_,index) =>
     `<i class="earned" style="--n:${index}"></i>`).join('')}</div>`
   const banner = title => `<div class="ribbon"><i></i><h1>${title}</h1><i></i></div>`
+  const stageId = () => cost===10 ? '2-9' : '2-6'
   const next = () => `<button class="continue">${text('Chạm để tiếp tục','Tap to continue')}</button>`
   const prizes = rewards => `<div class="prizes">${rewards.map(([id,amount])=>
-    `<div class="prize ${id}">${id==='xp'?'<strong>XP</strong>':icon(id)}<span>${amount}</span></div>`).join('')}</div>`
-  const resultActions = () => `
+    `<div class="prize ${id==='bone'?'item':id}">${id==='xp'?'<strong>XP</strong>':icon(id)}<span>${amount}</span></div>`).join('')}</div>`
+  // next: a first win opened a stage, and the way on leads to it on the map. Any other win leads to the map too, by the map button.
+  const resultActions = (won,next) => `
     <button class="energy-pill" aria-label="${text('Nạp năng lượng','Refill energy')}">${icon('energy')}<span class="energy-value"></span><b>+</b></button>
     <div class="result-actions">
     <button class="b blue home">${text('Về đảo','Home')}</button>
-    <button class="b green replay">${text('Đánh lại','Replay')}
+    ${won&&!next?`<button class="b blue to-map">${text('Bản đồ','Map')}</button>`:''}
+    <button class="b ${next?'blue':'green'} replay">${text('Đánh lại','Replay')}
       <span>${icon('energy',text('Năng lượng','Energy'))}${cost}</span></button>
+    ${next?`<button class="b green next">${text('Màn tiếp','Next')}${icon('arrow-right')}</button>`:''}
     </div>`
   function refreshEnergy() {
     stage.querySelector('.energy-value').textContent = energy+'/'+maximum
@@ -101,15 +105,16 @@
     }
     if (scene==='victory') return `
       ${starRow(stars)}${banner(text('Chiến thắng!','Victory!'))}
-      <div class="stage-name">${text('Màn 12','Stage 12')}${first?text(' · Thắng lần đầu',' · First win'):''}</div>
-      ${prizes(first?[['coin',500],['gem',30],['xp',100],['menu-chest',1]]:[['coin',100],['xp',20]])}
-      ${first?`<p class="new-stage">${icon('sea-chart')}${text('Đã mở màn 13','Stage 13 unlocked')}</p>`:''}${resultActions()}`
-    return `${icon('adrift')}${banner(text('Thất bại','Defeat'))}
-      <div class="stage-name">${text('Màn 12','Stage 12')}</div>
+      <div class="stage-name">${stageId()}${first?text(' · Thắng lần đầu',' · First win'):''}</div>
+      ${prizes(first?[['coin',500],['gem',30],['xp',100],['bone',1]]:[['coin',100],['xp',20],['bone',1]])}
+      ${resultActions(true,first)}`
+    const boss = cost===10
+    return `${boss ? icon('adrift')+banner(text('Thất bại','Defeat'))+`<div class="stage-name">${stageId()}</div>`
+      : '<img class="lost-admiral" src="img/stand-chief.png" alt="">'}
       ${prizes([['coin',30],['xp',30]])}
       <aside><img src="img/bone_basher.png" alt="">
         <strong>${text('Cún Phang Xương','Bone Basher')}</strong>
-        <button class="b blue tip-action">${text(...tips[tip])}</button></aside>${resultActions()}`
+        <button class="b blue tip-action">${text(...tips[tip])}</button></aside>${resultActions(false)}`
   }
   document.body.innerHTML = '<nav></nav><main class="stage"></main><footer></footer>'
   const stage = document.querySelector('main')
@@ -141,16 +146,16 @@
       control(settings,text('Màn trùm','Boss'),()=>{cost=10;play()},cost===10)
       control(settings,text('Thiếu năng lượng','Low energy'),()=>{energy=energy<cost?48:3;play()},energy<cost)
     }
-    stage.className = 'stage '+(scene==='unlock'?'new-card':scene)
+    stage.className = 'stage '+(scene==='unlock'?'new-card':scene)+(scene==='defeat'&&cost===6?' retreat':'')
     const sparks = Array.from({length:48},(_,index) =>
       `<i style="left:${(index*71)%99}%;top:${(index*37)%97}%;--delay:-${index%19/7}s;--size:${4+index%4*3}px"></i>`).join('')
     stage.innerHTML = `<div class="rays"></div><div class="sparks">${sparks}</div>${content()}`
     if (scene==='victory' || scene==='defeat') refreshEnergy()
     stage.setAttribute('aria-label',text(...labels[scene]))
   }
-  function close(page) {
-    if (parent!==window) parent.postMessage({page},'*')
-    else location.href = page+'.html?skin='+(document.documentElement.dataset.skin || 'c')
+  function close(page,query='') {
+    if (parent!==window) parent.postMessage({page,query},'*')
+    else location.href = page+'.html?skin='+(document.documentElement.dataset.skin || 'c')+query
   }
   stage.onclick = event => {
     if (event.target.closest('.tip-action')) openTip()
@@ -162,6 +167,8 @@
       first = false
       play()
     }
+    else if (event.target.closest('.next')) close('stage-map','&new='+(cost===10?'chapter':'stage'))
+    else if (event.target.closest('.to-map')) close('stage-map')
     else if (event.target.closest('.home')) close('lobby')
     else if (stage.querySelector('.continue')) close(scene==='unlock'?'deck':'card-detail')
   }

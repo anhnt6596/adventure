@@ -33,7 +33,7 @@ Luật trong trận. Vì sao luật như vậy: [GAME.md](GAME.md). Các con s�
 - Đô đốc chỉ tung kĩ năng **một lần cả trận**, trận nhiều hiệp cũng vậy: đã dùng ở hiệp trước thì hiệp sau không còn, chưa dùng thì còn nguyên.
 - Giữa nền đội hình hiện sức chứa đang dùng trên tổng, ví dụ 4/5.
 - Lần xếp gần nhất được nhớ: trận sau quân đứng sẵn như vậy, khỏi xếp lại.
-- Ở sảnh, bấm **Đánh** là vào thẳng trận lớn nhất đang mở. Muốn đánh lại trận cũ thì mở bản đồ, chọn trận rồi bấm **Vào trận**.
+- Ở sảnh, bấm **Đánh** thì hiện popup thông tin của trận lớn nhất đang mở, bấm **Đánh** trong đó mới vào trận. Muốn đánh lại trận cũ thì mở bản đồ, chọn trận rồi bấm **Đánh**.
 
 ## Đòn đánh, kĩ năng, nội tại của quân
 

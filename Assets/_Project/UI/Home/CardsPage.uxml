@@ -1,0 +1,48 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/_Project/UI/Kit/Kit.uss" />
+    <Style src="project://database/Assets/_Project/UI/Home/HomeView.uss" />
+    <ui:VisualElement name="popup" class="cards-page kit">
+        <ui:ScrollView name="cards-scroll" class="cards-list">
+            <ui:VisualElement name="deck-editor" class="deck-block">
+                <ui:VisualElement name="deck-tabs-cards" class="deck-tabs" />
+                <ui:Label name="deck-count" class="deck-count" />
+                <ui:VisualElement class="deck-row">
+                    <ui:VisualElement name="admiral-slot" class="admiral-slot" />
+                    <ui:VisualElement name="deck-grid" class="deck-grid" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="section-admirals">
+                <ui:VisualElement class="collection-heading" picking-mode="Ignore">
+                    <ui:Label class="collection-heading__title" picking-mode="Ignore" />
+                    <ui:VisualElement class="collection-heading__diamond" picking-mode="Ignore" />
+                    <ui:VisualElement class="collection-heading__line" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="card-grid admiral-band" />
+            </ui:VisualElement>
+            <ui:VisualElement name="section-front">
+                <ui:VisualElement class="collection-heading" picking-mode="Ignore">
+                    <ui:Label class="collection-heading__title" picking-mode="Ignore" />
+                    <ui:VisualElement class="collection-heading__diamond" picking-mode="Ignore" />
+                    <ui:VisualElement class="collection-heading__line" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="card-grid" />
+            </ui:VisualElement>
+            <ui:VisualElement name="section-home">
+                <ui:VisualElement class="collection-heading" picking-mode="Ignore">
+                    <ui:Label class="collection-heading__title" picking-mode="Ignore" />
+                    <ui:VisualElement class="collection-heading__diamond" picking-mode="Ignore" />
+                    <ui:VisualElement class="collection-heading__line" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="card-grid" />
+            </ui:VisualElement>
+        </ui:ScrollView>
+        <ui:VisualElement class="page-tools">
+            <ui:Button name="sort-button" class="page-tool" />
+        </ui:VisualElement>
+        <ui:VisualElement name="swap-banner" class="swap-banner">
+            <ui:Label name="swap-text" text="TAP A CARD IN YOUR DECK TO SWAP IT" class="swap-text" />
+            <ui:Button name="swap-cancel" text="CANCEL" />
+        </ui:VisualElement>
+        <ui:VisualElement name="card-menu" class="card-menu kit" />
+    </ui:VisualElement>
+</ui:UXML>

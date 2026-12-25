@@ -5,10 +5,11 @@ using UnityEngine;
 // Shadow Clone splits into copies; Leap jumps high, tucked.
 public sealed class NinjaCat : BossMoves
 {
-    static readonly Color Garb = new Color(0.12f, 0.12f, 0.15f);
-    static readonly Color Wrap = new Color(0.28f, 0.28f, 0.33f);
-    static readonly Color Fur = new Color(0.32f, 0.32f, 0.35f);
-    static readonly Color Glow = new Color(0.75f, 1f, 0.3f);
+    static readonly Color Garb = new Color(0.024f, 0.031f, 0.08f);
+    static readonly Color Wrap = new Color(0.091f, 0.13f, 0.35f);
+    static readonly Color Fur = new Color(0.21f, 0.26f, 0.48f);
+    static readonly Color Glow = new Color(0.58f, 1f, 0.068f);
+    static readonly Color Cord = new Color(0.69f, 0.022f, 0.025f);   // round the sword's grip
     static readonly Color Pupil = new Color(0.04f, 0.04f, 0.04f);
     static readonly Color Star = new Color(0.62f, 0.65f, 0.7f);
     static readonly Color Slash = new Color(0.95f, 0.97f, 1f);
@@ -33,9 +34,9 @@ public sealed class NinjaCat : BossMoves
         var back = f.Pivot("Katana", f.Torso, new Vector3(0f, f.Neck * 0.5f, -0.15f), new Vector3(0f, 0f, 40f));
         f.Box(back, Vector3.zero, new Vector3(0.05f, 0.7f, 0.06f), Garb);
         boss._backHilt = f.Pivot("Hilt", back, new Vector3(0f, 0.35f, 0f));
-        Katana.Hilt(f, boss._backHilt);
+        Katana.Hilt(f, boss._backHilt, Cord);
         boss._blade = f.Pivot("Blade", f.Grip, Vector3.zero);
-        Katana.Drawn(f, boss._blade);
+        Katana.Drawn(f, boss._blade, Cord);
         boss._blade.gameObject.SetActive(false);
 
         f.Tail = f.Pivot("Tail", f.Torso, new Vector3(0f, 0.06f, -0.13f), new Vector3(-25f, 0f, 0f));
@@ -179,12 +180,12 @@ public sealed class NinjaCat : BossMoves
 // and cuts back; Charge runs forward, blade levelled.
 public sealed class SamuraiCat : BossMoves
 {
-    static readonly Color Fur = new Color(0.96f, 0.88f, 0.74f);
-    static readonly Color Armour = new Color(0.72f, 0.12f, 0.12f);
-    static readonly Color ArmourDark = new Color(0.45f, 0.06f, 0.06f);
-    static readonly Color Lacing = new Color(0.95f, 0.75f, 0.25f);
-    static readonly Color Cloth = new Color(0.15f, 0.18f, 0.3f);
-    static readonly Color Black = new Color(0.08f, 0.07f, 0.07f);
+    static readonly Color Fur = new Color(1f, 0.81f, 0.54f);
+    static readonly Color Armour = new Color(0.67f, 0.026f, 0.016f);
+    static readonly Color ArmourDark = new Color(0.27f, 0.007f, 0.01f);
+    static readonly Color Lacing = new Color(1f, 0.53f, 0.027f);
+    static readonly Color Cloth = new Color(0.016f, 0.033f, 0.16f);
+    static readonly Color Black = new Color(0.025f, 0.018f, 0.019f);
     static readonly Color Amber = new Color(1f, 0.7f, 0.2f);
     static readonly Color Slash = new Color(0.95f, 0.97f, 1f);
     static readonly Color Spark = new Color(1f, 0.85f, 0.3f);
@@ -229,9 +230,9 @@ public sealed class SamuraiCat : BossMoves
         var sheath = f.Pivot("Sheath", f.Torso, new Vector3(-0.22f, 0.04f, 0.06f), new Vector3(-65f, 0f, 8f));
         f.Box(sheath, new Vector3(0f, -0.27f, 0f), new Vector3(0.05f, 0.56f, 0.06f), Black);
         boss._sheathHilt = f.Pivot("Hilt", sheath, Vector3.zero);
-        Katana.Hilt(f, boss._sheathHilt);
+        Katana.Hilt(f, boss._sheathHilt, Cloth);
         boss._blade = f.Pivot("Blade", f.Grip, Vector3.zero);
-        Katana.Drawn(f, boss._blade);
+        Katana.Drawn(f, boss._blade, Cloth);
         boss._blade.gameObject.SetActive(false);
 
         f.Tail = f.Pivot("Tail", f.Torso, new Vector3(0f, 0.06f, -0.13f * Girth), new Vector3(-20f, 0f, 0f));
@@ -341,24 +342,23 @@ public sealed class SamuraiCat : BossMoves
     }
 }
 
-// A katana in boxes: the wrapped grip with its guard, and the drawn blade below it in a paw.
+// A katana in boxes: the grip wrapped in its owner's colour with its guard, and the drawn blade below it in a paw.
 static class Katana
 {
-    static readonly Color Wrap = new Color(0.15f, 0.2f, 0.45f);
-    static readonly Color Guard = new Color(0.85f, 0.7f, 0.25f);
+    static readonly Color Guard = new Color(1f, 0.53f, 0.027f);
     static readonly Color Steel = new Color(0.82f, 0.85f, 0.9f);
     static readonly Color Edge = new Color(0.97f, 0.98f, 1f);
 
-    internal static void Hilt(BlockFigure f, Transform at)
+    internal static void Hilt(BlockFigure f, Transform at, Color wrap)
     {
-        f.Box(at, new Vector3(0f, 0.1f, 0f), new Vector3(0.045f, 0.2f, 0.05f), Wrap);
+        f.Box(at, new Vector3(0f, 0.1f, 0f), new Vector3(0.045f, 0.2f, 0.05f), wrap);
         f.Box(at, Vector3.zero, new Vector3(0.1f, 0.02f, 0.1f), Guard);
     }
 
     // Held in the grip, the blade running down the grip's -y.
-    internal static void Drawn(BlockFigure f, Transform at)
+    internal static void Drawn(BlockFigure f, Transform at, Color wrap)
     {
-        f.Box(at, new Vector3(0f, 0.04f, 0f), new Vector3(0.045f, 0.2f, 0.05f), Wrap);
+        f.Box(at, new Vector3(0f, 0.04f, 0f), new Vector3(0.045f, 0.2f, 0.05f), wrap);
         f.Box(at, new Vector3(0f, -0.07f, 0f), new Vector3(0.1f, 0.02f, 0.1f), Guard);
         f.Box(at, new Vector3(0f, -0.45f, 0f), new Vector3(0.025f, 0.75f, 0.05f), Steel);
         f.Box(at, new Vector3(0f, -0.45f, 0.026f), new Vector3(0.026f, 0.75f, 0.01f), Edge);

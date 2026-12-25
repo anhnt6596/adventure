@@ -280,13 +280,13 @@ function head(parent, at, pitch, fur, smug=false, ears=Ear) {
   if (smug) part(h, [0.03,-0.11,0.215], [0.1,0.015,0.02], [0.3,0.1,0.1], [0, 0, 12]);
   return h;
 }
-// The fisher, as DogShip.Fisher in Unity: the ordinary dog sitting on a little crate, a straw hat, a green vest,
+// The fisher, as Dog.Fisher in Unity: a dog with the island villagers' big head, on a little crate, a straw hat, a blue vest,
 // holding his rod out ahead of him. Built in body heights; at is his crate's foot, yaw his facing. Returns the
 // figure, its arms (pivots at the shoulders) and the rod (pivot at his paws, pitched up) with its tip.
 function fisherDog(parent, at, height, yaw) {
   const s = pivot(parent, at, [0, yaw, 0]); extras.push(s); const g = pivot(s); g.scale.setScalar(height / Width);
-  const Straw = [0.95, 0.8, 0.45], Vest = [0.33, 0.43, 0.2], Pants = [0.35, 0.35, 0.5], Boot = [0.1, 0.08, 0.08], Bamboo = [0.8, 0.62, 0.3];
-  const Gold = [0.96, 0.58, 0.18], DarkEar = [0.45, 0.24, 0.12];
+  const Straw = [1, 0.503, 0.032], Crown = [0.815, 0.402, 0.042], Band = [0.905, 0.089, 0.034], Vest = [0.019, 0.202, 0.823], Pants = [0.014, 0.05, 0.175], Boot = [0.098, 0.028, 0.022], Bamboo = [0.604, 0.342, 0.072];
+  const Fur = [1, 0.474, 0.08], Brown = [0.314, 0.08, 0.026], Pale = [1, 0.847, 0.527];
   const seat = 0.2;
   // His seat: one crate, its plank lines and dark rim painted on (the props' atlas), no bottom.
   const Crate = { px: 'crateSide', nx: 'crateSide', py: 'crateTop', pz: 'crateSide', nz: 'crateSide' };
@@ -296,16 +296,23 @@ function fisherDog(parent, at, height, yaw) {
     part(g, [x * 0.1, (seat + 0.06) / 2, 0.21], [0.11, seat + 0.06, 0.11], Pants);
     part(g, [x * 0.1, 0.03, 0.24], [0.13, 0.06, 0.17], Boot);
   }
-  part(g, [0, seat + 0.2, -0.04], [0.34, 0.3, 0.24], Gold);
+  part(g, [0, seat + 0.2, -0.04], [0.34, 0.3, 0.24], Fur);
   part(g, [0, seat + 0.19, -0.04], [0.36, 0.26, 0.26], Vest);
-  const h = head(g, [0, seat + 0.53, 0], 0, Gold, false, DarkEar);
-  part(h, [0, 0.2, 0], [0.66, 0.025, 0.6], Straw);
-  part(h, [0, 0.27, 0], [0.38, 0.12, 0.34], Straw);
-  part(h, [0, 0.225, 0], [0.39, 0.03, 0.35], Red);
+  const h = pivot(g, [0, seat + 0.35, 0]);
+  part(h, [0, 0.223, 0], [0.535, 0.446, 0.398], Fur);
+  for (const x of [-1, 1]) {
+    part(h, [x * 0.274, 0.262, 0], [0.144, 0.316, 0.336], Brown);
+    part(h, [x * 0.123, 0.25, 0.206], [0.058, 0.075, 0.041], Boot);
+  }
+  part(h, [0, 0.127, 0.219], [0.302, 0.158, 0.158], Pale);
+  part(h, [0, 0.196, 0.309], [0.103, 0.075, 0.048], Boot);
+  part(h, [0, 0.466, 0], [0.84, 0.05, 0.76], Straw);
+  part(h, [0, 0.55, 0], [0.5, 0.13, 0.44], Crown);
+  part(h, [0, 0.505, 0], [0.52, 0.04, 0.46], Band);
   const arms = [-1, 1].map(x => {
     const arm = pivot(g, [x * 0.22, seat + 0.3, -0.02], [-65, -x * 35, 0]);
     // The paw a little narrower than the sleeve it goes up into, as Unity's frame has it: no side in the sleeve's plane.
-    part(arm, [0, -0.12, 0], [0.11, 0.24, 0.13], Gold); part(arm, [0, -0.26, 0], [0.1, 0.08, 0.11], Gold);
+    part(arm, [0, -0.12, 0], [0.11, 0.24, 0.13], Fur); part(arm, [0, -0.26, 0], [0.1, 0.08, 0.11], Pale);
     return arm;
   });
   const rod = pivot(g, [0, seat + 0.18, 0.17], [-40, 0, 0]), Long = 2.4;

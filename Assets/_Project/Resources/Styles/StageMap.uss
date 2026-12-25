@@ -1,0 +1,139 @@
+@import url("../../UI/Kit/Kit.uss");
+
+/* The stage map (StageMap.cs): Docs/ui-mockups/stage-map.html at twice its size. */
+.map { background-color: #5ec3ee; overflow: hidden; }
+
+/* ---- the deck and the wheel, round one middle ---- */
+.map__sea { position: absolute; left: 732px; right: 0; top: 116px; bottom: 0; }
+.map__board { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.map__deck {
+    position: absolute; left: -900px; top: -600px; width: 1800px; height: 1200px;
+    background-image: url("../../UI/Icons/map-deck.png");
+}
+.wheel { position: absolute; left: -480px; top: -480px; width: 960px; height: 960px; }
+.wheel__place {
+    position: absolute; left: 480px; top: 480px; width: 140px; height: 140px; margin: -70px 0 0 -70px;
+}
+.wheel__place--hub { width: 256px; height: 256px; margin: -128px 0 0 -128px; }
+.wheel__face {
+    position: absolute; left: -2px; right: -2px; top: -2px; bottom: -2px;
+    border-width: 3px; border-color: #b1adb6; border-radius: 130px;
+}
+.wheel__inner {
+    flex-grow: 1; align-items: center; justify-content: center;
+    border-width: 9px; border-color: #fff4da; border-radius: 126px; background-color: #ffcf3f;
+}
+.wheel__face--shut { border-color: #747a9b; }
+.wheel__face--shut .wheel__inner { border-color: #a9afca; background-color: #7f86a6; }
+.wheel__place--hub .wheel__inner { background-color: #e8503f; }
+.wheel__place--hub .wheel__face--shut { border-color: #cb8a83; }
+.wheel__place--hub .wheel__face--shut .wheel__inner { border-color: #dc9a92; background-color: #b9565a; }
+.wheel__code {
+    margin: 0; padding: 0; font-size: 42px; color: #fff5d6;
+    -unity-text-outline-width: 5px; -unity-text-outline-color: #26304f;
+}
+.wheel__boss { width: 110px; height: 96px; }
+.wheel__lock { width: 36px; height: 36px; }
+
+/* ---- the sheet of chapters ---- */
+.map__paper {
+    position: absolute; left: 0; top: 116px; bottom: 0; width: 732px;
+    background-color: #f9e6be; border-right-width: 5px; border-color: #5f3a20;
+}
+.map__list { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.map__sheet { width: 698px; }
+.map__fold { position: absolute; left: 698px; top: 0; bottom: 0; width: 4px; background-color: #8a5228; }
+.map__coasts {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 698px;
+    background-image: url("../../UI/Icons/map-coasts.png");
+    background-size: 698px 1136px; background-position: left top; background-repeat: no-repeat repeat;
+}
+.map__compass { position: absolute; width: 220px; height: 220px; opacity: 0.5; background-image: url("../../UI/Icons/map-compass.png"); }
+.map__course { position: absolute; width: 320px; height: 292px; background-image: url("../../UI/Icons/map-course.png"); }
+.map__chapter { position: absolute; width: 220px; height: 220px; margin: -110px 0 0 -110px; }
+.map__picked {
+    position: absolute; left: -15px; top: -10px; width: 250px; height: 250px;
+    background-color: #ffcb4d; border-width: 7px; border-color: #352640; border-radius: 125px;
+}
+.map__stars {
+    position: absolute; left: -40px; right: -40px; bottom: -64px; height: 50px;
+    flex-direction: row; align-items: center; justify-content: center;
+}
+.map__stars Label {
+    margin: 0 0 0 4px; padding: 0; font-size: 37px; color: #6b3f22;
+    -unity-text-outline-width: 5px; -unity-text-outline-color: #fbeac6;
+}
+.map__score { flex-direction: row; align-items: center; }
+.map__sum { margin: 0 0 0 8px; padding: 0; font-size: 36px; color: #552515; }
+
+/* ---- a chapter's stamp ---- */
+.stamp { width: 220px; height: 220px; }
+.stamp__foot { position: absolute; left: 0; right: 0; top: 10px; bottom: -10px; background-color: #352640; border-radius: 115px; }
+.stamp__disc {
+    position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center;
+    border-width: 10px; border-color: #352640; border-radius: 110px;
+}
+.stamp__stitch { position: absolute; left: -10px; right: -10px; top: -10px; bottom: -10px; background-image: url("../../UI/Icons/chapter-stitch.png"); }
+.stamp__picture { width: 160px; height: 160px; }
+.stamp--shut .stamp__disc { background-color: #cdb78f; border-color: #8a6b4c; }
+.stamp--shut .stamp__foot { background-color: #8a6b4c; }
+.stamp--shut .stamp__stitch { opacity: 0.5; }
+.stamp__mark { margin: 0; padding: 0; font-size: 110px; color: #fff5d6; -unity-text-outline-width: 6px; -unity-text-outline-color: #8a6b4c; }
+.stamp__lock { position: absolute; right: 0; bottom: 0; width: 64px; height: 64px; }
+.chapter--fish { background-image: url("../../UI/Icons/chapter-fish.png"); }
+.chapter--moon { background-image: url("../../UI/Icons/chapter-moon.png"); }
+.chapter--ridge { background-image: url("../../UI/Icons/chapter-ridge.png"); }
+.chapter--archipelago { background-image: url("../../UI/Icons/chapter-archipelago.png"); }
+.chapter--limestone { background-image: url("../../UI/Icons/chapter-limestone.png"); }
+.chapter--mushroom { background-image: url("../../UI/Icons/chapter-mushroom.png"); }
+.chapter--cloud { background-image: url("../../UI/Icons/chapter-cloud.png"); }
+.chapter--lotus { background-image: url("../../UI/Icons/chapter-lotus.png"); }
+.chapter--cube { background-image: url("../../UI/Icons/chapter-cube.png"); }
+.chapter--crystal { background-image: url("../../UI/Icons/chapter-crystal.png"); }
+.chapter--fire { background-image: url("../../UI/Icons/chapter-fire.png"); }
+.chapter--castle { background-image: url("../../UI/Icons/chapter-castle.png"); }
+
+/* ---- one level's popup ---- */
+.stage-popup { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+/* six rewards, the most a stage gives, show at once, on the narrowest screen too */
+.stage-popup .kit-popup { width: 1420px; }
+.stage-popup .stage-info { min-height: 0; padding: 0; flex-direction: row; }
+.stage-info__left {
+    width: 372px; padding: 28px 16px; align-items: center; justify-content: space-between;
+    background-color: #f3d8a2; border-right-width: 6px; border-color: #9a5225;
+    border-top-left-radius: 16px; border-bottom-left-radius: 16px;
+}
+.stage-info__chapter, .stage-info__stage {
+    margin: 0; padding: 0; white-space: normal; -unity-text-align: middle-center; font-size: 42px; color: #552515;
+}
+.stage-info__stage { margin-top: 14px; font-size: 38px; color: #855126; }
+.stage-info__boss {
+    width: 220px; height: 220px; align-items: center; justify-content: center;
+    background-color: #e8503f; border-width: 12px; border-color: #fff4da; border-radius: 110px;
+}
+.stage-info__cat { width: 140px; height: 124px; }
+.stage-info__right { flex-grow: 1; flex-shrink: 1; min-width: 0; padding: 22px 32px 30px; }
+.stage-info__label { flex-direction: row; align-items: center; margin-bottom: 10px; }
+.stage-info__label Label { margin: 0 16px 0 0; padding: 0; font-size: 30px; color: #855126; }
+.stage-info__label .stage-info__rounds { font-size: 26px; color: #a87a45; }
+.stage-info__row { height: 152px; margin-bottom: 14px; }
+.stage-info__row .unity-scroll-view__content-container { flex-direction: row; padding: 4px 4px 0; }
+.stage-info__enemy {
+    width: 132px; height: 132px; margin-right: 18px; flex-shrink: 0; overflow: hidden;
+    background-color: #f3b59a; border-width: 6px; border-color: #4a2b3c; border-radius: 28px;
+}
+.stage-info__face { position: absolute; left: -36px; top: -20px; width: 192px; height: 192px; -unity-background-scale-mode: scale-to-fit; }
+.stage-info__row .reward-slot { width: 132px; height: 136px; margin-right: 14px; padding-bottom: 18px; }
+.stage-info__row .reward-slot--shard { padding: 8px 8px 18px; }
+.stage-info__row .reward-slot .reward-slot__picture { width: 84px; height: 84px; }
+.stage-info__row .reward-slot--shard .reward-slot__picture { width: 100%; height: 100%; }
+.stage-info__row .reward-slot__count { font-size: 34px; }
+.stage-info__row .reward-slot__word { font-size: 46px; }
+.reward-slot--wanted { border-color: #ff8a1f; }
+.stage-info__row .reward-slot__have { font-size: 28px; }
+.stage-info__actions { flex-direction: row; margin-top: 8px; }
+.stage-info__actions .btn { height: 150px; min-width: 0; padding: 4px 8px 12px; flex-direction: column; }
+.stage-info__actions .btn__price { height: 48px; margin: 6px 0 0; padding: 0 14px 0 8px; }
+.stage-info__actions .btn__icon { width: 38px; height: 38px; }
+.stage-info__actions .stage-info__skip { width: 180px; margin-right: 18px; font-size: 30px; }
+.stage-info__actions .stage-info__fight { flex-grow: 1; font-size: 56px; }

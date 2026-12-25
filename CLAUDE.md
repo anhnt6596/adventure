@@ -26,7 +26,7 @@ Trước khi làm, chọn skill theo bảng này và đọc nó trước (hook `
 | Việc | Skill |
 |---|---|
 | **Bắt buộc với mọi session:** viết hay sửa bất kỳ code game nào (`Assets/**/*.cs`): tính năng, cài đặt, sửa lỗi, lưu dữ liệu, UI | `work-at-system-level` |
-| Bất kỳ model nào (lính, boss, công trình, tàu, cảnh, đảo), đường đưa mockup vào game, `Tools/Blender/`, `Tools/Mockup/troops/`, `Resources/Models/`, `Figures/` | `build-model` |
+| Bất kỳ model nào (lính, boss, công trình, tàu, cảnh, đảo), phối màu cho nó, đường đưa mockup vào game, `Tools/Blender/`, `Tools/Mockup/troops/`, `Resources/Models/`, `Figures/` | `build-model` |
 | Đô đốc: ngoại hình, tư thế, đồ cầm, bàn, idle, đứng lên ngồi xuống, đưa vào game (`admirals.html`, `admirals.py`, `AdmiralFigure`) | `build-admiral` (và `build-model`) |
 | User đưa ảnh tham khảo để dựng hay sửa nhân vật, trang phục, đồ | `figure-from-reference` |
 | Cảnh tĩnh (đảo, map, biển): tối ưu, cắt thứ không thấy (`cat-island.html`, `CatIsland.cs`) | `cut-unseen-geometry` |
@@ -38,6 +38,7 @@ Trước khi làm, chọn skill theo bảng này và đọc nó trước (hook `
 
 - **Không vá.** Nghiên cứu code có sẵn trước, làm ở mức hệ thống, tái sử dụng: dùng luôn → thêm tham số (mặc định giữ như cũ) → thêm phương thức mới cạnh cái cũ → mới làm hệ thống mới.
 - **Thứ lặp lại nhiều** (hiệu ứng, đạn, quân) đi qua pool của hệ thống, không tạo rồi hủy liên tục.
+- **Trang và popup** đều nằm trên một chồng của `UISystem`; sảnh chỉ là lớp dưới cùng. Back = đóng cái trên cùng; header, tài nguyên, menu là một cái dùng chung, đổi trang chỉ đổi nội dung. Không tự viết lịch sử, cache hay header riêng. Hook `.claude/hooks/ui-check.js` kiểm tra cuối mỗi lượt.
 - **UI chỉ có trong Unity Editor** (nút bỏ qua cốt truyện, nút thử) làm bằng `EditorUi`, trong `#if UNITY_EDITOR`, nhìn thô sơ để biết ngay là của editor. Cheat không đặt trên màn hình game mà nằm ở cửa sổ DogvsCat/Cheats.
 - **Gặp code vá, trùng lặp, sai tầng:** dễ sửa thì sửa ngay rồi báo; phức tạp thì báo người dùng để quyết, không im lặng bỏ qua.
 

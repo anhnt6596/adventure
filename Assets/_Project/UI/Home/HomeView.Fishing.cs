@@ -4,12 +4,11 @@ using UnityEngine.UIElements;
 // The fishing boat by the island: a tap on the boat or its label shows what the bucket holds, the next one takes it all.
 public partial class HomeView
 {
-    const int CoinsFlown = 5;
     BucketTag _bucket;
 
     void RaiseFisher()
     {
-        var page = _pages[Page.Battle].page;
+        var page = _island;
         if (_bucket == null)
         {
             page.Add(_bucket = new BucketTag(_config, TapBucket));
@@ -29,13 +28,13 @@ public partial class HomeView
     // The island, the camera going to where the card is at work there.
     internal void Visit(CardDef card)
     {
-        Show(Page.Battle);
+        ClosePages();
         if (_dogIsland) _dogIsland.Focus(card.kind == CardKind.Haggler ? DogIsland.Building.Chests : DogIsland.Building.Fishing);
     }
 
     void ShowBucket()
     {
-        if (_bucket == null || _cards == null || !_dogIsland || _page != Page.Battle) return;
+        if (_bucket == null || _cards == null || !_dogIsland || !_dogIsland.gameObject.activeSelf) return;
         var fisher = _cards.Fisher;
         if (fisher == null)
         {
@@ -75,14 +74,8 @@ public partial class HomeView
         {
             if (at >= held.Count) break;
             var prize = held[at];
-            var store = prize.kind switch
-            {
-                PrizeKind.DogCoin => (VisualElement)_coins,
-                PrizeKind.Gems => _gems,
-                _ => MenuButtonHere
-            };
-            for (int i = 0; i < (prize.kind == PrizeKind.DogCoin ? CoinsFlown : 1); i++)
-                PrizeFlight.Go(_root, PrizeIcon.Of(prize, _config), place, store, .07f * at + .06f * i);
+            var store = _header.StoreOf(prize.kind);
+            PrizeFlight.Go(_root, _config, prize, null, place, store, at);
             at++;
         }
         _bucket.Close();

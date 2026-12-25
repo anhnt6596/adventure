@@ -11,39 +11,39 @@ public static class Cat
     static readonly Color Shirt = new Color(0.4f, 0.42f, 0.46f);
     static readonly Color White = new Color(0.95f, 0.94f, 0.9f);
     static readonly Color EarPink = new Color(0.95f, 0.6f, 0.65f);
-    static readonly Color Nose = new Color(1f, 0.55f, 0.62f);
-    static readonly Color Eye = new Color(1f, 0.85f, 0.2f);
+    static readonly Color Nose = new Color(1f, 0.26f, 0.34f);
+    static readonly Color Eye = new Color(1f, 0.64f, 0.014f);
     static readonly Color Pupil = new Color(0.05f, 0.05f, 0.05f);
-    static readonly Color Wood = new Color(0.55f, 0.36f, 0.2f);
+    static readonly Color Wood = new Color(0.32f, 0.11f, 0.025f);
 
-    static readonly Color Ginger = new Color(0.95f, 0.6f, 0.25f);
-    static readonly Color GingerStripe = new Color(0.78f, 0.4f, 0.14f);
-    static readonly Color BellyCream = new Color(0.98f, 0.9f, 0.76f);
-    static readonly Color GreenEye = new Color(0.55f, 0.9f, 0.3f);
+    static readonly Color Ginger = new Color(0.89f, 0.29f, 0.027f);
+    static readonly Color GingerStripe = new Color(0.52f, 0.1f, 0.008f);
+    static readonly Color BellyCream = new Color(1f, 0.81f, 0.55f);
+    static readonly Color GreenEye = new Color(0.38f, 1f, 0.06f);
     const float TomGirth = 1.35f;
-    static readonly Color Black = new Color(0.16f, 0.16f, 0.19f);
+    static readonly Color Black = new Color(0.044f, 0.037f, 0.098f);
     internal static readonly Color BombBlack = new Color(0.03f, 0.03f, 0.035f);
     const float BombSize = 1.2f;       // the bomb against an ordinary cat's head
     internal const float BomberStature = 0.75f; // short enough that with the big bomb on top it stands an ordinary cat's height
-    static readonly Color BlueGrey = new Color(0.55f, 0.6f, 0.7f);
-    static readonly Color Leather = new Color(0.5f, 0.32f, 0.18f);
-    static readonly Color Lens = new Color(0.55f, 0.85f, 0.95f);
+    static readonly Color BlueGrey = new Color(0.05f, 0.18f, 0.6f);
+    static readonly Color Leather = new Color(0.32f, 0.093f, 0.019f);
+    static readonly Color Lens = new Color(0.078f, 0.64f, 1f);
     static readonly Color Feather = new Color(0.97f, 0.97f, 0.95f);
-    static readonly Color FeatherTip = new Color(0.82f, 0.84f, 0.88f);
+    static readonly Color FeatherTip = new Color(0.55f, 0.66f, 0.87f);
     const float WingBeat = 14f;        // radians a second
     const float WingSweep = 35f;
     const float Hover = 0.04f;         // up and down with the beat, in body heights
-    static readonly Color Vest = new Color(0.8f, 0.2f, 0.18f);
+    static readonly Color Vest = new Color(0.73f, 0.033f, 0.021f);
     static readonly Color FuseCap = new Color(0.45f, 0.46f, 0.5f);
     static readonly Color FuseCord = new Color(0.8f, 0.68f, 0.45f);
     static readonly Color FlameOuter = new Color(1f, 0.5f, 0.1f);
-    static readonly Color FlameInner = new Color(1f, 0.92f, 0.4f);
+    static readonly Color FlameInner = new Color(1f, 0.75f, 0.068f);
 
-    static readonly Color Slate = new Color(0.23f, 0.25f, 0.31f);
-    static readonly Color DarkShirt = new Color(0.1f, 0.1f, 0.125f);
-    static readonly Color Amber = new Color(1f, 0.68f, 0.05f);
-    static readonly Color Sisal = new Color(0.8f, 0.58f, 0.3f);
-    static readonly Color Board = new Color(0.34f, 0.15f, 0.06f);
+    static readonly Color Slate = new Color(0.048f, 0.12f, 0.34f);
+    static readonly Color DarkShirt = new Color(0.023f, 0.03f, 0.065f);
+    static readonly Color Amber = new Color(1f, 0.54f, 0.014f);
+    static readonly Color Sisal = new Color(0.58f, 0.23f, 0.056f);
+    static readonly Color Board = new Color(0.17f, 0.051f, 0.014f);
     const float MeleeGirth = 1.05f;
     static readonly Vector3 MeleeHead = new Vector3(0.5f, 0.36f, 0.4f);
     const float Swagger = 7f;   // degrees to each side
@@ -88,9 +88,9 @@ public static class Cat
     }
 
     static readonly Color Milk = new Color(0.97f, 0.95f, 0.9f);
-    static readonly Color Scarf = new Color(0.82f, 0.2f, 0.16f);
+    static readonly Color Scarf = new Color(0.73f, 0.032f, 0.019f);
     static readonly Color Ink = new Color(0.03f, 0.013f, 0.037f);
-    static readonly Color NoseBrown = new Color(0.3f, 0.12f, 0.14f);
+    static readonly Color NoseBrown = new Color(0.16f, 0.03f, 0.04f);
 
     // The opening's gunner (OceanStage.BuildKitten), block for block, facing +z. It has no limbs, only their empty
     // joints for the figure's own moves: it fights with its head, eyes shut.
@@ -165,10 +165,10 @@ public static class Cat
         f.Armor(TomGirth, plateFront: 0.13f * TomGirth + 0.1f, headWidth: 0.52f, headTop: 0.34f, headDepth: 0.4f);
     }
 
-    static readonly Color Robe = new Color(0.3f, 0.2f, 0.5f);
-    static readonly Color BroomStick = new Color(0.45f, 0.3f, 0.16f);
-    static readonly Color Straw = new Color(0.9f, 0.75f, 0.4f);
-    static readonly Color StrawBand = new Color(0.55f, 0.2f, 0.2f);
+    static readonly Color Robe = new Color(0.089f, 0.018f, 0.39f);
+    static readonly Color BroomStick = new Color(0.25f, 0.084f, 0.021f);
+    static readonly Color Straw = new Color(0.87f, 0.48f, 0.048f);
+    static readonly Color StrawBand = new Color(0.58f, 0.037f, 0.023f);
     const float BroomBob = 2.5f;       // radians a second
 
     // The witch: a black cat in a purple robe, the wizard's hat and a wand.
@@ -308,10 +308,10 @@ public static class Cat
     static readonly Color SilkShade = new Color(0.88f, 0.84f, 0.79f);
     static readonly Color Copper = new Color(1f, 0.58f, 0.15f);
     static readonly Color Brow = new Color(0.45f, 0.42f, 0.42f);
-    static readonly Color CrownGold = new Color(1f, 0.8f, 0.2f);
+    static readonly Color CrownGold = new Color(1f, 0.58f, 0.033f);
     static readonly Color Ruby = new Color(0.9f, 0.1f, 0.2f);
     static readonly Color Sapphire = new Color(0.2f, 0.4f, 0.95f);
-    static readonly Color Velvet = new Color(0.45f, 0.16f, 0.55f);
+    static readonly Color Velvet = new Color(0.19f, 0.025f, 0.42f);
     static readonly Color Ermine = new Color(0.98f, 0.98f, 0.96f);
     const float PersianGirth = 1.5f;
     const float PersianStature = 0.85f;

@@ -4,6 +4,12 @@
 <script src="ui-v2.js"></script>
 <link rel="stylesheet" href="energy.css">
 <script defer src="energy.js"></script>
+<link rel="stylesheet" href="prize.css">
+<link rel="stylesheet" href="item-popup.css">
+<link rel="stylesheet" href="screen-buttons.css">
+<script src="stage-data.js"></script>
+<script src="stage-wheel.js"></script>
+<script src="item-popup.js"></script>
 <script src="deck-data.js"></script>
 <script defer src="card-navigation.js"></script>
 <style>
@@ -15,24 +21,13 @@
   .abs { position:absolute; }
 
   /* page frame, same as menu.html */
-  .head { left:0; right:0; top:0; height:58px; background:#ffb347; border-bottom:3px solid #1b1b2a; box-shadow:inset 0 -3px 0 #d0811a; }
-  .title { left:16px; top:12px; font-size:24px; color:#36220e; letter-spacing:1px; }
   /* card cost (meat, amount on it like the card face) or the passive tag right after the name */
   .title { display:flex; align-items:center; gap:10px; }
   .ttag { position:relative; top:-2px; height:28px; padding:2px 10px 0; background:#fff1d0; border:2px solid #1b1b2a; border-radius:4px; box-shadow:inset 0 -2px 0 #d8c296; font-size:13px; color:#2e2416; letter-spacing:0; display:flex; align-items:center; }
   .tcost { position:relative; top:-3px; width:46px; height:46px; }
   .tcost img { width:100%; height:100%; }
   .tcost b { position:absolute; left:50%; top:52%; transform:translate(-50%,-50%); font-weight:normal; font-size:17px; line-height:1; color:#fff8ef; -webkit-text-stroke:3.5px #1b1b2a; paint-order:stroke fill; }
-  .cur { right:10px; top:10px; display:flex; gap:8px; align-items:center; }
-  .pill { height:32px; display:flex; align-items:center; gap:5px; padding:1px 4px 0 4px; background:#fff1d0; border:2px solid #1b1b2a; border-radius:4px; box-shadow:inset 0 -2px 0 #d8c296; color:#2e2416; font-size:14px; }
-  .pill img { width:24px; height:24px; }
-  .pill .v { padding:0 2px; }
-  .plus { width:20px; height:20px; background:#3fc94a; border:2px solid #1b1b2a; border-radius:3px; box-shadow:inset 0 -2px 0 #238a2c; color:#f3fdea; font-size:13px; display:flex; align-items:center; justify-content:center; padding-bottom:1px; }
   .b { display:flex; align-items:center; justify-content:center; border:3px solid #1b1b2a; border-radius:4px; background:#4a9cff; box-shadow:inset 0 -3px 0 #2a62c0; }
-  .menu { width:40px; height:40px; flex-direction:column; gap:4px; }
-  .menu i { display:block; width:20px; height:3.5px; background:#f2f7ff; border-radius:1px; }
-  .cornerback { right:0; bottom:0; z-index:5; width:84px; height:70px; background:#4a9cff; border-top:3px solid #1b1b2a; border-left:3px solid #1b1b2a; border-top-left-radius:14px; box-shadow:inset 0 -3px 0 #2a62c0; display:flex; align-items:center; justify-content:center; padding:0 0 3px 2px; }
-  .cornerback img { width:46px; height:46px; }
   .cell { position:relative; display:flex; flex-direction:column; align-items:center; }
   .tc { zoom:1; width:112px; height:140px; position:relative; background:var(--fr); border:3px solid #1b1b2a; border-radius:3px; padding:4px 4px 5px; box-shadow:inset 0 -3px 0 var(--dk); }
   .tc * { font-family:"Arial Black","Segoe UI Black",Impact,sans-serif; }
@@ -127,7 +122,8 @@
   .sm { height:36px; padding:2px 10px 0; font-size:13px; }
   .slots { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px 16px; margin:16px 8px 8px; }
   .slot { position:relative; aspect-ratio:1; display:flex; align-items:center; justify-content:center; background:#e9dcbc; border:3px solid #b7a67e; border-radius:6px; font-size:62px; }
-  .slot.have { cursor:pointer; }
+  .slot.have, .slot.miss { cursor:pointer; }
+  .slot[data-item] > span:first-child img { display:block; width:66px; height:66px; }
   .slot.on { background:#bcd9ff; border-color:#1b1b2a; box-shadow:inset 0 -4px 0 #8fb6ea; }
   /* a dark veil over the item not yet in, with the action centred on it: "+" Equip when the player has it, arrow Find when not */
   .slot .act { position:absolute; inset:0; border-radius:3px; background:rgba(18,20,38,.55); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; }
@@ -165,8 +161,8 @@
         <div class="slot on"><span>🧣</span></div>
         <div class="slot on"><span>👟</span></div>
         <div class="slot have"><span>🎀</span><span class="act"><i><img src="icons/plus.svg"></i><u>LẮP</u></span></div>
-        <div class="slot miss"><span>🔔</span><span class="act"><i><img src="icons/arrow-right.svg"></i><u>TÌM</u></span></div>
-        <div class="slot miss"><span>🎩</span><span class="act"><i><img src="icons/arrow-right.svg"></i><u>TÌM</u></span></div>
+        <div class="slot miss" data-item="frisbee"><span><img src="icons/frisbee.svg" alt=""></span><span class="act"><i><img src="icons/arrow-right.svg"></i><u>TÌM</u></span></div>
+        <div class="slot miss" data-item="slipper"><span><img src="icons/slipper.svg" alt=""></span><span class="act"><i><img src="icons/arrow-right.svg"></i><u>TÌM</u></span></div>
       </div></div>
   </div>
 </div>
@@ -272,6 +268,11 @@ document.querySelectorAll('.tp[data-t=gear]').forEach(tp => {
     if (!tp.querySelector('.slot:not(.on)')) tp.insertAdjacentHTML('beforeend', '<div class="b green wide hype">THĂNG BẬC</div>');
   });
 });
+// FIND: the item, where it drops and what it is made of; a stage there leads to it on the map
+document.querySelectorAll('.slot.miss[data-item]').forEach(sl => sl.onclick = () => openItemPopup(sl.closest('.stage'), {
+  id: sl.dataset.item, english: sl.closest('.stage').lang === 'en',
+  go: (stage, item) => window.goPage?.('stage-map', '&stage=' + stage + '&item=' + item)
+}));
 document.querySelectorAll('.stage').forEach(st => st.querySelectorAll('.tab').forEach(t => t.onclick = () => {
   st.querySelectorAll('.tab,.tp').forEach(e => e.classList.toggle('on', e.dataset.t === t.dataset.t));
 }));

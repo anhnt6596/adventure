@@ -46,6 +46,23 @@ Not: a new class that makes its own objects. Ask, in this order:
 The same questions hold for everything else. Damage in an area was once written out four times in four files, each
 new skill copying the last; it is `Harm.Area` now.
 
+### Before opening, closing or stacking anything on a screen
+
+Every page and popup lies on `UISystem`'s one stack, and the lobby (`HomeView`) is only what is under it all. From that
+the rest follows, so none of it is ever written again:
+
+- **Back** closes the topmost. No history, no "return to": the page under it is still there, as it was left.
+- **Kept**: `Show<T>()` builds a page once. No cache of your own, no rebuilding on opening.
+- **Changing pages changes the content only**: header, resources and menu are one object, handed to the page in front.
+- **One look**: a window is `Kit.Popup(title, body, close)`, which brings its frame, title, red X, dimmer and opening. A window
+  never draws a frame of its own, nor a "Close" button at its foot. A style of the shared header or frame is set once, in
+  `Kit.uss`, never again for one kind of page.
+- A new page is a `FullPage` with its own UXML and its line in `UI Registry.asset`, never a part of the lobby shown and
+  hidden. One that is not on the stack yet is moved onto it; do not write around it.
+
+`.claude/hooks/ui-check.js` looks for this at the end of each turn; by hand: `node .claude/hooks/ui-check.js --all`.
+A new rule of the UI system gets its line there too.
+
 ### Before drawing anything on a screen
 
 Open the demo of that screen (`Docs/ui-mockups/`) and its section in `Docs/design/UI_DESIGN.md`, and look for the shared
@@ -122,13 +139,34 @@ a patch. Remove the cause:
 | Pointing at a button without forcing it | `GuideArrow` |
 | What the player could do now to be stronger | `PowerTip.Best`; `CardPopup.Bind(tip:)` opens on it |
 | A 3D model inside the UI | `ModelView` for a card, turned by dragging; `ModelStudio` for any other picture filmed live |
+| A prize just won going to where it is kept (its count, else the menu) | `PrizeFlight.Go(host, config, prize, …)`; in a page the store is `PageHeader.StoreOf`. Never a toast |
 | A chest drawn in the UI | `ChestPicture`, its lid opening |
+| Words that jump up and go by themselves (why not) | `Toast.Show(this, text)`; never for what was won (`PrizeFlight`), never a label of the screen's own |
+| A level's name for the player ("2-6"), its chapter | `CardBattleConfig.LevelCode`, `ChapterOf`; whether it was won: `CardCollection.Won` |
+| What winning a level gives, as tiles | `StageRewards.Of` |
+| Sending the player to a level, for an item or a card | `HomeView.OpenMap(level, id)` |
+| A UI icon as a picture | drawn in `Docs/ui-mockups/icons/`, exported by `Tools/Mockup/ui_icons.mjs`: all in one frame, centred |
+| Choosing the admirals taken along | `AdmiralPicker` |
+| Anything else that plays once as it opens | `Kit.Play(on, seconds, step)`: seen from its start even when the screen is slow to come up |
+| A full-screen page | `FullPage` with its UXML, opened with `UISystem.Show<T>()`: kept once built. Never `new` each time, never its own header |
+| The resources and the menu button at the top | the lobby's one `PageHeader`; a page only tells it what it reads (`Title`, `Shown`...). Never `new PageHeader` |
+| A corner's radius | 8, 14, 20 or 28 by the thing's size (UI_DESIGN, "Corners"); inside a border: the outer less the border |
+| A popup window | `Kit.Popup`: frame, title, X, dimmer and opening. Only a full-screen moment (`LevelUpPopup`) is made otherwise |
+| Back to the lobby from a battle, on a page | `HomeView.RequestDeckOnReturn`, `RequestMapOnReturn`; the map turns to a level just opened by itself |
+| How fast a drag turns the lobby's island | `DogIsland`: `NearTurn`, `FarTurn` (degrees for the screen's whole width), `MostRunOn` once let go |
 | A two-way setting in a popup | `Kit.Choice` |
 | A button on screen for the Unity editor only | `EditorUi`, inside `#if UNITY_EDITOR`: crude on purpose, never `Kit` |
-| A view the player drags: running on when let go | `DragGlide` |
+| A view the player drags: running on when let go | `DragGlide`; what turns gives `Drag` the most it may run on, or a quick flick spins it |
 | Testing it | the feature's window under DogvsCat/Cheats |
 
 When a system is added, or one here changes, change this table in the same pass.
+
+## Before writing a new mechanism
+
+A history, a cache, a second copy of a shared thing, a flag that remembers what to put back: say in one sentence what it is
+for and ask whether the system does that already once the thing is where it belongs. The lobby's back button was given a
+history of pages, when two pages only had to be moved onto `UISystem`'s stack; the history then replayed their opening. If
+the mechanism is there because something stands outside the system, bring that thing in and write no mechanism.
 
 ## When the user corrects the same thing twice
 

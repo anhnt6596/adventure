@@ -11,5 +11,5 @@ public sealed class PlayLevelTutorial : HomeGuide
 
     protected override (VisualElement, string) Next() => Home.OnBattlePage
         ? (Home.PlayButton, "guide.level.play")
-        : (Home.BattleTab, "guide.level.battle");
+        : (Home.BackButtonHere, "guide.level.battle");
 }

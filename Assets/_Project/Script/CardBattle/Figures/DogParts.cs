@@ -9,8 +9,8 @@ static class DogParts
     internal static readonly Color Red = new Color(0.72f, 0.05f, 0.035f), RedDark = new Color(0.42f, 0.025f, 0.02f);
     internal static readonly Color Brass = new Color(0.9f, 0.52f, 0.1f), Leather = new Color(0.25f, 0.1f, 0.035f);
     internal static readonly Color Paper = new Color(0.93f, 0.76f, 0.46f), PaperDark = new Color(0.66f, 0.43f, 0.19f);
-    internal static readonly Color Mouth = new Color(0.36f, 0.03f, 0.04f), Tongue = new Color(0.95f, 0.3f, 0.33f);
-    internal static readonly Color Glass = new Color(0.25f, 0.7f, 0.85f), Navy = new Color(0.025f, 0.06f, 0.18f);
+    internal static readonly Color Mouth = new Color(0.36f, 0.03f, 0.04f), Tongue = new Color(0.89f, 0.091f, 0.13f);
+    internal static readonly Color Glass = new Color(0.11f, 0.58f, 0.87f), Navy = new Color(0.025f, 0.06f, 0.18f);
 
     internal static void B(BlockFigure f, Transform on, float x, float y, float z, float w, float h, float d, Color c,
                   float rx = 0f, float ry = 0f, float rz = 0f) =>

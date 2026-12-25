@@ -441,10 +441,11 @@ public class BattleWorld
     }
 
     // The same from something long brought down flat, lying from one spot to the other.
+    const float LongWide = BattleField.Side * 0.9f;      // a touch less than what it hurts, a square: to be hit is never a surprise
     const float LongCracks = BattleField.Side * 0.35f;   // how far its cracks reach
     public void LandHeavyBlow(Vector3 at, Vector3 from, Vector3 to)
     {
-        GroundScar.Show(from, to, BattleField.Slam.x, LongCracks);
+        GroundScar.Show(from, to, LongWide, LongCracks);
         Jolt(at);
     }
 

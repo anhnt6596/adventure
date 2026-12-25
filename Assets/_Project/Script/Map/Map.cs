@@ -8,7 +8,7 @@ public class Map : MonoBehaviour
     [FormerlySerializedAs("gates")]
     [SerializeField] SpawnPoint[] spawnPoints;
 
-    [Tooltip("How this place is lit across a day. Leave empty to use the scene's default (GameScope) — set " +
+    [Tooltip("How this place is lit across a day. Leave empty to use the scene's default (CardBattleScope) — set " +
              "it only when this map wants its own look: a cave that never gets bright, an arena with a " +
              "longer night.")]
     [SerializeField] DayLightConfig lighting;

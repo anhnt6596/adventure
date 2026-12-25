@@ -14,10 +14,10 @@ public struct DragGlide
     // As if let go at this speed, a second.
     public void Release(Vector3 speed) => _speed = speed;
 
-    // While held: how far it was dragged this frame, nothing included.
-    public void Drag(Vector3 step, float dt)
+    // While held: how far it was dragged this frame, nothing included. most: the furthest it may run on once let go.
+    public void Drag(Vector3 step, float dt, float most = float.PositiveInfinity)
     {
-        if (dt > 0f) _speed = Vector3.Lerp(_speed, step / dt, Sampling);
+        if (dt > 0f) _speed = Vector3.ClampMagnitude(Vector3.Lerp(_speed, step / dt, Sampling), most * Damping);
     }
 
     // While let go: how far it runs on this frame.

@@ -12,11 +12,12 @@ using UnityEngine.UIElements;
 //
 // UXML/USS live next to this file and MUST be named CardPopup.* (the registry matches by file name). Fed with Bind
 // after Show.
-public class CardPopup : BasePopup
+public class CardPopup : BasePopup, IUnderHeader
 {
     const long BubbleMs = 2000;
 
-    protected override EffectType AppearFx => EffectType.Fade;
+    protected override EffectType AppearFx => EffectType.None;   // it opens as every full page: Kit.OpenPage
+    protected override EffectType DisappearFx => EffectType.None;
     protected override bool CloseWhenClickBackground => false;
 
     readonly VisualElement _page, _rank, _stars, _levelRow, _stats, _levelActions, _bubble, _slots, _gearActions;
@@ -32,7 +33,8 @@ public class CardPopup : BasePopup
     readonly Button _visit;   // to the card at work on the island
     readonly Image _picture, _face;
     readonly ModelView _model;
-    readonly PageHeader _header;
+    PageHeader _header;   // the lobby's
+    PageHeader _spare;    // after a battle, where there is no lobby to have it from
     IVisualElementScheduledItem _bubbleHide;
     bool _gearShown;
 
@@ -87,15 +89,6 @@ public class CardPopup : BasePopup
         _levelScroll = root.Q<ScrollView>("level-scroll");
         Kit.Swipe(_levelScroll);
 
-        _header = new PageHeader("", () => { if (_cards != null) _uiSystem.ShowIn(Root, new EnergyPopup(_cards)); },
-            () => { if (_cards != null) _uiSystem.ShowIn(Root, new FreeGemsPopup(_cards, _config, _header.Purse)); });
-        _header.Q<Button>(className: "menu-button").clicked += () =>
-        {
-            if (HomeView.Current == null) return;
-            Close();
-            HomeView.Current?.OpenLobbyMenu();
-        };
-        _page.Add(_header);
         _page.Add(Kit.CornerBack(Close));
         _previous = AddArrow(-1);
         _next = AddArrow(1);
@@ -138,14 +131,35 @@ public class CardPopup : BasePopup
         _levelScroll.scrollOffset = Vector2.zero;
         _cards = cards;
         _config = config;
-        _header.Q<Button>(className: "menu-button").style.display =
-            HomeView.Current == null ? DisplayStyle.None : DisplayStyle.Flex;
+        if (HomeView.Current == null) Take(_spare ??= SpareHeader());
         _tip = tip;
         _before = Standing();
         _gearShown = GearTip;
         _bubble.RemoveFromClassList("detail__bubble--shown");
         _cards.Changed += Refresh;
         Refresh();
+        Kit.OpenPage(_page);
+    }
+
+    public bool HasHeader => true;
+
+    public void Take(PageHeader header)
+    {
+        if (header != _spare) _spare?.RemoveFromHierarchy();
+        _header = header;
+        header.Fill("");
+        _page.Add(header);
+        _page.Query<GuideArrow>().ForEach(arrow => arrow.BringToFront());
+        if (_cards != null && _card != null) ShowTitle();
+    }
+
+    PageHeader SpareHeader()
+    {
+        var header = new PageHeader("", () => _uiSystem.ShowIn(Root, new EnergyPopup(_cards)),
+            () => _uiSystem.ShowIn(Root, new CoinPopup(_cards, _config, _uiSystem)),
+            () => _uiSystem.ShowIn(Root, new FreeGemsPopup(_cards, _config, _header.Purse)));
+        header.Q<Button>(className: "menu-button").style.display = DisplayStyle.None;
+        return header;
     }
 
     TipKind _tip;
@@ -310,9 +324,9 @@ public class CardPopup : BasePopup
         if (!owned || _cards.NextRankShards(_card, out _))
         {
             var card = _card;
-            var more = Kit.FlatButton("+", () => _page.Add(new ItemSources(_cards, _config, card, Fight(), HomeView.Current == null ? null : () =>
+            var more = Kit.FlatButton("+", () => _uiSystem.ShowIn(_page, new ItemSources(_uiSystem, _cards, _config, card, Fight(), HomeView.Current == null ? null : () =>
             {
-                Close();
+                _page.Q("item-sources")?.RemoveFromHierarchy();
                 HomeView.Current?.OpenShop();
             })));
             more.AddToClassList("detail__more");
@@ -521,13 +535,13 @@ public class CardPopup : BasePopup
         _gearActions.Add(promote);
     }
 
-    void ShowSources(string id) => _page.Add(new ItemSources(_cards, _config, id, OpenCoins, Fight()));
+    void ShowSources(string id) => _uiSystem.ShowIn(_page, new ItemSources(_uiSystem, _cards, _config, id, OpenCoins, Fight()));
 
-    // From here to getting ready for a level; null away from home, where there is no going to one.
-    Action<int> Fight() => HomeView.Current == null ? null : level =>
+    // From here to a level on the map; null away from home, where there is no going to one.
+    Action<int, string> Fight() => HomeView.Current == null ? null : (level, id) =>
     {
-        Close();
-        HomeView.Current?.PrepareFor(level);
+        _page.Q("item-sources")?.RemoveFromHierarchy();
+        HomeView.Current?.OpenMap(level, id);
     };
 
     void ShowTab(bool gear)

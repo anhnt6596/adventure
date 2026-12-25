@@ -1,14 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The fisher aboard his boat near the home island (DogIsland, Building.Fishing): the ship's own fisher (Dog.Fisher) at the
-// rail with a big bucket beside him, the treasure in it as high as the bucket is full. While there is any he pulls up one
+// The fisher aboard his boat off the home island (DogIsland, Building.Fishing): the ship's own fisher (Dog.Fisher) in the
+// bow with a big bucket beside him, the treasure in it as high as the bucket is full. While there is any he pulls up one
 // of its kinds every few seconds; with an empty bucket he only waits, his line in the water.
 public sealed class FishingBoat : MonoBehaviour
 {
     // In the boat's frame, as island.js draws her: the deck's top, the water, and the two on the deck.
-    const float Deck = .3f, Water = .04f;
-    static readonly Vector3 Seat = new(-.2f, Deck, .4f), BucketAt = new(-.15f, Deck, -.62f), Outward = new(1f, 0f, .2f);
+    const float Deck = .38f, Water = .04f;
+    static readonly Vector3 Seat = new(-.35f, Deck, -.95f), BucketAt = new(.48f, Deck, -.62f), Outward = new(-.24f, 0f, -.97f);
     const float BucketScale = 1.2f;       // against the ship's own: it is what the player taps
     const float RestMin = 3f, RestMax = 7f;
     static readonly Color Gold = new(1f, .76f, .2f), GoldDark = new(.85f, .5f, .1f), CardBack = new(.16f, .47f, .81f),

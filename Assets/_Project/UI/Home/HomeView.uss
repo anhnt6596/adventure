@@ -10,55 +10,25 @@
 
 /* The island is drawn into it (DogIsland); the sea's colour until then. */
 .lobby-island {
+    flex-grow: 1;
     background-size: 100% 100%;
     background-color: #7cc8ec;
 }
 
 /* While anything is open over the lobby its controls are gone, at once; they slide back in from their own edge of the
    screen. For a scene on the island they slide off too. The labels hang on the buildings and only fade. */
-.lobby-wallet, .captain, .lobby-actions, .island-tag {
+.page-header--bare, .captain, .lobby-actions, .island-tag {
     transition-property: translate, opacity;
     transition-duration: 0.3s;
     transition-timing-function: ease-in-out;
 }
 .home--scene .island-tag, .home--covered .island-tag { opacity: 0; }
-.home--scene .lobby-wallet, .home--covered .lobby-wallet { translate: 0 -200%; opacity: 0; }
+.home--scene .page-header--bare, .home--covered .page-header--bare { translate: 0 -200%; opacity: 0; }
 .home--scene .captain, .home--covered .captain { translate: -120% 0; opacity: 0; }
 .home--scene .lobby-actions, .home--covered .lobby-actions { translate: 120% 0; opacity: 0; }
-.home--covered .lobby-wallet, .home--covered .captain, .home--covered .lobby-actions, .home--covered .island-tag { transition-duration: 0s; }
-.home--covered .lobby-wallet--paid { translate: 0 0; opacity: 1; }
+.home--covered .page-header--bare, .home--covered .captain, .home--covered .lobby-actions, .home--covered .island-tag { transition-duration: 0s; }
+.home--covered .page-header--paid { translate: 0 0; opacity: 1; }
 
-.lobby-wallet {
-    position: absolute;
-    top: 20px;
-    right: 20px;
-    flex-direction: row;
-    align-items: center;
-}
-.lobby-wallet .pill { margin: 0 16px 0 0; }
-.lobby-plus {
-    margin: 0;
-    padding: 0;
-    width: 40px;
-    height: 40px;
-    border-width: 4px;
-    border-color: #1b1b2a;
-    border-radius: 7px;
-    background-color: #3fc94a;
-    color: white;
-    font-size: 26px;
-    -unity-text-align: middle-center;
-}
-.refill-time {
-    position: absolute;
-    top: 58px;
-    color: white;
-    font-size: 22px;
-    align-self: center;
-    -unity-text-outline-width: 3px;
-    -unity-text-outline-color: #1b1b2a;
-}
-.lobby-wallet .pill:active { background-color: #ffda93; }
 
 .island-tag {
     position: absolute;
@@ -71,7 +41,7 @@
     background-color: #fff1d0;
     border-width: 4px;
     border-color: #402339;
-    border-radius: 16px;
+    border-radius: 14px;
     overflow: visible;
 }
 .island-tag:hover { background-color: #fffbe6; }
@@ -117,7 +87,7 @@
     background-color: #fff1d0;
     border-width: 5px;
     border-color: #402339;
-    border-radius: 26px;
+    border-radius: 28px;
 }
 #bucket-title { margin: 0 0 12px; padding: 0; font-size: 32px; color: #653a22; }
 .bucket-bubble__row { flex-direction: row; flex-wrap: wrap; justify-content: center; }
@@ -125,7 +95,7 @@
 .bucket-bubble .reward-slot--shard { padding: 5px 5px 13px 5px; }
 .bucket-bubble .reward-slot__strip { border-bottom-width: 9px; border-bottom-left-radius: 15px; border-bottom-right-radius: 15px; }
 .bucket-bubble .reward-slot__picture { width: 74px; height: 74px; }
-.bucket-bubble .reward-slot--shard .reward-slot__picture { width: 100%; height: 100%; border-width: 3px; border-radius: 12px; }
+.bucket-bubble .reward-slot--shard .reward-slot__picture { width: 100%; height: 100%; border-width: 3px; border-radius: 14px; }
 .bucket-bubble .reward-slot__count { font-size: 30px; bottom: -10px; -unity-text-outline-width: 4px; text-shadow: 0 3px 0 #291831; }
 .bucket-bubble__hint { margin: 0; padding: 0; font-size: 27px; color: #653a22; white-space: normal; -unity-text-align: middle-center; }
 
@@ -136,10 +106,10 @@
 #tab-shop { left: 33%; top: 37%; }
 .menu-wheel { background-image: url("../Icons/menu-wheel.svg"); }
 .menu-chest { background-image: url("../Icons/menu-chest.svg"); }
-.menu-cards { background-image: url("../Icons/menu-cards.svg"); }
-.menu-bag { background-image: url("../Icons/menu-bag.svg"); }
-.menu-quest { background-image: url("../Icons/menu-quest.svg"); }
-.menu-trophy { background-image: url("../Icons/menu-trophy.svg"); }
+.menu-cards { background-image: url("../Icons/menu-cards.png"); }
+.menu-bag { background-image: url("../Icons/menu-bag.png"); }
+.menu-quest { background-image: url("../Icons/menu-quest.png"); }
+.menu-trophy { background-image: url("../Icons/menu-trophy.png"); }
 
 .lobby-badge {
     position: absolute;
@@ -156,10 +126,10 @@
     -unity-text-outline-color: #6b1230;
     -unity-text-align: middle-center;
 }
-/* its middle on the disc's rim */
-.ring-disc .lobby-badge { right: -5px; top: -5px; width: 48px; height: 48px; }
+/* its middle on the disc's edge */
+.ring-disc .lobby-badge { right: 7px; top: 7px; width: 42px; height: 42px; }
 
-/* The balloon's gems for ads, and the lookout's map */
+/* The balloon's gems for ads */
 .free-gems { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
 .free-gems .kit-popup { width: 700px; }
 .free-gems .free-gems__body { min-height: 0; padding: 32px 40px 36px; align-items: center; }
@@ -170,7 +140,7 @@
     background-color: #ffdf9f;
     border-width: 5px;
     border-color: #8a4d2c;
-    border-radius: 24px;
+    border-radius: 28px;
 }
 .free-gems__prize > .icon--gem { width: 180px; height: 180px; }
 .free-gems__amount {
@@ -201,10 +171,6 @@
     -unity-background-scale-mode: scale-to-fit;
 }
 .free-gems__label { margin: 0; padding: 0; }
-.prize-flight { position: absolute; width: 90px; height: 90px; translate: -50% -50%; }
-.kit-dimmer .lookout-map { min-height: 0; padding: 36px; align-items: center; }
-.lookout-map > .chart-icon { width: 330px; height: 330px; }
-.lookout-map > Label { font-size: 42px; color: #552515; }
 
 .captain {
     position: absolute;
@@ -286,12 +252,12 @@
     height: 160px;
     padding: 0 0 6px 0;
     color: #fff8ef;
-    border-radius: 18px;
+    border-radius: 20px;
     overflow: hidden;
     -unity-text-outline-color: #1b1b2a;
     -unity-text-outline-width: 5px;
 }
-.lobby-play .btn__strip { border-bottom-width: 10px; border-radius: 8px; }
+.lobby-play .btn__strip { border-bottom-width: 10px; border-radius: 14px; }
 .lobby-play:disabled { opacity: 0.68; }
 .lobby-stage, .lobby-battle {
     flex-direction: row;
@@ -328,60 +294,46 @@
     justify-content: center;
 }
 .lobby-overlay.lobby-open { display: flex; }
-.map-board {
-    align-items: center;
-    padding: 44px 52px;
-    background-color: #28426a;
-    border-color: #1b1b2a;
-    border-width: 6px;
-    border-radius: 24px;
-}
-.map-board .level-path { margin: 22px 0 50px 0; }
-.map-board .hint { font-size: 24px; }
-.map-actions { flex-direction: row; justify-content: center; margin-top: 12px; }
-.map-board .cheats { margin-top: 20px; }
-.map-board .deck-tab { height: 54px; font-size: 23px; }
-.lobby-back, .cards-page > .corner-back {
-    background-image: url("../Icons/back.svg");
-    background-size: 92px 92px;
-    background-position: center;
-    background-repeat: no-repeat;
-}
+/* The ring opens in the corner, out of the menu button; from the castle, in the middle of the screen. */
+.quick-nav { align-items: flex-end; justify-content: flex-start; padding: 20px; }
+.quick-nav--middle { align-items: center; justify-content: center; }
 .quick-ring {
     width: 760px;
     height: 760px;
     align-items: center;
     justify-content: center;
+    transform-origin: 702px 35px;   /* the menu button's middle */
 }
+.quick-nav--middle .quick-ring { transform-origin: center; }
+/* The band and its two edges are one picture, so no seam shows between them. */
 .ring-band {
     position: absolute;
-    width: 760px;
-    height: 760px;
-    border-width: 220px;
-    border-color: rgba(34, 33, 60, 0.93);
-    border-radius: 380px;
+    left: -8px;
+    top: -8px;
+    width: 776px;
+    height: 776px;
+    background-image: url("../Icons/menu-ring.png");
 }
 .ring-bone {
-    width: 250px;
-    height: 125px;
-    background-image: url("../Icons/bone.svg");
+    width: 238px;
+    height: 138px;
+    background-image: url("../Icons/bone-plain.png");
     -unity-background-scale-mode: scale-to-fit;
 }
 .empty-slot {
     position: absolute;
-    width: 140px;
-    height: 140px;
-    background-color: rgba(16, 14, 36, 0.18);
-    border-width: 4px;
-    border-color: rgba(255, 244, 214, 0.16);
-    border-radius: 70px;
-}
-.empty-left { left: 76px; top: 175px; }
-.empty-right { right: 76px; top: 175px; }
-.ring-item {
-    position: absolute;
     width: 168px;
     height: 168px;
+    background-color: rgba(255, 255, 255, 0.06);
+    border-radius: 84px;
+}
+/* The six places stand 258 from the middle, evenly round it. */
+.empty-left { left: 72.6px; top: 167px; }
+.empty-right { left: 519.4px; top: 167px; }
+.ring-item {
+    position: absolute;
+    width: 188px;
+    height: 188px;
     padding: 0;
     margin: 0;
     border-width: 0;
@@ -390,132 +342,51 @@
     justify-content: center;
     overflow: visible;
 }
-/* in the middle of the band, evenly round it */
-#tab-cards { left: 296px; top: 26px; }
-#bag { left: 296px; top: 566px; }
-#quests { left: 530px; top: 431px; }
-#achievements { left: 62px; top: 431px; }
+#tab-cards { left: 286px; top: 28px; }
+#bag { left: 286px; top: 544px; }
+#quests { left: 509.4px; top: 415px; }
+#achievements { left: 62.6px; top: 415px; }
 .ring-disc {
-    width: 168px;
-    height: 168px;
+    width: 188px;
+    height: 188px;
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    border-radius: 84px;
-    border-color: #402339;
-    border-width: 6px;
-    background-color: #ffdf99;
+    border-radius: 94px;
+    background-color: #434272;
 }
-.ring-item:hover .ring-disc { background-color: #fffbe6; translate: 0 -4px; }
+.ring-item:hover .ring-disc { background-color: #4b4a7e; translate: 0 -4px; }
 .ring-item:active .ring-disc { translate: 0 4px; }
 .ring-icon {
-    width: 130px;
-    height: 130px;
+    width: 145px;
+    height: 145px;
     -unity-background-scale-mode: scale-to-fit;
 }
-
-.cheats {
-    flex-direction: row;
-    flex-wrap: wrap;
+/* over the disc's lower edge */
+.ring-name {
+    position: absolute;
+    top: 172px;
+    left: -60px;
+    right: -60px;
+    height: 36px;
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+    font-size: 28px;
+    color: #fff5d6;
+    -unity-text-outline-width: 5px;
+    -unity-text-outline-color: #1b1a33;
 }
 
 /* ---- pages, one at a time between the bars ---- */
-.page {
-    flex-grow: 1;
-    display: none;
-}
-
-.page--shown {
-    display: flex;
-}
-
-.game-title {
-    font-size: 48px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-    margin-bottom: 30px;
-    -unity-text-outline-width: 2px;
-    -unity-text-outline-color: rgb(14, 27, 51);
-}
-
-.hint {
-    font-size: 16px;
-    color: rgb(204, 220, 245);
-    margin: 4px 0 16px 0;
-}
-
-/* ---- the stage: its levels in a row of round stops joined by a track ---- */
-.level-path {
-    flex-direction: row;
-    align-items: center;
-    margin-bottom: 18px;
-}
-
-.level-node {
-    width: 58px;
-    height: 58px;
-    margin: 0;
-    padding: 0;
-    font-size: 22px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-    -unity-text-outline-width: 1px;
-    -unity-text-outline-color: rgba(0, 0, 0, 0.5);
-    background-color: rgb(70, 160, 95);
-    border-width: 0;
-    border-bottom-width: 5px;
-    border-color: rgb(40, 110, 60);
-    border-radius: 29px;
-}
-
-.level-node--cleared {
-    background-color: rgb(255, 179, 26);
-    border-color: rgb(204, 115, 0);
-}
-
-.level-node--locked {
-    background-color: rgb(70, 80, 100);
-    border-color: rgb(45, 52, 68);
-    color: rgb(140, 150, 170);
-}
-
-.level-node--picked {
-    scale: 1.18 1.18;
-    border-top-width: 3px;
-    border-left-width: 3px;
-    border-right-width: 3px;
-    border-color: rgb(255, 255, 255);
-}
-
-.level-link {
-    width: 22px;
-    height: 8px;
-    background-color: rgba(255, 255, 255, 0.25);
-}
-
-.level-link--open {
-    background-color: rgb(255, 204, 51);
-}
-
-.level-name {
-    font-size: 26px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-    margin-bottom: 4px;
-}
-
-.deck-strip {
-    flex-direction: row;
-    margin-bottom: 26px;
-}
-
 .section-note {
     font-size: 16px;
     color: rgb(204, 220, 245);
 }
 
 /* ---- the Shop page: a row of chests for sale ---- */
-.page--shop { align-items: center; justify-content: center; }
+.shop-page { align-items: center; justify-content: center; }
 .shop-grid { flex-direction: row; justify-content: center; }
 .offer {
     width: 560px;
@@ -527,10 +398,10 @@
     border-width: 6px;
     border-bottom-width: 14px;
     border-color: #643322;
-    border-radius: 36px;
+    border-radius: 28px;
 }
 .offer__name { margin: 0; padding: 0; font-size: 50px; color: #552515; white-space: normal; -unity-text-align: middle-center; }
-.offer__show { flex-grow: 1; align-self: stretch; margin: 16px 0; align-items: center; justify-content: center; background-color: #ffcf73; border-width: 5px; border-color: #c98a4b; border-radius: 26px; overflow: hidden; }
+.offer__show { flex-grow: 1; align-self: stretch; margin: 16px 0; align-items: center; justify-content: center; background-color: #ffcf73; border-width: 5px; border-color: #c98a4b; border-radius: 20px; overflow: hidden; }
 .offer__light { position: absolute; width: 620px; height: 460px; -unity-background-image-tint-color: rgba(255, 252, 225, 0.9); }
 .offer__pile { width: 480px; height: 400px; }
 .offer__pile .chest-picture { position: absolute; }
@@ -564,7 +435,7 @@
     background-color: rgba(255, 255, 255, 0.06);
     border-width: 2px;
     border-color: rgb(36, 45, 69);
-    border-radius: 10px;
+    border-radius: 14px;
 }
 
 .goal--ready {
@@ -591,7 +462,7 @@
 .goal__bar {
     height: 20px;
     background-color: rgba(0, 0, 0, 0.35);
-    border-radius: 6px;
+    border-radius: 8px;
     overflow: hidden;
     justify-content: center;
 }
@@ -625,46 +496,14 @@
     color: rgb(255, 255, 255);
     background-color: rgb(60, 160, 80);
     border-width: 0;
-    border-radius: 10px;
+    border-radius: 14px;
 }
-
-/* ---- level-up popup ---- */
-
-/* ---- home tutorials: the arrow over what to tap ---- */
-
-.level-node__arrow { left: 50%; top: 0; width: 42px; height: 49px; }
 
 /* ---- quick deck switch ---- */
 .deck-tabs {
     flex-direction: row;
     justify-content: center;
     margin: 4px 0 8px 0;
-}
-
-.deck-tab {
-    height: 38px;
-    margin: 0 4px;
-    padding: 0 16px;
-    font-size: 17px;
-    -unity-font-style: bold;
-    color: rgb(204, 220, 245);
-    background-color: rgba(0, 0, 0, 0.35);
-    border-width: 2px;
-    border-color: rgba(255, 255, 255, 0.12);
-    border-radius: 10px;
-}
-
-.deck-tab--active {
-    color: rgb(255, 255, 255);
-    background-color: rgb(56, 98, 165);
-    border-color: rgb(255, 204, 51);
-}
-
-/* a level's best stars, under its stop on the stage */
-.level-stars {
-    position: absolute;
-    bottom: -18px;
-    align-self: center;
 }
 
 /* ---- the Cards page (UI_DESIGN Cards page): full screen over the bars, one scrolling list ---- */
@@ -735,7 +574,7 @@
     margin: 0 -12px 20px -12px;
     padding: 12px 12px 0 12px;
     background-color: rgb(241, 223, 180);
-    border-radius: 12px;
+    border-radius: 14px;
 }
 
 /* sort and filter: placeholders left of the list */
@@ -804,7 +643,7 @@
     background-color: rgba(27, 27, 42, 0.08);
     border-width: 6px;
     border-color: rgba(27, 27, 42, 0.25);
-    border-radius: 8px;
+    border-radius: 14px;
 }
 
 .deck-hole--locked {
@@ -839,7 +678,7 @@
 /* where a carried card would land */
 .drop-target {
     background-color: rgba(27, 27, 42, 0.15);
-    border-radius: 12px;
+    border-radius: 14px;
 }
 
 /* ---- the menu that opens under a tapped card ---- */
@@ -850,7 +689,7 @@
     background-color: rgb(255, 246, 224);
     border-width: 6px;
     border-color: rgb(27, 27, 42);
-    border-radius: 12px;
+    border-radius: 20px;
     display: none;
 }
 
@@ -887,5 +726,5 @@
     background-color: rgb(255, 241, 208);
     border-width: 4px;
     border-color: rgb(27, 27, 42);
-    border-radius: 8px;
+    border-radius: 14px;
 }

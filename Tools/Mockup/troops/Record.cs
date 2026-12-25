@@ -48,7 +48,7 @@ static class Record
     // Recorded as ever but left out of the page's list, so that it does not grow too long to look through. Take one out to show it.
     static readonly HashSet<string> Hidden = new HashSet<string>
     {
-        "DesperateDog", "DaggerDog", "SickleDog", "SmokeDog", "GuardDog", "FatCat", "FlyingCat", "BombCat",
+        "DaggerDog", "SmokeDog", "GuardDog", "FatCat", "FlyingCat", "BombCat",
         "Navigator2", "Navigator3", "Navigator4", "Navigator5",
     };
 
@@ -177,9 +177,7 @@ static class Record
         Add("dog", "SmokeDog", "Cún Bóng Khói", "Bản nháp · sát thủ, mạnh kĩ năng", () => Acted(new SmokeDog(), 0.6f),
             Idle(), Walk(1.8f), Act("Đánh", "Throw", 1.1f, 1.8f, 1.8f, times: 2), Act("Kĩ năng: ra sau lưng", "Smoke", 2.6f, 2.4f, 1.8f, once: true), Hurt(), Death(null));
         Mover("dog", TroopFigure.ReaperDog, "Cún Thợ Gặt", "Đánh lan", Card("reaper"), "Kĩ năng: xoáy", 2.8f);
-        Add("dog", "SickleDog", "Cún Liềm Xoáy", "Bản nháp · sát thủ, đánh lan", () => Acted(new SickleDog(), 0.58f),
-            Idle(), Walk(1.6f), Act("Đánh", "Reap", 1.1f, reach: 0.65f, times: 2), Act("Kĩ năng: xoáy", "Whirl", 2.8f, reach: 0.65f), Hurt(), Death(null));
-        // The two with nothing to lose: at a quarter of their health, and brought down for the first time.
+        // The one with nothing to lose: at a quarter of his health, and brought down for the first time.
         var desperate = Card("desperate");
         Clip[] LastStand()
         {
@@ -200,7 +198,6 @@ static class Record
             return moves.ToArray();
         }
         Add("dog", "PegDog", "Lão Chân Gỗ", "Sát thủ, liều chết", () => Troop(TroopFigure.PegDog, desperate), LastStand());
-        Add("dog", "DesperateDog", "Cún Liều Mạng", "Sát thủ, liều chết", () => Troop(TroopFigure.DesperateDog, desperate), LastStand());
 
         Soldier("cat", TroopFigure.RecklessCat, "Mèo Liều", "Lính đảo đầu", Read(Block("RecklessCat")));
         var stick = Read(Block("StickCat"));
@@ -252,8 +249,8 @@ static class Record
             new Clip { Name = "Ngồi thảm", Length = 8f, Every = 2, Start = _ => _ => { } },
             new Clip { Name = "Ném búi lông", Length = 4f, Far = 3f, Target = Vector3.forward * 3f, Start = _ => _ => { } },
             new Clip { Name = "Thổi gió", Length = 2f, Far = 2.4f, Start = r => At(0.2f, r.Gust) }, Hurt());
-        foreach (var (kind, name) in new[] { (TroopFigure.BeggarCat, "Mèo Bang Chủ"), (TroopFigure.MonkCat, "Mèo Đại Sư"),
-                     (TroopFigure.ZitherCat, "Mèo Cầm Ma"), (TroopFigure.LionCat, "Mèo Sư Vương"), (TroopFigure.NinjaCat, "Mèo Ninja"),
+        foreach (var (kind, name) in new[] { (TroopFigure.MonkCat, "Mèo Đại Sư"),
+                     (TroopFigure.ZitherCat, "Mèo Cầm Ma"), (TroopFigure.NinjaCat, "Mèo Ninja"),
                      (TroopFigure.SamuraiCat, "Mèo Samurai") })
         {
             Scene.Clear(1);

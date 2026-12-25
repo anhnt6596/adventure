@@ -16,14 +16,10 @@ button:enabled:active{translate:0 3px}
 .slice.active image{filter:drop-shadow(0 0 7px #fffd84)}
 #rotor .bulb{animation:blink 1s steps(2) infinite alternate}
 @keyframes blink{to{fill:#ffac30}}
-#wallet{position:absolute;top:18px;right:21px;display:flex;align-items:center;gap:10px}
-#wallet span{display:flex;align-items:center;gap:6px;border:3px solid;background:#ffefc7;color:#442330;padding:0 12px 3px 6px;height:36px}
-#wallet img{width:26px}
+#wallet{position:absolute;top:11px;right:10px;display:flex;align-items:center;gap:9px}
 b{font-weight:400}
 .b{border:3px solid;color:white;background-color:#4bd448;display:flex;align-items:center;justify-content:center;padding:0 12px 4px;gap:10px}
 .b.blue{background-color:#3797ff}
-#back{position:absolute;bottom:-3px;right:-3px;width:79px;height:68px;border-radius:16px 0 0!important}
-#back img{width:44px}
 #booth{position:absolute;width:366px;top:75px;left:542px;text-align:center}
 h1{position:relative;z-index:1;font:38px/1.14 Bungee;margin:0;white-space:nowrap;color:#ffe159;paint-order:stroke fill;-webkit-text-stroke:7px #432030;text-shadow:0 5px #ad4820,0 8px #442033;transform:rotate(-3deg)}
 :lang(vi) h1{font-size:29px;line-height:43px}

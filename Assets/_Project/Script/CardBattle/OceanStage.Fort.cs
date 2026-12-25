@@ -12,7 +12,7 @@ public sealed partial class OceanStage
     static readonly Vector3 GunAt = new(4.4f, ShoreY, -2.9f);
     static readonly Vector3 GunnerAt = GunAt + new Vector3(2.8f, 0f, -.3f);
 
-    static readonly Color CatRed = new(.82f, .2f, .16f), CatDark = new(.3f, .12f, .14f), CatWhite = new(.97f, .95f, .9f);
+    static readonly Color CatRed = new Color(0.73f, 0.032f, 0.019f), CatDark = new Color(0.16f, 0.03f, 0.04f), CatWhite = new(.97f, .95f, .9f);
     static readonly Color Gold = new(1f, .8f, .2f), Iron = new(.24f, .25f, .28f), Wood = new(.45f, .27f, .14f);
 
     // Seconds the ball is in the air, and the splash after it.

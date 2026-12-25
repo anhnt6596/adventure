@@ -53,20 +53,27 @@ public sealed class CoinPopup : VisualElement
         var pack = _config.coinPacks[index];
         var card = Part(row, "coin-popup__pack");
         var art = Part(card, "coin-popup__art");
-        Part(art, "coin-popup__glow").style.backgroundImage = Kit.Glow;
-        var pile = Piles[System.Math.Min(index, Piles.Length - 1)];
-        for (int i = pile.Length - 1; i >= 0; i--)
-        {
-            var (x, y, size) = pile[i];
-            var coin = Part(art, "icon--coin");
-            coin.style.width = coin.style.height = size;
-            coin.style.translate = new Translate(x, y);
-        }
+        Pile(art, "icon--coin", System.Math.Min(index, Piles.Length - 1));
         card.Add(Text("coin-popup__amount", pack.coins.ToString("N0")));
         var buy = Kit.Button("", Kit.Role.Blue, Kit.Size.Medium, () => Buy(pack, art));
         Kit.Price(buy, L.Text("coins.swap"), "icon--gem", pack.gems, false);
         card.Add(buy);
         return buy.Q<Label>(className: "btn__amount");
+    }
+
+    // A few of one thing in a heap, on a soft light. size: from one to the most, as Piles has them.
+    internal static void Pile(VisualElement art, string icon, int size)
+    {
+        Part(art, "coin-popup__glow").style.backgroundImage = Kit.Glow;
+        var pile = Piles[size];
+        for (int i = pile.Length - 1; i >= 0; i--)
+        {
+            var (x, y, wide) = pile[i];
+            var piece = Part(art, icon);
+            piece.style.position = Position.Absolute;
+            piece.style.width = piece.style.height = wide;
+            piece.style.translate = new Translate(x, y);
+        }
     }
 
     // Short of gems: to where they are free.

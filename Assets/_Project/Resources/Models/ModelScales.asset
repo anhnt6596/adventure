@@ -41,8 +41,6 @@ MonoBehaviour:
     scale: 0.48
   - model: DaggerDog
     scale: 0.48
-  - model: DesperateDog
-    scale: 0.62
   - model: PegDog
     scale: 0.62
   - model: MortarDog

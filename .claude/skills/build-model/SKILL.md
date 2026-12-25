@@ -1,6 +1,6 @@
 ---
 name: build-model
-description: Use before touching Tools/Blender/, Resources/Models/, Script/CardBattle/Figures/, Tools/Mockup/troops/ or a model mockup, and whenever making or changing any 3D model for the game or the way a mockup reaches the game (a troop, boss, structure, the ship, scenery, an island) or its web mockup, in Blender, in C# code, or in three.js. Covers where a model comes from, its units, colours, materials, shadows, moving parts, z-fighting, and how to check it before reporting.
+description: Use before touching Tools/Blender/, Resources/Models/, Script/CardBattle/Figures/, Tools/Mockup/troops/ or a model mockup, and whenever making or changing any 3D model for the game or the way a mockup reaches the game (a troop, boss, structure, the ship, scenery, an island) or its web mockup, in Blender, in C# code, or in three.js. Covers where a model comes from, its units, colours, materials, shadows, moving parts, z-fighting, and how to check it before reporting. Also for choosing or changing a troop's colours ("phối màu", "màu nhạt", "đổi màu").
 ---
 
 # Build a model
@@ -50,6 +50,17 @@ rules are in `Docs/art/MODELS.md` and `Docs/art/RENDER.md`; read the parts you t
   - from a mockup through Blender: the model's own skin (`make_skin` in `Tools/Blender/admirals.py`).
 - **Colour**: a plain block's colour is its vertex colour. Use the mockup's colour numbers as they are. Alpha 0 means "side
   colour" (dog or cat) times the vertex rgb, so one model serves both sides.
+- **A picked colour is made linear before it is written down.** The numbers in the code are linear light. A colour chosen
+  by eye (`#f5942e`, a picker, a reference picture) is changed first, each part `((v + .055) / 1.055) ^ 2.4`, or it shows
+  washed out: `#ffb750` is written `(1, .474, .08)`. three.js does it by itself for `new Color(0xffb750)`, not for `setRGB`.
+- **A troop's colours go together, without being asked.** Each keeps a character of its own:
+  1. One leading colour from who it is (a ninja: night blue; a monk: saffron), about 60% of it.
+  2. A second, about 30%, and an accent, about 10%, picked from the first by the colour wheel: neighbours (calm), opposites
+     (strong), a triad (lively). At most three hues; white, cream, greys, wood and leather are free.
+  3. The accent goes where the player should look: the eyes, the weapon, a trim.
+  4. Judge it as it shows under the game's sun, the lit side and the shaded one, beside other troops, not by its number.
+  `node Tools/Mockup/troops/palette.mjs <Troop>` measures it; `build.mjs` checks every troop (`colour`). A palette that breaks
+  a rule on purpose has its reason in `palette.json`. Changing colours: show the user before and after first.
 - **Material slots** only where the material must change, named for the `Look` asset: `Figure`, `FigureNoShadows`,
   `ClothNoShadows`. Never one slot per colour.
 - **Shadows**: everything casts. Only the ground and still structures receive, and on a structure only its large
@@ -67,7 +78,8 @@ rules are in `Docs/art/MODELS.md` and `Docs/art/RENDER.md`; read the parts you t
   Check it: Unity's ZFightCheck for code-built figures; for the ship, dump `ship_dump.html` with headless Chrome and
   run `node Tools/Blender/zfight_ship.js dom.html`; for a troop, `node Tools/Mockup/troops/build.mjs`, which
   checks them all (one alone: `node Tools/Mockup/troops/check.mjs <Troop>`) and fails on a new fault: `near` (faces nearly
-  in one plane), `flat` (a block that only lies on another: paint it), `size` (no line in `ModelScales`). A new troop has
+  in one plane), `flat` (a block that only lies on another: paint it), `size` (no line in `ModelScales`), `colour` (see
+  above). A new troop has
   none. Mend the model; never raise its count in `owed.json`, and an exception in `flat.json` needs its reason.
 - **Vertices**: a corner is stored again for every different normal, colour or picture place (uv) at it. The game joins
   those that differ in normal only, where flat faces stand square to each other (`FlatMesh`), so a plain block costs 8

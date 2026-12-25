@@ -121,7 +121,6 @@
     width: 536px;
     height: 536px;
     overflow: hidden;
-    border-radius: 52px;
     border-width: 8px;
     border-color: #412538;
 }
@@ -199,7 +198,7 @@
     padding: 0;
     border-width: 4px;
     border-color: #1b1b2a;
-    border-radius: 12px;
+    border-radius: 14px;
     background-color: #3fc94a;
     color: white;
     font-size: 40px;
@@ -239,7 +238,7 @@
     border-width: 6px;
     border-bottom-width: 0;
     border-color: rgb(27, 27, 42);
-    border-radius: 24px 24px 0 0;
+    border-radius: 20px 20px 0 0;
     border-color: #643822;
     font-size: 30px;
     -unity-text-align: middle-center;
@@ -319,7 +318,6 @@
     background-color: rgb(236, 217, 176);
     border-width: 4px;
     border-color: rgb(216, 194, 150);
-    border-radius: 24px;
 }
 
 .detail__who {
@@ -361,7 +359,7 @@
     background-color: rgb(255, 241, 208);
     border-width: 4px;
     border-color: rgb(216, 194, 150);
-    border-radius: 8px;
+    border-radius: 14px;
 }
 
 /* an admiral's skill: what it is, over what it does */
@@ -405,7 +403,7 @@
     background-color: rgb(255, 241, 208);
     border-width: 4px;
     border-color: rgb(216, 194, 150);
-    border-radius: 8px;
+    border-radius: 14px;
 }
 
 .detail__stat--later { opacity: 0.5; }
@@ -515,7 +513,7 @@
     background-color: rgb(233, 220, 188);
     border-width: 6px;
     border-color: #b79b70;
-    border-radius: 22px;
+    border-radius: 28px;
 }
 
 .gear-slot--in {
@@ -538,7 +536,7 @@
 .gear-plus { width: 52px; height: 12px; background-color: #8bff7e; border-radius: 5px; }
 .gear-plus-bar { position: absolute; left: 23px; top: 3px; width: 12px; height: 52px; background-color: #8bff7e; border-radius: 5px; }
 .gear-slot--text .gear-slot__name { bottom: 64px; -unity-font-style: bold; }
-.gear-slot--text .gear-slot__veil { top: auto; height: 64px; flex-direction: row; border-radius: 0 0 14px 14px; }
+.gear-slot--text .gear-slot__veil { top: auto; height: 64px; flex-direction: row; border-radius: 0 0 22px 22px; }
 .gear-slot--text .gear-mark { scale: 0.55 0.55; margin: 0 -6px 0 -16px; }
 .gear-slot--text .gear-slot__action { font-size: 24px; color: white; }
 .gear-slot__icon {
@@ -572,7 +570,7 @@
     justify-content: center;
     align-items: center;
     background-color: rgba(18, 20, 38, 0.55);
-    border-radius: 16px;
+    border-radius: 22px;
 }
 
 .gear-slot__action {
@@ -602,7 +600,7 @@
     background-color: rgb(255, 241, 208);
     border-width: 4px;
     border-color: rgb(27, 27, 42);
-    border-radius: 8px;
+    border-radius: 14px;
     font-size: 26px;
     -unity-text-align: middle-center;
     color: rgb(46, 36, 22);

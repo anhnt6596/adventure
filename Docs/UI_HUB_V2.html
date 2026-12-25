@@ -55,8 +55,7 @@
     ["achievements", "Thành tựu"],
     ["lobby", "Lobby"],
     ["wheel", "Vòng quay"],
-    ["prepare", "Vào trận"],
-    ["quick-deck", "Chọn nhanh"],
+    ["stage-map", "Bản đồ"],
     ["combat", "HUD combat"],
     ["settings", "Cài đặt"],
     ["dialogue", "Hội thoại"],
@@ -78,6 +77,7 @@
   }
 
   const modes = document.querySelectorAll('[data-skin]');
+  let extra = '';   // more of the next page's address, asked for by the page that leads to it
   let skin = new URLSearchParams(location.search).get('skin');
   if (!['a','b','c'].includes(skin)) skin = 'c';
   for (const mode of modes) mode.onclick = () => {
@@ -87,8 +87,9 @@
   };
   function show() {
     const id = pages.some(p => p[0] === location.hash.slice(1)) ? location.hash.slice(1) : "popup";
-    const src = "ui-mockups/" + (id === 'quick-deck' ? 'prepare' : id) + ".html";
-    const url = src+'?skin='+skin + (id === 'quick-deck' ? '&quick=6' : '') + (id === 'card-detail' && selectedCard != null ? '&card='+selectedCard : '');
+    const src = "ui-mockups/" + id + ".html";
+    const url = src+'?skin='+skin + (id === 'card-detail' && selectedCard != null ? '&card='+selectedCard : '') + extra;
+    extra = '';
     if (view.dataset.page !== id) {
       view.dataset.page = id;
       view.src = url;
@@ -96,7 +97,7 @@
     for (const mode of modes) mode.setAttribute('aria-pressed',mode.dataset.skin===skin);
     open.href = url;
     document.getElementById('original').href = 'UI_HUB.html#'+id;
-    document.getElementById('original').hidden = ['quests','achievements','energy','prepare','quick-deck','combat','wheel','settings'].includes(id);
+    document.getElementById('original').hidden = ['quests','achievements','energy','combat','wheel','settings','stage-map'].includes(id);
     for (const a of nav.children) a.classList.toggle("active", a.dataset.id === id);
     nav.querySelector('.active').scrollIntoView({block:'nearest',inline:'nearest'});
   }
@@ -111,6 +112,7 @@
     if (page === 'back') location.hash = trail.pop() || (view.dataset.page==='wheel' ? 'lobby' : 'menu');
     else if (pages.some(([id]) => id === page) && page !== view.dataset.page) {
       trail.push(view.dataset.page);
+      extra = event.data.query || '';
       location.hash = page;
     }
   });

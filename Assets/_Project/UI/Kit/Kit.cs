@@ -1,6 +1,8 @@
 using Cysharp.Threading.Tasks;
 using System.Threading;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Core.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -20,6 +22,7 @@ public static class Kit
     // For schedule.Every, whatever moves by itself: a step on each frame drawn. A frame's own length would now and then find
     // one a hair short, skip it, and the motion would stutter.
     public const long EachFrame = 1;
+    public const float OpenTime = .25f;   // a page or the menu coming up
 
     // Every scrolling list: swiped with a finger or the mouse, with no bar.
     public static DragScrollManipulator Swipe(ScrollView view)
@@ -159,6 +162,90 @@ public static class Kit
         }
     }
 
+    // The menu button's face: a blue button with the bone that stands in the middle of the ring it opens. The same on the
+    // lobby and in every page's header.
+    public static void DressMenu(Button b)
+    {
+        Dress(b, Role.Blue, Size.Icon);
+        b.AddToClassList("menu-button");
+        b.tooltip = L.Text("kit.menu");
+        var bone = new VisualElement { pickingMode = PickingMode.Ignore };
+        bone.AddToClassList("menu-button__bone");
+        b.Add(bone);
+    }
+
+    // Something opening: step(0) at once, step(1) at the end. The first pictures of a new screen are slow to make, so the clock starts
+    // only after them, and a slow one later on counts as a short one: the motion is seen from its very start and never jumps ahead.
+    public static IVisualElementScheduledItem Play(VisualElement on, float seconds, Action<float> step, Action done = null)
+    {
+        const int Held = 2;
+        const float Longest = 1f / 30f;
+        int pictures = 0;
+        float last = 0f, passed = 0f;
+        IVisualElementScheduledItem motion = null;
+        step(0f);
+        motion = on.schedule.Execute(() =>
+        {
+            float now = Time.unscaledTime;
+            if (pictures++ >= Held) passed += Mathf.Min(now - last, Longest);
+            last = now;
+            float t = Mathf.Clamp01(passed / seconds);
+            step(t);
+            if (t < 1f) return;
+            motion.Pause();
+            done?.Invoke();
+        }).Every(EachFrame);
+        return motion;
+    }
+
+    // A full-screen page coming up: what is in it, a little too large, settles to its size. The header, the back button and the menu
+    // button belong to the screen, not to the page: they stand still and the page passes under them. Closing has no motion.
+    public static void OpenPage(VisualElement page, Action settled = null)
+    {
+        const float From = 1.1f;
+        if (Opening.TryGetValue(page, out var stop)) stop();   // closed before it had settled
+        static bool Still(VisualElement part) => part is PageHeader or GuideArrow || part.ClassListContains("corner-back");
+        var all = page.Children().ToList();
+        var parts = all.Where(part => !Still(part)).ToList();
+        foreach (var part in all) if (part is PageHeader) part.BringToFront();
+        foreach (var part in all) if (part is GuideArrow) part.BringToFront();   // over the header too
+        // About the middle of the page, set as soon as a part has its place, so that it is right in the first picture already.
+        void Center(VisualElement part)
+        {
+            var middle = page.contentRect.size * .5f;
+            if (float.IsNaN(part.layout.x) || float.IsNaN(middle.x)) return;
+            part.style.transformOrigin = new TransformOrigin(middle.x - part.layout.x, middle.y - part.layout.y);
+        }
+        void Placed(GeometryChangedEvent e) => Center((VisualElement)e.currentTarget);
+        foreach (var part in parts)
+        {
+            Center(part);
+            part.RegisterCallback<GeometryChangedEvent>(Placed);
+        }
+        void Rest()
+        {
+            Opening.Remove(page);
+            foreach (var part in parts)
+            {
+                part.UnregisterCallback<GeometryChangedEvent>(Placed);
+                part.style.scale = StyleKeyword.Null;
+                part.style.transformOrigin = StyleKeyword.Null;
+            }
+        }
+        var motion = Play(page, OpenTime, t =>
+        {
+            float left = 1f - t, scale = Mathf.Lerp(From, 1f, 1f - left * left * left * left);
+            foreach (var part in parts) part.style.scale = new Scale(new Vector3(scale, scale, 1f));
+        }, () =>
+        {
+            Rest();
+            settled?.Invoke();
+        });
+        Opening[page] = () => { motion.Pause(); Rest(); };
+    }
+
+    static readonly Dictionary<VisualElement, Action> Opening = new Dictionary<VisualElement, Action>();   // the pages coming up now
+
     // The full-screen page's back button, glued to the bottom-right corner of the screen.
     public static Button CornerBack(Action onClick)
     {
@@ -166,10 +253,23 @@ public static class Kit
         b.RemoveFromClassList(UnityEngine.UIElements.Button.ussClassName);
         b.AddToClassList("corner-back");
         b.tooltip = L.Text("kit.back");
-        var strip = new VisualElement { pickingMode = PickingMode.Ignore };
-        strip.AddToClassList("btn__strip");
-        b.Add(strip);
         return b;
+    }
+
+    // A window coming up: a little too small and clear, it grows to its size, a touch past it and back. Every popup window opens so,
+    // each time it comes on the screen; one that is only shown again calls Zoom itself.
+    public static void ZoomIn(VisualElement window) => window.RegisterCallback<AttachToPanelEvent>(_ => Zoom(window));
+
+    public static void Zoom(VisualElement window)
+    {
+        const float From = .92f, Past = 2.2f;
+        Play(window, OpenTime, t =>
+        {
+            float p = t - 1f;
+            float size = Mathf.LerpUnclamped(From, 1f, 1f + (Past + 1f) * p * p * p + Past * p * p);
+            window.style.scale = t < 1f ? new Scale(new Vector3(size, size, 1f)) : StyleKeyword.Null;
+            window.style.opacity = t < 1f ? Mathf.Min(1f, 2f * t) : StyleKeyword.Null;
+        });
     }
 
     // Returns the overlay. The caller owns dismissal and supplies the body, including any action row.
@@ -181,6 +281,7 @@ public static class Kit
         var frame = new VisualElement();
         frame.AddToClassList("kit-popup");
         overlay.Add(frame);
+        ZoomIn(frame);
         var heading = new Label(title);
         heading.AddToClassList("kit-popup__title");
         frame.Add(heading);
@@ -289,11 +390,15 @@ public static class Kit
 }
 
 // A full-screen page's header (UI_DESIGN Menu, Cards page): the page title with room after it, the currencies with
-// their "+", and the menu button. Keeps its numbers fresh every second while it is up.
+// their "+", and the menu button. The same header over every page, which only gives it a title and says which currencies it shows.
+// Keeps its numbers fresh every second while it is up.
 public sealed class PageHeader : VisualElement
 {
-    readonly Label _title, _energy, _coins, _gems;
+    [Flags] public enum Currency { Energy = 1, Coins = 2, Gems = 4, All = 7 }
+
+    readonly Label _title, _energy, _next, _coins, _gems;
     readonly VisualElement _menuNotice;
+    readonly Button _menu;
     CardCollection _cards;
 
     public VisualElement TitleExtra { get; }
@@ -301,8 +406,16 @@ public sealed class PageHeader : VisualElement
     // The gem count, where gems just won fly to.
     public VisualElement Purse => _gems;
 
-    // energy, gems: what those pills' "+" open.
-    public PageHeader(string title, Action energy, Action gems)
+    // Where a prize just won is kept: its count, or the menu for what has none here.
+    public VisualElement StoreOf(PrizeKind kind) => kind switch
+    {
+        PrizeKind.DogCoin => _coins,
+        PrizeKind.Gems => _gems,
+        _ => _menu
+    };
+
+    // energy, coins, gems: what those pills open.
+    public PageHeader(string title, Action energy, Action coins, Action gems)
     {
         AddToClassList("kit");
         AddToClassList("page-header");
@@ -323,26 +436,41 @@ public sealed class PageHeader : VisualElement
         var right = new VisualElement();
         right.AddToClassList("page-header__currencies");
         _energy = Pill(right, "icon--energy", energy);
-        _coins = Pill(right, "icon--coin", null);
+        _next = new Label { pickingMode = PickingMode.Ignore };
+        _next.AddToClassList("pill__next");
+        _energy.parent.Add(_next);
+        _coins = Pill(right, "icon--coin", coins);
         _gems = Pill(right, "icon--gem", gems);
-        var menu = Kit.Button("", Kit.Role.Blue, Kit.Size.Icon);
-        menu.AddToClassList("menu-button");
-        menu.tooltip = L.Text("kit.menu");
-        for (int i = 0; i < 3; i++)
-        {
-            var bar = new VisualElement { pickingMode = PickingMode.Ignore };
-            bar.AddToClassList("menu-button__bar");
-            menu.Add(bar);
-        }
-        _menuNotice = Kit.Notice(menu);
+        _menu = new Button();
+        Kit.DressMenu(_menu);
+        _menuNotice = Kit.Notice(_menu);
         _menuNotice.style.display = DisplayStyle.None;
-        right.Add(menu);
+        right.Add(_menu);
         Add(right);
 
         schedule.Execute(Refresh).Every(1000);
     }
 
     public string Title { set => _title.text = value; }
+
+    VisualElement _icon;
+
+    // The one header stands still while the pages change under it: each only says what it reads there. shown: the currencies the page
+    // shows, the others hidden. bare: over the lobby, the pills and the menu button alone, in the same places.
+    public void Fill(string title, VisualElement icon = null, VisualElement extra = null, Currency shown = Currency.All, bool bare = false)
+    {
+        Title = title;
+        _icon?.RemoveFromHierarchy();
+        _icon = icon;
+        if (icon != null) _title.parent.Insert(0, icon);
+        TitleExtra.Clear();
+        if (extra != null) TitleExtra.Add(extra);
+        foreach (var (value, currency) in new[] { (_energy, Currency.Energy), (_coins, Currency.Coins), (_gems, Currency.Gems) })
+            value.parent.style.display = (shown & currency) != 0 ? DisplayStyle.Flex : DisplayStyle.None;
+        EnableInClassList("page-header--bare", bare);
+        foreach (var part in new[] { this, _title.parent, TitleExtra, _title, _menu.parent })
+            part.pickingMode = bare ? PickingMode.Ignore : PickingMode.Position;
+    }
 
     public void Show(CardCollection cards)
     {
@@ -354,16 +482,19 @@ public sealed class PageHeader : VisualElement
     {
         if (_cards == null) return;
         _energy.text = $"{_cards.Energy}/{_cards.EnergyMax}";
-        _coins.text = _cards.DogCoins.ToString();
-        _gems.text = _cards.Gems.ToString();
+        float next = _cards.NextEnergyIn;
+        _next.text = next > 0f ? $"{(int)next / 60}:{(int)next % 60:00}" : "";
+        _coins.text = _cards.DogCoins.ToString("N0");
+        _gems.text = _cards.Gems.ToString("N0");
         bool hasNotice = _cards.AnyQuestReady || _cards.AnyAchievementReady || _cards.AnyCardReady;
         _menuNotice.style.display = hasNotice ? DisplayStyle.Flex : DisplayStyle.None;
     }
 
-    // plus: what its "+" opens; none, no "+". Answers the label its number goes in.
+    // plus: what a tap on it opens; none, no "+". Answers the label its number goes in.
     public static Label Pill(VisualElement row, string icon, Action plus)
     {
-        var pill = new VisualElement();
+        var pill = plus != null ? new Button(plus) : new VisualElement();
+        pill.RemoveFromClassList(Button.ussClassName);
         pill.AddToClassList("pill");
         var strip = new VisualElement { pickingMode = PickingMode.Ignore };
         strip.AddToClassList("pill__strip");
@@ -372,14 +503,14 @@ public sealed class PageHeader : VisualElement
         image.AddToClassList("pill__icon");
         image.AddToClassList(icon);
         pill.Add(image);
-        var value = new Label();
+        var value = new Label { pickingMode = PickingMode.Ignore };
         value.AddToClassList("pill__value");
         pill.Add(value);
         if (plus != null)
         {
-            var add = Kit.Button("+", Kit.Role.Green, Kit.Size.SmallIcon, plus);
+            var add = new Label("+") { pickingMode = PickingMode.Ignore };
             add.AddToClassList("pill__plus");
-            add.tooltip = L.Text("kit.refill");
+            pill.tooltip = L.Text("kit.refill");
             pill.Add(add);
         }
         row.Add(pill);

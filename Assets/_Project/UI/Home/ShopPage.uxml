@@ -1,0 +1,7 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/_Project/UI/Kit/Kit.uss" />
+    <Style src="project://database/Assets/_Project/UI/Home/HomeView.uss" />
+    <ui:VisualElement name="popup" class="full-page kit shop-page">
+        <ui:VisualElement name="shop-grid" class="shop-grid" />
+    </ui:VisualElement>
+</ui:UXML>

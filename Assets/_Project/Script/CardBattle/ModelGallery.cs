@@ -27,8 +27,8 @@ public class ModelGallery : MonoBehaviour
     const float PanelWidth = 230f;
     static readonly TroopFigure[] Bosses =
     {
-        TroopFigure.PersianCat, TroopFigure.BeggarCat, TroopFigure.MonkCat, TroopFigure.ZitherCat,
-        TroopFigure.LionCat, TroopFigure.NinjaCat, TroopFigure.SamuraiCat,
+        TroopFigure.PersianCat, TroopFigure.MonkCat, TroopFigure.ZitherCat,
+        TroopFigure.NinjaCat, TroopFigure.SamuraiCat,
     };
     static readonly string[] Tabs = { "Troops", "Bosses", "Cards", "Emblems", "Bases", "Admirals", "Islands" };
 

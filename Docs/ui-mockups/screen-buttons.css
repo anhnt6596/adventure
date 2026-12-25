@@ -1,0 +1,46 @@
+/* The buttons that belong to the screen, not to a page: the same ones, in the same place, over every page. No page draws its own. */
+:root .cornerback {
+  position:absolute;right:0;bottom:0;z-index:5;display:grid;place-content:center;box-sizing:border-box;width:132px;height:75px;margin:0;padding:0;cursor:pointer;
+  background:linear-gradient(#ffffff40,transparent 55%) #479eff;border:3px solid #273665;border-width:3px 0 0 3px;border-radius:14px 0 0;box-shadow:none;
+}
+:root .cornerback img {display:block;width:54px;height:54px}
+/* Taller than the row it ends, without pushing the row down. */
+:root .stage .menu:is(.b,button) {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;flex:none;min-width:0;width:58px;height:47px;margin:-7px 0;translate:0 1.5px;padding:0 0 2px;
+  background:linear-gradient(#ffffff40,transparent 55%) #479eff!important;border:3px solid #273665!important;border-radius:12px!important;box-shadow:inset 0 -2.5px #2a62c0!important;
+}
+/* The bone at the heart of the ring it opens. */
+:root .menu:is(.b,button) i {display:none}
+:root .menu:is(.b,button)::before {content:"";width:43px;height:32px;background:url(icons/menu-bone.svg) center/contain no-repeat}
+/* A red dot always stands half on its button: its middle on the button's edge, where the corner turns. --turn is how far in that is. */
+:root .stage .menu:is(.b,button)::after {--turn:2.5px}
+:root .quick-ring button b {--turn:13.8px}
+:root .tag .badge {--turn:.3px}
+:root .stage .menu:is(.b,button)::after,:root .quick-ring button b,:root .tag .badge {top:var(--turn);right:var(--turn);translate:50% -50%}
+/* The screen's one header: every full-screen page lies under it, and only gives it a title and the currencies it shows. */
+:root .stage :is(.head,header) {
+  position:absolute;inset:0 0 auto;box-sizing:border-box;height:59px;margin:0;
+  background:#ffb347;border:0;border-bottom:3px solid #392131;box-shadow:inset 0 3px #ffd789,inset 0 -3px #cb772d;color:#442518;
+}
+:root .stage header[hidden] {display:none}
+:root .stage header:not([hidden]) {display:flex;align-items:center;gap:9px;padding:0 10px 3px 18px}
+:root .stage>.title {left:18px;top:0;height:56px;display:flex;align-items:center;gap:10px}
+:root .stage header>:is(.pill,.map-wallet) {order:1}
+:root .stage header>.menu {order:2}
+:root .stage header::after {content:"";margin-left:auto}   /* the title and what follows it stand left, the currencies right */
+:root .stage :is(.title,header h1) {margin:0;font:24px Bungee,sans-serif;letter-spacing:0;color:#442518}
+:root .stage .cur {right:10px;top:0;height:56px;display:flex;align-items:center;gap:9px}
+:root .stage .map-wallet {position:relative;z-index:30;display:flex;gap:9px}
+:root .stage :is(.cur .pill,header .pill,#wallet>span,.map-wallet button) {
+  box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:space-between;gap:4px;width:122px;height:34px;margin:0;padding:0 6px 1px 4px;   /* one fixed size for every currency, however long its number */
+  color:#442518;font:14px Bungee,sans-serif;
+  background:#fff2cf;border:2px solid #673b29!important;border-radius:8px!important;box-shadow:inset 0 -2px #d8c296!important;
+}
+:root .stage :is(.cur .pill,header .pill,#wallet>span,.map-wallet button)>img {width:24px;height:24px}
+:root .stage :is(.cur .plus,.map-wallet b) {
+  box-sizing:border-box;display:grid;place-items:center;width:21px;height:21px;padding:0;font:14px Bungee,sans-serif;
+  border:2px solid #1a5236!important;border-radius:6px!important;background:#4bc65c;box-shadow:inset 0 -2px #2a873c!important;color:#f3fdea;
+}
+/* The map keeps the menu button outside its header, which it draws again. */
+:root .stage.map header {padding-right:77px}
+:root .stage.map>.b.menu {position:absolute;right:10px;top:12px;z-index:6}

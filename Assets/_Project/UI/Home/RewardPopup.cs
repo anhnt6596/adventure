@@ -29,8 +29,8 @@ public sealed class RewardPopup : VisualElement
         Add(Kit.Popup(title, body));
     }
 
-    // What skipping a three-star level gave: the win's Dog Coin, XP, card shards and items.
-    public static RewardPopup Skipped(int level, int dogCoins, int xp, List<string> items, List<Prize> shards,
+    // What skipping a three-star level so many times gave, all together: the wins' Dog Coin, XP, card shards and items.
+    public static RewardPopup Skipped(int level, int times, int dogCoins, int xp, List<string> items, List<Prize> shards,
                                       CardCollection cards, CardBattleConfig config)
     {
         var slots = new List<RewardSlot>();
@@ -39,7 +39,7 @@ public sealed class RewardPopup : VisualElement
         slots.AddRange(shards.Select(s => RewardSlot.Of(s, config, s.card, cards)));
         slots.AddRange(items.GroupBy(id => id).Select(g => (item: cards.Item(g.Key), n: g.Count())).Where(g => g.item != null)
             .Select(g => RewardSlot.Of(g.item, g.n)));
-        return new RewardPopup(L.Text("prep.loot"), L.Text("reward.skipped", level + 1), slots);
+        return new RewardPopup(L.Text("prep.loot"), L.Text("reward.skipped", config.LevelCode(level), times), slots);
     }
 
     static void Line(VisualElement parent, string text, string cls)

@@ -4,7 +4,7 @@ using UnityEngine;
 // The straw double a cat leaves standing in its place (MaskCat). It only stands there, shaking and shedding straw as it is hit.
 sealed class StrawDoll
 {
-    static readonly Color Straw = new Color(0.85f, 0.58f, 0.16f), Dark = new Color(0.5f, 0.29f, 0.06f), Rope = new Color(0.7f, 0.05f, 0.04f), Ink = new Color(0.02f, 0.018f, 0.02f);
+    static readonly Color Straw = new Color(0.89f, 0.42f, 0.025f), Dark = new Color(0.39f, 0.13f, 0.012f), Rope = new Color(0.73f, 0.025f, 0.016f), Ink = new Color(0.02f, 0.018f, 0.02f);
     const float Shakes = 0.5f, Tips = 0.35f, Lies = 0.5f, Fades = 0.4f;
     float _hit = Shakes;
     bool _fell;

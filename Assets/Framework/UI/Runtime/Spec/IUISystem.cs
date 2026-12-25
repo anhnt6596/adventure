@@ -29,6 +29,8 @@ namespace Core.UI
         UILayer GetUILayer(IUIView ui);
         T CreateUIElement<T>() where T : IUIElement;
         IPopup GetTopPopup();
+        // The topmost of one kind, whatever else lies over it; null for none.
+        T GetTopPopup<T>() where T : class;
         (IPopup popup, UILayer layer) GetTopPopupWithLayer();
         bool IsPointerOverUI();
 

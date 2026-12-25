@@ -91,7 +91,7 @@ Những thứ xảy ra khi đạt điều kiện.
 
 ### Lần đầu sở hữu nhiều thẻ hơn số ô deck
 
-- Bấm Đánh là vào thẳng trận, thẻ mới tự vào deck. Deck chọn ở trang thẻ, hoặc ở màn hình trước trận mở từ bản đồ.
+- Thẻ mới tự vào deck.
 - Lần đầu số thẻ sở hữu lớn hơn số thẻ được mang: có tutorial chọn thẻ mang vào ở màn này, một lần duy nhất.
 
 ### Bấm Đánh mà không đủ năng lượng

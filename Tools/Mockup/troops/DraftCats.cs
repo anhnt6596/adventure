@@ -76,9 +76,9 @@ sealed class ShieldCat : Actor
 // his mana is full a straw double floats over him: the next blow lands on it, and he leaps at whoever struck.
 sealed class MaskCat : Actor
 {
-    static readonly Color Fur = new Color(0.34f, 0.2f, 0.42f), Suit = new Color(0.075f, 0.05f, 0.1f), Mask = new Color(0.95f, 0.75f, 0.45f);
-    static readonly Color Patch = new Color(0.4f, 0.17f, 0.05f), Ink = new Color(0.02f, 0.018f, 0.02f), Tongue = new Color(0.95f, 0.22f, 0.28f);
-    static readonly Color Claw = new Color(0.78f, 0.84f, 0.9f), String = new Color(0.7f, 0.05f, 0.04f), Slash = new Color(0.95f, 0.98f, 1f);
+    static readonly Color Fur = new Color(0.2f, 0.036f, 0.46f), Suit = new Color(0.025f, 0.01f, 0.058f), Mask = new Color(1f, 0.62f, 0.17f);
+    static readonly Color Patch = new Color(0.33f, 0.068f, 0.013f), Ink = new Color(0.02f, 0.018f, 0.02f), Tongue = new Color(0.95f, 0.22f, 0.28f);
+    static readonly Color Claw = new Color(0.78f, 0.84f, 0.9f), String = new Color(0.73f, 0.025f, 0.016f), Slash = new Color(0.95f, 0.98f, 1f);
     static readonly Vector3 Thrower = new Vector3(1.35f, 0f, 1.9f);   // where the one that hits it stands in the show, off to one side
 
     readonly Transform[] _tail = new Transform[4];
@@ -223,7 +223,7 @@ sealed class MaskCat : Actor
     // What the blow really hit. It has a life of its own and stands there until that is gone.
     sealed class StrawDoll : MonoBehaviour
     {
-        static readonly Color Straw = new Color(0.85f, 0.58f, 0.16f), StrawDark = new Color(0.5f, 0.29f, 0.06f);
+        static readonly Color Straw = new Color(0.89f, 0.42f, 0.025f), StrawDark = new Color(0.39f, 0.13f, 0.012f);
         const float Blows = 4f;   // it takes in the show
         float _age, _life = 1f, _dead = -1f;
         Transform _bar, _left;

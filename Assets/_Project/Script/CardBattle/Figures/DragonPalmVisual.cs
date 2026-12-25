@@ -192,7 +192,7 @@ public sealed class DragonPalmVisual : MonoBehaviour
         _burst = true;
         var at = transform.TransformPoint(_destination);
         _landed?.Invoke(at, true);
-        GroundScar.Crater(at, DrawnRadius * _breadth);
+        GroundScar.Shatter(at, DrawnRadius * _breadth);
         float angle = Random.value * 2 * Mathf.PI;
         for (int i = 0; i < _count; ++i)
         {

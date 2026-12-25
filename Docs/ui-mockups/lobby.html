@@ -3,6 +3,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Bungee&display=swap" rel="stylesheet">
 <script src="ui-v2.js"></script>
 <link rel="stylesheet" href="energy.css">
+<link rel="stylesheet" href="screen-buttons.css">
 <script defer src="energy.js"></script><script src="settings.js"></script><script>document.addEventListener("click",e=>{const me=e.target.closest(".stage .pi");if(me)settings.lobby(me.closest(".stage"))})</script><style>.stage .pi{cursor:pointer}</style>
 <style>
   body { margin:0; padding:24px 32px; background:#1d1d1f; color:#e8e8ea; font-family:"Segoe UI",system-ui,sans-serif; }
@@ -23,17 +24,10 @@
   .ava .xp i { display:block; width:62%; height:100%; background:#5fd35a; }
 
   /* currencies */
-  .cur { right:10px; top:10px; display:flex; gap:8px; align-items:center; }
-  .pill { height:32px; display:flex; align-items:center; gap:5px; padding:1px 4px 0 4px; background:#fff1d0; border:2px solid #1b1b2a; border-radius:4px; box-shadow:inset 0 -2px 0 #d8c296; color:#2e2416; font-size:14px; }
-  .pill img { width:24px; height:24px; }
-  .pill .v { padding:0 2px; }
-  .plus { width:20px; height:20px; background:#3fc94a; border:2px solid #1b1b2a; border-radius:3px; box-shadow:inset 0 -2px 0 #238a2c; color:#f3fdea; font-size:13px; display:flex; align-items:center; justify-content:center; padding-bottom:1px; }
 
   /* buttons, same language as buttons.html */
   .b { display:flex; align-items:center; justify-content:center; border:3px solid #1b1b2a; border-radius:4px; color:#f3fdea; background:#3fc94a; box-shadow:inset 0 -3px 0 #238a2c; }
   .b.blue { background:#4a9cff; box-shadow:inset 0 -3px 0 #2a62c0; color:#f2f7ff; }
-  .menu { width:40px; height:40px; flex-direction:column; gap:4px; }
-  .menu i { display:block; width:20px; height:3.5px; background:#f2f7ff; border-radius:1px; }
   .back { width:64px; height:56px; font-size:26px; padding:0 4px 2px 0; }
 
   /* feature button: cream block, emoji stands in for the feature art, label under it */
@@ -130,8 +124,6 @@
   .b.menu { cursor:pointer; }
   .hint2 { right:64px; top:56px; padding:3px 8px 1px; background:#fff1d0; border:2px solid #1b1b2a; border-radius:4px; color:#2e2416; font-size:11px; }
   /* back = close: a tab glued to the bottom-right screen corner */
-  .cornerback { right:0; bottom:0; width:84px; height:70px; background:#4a9cff; border-top:3px solid #1b1b2a; border-left:3px solid #1b1b2a; border-top-left-radius:14px; box-shadow:inset 0 -3px 0 #2a62c0; display:flex; align-items:center; justify-content:center; padding:0 0 3px 2px; }
-  .cornerback img { width:46px; height:46px; }
   .page.full .body { right:16px; bottom:16px; grid-template-columns:repeat(8, 1fr); }
 
   /* player info, bottom-left: round gold-rimmed portrait, name strip tucked under it */
@@ -162,18 +154,20 @@
   .zoom { display:flex; gap:28px; align-items:flex-end; padding:30px 34px 34px; background:#7cc8ec url(img/lobby-island.png) center/cover; border-radius:6px; width:fit-content; }
   .zoom * { box-sizing:border-box; font-family:"Bungee",sans-serif; }
   .zoom .abs { position:relative; left:auto; right:auto; bottom:auto; }
+  .cur .pill:has(.next) { position:relative; overflow:visible; }
+  .next { position:absolute; left:0; right:0; top:32px; text-align:center; color:#fff8ef; font-size:12px; -webkit-text-stroke:3px #1b1b2a; paint-order:stroke fill; }
 </style>
 </head><body>
 <h2>Lobby</h2>
-<p class="subtitle">Tiền và ☰ ở góc trên phải, thông tin người chơi ở dưới trái, nút Đánh ở dưới phải. Mở ☰ để xem Thẻ, Nhiệm vụ và Thành tựu. Quà ngày, vòng quay, ngọc miễn phí và rương nằm trên đảo.</p>
+<p class="subtitle">Tiền và ☰ ở góc trên phải, thông tin người chơi ở dưới trái, nút Đánh ở dưới phải. Mở menu để xem Thẻ, Túi đồ, Nhiệm vụ và Thành tựu. Quà ngày, vòng quay, ngọc miễn phí và rương nằm trên đảo.</p>
 
-<div class="stage"><div class="abs cur"><div class="pill"><img src="icons/energy.svg"><span class="v">48/60</span><span class="plus">+</span></div><div class="pill"><img src="icons/coin.svg"><span class="v">1.250</span><span class="plus">+</span></div><div class="pill"><img src="icons/gem.svg"><span class="v">85</span><span class="plus">+</span></div><div class="b blue menu"><i></i><i></i><i></i></div></div><div class="tag" style="left:165px;top:300px"><span class="ic">🎁</span>Quà ngày<span class="badge dot"></span></div><div class="tag" style="left:800px;top:330px" data-lucky-wheel role="button" tabindex="0"><span class="ic">🎡</span>Vòng quay<span class="badge">6</span></div><div class="tag" style="left:690px;top:400px"><span class="ic">📺</span>Gem miễn phí<span class="badge">3</span></div><div class="tag" style="left:250px;top:440px"><span class="ic">📦</span>Rương<span class="badge">1</span></div><div class="abs pi"><div class="rim"><div class="face"><span>🐶</span></div></div><div class="plate"><div class="nm">CÚN VÀNG</div><div class="lv"><span>LV 12</span><div class="t"><i></i></div></div></div></div><div class="abs bt"><div class="b blue map"><img class="mi" src="icons/map.svg"><span class="ml">BẢN ĐỒ</span></div><div class="b go"><span class="stn"><i></i>2-12<i></i></span><span class="big"><img src="icons/battle.svg">ĐÁNH</span></div></div></div>
+<div class="stage"><div class="abs cur"><div class="pill"><img src="icons/energy.svg"><span class="v">48/60</span><span class="plus">+</span><small class="next">4:32</small></div><div class="pill"><img src="icons/coin.svg"><span class="v">1.250</span><span class="plus">+</span></div><div class="pill"><img src="icons/gem.svg"><span class="v">85</span><span class="plus">+</span></div><div class="b blue menu"><i></i><i></i><i></i></div></div><div class="tag" style="left:165px;top:300px"><span class="ic">🎁</span>Quà ngày<span class="badge dot"></span></div><div class="tag" style="left:800px;top:330px" data-lucky-wheel role="button" tabindex="0"><span class="ic">🎡</span>Vòng quay<span class="badge">6</span></div><div class="tag" style="left:690px;top:400px"><span class="ic">📺</span>Gem miễn phí<span class="badge">3</span></div><div class="tag" style="left:250px;top:440px"><span class="ic">📦</span>Rương<span class="badge">1</span></div><div class="abs pi"><div class="rim"><div class="face"><span>🐶</span></div></div><div class="plate"><div class="nm">CÚN VÀNG</div><div class="lv"><span>LV 12</span><div class="t"><i></i></div></div></div></div><div class="abs bt"><div class="b blue map"><img class="mi" src="icons/map.svg"><span class="ml">BẢN ĐỒ</span></div><div class="b go"><span class="stn"><i></i>6-7<i></i></span><span class="big"><img src="icons/battle.svg">ĐÁNH</span></div></div></div>
 
 <h3>Thông tin người chơi (đã chốt)</h3>
 <div class="zoom" style="zoom:1.6"><div class="abs pi"><div class="rim"><div class="face"><span>🐶</span></div></div><div class="plate"><div class="nm">CÚN VÀNG</div><div class="lv"><span>LV 12</span><div class="t"><i></i></div></div></div></div></div>
 <p class="note">Chân dung tròn viền vàng. Dải cam luồn dưới chân dung, thấp hơn tâm một chút, hai dòng: tên, rồi cấp kèm thanh XP mỏng không ghi số. Viền vàng là lớp riêng để sau này thay bằng khung avatar.</p>
 
 <h3>Nút Đánh + Bản đồ (đã chốt)</h3>
-<div class="zoom" style="zoom:1.6"><div class="abs bt"><div class="b blue map"><img class="mi" src="icons/map.svg"><span class="ml">BẢN ĐỒ</span></div><div class="b go"><span class="stn"><i></i>2-12<i></i></span><span class="big"><img src="icons/battle.svg">ĐÁNH</span></div></div></div>
-<p class="note">Dòng nhỏ trên là màn, hai chấm trang trí hai bên; chữ ĐÁNH to ở dưới kèm icon kiếm chéo: 2-12 = chapter 2, màn 12. Không ghi giá năng lượng: bấm Đánh mở màn hình chuẩn bị trận riêng, giá hiện ở đó. Nút Bản đồ (xanh, nút phụ) nằm ngay trên để chọn màn khác. Cả cụm cách mép dưới một chút.</p>
+<div class="zoom" style="zoom:1.6"><div class="abs bt"><div class="b blue map"><img class="mi" src="icons/map.svg"><span class="ml">BẢN ĐỒ</span></div><div class="b go"><span class="stn"><i></i>6-7<i></i></span><span class="big"><img src="icons/battle.svg">ĐÁNH</span></div></div></div>
+<p class="note">Dòng nhỏ trên là màn, hai chấm trang trí hai bên; chữ ĐÁNH to ở dưới kèm icon kiếm chéo: 6-7 = chapter 6, màn 7. Không ghi giá năng lượng: bấm Đánh vào thẳng trận lớn nhất đang mở. Nút Bản đồ (xanh, nút phụ) nằm ngay trên để chọn màn khác, giá năng lượng hiện ở đó. Cả cụm cách mép dưới một chút.</p>
 </body></html>

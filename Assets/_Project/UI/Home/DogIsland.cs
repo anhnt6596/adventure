@@ -328,9 +328,14 @@ public sealed partial class DogIsland : MonoBehaviour
             Unfocus();
         }
         // Round the island only: its tilt is fixed.
-        _yaw+=(e.position.x-_last.x)*.26f;
+        _yaw+=(e.position.x-_last.x)*TurnPerUnit;
         _last=e.position;
     }
+
+    // How far a drag across the whole page turns the island, in degrees, seen from the nearest and from the furthest.
+    const float NearTurn=120f, FarTurn=180f;
+    const float MostRunOn=8f;   // degrees: a flick goes on a little, it does not send the island spinning
+    float TurnPerUnit => Mathf.Lerp(NearTurn,FarTurn,Mathf.InverseLerp(NearestZoom,FurthestZoom,_zoom))/_page.layout.width;
 
     void Wheel(WheelEvent e)
     {
@@ -357,7 +362,7 @@ public sealed partial class DogIsland : MonoBehaviour
     void Coast(float dt)
     {
         if(_directed || _second>=0) _glide.Stop();
-        else if(_pointer>=0) _glide.Drag(new Vector3(_yaw-_yawWas,0,0),dt);
+        else if(_pointer>=0) _glide.Drag(new Vector3(_yaw-_yawWas,0,0),Time.unscaledDeltaTime,MostRunOn);
         else _yaw+=_glide.Step(dt).x;
         _yawWas=_yaw;
     }

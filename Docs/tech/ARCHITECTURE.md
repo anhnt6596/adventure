@@ -23,17 +23,17 @@ live `App`, `CardBattleScope` has no parent and nothing resolves.
 
 | Scope | Lifetime | Holds |
 | --- | --- | --- |
-| `App` | whole session | `ConfigRegistry`, `IEventBus`, `IUISystem`, `ISceneService`, `IInputGate`, `SaveService`, `SettingsService`, `GraphicsQuality` |
-| `GameScope` | one scene | `MainCharStats` + its config, `GameController`, scene objects |
+| `App` | whole session | `IEventBus`, `IUISystem`, `ISceneService`, `SaveService`, `SettingsService`, `GraphicsQuality` |
+| `CardBattleScope` | one scene | `CardBattleConfig`, `CardCollection`, `CardBattleMatch`, the battle's camera and light |
 
 **The rule that bites:** a child scope sees its parent; a parent **never** sees its child.
 So a registration's dependencies must live in the **same scope or an ancestor** — never a
-descendant. (We hit this: `MainCharStats` in App couldn't see `MainCharStatsConfig` in GameScope.)
+descendant.
 
 **How to decide where something goes:** ask *"when does this die?"* — dies with the scene →
-`GameScope`; lives forever → `App`. And everything it depends on must die at the same time or later.
+`CardBattleScope`; lives forever → `App`. And everything it depends on must die at the same time or later.
 
-**Injecting scene objects:** `GameScope`'s `Auto Inject Game Objects` list (explicit, visible in
+**Injecting scene objects:** the scope's `Auto Inject Game Objects` list (explicit, visible in
 the Inspector — not a scene-wide scan). Runtime-spawned objects get injected at their spawn
 point instead (`container.Instantiate(...)`), so the list stays small.
 
@@ -52,45 +52,31 @@ found it or made its own. It works on the day and breaks at the next scene, orde
 A system that lacks a case is the usual start of it: the popups built in code went round `UISystem` because it only
 took UXML ones, and ten callers each had their own way in. Widen the system at the **first** such caller.
 
-## Input gating
-
-`IInputGate` blocks player input by **kind** (`Move` / `Attack` / `Camera` / `All`).
-
-```csharp
-_block = _gate.Block(InputKind.All, "pause");   // hold
-_block.Dispose();                                // release
-```
-
-Blocks **stack**: two blockers + one release still blocks. `Describe()` tells you who is
-blocking what. Input scripts check `_gate.Allows(kind)` before executing commands.
-
-**Gate at the input layer, not in `Character`.** `Character` is simulation — it shouldn't know
-what pause or a cutscene is, and gating it would also block AI/knockback/cutscene-driven movement.
-
-**Two independent axes — don't conflate:**
-- `Time.timeScale = 0` → freezes the world. Does **not** stop input (`Update` still runs).
-- `IInputGate` → takes away control. Doesn't freeze anything.
-
-Pause uses both. A story beat uses only the gate (the world keeps animating).
-
 ## UI
 
 UI Toolkit. Two separate paths, on purpose:
 
-- **`Core.UI` / `UISystem`** (in App): pooled views resolved by type — `Show<PausePopup>()`.
+- **`Core.UI` / `UISystem`** (in App): pooled views resolved by type — `Show<CardPopup>()`.
   Layers (HUD/Sheet/Popup/Overlay/…), popup stack, Escape handling, appear/disappear FX.
-  **Convention:** the UXML file name must match the view class name (`PausePopup.uxml` ↔
-  `class PausePopup`). `UIRegistryGenerator` matches them; `UISystem.Initialize` regenerates
+  **Convention:** the UXML file name must match the view class name (`CardPopup.uxml` ↔
+  `class CardPopup`). `UIRegistryGenerator` matches them; `UISystem.Initialize` regenerates
   in the editor automatically. The registry asset must be assigned to `UISystem._registry`.
-- **Scene `UIDocument`** (e.g. `GameUI` in GameScene): plain MonoBehaviour + UIDocument, not in
+- **Scene `UIDocument`** (e.g. the battle's HUD in CardBattleScene): plain MonoBehaviour + UIDocument, not in
   the registry. For scene-owned UI. Give the UISystem document a **higher sort order** so popups
   render above scene UI.
 
 **Every popup opens through `UISystem`**, or nothing else can know that it is up:
 
 - with a UXML of its own (a `BasePopup`): `Show<T>()`;
-- built in code (`Kit.Popup`, or a class made of elements): `ShowIn(view, popup)`. It stands in that view, under its
+- a full-screen page: a `FullPage`, also `Show<T>()` then `Bind`. It is built once and kept, and drawn again only when the data
+  changed (`CardCollection.Version`). It has no header of its own: `HomeView.PlaceHeader` hands the lobby's one to the page in front;
+- a small window built in code (`Kit.Popup`, or a class made of elements): `ShowIn(view, popup)`. It stands in that view, under its
   styles, and is over when it is taken out of the hierarchy.
+
+The lobby (`HomeView`) is what lies under all of them: no page is a part of it, shown and hidden. A back button closes the topmost
+popup and nothing else; there is no history of pages. `GetTopPopup<T>()` gives the topmost of one kind.
+`.claude/hooks/ui-check.js` checks these rules in the code at the end of each Claude Code turn; by hand:
+`node .claude/hooks/ui-check.js --all`.
 
 Never `root.Add(new SomePopup())`. What has to step aside for popups listens to `PopupsChanged` and asks `AnyPopup`; the
 popups know nothing of it.
@@ -117,17 +103,6 @@ preloaded tables if missing. Include generated localization assets, Addressables
 Editor Build Settings reference in version control. Runtime code reads the tables via `Core.UI.L.Text`.
 Use `Core.UI.L.SetLanguage("vi")` or `Core.UI.L.SetLanguage("en")` after initialization.
 The startup selectors check the command line, saved preference, device language, then English.
-
-## Modules (`Framework/`)
-
-- **Sprite3D** — `CameraViewDir` (single source of camera forward + a dirty flag),
-  `Billboard` + `BillboardManager` (one LateUpdate for all billboards; O(1) when the camera is
-  still), `ViewDir2` (swap sprite per view angle), `CharacterAnimator`, and the darkness veil
-  (`LightManager`, `LightCamera`, `ShadowMaskFollow`, `DarknessMask`/`Fog` shaders).
-  **Requires `CameraViewDir` on the camera** and layers `World` (6) / `Light` (7).
-- **GridBuild** — `BuildGrid` (occupancy by id, mask + rotation, polygon-baked blocked cells),
-  `IGrid`, `GridTypes`, `PolygonZone`. Placement *views* live in `_Project` (they depend on the
-  light system, so they're policy, not mechanism).
 
 ## Assets: folders and names
 

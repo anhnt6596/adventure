@@ -96,7 +96,7 @@ public partial class CardBattleHUD
         }
 
         string title = _match.Intro ? L.Text("hud.intro")
-            : L.Text(_match.FirstClear ? "hud.first" : "hud.stage", _match.LevelIndex + 1);
+            : L.Text(_match.FirstClear ? "hud.first" : "hud.stage", _config.LevelCode(_match.LevelIndex));
         if (!retreat) Caption(_endScreen, title, "result-stage");
         if (!_match.Intro)
         {
@@ -115,8 +115,11 @@ public partial class CardBattleHUD
             else if (_match.UnlockedNext && _match.LevelIndex + 1 < _config.levels.Length)
             {
                 var unlocked = Part(_endScreen, "result-unlock");
-                Part(unlocked, "chart");
-                Caption(unlocked, L.Text("hud.unlock", _match.LevelIndex + 2), "body-text");
+                var open = Kit.Button("", Kit.Role.Blue, Kit.Size.Large, () => Leave(Destination.Map));
+                open.AddToClassList("result-unlock__open");
+                Part(open, "chart");
+                Caption(open, L.Text("hud.unlock", _config.LevelCode(_match.LevelIndex + 1)), "body-text");
+                unlocked.Add(open);
             }
         }
 
@@ -139,7 +142,7 @@ public partial class CardBattleHUD
         held.schedule.Execute(Refresh).Every(500);
     }
 
-    enum Destination { Home, Replay, Deck }
+    enum Destination { Home, Replay, Deck, Map }
 
     void Leave(Destination destination)
     {
@@ -152,6 +155,7 @@ public partial class CardBattleHUD
         _leaving = true;
         if (destination == Destination.Replay) _replayLevel = _match.LevelIndex;
         if (destination == Destination.Deck) HomeView.RequestDeckOnReturn();
+        if (destination == Destination.Map) HomeView.RequestMapOnReturn();
         _match.Restart();
     }
 

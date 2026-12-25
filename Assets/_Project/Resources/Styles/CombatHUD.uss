@@ -33,9 +33,9 @@
     background-color: #a8602f;
     border-width: 6px;
     border-color: #32263e;
-    border-radius: 34px;
+    border-radius: 28px;
 }
-.hud-board__rail { height: 22px; background-color: #dd9a55; border-top-left-radius: 27px; border-top-right-radius: 27px; border-bottom-width: 5px; border-color: #6d3a22; }
+.hud-board__rail { height: 22px; background-color: #dd9a55; border-top-left-radius: 22px; border-top-right-radius: 22px; border-bottom-width: 5px; border-color: #6d3a22; }
 .hud-board__seam { position: absolute; left: 0; right: 0; top: 84px; height: 5px; background-color: #8b4b26; }
 .hud-food {
     flex-direction: row;
@@ -47,7 +47,7 @@
     background-color: #43263a;
     border-width: 5px;
     border-color: #32263e;
-    border-radius: 22px;
+    border-radius: 20px;
     transform-origin: 50% 100%;
 }
 .hud-food .icon--meat { width: 88px; height: 88px; margin-left: 6px; flex-shrink: 0; }
@@ -123,28 +123,18 @@
 .defeat .reward-slot__word { font-size: 46px; margin-right: 14px; }
 .defeat .reward-slot__count { position: relative; left: auto; right: auto; bottom: auto; }
 .result-unlock { top: 70.5%; }
+.result-unlock__open { flex-direction: row; align-items: center; justify-content: center; width: auto; height: 104px; padding: 0 28px; }
 .chart { width: 68px; height: 68px; background-image: url("../../UI/Icons/sea-chart.svg"); }
 .result-unlock .body-text { color: white; font-size: 40px; margin: 0 16px; -unity-font-style: bold; -unity-text-align: middle-center; }
-.result-tip { top: 62%; width: 984px; min-height: 180px; padding: 12px 32px 12px 18px; background-color: rgba(23,20,51,0.68); border-radius: 32px; }
+.result-tip { top: 62%; width: 984px; min-height: 180px; padding: 12px 32px 12px 18px; background-color: rgba(23,20,51,0.68); border-radius: 28px; }
 .result-tip .body-text { flex-shrink: 1; color: white; font-size: 40px; white-space: normal; -unity-text-align: middle-center; }
-.tip-picture { width: 126px; height: 154px; border-width: 8px; border-color: #5cb2ff; border-radius: 18px; -unity-background-scale-mode: scale-and-crop; }
+.tip-picture { width: 126px; height: 154px; border-width: 8px; border-color: #5cb2ff; border-radius: 20px; -unity-background-scale-mode: scale-and-crop; }
 .tip-words { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin: 0 28px; }
 .tip-name { margin: 0; padding: 0; color: #fff1c5; font-size: 36px; white-space: normal; }
 .tip-why { margin: 4px 0 0; padding: 0; color: white; font-size: 30px; white-space: normal; }
 .result-tip .btn { flex-shrink: 0; min-width: 292px; height: 92px; padding: 4px 20px 0; font-size: 34px; }
 .result-actions { bottom: 5%; }
-.result-actions .btn { min-width: 370px; height: 110px; border-radius: 24px; margin: 0 20px; font-size: 44px; overflow: hidden; }
+.result-actions .btn { min-width: 370px; height: 110px; border-radius: 20px; margin: 0 20px; font-size: 44px; overflow: hidden; }
 .result-actions .btn__label { font-size: 44px; }
 .result-energy { position: absolute; top: 28px; right: 16px; }
-.combat-toast {
-    position: absolute;
-    bottom: 364px;
-    left: 50%;
-    translate: -50% 0;
-    background-color: rgba(20,44,76,0.86);
-    color: white;
-    padding: 16px 36px;
-    border-radius: 40px;
-    font-size: 34px;
-}
 .leave-note { margin: 0; padding: 0; font-size: 38px; color: #552515; white-space: normal; -unity-text-align: middle-center; }

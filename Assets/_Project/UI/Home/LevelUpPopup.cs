@@ -12,7 +12,7 @@ public sealed class LevelUpPopup : VisualElement
         AddToClassList("kit");
         AddToClassList("level-up");
 
-        var back = Part("level-up__back");
+        var back = Part("kit-dimmer");
         Reveal.Fade(back, 0f, .35f);
         Add(Reveal.Confetti(.95f));
 

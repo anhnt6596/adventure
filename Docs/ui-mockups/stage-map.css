@@ -1,0 +1,78 @@
+nav button {white-space:nowrap;padding:8px 11px;font-size:14px}
+.stage.map {background:#3fa9dc;cursor:default}
+.stage.map::before,.stage.map::after {display:none}
+.map-count {display:flex;align-items:center;gap:5px;font-size:18px;margin-right:auto}
+.map-count img {width:27px;height:27px}
+
+/* Over the header, so the arrow at the wheel's top shows whole; under the popups. */
+.map .board {position:absolute;left:0;top:59px;z-index:1;width:960px;height:481px;overflow:visible;font-family:Bungee,sans-serif;text-anchor:middle}
+.map .chapters {position:absolute;left:0;top:59px;z-index:1;width:364px;height:481px;overflow:hidden auto;scrollbar-width:none}
+.map .chapters .board {position:static;display:block;width:364px}
+.board text {pointer-events:none}
+.board :is([data-chapter],[data-stage]) {cursor:pointer}
+.board :is([data-chapter],[data-stage]):hover {filter:brightness(1.06)}
+.board .name,.board .no {fill:#fff5d6;stroke:#26304f;stroke-width:5;paint-order:stroke;stroke-linejoin:round}
+.board .ink {fill:#6b3f22;stroke:#fbeac6}
+.board .bob {pointer-events:none;animation:point .8s ease-in-out infinite alternate}
+.board .landing {animation:land .5s cubic-bezier(.25,1.5,.5,1) both}
+.star-row {display:flex}
+.star-row .none {filter:brightness(.3) saturate(.4);opacity:.75}
+.board .edge {transition:fill .5s ease-in-out}
+.board .lighting {animation:light .5s ease-in-out both}
+@keyframes light {from {opacity:0}}
+@keyframes point {to {transform:translateY(-14px)}}
+
+.stage-sheet .sheet {width:744px}
+.stage-sheet .sheet-body {padding:0}
+.stage-pic {width:206px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:0 8px;border-right:3px solid #9a5225;border-radius:9px 0 0 9px;background:radial-gradient(#fbe8bd 35%,#e3b873)}
+.stage-pic .stamp {width:132px}
+.stage-pic strong,.stage-pic b {font:21px/1.15 Bungee,sans-serif;color:#552515;text-wrap:balance}
+.stage-pic b {font-size:19px;color:#855126}
+.stage-pic .star-row {gap:4px}
+.stage-pic .team {height:36px;padding:0 14px 3px;font-size:15px}
+.stage-pic .star-row img {width:38px;height:38px}
+/* Enemies and prizes on the same five columns, the buttons as wide as they are. */
+.stage-info {flex:1;min-width:0;display:flex;flex-direction:column;gap:7px;padding:11px 20px 15px 4px}
+.stage-info .sheet-label {margin-bottom:6px}
+.stage-cats,.stage-loot {display:grid;grid-template-columns:repeat(6,66px);gap:12px}
+.stage-cats i {height:66px;border:3px solid #4a2b3c;border-radius:14px;background:#f3b59a center -7px/96px no-repeat;box-shadow:inset 0 -4px #a8463b40}
+.stage-loot .prize {width:66px;height:68px;padding:0 0 9px;animation:none}
+.stage-loot .prize img {width:42px;height:42px}
+.stage-loot .prize.shard {padding:4px 4px 9px}
+.stage-loot .prize.shard img {width:100%;height:100%}
+.stage-loot .prize span {font-size:16px}
+.stage-loot .prize.xp strong {font-size:23px}
+.stage-loot .wanted {outline:4px solid #ff8a1f;outline-offset:1px}
+.drop-tip {
+  position:absolute;bottom:calc(100% + 9px);left:50%;z-index:2;transform:translateX(-50%);padding:7px 13px 9px;border-radius:10px;
+  background:#2b2140;color:#fff0c4;font:14px/1.3 Bungee,sans-serif;white-space:nowrap;pointer-events:none;
+}
+.drop-tip::after {content:"";position:absolute;top:100%;left:50%;margin-left:-8px;border:8px solid transparent;border-top-color:#2b2140;border-bottom:0}
+.drop-tip b {display:block;font-size:19px;font-weight:400;color:#ffd23a}
+.stage-actions {display:flex;margin-top:auto;gap:9px}
+.stage-actions .b {flex:none;width:88px;flex-direction:column;gap:3px;height:75px;padding:2px 4px 5px;font-size:15px;line-height:1.15}
+.stage-actions .b span {font-size:15px}
+.stage-actions .b span img {width:19px;height:19px}
+.stage-actions .fight {flex:1;font-size:28px}
+.stage-actions .fight span {font-size:18px}
+.stage-actions .fight span img {width:22px;height:22px}
+
+.admiral-sheet .sheet {width:560px;height:auto}
+.admiral-sheet .sheet-body {flex-direction:column;align-items:center;gap:9px;color:#855126;font:15px Bungee,sans-serif}
+.admiral-sheet small {font-size:16px}
+.seats,.home {display:flex;gap:18px}
+.home {align-self:stretch;align-items:center;justify-content:flex-start;gap:12px;height:112px;padding:0 14px;border-radius:11px;background:#f3d8a2}
+.admiral {position:relative;display:grid;place-items:center;width:124px;height:150px;padding:0;overflow:hidden;border:3px solid #4a2b3c;border-radius:14px;background:#88cef5}
+i.admiral {border-color:#c98a4b;background:#f3d8a2}
+.admiral img {width:100%;height:100%;object-fit:cover}
+i.admiral img {width:42px;height:42px}
+.admiral b {position:absolute;inset:auto 0 0;padding:4px 0 5px;background:#2b2140dd;color:#fff0c4;font:12px Bungee,sans-serif}
+.home .admiral {width:78px;height:94px}
+.home .admiral b {font-size:8px}
+
+.loot-sheet .sheet {width:580px;height:auto}
+.loot-sheet .sheet-body {flex-direction:column;align-items:center;gap:34px;padding:26px 16px 20px}
+.loot-sheet .sheet-close {display:none}
+.loot-sheet .prizes {position:static;gap:16px}
+.loot-sheet .b {width:170px}
+@media (prefers-reduced-motion:reduce) {.map *,.map .sheet {animation-duration:.01s!important;animation-iteration-count:1!important}}

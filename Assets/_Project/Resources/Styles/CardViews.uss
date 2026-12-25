@@ -1,12 +1,12 @@
 /* Collection and reward screens, in 1920 x 1080 panel units. */
 .cards-page .cards-list { left: 290px; right: 176px; }
 .cards-page .cards-list__content { padding: 20px 18px 28px 18px; }
-.cards-page .admiral-band { background-color: rgba(176, 98, 37, 0.12); border-radius: 24px; }
+.cards-page .admiral-band { background-color: rgba(176, 98, 37, 0.12); border-radius: 28px; }
 .cards-page .page-tools { width: 248px; align-items: center; }
 .page-tools > Label { font-size: 28px; color: #643822; margin: 0 0 14px 0; }
-.page-tools .page-tool { width: 244px; height: 76px; border-radius: 18px; font-size: 26px; margin-bottom: 52px; }
+.page-tools .page-tool { width: 244px; height: 76px; border-radius: 20px; font-size: 26px; margin-bottom: 52px; }
 .collection-modes { flex-direction: row; }
-.collection-modes .btn { width: 92px; height: 92px; margin: 0 10px; border-radius: 22px; border-width: 6px; }
+.collection-modes .btn { width: 92px; height: 92px; margin: 0 10px; border-radius: 20px; border-width: 6px; }
 .collection-mode-block { position: absolute; background-color: white; border-radius: 2px; }
 .collection-row {
     flex-direction: row;
@@ -18,7 +18,7 @@
     border-color: #bd8149;
     border-width: 4px;
     border-bottom-width: 10px;
-    border-radius: 26px;
+    border-radius: 28px;
 }
 .collection-row:active { background-color: #ffe4a0; }
 .collection-row .card__face { height: 224px; }
@@ -29,14 +29,14 @@
 .card-reveal .card__level, .card-reveal .card__dots, .card-reveal .card__meat,
 .card-reveal .card__meat-outer { display: none; }
 .collection-row .card__lock { left: auto; top: auto; right: 4px; bottom: 4px; translate: 0 0; width: 58px; height: 58px; }
-.cards-page .card__frame, .card-reveal .card__frame { border-radius: 24px; border-color: #412538; }
+.cards-page .card__frame, .card-reveal .card__frame { border-radius: 20px; border-color: #412538; }
 .cards-page .card__art, .card-reveal .card__art { border-radius: 14px; border-color: #412538; }
 .collection-summary { flex-grow: 1; flex-basis: 0; min-width: 0; margin-left: 28px; }
 .collection-name { font-size: 32px; color: #472518; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; padding: 0; }
 .collection-stats { flex-direction: row; align-items: center; margin: 10px 0; }
 .collection-stats Label { margin: 0 16px 0 0; padding: 0; font-size: 24px; color: #74432c; }
 .collection-dot { width: 24px; height: 24px; border-radius: 12px; border-color: #502037; border-width: 3px; background-color: #ffd23a; margin: 0 2px; }
-.collection-progress { margin: 6px 0 4px 48px; border-radius: 10px; }
+.collection-progress { margin: 6px 0 4px 48px; border-radius: 8px; }
 .collection-shard { position: absolute; bottom: -2px; width: 54px; height: 54px; background-image: url("../../UI/Icons/card-shards.svg"); -unity-background-scale-mode: scale-to-fit; }
 
 .card-reveal {

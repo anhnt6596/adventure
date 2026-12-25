@@ -10,42 +10,49 @@ html[data-skin=a]:not([data-page=quests],[data-page=achievements]) .quick-nav {d
   #nav.navpop {display:none}
   .stage .b.menu {position:relative;overflow:visible;cursor:pointer}
   .stage:has(.quick-nav b:not([hidden])) .b.menu::after,.quick-nav button b {
-    content:"";position:absolute;top:-7px;right:-7px;pointer-events:none;
+    content:"";position:absolute;pointer-events:none;
     box-sizing:border-box;min-width:15px;height:15px;border-radius:15px;
     background:#ff4548;border:2px solid #771d35;box-shadow:inset 0 2px #ffffff70,0 2px #28132e55;
   }
   .quick-nav {position:absolute;inset:0;z-index:100;display:grid;place-items:center;background:#10183285;opacity:0;transition:opacity .2s}
   .quick-nav[inert] {pointer-events:none;visibility:hidden}
   .quick-nav.open {opacity:1}
+  .quick-nav:not(.middle) {place-items:start end;padding:10px;box-sizing:border-box}
+  .quick-nav:not(.middle) .quick-ring {transform-origin:349px 21px}   /* the menu button's middle */
+  .main-house {position:absolute;left:380px;top:18px;width:204px;height:316px;padding:0;border:0;background:none;cursor:pointer}
   .quick-ring {
-    width:440px;height:440px;box-sizing:border-box;display:grid;place-items:center;
-    border:124px solid #22213cec;border-radius:50%;box-shadow:0 0 0 3px #16172a,inset 0 0 0 3px #16172a;
-    transform:scale(.25);transition:transform .35s cubic-bezier(.2,1.4,.4,1);
+    width:380px;height:380px;box-sizing:border-box;display:grid;place-items:center;
+    
+    transform:scale(.25);transition:transform .25s cubic-bezier(.2,1.4,.4,1);
+  }
+  /* The band and its two edges are one picture, so no seam shows between them. */
+  .quick-ring::before {
+    content:"";position:absolute;inset:-4px;z-index:-1;border-radius:50%;
+    background:radial-gradient(circle,transparent 64.5px,#2d2c4e 65.5px 68px,#22213cf0 69px 189px,#2d2c4e 190px 192.5px,transparent 193.5px);
   }
   .open .quick-ring {transform:scale(1)}
-  .quick-ring>img {width:146px;transform:rotate(-180deg);transition:transform .35s}
+  .quick-ring>img {width:104px;transform:rotate(-180deg);transition:transform .25s cubic-bezier(.2,1.4,.4,1)}
   .open .quick-ring>img {transform:rotate(0)}
   .quick-ring :is(button,.empty-slot) {position:absolute;transform:translate(var(--dx),var(--dy))}
   .quick-ring .empty-slot {
-    width:72px;height:72px;border-radius:50%;background:#100e242e;
-    border:2px solid #fff4d629;box-shadow:inset 0 3px 5px #100e2444;
+    width:84px;height:84px;box-sizing:border-box;border-radius:50%;background:#ffffff0f;
   }
+  .quick-ring button small {position:absolute;left:50%;top:86px;transform:translateX(-50%);font:14px/18px Bungee,sans-serif;color:#fff5d6;-webkit-text-stroke:5px #1b1a33;paint-order:stroke fill;text-shadow:none}
   .quick-ring button {
-    display:grid;justify-items:center;gap:5px;
+    display:block;width:94px;height:94px;
     padding:0;background:none;border:0;cursor:pointer;color:#fff5d6;white-space:nowrap;
     font:14px/18px Bungee,sans-serif;text-shadow:0 2px #110f25;
   }
   .quick-ring button span {
-    position:relative;display:grid;place-items:center;width:72px;height:72px;border-radius:50%;
-    border:3px solid var(--wood);background:linear-gradient(#fffbe6,#ffdb8d);
-    box-shadow:inset 0 3px #fff,inset 0 -4px #d79946,0 3px #110d22;
+    position:relative;display:grid;place-items:center;box-sizing:border-box;width:94px;height:94px;border-radius:50%;
+    border:0;background:#434272;
   }
-  .quick-ring button img {width:54px;height:54px}
+  .quick-ring button img {width:69px;height:69px}
   .quick-ring button:hover span {filter:brightness(1.08);transform:translateY(-2px)}
   .quick-ring button:active span {transform:translateY(2px)}
-  .quick-nav button b {top:0;right:0}
+  .quick-nav button b {min-width:21px;height:21px;border-radius:21px}
   .quick-nav button b:not(:empty) {
-    right:-5px;top:-4px;min-width:23px;height:23px;padding:0 3px;
+    min-width:23px;height:23px;padding:0 3px;
     color:white;font:13px/19px Bungee,sans-serif;text-shadow:0 1px #a5222b;
   }
 }
@@ -213,7 +220,6 @@ html[data-skin=c] {
   .card-step.previous svg {transform:scaleX(-1)}
   .card-step.next {right:18px}
   .stage .card-step[hidden] {display:none}
-  .stage .cornerback {cursor:pointer}
   .model .unit .nav-portrait {width:228px;height:228px;object-fit:cover;border-radius:26px;border:4px solid #412538}
   .stage.preview-card .model {top:144px}
   .stage.preview-card .model .unit {height:228px;display:flex;align-items:center}
@@ -277,7 +283,6 @@ html[data-skin=c] {
     height:2px;
     background:#dfb477;
   }
-  .cornerback {border-color:#273665!important;background-image:var(--shine)!important;box-shadow:var(--trim)!important}
   .badge {border-color:#7c2430!important;box-shadow:inset 0 2px #ffffff65,0 2px #3d243b55}
   .tc,.rs,.mc,.slot .frame,.ava .rim {
     border-color:var(--edge)!important;

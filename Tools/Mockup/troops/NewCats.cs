@@ -68,7 +68,7 @@ abstract class DraftCat : Actor
 // Tall, thin and proud, dark at every end, a fish's whole skeleton for a javelin.
 sealed class SiameseCat : DraftCat
 {
-    static readonly Color Coat = new Color(1f, 0.8f, 0.55f), Warm = new Color(0.62f, 0.38f, 0.2f), Point = new Color(0.27f, 0.125f, 0.065f), Blue = new Color(0.12f, 0.75f, 1f);
+    static readonly Color Coat = new Color(1f, 0.8f, 0.55f), Warm = new Color(0.48f, 0.19f, 0.048f), Point = new Color(0.16f, 0.06f, 0.023f), Blue = new Color(0.12f, 0.75f, 1f);
     Transform _spear;
     // Its skill: one great throw through the whole file of them.
     const float Leaves = 0.72f, Flies = 7f, Great = 1.75f;
@@ -300,7 +300,7 @@ sealed class FuseCat : DraftCat
 // He hangs under a balloon made like a fish. Killed, it is the balloon that goes.
 sealed class BalloonCat : DraftCat
 {
-    static readonly Color Fur = new Color(0.19f, 0.27f, 0.42f), Leather = new Color(0.32f, 0.13f, 0.04f), Lens = new Color(0.3f, 0.85f, 1f);
+    static readonly Color Fur = new Color(0.068f, 0.15f, 0.41f), Leather = new Color(0.32f, 0.13f, 0.04f), Lens = new Color(0.084f, 0.63f, 0.96f);
     static readonly Color Skin = new Color(0.92f, 0.2f, 0.03f), Fin = new Color(1f, 0.62f, 0.04f);
     public const float High = 0.8f, Tallness = 0.5f;
     const float Pops = 0.15f, Drops = 0.42f, Lands = 0.72f;

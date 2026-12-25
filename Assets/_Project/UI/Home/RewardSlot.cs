@@ -12,6 +12,8 @@ public sealed class RewardSlot : VisualElement
 
     // What it is, in words.
     public string Title { get; set; }
+    // The id of the item or card it is of; null for the rest.
+    public string Id { get; private set; }
 
     RewardSlot(string kind, VisualElement picture, string title, int amount)
     {
@@ -49,6 +51,7 @@ public sealed class RewardSlot : VisualElement
         picture.style.backgroundImage = CardPortrait.For(card);
         var slot = new RewardSlot("shard", picture, L.Text("hud.shards", CardFace.NameOf(card)), amount);
         slot.AddToClassList(CardFace.GradeClass(card, cards?.Color(card.id) ?? 0));
+        slot.Id = card.id;
         return slot;
     }
 
@@ -82,10 +85,10 @@ public sealed class RewardSlot : VisualElement
         string name = CardFace.ItemName(item.id, item.displayName);
         if (!CardFace.HasItemArt(item))
             return new RewardSlot("item", new Label(string.Concat(name.Split(' ').Where(w => w.Length > 0).Take(2).Select(w => w[0]))),
-                name, amount);
+                name, amount) { Id = item.id };
         var picture = new VisualElement();
         CardFace.ApplyItemArt(picture, item);
-        return new RewardSlot("item", picture, name, amount);
+        return new RewardSlot("item", picture, name, amount) { Id = item.id };
     }
 
     // A tap says what it is, in a bubble over it on the host, until the next press or a moment has passed.

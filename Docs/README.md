@@ -28,7 +28,6 @@ Mỗi chủ đề có đúng **một** file. Quy tắc giữ docs: xem [CLAUDE.m
 | [MODELS.md](art/MODELS.md) | Quy tắc model 3D, pipeline Blender |
 | [ADMIRALS.md](art/ADMIRALS.md) | Đô đốc: ngoại hình, tư thế ngồi/đứng, bàn, idle, đứng lên ngồi xuống, model trong game |
 | [ARCHITECTURE.md](tech/ARCHITECTURE.md) | Boot flow, DI scopes, modules, conventions |
-| `Assets/_Project/Script/Config/CONFIG.md` | Hệ config/ScriptableObject |
 
 ## Khác
 

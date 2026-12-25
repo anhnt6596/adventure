@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 // The camera gone close to one building, asked for (a card's button) or by a long press on it, until the player drags or
-// zooms out: then it goes back to where they had it.
+// zooms out: then it draws back to their distance, on the side it is looking from.
 public sealed partial class DogIsland
 {
     const float HoldTime = .45f;
@@ -26,7 +26,7 @@ public sealed partial class DogIsland
         Building.Lookout => (9.6f, -58.4f, 16.6f, 47f),
         Building.Balloon => (6f, 42.4f, 13.8f, 31f),
         Building.Lighthouse => (5.3f, -37.2f, 18.3f, 33f),
-        Building.Fishing => (.8f, 63f, 28.6f, 14f),
+        Building.Fishing => (1f, -8f, 24f, 17f),
         _ => throw new ArgumentOutOfRangeException(nameof(building), building, null)
     };
 
@@ -42,8 +42,17 @@ public sealed partial class DogIsland
     void Unfocus()
     {
         if (_focus == null) return;
+        KeepSide();
         _focus = null;
         SetOff();
+    }
+
+    // The island is seen from the side the camera has now: leaving a building does not swing it round.
+    void KeepSide()
+    {
+        if (_seen == null) return;
+        _yaw = _yawWas = _seen.Value.Yaw;
+        _glide.Stop();
     }
 
     void SetOff()
@@ -54,6 +63,7 @@ public sealed partial class DogIsland
 
     void ForgetFocus()
     {
+        if (_focus != null) KeepSide();
         _focus = null;
         _seen = null;
         _gone = 1f;

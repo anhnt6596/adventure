@@ -206,7 +206,7 @@ public partial class DogShip : MonoBehaviour
     // fisher.
     public Vector3? FisherTopAt(int slot) =>
         HasFisher(slot)
-            ? _fishSlots[slot].Fisher.transform.position + Vector3.up * (ModelScales.Of("Fisher") * (1f + global::Dog.FisherSeat))
+            ? _fishSlots[slot].Fisher.transform.position + Vector3.up * (ModelScales.Of("Fisher") * global::Dog.FisherTop)
             : (Vector3?)null;
 
     // Just over a slot's bucket.

@@ -18,10 +18,10 @@ public class BossCat : MonoBehaviour, IDealsDamage
     const float CatHeight = 0.9f;      // in body widths
     const float WindUp = 0.35f;        // the throw drawn back before the hairball goes
     const float ServantSpread = 0.8f;  // servants come out this far either side of it, world units
-    static readonly Color Carpet = new Color(0.7f, 0.12f, 0.16f);
-    static readonly Color Trim = new Color(0.95f, 0.75f, 0.25f);
-    static readonly Color Field = new Color(0.14f, 0.18f, 0.42f);
-    static readonly Color Cushion = new Color(0.45f, 0.16f, 0.55f);
+    static readonly Color Carpet = new Color(0.55f, 0.014f, 0.025f);
+    static readonly Color Trim = new Color(1f, 0.54f, 0.033f);
+    static readonly Color Field = new Color(0.044f, 0.023f, 0.3f);
+    static readonly Color Cushion = new Color(0.19f, 0.025f, 0.42f);
     static readonly Color Hairball = new Color(0.85f, 0.8f, 0.72f);
     static readonly Color GustMark = new Color(0.8f, 0.95f, 1f, 0.6f);
     static readonly List<IDamageable> Buffer = new List<IDamageable>();

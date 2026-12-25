@@ -63,7 +63,7 @@
     justify-content: center;
     padding: 22px 44px;
     background-color: #fff7df;
-    border-radius: 32px;
+    border-radius: 28px;
     border-color: #302335;
     border-width: 5px;
 }
@@ -96,7 +96,7 @@
     color: #302335;
     border-color: #302335;
     border-width: 5px;
-    border-radius: 13px;
+    border-radius: 14px;
     padding: 7px 24px;
 }
 
@@ -152,7 +152,7 @@
     background-color: #fff7df;
     border-color: #302335;
     border-width: 5px;
-    border-radius: 26px;
+    border-radius: 28px;
     color: #302335;
 }
 
@@ -231,7 +231,7 @@
     background-color: #fff7df;
     border-color: #302335;
     border-width: 5px;
-    border-radius: 30px;
+    border-radius: 28px;
     transform-origin: 50% 100%;
     transition-property: scale;
     transition-duration: 0.3s;

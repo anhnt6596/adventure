@@ -1,0 +1,6 @@
+.toast {
+  position:absolute;left:50%;top:50%;z-index:120;transform:translate(-50%,-50%);display:flex;align-items:center;gap:7px;padding:11px 22px 13px;border-radius:13px;
+  background:#2b2140ee;color:#fff0c4;font:18px Bungee,sans-serif;white-space:nowrap;pointer-events:none;animation:toast 1.6s both;
+}
+.toast img {width:26px;height:26px}
+@keyframes toast {0% {opacity:0;margin-top:14px}12%,80% {opacity:1;margin-top:0}100% {opacity:0}}

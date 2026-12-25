@@ -295,10 +295,8 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
             case TroopFigure.FlyingWizardCat: Cat.BuildBroomWizard(figure); break;
             case TroopFigure.FlyingCat: Cat.BuildFlyer(figure); break;
             case TroopFigure.PersianCat: Cat.BuildPersian(figure); break;
-            case TroopFigure.BeggarCat: BeggarChiefCat.Build(figure); break;
             case TroopFigure.MonkCat: MonkCat.Build(figure); break;
             case TroopFigure.ZitherCat: ZitherCat.Build(figure); break;
-            case TroopFigure.LionCat: LionKingCat.Build(figure); break;
             case TroopFigure.NinjaCat: NinjaCat.Build(figure); break;
             case TroopFigure.SamuraiCat: SamuraiCat.Build(figure); break;
             case TroopFigure.RecklessCat: Cat.BuildReckless(figure); break;
@@ -320,7 +318,6 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
             case TroopFigure.Frog: Frog.Build(figure); break;
             case TroopFigure.ShieldSteelCat: ShieldSteelCat.Build(figure); break;
             case TroopFigure.DaggerDog: DaggerDog.Build(figure); break;
-            case TroopFigure.DesperateDog: DesperateDog.Build(figure); break;
             case TroopFigure.PegDog: PegDog.Build(figure); break;
             case TroopFigure.MortarDog: MortarDog.Build(figure); break;
             case TroopFigure.SnackDog: SnackDog.Build(figure); break;
@@ -432,9 +429,9 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
             Box(arm, new Vector3(0f, 0.01f, 0f), new Vector3(0.15f * girth, 0.07f, 0.18f * girth), SteelDark);
     }
 
-    static readonly Color HatPurple = new Color(0.36f, 0.22f, 0.62f);
-    static readonly Color HatBand = new Color(0.98f, 0.82f, 0.25f);
-    static readonly Color WandWood = new Color(0.3f, 0.18f, 0.1f);
+    static readonly Color HatPurple = new Color(0.19f, 0.042f, 0.75f);
+    static readonly Color HatBand = new Color(1f, 0.58f, 0.033f);
+    static readonly Color WandWood = new Color(0.19f, 0.058f, 0.014f);
     static readonly Color WandTip = new Color(0.95f, 0.75f, 1f);
 
     // A tall pointed wizard's hat on the head, gold-banded with a star on the front, its tip flopping back; the

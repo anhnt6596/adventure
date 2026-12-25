@@ -213,11 +213,39 @@ daily.featured,Card of this round,Thẻ của đợt này
 lobby.chests,Chests,Rương
 lobby.spin,Spin,Vòng quay
 lobby.freeGems,Free gems,Kim cương miễn phí
-lobby.soon,Coming soon,Sắp ra mắt
-lobby.skip,Skip,Bỏ qua
-lobby.deck,Your cards,Thẻ của bạn
-lobby.empty,Your deck is empty. Add cards in Cards.,Bộ bài trống. Hãy thêm thẻ trong mục Thẻ.
-lobby.noLevel,No level yet,Chưa có màn chơi
+map.info,Stage info,Thông tin trận
+map.stage,Stage {0},Màn {0}
+map.enemies,Enemies,Địch
+map.rounds,{0} rounds,{0} hiệp
+map.rewards,Rewards,Phần thưởng
+map.firstRewards,First win rewards,Thưởng thắng lần đầu
+map.admirals,Admirals,Đô đốc
+map.skip,Skip x{0},Skip x{0}
+map.skipStars,3 stars needed to skip,Cần 3 sao để skip
+map.stageShut,Win the stage before it first,Thắng màn trước để mở
+map.chapterShut,Beat the boss to open,Thắng trùm để mở
+map.stageSoon,Coming soon,Sắp ra mắt
+admirals.pick,Choose admirals,Chọn đô đốc
+admirals.home,At home,Đang ở nhà
+admirals.swap,Who does {0} replace?,{0} thay ai?
+admirals.none,Every admiral you have is on board,Đô đốc nào cũng lên tàu rồi
+admirals.last,At least one admiral must stay,Phải có ít nhất một đô đốc
+map.have,Have {0},Có {0}
+chapter.fish,Fish Pier,Bến Cá
+chapter.moon,Moon Cove,Vịnh Trăng
+chapter.ridge,Ridgeback,Sống Núi
+chapter.archipelago,Archipelago,Quần Đảo
+chapter.limestone,Limestone Isle,Đảo Đá Vôi
+chapter.mushroom,Mushroom Isle,Đảo Nấm
+chapter.cloud,Cloud Isle,Đảo Mây
+chapter.lotus,Lotus Isle,Đảo Sen
+chapter.cube,Cube Isle,Đảo Khối
+chapter.crystal,Crystal Isle,Đảo Pha Lê
+chapter.fire,Fire Isle,Đảo Lửa
+chapter.castle,Cat King's Keep,Thành Miêu Vương
+menu.cards,Cards,Thẻ
+menu.quests,Quests,Nhiệm vụ
+menu.achievements,Achievements,Thành tựu
 kit.back,Back,Quay lại
 kit.close,Close,Đóng
 kit.menu,Menu,Menu
@@ -231,7 +259,7 @@ goals.quest.kill50,Defeat 30 cats,Hạ 30 mèo
 goals.quest.play30,Play 20 cards,Dùng 20 thẻ
 goals.quest.admiral2,Finish 2 battles with an admiral,Hoàn thành 2 trận với đô đốc
 goals.record.player,Reach player level {0},Đạt cấp người chơi {0}
-goals.record.levels,Clear stage {0},Vượt màn {0}
+goals.record.levels,Clear {0} stages,Vượt {0} màn
 goals.record.logins,Log in on {0} days,Đăng nhập {0} ngày
 goals.record.daily,Complete {0} daily quests,Xong {0} nhiệm vụ ngày
 goals.record.spins,Spin the wheel {0} times,Quay vòng quay {0} lần
@@ -270,6 +298,7 @@ coins.swap,Swap,Đổi
 refill.title,Refill energy,Nạp năng lượng
 refill.reward,+{0} energy,+{0} năng lượng
 refill.top,Full refill,Nạp đầy
+refill.buy,Refill,Nạp
 refill.watch,Watch ad,Xem QC
 refill.full,Energy full,Năng lượng đã đầy
 refill.need,Need {0} more gems,Thiếu {0} kim cương
@@ -344,31 +373,16 @@ cards.windInfo,Blows enemies back toward their base.,Thổi kẻ địch về ph
 cards.wallHealth,Health per segment,Máu mỗi đoạn
 cards.wallLength,Wall segments,Số đoạn tường
 cards.wallInfo,Blocks the path with a wall.,Dựng tường chắn đường.
-prep.fight,Battle,Giao tranh
-prep.edit,Edit,Sửa
-prep.play,Fight!,Vào trận
-prep.deck,Deck {0},Bộ bài {0}
 prep.done,Done,Xong
-prep.owned,Owned cards,Thẻ đã có
-prep.level,LV {0},Cấp {0}
-prep.pick,Select admirals,Chọn đô đốc
-prep.promote,Make commander,Làm Thủy sư
-prep.commander,Commander,Thủy sư
-prep.choose,Choose a seat for {0},Chọn ghế cho {0}
-prep.swap,Swap with {0},Đổi với {0}
-prep.empty,No reserve admirals,Chưa có đô đốc dự bị
-prep.stage,Stage {0},Màn {0}
-prep.objective,Destroy the cat base,Phá hủy căn cứ mèo
 prep.coins,Dog Coins,Xu Cún
 prep.xp,Experience,Kinh nghiệm
 prep.gems,Gems,Kim cương
 prep.random,Random card shards,Mảnh thẻ ngẫu nhiên
 prep.loot,Rewards,Phần thưởng
-prep.full,Deck full · Remove a card first,Bộ đã đầy · Bỏ một thẻ trước
 reward.levelUp,Level up!,Lên cấp!
 reward.energy,Energy,Năng lượng
 reward.shipRoom,Your ship carries {0} more troop,Tàu chở thêm được {0} quân
-reward.skipped,Stage {0} skipped,Đã bỏ qua màn {0}
+reward.skipped,Stage {0} skipped x{1},Đã skip màn {0} x{1}
 wheel.title,Lucky Wheel,Vòng quay may mắn
 wheel.free,Spin free,Quay miễn phí
 wheel.spinning,Spinning…,Đang quay…
@@ -400,8 +414,6 @@ hud.tip.rank,Enough shards for another star,Đủ mảnh lên thêm một sao r�
 hud.tip.level,Enough coins for a level,Đủ xu lên cấp rồi
 hud.tip.unlock,A new card is waiting,Có thẻ mới chờ mở khóa
 hud.tip.deck,Your deck has room for one more,Bộ bài còn trống một chỗ
-prep.objective.defend,Hold out against every wave,Trụ vững qua mọi đợt tấn công
-prep.objective.boss,Defeat the boss,Đánh bại trùm mèo
 card.story.melee,Buried this bone three times. Dug it up four.,"Chôn cục xương này ba lần, đào lên bốn lần. Hỏi sao dư một lần thì gãi đầu."
 card.story.mob,Nobody knows how many there are. They keep moving during roll call.,"Chưa ai đếm được cả bầy có mấy đứa, vì cứ điểm danh là chúng nó chạy."
 card.story.peadog,Told to eat his greens. Took it out on the cats.,Hồi bé bị ép ăn rau. Giờ có bao nhiêu đậu là nhè hết vào mặt mèo.

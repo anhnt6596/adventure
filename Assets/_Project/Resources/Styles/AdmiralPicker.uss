@@ -1,0 +1,21 @@
+@import url("../../UI/Kit/Kit.uss");
+
+.admirals { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.admirals .kit-popup { width: 1100px; }
+.admirals .admirals__body { min-height: 0; padding: 28px 28px 32px; align-items: center; }
+.admirals__seats { flex-direction: row; justify-content: center; }
+.admirals__seat {
+    width: 252px; height: 308px; margin: 0 20px; align-items: center; justify-content: center;
+    background-color: #f3d8a2; border-width: 5px; border-color: #c98a4b; border-radius: 28px;
+}
+.admirals__seat--asked { border-color: #3fc94a; background-color: #dff2b8; }
+.admirals__plus { width: 84px; height: 84px; }
+.admirals__note { margin: 24px 0 12px; padding: 0; font-size: 32px; color: #855126; -unity-text-align: middle-center; }
+.admirals__home { align-self: stretch; height: 240px; background-color: #f3d8a2; border-radius: 20px; }
+.admirals__home .unity-scroll-view__content-container { flex-direction: row; align-items: center; padding: 0 10px; }
+.admirals__spare {
+    width: 178px; height: 218px; margin: 11px 8px; flex-shrink: 0; align-items: center; justify-content: center;
+    border-width: 5px; border-color: rgba(0, 0, 0, 0); border-radius: 28px;
+}
+.admirals__spare--waiting { border-color: #3fc94a; background-color: #dff2b8; }
+.admirals__none { margin: 0 24px; padding: 0; font-size: 30px; color: #855126; }

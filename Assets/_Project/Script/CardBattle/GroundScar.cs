@@ -1,20 +1,20 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// What a blow heavy enough to shake the ground leaves on it: a dark pit, cracks running out of it and a bruise around, no
-// two alike. It opens in a blink, lies there a moment, then fades. For any such skill: Show it where the blow lands.
-// It stops where the ground does, so none of it hangs over the water beside a bridge.
+// What a blow heavy enough to shake the ground leaves on it: the paving broken where it lies, cracks running through it and
+// its pieces a little out of level, the stones themselves still seen between. No two alike. It opens in a blink, lies there
+// a moment, then fades. For any such skill: Show it where the blow lands. It stops where the ground does, so none of it
+// hangs over the water beside a bridge.
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public sealed class GroundScar : MonoBehaviour
 {
     const float OpenTime = 0.09f, HoldTime = 1.6f, FadeTime = 2.6f;
     const float Lift = 0.05f;                    // clear of the paving's highest stones
-    const int Cracks = 9, Bends = 5, Sides = 28;
-    // Shares of the radius.
-    const float Pit = 0.17f, Wide = 0.036f, Bruise = 0.82f, Shortest = 0.62f, Step = 0.05f;
-    static readonly Color Dark = new Color(0.10f, 0.085f, 0.09f, 0.9f), Burnt = new Color(0.12f, 0.09f, 0.08f, 0.5f);
-    static readonly Color Bed = new Color(0.27f, 0.19f, 0.14f, 0.92f);     // the floor of a long pit, its near wall in the dark
-    static readonly Color Lit = new Color(1f, 0.97f, 0.9f, 0.5f);          // the edge of a crack the sun falls on
+    const int Sides = 28;                        // of the bruise
+    // Warm, as the stone and earth of the islands are.
+    static readonly Color Dark = new Color(0.25f, 0.13f, 0.09f, 0.92f), Burnt = new Color(0.36f, 0.19f, 0.11f, 0.34f);
+    static readonly Color Lit = new Color(1f, 0.93f, 0.78f, 0.6f);         // the edge of a crack the sun falls on
+    static readonly Color Pale = new Color(0.9f, 0.76f, 0.57f), Stone = new Color(0.7f, 0.5f, 0.34f);   // a chip, its top and its side
     static readonly Vector3 Sunward = new Vector3(0.54f, 0f, 0.84f);       // the side that edge is on
 
     static readonly LoosePool<GroundScar> Pool = new LoosePool<GroundScar>("GroundScar");
@@ -39,8 +39,8 @@ public sealed class GroundScar : MonoBehaviour
         if (Open(at) is GroundScar scar) Draw(scar._mesh, at, radius);
     }
 
-    // Under something long brought down flat, from one end of it to the other: a pit as long and as wide as it, the cracks
-    // running out all round that, so far to each side.
+    // Under something long brought down flat, from one end of it to the other: the ground broken as long and as wide as it,
+    // cracks running out all round that, so far to each side.
     public static void Show(Vector3 from, Vector3 to, float wide, float cracks)
     {
         from.y = to.y = 0f;
@@ -48,12 +48,11 @@ public sealed class GroundScar : MonoBehaviour
         if (Open(at) is GroundScar scar) DrawLong(scar._mesh, at, (to - from) * 0.5f, wide * 0.5f, cracks);
     }
 
-    // Under a blow that caves the ground in: a round hollow in the middle, slabs of ground heaved up all round it, and the
-    // ground broken along the edge of what the blow hurts. radius: that edge.
-    public static void Crater(Vector3 at, float radius)
+    // Under a blow that breaks the ground all round it, out to the edge of what it hurts. radius: that edge.
+    public static void Shatter(Vector3 at, float radius)
     {
         at.y = 0f;
-        if (Open(at) is GroundScar scar) DrawCrater(scar._mesh, at, radius);
+        if (Open(at) is GroundScar scar) DrawShatter(scar._mesh, at, radius);
     }
 
     static GroundScar Open(Vector3 at)
@@ -112,163 +111,190 @@ public sealed class GroundScar : MonoBehaviour
         mesh.SetTriangles(Triangles, 0);
     }
 
-    const int LongRim = 26, LongSide = 4;         // corners of the pit, and cracks out of each long side
-    static void DrawLong(Mesh mesh, Vector3 at, Vector3 half, float wide, float cracks)
+    static float Sign => Random.value < 0.5f ? -1f : 1f;
+    static Vector3 Aside(Vector3 way) => new Vector3(way.z, 0f, -way.x);
+
+    // One small and hard.
+    static void Draw(Mesh mesh, Vector3 at, float radius)
     {
         Clear();
-        float length = half.magnitude;
-        Vector3 ahead = half / length, right = new Vector3(ahead.z, 0f, -ahead.x);
-        // A box with its corners rounded off, that much larger all round; a full turn begins straight ahead.
-        Vector3 Edge(float angle, float more)
-        {
-            float s = Mathf.Sin(angle), c = Mathf.Cos(angle);
-            return right * (Mathf.Sign(s) * Mathf.Sqrt(Mathf.Abs(s)) * (wide + more)) + ahead * (Mathf.Sign(c) * Mathf.Sqrt(Mathf.Abs(c)) * (length + more));
-        }
-
-        int middle = Point(Vector3.zero, Burnt);
-        for (int i = 0; i < Sides; i++)
-        {
-            Vector3 whole = Edge(Mathf.PI * 2f * i / Sides, cracks * Random.Range(0.7f, 0.9f));
-            float share = 0f;
-            while (share < 1f && BattleWorld.Walkable(at + whole * Mathf.Min(1f, share + Step))) share += Step;
-            Point(whole * Mathf.Min(1f, share), new Color(Burnt.r, Burnt.g, Burnt.b, 0f));
-            Triangle(middle, middle + 1 + i, middle + 1 + (i + 1) % Sides);
-        }
-
-        var rim = new Vector3[LongRim];
-        for (int i = 0; i < LongRim; i++)
-        {
-            rim[i] = Ground(at, Edge(Mathf.PI * 2f * i / LongRim, 0f) + right * (wide * Random.Range(-0.12f, 0.12f)) + ahead * (wide * Random.Range(-0.12f, 0.12f)));
-        }
-
-        float line = cracks * 0.085f;
-        void Out(Vector3 foot, Vector3 way, float far)
-        {
-            float angle = Mathf.Atan2(way.x, way.z) + Random.Range(-0.3f, 0.3f);
-            Crack(at, foot, angle, far, line, 4);
-            if (Nodes.Count <= 3) return;
-            Crack(at, Nodes[Random.Range(1, 3)], angle + (Random.value < 0.5f ? -1f : 1f) * Random.Range(0.6f, 0.95f), far * Random.Range(0.4f, 0.55f), line * 0.6f, 3);
-        }
-        for (int side = -1; side <= 1; side += 2)
-        for (int i = 0; i < LongSide; i++)
-        {
-            float along = Mathf.Lerp(-0.85f, 0.85f, (i + Random.Range(0.2f, 0.8f)) / LongSide);
-            Out(ahead * (length * along) + right * (side * wide * 0.8f), right * side + ahead * (along * 0.7f), cracks * (i % 2 == (side > 0 ? 0 : 1) ? Random.Range(0.95f, 1.15f) : Random.Range(0.6f, 0.8f)));
-        }
-        for (int i = -1; i <= 1; i++)
-            Out(ahead * (length * 0.93f) + right * (wide * 0.5f * i), ahead + right * (0.8f * i), cracks * (i == 0 ? 1.05f : 0.8f));
-        Out(ahead * (-length * 0.93f), -ahead, cracks * 0.6f);
-
-        Vector3 lip = Sunward * (line * 0.7f);
-        foreach (var crack in Lines) Strip(crack, lip, Lit);
-        Fan(rim, lip * 1.4f, Lit);
-        foreach (var crack in Lines) Strip(crack, Vector3.zero, Dark);
-        Fan(rim, Vector3.zero, Dark);
-        for (int i = 0; i < LongRim; i++) rim[i] *= 0.84f;
-        Fan(rim, Sunward * (wide * 0.12f), Bed);
+        float wide = radius * 0.022f;
+        radius *= 0.8f;                              // its arms run on from there
+        var swell = Swell();
+        Stain(at, angle => Way(angle) * (radius * swell(angle) * Random.Range(1.05f, 1.2f)));
+        Shatter(at, (angle, share) => Way(angle) * (radius * swell(angle) * share), 7, wide, new Vector2(0.3f, 0.5f), new Vector2(0.34f, 0.5f), radius);
         Fill(mesh);
     }
 
-    // Shares of the radius.
-    const float Hollow = 0.5f, SlabGap = 0.035f;
-    const int Slabs = 11, Facets = 22, Stones = 16;
-    static readonly float[] Down = { 1f, 0.8f, 0.52f, 0f };                 // the hollow's steps, in shares of it
-    static readonly Color Shaded = new Color(0.085f, 0.06f, 0.055f, 0.95f), Sunlit = new Color(0.56f, 0.4f, 0.27f, 0.95f), Deep = new Color(0.19f, 0.13f, 0.1f, 0.95f);
-    static readonly Color Pale = new Color(0.78f, 0.7f, 0.58f), Stone = new Color(0.5f, 0.4f, 0.31f);
+    // The ground pressed in under it, the stones still there, and broken all along the line it came down on, not from one
+    // spot: a crooked break the length of it, and others from that out to its sides. Those lean, some stop short, and the
+    // two sides do not match: set evenly across from each other they look like tiles.
+    static void DrawLong(Mesh mesh, Vector3 at, Vector3 half, float wide, float cracks)
+    {
+        const int parts = 6;
+        Clear();
+        float length = half.magnitude, line = cracks * 0.066f;
+        Vector3 ahead = half / length, right = Aside(ahead);
+        Stain(at, angle =>
+        {
+            float s = Mathf.Sin(angle), c = Mathf.Cos(angle), square = Mathf.Lerp(1f, 1f / Mathf.Max(Mathf.Abs(s), Mathf.Abs(c)), 0.7f);
+            float more = cracks * Random.Range(0.7f, 0.95f);
+            return right * (s * square * (wide + more)) + ahead * (c * square * (length + more));
+        });
 
-    static void DrawCrater(Mesh mesh, Vector3 at, float radius)
+        Vector3 Spot(float across, float along) => Ground(at, right * (wide * across) + ahead * (length * Mathf.Clamp(along, -1f, 1f)));
+        var bumps = new float[24];
+        for (int i = 0; i < bumps.Length; i++) bumps[i] = Random.Range(-0.05f, 0.05f);
+        Vector3 Edge(float angle)
+        {
+            float s = Mathf.Sin(angle), c = Mathf.Cos(angle), on = Mathf.Repeat(angle / (Mathf.PI * 2f), 1f) * bumps.Length;
+            int k = (int)on % bumps.Length;
+            float far = (1f + Mathf.Lerp(bumps[k], bumps[(k + 1) % bumps.Length], on - (int)on)) * Mathf.Lerp(1f, 1f / Mathf.Max(Mathf.Abs(s), Mathf.Abs(c)), 0.8f);
+            return Ground(at, right * (s * far * wide) + ahead * (c * far * length));
+        }
+        Dent(Edge, right / (wide * wide), ahead / (length * length), wide * 0.36f);
+
+        // A few short ones along its edge: it is the light on it that shows it pressed in.
+        const int strokes = 3;
+        const float bit = Mathf.PI * 2f / 26f;
+        float from = Random.value * Mathf.PI * 2f;
+        for (int i = 0; i < strokes; i++)
+        {
+            float angle = from + Mathf.PI * 2f / strokes * (i + Random.Range(-0.25f, 0.25f));
+            Nodes.Clear();
+            for (int k = Random.Range(2, 5); k >= 0; k--) Nodes.Add(Edge(angle + k * bit));
+            Lay(line * Random.Range(0.5f, 0.8f), 0f);
+        }
+
+        var spine = new Vector3[parts + 1];
+        float turn = Sign;
+        for (int i = 0; i <= parts; i++, turn = -turn)
+            spine[i] = Spot(turn * Random.Range(0.06f, 0.3f), -1f + 2f * (i + (i % parts == 0 ? 0f : Random.Range(-0.3f, 0.3f))) / parts);
+
+        float fuller = Sign;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            int count = side == fuller ? 4 : 3;
+            float lean = Random.Range(-0.25f, 0.25f);
+            Vector3 foot0 = default, bend0 = default, end0 = default;
+            for (int i = 0; i < count; i++)
+            {
+                float step = Mathf.Clamp01((i + 0.5f + Random.Range(-0.3f, 0.3f)) / count) * parts, thick = line * Random.Range(0.6f, 1.1f);
+                int k = Mathf.Min((int)step, parts - 1);
+                bool whole = Random.value < 0.75f;
+                Vector3 foot = Vector3.Lerp(spine[k], spine[k + 1], step - k);
+                Vector3 end = Spot(side * (whole ? Random.Range(0.95f, 1.04f) : Random.Range(0.5f, 0.7f)), Vector3.Dot(foot, ahead) / length + lean + Random.Range(-0.17f, 0.17f));
+                Break(foot, end, 0.22f, thick, thick * 0.65f);
+                Vector3 bend = Nodes[1], way = end - foot;
+                if (Random.value < 0.5f) Crack(at, end, Mathf.Atan2(way.x, way.z) + Random.Range(-0.35f, 0.35f), cracks * (whole ? Random.Range(0.35f, 0.85f) : Random.Range(0.3f, 0.5f)), thick * 0.65f, 4);
+                if (i > 0)
+                {
+                    Piece(foot0, foot, end0, end);
+                    bool outward = Random.value < 0.5f;
+                    if (Random.value < 0.85f) Break(outward ? bend0 : end0, outward ? end : bend, 0.18f, line * Random.Range(0.4f, 0.7f), line * Random.Range(0.35f, 0.6f));
+                }
+                (foot0, bend0, end0) = (foot, bend, end);
+            }
+        }
+        Nodes.Clear();
+        Nodes.AddRange(spine);
+        Lay(line * 1.2f, line * 1.2f);
+        for (int i = 0; i <= parts; i += parts)
+        {
+            float on = Mathf.Atan2(ahead.x, ahead.z) + (i == 0 ? Mathf.PI : 0f);
+            Crack(at, spine[i], on + Random.Range(-0.2f, 0.2f), cracks * Random.Range(0.8f, 1.15f), line * 1.2f, 4);
+            Crack(at, spine[i], on + Sign * Random.Range(0.6f, 1.1f), cracks * Random.Range(0.5f, 0.8f), line * 0.75f, 4);
+        }
+        Seams(line);
+        Fill(mesh);
+    }
+
+    static void DrawShatter(Mesh mesh, Vector3 at, float radius)
     {
         Clear();
-        float a1 = Random.value * 6.28f, a2 = Random.value * 6.28f, a3 = Random.value * 6.28f;
-        // No circle: it swells and draws in on its way round.
-        float Round(float angle) => radius * (1f + 0.055f * Mathf.Sin(2f * angle + a1) + 0.045f * Mathf.Sin(3f * angle + a2) + 0.03f * Mathf.Sin(7f * angle + a3));
-        Vector3 Spot(float angle, float share) => Ground(at, Way(angle) * (Round(angle) * share));
-        float Sun(float angle) => Vector3.Dot(Way(angle), Sunward);          // 1 where what faces the middle has the sun on it
-
-        int middle = Point(Vector3.zero, Burnt);
-        for (int i = 0; i < Sides; i++)
-        {
-            float angle = Mathf.PI * 2f * i / Sides;
-            Point(Spot(angle, 0.7f), new Color(Burnt.r, Burnt.g, Burnt.b, 0.34f));
-            Point(Spot(angle, Random.Range(1.1f, 1.24f)), new Color(Burnt.r, Burnt.g, Burnt.b, 0f));
-            int a = middle + 1 + i * 2, b = middle + 1 + (i + 1) % Sides * 2;
-            Triangle(middle, a, b);
-            Quad(a, a + 1, b, b + 1);
-        }
-
-        var cut = new float[Slabs + 1];
-        float turn = Random.value * Mathf.PI * 2f, slice = Mathf.PI * 2f / Slabs, wide = radius * 0.03f;
-        for (int i = 0; i < Slabs; i++) cut[i] = turn + slice * (i + Random.Range(-0.27f, 0.27f));
-        cut[Slabs] = cut[0] + Mathf.PI * 2f;
-        for (int i = 0; i < Slabs; i++)
-        {
-            // A slab stands up at its far edge: it takes the light or loses it whole, and leaves a gap behind it.
-            float from = cut[i] + SlabGap, to = cut[i + 1] - SlabGap, mid = (from + to) * 0.5f, far = Random.Range(0.86f, 1.02f);
-            float light = Sun(mid) * 0.75f + Random.Range(-0.35f, 0.35f);
-            Color tint = light > 0f ? new Color(Lit.r, Lit.g, Lit.b, 0.3f * light) : new Color(Dark.r, Dark.g, Dark.b, -0.34f * light);
-            const int parts = 4;
-            int first = Points.Count;
-            Path.Clear();
-            for (int k = 0; k <= parts; k++)
-            {
-                float u = (float)k / parts, angle = Mathf.Lerp(from, to, u), edge = far + (k % 2 == 0 ? 0.02f : -0.02f) * Random.Range(0.4f, 1.6f);
-                Vector3 rim = Spot(angle, edge);
-                Point(Spot(angle, Hollow * 0.95f), new Color(tint.r, tint.g, tint.b, tint.a * 0.35f));
-                Point(rim, tint);
-                float open = wide * Mathf.Sin(Mathf.PI * Mathf.Lerp(0.06f, 0.94f, u)) * Random.Range(0.8f, 1.3f);
-                Path.Add((rim, Ground(at, rim + Way(angle) * (open * 1.7f))));
-            }
-            for (int k = 0; k < parts; k++) Quad(first + k * 2, first + k * 2 + 1, first + k * 2 + 2, first + k * 2 + 3);
-            Lines.Add(Path.ToArray());
-
-            bool runs = i % 2 == 0;                                         // right out past the edge
-            float start = Hollow * 0.92f, length = Round(cut[i]) * ((runs ? Random.Range(1.2f, 1.42f) : Random.Range(0.95f, 1.08f)) - start);
-            Crack(at, Spot(cut[i], start), cut[i], length, wide * (runs ? 1.15f : 0.8f), 6);
-            if (Nodes.Count > 4)
-            {
-                Vector3 fork = Nodes[Random.Range(3, 5)];
-                Crack(at, fork, cut[i] + (Random.value < 0.5f ? -1f : 1f) * Random.Range(0.6f, 1f), length * Random.Range(0.28f, 0.42f), wide * 0.55f, 3);
-            }
-            // Splits in the slab itself, from its broken edge outward.
-            if (Random.value < 0.7f) Crack(at, Spot(Mathf.Lerp(from, to, Random.Range(0.3f, 0.7f)), far), mid, radius * Random.Range(0.14f, 0.28f), wide * 0.6f, 3);
-        }
-        Vector3 lip = Sunward * (wide * 0.7f);
-        foreach (var line in Lines) Strip(line, lip, Lit);
-        foreach (var line in Lines) Strip(line, Vector3.zero, Dark);
-
-        // The hollow, in facets going down in steps, each with its own share of the light.
-        var ring = new Vector3[Down.Length, Facets];
-        for (int s = 0; s < Down.Length; s++)
-            for (int i = 0; i < Facets; i++)
-                ring[s, i] = Spot(Mathf.PI * 2f * (i + (s % 2) * 0.5f + Random.Range(-0.2f, 0.2f)) / Facets, Hollow * Down[s] * Random.Range(0.94f, 1.06f));
-        var brim = new Vector3[Facets];
-        for (int i = 0; i < Facets; i++) brim[i] = Ground(at, ring[0, i] * Random.Range(1.02f, 1.15f));
-        Fan(brim, Vector3.zero, new Color(Pale.r, Pale.g, Pale.b, 0.92f));
-        for (int s = 0; s + 1 < Down.Length; s++)
-            for (int i = 0; i < Facets; i++)
-            {
-                int next = (i + 1) % Facets;
-                float sun = Sun(Mathf.PI * 2f * (i + 0.5f) / Facets), steep = s == 0 ? 1f : s == 1 ? 0.7f : 0.2f;
-                Color Face() => Color.Lerp(Deep, sun > 0f ? Sunlit : Shaded, Mathf.Clamp01(Mathf.Abs(sun) * steep + Random.Range(-0.1f, 0.1f)));
-                bool shifted = s % 2 == 1;
-                Vector3 a = ring[s, i], b = ring[s, next], c = ring[s + 1, i], d = ring[s + 1, next];
-                if (shifted) { Facet(a, b, d, Face()); Facet(a, d, c, Face()); }
-                else { Facet(a, b, c, Face()); Facet(b, d, c, Face()); }
-            }
-
-        for (int i = 0; i < Stones; i++)
-        {
-            float angle = Random.value * Mathf.PI * 2f, size = radius * Random.Range(0.022f, 0.055f);
-            Vector3 spot = Way(angle) * (Round(angle) * Random.Range(0.56f, 1.15f));
-            if (!BattleWorld.Walkable(at + spot)) continue;
-            var side = new Vector3[5];
-            for (int k = 0; k < side.Length; k++) side[k] = spot + Way(angle + Mathf.PI * 2f * k / side.Length) * (size * Random.Range(0.75f, 1.15f));
-            Slab(side, spot, Sunward * (size * 0.55f), new Color(Dark.r, Dark.g, Dark.b, 0.55f));
-            Slab(side, spot, Vector3.zero, Stone);
-            for (int k = 0; k < side.Length; k++) side[k] = Vector3.Lerp(spot, side[k], 0.62f);
-            Slab(side, spot, Sunward * (size * -0.2f), Pale);
-        }
+        var swell = Swell();
+        Stain(at, angle => Way(angle) * (radius * swell(angle) * Random.Range(1.1f, 1.24f)));
+        Shatter(at, (angle, share) => Way(angle) * (radius * swell(angle) * share), 10, radius * 0.02f, new Vector2(0.14f, 0.3f), new Vector2(0.17f, 0.34f), radius);
+        Chips(at, radius);
         Fill(mesh);
+    }
+
+    // How far the edge swells out or draws in on its way round, so that it is no circle.
+    static System.Func<float, float> Swell()
+    {
+        float a = Random.value * 6.28f, b = Random.value * 6.28f, c = Random.value * 6.28f;
+        return angle => 1f + 0.055f * Mathf.Sin(2f * angle + a) + 0.045f * Mathf.Sin(3f * angle + b) + 0.03f * Mathf.Sin(7f * angle + c);
+    }
+
+    // Crooked arms from the middle out past the edge, and the ground between each two of them broken across, in pieces that
+    // grow outward; nowhere at the same distance, or it looks like a web.
+    // spot: the place that way, at that share of the way to the edge. first, step: how far out the first break across lies
+    // and how far on the next ones, in such shares. reach: a radius, a share of which its arms run on past the edge.
+    static void Shatter(Vector3 at, System.Func<float, float, Vector3> spot, int arms, float wide, Vector2 first, Vector2 step, float reach)
+    {
+        const int bends = 6;
+        var arm = new Vector3[arms, bends + 1];
+        float turn = Random.value * Mathf.PI * 2f;
+        for (int i = 0; i < arms; i++)
+        {
+            float straight = turn + Mathf.PI * 2f / arms * (i + Random.Range(-0.3f, 0.3f)), side = Sign;
+            for (int k = 1; k <= bends; k++, side = -side)
+            {
+                float angle = straight + side * Random.Range(0.04f, 0.15f);
+                arm[i, k] = Ground(at, spot(angle, (float)k / bends));
+            }
+        }
+        Vector3 On(int i, float share)
+        {
+            float on = Mathf.Min(share, 0.9999f) * bends;
+            int k = (int)on;
+            return Vector3.Lerp(arm[i % arms, k], arm[i % arms, k + 1], on - k);
+        }
+
+        for (int i = 0; i < arms; i++)
+        {
+            float from0 = 0f, from1 = 0f, far = Random.Range(first.x, first.y);
+            for (bool last = false; !last; far += Random.Range(step.x, step.y))
+            {
+                last = far > 0.86f;
+                float to0 = last ? Random.Range(0.88f, 1f) : far + Random.Range(-0.07f, 0.07f), to1 = last ? Random.Range(0.88f, 1f) : far + Random.Range(-0.07f, 0.07f);
+                Vector3 a = On(i, to0), b = On(i + 1, to1);
+                Piece(On(i, from0), On(i + 1, from1), a, b);
+                if (!last || Random.value < 0.6f)
+                {
+                    Break(a, b, 0.2f, wide * Random.Range(0.45f, 0.95f), wide * Random.Range(0.45f, 0.95f));
+                    Vector3 bend = Nodes[1];
+                    if (!last && far > 0.35f && Random.value < 0.6f)
+                        Crack(at, bend, Mathf.Atan2(bend.x, bend.z) + Random.Range(-0.4f, 0.4f), bend.magnitude * Random.Range(0.18f, 0.32f), wide * 0.7f, 3);
+                }
+                from0 = to0;
+                from1 = to1;
+            }
+            Nodes.Clear();
+            for (int k = 0; k <= bends; k++) Nodes.Add(arm[i, k]);
+            Lay(wide * 0.75f, wide * 1.05f);
+            Vector3 tip = arm[i, bends];
+            Crack(at, tip, Mathf.Atan2(tip.x, tip.z), reach * (i % 2 == 0 ? Random.Range(0.2f, 0.36f) : Random.Range(0.06f, 0.14f)), wide * 1.05f, 4);
+        }
+        Seams(wide);
+    }
+
+    // Bits broken off, lying about.
+    static void Chips(Vector3 at, float radius)
+    {
+        const int chips = 14;
+        var rim = new Vector3[5];
+        for (int i = 0; i < chips; i++)
+        {
+            float size = radius * Random.Range(0.02f, 0.045f);
+            Vector3 spot = Way(Random.value * Mathf.PI * 2f) * (radius * Random.Range(0.1f, 1.12f));
+            if (!BattleWorld.Walkable(at + spot)) continue;
+            for (int k = 0; k < rim.Length; k++) rim[k] = spot + Way(Mathf.PI * 2f * k / rim.Length + i) * (size * Random.Range(0.75f, 1.15f));
+            Slab(rim, spot, Sunward * (size * -0.5f), new Color(Dark.r, Dark.g, Dark.b, 0.5f));
+            Slab(rim, spot, Vector3.zero, Stone);
+            for (int k = 0; k < rim.Length; k++) rim[k] = Vector3.Lerp(spot, rim[k], 0.62f);
+            Slab(rim, spot, Sunward * (size * 0.2f), Pale);
+        }
     }
 
     // As far that way as there is ground.
@@ -278,97 +304,101 @@ public sealed class GroundScar : MonoBehaviour
         return off;
     }
 
-    static void Slab(Vector3[] rim, Vector3 middle, Vector3 off, Color color)
+    // The ground darker round the middle, fading out to that edge.
+    static void Stain(Vector3 at, System.Func<float, Vector3> edge)
     {
-        for (int i = 0; i < rim.Length; i++) Facet(middle + off, rim[i] + off, rim[(i + 1) % rim.Length] + off, color);
-    }
-
-    static void Facet(Vector3 a, Vector3 b, Vector3 c, Color color) => Triangle(Point(a, color), Point(b, color), Point(c, color));
-
-    static void Quad(int a, int b, int c, int d)
-    {
-        Triangle(a, b, c);
-        Triangle(c, b, d);
-    }
-
-    static void Draw(Mesh mesh, Vector3 at, float radius)
-    {
-        Clear();
         int middle = Point(Vector3.zero, Burnt);
         for (int i = 0; i < Sides; i++)
         {
-            Vector3 way = Way(Mathf.PI * 2f * i / Sides);
-            float whole = radius * Bruise * Random.Range(0.85f, 1f), far = 0f;
-            while (far < whole && BattleWorld.Walkable(at + way * Mathf.Min(whole, far + radius * Step))) far += radius * Step;
-            far = Mathf.Min(far, whole);
-            Point(way * far, new Color(Burnt.r, Burnt.g, Burnt.b, Burnt.a * (1f - far / whole)));
+            Point(Ground(at, edge(Mathf.PI * 2f * i / Sides)), new Color(Burnt.r, Burnt.g, Burnt.b, 0f));
             Triangle(middle, middle + 1 + i, middle + 1 + (i + 1) % Sides);
         }
+    }
 
-        float turn = Random.value * Mathf.PI * 2f, slice = Mathf.PI * 2f / Cracks, wide = radius * Wide;
-        var rim = new Vector3[Cracks * 3];
-        for (int i = 0; i < Cracks; i++)
+    // Ground pressed in as far as that edge: a little darker all over, the wall toward the sun in the dark and the one across
+    // from it lit. across, along: how the edge lies, each its way over the square of its half length.
+    static void Dent(System.Func<float, Vector3> edge, Vector3 across, Vector3 along, float wall)
+    {
+        const int parts = 48;
+        const float floor = 0.2f, dark = 0.55f, shine = 0.6f;
+        Color Shade(Color of, float much) => new Color(of.r, of.g, of.b, much);
+        Vector3 wide = across.normalized, ahead = along.normalized;
+        int middle = Point(Vector3.zero, Shade(Dark, floor));
+        for (int i = 0; i < parts; i++)
         {
-            float angle = turn + slice * (i + Random.Range(-0.28f, 0.28f));
-            Vector3 way = Way(angle), aside = new Vector3(way.z, 0f, -way.x), foot = way * (radius * Pit * Random.Range(0.85f, 1.2f));
-            rim[i * 3] = foot - aside * wide;
-            rim[i * 3 + 1] = foot + aside * wide;
-            rim[i * 3 + 2] = Way(turn + slice * (i + 0.5f)) * (radius * Pit * Random.Range(0.6f, 0.8f));
-            // Every other one is long.
-            float length = radius * (i % 2 == 0 ? Random.Range(0.85f, 1f) : Random.Range(Shortest, 0.75f)) - foot.magnitude;
-            Crack(at, foot, angle, length, wide, Bends);
-            if (Nodes.Count > 3)
-            {
-                int from = Random.Range(1, 3), side = Random.value < 0.5f ? -1 : 1;
-                Crack(at, Nodes[from], angle + side * Random.Range(0.6f, 0.95f), length * Random.Range(0.3f, 0.45f), wide * 0.55f, 3);
-            }
+            Vector3 rim = edge(Mathf.PI * 2f * i / parts);
+            Vector3 way = (across * Vector3.Dot(rim, wide) + along * Vector3.Dot(rim, ahead)).normalized, foot = rim - way * wall;
+            float sun = Vector3.Dot(way, Sunward);
+            Color side = sun > 0f ? Shade(Dark, floor + dark * sun) : Shade(Lit, -shine * sun);
+            Point(foot, Shade(Dark, floor));
+            Point(foot, Shade(side, sun > 0f ? floor : 0f));
+            Point(rim, side);
+            int a = middle + 1 + i * 3, b = middle + 1 + (i + 1) % parts * 3;
+            Triangle(middle, a, b);
+            Quad(a + 1, a + 2, b + 1, b + 2);
         }
+    }
 
-        Vector3 lip = Sunward * (wide * 0.7f);
-        foreach (var line in Lines) Strip(line, lip, Lit);
-        Fan(rim, lip, Lit);
-        foreach (var line in Lines) Strip(line, Vector3.zero, Dark);
-        Fan(rim, Vector3.zero, Dark);
-        Fill(mesh);
+    // A piece of broken ground, its near side from a to b, its far one from c to d. It lies a little askew: its far side has
+    // more of the sun, or less.
+    static void Piece(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+    {
+        float light = Vector3.Dot((c + d).normalized, Sunward) * 0.3f + Random.Range(-0.7f, 0.7f);
+        Color tint = light > 0f ? new Color(Lit.r, Lit.g, Lit.b, 0.36f * light) : new Color(Dark.r, Dark.g, Dark.b, -0.42f * light);
+        Color faint = new Color(tint.r, tint.g, tint.b, tint.a * 0.3f);
+        Quad(Point(a, faint), Point(c, tint), Point(b, faint), Point(d, tint));
+    }
+
+    // A break from there to there with one bend in it, off the straight by up to that share of its length.
+    static void Break(Vector3 from, Vector3 to, float bent, float wide, float thenWide)
+    {
+        Vector3 way = to - from;
+        Nodes.Clear();
+        Nodes.Add(from);
+        Nodes.Add(from + way * Random.Range(0.35f, 0.65f) + Aside(way) * Random.Range(-bent, bent));
+        Nodes.Add(to);
+        Lay(wide, thenWide);
     }
 
     // A crooked line from there out to a point, as far as there is ground. Leaves its bends in Nodes.
     static void Crack(Vector3 at, Vector3 from, float angle, float length, float wide, int bends)
     {
         Nodes.Clear();
-        Path.Clear();
         Nodes.Add(from);
-        int side = Random.value < 0.5f ? -1 : 1;
+        float side = Sign;
         for (int i = 0; i < bends; i++, side = -side)
         {
             Vector3 next = Nodes[i] + Way(angle + side * Random.Range(0.2f, 0.55f)) * (length / bends * Random.Range(0.8f, 1.2f));
             if (!BattleWorld.Walkable(at + next)) break;
             Nodes.Add(next);
         }
+        Lay(wide, 0f);
+    }
+
+    // A line along the Nodes, half as wide as that to each side at its start and at its end.
+    static void Lay(float wide, float thenWide)
+    {
         int last = Nodes.Count - 1;
-        if (last == 0) return;
+        if (last <= 0) return;
+        Path.Clear();
         for (int i = 0; i <= last; i++)
         {
-            Vector3 way = (Nodes[Mathf.Min(i + 1, last)] - Nodes[Mathf.Max(i - 1, 0)]).normalized;
-            if (i == 0) way = Way(angle);
-            Vector3 aside = new Vector3(way.z, 0f, -way.x) * (wide * (1f - (float)i / last));
+            Vector3 aside = Aside((Nodes[Mathf.Min(i + 1, last)] - Nodes[Mathf.Max(i - 1, 0)]).normalized) * Mathf.Lerp(wide, thenWide, (float)i / last);
             Path.Add((Nodes[i] - aside, Nodes[i] + aside));
         }
         Lines.Add(Path.ToArray());
     }
 
-    static int Point(Vector3 at, Color color)
+    // All the lines laid: the edges the sun falls on, then the dark in them.
+    static void Seams(float wide)
     {
-        Points.Add(at);
-        Colors.Add(color.linear);
-        return Points.Count - 1;
+        foreach (var line in Lines) Strip(line, Sunward * (wide * 0.8f), Lit);
+        foreach (var line in Lines) Strip(line, Vector3.zero, Dark);
     }
 
-    static void Triangle(int a, int b, int c)
+    static void Slab(Vector3[] rim, Vector3 middle, Vector3 off, Color color)
     {
-        Triangles.Add(a);
-        Triangles.Add(b);
-        Triangles.Add(c);
+        for (int i = 0; i < rim.Length; i++) Triangle(Point(middle + off, color), Point(rim[i] + off, color), Point(rim[(i + 1) % rim.Length] + off, color));
     }
 
     static void Strip((Vector3 left, Vector3 right)[] line, Vector3 off, Color color)
@@ -379,17 +409,26 @@ public sealed class GroundScar : MonoBehaviour
             Point(left + off, color);
             Point(right + off, color);
         }
-        for (int i = first; i + 3 < Points.Count; i += 2)
-        {
-            Triangle(i, i + 2, i + 1);
-            Triangle(i + 1, i + 2, i + 3);
-        }
+        for (int i = first; i + 3 < Points.Count; i += 2) Quad(i, i + 2, i + 1, i + 3);
     }
 
-    static void Fan(Vector3[] rim, Vector3 off, Color color)
+    static int Point(Vector3 at, Color color)
     {
-        int middle = Point(off, color);
-        foreach (var p in rim) Point(p + off, color);
-        for (int i = 0; i < rim.Length; i++) Triangle(middle, middle + 1 + i, middle + 1 + (i + 1) % rim.Length);
+        Points.Add(at);
+        Colors.Add(color.linear);
+        return Points.Count - 1;
+    }
+
+    static void Quad(int a, int b, int c, int d)
+    {
+        Triangle(a, b, c);
+        Triangle(c, b, d);
+    }
+
+    static void Triangle(int a, int b, int c)
+    {
+        Triangles.Add(a);
+        Triangles.Add(b);
+        Triangles.Add(c);
     }
 }

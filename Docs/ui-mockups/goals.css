@@ -1,20 +1,13 @@
 body {margin:0;padding:24px 32px;background:#1d1d1f;color:#eee;font:16px "Segoe UI",sans-serif}
 h2 {margin:0 0 18px;font-size:22px}
 .reset-demo {margin-left:10px;border:0;border-radius:8px;background:#424249;color:white;font:600 14px "Segoe UI",sans-serif;padding:5px 12px;cursor:pointer}
-.stage {width:960px;height:540px;position:relative;overflow:hidden;border-radius:6px;color:#442518;background:#ffe2a8;font:15px/1.3 Bungee,sans-serif}
+.stage {padding-top:59px;width:960px;height:540px;position:relative;overflow:hidden;border-radius:6px;color:#442518;background:#ffe2a8;font:15px/1.3 Bungee,sans-serif}
 .stage * {box-sizing:border-box}
 button {font:inherit;cursor:pointer;padding:0}
-header,h1,.pill,.summary,.loot,.check,output {display:flex;align-items:center}
-header {height:60px;gap:8px;padding:0 10px 0 16px;background:#ffb347;border-bottom:3px solid #412238;box-shadow:inset 0 -3px #d0811a}
-h1 {gap:9px;font-size:23px;margin:0 auto 0 0;letter-spacing:1px}
+header,h1,.pill,.summary,.loot,.check {display:flex;align-items:center}
+h1 {gap:9px}
 h1 img {width:41px}
-.pill {background:#fff1d0;height:32px;border:2px solid #412238;border-radius:7px;padding:0 9px 0 3px;gap:4px}
-.pill img {width:24px}
-.menu,.cornerback {display:grid;place-content:center;background:#4a9cff;border:3px solid #273665;border-radius:8px}
-.menu {width:40px;height:40px;gap:4px}
-.menu i {width:20px;height:3.5px;background:white;border-radius:2px}
-.cornerback {position:absolute;right:0;bottom:0;width:84px;height:70px;border-width:3px 0 0 3px;border-radius:14px 0 0}
-.cornerback img {width:46px}
+.menu {display:grid;place-content:center;background:#4a9cff;border:3px solid #273665;border-radius:8px}
 .summary {height:46px;gap:14px;margin:0 96px;color:#77451f;font-size:14px}
 .summary strong {font-weight:400}
 .summary div {height:2px;background:#e4b46d;flex:1}
@@ -59,5 +52,3 @@ h3 {font-size:16px;font-weight:400;margin:0 0 7px}
 .milestones .emblem img {width:48px;margin-bottom:6px}
 .emblem span {position:absolute;bottom:-4px;padding:0 8px;background:#306fc4;border:2px solid #382547;color:white;font-size:13px;border-radius:10px}
 .milestones .loot {justify-content:center}
-output:not(:empty) {position:absolute;right:14px;top:68px;background:#2d2239ef;color:#fff5b5;padding:6px 14px;gap:6px;border-radius:16px;pointer-events:none}
-output img {width:26px}

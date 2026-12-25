@@ -871,24 +871,136 @@ MonoBehaviour:
     m_Key: lobby.freeGems
     m_Metadata:
       m_Items: []
-  - m_Id: 1453752503
-    m_Key: lobby.soon
+  - m_Id: 1205040137146368
+    m_Key: map.info
     m_Metadata:
       m_Items: []
-  - m_Id: 1453752504
-    m_Key: lobby.skip
+  - m_Id: 1205040179089408
+    m_Key: map.stage
     m_Metadata:
       m_Items: []
-  - m_Id: 1453752505
-    m_Key: lobby.deck
+  - m_Id: 1205040179089409
+    m_Key: map.enemies
     m_Metadata:
       m_Items: []
-  - m_Id: 1453752506
-    m_Key: lobby.empty
+  - m_Id: 1205040179089410
+    m_Key: map.rounds
     m_Metadata:
       m_Items: []
-  - m_Id: 1453752507
-    m_Key: lobby.noLevel
+  - m_Id: 1205040179089411
+    m_Key: map.rewards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089412
+    m_Key: map.firstRewards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1206486295416832
+    m_Key: map.admirals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089414
+    m_Key: map.skip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089415
+    m_Key: map.skipStars
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089416
+    m_Key: map.stageShut
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089417
+    m_Key: map.chapterShut
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089418
+    m_Key: map.stageSoon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1206486303805440
+    m_Key: admirals.pick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1206486303805441
+    m_Key: admirals.home
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1206486303805442
+    m_Key: admirals.swap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1206486303805443
+    m_Key: admirals.none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1206486303805444
+    m_Key: admirals.last
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089419
+    m_Key: map.have
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089420
+    m_Key: chapter.fish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089421
+    m_Key: chapter.moon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089422
+    m_Key: chapter.ridge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089423
+    m_Key: chapter.archipelago
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089424
+    m_Key: chapter.limestone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089425
+    m_Key: chapter.mushroom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089426
+    m_Key: chapter.cloud
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089427
+    m_Key: chapter.lotus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089428
+    m_Key: chapter.cube
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089429
+    m_Key: chapter.crystal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089430
+    m_Key: chapter.fire
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089431
+    m_Key: chapter.castle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089432
+    m_Key: menu.cards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089433
+    m_Key: menu.quests
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089434
+    m_Key: menu.achievements
     m_Metadata:
       m_Items: []
   - m_Id: 1457946626
@@ -1097,6 +1209,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1457946678
     m_Key: refill.top
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1214241618038784
+    m_Key: refill.buy
     m_Metadata:
       m_Items: []
   - m_Id: 1457946680
@@ -1395,64 +1511,8 @@ MonoBehaviour:
     m_Key: cards.wallInfo
     m_Metadata:
       m_Items: []
-  - m_Id: 1457946749
-    m_Key: prep.fight
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1457946750
-    m_Key: prep.edit
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1457946751
-    m_Key: prep.play
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1457946752
-    m_Key: prep.deck
-    m_Metadata:
-      m_Items: []
   - m_Id: 1457946753
     m_Key: prep.done
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1457946754
-    m_Key: prep.owned
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1457946755
-    m_Key: prep.level
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1457946756
-    m_Key: prep.pick
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1457946757
-    m_Key: prep.promote
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1457946758
-    m_Key: prep.commander
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1457946759
-    m_Key: prep.choose
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1457946760
-    m_Key: prep.swap
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1457946761
-    m_Key: prep.empty
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1457946762
-    m_Key: prep.stage
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1457946763
-    m_Key: prep.objective
     m_Metadata:
       m_Items: []
   - m_Id: 1457946764
@@ -1473,10 +1533,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1457946768
     m_Key: prep.loot
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1457946769
-    m_Key: prep.full
     m_Metadata:
       m_Items: []
   - m_Id: 317599001247744
@@ -1617,14 +1673,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 322623555141655
     m_Key: hud.tip.deck
-    m_Metadata:
-      m_Items: []
-  - m_Id: 322623555141657
-    m_Key: prep.objective.defend
-    m_Metadata:
-      m_Items: []
-  - m_Id: 322623555141658
-    m_Key: prep.objective.boss
     m_Metadata:
       m_Items: []
   - m_Id: 350824989884416
@@ -1833,6 +1881,98 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 761785643073544
     m_Key: round.dragged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1205040179089413
+    m_Key: map.team
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946749
+    m_Key: prep.fight
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946750
+    m_Key: prep.edit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946751
+    m_Key: prep.play
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946752
+    m_Key: prep.deck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946754
+    m_Key: prep.owned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946755
+    m_Key: prep.level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946756
+    m_Key: prep.pick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946757
+    m_Key: prep.promote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946758
+    m_Key: prep.commander
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946759
+    m_Key: prep.choose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946760
+    m_Key: prep.swap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946761
+    m_Key: prep.empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946762
+    m_Key: prep.stage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946763
+    m_Key: prep.objective
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946769
+    m_Key: prep.full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141657
+    m_Key: prep.objective.defend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141658
+    m_Key: prep.objective.boss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752503
+    m_Key: lobby.soon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752504
+    m_Key: lobby.skip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752505
+    m_Key: lobby.deck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752506
+    m_Key: lobby.empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752507
+    m_Key: lobby.noLevel
     m_Metadata:
       m_Items: []
   - m_Id: 1453752380

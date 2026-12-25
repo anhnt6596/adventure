@@ -13,17 +13,23 @@ MonoBehaviour:
   m_Name: UI Registry
   m_EditorClassIdentifier: Core.UI::Core.UI.UIRegistry
   entries:
-  - viewTypeName: GameHUD, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
-    asset: {fileID: 9197481963319205126, guid: 1979e3805ab48bb4b9be9d30fd209f9a, type: 3}
   - viewTypeName: CardPopup, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
     asset: {fileID: 9197481963319205126, guid: 0e9d64ea519f0c34a98cf0c29311b3e5, type: 3}
   - viewTypeName: ChestPopup, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
     asset: {fileID: 9197481963319205126, guid: f517620691674ea2a829249dd3734d72, type: 3}
   - viewTypeName: HomeView, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
     asset: {fileID: 9197481963319205126, guid: 7c9851d6d82ab8340896494c44e4e72d, type: 3}
-  - viewTypeName: CharacterPopup, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
-    asset: {fileID: 9197481963319205126, guid: ca64525082bac474fbc55b2f4239f840, type: 3}
-  - viewTypeName: PausePopup, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
-    asset: {fileID: 9197481963319205126, guid: 09323c9fda12962448117f6a0aae4b63, type: 3}
-  - viewTypeName: RunUpgradePopup, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
-    asset: {fileID: 9197481963319205126, guid: 432903e239782274798ff5df4ba9604f, type: 3}
+  - viewTypeName: StageMap, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+    asset: {fileID: 9197481963319205126, guid: 56745d4e1d8d86b707438802b5e46c59, type: 3}
+  - viewTypeName: QuestsPage, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+    asset: {fileID: 9197481963319205126, guid: d0bc65fa3fb4328b7bfec55ab600b070, type: 3}
+  - viewTypeName: AchievementsPage, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+    asset: {fileID: 9197481963319205126, guid: 6d74429bf85c0643730c786b3979cd85, type: 3}
+  - viewTypeName: DailyLogin, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+    asset: {fileID: 9197481963319205126, guid: bdcb80dfd30d4f453ec574acce5617e7, type: 3}
+  - viewTypeName: LuckyWheel, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+    asset: {fileID: 9197481963319205126, guid: c10fe965c664c13e8df0e659a6c1c650, type: 3}
+  - viewTypeName: CardsPage, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+    asset: {fileID: 9197481963319205126, guid: 8e1d7acd562d13787d71ed3c7a67af22, type: 3}
+  - viewTypeName: ShopPage, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+    asset: {fileID: 9197481963319205126, guid: bc2c47870b2563a3874696f0cbb590c9, type: 3}

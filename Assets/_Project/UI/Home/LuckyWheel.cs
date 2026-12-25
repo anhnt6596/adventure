@@ -4,34 +4,35 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 // CardCollection settles and saves the spin once. The pointer and reveal only present that result.
-public sealed class LuckyWheel : VisualElement
+public sealed class LuckyWheel : FullPage
 {
-    readonly CardCollection _cards;
-    readonly CardBattleConfig _config;
-    readonly VisualElement _wheel, _chief, _video, _pointer, _overlay, _loot;
-    readonly VisualElement[] _arms;
-    readonly Button _spin, _back, _claim;
-    readonly Label _caption, _clock, _coins, _gems, _chests, _reward;
+    VisualElement _wheel, _chief, _video, _pointer, _overlay, _loot;
+    VisualElement[] _arms;
+    Button _spin, _back, _claim;
+    Label _caption, _clock, _coins, _gems, _chests, _reward;
     readonly VisualElement[] _confetti = new VisualElement[36];
     float _revealTime;
     bool _waiting, _showing;
-    System.DateTime _day;
     float _angle, _from, _to, _t = 1f;
     int _landing = -1;
     string _landingCard;
-    float Slice => 360f / Mathf.Max(1, _config.wheel.Length);
+    float Slice => 360f / Mathf.Max(1, Config.wheel.Length);
     bool Turning => _t < 1f;
     bool Busy => Turning || _waiting || _showing;
 
-    public LuckyWheel(CardCollection cards, CardBattleConfig config)
+    public LuckyWheel(VisualElement root) : base(root) => Page.styleSheets.Add(Kit.Style("LuckyWheel"));
+
+    public void Bind(CardCollection cards, CardBattleConfig config) => Open(cards, config);
+
+    public override bool HasHeader => false;
+
+    protected override void Focus() => (_showing ? _claim : _spin.enabledSelf ? _spin : _back).Focus();
+    protected override void Escape() { if (_showing) Dismiss(); else Close(); }
+
+    protected override void Make()
     {
-        _cards = cards;
-        _config = config;
-        styleSheets.Add(Kit.Style("LuckyWheel"));
-        AddToClassList("kit");
-        AddToClassList("lucky");
-        var canvas = Part(this, "lw-canvas");
-        RegisterCallback<GeometryChangedEvent>(e =>
+        var canvas = Part(Page, "lw-canvas");
+        Page.RegisterCallback<GeometryChangedEvent>(e =>
         {
             var size = e.newRect.size;
             float scale = Mathf.Min(size.x / 1920, size.y / 1080);
@@ -41,8 +42,8 @@ public sealed class LuckyWheel : VisualElement
         });
 
         _wheel = Part(canvas, "lw-wheel");
-        _arms = new VisualElement[config.wheel.Length];
-        for (int i = 0; i < config.wheel.Length; i++) AddPrize(i);
+        _arms = new VisualElement[Config.wheel.Length];
+        for (int i = 0; i < Config.wheel.Length; i++) AddPrize(i);
         _angle = -Slice / 2;
         _wheel.style.rotate = new Rotate(_angle);
         Part(canvas, "lw-hub");
@@ -82,9 +83,8 @@ public sealed class LuckyWheel : VisualElement
         _reward = TextPart(box, "lw-reward");
         _claim = Kit.Button(L.Text("goals.claim"), Kit.Role.Green, Kit.Size.Large, Dismiss);
         box.Add(_claim);
-        RegisterCallback<KeyDownEvent>(e =>
+        Page.RegisterCallback<KeyDownEvent>(e =>
         {
-            if (e.keyCode == KeyCode.Escape) { if (_showing) Dismiss(); else Close(); }
             if (e.keyCode == KeyCode.Tab)
             {
                 if (_showing) _claim.Focus();
@@ -94,20 +94,15 @@ public sealed class LuckyWheel : VisualElement
             }
             e.StopPropagation();
         });
-        RegisterCallback<AttachToPanelEvent>(_ =>
-        {
-            _cards.Changed += Refresh;
-            Refresh();
-            (_spin.enabledSelf ? _spin : _back).Focus();
-        });
-        RegisterCallback<DetachFromPanelEvent>(_ => _cards.Changed -= Refresh);
-        schedule.Execute(Turn).Every(Kit.EachFrame);
-        schedule.Execute(() =>
-        {
-            if (_day != System.DateTime.Today) Refresh();
-            else if (_clock.style.display.value == DisplayStyle.Flex) UpdateClock();
-        }).Every(1000);
+        Page.schedule.Execute(Turn).Every(Kit.EachFrame);
     }
+
+    protected override void Tick()
+    {
+        if (_clock.style.display.value == DisplayStyle.Flex) UpdateClock();
+    }
+
+    protected override void Draw() => Refresh();
 
     static VisualElement Part(VisualElement parent, string cls)
     {
@@ -132,7 +127,7 @@ public sealed class LuckyWheel : VisualElement
         return TextPart(pill, "lw-value");
     }
 
-    void Close() { if (!Busy) RemoveFromHierarchy(); }
+    public override void Close() { if (!Busy) base.Close(); }
 
     void Dismiss()
     {
@@ -144,16 +139,15 @@ public sealed class LuckyWheel : VisualElement
 
     void Refresh()
     {
-        _day = System.DateTime.Today;
-        _coins.text = _cards.DogCoins.ToString("N0");
-        _gems.text = _cards.Gems.ToString("N0");
-        _chests.text = _cards.StoredChests.ToString();
-        bool free = _cards.WheelFreeLeft > 0;
-        int left = _cards.WheelAdsLeft;
+        _coins.text = Cards.DogCoins.ToString("N0");
+        _gems.text = Cards.Gems.ToString("N0");
+        _chests.text = Cards.StoredChests.ToString();
+        bool free = Cards.WheelFreeLeft > 0;
+        int left = Cards.WheelAdsLeft;
         _caption.text = Turning ? L.Text("wheel.spinning") : free ? L.Text("wheel.free")
-            : $"{L.Text("refill.watch")} {left}/{_config.wheelAdsPerDay}";
+            : $"{L.Text("refill.watch")} {left}/{Config.wheelAdsPerDay}";
         _video.style.display = free || Turning ? DisplayStyle.None : DisplayStyle.Flex;
-        _spin.SetEnabled(!Busy && (free || left > 0) && _config.wheel.Length > 0);
+        _spin.SetEnabled(!Busy && (free || left > 0) && Config.wheel.Length > 0);
         _back.SetEnabled(!Busy);
         bool exhausted = !Busy && !free && left == 0;
         _clock.style.display = exhausted ? DisplayStyle.Flex : DisplayStyle.None;
@@ -165,8 +159,8 @@ public sealed class LuckyWheel : VisualElement
     void RequestSpin()
     {
         if (Busy) return;
-        if (_cards.WheelFreeLeft > 0) Spin(false);
-        else if (_cards.WheelAdsLeft > 0) SpinForAd().Forget();
+        if (Cards.WheelFreeLeft > 0) Spin(false);
+        else if (Cards.WheelAdsLeft > 0) SpinForAd().Forget();
     }
 
     async UniTaskVoid SpinForAd()
@@ -186,7 +180,7 @@ public sealed class LuckyWheel : VisualElement
 
     void Spin(bool byAd)
     {
-        var (slice, card) = _cards.SpinWheel(byAd);
+        var (slice, card) = Cards.SpinWheel(byAd);
         if (slice < 0) { Refresh(); return; }
         _landingCard = card;
         float target = -(slice + 0.5f + Random.Range(-0.35f, 0.35f)) * Slice;
@@ -237,19 +231,19 @@ public sealed class LuckyWheel : VisualElement
     void Reveal()
     {
         _showing = true;
-        var prize = _config.wheel[_landing].prize;
+        var prize = Config.wheel[_landing].prize;
         _loot.Clear();
         _loot.Add(global::Reveal.Rays());
-        var image = PrizeIcon.Of(prize, _config, _landingCard);
+        var image = PrizeIcon.Of(prize, Config, _landingCard);
         image.AddToClassList("lw-large");
         _loot.Add(image);
         var card = string.IsNullOrEmpty(_landingCard) ? null :
-            System.Array.Find(_config.deck, c => c != null && c.id == _landingCard);
+            System.Array.Find(Config.deck, c => c != null && c.id == _landingCard);
         if (card != null)
             _reward.text = L.Text(prize.amount == 1 ? "cards.oneShard" : "cards.shards", CardFace.NameOf(card), prize.amount);
         else
         {
-            _reward.text = $"{prize.amount} {PrizeText.Name(prize, _config)}";
+            _reward.text = $"{prize.amount} {PrizeText.Name(prize, Config)}";
         }
         _revealTime = Time.unscaledTime;
         Celebrate();
@@ -260,14 +254,14 @@ public sealed class LuckyWheel : VisualElement
 
     void AddPrize(int index)
     {
-        var prize = _config.wheel[index].prize;
+        var prize = Config.wheel[index].prize;
         var arm = _arms[index] = Part(_wheel, "lw-arm");
         arm.style.rotate = new Rotate((index + 0.5f) * Slice);
         // The slice is a white picture in the prize's colour, the light and the edge on it another.
         var slice = Part(arm, "lw-slice");
-        slice.style.unityBackgroundImageTintColor = _config.wheel[index].color;
+        slice.style.unityBackgroundImageTintColor = Config.wheel[index].color;
         Part(slice, "lw-slice-shade");
-        var icon = PrizeIcon.Of(prize, _config);
+        var icon = PrizeIcon.Of(prize, Config);
         arm.Add(icon);
         icon.AddToClassList("lw-item");
         if (prize.kind == PrizeKind.Chest && prize.chest == "great") icon.AddToClassList("lw-great");

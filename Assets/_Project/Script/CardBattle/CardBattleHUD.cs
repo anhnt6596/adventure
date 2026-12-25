@@ -23,10 +23,9 @@ public partial class CardBattleHUD : MonoBehaviour
     VisualElement[] _cards = new VisualElement[0];
     CooldownPie[] _cooldowns = new CooldownPie[0];
     VisualElement _hand;
-    Label _gold, _toast;
+    Label _gold;
     VisualElement _dock;         // the board along the foot of the screen, with the purse and the hand on it
     VisualElement _food, _meat;  // the purse, and its icon, where meat made on the field flies to
-    float _toastUntil;
     VisualElement _ghost;
     CardDef _ghostCard;
     VisualElement _safe, _pauseCover;
@@ -175,9 +174,9 @@ public partial class CardBattleHUD : MonoBehaviour
         BuildCountdown();
         BuildPause();
         _match.IsOverUi = OverUi;
-        _match.ShipFull = () => Toast("hud.full");
+        _match.ShipFull = () => Toast.Show(_safe, L.Text("hud.full"));
         var level = new LevelContext(_match, _match.LevelIndex,
-            !_match.Intro && _match.Collection.LevelOpen(_match.LevelIndex + 1), FaceOf, _screen, RevealHud, RevealSkill, _fight);
+            !_match.Intro && _match.Collection.Won(_match.LevelIndex), FaceOf, _screen, RevealHud, RevealSkill, _fight);
         LevelScripts.Run(_match.Level.script, level, destroyCancellationToken).Forget();
         if (!_match.Intro && !_match.Formation) HutLesson.Run(level, destroyCancellationToken).Forget();
         if (!_match.Intro && _match.Formation) FormationGuide.AddAnother(level, destroyCancellationToken).Forget();
@@ -298,7 +297,11 @@ public partial class CardBattleHUD : MonoBehaviour
         _pauseCover.style.display = paused ? DisplayStyle.Flex : DisplayStyle.None;
         _root.EnableInClassList("hud--covered", paused);
         _root.EnableInClassList("hud--paused", paused);
-        if (paused) _pauseCover.BringToFront();
+        if (paused)
+        {
+            _pauseCover.BringToFront();
+            Kit.Zoom(_pauseCover.Q(className: "kit-popup"));
+        }
     }
 
     void OnDestroy()
@@ -482,8 +485,6 @@ public partial class CardBattleHUD : MonoBehaviour
         }
 
         _hand = Part(_dock, "hud-hand");
-        _toast = Caption(_safe, "", "combat-toast");
-        _toast.style.display = DisplayStyle.None;
         FillHand();
         _match.Hand.Dealt += () => { ResetDrag(); FillHand(); };
     }
@@ -574,7 +575,7 @@ public partial class CardBattleHUD : MonoBehaviour
             bool forming = _match.State == MatchState.Forming;
             if (Refused(_match.Hand.Get(slot)) && !(forming && _match.Moving))   // a troop picked up goes back to the cards
             {
-                Toast(forming ? "hud.fallen" : "hud.poor");
+                Toast.Show(_safe, L.Text(forming ? "hud.fallen" : "hud.poor"));
                 return;
             }
             _pressSlot = slot;
@@ -603,13 +604,6 @@ public partial class CardBattleHUD : MonoBehaviour
             if (_dragging) _match.Select(-1);
             ResetDrag();
         });
-    }
-
-    void Toast(string key)
-    {
-        _toast.text = L.Text(key);
-        _toastUntil = Time.unscaledTime + 1.2f;
-        _toast.style.display = DisplayStyle.Flex;
     }
 
     // No meat for it, or, drawing up, fallen in an earlier round.
@@ -781,7 +775,6 @@ public partial class CardBattleHUD : MonoBehaviour
             return;
         }
         if (_match.Paused) return;
-        if (Time.unscaledTime >= _toastUntil) _toast.style.display = DisplayStyle.None;
         var eco = _match.Economy;
 
         var world = _match.World;

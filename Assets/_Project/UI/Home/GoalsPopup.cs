@@ -5,47 +5,45 @@ using Core.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-public sealed class GoalsPopup : VisualElement
+public sealed class QuestsPage : GoalsPage { public QuestsPage(VisualElement root) : base(root, false) { } }
+public sealed class AchievementsPage : GoalsPage { public AchievementsPage(VisualElement root) : base(root, true) { } }
+
+// The daily quests and the achievements: the same page with other rows.
+public abstract class GoalsPage : FullPage
 {
-    readonly CardCollection _cards;
-    readonly CardBattleConfig _config;
     readonly bool _achievements;
-    readonly PageHeader _header;
-    readonly ScrollView _list;
-    readonly VisualElement _tabs, _toast;
-    readonly Label _summary, _status;
+    readonly VisualElement _icon;
+    ScrollView _list;
+    VisualElement _tabs;
+    Label _summary, _status;
     GoalGroup? _filter;
-    DateTime _day;
-    IVisualElementScheduledItem _hide;
 
-    // The host can route the header menu to its navigation drawer.
-    public event Action MenuRequested;
-
-    public GoalsPopup(CardCollection cards, CardBattleConfig config, IUISystem ui, bool achievements)
+    protected GoalsPage(VisualElement root, bool achievements) : base(root)
     {
-        _cards = cards;
-        _config = config;
         _achievements = achievements;
-        styleSheets.Add(Kit.Style("GoalsPopup"));
-        AddToClassList("kit");
-        AddToClassList("full-page");
-        AddToClassList("goals-page");
-        _header = new PageHeader(L.Text(achievements ? "goals.records" : "goals.daily"),
-            () => ui.ShowIn(this, new EnergyPopup(cards)),
-            () => ui.ShowIn(this, new FreeGemsPopup(cards, config, _header.Purse)));
-        Add(_header);
-        _header.Q(className: "page-header__title-row").Insert(0,
-            Icon(achievements ? "menu-trophy" : "menu-quest", 82));
-        _header.Q<Button>(className: "menu-button").clicked += () =>
-        {
-            if (MenuRequested != null) MenuRequested();
-            else RemoveFromHierarchy();
-        };
-        _header.Show(cards);
-        if (achievements) _tabs = Box(this, "gp-tabs");
+        _icon = Icon(achievements ? "menu-trophy" : "menu-quest", 82);
+        _icon.styleSheets.Add(Kit.Style("GoalsPopup"));
+        Page.styleSheets.Add(Kit.Style("GoalsPopup"));
+    }
+
+    public void Bind(CardCollection cards, CardBattleConfig config)
+    {
+        bool filtered = _filter.HasValue;
+        _filter = null;
+        Open(cards, config, filtered);
+        _list.scrollOffset = Vector2.zero;
+        Kit.OpenPage(Page);
+    }
+
+    protected override string Title => L.Text(_achievements ? "goals.records" : "goals.daily");
+    protected override VisualElement TitleIcon => _icon;
+
+    protected override void Make()
+    {
+        if (_achievements) _tabs = Box(Page, "gp-tabs");
         else
         {
-            var summary = Box(this, "gp-summary");
+            var summary = Box(Page, "gp-summary");
             _summary = Caption(summary, "");
             Box(summary, "gp-line");
             _status = Caption(summary, "");
@@ -53,30 +51,8 @@ public sealed class GoalsPopup : VisualElement
         _list = new ScrollView(ScrollViewMode.Vertical);
         _list.AddToClassList("gp-list");
         Kit.Swipe(_list);
-        Add(_list);
-        var back = Kit.CornerBack(RemoveFromHierarchy);
-        back.Add(Icon("back", 92));
-        Add(back);
-        _toast = Box(this, "gp-toast");
-        _toast.pickingMode = PickingMode.Ignore;
-        _toast.style.display = DisplayStyle.None;
-        RegisterCallback<AttachToPanelEvent>(_ => { _cards.Changed += Build; Build(); });
-        RegisterCallback<DetachFromPanelEvent>(_ => _cards.Changed -= Build);
-        RegisterCallback<KeyDownEvent>(e =>
-        {
-            if (e.keyCode == KeyCode.Escape) { e.StopPropagation(); RemoveFromHierarchy(); }
-        });
-        focusable = true;
-        schedule.Execute(Focus);
-        schedule.Execute(Tick).Every(1000);
-    }
-
-    static VisualElement Box(VisualElement parent, string cls)
-    {
-        var box = new VisualElement();
-        box.AddToClassList(cls);
-        parent.Add(box);
-        return box;
+        Page.Add(_list);
+        Page.Add(Kit.CornerBack(Close));
     }
 
     static Label Caption(VisualElement parent, string text, string cls = "gp-label")
@@ -95,55 +71,52 @@ public sealed class GoalsPopup : VisualElement
         return image;
     }
 
-    void Tick()
+    protected override void Tick()
     {
-        if (_day != DateTime.Today) Build();
-        else if (!_achievements) Countdown();
+        if (!_achievements) Countdown();
     }
 
     void Countdown() => _status.text = Kit.ResetsIn();
 
-    void Build()
+    protected override void Draw()
     {
-        _day = DateTime.Today;
-        _header.Refresh();
         _list.Clear();
         if (_achievements)
         {
-            var tracks = _config.achievements.Where(a => a != null && _cards.NextMilestone(a) != null)
-                .OrderByDescending(_cards.AchievementReady).ToArray();
+            var tracks = Config.achievements.Where(a => a != null && Cards.NextMilestone(a) != null)
+                .OrderByDescending(Cards.AchievementReady).ToArray();
             _tabs.Clear();
             Tab(null, false);
             foreach (GoalGroup group in Enum.GetValues(typeof(GoalGroup)))
-                Tab(group, tracks.Any(a => a.group == group && _cards.AchievementReady(a)));
+                Tab(group, tracks.Any(a => a.group == group && Cards.AchievementReady(a)));
             foreach (var a in tracks.Where(a => !_filter.HasValue || _filter == a.group))
             {
-                var m = _cards.NextMilestone(a).Value;
-                Row(_list, a.icon, Title(a.displayName, m.target), Math.Min(_cards.Lifetime(a.stat), m.target),
-                    m.target, m.prizes, false, _cards.MilestonesClaimed(a), () => Show(_cards.ClaimAchievement(a)));
+                var m = Cards.NextMilestone(a).Value;
+                Row(_list, a.icon, Goal(a.displayName, m.target), Math.Min(Cards.Lifetime(a.stat), m.target),
+                    m.target, m.prizes, false, Cards.MilestonesClaimed(a), () => Cards.ClaimAchievement(a));
             }
             return;
         }
-        var quests = _config.quests.Where(q => q != null)
-            .OrderBy(q => _cards.QuestClaimed(q) ? 2 : _cards.QuestReady(q) ? 0 : 1).ToArray();
-        _summary.text = L.Text("goals.completed", quests.Count(q => _cards.QuestProgress(q) >= q.target), quests.Length);
+        var quests = Config.quests.Where(q => q != null)
+            .OrderBy(q => Cards.QuestClaimed(q) ? 2 : Cards.QuestReady(q) ? 0 : 1).ToArray();
+        _summary.text = L.Text("goals.completed", quests.Count(q => Cards.QuestProgress(q) >= q.target), quests.Length);
         Countdown();
         VisualElement pair = null;
         for (int i = 0; i < quests.Length; i++)
         {
             var q = quests[i];
             if (i % 2 == 0) pair = Box(_list, "gp-pair");
-            Row(pair, q.icon, Title(q.displayName, q.target), _cards.QuestProgress(q), q.target, q.prizes,
-                _cards.QuestClaimed(q), 0, () => Show(_cards.ClaimQuest(q)));
+            Row(pair, q.icon, Goal(q.displayName, q.target), Cards.QuestProgress(q), q.target, q.prizes,
+                Cards.QuestClaimed(q), 0, () => Cards.ClaimQuest(q));
         }
     }
 
-    static string Title(string key, long target) => key.StartsWith("goals.")
+    static string Goal(string key, long target) => key.StartsWith("goals.")
         ? L.Text(key, target.ToString("N0")) : key.Replace("{n}", target.ToString("N0"));
 
     void Tab(GoalGroup? group, bool ready)
     {
-        var tab = new Button(() => { _filter = group; _list.scrollOffset = Vector2.zero; Build(); });
+        var tab = new Button(() => { _filter = group; _list.scrollOffset = Vector2.zero; Draw(); });
         tab.Add(new Label(L.Text("goals.tab." + (group?.ToString() ?? "All"))) { pickingMode = PickingMode.Ignore });
         tab.RemoveFromClassList(Button.ussClassName);
         tab.AddToClassList("gp-tab");
@@ -153,7 +126,7 @@ public sealed class GoalsPopup : VisualElement
     }
 
     void Row(VisualElement parent, string icon, string title, long progress, long target, Prize[] prizes,
-        bool claimed, int tier, Action claim)
+        bool claimed, int tier, Func<List<(Prize prize, string card)>> claim)
     {
         bool ready = progress >= target && !claimed;
         var row = Box(parent, "gp-row");
@@ -171,11 +144,12 @@ public sealed class GoalsPopup : VisualElement
         Caption(meter, $"{progress:N0} / {target:N0}", "gp-count");
         var bottom = _achievements ? row : Box(row, "gp-bottom");
         var loot = Box(bottom, "gp-loot");
-        if (!claimed) foreach (var p in prizes) PrizeView(loot, p);
+        var icons = new List<VisualElement>();
+        if (!claimed) foreach (var p in prizes) icons.Add(PrizeView(loot, p));
         var action = Box(bottom, "gp-action");
         if (ready)
         {
-            var button = Kit.Button(L.Text("goals.claim"), Kit.Role.Green, Kit.Size.Medium, claim);
+            var button = Kit.Button(L.Text("goals.claim"), Kit.Role.Green, Kit.Size.Medium, () => Claim(icons, claim));
             button.AddToClassList("gp-claim");
             action.Add(button);
         }
@@ -187,22 +161,24 @@ public sealed class GoalsPopup : VisualElement
         }
     }
 
-    void PrizeView(VisualElement parent, Prize prize, string card = null)
+    VisualElement PrizeView(VisualElement parent, Prize prize)
     {
-        var icon = PrizeIcon.Of(prize, _config, card);
-        icon.style.width = icon.style.height = parent == _toast ? 52 : 64;
+        var icon = PrizeIcon.Of(prize, Config);
+        icon.style.width = icon.style.height = 64;
         parent.Add(icon);
         Caption(parent, prize.amount.ToString("N0"));
+        return icon;
     }
 
-    void Show(List<(Prize prize, string card)> given)
+    // What was won flies from the row to where it is kept. The row is drawn again as it is claimed, so its places are read first.
+    void Claim(List<VisualElement> icons, Func<List<(Prize prize, string card)>> claim)
     {
-        if (given.Count == 0) return;
-        _toast.Clear();
-        Caption(_toast, "+");
-        foreach (var g in given) PrizeView(_toast, g.prize, g.card);
-        _toast.style.display = DisplayStyle.Flex;
-        _hide?.Pause();
-        _hide = schedule.Execute(() => _toast.style.display = DisplayStyle.None).StartingIn(1300);
+        var places = icons.Select(icon => icon.worldBound.center).ToArray();
+        int at = 0;
+        foreach (var (prize, card) in claim())
+        {
+            PrizeFlight.Go(Page, Config, prize, card, places[Mathf.Min(at, places.Length - 1)], Header.StoreOf(prize.kind), at);
+            at++;
+        }
     }
 }

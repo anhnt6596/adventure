@@ -8,11 +8,11 @@ public sealed class BagPopup : VisualElement
 {
     readonly CardCollection _cards;
     readonly CardBattleConfig _config;
-    readonly Func<string, VisualElement> _open;
+    readonly Action<string> _open;
     readonly VisualElement _body;
 
     // open: what a tap on an item shows, laid over the bag.
-    public BagPopup(CardCollection cards, CardBattleConfig config, Func<string, VisualElement> open)
+    public BagPopup(CardCollection cards, CardBattleConfig config, Action<string> open)
     {
         _cards = cards;
         _config = config;
@@ -59,7 +59,7 @@ public sealed class BagPopup : VisualElement
         var name = new Label(slot.Title) { pickingMode = PickingMode.Ignore };
         name.AddToClassList("bag__name");
         cell.Add(name);
-        cell.RegisterCallback<ClickEvent>(_ => Add(_open(item.id)));
+        cell.RegisterCallback<ClickEvent>(_ => _open(item.id));
         return cell;
     }
 }

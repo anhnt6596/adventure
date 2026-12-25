@@ -34,7 +34,7 @@ public static class Dog
     const float ThrownBone = 1.2f;
 
     // What an ordinary dog's body and head are coloured.
-    struct Coat { public Color Fur, Ear, Face, Paw; }
+    struct Coat { public Color Fur, Ear, Face, Paw; public Color? Tail; }   // Tail: none, as the fur
     static readonly Coat MuttCoat = new Coat { Fur = BrownFur, Ear = BrownEar, Face = Cream, Paw = Cream };
     // The melee dog as its card paints it: orange all over to the paws, red-brown ears, a warm cream muzzle and chest.
     static readonly Coat MeleeCoat = new Coat
@@ -291,7 +291,7 @@ public static class Dog
 
         // Carried up and back, as a happy dog does.
         f.Tail = f.Pivot("Tail", f.Torso, new Vector3(0f, 0.08f, -front), new Vector3(40f, 0f, 0f));
-        f.Box(f.Tail, new Vector3(0f, 0f, -0.09f), new Vector3(0.06f, 0.06f, 0.18f), coat.Fur);
+        f.Box(f.Tail, new Vector3(0f, 0f, -0.09f), new Vector3(0.06f, 0.06f, 0.18f), coat.Tail ?? coat.Fur);
         f.Box(f.Tail, new Vector3(0f, 0f, -0.19f), new Vector3(0.065f, 0.065f, 0.04f), coat.Face);
     }
 
@@ -307,38 +307,39 @@ public static class Dog
         }
     }
 
-    static readonly Color Straw = new Color(0.95f, 0.8f, 0.45f);
-    // The fisher as his card paints him: golden all over to the paws, dark brown ears and brows, a cream muzzle and chest.
+    static readonly Color Straw = new Color(1f, 0.503f, 0.032f);
+    static readonly Color StrawCrown = new Color(0.815f, 0.402f, 0.042f);
+    // The fisher in the colours of the home island's villagers (Docs/ui-mockups/island.js, dog), as linear albedo:
+    // golden fur, brown ears and tail, cream muzzle and paws.
     static readonly Coat FisherCoat = new Coat
     {
-        Fur = new Color(0.96f, 0.58f, 0.18f), Ear = new Color(0.45f, 0.24f, 0.12f),
-        Face = Cream, Paw = new Color(0.96f, 0.58f, 0.18f),
+        Fur = new Color(1f, 0.474f, 0.08f), Ear = new Color(0.314f, 0.08f, 0.026f),
+        Face = new Color(1f, 0.847f, 0.527f), Paw = new Color(1f, 0.847f, 0.527f), Tail = new Color(0.314f, 0.08f, 0.026f),
     };
-    static readonly Color FisherVest = new Color(0.33f, 0.43f, 0.2f);
-    static readonly Color VestPocket = new Color(0.25f, 0.34f, 0.15f);
+    static readonly Color FisherVest = new Color(0.019f, 0.202f, 0.823f);
+    static readonly Color VestPocket = new Color(0.014f, 0.05f, 0.175f);
     static readonly Color Brass = new Color(0.88f, 0.68f, 0.26f);
-    static readonly Color HatBand = new Color(0.86f, 0.16f, 0.13f);
-    static readonly Color Bamboo = new Color(0.8f, 0.62f, 0.3f);
-    static readonly Color BambooNode = new Color(0.55f, 0.38f, 0.17f);
+    static readonly Color HatBand = new Color(0.905f, 0.089f, 0.034f);
+    static readonly Color Bamboo = new Color(0.604f, 0.342f, 0.072f);
+    static readonly Color BambooNode = new Color(0.262f, 0.12f, 0.024f);
     static readonly Color Grip = new Color(0.3f, 0.18f, 0.1f);
-    static readonly Color Reel = new Color(0.24f, 0.25f, 0.28f);
     static readonly Color ReelSilver = new Color(0.78f, 0.8f, 0.84f);
-    static readonly Color BucketWood = new Color(0.52f, 0.32f, 0.17f);
-    static readonly Color BucketDark = new Color(0.3f, 0.18f, 0.1f);
-    static readonly Color BucketWater = new Color(0.3f, 0.55f, 0.8f);
     static readonly Color FishBack = new Color(0.45f, 0.65f, 0.82f);
     static readonly Color FishBelly = new Color(0.9f, 0.92f, 0.95f);
     static readonly Color FishTail = new Color(0.22f, 0.45f, 0.85f);
-    static readonly Color FisherPants = new Color(0.35f, 0.35f, 0.5f);
+    static readonly Color FisherPants = new Color(0.014f, 0.05f, 0.175f);
+    static readonly Color FisherBoot = new Color(0.098f, 0.028f, 0.022f);
     public const float RodLength = 2.4f;
     // The top of the fisher's seat crate, and where his Body sits for his hips to rest on it (sat on the deck, Body
     // was 0.195 down).
     public const float FisherSeat = 0.2f;
     public const float FisherBodyY = FisherSeat - 0.195f;
+    // Just over his hat as he sits, from the deck.
+    public const float FisherTop = 1.34f;
 
-    // The ship's fisher, as his card's picture has him: the ordinary dog in golden fur with dark brown ears and brows,
-    // an open olive vest over his cream chest with two pocket flaps and brass buttons, a straw hat with a red band tied
-    // in a bow at his left, sitting on a little crate,
+    // The fisher: a dog with the home island villagers' big head and broad ears (FisherHead) and their colours, an open
+    // blue vest over his cream chest with two pocket flaps and brass buttons, a straw hat with a red band tied in a bow
+    // at his left, sitting on a little crate,
     // knees bent and boots on the deck, holding his rod (pivot Rod, its tip RodTip, pointing along z from his paws);
     // the crate and, beside him on his left and a little behind, his bucket (pivot Bucket) come and go with him; apart
     // from him, the fish he lands (pivot Fish, nose along -z, hidden till a catch). As the fisher's kit in the mockup
@@ -348,13 +349,11 @@ public static class Dog
     static void BuildFisher(BlockFigure f)
     {
         MuttBody(f, FisherCoat, 1f, 1f);
-        MuttHead(f, FisherCoat);
-        Brows(f, f.Head, 0.11f, 0.275f, 0.205f, FisherCoat.Ear);
+        FisherHead(f);
         // The crate, on the deck under him (Body is FisherBodyY up), and his legs bent over its front in place of the
         // frame's straight ones: thighs along the seat, shins down, boots on the deck.
         float deck = -FisherBodyY;
-        // One crate, its plank lines and dark rim painted on (the props' atlas), no bottom. FisherCrateBoxes is the
-        // old flat-coloured one, no longer used.
+        // One crate, its plank lines and dark rim painted on (the props' atlas), no bottom.
         var crate = new BlockFigure.AtlasFaces { px = "crateSide", nx = "crateSide", py = "crateTop", pz = "crateSide", nz = "crateSide" };
         f.AtlasBox(f.Body, new Vector3(0f, deck + FisherSeat / 2f, -0.03f), new Vector3(0.3f, FisherSeat, 0.26f), crate);
         // Hidden rather than destroyed: the figure is still being built (and maybe dumped, BlockBake).
@@ -363,26 +362,26 @@ public static class Dog
         for (int x = -1; x <= 1; x += 2)
         {
             f.Box(f.Body, new Vector3(x * 0.1f, deck + FisherSeat + 0.06f, 0.08f), new Vector3(0.12f, 0.12f, 0.3f), FisherPants);
-            f.Box(f.Body, new Vector3(x * 0.1f, deck + (FisherSeat + 0.06f) / 2f, 0.21f), new Vector3(0.11f, FisherSeat + 0.06f, 0.11f), FisherPants);
-            f.Box(f.Body, new Vector3(x * 0.1f, deck + 0.03f, 0.24f), new Vector3(0.13f, 0.06f, 0.17f), BootBlack);
+            f.Box(f.Body, new Vector3(x * 0.1f, deck + FisherSeat / 2f + 0.05f, 0.21f), new Vector3(0.11f, FisherSeat + 0.02f, 0.11f), FisherPants);
+            f.Box(f.Body, new Vector3(x * 0.1f, deck + 0.03f, 0.24f), new Vector3(0.13f, 0.06f, 0.17f), FisherBoot);
         }
         // Deep enough to cover the belly patch (front 0.14), its front clear of it, not flush.
         f.Box(f.Torso, new Vector3(0f, f.Neck * 0.42f, 0f), new Vector3(0.38f, f.Neck * 0.78f, 0.3f), FisherVest);
         // Open down the front to his chest's fur; a pocket flap with a button on each side below.
         float vestFront = 0.15f, vestTop = f.Neck * 0.81f;
-        f.Box(f.Torso, new Vector3(0f, vestTop - 0.085f, vestFront + 0.008f), new Vector3(0.1f, 0.17f, 0.01f), Cream, shadow: false);
+        f.Box(f.Torso, new Vector3(0f, vestTop - 0.085f, vestFront + 0.008f), new Vector3(0.1f, 0.17f, 0.01f), FisherCoat.Face, shadow: false);
         for (int x = -1; x <= 1; x += 2)
         {
             f.Box(f.Torso, new Vector3(x * 0.1f, f.Neck * 0.34f, vestFront + 0.008f), new Vector3(0.1f, 0.035f, 0.01f), VestPocket, shadow: false);
             f.Box(f.Torso, new Vector3(x * 0.1f, f.Neck * 0.34f, vestFront + 0.015f), new Vector3(0.025f, 0.025f, 0.006f), Brass, shadow: false);
         }
-        f.Box(f.Head, new Vector3(0f, 0.37f, 0.01f), new Vector3(0.66f, 0.025f, 0.6f), Straw);
-        f.Box(f.Head, new Vector3(0f, 0.44f, 0.01f), new Vector3(0.38f, 0.12f, 0.34f), Straw);
-        f.Box(f.Head, new Vector3(0f, 0.395f, 0.01f), new Vector3(0.39f, 0.03f, 0.35f), HatBand, shadow: false);
+        f.Box(f.Head, new Vector3(0f, 0.466f, 0f), new Vector3(0.84f, 0.05f, 0.76f), Straw);
+        f.Box(f.Head, new Vector3(0f, 0.55f, 0f), new Vector3(0.5f, 0.13f, 0.44f), StrawCrown);
+        f.Box(f.Head, new Vector3(0f, 0.505f, 0f), new Vector3(0.52f, 0.04f, 0.46f), HatBand, shadow: false);
         // The band's bow on his left side: a knot and two loops.
-        f.Box(f.Head, new Vector3(-0.21f, 0.4f, 0.06f), new Vector3(0.02f, 0.045f, 0.04f), HatBand, shadow: false);
+        f.Box(f.Head, new Vector3(-0.27f, 0.52f, 0.06f), new Vector3(0.028f, 0.05f, 0.044f), HatBand, shadow: false);
         for (int z = -1; z <= 1; z += 2)
-            f.Box(f.Head, new Vector3(-0.21f, 0.41f, 0.06f + z * 0.05f), new Vector3(0.016f, 0.06f, 0.06f), HatBand,
+            f.Box(f.Head, new Vector3(-0.268f, 0.53f, 0.06f + z * 0.055f), new Vector3(0.02f, 0.065f, 0.065f), HatBand,
                 new Vector3(z * 35f, 0f, 0f), shadow: false);
         var rod = f.Pivot("Rod", f.Body, new Vector3(0f, 0.5f, 0.25f));
         f.Box(rod, new Vector3(0f, 0f, RodLength * 0.5f - 0.25f), new Vector3(0.035f, 0.035f, RodLength), Bamboo);
@@ -399,6 +398,21 @@ public static class Dog
         f.Box(fish, new Vector3(0f, -0.046f, 0f), new Vector3(0.072f, 0.06f, 0.252f), FishBelly, shadow: false);
         f.Box(fish, new Vector3(0f, 0f, 0.192f), new Vector3(0.03f, 0.156f, 0.108f), FishTail);
         f.Box(fish, new Vector3(0f, 0.024f, -0.096f), new Vector3(0.096f, 0.036f, 0.036f), NoseBlack, shadow: false);
+    }
+
+    // The home island villagers' head at this body's size: wide and deep, the ears broad flaps against its sides.
+    static void FisherHead(BlockFigure f)
+    {
+        var head = f.Head = f.Pivot("Head", f.Torso, new Vector3(0f, f.Neck, 0f));
+        f.Box(head, new Vector3(0f, 0.223f, 0f), new Vector3(0.535f, 0.446f, 0.398f), FisherCoat.Fur);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            var ear = f.Pivot("Ear", head, new Vector3(side * 0.274f, 0.42f, 0f));
+            f.Box(ear, new Vector3(0f, -0.158f, 0f), new Vector3(0.144f, 0.316f, 0.336f), FisherCoat.Ear);
+            f.Box(head, new Vector3(side * 0.123f, 0.25f, 0.206f), new Vector3(0.058f, 0.075f, 0.041f), FisherBoot, shadow: false);
+        }
+        f.Box(head, new Vector3(0f, 0.127f, 0.219f), new Vector3(0.302f, 0.158f, 0.158f), FisherCoat.Face);
+        f.Box(head, new Vector3(0f, 0.196f, 0.309f), new Vector3(0.103f, 0.075f, 0.048f), FisherBoot, shadow: false);
     }
 
     // How far above level he holds his rod at rest.
@@ -424,14 +438,6 @@ public static class Dog
         f.Posing(f);
     }
 
-    // The old seat: a flat-coloured crate with a dark top slab. No longer used (BuildFisher builds the textured one).
-    static void FisherCrateBoxes(BlockFigure f)
-    {
-        float deck = -FisherBodyY;
-        f.Box(f.Body, new Vector3(0f, deck + FisherSeat / 2f, -0.03f), new Vector3(0.3f, FisherSeat, 0.26f), BucketWood);
-        f.Box(f.Body, new Vector3(0f, deck + FisherSeat - 0.01f, -0.03f), new Vector3(0.32f, 0.02f, 0.28f), BucketDark);
-    }
-
     // One box, no bottom: its staves and iron hoops painted on the sides, the water and the rim on its top (the props'
     // atlas). The lid off, stood on edge leaning back against its front, its grip painted on. Built in the ship's hold
     // widths (the fisher's height is a sixth of one). It stands where the mockup's slot has it, (-0.08, 0, -0.09) hold
@@ -445,29 +451,6 @@ public static class Dog
             { px = "bucketSide", nx = "bucketSide", py = "bucketTop", pz = "bucketFront", nz = "bucketBack" });
         f.AtlasBox(b, new Vector3(0f, 0.038f, 0.056f), new Vector3(0.078f, 0.076f, 0.008f), new BlockFigure.AtlasFaces
             { px = "lidEdge", nx = "lidEdge", py = "lidEdge", pz = "lidFace", nz = "lidEdge" }, new Vector3(-15f, 0f, 0f));
-    }
-
-    // The old bucket: a bottom, four staves, two iron hoops, water a little way down, and the lid off, stood on edge
-    // leaning against its outer side (away from him), all flat-coloured boxes. No longer used (FisherBucket).
-    static void FisherBucketBoxes(BlockFigure f)
-    {
-        var b = f.Pivot("Bucket", null, new Vector3(-0.08f, 0f, -0.09f) * 6f);
-        b.localScale = Vector3.one * 6f;
-        const float B = 0.07f, wall = 0.008f;
-        f.Box(b, new Vector3(0f, 0.004f, 0f), new Vector3(B, 0.008f, B), BucketDark);
-        for (int e = -1; e <= 1; e += 2)
-        {
-            f.Box(b, new Vector3(e * (B - wall) / 2f, B / 2f, 0f), new Vector3(wall, B, B), BucketWood);
-            f.Box(b, new Vector3(0f, B / 2f, e * (B - wall) / 2f), new Vector3(B - 2f * wall, B, wall), BucketWood);
-            foreach (float y in new[] { 0.015f, 0.055f })
-            {
-                f.Box(b, new Vector3(e * (B / 2f + 0.001f), y, 0f), new Vector3(0.004f, 0.008f, B + 0.006f), Reel, shadow: false);
-                f.Box(b, new Vector3(0f, y, e * (B / 2f + 0.001f)), new Vector3(B + 0.006f, 0.008f, 0.004f), Reel, shadow: false);
-            }
-        }
-        f.Box(b, new Vector3(0f, 0.04f, 0f), new Vector3(B - 2f * wall, 0.004f, B - 2f * wall), BucketWater, shadow: false);
-        f.Box(b, new Vector3(-0.056f, 0.038f, 0f), new Vector3(0.008f, 0.076f, 0.078f), BucketDark, new Vector3(0f, 0f, -15f));
-        f.Box(b, new Vector3(-0.062f, 0.042f, 0f), new Vector3(0.008f, 0.01f, 0.04f), BucketWood, new Vector3(0f, 0f, -15f), shadow: false);
     }
 
     public static void BuildThrower(BlockFigure f)

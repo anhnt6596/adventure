@@ -353,8 +353,8 @@ sealed class Hive : Beast
 // All shell. Hurt badly he draws in head and legs, and there is nothing left to hit.
 sealed class Turtle : Beast
 {
-    static readonly Color Skin = new Color(0.42f, 0.6f, 0.16f), SkinDark = new Color(0.2f, 0.34f, 0.07f), Shell = new Color(0.26f, 0.12f, 0.04f);
-    static readonly Color Plate = new Color(0.5f, 0.25f, 0.07f), Rim = new Color(0.82f, 0.6f, 0.28f);
+    static readonly Color Skin = new Color(0.21f, 0.48f, 0.027f), SkinDark = new Color(0.078f, 0.25f, 0.016f), Shell = new Color(0.21f, 0.06f, 0.014f);
+    static readonly Color Plate = new Color(0.43f, 0.14f, 0.025f), Rim = new Color(0.85f, 0.46f, 0.068f);
 
     protected override void Lay(BlockFigure f)
     {
@@ -970,7 +970,7 @@ sealed class Skunk : Beast
 // Curled tail, eyes that look two ways, and a tongue longer than he is; not there at all until it strikes.
 sealed class Chameleon : Beast
 {
-    static readonly Color Skin = new Color(0.12f, 0.62f, 0.3f), Band = new Color(0.95f, 0.66f, 0.04f), Dark = new Color(0.04f, 0.3f, 0.2f), Lid = new Color(0.9f, 0.3f, 0.05f);
+    static readonly Color Skin = new Color(0.028f, 0.43f, 0.098f), Band = new Color(1f, 0.54f, 0.014f), Dark = new Color(0.014f, 0.19f, 0.091f), Lid = new Color(1f, 0.32f, 0.014f);
     readonly Transform[] _eyes = new Transform[2], _tail = new Transform[7];
     Transform _tongue, _tip, _jaw;
 

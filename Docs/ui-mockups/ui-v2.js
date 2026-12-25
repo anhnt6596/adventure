@@ -1,6 +1,6 @@
 (() => {
   const initial = new URLSearchParams(location.search).get('skin') ||
-    (/\/(quests|achievements|celebrations|results|energy|prepare|combat)\.html$/.test(location.pathname) ? 'c' : null)
+    (/\/(quests|achievements|celebrations|results|stage-map|energy|combat)\.html$/.test(location.pathname) ? 'c' : null)
   const skins = ['a','b','c']
   if (!skins.includes(initial)) return
   const root = document.documentElement
@@ -17,11 +17,11 @@
     }
   }
   apply(initial)
-  function navigate(page) {
-    if (parent !== window) parent.postMessage({page},'*')
-    else if (page==='quick-deck') location.href='prepare.html?quick=6&skin='+root.dataset.skin
+  window.goPage = navigate
+  function navigate(page,query='') {
+    if (parent !== window) parent.postMessage({page,query},'*')
     else if (page === 'back' && history.length > 1) history.back()
-    else location.href = (page === 'back' ? 'menu' : page)+'.html?skin='+root.dataset.skin
+    else location.href = (page === 'back' ? 'menu' : page)+'.html?skin='+root.dataset.skin+query
   }
   function refreshNotices(state) {
     for (const value of document.querySelectorAll('.cur .pill .v')) {
@@ -50,24 +50,27 @@
       }
       for (const play of document.querySelectorAll('.bt .go')) {
         play.style.cursor = 'pointer'
-        play.addEventListener('click',() => navigate('quick-deck'))
+        play.addEventListener('click',() => navigate('stage-map','&over=lobby'))
+      }
+      for (const map of document.querySelectorAll('.bt .map')) {
+        map.style.cursor = 'pointer'
+        map.addEventListener('click',() => navigate('stage-map'))
       }
     }
-    document.querySelector('.preparation .cornerback')?.addEventListener('click',() => navigate('lobby'))
     const features = [
-      ['cards','Thẻ','deck'], null, ['quest','Nhiệm vụ','quests'], null, ['trophy','Thành tựu','achievements'], null
+      ['cards','Thẻ','deck'], null, ['quest','Nhiệm vụ','quests'], ['bag','Túi đồ'], ['trophy','Thành tựu','achievements'], null
     ]
     for (const trigger of document.querySelectorAll('.stage .b.menu')) {
       const overlay = document.createElement('div')
       overlay.className = 'quick-nav'
       overlay.inert = true
-      overlay.innerHTML = '<div class="quick-ring"><img src="icons/bone.svg" alt=""></div>'
+      overlay.innerHTML = '<div class="quick-ring"><img src="icons/bone-plain.svg" alt=""></div>'
       const ring = overlay.firstElementChild
       features.forEach((feature,index) => {
         const angle = index * 2 * Math.PI / features.length
         const item = document.createElement(feature ? 'button' : 'div')
-        item.style.setProperty('--dx',Math.sin(angle)*158+'px')
-        item.style.setProperty('--dy',-Math.cos(angle)*158+'px')
+        item.style.setProperty('--dx',Math.sin(angle)*129+'px')
+        item.style.setProperty('--dy',-Math.cos(angle)*129+'px')
         ring.append(item)
         if (!feature) {
           item.className = 'empty-slot'
@@ -76,16 +79,18 @@
         }
         const [icon,name,page] = feature
         item.type = 'button'
-        item.addEventListener('click',() => navigate(page))
-        item.innerHTML = `<span><img src="icons/menu-${icon}.svg" alt=""></span>${name}`
-        if (page !== 'deck') {
+        if (page) item.addEventListener('click',() => navigate(page))   // the bag has no page of its own here
+        item.innerHTML = `<span><img src="icons/menu-${icon}.svg" alt=""></span><small>${name}</small>`
+        if (page && page !== 'deck') {
           const badge = document.createElement('b')
           badge.dataset.page = page
           item.firstElementChild.append(badge)
         }
       })
       trigger.closest('.stage').append(overlay)
-      function toggle(open) {
+      // The button opens the ring in its own corner; the island's main house opens it in the middle.
+      function toggle(open,middle=false) {
+        if (open) overlay.classList.toggle('middle',middle)
         overlay.inert = !open
         overlay.classList.toggle('open',open)
         trigger.setAttribute('aria-expanded',String(open))
@@ -95,6 +100,13 @@
         event.stopImmediatePropagation()
         toggle(overlay.inert)
       },true)
+      if (root.dataset.page === 'lobby') {
+        const house = document.createElement('button')
+        house.className = 'main-house'
+        house.ariaLabel = 'Nhà chính'
+        house.onclick = () => toggle(true,true)
+        trigger.closest('.stage').prepend(house)
+      }
       overlay.addEventListener('click',event => {
         if (!event.target.closest('.empty-slot')) toggle(false)
       })

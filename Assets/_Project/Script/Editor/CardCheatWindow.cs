@@ -44,6 +44,13 @@ public class CardCheatWindow : EditorWindow
         if (GUILayout.Button("Open all levels", GUILayout.Width(110))) cards.DebugOpenAllLevels();
         if (GUILayout.Button("+5 every item", GUILayout.Width(100))) cards.DebugAllItems(5);
         EditorGUILayout.EndHorizontal();
+        EditorGUILayout.BeginHorizontal();
+        if (GUILayout.Button("+1000 Dog Coins")) cards.DebugAddCoins(1000);
+        if (GUILayout.Button("+100 Gems")) cards.DebugAddGems(100);
+        if (GUILayout.Button("+10 shards each")) cards.DebugShardsAll(10);
+        if (GUILayout.Button("Unlock all")) cards.DebugUnlockAll();
+        if (GUILayout.Button("Reset")) cards.DebugReset();
+        EditorGUILayout.EndHorizontal();
         EditorGUILayout.Space();
 
         _scroll = EditorGUILayout.BeginScrollView(_scroll);

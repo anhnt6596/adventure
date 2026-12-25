@@ -1,64 +1,15 @@
 @import url("../../UI/Kit/Kit.uss");
 
-.refill-overlay {
-    position: absolute; left: 0; right: 0; top: 0; bottom: 0;
-    align-items: center; justify-content: center;
-    color: #482816; background-color: rgba(22,24,44,0.86);
-    font-size: 32px; -unity-text-align: middle-center;
-}
-.refill-overlay Label { margin: 0; padding: 0; }
-.refill-box {
-    width: 1160px; max-width: 94%; padding: 0 16px 22px;
-    border-width: 8px; border-color: #351d30; border-radius: 42px;
-    background-color: #ffb334; scale: 0.92 0.92;
-    transition-property: scale; transition-duration: 240ms; transition-timing-function: ease-out-back;
-}
-.refill-box.refill-open { scale: 1 1; }
-.refill-heading { height: 112px; font-size: 52px; }
-.refill-content {
-    background-color: #fff2cd; border-width: 6px; border-color: #9a5225;
-    border-radius: 24px; padding: 26px 32px 20px;
-}
-.refill-wallet, .refill-options, .refill-prices {
-    flex-direction: row; align-items: center; justify-content: center;
-}
-.refill-wallet, .refill-reward { font-size: 38px; }
-.refill-wallet .icon--energy, .refill-wallet .icon--gem { width: 66px; height: 66px; margin-right: 12px; }
-.refill-divider { width: 4px; height: 66px; margin: 0 54px; background-color: #dbaf67; }
-.refill-options { margin: 24px 0 22px; justify-content: space-between; }
-.refill-option {
-    width: 48.7%; border-width: 4px; border-bottom-width: 9px; border-radius: 28px;
-    border-color: #b5793c; background-color: #ffefc9; padding: 20px 26px 30px;
-}
-.refill-art { height: 184px; align-items: center; justify-content: center; }
-.refill-glow { position: absolute; width: 370px; height: 215px; -unity-background-image-tint-color: #ffcd45; }
-.refill-art .rays { width: 360px; height: 360px; -unity-background-image-tint-color: rgba(255, 165, 30, 0.75); }
-.refill-art .icon--energy { width: 172px; height: 172px; }
-.refill-art .refill-left, .refill-art .refill-right { position: absolute; width: 120px; height: 120px; }
-.refill-left { translate: -74px 12px; rotate: -21deg; }
-.refill-right { translate: 72px 12px; rotate: 19deg; }
-.refill-reward { height: 56px; }
-/* No row of prices: its picture takes that room. */
-.refill-option--ad .refill-art { height: 258px; }
-.refill-option--ad .refill-art .icon--energy { width: 224px; height: 224px; }
-.refill-prices { height: 74px; color: #855126; font-size: 28px; }
-.refill-arrow {
-    width: 16px; height: 16px; margin: 0 20px; rotate: 45deg;
+/* what energy adds to the coin popup's look (CoinPopup.uss): two offers instead of three, the prices of the day and a line under them */
+.energy-popup .kit-popup { width: 900px; }
+.energy-popup .coin-popup__pack { width: 392px; }
+.energy-popup .coin-popup__amount { font-size: 38px; }
+.energy-popup .coin-popup__pack > .btn { margin-top: auto; }
+.energy-popup__prices { flex-direction: row; align-items: center; margin: -6px 0 14px; }
+.energy-popup__price { margin: 0; padding: 0; font-size: 28px; color: #855126; }
+.energy-popup__price--now { color: #1459ba; }
+.energy-popup__arrow {
+    width: 14px; height: 14px; margin: 0 20px; rotate: 45deg;
     border-top-width: 4px; border-right-width: 4px; border-color: #ac7941;
 }
-.refill-current { color: #1459ba; font-size: 34px; }
-.refill-option .btn { margin-top: 12px; width: 100%; height: 94px; border-radius: 22px; padding: 0 4px 6px; }
-.refill-option .btn__strip { border-bottom-width: 10px; }
-.refill-option .refill-ad { font-size: 30px; background-color: #46ce50; border-color: #225129; -unity-text-outline: 3px #194b30; }
-.refill-option .refill-buy { font-size: 42px; background-color: #489eff; border-color: #243766; -unity-text-outline: 3px #203665; }
-.refill-buy .icon--gem { width: 60px; height: 60px; margin-right: 16px; }
-.refill-play { width: 58px; height: 48px; margin-right: 16px; background-image: url("../../UI/Icons/refill-play.svg"); }
-.refill-option .btn:disabled { background-color: #a39789; border-color: #675e57; opacity: 0.72; }
-.refill-option .btn:disabled .btn__strip { border-bottom-color: #756e67; }
-.refill-status { font-size: 32px; color: #71431f; height: 48px; }
-.refill-box .refill-close {
-    position: absolute; top: -24px; right: -26px; width: 90px; height: 90px;
-    border-radius: 22px; border-color: #492439; background-color: #ef403e;
-}
-.refill-cross { position: absolute; left: 14px; top: 30px; width: 50px; height: 12px; border-radius: 6px; background-color: white; rotate: 45deg; }
-.refill-cross-other { rotate: -45deg; }
+.energy-popup__status { margin: 18px 0 0; padding: 0; font-size: 30px; color: #71431f; -unity-text-align: middle-center; }

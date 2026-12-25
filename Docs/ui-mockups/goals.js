@@ -14,7 +14,7 @@
   const groups = [
     {name:['Hành trình','Journey'], goals:[
       ['menu-trophy','Đạt cấp người chơi {n}','Reach player level {n}',12,[5,10,15,20,25,30,40,50,60,80,100],1],
-      ['sea-chart','Vượt màn {n}','Clear stage {n}',12,[5,10,15,20,25,30,35,40,45,50,55,60,65,70,75,80,85,90,95,100]],
+      ['sea-chart','Vượt {n} màn','Clear {n} stages',12,[5,10,15,20,25,30,35,40,45,50,55,60,65,70,75,80,85,90,95,100]],
       ['sea-chart','Đăng nhập {n} ngày','Log in on {n} days',11,[3,7,14,30,60,100,200,365]],
       ['menu-quest','Xong {n} nhiệm vụ ngày','Complete {n} daily quests',57,[10,30,60,100,300,500,1000]],
       ['menu-wheel','Quay vòng quay {n} lần','Spin the wheel {n} times',13,[5,10,25,50,100,200]],
@@ -71,7 +71,6 @@
       ${daily?'':'<nav class="categories"></nav>'}
       <section class="${daily?'dailies':'milestones'}"></section>
       <button class="cornerback">${image('back')}</button>
-      <output aria-live="polite"></output>
     </main>`
   const find = selector => document.querySelector(selector)
   enableDragScroll(find('section'))
@@ -81,8 +80,7 @@
     coins ? image('coin',label('Xu','Coins'))+number(coins) : '',
     diamonds ? image('gem',label('Ngọc','Gems'))+number(diamonds) : ''
   ].join('')
-  let hideReward
-  function claim(index) {
+  function claim(index,row) {
     const goal = (daily ? quests : achievements)[index]
     if (finished(goal,index) || !ready(goal,index)) return
     const coins = daily ? goal[5] : 0
@@ -91,12 +89,12 @@
     else state.tiers[index]++
     state.coins += coins
     state.gems += diamonds
+    // From the row to the count; the row is drawn again as it is claimed, so its pictures are read first.
+    const from = [...row.querySelectorAll('.loot img')].map(img => { const r = img.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2} })
     render()
     document.dispatchEvent(new CustomEvent('goals-updated',{detail:state}))
-    const reward = find('output')
-    reward.innerHTML = '+ '+prizes(coins,diamonds)
-    clearTimeout(hideReward)
-    hideReward = setTimeout(() => reward.replaceChildren(),1300)
+    if (coins) for (let i=0;i<5;i++) flyPrize(find('.stage'),'coin',from[0],find('#coins').parentElement,{delay:60*i})
+    if (diamonds) flyPrize(find('.stage'),'gem',from.at(-1),find('#gems').parentElement,{delay:coins?70:0})
   }
   function countdown() {
     const now = new Date()
@@ -156,7 +154,7 @@
         <div class="loot">${done?'':prizes(daily?goal[5]:0,daily?goal[6]:gems[tier])}</div>
         ${active?`<button class="b claim" aria-label="${label('Nhận','Claim')} · ${title}">${label('Nhận','Claim')}</button>`:
           done?`<div class="check">✓ ${label('Đã nhận','Claimed')}</div>`:''}`
-      row.querySelector('button')?.addEventListener('click',() => claim(index))
+      row.querySelector('button')?.addEventListener('click',() => claim(index,row))
       list.append(row)
     })
     state.quests = quests.some((quest,index) => quest[3]>=quest[4] && !state.claimed.includes(index))
@@ -170,7 +168,6 @@
   find('.reset-demo').onclick = () => {
     state = seed()
     find('section').scrollTop = 0
-    find('output').replaceChildren()
     render()
     document.dispatchEvent(new CustomEvent('goals-updated',{detail:state}))
   }

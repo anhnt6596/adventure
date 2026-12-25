@@ -4,6 +4,15 @@ using UnityEngine.UIElements;
 // A prize's picture hopping up from where it was won and flying to where it is kept.
 public static class PrizeFlight
 {
+    const int CoinsFlown = 5;   // coins go as a handful, anything else as one
+
+    // A prize won, from its picture to its store. nth: its place among those won together, each a little after the last.
+    public static void Go(VisualElement host, CardBattleConfig config, Prize prize, string card, Vector2 from, VisualElement to, int nth = 0)
+    {
+        for (int i = 0; i < (prize.kind == PrizeKind.DogCoin ? CoinsFlown : 1); i++)
+            Go(host, PrizeIcon.Of(prize, config, card), from, to, .07f * nth + .06f * i);
+    }
+
     // host: what it flies over. from: in the panel's space. delay: seconds before it sets off.
     public static void Go(VisualElement host, VisualElement icon, Vector2 from, VisualElement to, float delay = 0f)
     {

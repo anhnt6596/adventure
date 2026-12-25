@@ -15,7 +15,7 @@ namespace Core.UI
         public static void Regenerate() => Regenerate(true);
 
         // save=false: SetDirty only (no SaveAssets / log) — for the auto-rebuild postprocessor. Finds the single
-        // UIRegistry asset itself, like the ConfigRegistry / PrefabRegistry builders.
+        // UIRegistry asset itself.
         public static void Regenerate(bool save)
         {
             var registry = AssetDatabase.FindAssets("t:UIRegistry")

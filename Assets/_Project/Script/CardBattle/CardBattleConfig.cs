@@ -20,7 +20,7 @@ public enum TowerKind { Arrow, Mortar, Gatling }
 public enum TargetPriority { Nearest, UnitsFirst, StructuresFirst }
 
 // What a troop looks like. Capsule is the placeholder every troop falls back to.
-public enum TroopFigure { Capsule, StickCat, BoneDog, ThrowingDog, CrossbowDog, PlainDog, GuardDog = 7, FatCat, Puppy, BombCat, FlyingCat, CrossbowCat, BombDog, AnnouncerDog, PeaDog, ArmoredCat, ArmoredFatCat, WizardDog, WizardCat = 21, FlyingWizardCat, PersianCat, BeggarCat, MonkCat, ZitherCat, LionCat, NinjaCat, SamuraiCat, RecklessCat, HeraldDog, Hound, SleeperDog, LadyDog, JellyDog, JellyPup, SwordDog, ChefDog, MedicDog, BalloonCat, SiameseCat, MaskCat, StrawDoll, Beaver, Frog, ReaperDog, ShieldSteelCat, DaggerDog, DesperateDog, PegDog, MortarDog, SnackDog, HagglerDog }
+public enum TroopFigure { Capsule, StickCat, BoneDog, ThrowingDog, CrossbowDog, PlainDog, GuardDog = 7, FatCat, Puppy, BombCat, FlyingCat, CrossbowCat, BombDog, AnnouncerDog, PeaDog, ArmoredCat, ArmoredFatCat, WizardDog, WizardCat = 21, FlyingWizardCat, PersianCat, MonkCat = 25, ZitherCat, NinjaCat = 28, SamuraiCat, RecklessCat, HeraldDog, Hound, SleeperDog, LadyDog, JellyDog, JellyPup, SwordDog, ChefDog, MedicDog, BalloonCat, SiameseCat, MaskCat, StrawDoll, Beaver, Frog, ReaperDog, ShieldSteelCat, DaggerDog, PegDog = 50, MortarDog, SnackDog, HagglerDog }
 
 // The beats of one attack: how long the swing takes before the blow lands, and how fast its shot flies
 // (0 = a melee blow that lands at the end of the swing).
@@ -771,6 +771,29 @@ public class LevelDef
              "whole of the arrival.")]
     [Min(0f)] public float enemyHeadStart;
     public WaveSettings waves = new WaveSettings();
+
+    // The creatures met here, each once, in the order they come: what the map tells of the level.
+    public System.Collections.Generic.List<string> Enemies()
+    {
+        var met = new System.Collections.Generic.List<string>();
+        void Meet(string id) { if (!string.IsNullOrEmpty(id) && !met.Contains(id)) met.Add(id); }
+        foreach (var spot in formation) Meet(spot.id);
+        foreach (var round in laterRounds) foreach (var spot in round.formation) Meet(spot.id);
+        foreach (var wave in waves.list)
+            foreach (var group in wave.groups ?? new SpawnGroup[0])
+                foreach (var troop in group.troops ?? new TroopCount[0]) Meet(troop.id);
+        return met;
+    }
+}
+
+// A chapter of the map: so many levels, the last its boss's. Its name is the text "chapter.<id>", its picture on the map
+// UI/Icons/chapter-<id>.png (StageMap.uss).
+[Serializable]
+public class ChapterDef
+{
+    public string id;
+    [Tooltip("The colour of its stamp and of its levels won.")]
+    public Color color = Color.white;
 }
 
 // How the enemy sends its troops in one level: waves in rounds, each round a few light waves building up to a big
@@ -1030,7 +1053,7 @@ public struct CameraView
 public class CardBattleConfig : ScriptableObject
 {
     [Tooltip("Map prefab under Resources/Maps.")]
-    public string mapId = "CardBattle_1";
+    public string mapId = "CardBattle_L1";
 
     [Tooltip("Fixed time of day the match is lit at.")]
     [Range(0f, 24f)] public float hour = 11f;
@@ -1217,9 +1240,16 @@ public class CardBattleConfig : ScriptableObject
     [Min(0)] public int chestCount = 2;
 
     [Header("Levels")]
-    [Tooltip("Levels in a stage. This map is one stage: its levels are played in order, each won unlocking the next.")]
-    [Min(1)] public int stageSize = 10;
+    [Tooltip("Levels in a chapter of the map, the last its boss's. The levels are played in order, each won unlocking the next.")]
+    [Min(1)] public int chapterSize = 9;
+    [Tooltip("The map's chapters, in order. Those past the levels there are show only as the \"?\" after the last open one.")]
+    public ChapterDef[] chapters = new ChapterDef[0];
     public LevelDef[] levels = new LevelDef[0];
+
+    public int ChapterOf(int level) => level / chapterSize;
+    // A level as the player reads it: its chapter, then its place in it ("2-6").
+    public string LevelCode(int level) => $"{1 + ChapterOf(level)}-{1 + level % chapterSize}";
+    public bool EndsChapter(int level) => level % chapterSize == chapterSize - 1;
     [Tooltip("The game's very first match, before the stage: no stop on the stage, no rewards. Won once, the game " +
              "opens on the home screen.")]
     public LevelDef intro = new LevelDef();

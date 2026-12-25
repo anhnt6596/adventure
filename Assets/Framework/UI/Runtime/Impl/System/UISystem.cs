@@ -197,7 +197,18 @@ namespace Core.UI
         {
             popup.RegisterCallback<DetachFromPanelEvent>(BuiltClosed);
             _built.Add(popup);
-            host.Add(popup);
+            try
+            {
+                host.Add(popup);
+            }
+            catch
+            {
+                // Broken while opening: taken away and not counted, or the screen behind would wait for it for ever.
+                _built.Remove(popup);
+                popup.RemoveFromHierarchy();
+                PopupsChanged?.Invoke();
+                throw;
+            }
             PopupsChanged?.Invoke();
         }
 
@@ -222,6 +233,15 @@ namespace Core.UI
         public IPopup GetTopPopup()
         {
             return GetTopPopupWithLayer().popup;
+        }
+
+        public T GetTopPopup<T>() where T : class
+        {
+            T top = null;
+            var layer = default(UILayer);
+            foreach (var entry in _popupStack)
+                if (entry.popup is T popup && (top == null || entry.layer >= layer)) (top, layer) = (popup, entry.layer);
+            return top;
         }
 
         public (IPopup popup, UILayer layer) GetTopPopupWithLayer()

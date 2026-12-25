@@ -5,62 +5,48 @@ using UnityEngine.UIElements;
 
 // The daily gifts, a full page: today's gift large with Claim under it and the round's featured card, beside a board
 // of every day of the round, each its gift as a picture. Claimed days carry a tick, missed ones fade.
-public sealed class DailyLogin : VisualElement
+public sealed class DailyLogin : FullPage
 {
     const int Columns = 6;
     const float PopTime = .45f;
 
-    readonly CardCollection _cards;
-    readonly CardBattleConfig _config;
-    readonly PageHeader _header;
-    readonly VisualElement _today, _featured, _board;
+    VisualElement _today, _featured, _board;
     DateTime _date;
     string _given;            // the card today's gift turned out to be
     Label _clock;
 
-    // menu: what the header's menu button opens, once the page is gone.
-    public DailyLogin(CardCollection cards, CardBattleConfig config, IUISystem ui, Action menu)
+    readonly VisualElement _icon = Box(null, "icon--gift");
+
+    public DailyLogin(VisualElement root) : base(root)
     {
-        _cards = cards;
-        _config = config;
-        styleSheets.Add(Kit.Style("DailyLogin"));
-        AddToClassList("kit");
-        AddToClassList("full-page");
+        Page.styleSheets.Add(Kit.Style("DailyLogin"));
+        _icon.AddToClassList("dl-gift");
+        _icon.styleSheets.Add(Kit.Style("DailyLogin"));
+    }
 
-        _header = new PageHeader(L.Text("lobby.daily"), () => ui.ShowIn(this, new EnergyPopup(cards)),
-            () => ui.ShowIn(this, new FreeGemsPopup(cards, config, _header.Purse)));
-        var gift = Box(null, "icon--gift");
-        gift.AddToClassList("dl-gift");
-        _header.Q(className: "page-header__title-row").Insert(0, gift);
-        _header.Q<Button>(className: "menu-button").clicked += () => { RemoveFromHierarchy(); menu(); };
-        _header.Show(cards);
-        Add(_header);
+    protected override string Title => L.Text("lobby.daily");
+    protected override VisualElement TitleIcon => _icon;
 
-        var body = Box(this, "dl-body");
+    public void Bind(CardCollection cards, CardBattleConfig config)
+    {
+        bool given = _given != null;
+        _given = null;
+        Open(cards, config, given);
+        Kit.OpenPage(Page);
+    }
+
+    protected override void Make()
+    {
+
+        var body = Box(Page, "dl-body");
         var side = Box(body, "dl-side");
         _today = Box(side, "dl-today");
         _featured = Box(side, "dl-featured");
         _board = Box(body, "dl-board");
-        Add(Kit.CornerBack(RemoveFromHierarchy));
-
-        RegisterCallback<KeyDownEvent>(e =>
-        {
-            if (e.keyCode == KeyCode.Escape) { e.StopPropagation(); RemoveFromHierarchy(); }
-        });
-        focusable = true;
-        schedule.Execute(Focus);
-        RegisterCallback<AttachToPanelEvent>(_ => { _cards.Changed += Build; Build(); });
-        RegisterCallback<DetachFromPanelEvent>(_ => _cards.Changed -= Build);
-        schedule.Execute(() => { if (_date != DateTime.Today) { _given = null; Build(); } else Countdown(); }).Every(1000);
+        Page.Add(Kit.CornerBack(Close));
     }
 
-    static VisualElement Box(VisualElement parent, string cls)
-    {
-        var box = new VisualElement();
-        box.AddToClassList(cls);
-        parent?.Add(box);
-        return box;
-    }
+    protected override void Tick() => Countdown();
 
     static Label Caption(VisualElement parent, string text, string cls)
     {
@@ -72,11 +58,11 @@ public sealed class DailyLogin : VisualElement
 
     void Claim()
     {
-        if (!_cards.LoginReady) return;
-        _given = _cards.ClaimLogin();
-        Build();
+        if (!Cards.LoginReady) return;
+        _given = Cards.ClaimLogin();
+        Redraw();
         Pop(_today.Q(className: "dl-prize"));
-        Pop(_board[_cards.LoginDay].Q(className: "dl-tick"));
+        Pop(_board[Cards.LoginDay].Q(className: "dl-tick"));
     }
 
     // Lands past its size and settles.
@@ -91,23 +77,23 @@ public sealed class DailyLogin : VisualElement
         }).Every(Kit.EachFrame).ForDuration((long)(PopTime * 1000f) + 60);
     }
 
-    void Build()
+    protected override void Draw()
     {
+        if (_date != DateTime.Today) _given = null;
         _date = DateTime.Today;
-        _header.Refresh();
         _today.Clear();
         _featured.Clear();
         _board.Clear();
-        if (_config.loginDays.Length == 0) return;
-        int today = _cards.LoginDay;
-        for (int i = 0; i < _config.loginDays.Length; i++) Day(i, today);
+        if (Config.loginDays.Length == 0) return;
+        int today = Cards.LoginDay;
+        for (int i = 0; i < Config.loginDays.Length; i++) Day(i, today);
 
-        bool ready = _cards.LoginReady;
-        var prize = _cards.LoginPrize(today);
+        bool ready = Cards.LoginReady;
+        var prize = Cards.LoginPrize(today);
         var stand = Box(_today, "dl-stand");
         var glow = Box(stand, "dl-glow");
         glow.style.backgroundImage = Kit.Glow;
-        var gift = RewardSlot.Of(prize, _config, _given, _cards);
+        var gift = RewardSlot.Of(prize, Config, _given, Cards);
         gift.AddToClassList("dl-prize");
         stand.Add(gift);
         _clock = null;
@@ -126,21 +112,21 @@ public sealed class DailyLogin : VisualElement
             Countdown();
         }
 
-        var card = Array.Find(_config.deck, c => c != null && c.id == _cards.LoginCard);
+        var card = Array.Find(Config.deck, c => c != null && c.id == Cards.LoginCard);
         _featured.style.display = card != null ? DisplayStyle.Flex : DisplayStyle.None;
         if (card == null) return;
         Caption(_featured, L.Text("daily.featured"), "dl-caption");
-        _featured.Add(CardFace.Slot(card, _cards, out _, .86f));
+        _featured.Add(CardFace.Slot(card, Cards, out _, .86f));
     }
 
     void Day(int day, int today)
     {
-        bool claimed = _cards.LoginClaimed(day);
-        var prize = _cards.LoginPrize(day);
+        bool claimed = Cards.LoginClaimed(day);
+        var prize = Cards.LoginPrize(day);
         var cell = Box(_board, "dl-cell");
         cell.style.width = Length.Percent(100f / Columns);
-        cell.style.height = Length.Percent(100f / Mathf.Ceil(_config.loginDays.Length / (float)Columns));
-        var tile = RewardSlot.Of(prize, _config, day == today ? _given : null, _cards);
+        cell.style.height = Length.Percent(100f / Mathf.Ceil(Config.loginDays.Length / (float)Columns));
+        var tile = RewardSlot.Of(prize, Config, day == today ? _given : null, Cards);
         cell.Add(tile);
         tile.EnableInClassList("dl-claimed", claimed);
         tile.EnableInClassList("dl-missed", day < today && !claimed);

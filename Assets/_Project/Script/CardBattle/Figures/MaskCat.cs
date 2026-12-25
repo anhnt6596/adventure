@@ -5,9 +5,9 @@ using static DogParts;
 // mana is full a straw double floats over him: the next blow finds only that, and he is by whoever struck, claws up.
 sealed class MaskCat : KeyedMoves
 {
-    static readonly Color Fur = new Color(0.34f, 0.2f, 0.42f), Suit = new Color(0.075f, 0.05f, 0.1f), Mask = new Color(0.95f, 0.75f, 0.45f);
-    static readonly Color Patch = new Color(0.4f, 0.17f, 0.05f), Ink = new Color(0.02f, 0.018f, 0.02f), TongueRed = new Color(0.95f, 0.22f, 0.28f), White = new Color(0.95f, 0.93f, 0.88f);
-    static readonly Color Claw = new Color(0.78f, 0.84f, 0.9f), Rope = new Color(0.7f, 0.05f, 0.04f), Slash = new Color(0.95f, 0.98f, 1f);
+    static readonly Color Fur = new Color(0.2f, 0.036f, 0.46f), Suit = new Color(0.025f, 0.01f, 0.058f), Mask = new Color(1f, 0.62f, 0.17f);
+    static readonly Color Patch = new Color(0.33f, 0.068f, 0.013f), Ink = new Color(0.02f, 0.018f, 0.02f), TongueRed = new Color(0.95f, 0.22f, 0.28f), White = new Color(0.95f, 0.93f, 0.88f);
+    static readonly Color Claw = new Color(0.78f, 0.84f, 0.9f), Rope = new Color(0.73f, 0.025f, 0.016f), Slash = new Color(0.95f, 0.98f, 1f);
     const float CharmSize = 0.42f, CharmAt = 1.62f;   // over his health bar
 
     readonly Transform[] _tail = new Transform[4];
