@@ -139,7 +139,7 @@ Quân địch:
 | **Mèo Thoát Xác** (sát thủ) | Chạy nhanh. Vào trận đã đầy mana, nhưng cây mana dài hơn con khác. Kĩ năng: khi đầy mana, đòn kế tiếp trúng nó chỉ gây 1 sát thương; nó tiêu hết mana, biến trong một đám khói rồi lao vụt sang chỗ mới, để lại vệt khói dọc đường, về phía kẻ vừa đánh nó, không quá một khoảng cách tối đa. Chỗ cũ để lại một hình nộm rơm đứng yên tại chỗ, máu bằng một phần máu của con mèo; ai đang nhắm con mèo thì chuyển sang nhắm hình nộm |
 | **Mèo Liều** | Lính đảo đầu, không có kĩ năng |
 | **Mèo Gậy** | Cận chiến. Kĩ năng: đập một phát nặng hơn trúng cả hàng trước mặt, như Cún Phang Xương |
-| **Mèo Xiêm** | Phóng lao xương cá từ xa. Kĩ năng: lấy đà lâu hơn, ném một phát mạnh hơn vào kẻ địch, xuyên qua và trúng cả những con phía sau. Tự ném lệch một chút nếu nhờ vậy xuyên thêm được địch, vẫn phải trúng con đang nhắm |
+| **Mèo Xiêm** | Phóng lao xương cá từ xa. Kĩ năng: xương to lên ngay lúc lấy đà, ném một phát mạnh hơn vào kẻ địch, xuyên qua và trúng cả những con phía sau. Tự ném lệch một chút nếu nhờ vậy xuyên thêm được địch, vẫn phải trúng con đang nhắm |
 | **Mèo Nỏ** | Bắn nỏ từ rất xa. Nội tại chí mạng, như Cún Bắn Nỏ |
 | **Mèo bom** | Chết thì nổ |
 | **Mèo bóng bay** | Bay, ném xương cá từ xa, không có kĩ năng |

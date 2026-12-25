@@ -3,15 +3,15 @@ using UnityEngine;
 using static CatParts;
 using static DogParts;
 
-// Tall, thin and proud, dark at every end, a fish's whole skeleton for a javelin. For his skill he holds it up while it
-// grows, draws right back, and throws it through the whole file of them.
+// Tall, thin and proud, dark at every end, a fish's whole skeleton for a javelin. For his skill it
+// grows as he draws right back, and he throws it through the whole file of them.
 sealed class SiameseCat : KeyedMoves
 {
     static readonly Color Coat = new Color(1f, 0.8f, 0.55f), Warm = new Color(0.62f, 0.38f, 0.2f), Point = new Color(0.27f, 0.125f, 0.065f);
     static readonly Color Blue = new Color(0.12f, 0.75f, 1f), Collar = new Color(0.72f, 0.03f, 0.03f), Bell = new Color(0.95f, 0.58f, 0.05f);
     static readonly Color Bone = new Color(0.95f, 0.92f, 0.8f);
-    const float Leaves = 1.36f, Again = 1.95f;         // seconds into the skill: the spear goes, another is taken from behind his back
-    const float Grows = 0.42f, Grown = 0.78f, Great = 1.75f;
+    const float Leaves = 0.72f, Again = 1.22f;         // seconds into the skill: the spear goes, another is taken from behind his back
+    const float Grows = 0.08f, Grown = 0.5f, Great = 1.75f;
     static readonly Action<Transform> Flying = t => Spear((c, s, col) => BlockFigure.Cube(t, V(c.x, c.z, -c.y), V(s.x, s.z, s.y), col));
     static readonly Action<Transform> GreatFlying = t =>
     {
@@ -66,21 +66,20 @@ sealed class SiameseCat : KeyedMoves
             Rest with { T = 0.8f, R = V(40f, 0f, 14f), Held = V(-20f) },
         }, (0.44f, null));
 
-        // Held up overhead while it grows, a skip ahead, and gone.
-        var up = Rest with { R = V(-172f, 0f, 10f), Held = V(-180f), L = V(-150f, 0f, -24f), Torso = V(-8f), Head = V(-22f), Yaw = 0f };
+        // Drawn back while it grows, a skip ahead, and gone.
         var aim = drawn with { Torso = V(-20f, 34f), Low = 0.04f };
         var far = thrown with { Torso = V(34f, -30f), At = V(0f, 0f, 0.3f) };
-        Skill = new Move(2.2f, new[]
+        Skill = new Move(1.48f, new[]
         {
-            up with { T = 0.28f }, up with { T = Grown }, aim with { T = 1.02f }, aim with { T = 1.2f },
-            aim with { T = 1.28f, At = V(0f, 0.14f, 0.14f) }, far with { T = Leaves + 0.03f }, far with { T = 1.7f },
+            aim with { T = 0.34f }, aim with { T = 0.56f },
+            aim with { T = 0.64f, At = V(0f, 0.14f, 0.14f) }, far with { T = Leaves + 0.03f }, far with { T = 1.02f },
             Rest with { T = Again, R = V(40f, 0f, 14f), Held = V(-20f) },
-        }, (0.6f, Glint), (Leaves, null));
+        }, (0.46f, Glint), (Leaves, null));
     }
 
     void Glint()
     {
-        Vector3 at = World(0.1f, 1.35f, 0f);
+        Vector3 at = World(0.2f, 1.1f, 0.3f);
         var bits = Spray.Create(0.4f, 0f);
         for (int i = 0; i < 9; i++) bits.Add(at, UnityEngine.Random.onUnitSphere * UnityEngine.Random.Range(0.55f, 1.1f), UnityEngine.Random.Range(0.03f, 0.06f), Blue);
     }

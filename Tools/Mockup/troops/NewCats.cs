@@ -71,7 +71,7 @@ sealed class SiameseCat : DraftCat
     static readonly Color Coat = new Color(1f, 0.8f, 0.55f), Warm = new Color(0.62f, 0.38f, 0.2f), Point = new Color(0.27f, 0.125f, 0.065f), Blue = new Color(0.12f, 0.75f, 1f);
     Transform _spear;
     // Its skill: one great throw through the whole file of them.
-    const float Leaves = 1.36f, Flies = 7f, Great = 1.75f;
+    const float Leaves = 0.72f, Flies = 7f, Great = 1.75f;
     readonly BlockFigure[] _file = new BlockFigure[3];
     static Vector3 Place(int i) => V(0f, 0f, 1.3f + i * 0.667f);
     static float Struck(int i) => Leaves + (Place(i).z - 0.3f) / Flies;
@@ -109,17 +109,16 @@ sealed class SiameseCat : DraftCat
         }, (0.44f, () => ThrownProp.Launch(World(0.2f, 0.95f, 0.3f), Foe, 9f, 1f, F,
             t => FishSpear((c, s, col) => BlockFigure.Cube(t, V(c.x, c.z, -c.y), V(s.x, s.z, s.y), col)), Tall, tumble: false, trail: new Color(1f, 1f, 1f, 0.6f))));
 
-        // Held up overhead while it grows, a skip ahead, and gone. A is how much it has grown.
-        K up = Rest with { R = V(-172f, 0f, 10f), HR = V(-180f, 0f), L = V(-150f, 0f, -24f), Torso = V(-8f), Head = V(-22f), Yaw = 0f };
+        // Drawn back while it grows, a skip ahead, and gone. A is how much it has grown.
         K aim = drawn with { A = 1f, Torso = V(-20f, 34f), Low = 0.04f };
         K far = thrown with { A = 1f, Torso = V(34f, -30f), At = V(0f, 0f, 0.3f) };
         Define("Pierce", new[]
         {
-            Rest, up with { T = 0.28f }, up with { T = 0.42f }, up with { T = 0.78f, A = 1f }, aim with { T = 1.02f }, aim with { T = 1.2f },
-            aim with { T = 1.28f, At = V(0f, 0.14f, 0.14f) }, far with { T = Leaves + 0.03f }, far with { T = 1.7f },
-            Rest with { T = 1.95f, R = V(40f, 0f, 14f), HR = V(-20f, 0f) }, Rest with { T = 2.2f }, Rest with { T = 3.2f },
+            Rest, aim with { T = 0.34f, A = 0.62f }, aim with { T = 0.5f }, aim with { T = 0.56f },
+            aim with { T = 0.64f, At = V(0f, 0.14f, 0.14f) }, far with { T = Leaves + 0.03f }, far with { T = 1.02f },
+            Rest with { T = 1.22f, R = V(40f, 0f, 14f), HR = V(-20f, 0f) }, Rest with { T = 1.48f }, Rest with { T = 2.5f },
         },
-        (0.6f, () => BossFx.Burst(World(0.1f, 1.35f, 0f), 9, 0.05f, Blue, 1.1f, 0.4f)),
+        (0.46f, () => BossFx.Burst(World(0.2f, 1.1f, 0.3f), 9, 0.05f, Blue, 1.1f, 0.4f)),
         (Leaves, () =>
         {
             BossFx.Shape(V(0f, 0.36f, 0.3f), t =>
@@ -136,7 +135,7 @@ sealed class SiameseCat : DraftCat
     {
         base.Also(now);
         bool piercing = Playing("Pierce");
-        _spear.gameObject.SetActive(!Playing("Throw") && !piercing || Age < (piercing ? Leaves : 0.44f) || Age > (piercing ? 1.95f : 0.8f));   // another from behind his back
+        _spear.gameObject.SetActive(!Playing("Throw") && !piercing || Age < (piercing ? Leaves : 0.44f) || Age > (piercing ? 1.22f : 0.8f));   // another from behind his back
         _spear.localScale = Vector3.one * (piercing && Age < Leaves ? Mathf.Lerp(1f, Great, now.A) : 1f);
         if (piercing) for (int i = 0; i < _file.Length; i++) Tossed(_file[i], Place(i), Age - Struck(i), 0.12f, 0.3f);
     }

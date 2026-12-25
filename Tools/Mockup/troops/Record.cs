@@ -222,7 +222,7 @@ static class Record
         Add("cat", "StickCat", "Mèo Gậy", "Cận chiến", () => Troop(TroopFigure.StickCat, stick), stickMoves.ToArray());
         Add("cat", "SiameseCat", "Mèo Xiêm Phóng Xương Cá", "Ném xa · đã vào game", () => Acted(new SiameseCat(), 0.56f),
             Idle(), Walk(1f), Act("Đánh", "Throw", 1.1f, 1.7f, 1.7f, times: 2),
-            Act("Kĩ năng: phóng xuyên hàng", "Pierce", 3.1f, 2.7f, once: true, prepare: a => ((SiameseCat)a).Line()), Hurt(), Death(null));
+            Act("Kĩ năng: phóng xuyên hàng", "Pierce", 2.4f, 2.7f, once: true, prepare: a => ((SiameseCat)a).Line()), Hurt(), Death(null));
         Add("cat", "SumoCat", "Mèo Sumo", "Bản nháp · thay Mèo Mập", () => Acted(new SumoCat(), 0.76f),
             Idle(), Walk(1f), Act("Đánh", "Stomp", 1.5f, reach: 0.75f, times: 2), Hurt(), Death(null));
         Soldier("cat", TroopFigure.FatCat, "Mèo Mập", "Hộ pháp", guardian);
