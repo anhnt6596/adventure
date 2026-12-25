@@ -1075,6 +1075,19 @@ public partial class DogShip : MonoBehaviour
     // model's parts move in its own units (ModelWidth to a hold width); the lines are laid in hold widths.
     void Pose(float t)
     {
+        bool docked = _ready >= 1f && _target > 0.5f;
+        if (!docked || _dockedSeats != _occupiedSeats) Works(t);
+        _dockedSeats = docked ? _occupiedSeats : NotDocked;
+        Sway(t);
+    }
+
+    const int NotDocked = -1;
+    int _dockedSeats = NotDocked;   // the chairs up when it was last laid docked: docked with the same ones, its works stand still
+    float _rampOut;
+
+    // What the landing works: the ramp, the hatches, the chairs, the masts with all that hangs on them.
+    void Works(float t)
+    {
         float r = _ready;
         // Landing: the sails roll up, the rolls draw in, the yards fold; hatches open, the masts sink, the ramp
         // starts out as they go and is out a moment before they are down, then the hatches close.
@@ -1088,6 +1101,7 @@ public partial class DogShip : MonoBehaviour
             sink = Span(r, 0.45f, 0.9f);
             ramp = Span(r, 0.5f, 0.9f);
         }
+        _rampOut = ramp;
 
         // Let go, the plank turns down about its heel, faster and faster, and hops twice; it is drawn up evenly.
         const float DropFrom = 0.43f, DropTo = 0.83f, Falls = 0.6f;   // Falls: the share of it before it first lands
@@ -1142,12 +1156,17 @@ public partial class DogShip : MonoBehaviour
             Vector3 a = from.At(0.98f), b = to.At(0.94f);
             Lay(line, a, Vector3.Lerp(a, b, 1f - furl));
         }
+    }
+
+    // What never hangs still.
+    void Sway(float t)
+    {
         // The anchors drop with the ramp, swaying a little as they hang.
         for (int i = 0; i < _anchors.Count; i++)
         {
             var an = _anchors[i];
             const float OverBed = 0.12f, Hangs = 0.45f;   // its ring over the seabed; under the water, where that is not known
-            float drop = ramp * (Deck + 0.03f - (an.Bed + OverBed ?? Waterline - Hangs));
+            float drop = _rampOut * (Deck + 0.03f - (an.Bed + OverBed ?? Waterline - Hangs));
             an.Body.localPosition = an.Rest + Vector3.down * (drop * ModelWidth);
             // Rings where it goes into the water or comes out of it.
             Vector3 at = _root.InverseTransformPoint(an.Body.position);
@@ -1158,7 +1177,7 @@ public partial class DogShip : MonoBehaviour
                 _anchorWet[i] = wet;
                 for (int k = 0; k < 3; k++) Ripple(at, k * 0.18f, 0.2f, 1.3f, 0.012f);
             }
-            an.Body.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 1.4f + an.Hawse.x) * 3f * (1f - ramp * 0.7f));
+            an.Body.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 1.4f + an.Hawse.x) * 3f * (1f - _rampOut * 0.7f));
             Lay(an.Chain, an.Hawse, at);
         }
         for (int i = 0; i < _pennants.Count; i++)
