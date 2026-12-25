@@ -5,9 +5,10 @@ using UnityEngine;
 // every little while she complains of the prices, her words over her head for whoever has come close enough to hear.
 public sealed class StallHaggler : MonoBehaviour
 {
-    // In the shop's frame, as island.js draws it: on its step, left of the customer, her side to those who look on.
-    static readonly Vector3 Place = new(-1.05f, .18f, -2f), Facing = new(1f, 0f, .3f);
-    const float HeadTop = 1.75f;
+    // In the shop's frame, as island.js draws it: at the very left end of its step, past the counter and well clear of the customer, her side to those who look on.
+    static readonly Vector3 Place = new(-2.45f, .18f, -1.93f), Facing = new(1f, 0f, .3f);
+    const float AmongVillagers = 2.6f;   // short of body and big of head, the villagers beside her: her head as high as theirs
+    const float HeadTop = 2.05f;
     const float RestMin = 5f, RestMax = 10f, FirstRest = 1.2f, Heard = 3f;
     const int Lines = 6;
 
@@ -26,7 +27,7 @@ public sealed class StallHaggler : MonoBehaviour
         var haggler = go.AddComponent<StallHaggler>();
         haggler._island = island;
         haggler._figure = BlockFigure.Create(TroopFigure.HagglerDog, go.transform,
-            ModelScales.Of(TroopFigure.HagglerDog) * HomecomingCast.Ashore);
+            ModelScales.Of(TroopFigure.HagglerDog) * AmongVillagers);
         foreach (var part in go.GetComponentsInChildren<Transform>(true)) part.gameObject.layer = shop.gameObject.layer;
         return haggler;
     }

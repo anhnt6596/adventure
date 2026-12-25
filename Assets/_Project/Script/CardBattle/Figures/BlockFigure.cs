@@ -47,7 +47,8 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
     const float HeavyRaise = 0.42f;    // of the wind-up: the rest of it is the pause at the top
     const float HeavyFall = 0.13f;     // and of its end, in seconds: coming down
     const float HeavyHold = 0.42f;     // the bone stays where it came down
-    const float HeavySize = 2.4f;      // times its size what it holds swells to as it goes up
+    const float HeavySize = 2.4f;      // times its size what it holds swells to as it goes up, where SlamArea does not say
+    const float HeavyHand = 0.3f;      // body heights ahead of its middle the paw comes down
     const float HeavyLeap = 0.26f, LeapTime = 0.3f;   // off the ground at the end of the pause, down again with the blow
     // A brute's fists: hung low and a little out, heaved up over the head with the body reared back, then driven into
     // the ground ahead with its whole weight over them.
@@ -690,8 +691,8 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
         _reload = ReloadTime;
     }
 
-    public void Pierce(IDamageable at, float length, float damage, int team, object source) =>
-        PiercingSpear.Launch(Grip.position, at, length, damage, team, source, Piercing, transform.lossyScale.y * PiercingSize);
+    public void Pierce(IDamageable at, float length, float damage, int team, object source, Vector3? along = null) =>
+        PiercingSpear.Launch(Grip.position, at, length, damage, team, source, Piercing, transform.lossyScale.y * PiercingSize, along);
 
     // Its shot, whichever it has: what it holds, thrown, a spell from its wand, or a bolt from its crossbow.
     public bool Fires => Throws || Casts || Holding == Hold.Crossbow;
@@ -805,6 +806,19 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
         return all ?? default;
     }
 
+    // The ground its heavy blow falls on, in the world: what it holds swells to be x wide and to end y from its middle.
+    public Vector2 SlamArea { get; set; }
+
+    // Times its own size what it holds has to be for that, with the paw so far ahead.
+    Vector3 HeavyScale(float ahead)
+    {
+        if (SlamArea.y <= 0f) return Vector3.one * HeavySize;
+        float tall = transform.lossyScale.y;
+        return new Vector3(SlamArea.x / (tall * _held.size.x), Mathf.Max(1f, ((SlamArea.y - ahead) / tall + _held.max.y) / _held.size.y), HeavySize);
+    }
+
+    float PawAhead => Vector3.Dot(Grip.parent.TransformPoint(_heldAt) - transform.position, transform.forward);
+
     // What it holds, big for a heavy blow: it grows away from the paw, its near end staying by it, and comes down until it
     // lies on the ground.
     void Swell()
@@ -823,12 +837,13 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
             }
         if (grown == 0f && _swell == 0f) return;
         _swell = grown;
-        float size = Mathf.Lerp(1f, HeavySize, grown), beyond = _held.max.y * (size - 1f);
-        Grip.localScale = _heldSize * size;
+        Vector3 size = Vector3.Lerp(Vector3.one, HeavyScale(Mathf.Lerp(HeavyHand * transform.lossyScale.y, PawAhead, laid)), grown);
+        float beyond = _held.max.y * (size.y - 1f);
+        Grip.localScale = Vector3.Scale(_heldSize, size);
         if (laid > 0f)
         {
             float tall = transform.lossyScale.y, high = (Grip.parent.TransformPoint(_heldAt).y - transform.position.y) / tall;
-            float drop = Mathf.Asin(Mathf.Clamp((high - _held.extents.z * size) / (beyond - _held.min.y * size), -1f, 1f)) * Mathf.Rad2Deg;
+            float drop = Mathf.Asin(Mathf.Clamp((high - _held.extents.z * size.z) / (beyond - _held.min.y * size.y), -1f, 1f)) * Mathf.Rad2Deg;
             Grip.rotation = Quaternion.Slerp(Grip.rotation, transform.rotation * Quaternion.Euler(drop - 90f, 0f, 0f), laid);
         }
         Grip.localPosition = _heldAt - Grip.localRotation * Vector3.up * beyond;
@@ -893,13 +908,12 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
 
     // Dust and earth driven out to both sides all along what lies there.
     static readonly Color Dust = new Color(0.86f, 0.84f, 0.78f), DustShade = new Color(0.7f, 0.67f, 0.6f);
-    public float SlamReach { get; private set; }   // from its middle to the far end of what it brought down, in the world
     void Slam()
     {
-        float tall = transform.lossyScale.y, far = (_held.max.y * (HeavySize - 1f) - _held.min.y * HeavySize) * tall;
+        Vector3 size = HeavyScale(PawAhead);
+        float tall = transform.lossyScale.y, far = (_held.max.y * (size.y - 1f) - _held.min.y * size.y) * tall, aside = _held.extents.x * size.x * tall;
         Vector3 from = Grip.parent.TransformPoint(_heldAt);
         from.y = transform.position.y;
-        SlamReach = Vector3.Dot(from - transform.position, transform.forward) + far;
         var dust = Spray.Create(0.55f, -1f);
         var rubble = Spray.Create(0.6f, 9f);
         const int rows = 6;
@@ -907,7 +921,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
         for (int side = -1; side <= 1; side += 2)
         {
             float along = (i + Random.Range(0.3f, 0.9f)) / rows;
-            Vector3 at = from + transform.forward * (far * along) + transform.right * (side * 0.12f * tall) + Vector3.up * (0.08f * tall);
+            Vector3 at = from + transform.forward * (far * along) + transform.right * (side * aside) + Vector3.up * (0.08f * tall);
             Vector3 way = transform.right * side + transform.forward * (0.5f * along);
             dust.Add(at, way * Random.Range(1f, 1.7f) + Vector3.up * Random.Range(0.2f, 0.6f), Random.Range(0.17f, 0.28f) * tall, i % 2 == 0 ? Dust : DustShade, tumble: false);
             if (i > 1) rubble.Add(at, way * Random.Range(0.6f, 1.2f) + Vector3.up * Random.Range(1.5f, 2.8f), Random.Range(0.07f, 0.13f) * tall, Rubble[i % 2]);

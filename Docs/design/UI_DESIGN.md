@@ -450,6 +450,9 @@ Mockup: `ui-mockups/card-detail.html`. Decided. Opened by tapping a card.
     soft and mostly ambient, with no hard shadow, whatever scene is behind. A card without a model
     shows its 2D art (the picture inside the card, not the whole card) in the same spot; nothing else changes.
   - The 170 × 28 shard bar uses the shared 40 × 40 paw card icon over its square left edge. Only the right end is rounded.
+  - A green + to the right of the bar opens the stages that give this card's shards, shown as FIND shows an item's: a tap
+    on one, then Battle, leads to it. With no such stage open it shows a chest and a button to
+    the chest shop. No + at the top star.
   - **Color grade** (B1, G...): a big slim code (Quicksand) in white, half transparent, low in the bottom-right of
     the model side, behind everything; the model, bars and panel overlap it.
   - **Rank**, anchored at the bottom: the earned stars only (never empty placeholders, so the max rank stays

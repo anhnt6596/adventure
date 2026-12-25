@@ -109,6 +109,6 @@ Tính năng cứng, luôn chạy mỗi lần thua, không chỉ lần đầu.
   - Đủ mảnh mà chưa nâng sao (xem [PROGRESSION.md](PROGRESSION.md)).
   - Có thẻ mới đủ điều kiện mở khóa, đủ nguyên liệu ghép đồ, bộ bài còn ô trống.
   - Không gợi ý mở hay mua rương.
-- Có điểm nâng cấp thì mũi tên chỉ vào nút dẫn tới đó. Không ép bấm.
-- Bấm theo thì tới màn nâng cấp, mũi tên chỉ tiếp vào đúng nút (nâng level, lắp đồ, nâng sao). Không ép bấm. Làm xong thì mũi tên tắt.
+- Có điểm nâng cấp thì hiện nút dẫn tới đó, không có mũi tên chỉ vào. Không ép bấm.
+- Bấm theo thì tới màn nâng cấp, ở đó mũi tên chỉ vào đúng nút (nâng level, lắp đồ, nâng sao). Không ép bấm. Làm xong thì mũi tên tắt.
 - Các loại điểm nâng cấp có độ ưu tiên riêng để chọn cái nào.

@@ -91,7 +91,6 @@ public sealed class DragonPalmVisual : MonoBehaviour
     }
 
     const float DrawnRadius = 2f;   // the reach the mockup's explosion is drawn for
-    const float ScarReach = 1.6f;   // the cracks run past the blast, in its radii
 
     // radius: how far the large dragon's explosion reaches. landed: where a dragon came down, and whether it was the large one. False when he is busy.
     public bool Cast(Vector3 destination, int fragments, Camera follow = null,
@@ -193,7 +192,7 @@ public sealed class DragonPalmVisual : MonoBehaviour
         _burst = true;
         var at = transform.TransformPoint(_destination);
         _landed?.Invoke(at, true);
-        GroundScar.Show(at, DrawnRadius * _breadth * ScarReach);
+        GroundScar.Crater(at, DrawnRadius * _breadth);
         float angle = Random.value * 2 * Mathf.PI;
         for (int i = 0; i < _count; ++i)
         {

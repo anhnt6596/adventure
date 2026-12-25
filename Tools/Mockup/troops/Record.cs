@@ -386,6 +386,7 @@ static class Record
         var self = troop.gameObject.AddComponent<Damageable>();
         self.SetHitRadius(stats.bodyRadius);
         var figure = BlockFigure.Create(kind, troop, ModelScales.Of(kind.ToString(), stats.bodyRadius * 3.2f));
+        figure.SlamArea = BattleField.Slam;
         if (stats.flying) figure.transform.localPosition = Vector3.up * global::Troop.FlyHeight;
         self.Damaged += _ => figure.Flash();
         HitSpark.Watch(self, stats.bodyRadius * 1.6f + (stats.flying ? global::Troop.FlyHeight : 0f));

@@ -93,6 +93,7 @@ public class AttackRunner
     Func<IDamageable, bool> _special;
     float _specialWindup;
     bool _specialSwing;
+    public bool SpecialSwing => Swinging && _specialSwing;   // under way right now
 
     public void Empower(float windup, Func<IDamageable, bool> land)
     {

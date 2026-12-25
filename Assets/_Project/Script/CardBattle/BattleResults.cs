@@ -186,7 +186,7 @@ public partial class CardBattleHUD
             if (_match.Collection.Item(group.Key) is ItemDef item) Give(RewardSlot.Of(item, group.Count()));
     }
 
-    // After a defeat: the one thing worth doing now, why, and a button that leads to it, an arrow over the button. With
+    // After a defeat: the one thing worth doing now, why, and a button that leads to it. With
     // nothing to do, a word on how to fight instead.
     void ShowTip()
     {
@@ -217,14 +217,12 @@ public partial class CardBattleHUD
         var words = Part(panel, "tip-words");
         Caption(words, CardFace.NameOf(tip.Card), "tip-name");
         Caption(words, L.Text(why), "tip-why");
-        var go = Kit.Button(L.Text(action), Kit.Role.Blue, Kit.Size.Large, () =>
+        panel.Add(Kit.Button(L.Text(action), Kit.Role.Blue, Kit.Size.Large, () =>
         {
             if (tip.Kind == TipKind.Deck) Leave(Destination.Deck);
             else _ui.Show<CardPopup>()?.Bind(tip.Card, cards, _config,
                 deck.Contains(tip.Card) ? deck : new System.Collections.Generic.List<CardDef> { tip.Card }, tip.Kind);
-        });
-        panel.Add(go);
-        panel.Add(new GuideArrow(() => go));
+        }));
     }
 
     void Refill()

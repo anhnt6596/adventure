@@ -169,7 +169,7 @@ public class CardPopup : BasePopup
         switch (_tip)
         {
             case TipKind.Unlock:
-            case TipKind.RankUp: return _rank.Q<Button>();
+            case TipKind.RankUp: return _rank.Q<Button>(className: "detail__rank-button");
             case TipKind.LevelUp: return _gearShown ? _levelTab : _levelActions.Q<Button>(className: "btn--green");
             case TipKind.Equip: return _gearShown ? _slots.Q(className: "gear-slot--ready") : _gearTab;
             case TipKind.Craft: return _gearShown ? _slots.Q(className: "gear-slot--craft") : _gearTab;
@@ -307,6 +307,17 @@ public class CardPopup : BasePopup
         var badge = new VisualElement { pickingMode = PickingMode.Ignore };
         badge.AddToClassList("detail__mini-card");
         progress.Add(badge);
+        if (!owned || _cards.NextRankShards(_card, out _))
+        {
+            var card = _card;
+            var more = Kit.FlatButton("+", () => _page.Add(new ItemSources(_cards, _config, card, Fight(), HomeView.Current == null ? null : () =>
+            {
+                Close();
+                HomeView.Current?.OpenShop();
+            })));
+            more.AddToClassList("detail__more");
+            progress.Add(more);
+        }
         _rank.Add(progress);
         if (button == null) return;
         button.AddToClassList("detail__rank-button");
@@ -510,16 +521,14 @@ public class CardPopup : BasePopup
         _gearActions.Add(promote);
     }
 
-    void ShowSources(string id)
+    void ShowSources(string id) => _page.Add(new ItemSources(_cards, _config, id, OpenCoins, Fight()));
+
+    // From here to getting ready for a level; null away from home, where there is no going to one.
+    Action<int> Fight() => HomeView.Current == null ? null : level =>
     {
-        Action<int> fight = null;
-        if (HomeView.Current != null) fight = level =>
-        {
-            Close();
-            HomeView.Current?.PrepareFor(level);
-        };
-        _page.Add(new ItemSources(_cards, _config, id, OpenCoins, fight));
-    }
+        Close();
+        HomeView.Current?.PrepareFor(level);
+    };
 
     void ShowTab(bool gear)
     {

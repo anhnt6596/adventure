@@ -8,7 +8,7 @@ public sealed class BattleBoard
 {
     public const int None = -1;
     const int Straight = 100, Diagonal = 141;
-    const int Queue = 150;         // what waiting for one who is walking on is worth, against going round
+    const int Queue = 150;         // what waiting for one who walks on slower is worth, against going round
     const int MaxLooked = 2000;
 
     readonly System.Func<Vector3, int, bool> _open;   // whether a side's troops can stand at a spot
@@ -44,6 +44,8 @@ public sealed class BattleBoard
     // Next to each other, corner to corner too, or one above the other.
     public bool Beside(int a, int b) =>
         a != None && b != None && Mathf.Abs(a % _width - b % _width) <= 1 && Mathf.Abs(a / _width - b / _width) <= 1;
+
+    public bool SameColumn(int a, int b) => a != None && b != None && a % _width == b % _width;
 
     Troop[] Layer(Troop who) => who.Flying ? _air : _ground;
 
@@ -100,7 +102,7 @@ public sealed class BattleBoard
     }
 
     // The next square on its way to the nearest one that will do (Troop.There), round whoever stands in the way. Those
-    // walking on are waited for rather than gone round, unless patience is out. arrives: there is a way; without one it
+    // walking on at its own pace or faster will be gone when it gets there, and are simply followed; unless patience is out. arrives: there is a way; without one it
     // is led as near as it can get. The square itself may still be held, or be its own: then there is nothing to do but wait.
     public int Next(Troop who, int start, Vector3 goal, bool patient, out bool arrives)
     {
@@ -135,7 +137,7 @@ public sealed class BattleBoard
                         // of one who is just going from the one to the other.
                         if (!Open(a, team) || !Open(b, team) || Stands(a) && Stands(b) || layer[a] != null && layer[a] == layer[b]) continue;
                     }
-                    int cost = _cost[at] + (dx != 0 && dy != 0 ? Diagonal : Straight) + (layer[next] != null && layer[next] != who ? Queue : 0);
+                    int cost = _cost[at] + (dx != 0 && dy != 0 ? Diagonal : Straight) + (Slower(layer[next]) ? Queue : 0);
                     if (_seen[next] == _search && _cost[next] <= cost) continue;
                     Reach(next, cost, at);
                 }
@@ -148,6 +150,8 @@ public sealed class BattleBoard
             var other = layer[cell];
             return other != null && other != who && !(patient && other.Marching);
         }
+
+        bool Slower(Troop other) => other != null && other != who && other.MoveSpeed < who.MoveSpeed - 0.01f;
 
         void Reach(int cell, int cost, int from)
         {

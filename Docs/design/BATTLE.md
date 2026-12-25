@@ -40,7 +40,7 @@ Luật trong trận. Vì sao luật như vậy: [GAME.md](GAME.md). Các con s�
 - Mỗi loại quân có đánh thường, một kĩ năng và một nội tại. Kĩ năng hoặc nội tại có thể trống.
 - **Tốc đánh** là số đòn đánh thường trong một giây. Tốc đánh thay đổi được giữa trận; khi đổi thì động tác và lúc đòn trúng nhanh chậm theo.
 - Kĩ năng dùng **mana**. Đánh trúng được mana, có loại mất máu cũng được mana. Mana khi mất máu tính theo phần máu mất trên cả cây máu, không theo số đòn, nên đòn rả rích không làm đầy nhanh hơn; mỗi đòn có mức tối đa. Đầy thì tung kĩ năng ngay, chỉ chờ nốt động tác đang dở, không chờ tới nhịp đánh kế tiếp. Tung xong mana về 0.
-- Được bao nhiêu mana tùy loại thẻ: **Đấu sĩ, Đỡ đòn, Xạ thủ, Pháp sư**.
+- Mỗi đòn đánh thường trúng được **10 mana**, con nào cũng vậy. Mất máu được bao nhiêu mana thì tùy loại thẻ: **Đấu sĩ, Đỡ đòn, Xạ thủ, Pháp sư**; con nào cần thì có mức riêng.
 - **Chí mạng**: con nào cũng có thể có. Đòn đánh thường trúng tỉ lệ thì đau hơn; kĩ năng không chí mạng. Đòn chí mạng nào cũng lóe sáng và tóe tia vàng ở chỗ trúng; đạn chí mạng to hơn và kéo vệt vàng.
 - Chưa mở khóa kĩ năng thì không hiện thanh mana.
 - Kĩ năng và nội tại chỉ mở khi quân lên màu **Xanh lá**. Luật này cho mọi con, cả hai phe. Chưa tới Xanh lá thì chỉ có đánh thường. Có kĩ năng, nội tại mở muộn hơn, ở màu ghi riêng cho con đó.
@@ -50,7 +50,7 @@ Luật trong trận. Vì sao luật như vậy: [GAME.md](GAME.md). Các con s�
 
 - Đấu sĩ. Đánh thường: phang một con trước mặt.
 - Nội tại: trống.
-- Kĩ năng: phang một phát nặng hơn xuống khoảng đất trước mặt, địch nào nằm dưới cây xương cũng dính. Không nhắm riêng con nào, đập trượt thì thôi. Giơ xương quá đầu, cây xương to ra dài gấp đôi người, khựng lại một nhịp rồi nhảy lên đập xuống, xương nằm ngang trên mặt đất một lúc mới nhỏ lại. Bụi và đất tung ra hai bên dọc cây xương, chỗ trúng tóe tia, đất nứt một mảng nhỏ và rung nhẹ.
+- Kĩ năng: phang một phát nặng hơn xuống một hình chữ nhật ngay trước mặt, rộng 1 ô, dài 2 ô; địch nào chạm vào đó đều ăn đủ sát thương. Lúc giơ lên tự xoay lệch một chút nếu nhờ vậy trúng thêm được địch, nhưng vẫn phải trúng con đang đánh. Đập trượt thì thôi. Giơ xương quá đầu, cây xương to ra dài gấp đôi người, khựng lại một nhịp rồi nhảy lên đập xuống, xương nằm ngang trên mặt đất một lúc mới nhỏ lại. Bụi và đất tung ra hai bên dọc cây xương, chỗ trúng tóe tia, đất nứt một mảng nhỏ và rung nhẹ.
 
 ### Cún Liệng Xương
 
@@ -136,10 +136,10 @@ Quân địch:
 | --- | --- |
 | **Mèo Khiên Gỗ** | Bản yếu của Mèo Khiên Thép |
 | **Mèo Khiên Thép** | Đỡ đòn: máu trâu, đánh yếu. Nội tại (Xanh lá): thêm giáp. Kĩ năng (Xanh dương): chống khiên. Trong một lúc nó không di chuyển, trước mặt có một tấm khiên vô hình, là bản phóng to của khiên nó cầm. Đòn của quân địch từ phía bên kia đánh qua khiên bị giảm một phần sát thương, che cho cả đồng đội đứng sau |
-| **Mèo Thoát Xác** (sát thủ) | Chạy nhanh. Vào trận đã đầy mana, nhưng cây mana dài hơn con khác. Kĩ năng: khi đầy mana, đòn kế tiếp trúng nó chỉ gây 1 sát thương; nó tiêu hết mana và hiện ra ngay ở chỗ mới trong một làn khói, về phía kẻ vừa đánh nó, không quá một khoảng cách tối đa. Chỗ cũ để lại một hình nộm rơm đứng yên tại chỗ, máu bằng một phần máu của con mèo; ai đang nhắm con mèo thì chuyển sang nhắm hình nộm |
+| **Mèo Thoát Xác** (sát thủ) | Chạy nhanh. Vào trận đã đầy mana, nhưng cây mana dài hơn con khác. Kĩ năng: khi đầy mana, đòn kế tiếp trúng nó chỉ gây 1 sát thương; nó tiêu hết mana, biến trong một đám khói rồi lao vụt sang chỗ mới, để lại vệt khói dọc đường, về phía kẻ vừa đánh nó, không quá một khoảng cách tối đa. Chỗ cũ để lại một hình nộm rơm đứng yên tại chỗ, máu bằng một phần máu của con mèo; ai đang nhắm con mèo thì chuyển sang nhắm hình nộm |
 | **Mèo Liều** | Lính đảo đầu, không có kĩ năng |
 | **Mèo Gậy** | Cận chiến. Kĩ năng: đập một phát nặng hơn trúng cả hàng trước mặt, như Cún Phang Xương |
-| **Mèo Xiêm** | Phóng lao xương cá từ xa. Kĩ năng: lấy đà lâu hơn, ném một phát mạnh hơn vào kẻ địch, xuyên qua và trúng cả những con phía sau |
+| **Mèo Xiêm** | Phóng lao xương cá từ xa. Kĩ năng: lấy đà lâu hơn, ném một phát mạnh hơn vào kẻ địch, xuyên qua và trúng cả những con phía sau. Tự ném lệch một chút nếu nhờ vậy xuyên thêm được địch, vẫn phải trúng con đang nhắm |
 | **Mèo Nỏ** | Bắn nỏ từ rất xa. Nội tại chí mạng, như Cún Bắn Nỏ |
 | **Mèo bom** | Chết thì nổ |
 | **Mèo bóng bay** | Bay, ném xương cá từ xa, không có kĩ năng |
@@ -173,6 +173,8 @@ Quân dùng được cho cả hai phe, là động vật không phải chó mèo
 ### Hành vi và mục tiêu
 
 - Mỗi thẻ quân có một thứ tự ưu tiên mục tiêu khi có nhiều mục tiêu gần. Người chơi điều khiển kết quả qua việc chọn thẻ, vị trí và thời điểm, không qua điều khiển lính.
+- Trên sân dàn trận, hai mục tiêu xa gần ngang nhau thì chọn con **cùng cột** trước. Con ở cột khác phải gần hơn hẳn một ô, hoặc đang đứng sát bên, thì mới được chọn trước.
+- Quân đánh xa dừng ở đúng tầm của nó. Địch đang tự đi tới và bước thêm một ô là vào tầm thì nó đứng chờ, không bước tới nữa.
 - Quân địch có hai loại:
   - **Thủ**: đứng quanh công trình được giao, đánh ai vào tầm, không bỏ khu vực đi xa.
   - **Công**: ra khỏi doanh trại, đi đánh mục tiêu theo hành vi riêng. Hành vi phải đủ rõ để người chơi đoán và lợi dụng được.
@@ -211,7 +213,7 @@ Mỗi con một hướng chơi. Chi tiết skill chốt khi thiết kế tướn
 ### Bang chủ
 
 - Con chó trong vai bang chủ một bang võ hiệp. Tên trong game là tên của mình, không dùng tên Kim Dung.
-- Skill **Chưởng Rồng**: nhắm một vị trí trên bản đồ. Bang chủ vừa nhảy vọt lên khỏi ghế vừa vận công, từ trên không vỗ chưởng xuống, rồng lao thẳng từ tay xuống điểm đã chọn, gây sát thương tại đó, không đẩy lùi. Từ tâm ra 2/3 bán kính ăn đủ sát thương, ra tới rìa giảm dần còn một nửa.
+- Skill **Chưởng Rồng**: nhắm một vị trí trên bản đồ. Bang chủ vừa nhảy vọt lên khỏi ghế vừa vận công, từ trên không vỗ chưởng xuống, rồng lao thẳng từ tay xuống điểm đã chọn, gây sát thương tại đó, không đẩy lùi. Từ tâm ra 2/3 bán kính ăn đủ sát thương, ra tới rìa giảm dần còn một nửa. Mặt đất chỗ đó lõm tròn ở giữa, nứt vỡ quanh rìa vùng sát thương.
   Chạm vào thẻ thì tự nhắm chỗ đông quân địch nhất, tính theo vị trí chúng sẽ đứng lúc rồng tới nơi. Kéo thẻ thì rơi đúng chỗ thả.
 - **Nội tại 1**: khi Chưởng Rồng chạm đất, rồng lớn vỡ thành 5 rồng con văng ngẫu nhiên ra xung quanh điểm rơi.
 - **Nội tại 2**: định kỳ bắn một rồng nhỏ từ chỗ Bang chủ ngồi về nhà chính đối thủ. Vừa qua mép mái khoang, rồng chọn làn ngẫu nhiên và liệng xuống làn đó. Khi xuống ngang tầm lính, rồng bay thẳng dọc bản đồ. Mỗi khi chạm mục tiêu, rồng gây sát thương. Nếu đòn đó kết liễu mục tiêu, rồng bay tiếp. Nếu mục tiêu sống sót, rồng phát nổ tại chỗ.

@@ -1495,7 +1495,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 322623555141634
-    m_Localized: Open free
+    m_Localized: Free
     m_Metadata:
       m_Items: []
   - m_Id: 322623555141635
@@ -2075,7 +2075,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1107289895763970
-    m_Localized: '{0} basic items'
+    m_Localized: '{0} items'
     m_Metadata:
       m_Items: []
   - m_Id: 1108242644500480
@@ -2084,6 +2084,62 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1108242652889088
     m_Localized: Nothing here yet. Win battles to find gear!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1116891991408640
+    m_Localized: Chests cost {0} less
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1116892033351680
+    m_Localized: +{0} buy a day for each chest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1116892037545984
+    m_Localized: Auntie Haggle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1116892041740288
+    m_Localized: Asks the price, gasps, walks off. Always looks back.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1116892041740289
+    m_Localized: That much for a box?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1116892045934592
+    m_Localized: Knock a bit off for me!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1116892045934593
+    m_Localized: It's cheaper next door!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1116892045934594
+    m_Localized: Half price and I'll take it!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1116892045934595
+    m_Localized: No? Then I'm leaving. I mean it!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1116892045934596
+    m_Localized: It was cheaper yesterday!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1122211471982592
+    m_Localized: Found in chests.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1122211501342720
+    m_Localized: In chests from player level {0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1122211501342721
+    m_Localized: To the shop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1122211501342722
+    m_Localized: No stages give this card yet.
     m_Metadata:
       m_Items: []
   references:

@@ -53,7 +53,7 @@
   "SleeperDog": {"near":3,"flat":9},
   "SmokeDog": {"near":22,"flat":2,"size":1},
   "SnackDog": {"near":43,"flat":4},
-  "StickCat": {"near":9,"flat":3},
+  "StickCat": {"near":8,"flat":3},
   "SumoCat": {"near":15,"flat":1,"size":1},
   "SwordDog": {"near":26,"flat":2},
   "ThrowingDog": {"near":14,"flat":7},

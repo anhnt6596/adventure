@@ -538,6 +538,7 @@ public partial class HomeView : UIView
     // What a guide points at, as the page stands now.
     internal VisualElement CollectionFace(string id) => _collectionFaces.TryGetValue(id, out var f) ? f : null;
     internal bool OnShopPage => _page == Page.Shop;
+    internal void OpenShop() => Show(Page.Shop);
     internal VisualElement ShopTab => _pages[Page.Shop].tab;
     internal VisualElement OpenButtonOf(string chestId)
     {

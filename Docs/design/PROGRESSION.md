@@ -32,7 +32,7 @@ Hai trục riêng, không dính nhau.
 - Rương chỉ ra thẻ đã tới cấp người chơi. Năm cấp đầu chỉ có mấy con cơ bản, có từ đầu: Cún Phang Xương, Cún Liệng Xương, Cún Đầu Bếp và Cún Ăn Vặt, thêm một con 2★ là Bác Sĩ Cục. Từ cấp 6, mỗi cấp ra thêm một con 1★ mới, riêng cấp 6 có thêm Cún Giật Cần để câu cá; các thẻ 2★ và 3★ còn lại cũng mở dần theo cấp.
 - **Đổi kim cương lấy vàng**: có 3 mốc, mốc càng to càng lời. Bảng đổi mở khi bấm vào chợ trên đảo, hoặc khi bấm mua thứ gì bằng vàng mà thiếu vàng. Thiếu kim cương thì sang bảng kim cương miễn phí.
 - **Rương đồ**: mua bằng vàng, mỗi ngày tối đa 5 lần, rẻ hơn rương thường, mỗi lần ra **2 món đồ** cấp thấp nhất (loại dùng để lên màu Xanh lá), món nào cũng ngang tỉ lệ.
-- Mọi loại rương, trong ngày mua càng nhiều càng đắt: mỗi rương đã mua làm rương sau cùng loại đắt thêm một mức cố định, sang ngày mới về giá đầu.
+- Rương mua bằng vàng, trong ngày mua càng nhiều càng đắt: mỗi rương đã mua làm rương sau cùng loại đắt thêm một mức cố định, sang ngày mới về giá đầu. Rương mua bằng kim cương giữ một giá.
 - Shop rương không ghi tỉ lệ ra thẻ.
 - **Bà Mặc Cả**: thẻ hậu phương 2★, rương ra từ cấp người chơi 8, không ra trận, không có cấp và không có đồ, chỉ lên sao. Có thẻ là có tác dụng, không cần lắp:
   - 2★: mọi rương trong shop giảm giá 10%. 4★: giảm 20%, đã tính cả mức của 2★.
@@ -65,7 +65,7 @@ Học theo Disney Heroes. Mỗi màu có **4 ô item**; lắp đủ 4 ô thì l�
 - Thiếu item: bấm ô → nút Tìm → danh sách màn rơi món đó kèm tỉ lệ → vào màn.
 
 **Đã chốt, chưa làm:**
-- Màu mở ở level người chơi khoảng 8. Không có tutorial riêng: người chơi được chỉ qua mũi tên lúc thua (xem [FTUE.md](FTUE.md)) hoặc tự tìm thấy qua icon chấm than.
+- Màu mở ở level người chơi khoảng 8. Không có tutorial riêng: người chơi được chỉ qua gợi ý lúc thua (xem [FTUE.md](FTUE.md)) hoặc tự tìm thấy qua icon chấm than.
 - Độ hiếm của thẻ hiện bằng chữ, vì khung thẻ giờ là màu.
 - Màu cho thẻ câu cá; phần thưởng riêng ở B, P, O cho từng con quân.
 - Xóa thẻ bị trùng khi màu thay thế được: Armor Up (thành màu của chó melee), Giant Bone (thành skill 2 của chó

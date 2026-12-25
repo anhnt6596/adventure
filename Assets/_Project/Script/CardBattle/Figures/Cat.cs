@@ -54,8 +54,8 @@ public static class Cat
         f.Holding = BlockFigure.Hold.Bat;
         // The post, held by its bare end, the board it stood on still at the far one.
         f.Box(f.Grip, new Vector3(0f, -0.05f, 0f), new Vector3(0.055f, 0.24f, 0.055f), Wood);
-        f.Box(f.Grip, new Vector3(0f, -0.34f, 0f), new Vector3(0.12f, 0.36f, 0.12f), Sisal);
-        f.Box(f.Grip, new Vector3(0f, -0.54f, 0f), new Vector3(0.27f, 0.055f, 0.27f), Board);
+        f.Box(f.Grip, new Vector3(0f, -0.34f, 0f), new Vector3(0.135f, 0.36f, 0.135f), Sisal);
+        f.Box(f.Grip, new Vector3(0f, -0.54f, 0f), new Vector3(0.175f, 0.055f, 0.175f), Board);
 
         f.Tail = f.Pivot("Tail", f.Torso, new Vector3(0f, 0.06f, -0.13f));
         f.Box(f.Tail, new Vector3(0f, 0f, -0.09f), new Vector3(0.075f, 0.075f, 0.19f), Slate);

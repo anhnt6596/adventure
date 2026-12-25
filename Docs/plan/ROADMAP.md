@@ -24,6 +24,9 @@ Việc sắp làm và câu hỏi còn mở. Xong việc nào thì **xóa** khỏ
 3. **Skill Đô đốc đầu tiên** theo [BATTLE.md](../design/BATTLE.md#đô-đốc). Chờ người dùng ra lệnh bắt đầu.
 4. **UI**: theo [UI_PLAN.html](../UI_PLAN.html), mỗi buổi một nhóm nhỏ.
    - Màn hình game chính: lobby với đảo vương quốc chó xoay, khuôn trang (tiêu đề trang, tiền tệ).
+   - **Làm lại một lượt UI đánh trận**: bản đồ, chuẩn bị trận, trong trận, thắng thua. Đã muốn có:
+     - Hết một trận có nút đánh ngay trận mới, không phải về đảo.
+     - Skip trận để lấy quà luôn. Skip nhiều lần một lượt thì quà gộp lại thành một bảng.
    - Tính năng bản đồ, mở từ chòi quan sát. Hiện bấm chòi chỉ hiện bảng "Sắp ra mắt".
    - Đưa các đảo mèo từ Gallery vào trận, thay đảo cũ còn sàn ô xây.
    - Mockup bấm được cho chuỗi lên màu, có nút quay lại.

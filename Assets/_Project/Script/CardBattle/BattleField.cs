@@ -7,6 +7,8 @@ public sealed class BattleField
     public const float Side = 0.72f;
     public const int Columns = 5, DeckRows = 3, PlankRows = 1, BridgeRows = 5, ShoreRows = 3;
     public const int Rows = DeckRows + PlankRows + BridgeRows + ShoreRows;
+    // What a heavy blow brings down flat: how wide it is, and how far from the middle of whoever strikes its end comes.
+    public static Vector2 Slam => new Vector2(0.75f, 2f) * Side;
     const int BridgeHeld = 2;   // the bridge's rows the enemy may be drawn up on, behind them the shore's
 
     readonly Vector3 _bridgeFoot;

@@ -188,6 +188,26 @@
     -unity-background-scale-mode: scale-to-fit;
 }
 
+/* to the levels that give its shards */
+.detail__more {
+    position: absolute;
+    left: 356px;
+    top: 0;
+    width: 56px;
+    height: 56px;
+    margin: 0;
+    padding: 0;
+    border-width: 4px;
+    border-color: #1b1b2a;
+    border-radius: 12px;
+    background-color: #3fc94a;
+    color: white;
+    font-size: 40px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+.detail__more:active { scale: 0.94; }
+
 .detail__bar .shard-bar__text {
     font-size: 28px;
 }

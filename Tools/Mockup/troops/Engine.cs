@@ -14,6 +14,7 @@ namespace UnityEngine
         public float sqrMagnitude => x * x + y * y;
         public float magnitude => MathF.Sqrt(sqrMagnitude);
         public static Vector2 zero => default;
+        public static Vector2 one => new Vector2(1f, 1f);
         public static Vector2 operator *(Vector2 a, float k) => new Vector2(a.x * k, a.y * k);
         public static Vector2 operator +(Vector2 a, Vector2 b) => new Vector2(a.x + b.x, a.y + b.y);
         public static Vector2 operator -(Vector2 a, Vector2 b) => new Vector2(a.x - b.x, a.y - b.y);

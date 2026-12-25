@@ -7,7 +7,8 @@ using UnityEngine;
 // rests for the next one of its look.
 public class PiercingSpear : MonoBehaviour
 {
-    const float Speed = 9f, Width = 0.15f, Fades = 0.12f;
+    public const float Width = 0.15f;   // to each side
+    const float Speed = 9f, Fades = 0.12f;
 
     static readonly LoosePool<PiercingSpear> Pool = new LoosePool<PiercingSpear>("PiercingSpear");
 
@@ -20,7 +21,9 @@ public class PiercingSpear : MonoBehaviour
     object _source;
 
     // length: how far it flies over the ground. look is a kept delegate, the same one each time: its spears are used again.
-    public static void Launch(Vector3 from, IDamageable at, float length, float damage, int team, object source, Action<Transform> look, float scale)
+    // along: the way it flies, when not straight at the middle of the one it is thrown at.
+    public static void Launch(Vector3 from, IDamageable at, float length, float damage, int team, object source, Action<Transform> look, float scale,
+                              Vector3? along = null)
     {
         var s = Pool.Take(out bool fresh, look);
         s._look = look;
@@ -28,7 +31,7 @@ public class PiercingSpear : MonoBehaviour
         Vector3 way = at.Position - from;
         way.y = 0f;
         s._from = from;
-        s._way = way.sqrMagnitude > 1e-6f ? way.normalized : Vector3.forward;
+        s._way = along ?? (way.sqrMagnitude > 1e-6f ? way.normalized : Vector3.forward);
         s._aimAt = Mathf.Max(0.01f, way.magnitude);
         s._aimHeight = at.Position.y + ThrownProp.AimHeight + Troop.Lift(at);
         s._high = Troop.IsFlying(at);

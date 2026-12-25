@@ -436,8 +436,21 @@ public class BattleWorld
     const float HeavyScar = 0.45f;   // tiles its cracks run
     public void LandHeavyBlow(Vector3 at)
     {
-        HitSpark.Heavy(at);
         GroundScar.Show(at, HeavyScar * Tile);
+        Jolt(at);
+    }
+
+    // The same from something long brought down flat, lying from one spot to the other.
+    const float LongCracks = BattleField.Side * 0.35f;   // how far its cracks reach
+    public void LandHeavyBlow(Vector3 at, Vector3 from, Vector3 to)
+    {
+        GroundScar.Show(from, to, BattleField.Slam.x, LongCracks);
+        Jolt(at);
+    }
+
+    void Jolt(Vector3 at)
+    {
+        HitSpark.Heavy(at);
         HeavyBlow?.Invoke(at);
     }
 

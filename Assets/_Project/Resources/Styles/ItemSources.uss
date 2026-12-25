@@ -22,6 +22,7 @@
 .gear-sources .btn { margin-top: 16px; }
 .gear-sources__name { font-size: 42px; -unity-font-style: bold; }
 .gear-sources__icon { width: 150px; height: 150px; margin: 12px 0; -unity-background-scale-mode: scale-to-fit; }
+.gear-sources__chest { width: 220px; height: 220px; margin: 12px 0; }
 
 /* the levels an item drops on, and the small "Battle" a tap raises over one */
 .gear-stages { flex-direction: row; justify-content: center; margin: 112px 0 20px 0; }

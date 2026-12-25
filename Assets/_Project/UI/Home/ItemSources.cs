@@ -4,7 +4,7 @@ using System.Linq;
 using Core.UI;
 using UnityEngine.UIElements;
 
-// Over the page or window it is asked from: where an item is found. The furthest levels open that drop it stand as circles; a
+// Over the page or window it is asked from: where an item, or a card's shards, are found. The furthest levels open that drop it stand as circles; a
 // tap on one raises a small "Battle" over it, which leads to getting ready for that level. An item made of others shows
 // them too, each leading to where it is found, with CRAFT.
 sealed class ItemSources : VisualElement
@@ -19,6 +19,32 @@ sealed class ItemSources : VisualElement
 
     // shortOf: Dog Coin wanting for the craft. fight: to a level, null where there is no going to one.
     public ItemSources(CardCollection cards, CardBattleConfig config, string id, Action shortOf, Action<int> fight)
+        : this(cards, config, shortOf, fight)
+    {
+        var item = cards.Item(id);
+        var panel = Panel(NameOf(id), CardFace.HasItemArt(item) ? icon => CardFace.ApplyItemArt(icon, item) : null);
+        bool made = item?.recipe != null && item.recipe.Length > 0;
+        Levels(panel, LevelsWith(level => level.itemDrops != null && Array.IndexOf(level.itemDrops, id) >= 0), made ? null : "cards.noDrop");
+        if (made) Recipe(panel, item);
+        AddClose(panel);
+    }
+
+    // A card's shards: the levels that may give one at every win, and those not won yet with some for the first. With none
+    // of them open, the chest shop, for a card that is in chests. shop: to it, null where there is no going there.
+    public ItemSources(CardCollection cards, CardBattleConfig config, CardDef card, Action<int> fight, Action shop)
+        : this(cards, config, (Action)null, fight)
+    {
+        var panel = Panel(CardFace.NameOf(card), icon => icon.style.backgroundImage = CardPortrait.For(card));
+        var all = Enumerable.Range(0, config.levels.Length).Where(i => config.levels[i] is LevelDef level
+            && (level.shardDrops != null && level.shardDrops.Any(d => d.card == card.id)
+                || !cards.LevelOpen(i + 1) && level.firstWinPrizes != null
+                    && level.firstWinPrizes.Any(p => p.kind == PrizeKind.Card && p.card == card.id))).ToList();
+        Levels(panel, all, card.inChests ? null : "cards.noShard");
+        if (card.inChests && !all.Any(cards.LevelOpen)) Shop(panel, card, shop);
+        AddClose(panel);
+    }
+
+    ItemSources(CardCollection cards, CardBattleConfig config, Action shortOf, Action<int> fight)
     {
         _cards = cards;
         _config = config;
@@ -33,24 +59,36 @@ sealed class ItemSources : VisualElement
             if (evt.target == this) RemoveFromHierarchy();
             else Raise(null);
         });
+    }
 
+    VisualElement Panel(string title, Action<VisualElement> picture)
+    {
         var panel = new VisualElement();
         panel.AddToClassList("gear-sources");
         Add(panel);
-        var item = cards.Item(id);
-        Text(panel, NameOf(id)).AddToClassList("gear-sources__name");
-        if (CardFace.HasItemArt(item))
-        {
-            var icon = new VisualElement { pickingMode = PickingMode.Ignore };
-            icon.AddToClassList("gear-sources__icon");
-            CardFace.ApplyItemArt(icon, item);
-            panel.Add(icon);
-        }
-        bool made = item?.recipe != null && item.recipe.Length > 0;
-        Levels(panel, id, made);
-        if (made) Recipe(panel, item);
-        panel.Add(Kit.Button(L.Text("cards.close"), Kit.Role.Blue, Kit.Size.Medium, RemoveFromHierarchy));
+        Text(panel, title).AddToClassList("gear-sources__name");
+        if (picture == null) return panel;
+        var icon = new VisualElement { pickingMode = PickingMode.Ignore };
+        icon.AddToClassList("gear-sources__icon");
+        picture(icon);
+        panel.Add(icon);
+        return panel;
     }
+
+    void Shop(VisualElement panel, CardDef card, Action shop)
+    {
+        Text(panel, card.RollableAt(_cards.PlayerLevel) ? L.Text("cards.fromChests") : L.Text("cards.chestsLater", card.chestLevel))
+            .AddToClassList("body-text");
+        var chest = _config.chests.FirstOrDefault(c => c != null && c.inShop && c.itemTier == 0);
+        if (chest == null) return;
+        var picture = new ChestPicture(chest);
+        picture.AddToClassList("gear-sources__chest");
+        panel.Add(picture);
+        if (shop != null) panel.Add(Kit.Button(L.Text("cards.toShop"), Kit.Role.Green, Kit.Size.Large, shop));
+    }
+
+    void AddClose(VisualElement panel) =>
+        panel.Add(Kit.Button(L.Text("cards.close"), Kit.Role.Blue, Kit.Size.Medium, RemoveFromHierarchy));
 
     string NameOf(string id) => CardFace.ItemName(id, _cards.Item(id)?.displayName ?? id);
 
@@ -61,15 +99,17 @@ sealed class ItemSources : VisualElement
         return label;
     }
 
-    void Levels(VisualElement panel, string id, bool made)
+    List<int> LevelsWith(Func<LevelDef, bool> gives) =>
+        Enumerable.Range(0, _config.levels.Length).Where(i => _config.levels[i] != null && gives(_config.levels[i])).ToList();
+
+    // none: what to say when no level gives it, null for nothing.
+    void Levels(VisualElement panel, List<int> all, string none)
     {
-        var all = Enumerable.Range(0, _config.levels.Length)
-            .Where(i => _config.levels[i]?.itemDrops is string[] drops && Array.IndexOf(drops, id) >= 0).ToList();
         var open = all.Where(_cards.LevelOpen).ToList();
         if (open.Count == 0)
         {
             if (all.Count > 0) Text(panel, L.Text("cards.dropLater", all[0] + 1)).AddToClassList("body-text");
-            else if (!made) Text(panel, L.Text("cards.noDrop")).AddToClassList("body-text");
+            else if (none != null) Text(panel, L.Text(none)).AddToClassList("body-text");
             return;
         }
         Text(panel, L.Text("cards.dropHere")).AddToClassList("body-text");

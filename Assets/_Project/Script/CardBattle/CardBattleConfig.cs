@@ -64,6 +64,8 @@ public class TroopSkill
     [Min(0f)] public float mana;
     [Tooltip("The mana it comes into the battle with.")]
     [Min(0f)] public float startMana;
+    [Tooltip("The mana it gains from losing all its health, in place of its class's; 0 for its class's.")]
+    [Min(0f)] public float manaPerLife;
     [Tooltip("The color it opens at, for one that opens later than the rest (Skill Grade): 2 blue, 3 purple, 4 orange. 0 for with the rest.")]
     [Range(0, 4)] public int grade;
     [Tooltip("Times its ordinary blow's damage: the heavy blow's, each blow's of the flurry, each cut's of the whirl, the stomp's, its blows' while it is grown, or the great throw's to each it goes through.")]

@@ -327,6 +327,10 @@ cards.craft,Craft,Ghép
 bag.title,Bag,Túi đồ
 bag.empty,Nothing here yet. Win battles to find gear!,"Túi còn rỗng, đánh thắng vài trận là có đồ ngay!"
 cards.noDrop,No stages drop this item yet.,Chưa có màn nào rơi món này.
+cards.fromChests,Found in chests.,Có trong rương.
+cards.chestsLater,In chests from player level {0}.,Rương ra từ cấp người chơi {0}.
+cards.toShop,To the shop,Vào cửa hàng
+cards.noShard,No stages give this card yet.,Chưa có màn nào ra thẻ này.
 cards.close,Close,Đóng
 cards.attackSpeed,Attack speed,Tốc đánh
 cards.reach0,Close,Gần

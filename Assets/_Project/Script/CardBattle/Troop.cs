@@ -109,7 +109,7 @@ public class Troop : Unit, IDealsDamage, IDefended
     public override int Team => _health != null ? _health.Team : Teams.Universal;
     public override IDamageableConfig DamageableConfig => _health;
     public override IStat MaxHpStat => _maxHp;
-    float MoveSpeed => _stats != null ? _stats.speed : 0f;
+    public float MoveSpeed => _stats != null ? _stats.speed : 0f;
     public float AttackPower => _stats != null ? _stats.damage * Power : 0f;
     float Power => _attack != null ? _attack.Power : 1f;
     public float CritChance
@@ -186,6 +186,7 @@ public class Troop : Unit, IDealsDamage, IDefended
         {
             troop.Height = ModelScales.Of(figure);
             var block = BlockFigure.Create(figure, troop, troop.Height);
+            block.SlamArea = BattleField.Slam;
             troop._self.Damaged += _ => block.Flash();
             if (stats.deathBlast > 0f)
                 troop._self.Died += _ =>
@@ -234,6 +235,7 @@ public class Troop : Unit, IDealsDamage, IDefended
         if (troop.HasSkill && world != null)
         {
             troop._manaRate = world.ManaRateOf(stats.troopClass);
+            if (stats.skill.manaPerLife > 0f) troop._manaRate.perLife = stats.skill.manaPerLife;
             troop._attack.Landed += () => troop.GainMana(troop._manaRate.perHit);
             // The change of health is told just before the blow.
             float had = 0f, lost = 0f;
@@ -329,16 +331,17 @@ public class Troop : Unit, IDealsDamage, IDefended
         if (_figure != null) _figure.Planted = false;
     }
 
-    // The skill's blow comes down on the ground before it, on every foe that what it holds falls across; on nobody, if they
-    // have moved off.
-    const float SlamWide = 0.25f;   // to each side of its middle line
+    // The skill's blow comes down on the ground before it, on every foe in an oblong straight ahead: a square wide, and
+    // as long as what it brings down, so one behind another is hurt too. On nobody, if they have moved off.
+    const float SlamWide = BattleField.Side * 0.5f;   // to each side
     bool HeavyBlow(IDamageable target)
     {
         _mana = 0f;
         Vector3 way = _figure != null ? _figure.transform.forward : FacingDir;
-        float reach = Mathf.Max(BodyRadius + Range, _figure != null ? _figure.SlamReach : 0f);
+        float reach = BattleField.Slam.y;
         Crush(way, reach, AttackPower * _stats.skill.damage);
-        _world.LandHeavyBlow(transform.position + way * (reach * 0.6f) + Vector3.up * (BodyRadius * 1.6f));
+        Vector3 feet = transform.position;
+        _world.LandHeavyBlow(feet + way * (reach * 0.6f) + Vector3.up * (BodyRadius * 1.6f), feet + way * (BodyRadius * 1.4f), feet + way * reach);
         return true;
     }
 
@@ -445,7 +448,7 @@ public class Troop : Unit, IDealsDamage, IDefended
         if (beat < beats - 1) return;
         _aiming = false;
         var foe = Valid(_target) ? _target : Nearby();
-        if (foe != null) _figure.Pierce(foe, _stats.skill.reach * BattleWorld.Tile, AttackPower * _stats.skill.damage, Team, this);
+        if (foe != null) _figure.Pierce(foe, PierceLong, AttackPower * _stats.skill.damage, Team, this, Fullest(foe, _figure.Grip.position, PiercingSpear.Width, PierceLong));
     }
 
     // The great tongue on whoever it was aimed at. A troop it would leave with next to no life is swallowed instead, all of
@@ -494,7 +497,9 @@ public class Troop : Unit, IDealsDamage, IDefended
     // Its mana full, the next blow finds only a doll (Harm.Deal): it is by whoever struck, as far as it can get, and whoever
     // was after it is after the doll now.
     const float SlipRoom = 0.6f;     // nearer its old place than this it would stand in its own doll
-    const float SlipPuff = 1.3f;
+    const float SlipTime = 0.2f;     // its body is there at once; its figure is seen to shoot across
+    float _slip = -1f;
+    Vector3 _slipOff;
     public bool Slips => HasSkill && _stats.skill.kind == SkillKind.SlipAway && _mana >= _stats.skill.mana && !Frozen && !_perched;
 
     public void SlipAway(object source)
@@ -510,9 +515,8 @@ public class Troop : Unit, IDealsDamage, IDefended
             to = _cell != BattleBoard.None ? new Vector3(Board.At(_cell).x, from.y, Board.At(_cell).z) : from;
         }
         _world.SetDoll(this, _stats.skill.doll, _self.MaxHp * _stats.skill.dollHealth);
-        SpawnSmoke.At(from, SlipPuff);
+        SpawnSmoke.Cloud(from, Height);
         transform.position = to;
-        SpawnSmoke.At(to, SlipPuff);
         _attack.Break();
         _target = null;
         _locked = _onBuilding = false;
@@ -522,6 +526,20 @@ public class Troop : Unit, IDealsDamage, IDefended
         if (_figure == null) return;
         _figure.transform.rotation = Quaternion.LookRotation(FacingDir);
         _figure.Cast?.Invoke(null);
+        (_slip, _slipOff) = (0f, transform.InverseTransformVector(from - to));
+        _figure.transform.localPosition = _slipOff;
+    }
+
+    void Dash()
+    {
+        Vector3 was = _figure.transform.position;
+        _slip += Time.deltaTime;
+        float left = 1f - Mathf.Clamp01(_slip / SlipTime);
+        _figure.transform.localPosition = _slipOff * left;
+        SpawnSmoke.Trail(was, _figure.transform.position, Height);
+        if (left > 0f) return;
+        _slip = -1f;
+        SpawnSmoke.Cloud(transform.position, Height);
     }
 
     // Up to whoever struck, or, with that one gone, the nearest foe; past him, to his back, when he is so near that there is
@@ -740,6 +758,7 @@ public class Troop : Unit, IDealsDamage, IDefended
     {
         if (_figure == null || _stats == null || _stats.flying || _perched || _world == null || !_self.IsAlive) return;
         if (_leap >= 0f) { Leap(); return; }
+        if (_slip >= 0f) { Dash(); return; }
         float t = NavBlockers.Crossing(transform.position, BodyRadius, Team);
         float step = t < 0f ? _world.StepHeight(transform.position) : 0f;
         if (t < 0f && step <= 0f)
@@ -799,7 +818,7 @@ public class Troop : Unit, IDealsDamage, IDefended
         {
             var next = _onBuilding && Valid(_target) ? FindTarget(troopsOnly: true) ?? _target : FindTarget();
             // With no room round the only one in sight, it goes for one further off.
-            if (_world.TroopsOnly && next != null && ReferenceEquals(next, _shut) && !_perched) next = NearestFoe()?._self ?? next;
+            if (_world.TroopsOnly && next != null && ReferenceEquals(next, _shut) && !_perched) next = NearestFoe(toGoFor: true)?._self ?? next;
             if (next != _target) { _locked = false; _onBuilding = false; _ask = 0f; }
             _target = next;
             _rescan = RescanInterval;
@@ -829,7 +848,7 @@ public class Troop : Unit, IDealsDamage, IDefended
 
         if (_role == TroopRole.Offensive)
         {
-            var foe = _world.TroopsOnly ? NearestFoe() : null;
+            var foe = _world.TroopsOnly ? NearestFoe(toGoFor: true) : null;
             if (_world.TroopsOnly && foe == null) return;   // the fight is won: it stands where it is
             if (_waypoint.HasValue)
             {
@@ -845,11 +864,14 @@ public class Troop : Unit, IDealsDamage, IDefended
         }
     }
 
+    float PierceLong => _stats.skill.reach * BattleWorld.Tile;
+
     void AimAt(IDamageable target)
     {
         Vector3 to = target.Position - transform.position;
         to.y = 0f;
-        Face(to);
+        Face(_attack.SpecialSwing && _stats.skill.kind == SkillKind.HeavyBlow ? Fullest(target, transform.position, SlamWide, BattleField.Slam.y)
+            : _aiming && _stats.skill.kind == SkillKind.Pierce ? Fullest(target, transform.position, PiercingSpear.Width, PierceLong) : to);
         if (_figure != null) _figure.TargetOff = to.magnitude;
     }
 
@@ -869,15 +891,25 @@ public class Troop : Unit, IDealsDamage, IDefended
         }
     }
 
-    // The hostile troop nearest it anywhere on the field.
-    Troop NearestFoe()
+    // How far off a foe counts when one is chosen, squared. On the board one in another column counts a square further, unless
+    // it is right beside: of two about as near, the one straight ahead is gone for, whichever walks a little faster.
+    float Choice(IDamageable d, Troop foe)
+    {
+        float off = (d.Position - transform.position).magnitude;
+        if (_cell != BattleBoard.None && foe != null && foe._cell != BattleBoard.None
+            && !Board.SameColumn(_cell, foe._cell) && !Board.Beside(_cell, foe._cell)) off += Board.Side;
+        return off * off;
+    }
+
+    // The hostile troop nearest it anywhere on the field; to go for: as it chooses its targets.
+    Troop NearestFoe(bool toGoFor = false)
     {
         Troop best = null;
         float nearest = float.MaxValue;
         foreach (var t in All)
         {
             if (t == null || t.Team == Team || !t._self.IsAlive || !Reachable(t._self)) continue;
-            float d = (t.transform.position - transform.position).sqrMagnitude;
+            float d = toGoFor ? Choice(t._self, t) : (t.transform.position - transform.position).sqrMagnitude;
             if (ReferenceEquals(t._self, _shut)) d += LeftAside;
             if (d < nearest) (best, nearest) = (t, d);
         }
@@ -933,6 +965,35 @@ public class Troop : Unit, IDealsDamage, IDefended
         CombatWorld.Instance.Overlap(transform.position, BodyRadius + reach, Team, Struck);
         foreach (var d in Struck)
             if (Catches(d) && Vector3.Dot(FacingDir, d.Position - transform.position) > 0f) Harm.Deal(d, damage, this);
+    }
+
+    // The way to strike along a strip at a foe: a little to the side of straight at him when that catches more of them with
+    // him, no further than it takes.
+    const int AsideMost = 20, AsideStep = 2;   // degrees
+    Vector3 Fullest(IDamageable target, Vector3 from, float wide, float length)
+    {
+        Vector3 straight = target.Position - from, best = FacingDir;
+        straight.y = 0f;
+        if (straight.sqrMagnitude < 1e-6f) return best;
+        straight.Normalize();
+        int most = 0;
+        for (int aside = 0; aside <= AsideMost; aside += AsideStep)
+            for (int side = -1; side <= (aside > 0 ? 1 : -1); side += 2)
+            {
+                Vector3 way = Quaternion.Euler(0f, aside * side, 0f) * straight;
+                CombatWorld.Instance.OverlapBox(from + way * (length * 0.5f), way, wide, length * 0.5f, Team, Struck);
+                int caught = 0;
+                bool him = false;
+                foreach (var d in Struck)
+                {
+                    if (!d.IsAlive || d.Team == Teams.Universal || IsFlying(d) != IsFlying(target)) continue;
+                    caught++;
+                    him |= ReferenceEquals(d, target);
+                }
+                if (!him && aside > 0 || caught <= most) continue;
+                (most, best) = (caught, way);
+            }
+        return most > 0 ? best : straight;
     }
 
     // All in a strip straight ahead of it, that long from its middle.
@@ -1011,7 +1072,7 @@ public class Troop : Unit, IDealsDamage, IDefended
     public Vector3 FacingDir { get; private set; } = Vector3.right;
     public float BodyRadius { get; private set; }
 
-    // Walking on, so its square will soon be free.
+    // Walking on, or held up only for a moment, so its square will soon be free.
     public bool Marching { get; private set; }
 
     // Held up for long enough that a barrier in the way becomes worth biting.
@@ -1042,7 +1103,8 @@ public class Troop : Unit, IDealsDamage, IDefended
     static void Settle()
     {
         foreach (var t in All)
-            if (t != null && t._cell == BattleBoard.None && !t._perched && t._self.IsAlive && t._world != null) t.Claim(t.transform.position);
+            if (t != null && t._cell == BattleBoard.None && !t._perched && t._self.IsAlive && t._world != null)
+                t.Marching = t.Claim(t.transform.position);   // all set off together: nobody ahead is in the way yet
     }
 
     bool Claim(Vector3 near)
@@ -1101,7 +1163,21 @@ public class Troop : Unit, IDealsDamage, IDefended
     }
 
     // Whether a square is one it is walking to.
-    public bool There(int cell) => _goal != null ? Reaches(_goal, _goalTroop, _goalHalf, cell) : Off(Board.At(cell), _goalSpot) <= _goalNear;
+    public bool There(int cell) => _goal != null ? Reaches(_goal, _goalTroop, _goalHalf, cell) || Bound(_goalTroop) && Shoots && Covers(cell, Board.At(_goalTroop._cell)) : Off(Board.At(cell), _goalSpot) <= _goalNear;
+
+    bool Shoots => _stats.timing.projectileSpeed > 0f;
+    static bool Bound(Troop foe) => foe != null && foe._cell != BattleBoard.None && foe.Velocity != Vector3.zero;   // on its way to the middle of its square
+    bool Covers(int cell, Vector3 foe) => Off(Board.At(cell), foe) - _goal.HitRadius - BodyRadius <= Range;
+
+    // Its foe is walking up and one more square brings it into range: one that shoots lets it come, or the two together
+    // would end up a square or two nearer than it shoots.
+    bool Comes()
+    {
+        if (!Shoots || _goal == null || !Bound(_goalTroop) || _goalTroop.There(_goalTroop._cell)) return false;
+        Vector3 mine = Board.At(_cell), at = Board.At(_goalTroop._cell), way = mine - at;
+        way.y = 0f;
+        return Vector3.Dot(_goalTroop.Velocity, way) > 0f && Covers(_cell, at + way.normalized * Board.Side);
+    }
 
     // One step on. True once it stands where it was going.
     bool Walk(float dt)
@@ -1109,9 +1185,10 @@ public class Troop : Unit, IDealsDamage, IDefended
         // Past half way into its square it may turn to the next: so it cuts the corners and never stops on the way.
         if (_left == BattleBoard.None)
         {
-            if (There(_cell))
+            if (There(_cell) || Comes())
             {
                 _waited = 0f;
+                Marching = true;
                 return Step(Board.At(_cell), dt);
             }
             _ask -= dt;
@@ -1132,8 +1209,8 @@ public class Troop : Unit, IDealsDamage, IDefended
         // Held up it goes on to the middle of its square, but takes no step back for it.
         Vector3 middle = Board.At(_cell);
         bool stands = _left == BattleBoard.None && Vector3.Dot(middle - transform.position, FacingDir) <= 0f || Step(middle, dt);
-        Marching = !stands;
         if (stands) _waited += dt;
+        Marching = !stands || _waited < Patience;
         return false;
     }
 
@@ -1240,7 +1317,7 @@ public class Troop : Unit, IDealsDamage, IDefended
             Vector2 way = nearest < Sight ? Flat(toward)
                 : _role != TroopRole.Offensive ? Vector2.zero
                 : waypoint.HasValue ? Flat(waypoint.Value - at)
-                : (_world.TroopsOnly ? NearestFoe()?._self : HostileBase) is Damageable ahead ? Flat(ahead.Position - at)
+                : (_world.TroopsOnly ? NearestFoe(toGoFor: true)?._self : HostileBase) is Damageable ahead ? Flat(ahead.Position - at)
                 : Vector2.zero;
             at += new Vector3(way.x, 0f, way.y) * (MoveSpeed * Mathf.Min(ForecastStep, seconds - t));
         }
@@ -1291,7 +1368,7 @@ public class Troop : Unit, IDealsDamage, IDefended
         return true;
     }
 
-    // Out of what it sees and whatever hit it from beyond its sight: a flyer it can reach first, then the nearest.
+    // Out of what it sees and whatever hit it from beyond its sight: a flyer it can reach first, then the nearest (Choice).
     // troopsOnly: buildings left out, for a troop striking one to look for a troop to turn to.
     IDamageable FindTarget(bool troopsOnly = false)
     {
@@ -1311,7 +1388,7 @@ public class Troop : Unit, IDealsDamage, IDefended
             if (d == null || !d.IsAlive || d.Team == Teams.Universal) continue;
             if (!Valid(d)) continue;
 
-            float score = (d.Position - transform.position).sqrMagnitude;
+            float score = Choice(d, (d as Component)?.GetComponent<Troop>());
             bool structure = IsStructure(d);
             if (troopsOnly && structure) continue;
             if (_stats.priority == TargetPriority.StructuresFirst && !structure) score += 10000f;
