@@ -24,6 +24,7 @@ Việc sắp làm và câu hỏi còn mở. Xong việc nào thì **xóa** khỏ
 3. **Skill Đô đốc đầu tiên** theo [BATTLE.md](../design/BATTLE.md#đô-đốc). Chờ người dùng ra lệnh bắt đầu.
 4. **UI**: theo [UI_PLAN.html](../UI_PLAN.html), mỗi buổi một nhóm nhỏ.
    - **26/12/2026: thiết kế lại vòng quay, popup kim cương, năng lượng và tiền** (mockup trước, rồi vào game).
+   - **Đưa bánh lái và khung cảnh mới của bản đồ vào game** ([UI_DESIGN.md](../design/UI_DESIGN.md#stage-map)): bấm và kéo để xoay, cảnh chuyển động, ánh sáng theo chapter. Chọn cảnh cho các chapter còn lại.
    - Màn hình game chính: lobby với đảo vương quốc chó xoay, khuôn trang (tiêu đề trang, tiền tệ).
    - **Làm lại một lượt UI đánh trận**: trong trận, thắng thua. Đã muốn có:
      - Hết một trận có nút đánh ngay trận mới, không phải về đảo.
@@ -41,6 +42,7 @@ Việc sắp làm và câu hỏi còn mở. Xong việc nào thì **xóa** khỏ
 7. **Dọn nốt bộ bài còn sót**: chỗ sửa bộ bài trong trang Thẻ và gợi ý "thêm thẻ vào bộ" khi thua.
 8. **Design lại lính chó.** Đang có trong game: Cún Phang Xương, Cún Liệng Xương, Cún Giật Cần, Cún Phù Thủy, Cún Bắn Nỏ, Độc Cô Cầu Bại, Cún Đầu Bếp, Bác Sĩ Cục, Cún Thợ Gặt, Lão Chân Gỗ, Cún Thạch, Cún Pháo Vồng (chưa có kĩ năng, nội tại). Đang vẽ nháp: Cún Thùng Gỗ (Tím và Cam có gì: chưa chốt). Cún Nện Đất tạm khóa, chờ design lại. Cún Thạch: về sau, màu cao thì cú dập đẩy lùi địch một chút. Các lính chó còn lại phải design lại. Thẻ cũ đã xóa; code và hình còn sót của chúng dọn dần. Xem và duyệt trên [troops.html](../ui-mockups/troops.html).
 9. **Cho người chơi đổi hoa tiêu.** Đang dùng Cô Áo Mưa. Sáu mẫu để đổi: Cô Ngủ Gật, Tiểu Thư Xù, Cụ Râu Bạc, Nhóc Loa To, Thầy Gió, Lão Chột, xem trên [troops.html](../ui-mockups/troops.html).
+10. **Hình trên thẻ quân: vẽ art**, thay ảnh chụp từ model. Làm sau.
 
 ## Cảnh cần dựng
 

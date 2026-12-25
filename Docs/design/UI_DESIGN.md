@@ -275,6 +275,16 @@ ship's wheel at the right. Its flat look without outlines is for the map alone.
   chapter and shows its stars.
 - **Stages**: nine to a chapter, eight round the wheel and the boss in the middle. A stage won has the chapter's colour and
   its stars, the one to play is yellow with the arrow over it, the rest are grey with a lock. The wheel stands with the stage to play at the top.
+- **Turning the wheel**: a tap on a stage brings it to the top the short way round, and only then its popup opens. The wheel is also turned
+  by hand, held anywhere from the boss's edge out to the handles' ends; let go, the nearest stage comes to the top, and no popup opens.
+- **The scene behind** goes by as if the wheel turned the ship: the other way, all the way round in one turn. The higher a thing is, the slower
+  it goes and the longer it is in view: the sun two thirds of a turn, one island and one mountain at the horizon half of it, clouds in between
+  by their height. Three layers of sea, the nearer the darker and the quicker. The sun goes almost level; its beams come from it, brightest near it, and
+  the rail's shadows on the deck fall away from it.
+- **Left alone the scene still moves**: clouds fly, each at its own speed, waves run, now and then a fish leaps and gulls cross. Turning adds to
+  that. A cloud passing the sun covers its lower part, so that the sun looks out over it.
+- **A chapter's light**: every chapter has the same scene, going on where it was, in its own light and colours, which fade over. A scene gives only a few colours (sky, sea, light,
+  glow, beams) and whether it has sun or moon, and all the rest is worked out from them. Chapter 2 is night: a moon with soft rings, its path on the water, and stars.
 - **Stage popup** ("Stage info"): the chapter and the stage with its stars; its enemies, and how many rounds when more than one;
   its rewards, the first win's until it is won, all of them in sight without scrolling. Tapping an item says its name and how likely it is; the chance is not written on it.
 - **Skip**: one time, or as many as the energy allows, up to ten; everything won is put together in one list. It takes three stars: until then the

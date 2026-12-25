@@ -21,28 +21,136 @@ const stageWheel = (() => {
   const symbol = (c,x,y,k=1) => `<g transform="translate(${x} ${y}) scale(${k})" stroke="${Line}" stroke-width="3.500" stroke-linejoin="round">${symbols[c]||''}</g>`
   const image = (src,x,y,s) => `<image href="icons/${src}.svg" x="${x-s/2}" y="${y-s/2}" width="${s}" height="${s}"/>`
   const starRow = (n,x,y,s=17) => [0,1,2].map(i => `<g ${i<n?'':'style="filter:brightness(.35) saturate(.4)" opacity=".7"'}>${image('star',x+(i-1)*s,y,s)}</g>`).join('')
-  const arrow = (x,y) => `<image class="bob" href="icons/guide-arrow.svg" x="${x-25}" y="${y-58}" width="50" height="58"/>`
-  // Behind the wheel, the ship's bow as on a poster: beams spreading from the wheel, the sea, the rail and the deck.
+  const arrow = (x,y,more='') => `<image class="bob" ${more} href="icons/guide-arrow.svg" x="${x-25}" y="${y-58}" width="50" height="58"/>`
+  // The scenes: the same shapes in another light. A colour in the drawing is var(--at-name,its colour by day); a scene gives only these,
+  // and lookOf works out every colour from them:
+  //   sky, sea   their own colour (the sea's: its farthest layer)
+  //   light      what falls on things: white leaves them as by day
+  //   glow, ray  round the sun or moon, and its beams
+  //   moon       0 the sun with beams, 1 the moon with rings and its path on the water; stars 0 to 1
+  const scenes = {
+    day:{sky:'#5ec4ee',sea:'#37a5d8',light:'#ffffff',glow:'#fff8d2',ray:'#f8ffff',moon:0,stars:0},
+    night:{sky:'#2c4488',sea:'#2b5f9f',light:'#a8aef2',glow:'#ffeebb',ray:'#c9d2ff',moon:1,stars:1}
+  }
+  const sceneOf = c => scenes[['day','night'][c]] || scenes.day   // chapter by chapter; by day where none is given
+  const rgb = hex => [1,3,5].map(k => parseInt(hex.slice(k,k+2),16))
+  const mix = (a,b,k) => a.map((v,n) => v+(b[n]-v)*k), times = (a,b) => a.map((v,n) => v*b[n]/255), White = [255,255,255]
+  let byDay
+  function lookOf(scene) {
+    byDay ??= Object.fromEntries([...(deck(X)+wheel(0,Array(Ring+1).fill('won'),[])).matchAll(/var\(--at-([a-z-]+),(#\w+)\)/g)].map(([,name,hex]) => [name,hex.length===4 ? White : rgb(hex)]))
+    const [sky,sea,light,glow,ray] = ['sky','sea','light','glow','ray'].map(part => rgb(scene[part]))
+    // The dimmer the light, the more the air's own colour lies over things, most on what stands far off. White light leaves all as it is.
+    const air = mix(sky,light,.6), dim = 1-(light[0]*.3+light[1]*.6+light[2]*.1)/255
+    const lit = (color,by,thick) => mix(times(color,by),air,dim*thick)
+    const near = mix(White,light,.4)    // the wheel and the fish keep most of their own colour: they are looked at
+    const dark = sky[0]*.3+sky[1]*.6+sky[2]*.1<110
+    const own = {sky,ray,'sea-far':sea,sea:times(sea,[199,227,236]),'sea-near':times(sea,[144,193,211]),glow,'glow-near':mix(glow,White,.3),
+      'beam-near':mix(sky,ray,.8),beam:mix(sky,ray,.2),'beam-far':mix(sky,ray,.11),gull:dark ? mix(sky,light,.65) : mix(sky,[83,95,133],.75)}
+    const look = Object.fromEntries(Object.entries(byDay).map(([name,color]) => [name,own[name] ||
+      (/^(wheel|fish)/.test(name) ? lit(color,near,0) : lit(color,light,/^(sand|green|trunk|leaf|rock|snow|foot)/.test(name) ? 1.1 : .75))]))
+    return {...look,moon:[scene.moon],sun:[1-scene.moon],stars:[scene.stars]}
+  }
+  function paint(board,look) {
+    board.look = look
+    for (const [name,v] of Object.entries(look)) board.style.setProperty('--at-'+name,v.length===1 ? v[0].toFixed(3) : `rgb(${v.map(Math.round)})`)
+  }
+  // Brings a board into a chapter's light, from the light it stands in now if it has one.
+  function light(board,c) {
+    const from = board.look, to = lookOf(sceneOf(c)), start = performance.now(), Time = 700
+    if (!from) return paint(board,to)
+    requestAnimationFrame(function step(now) {
+      if (!board.isConnected) return
+      const k = Math.min(1,Math.max(0,now-start)/Time), soft = k*k*(3-2*k)
+      paint(board,Object.fromEntries(Object.entries(to).map(([name,v]) => [name,mix(from[name],v,soft)])))
+      if (k<1) requestAnimationFrame(step)
+    })
+  }
+  // The wheel turns the ship: one turn of it, once about, and all comes back to its place. High up the eye takes in more of the way round:
+  // the sun is in view two thirds of a turn, the islands at eye level half of it, and so go by faster; a cloud is between them, by its height.
+  // Each is half the way round.
+  const Sky = 450, Sea = 600, pace = half => 2*half/(stageData.Boss-1), halfAt = y => Sky+(Sea-Sky)*(y-72)/(318-72)   // how far a notch carries things
+  // The sun crosses the sky all but level, from off one side to off the other in one turn of the wheel. on: how far along, 0 to 1.
+  // Its beams spread from it and go along with it, brightest close by; all of its light fades as it leaves, so that it may come in again on the other side.
+  const Corner = .733   // where the sun is when the wheel is first seen, in the upper right
+  function sunAt(on) {
+    const x = (2*on-1)*Sky, light = 1-Math.abs(x/Sky)**3
+    return {x,light:light.toFixed(3),place:`translate(${(X+x).toFixed(1)} ${(72+18*(x/Sky)**2).toFixed(1)})`,
+      // A post's shadow on the deck, from its foot toward us and away from the sun. at: the post, from the middle.
+      shadow:at => { const lean = (at-x)/6.5; return `M-14 0H22L${(22+lean).toFixed(1)} 40H${(lean-14).toFixed(1)}Z` }}
+  }
+  const sun = (far,now) => { const beams = Array.from({length:12},(_,k) => { const at = d => { const a = (k*30+d)*Math.PI/180; return `${(far*Math.cos(a)).toFixed()} ${(far*Math.sin(a)).toFixed()}` }
+      return `M0 0L${at(-7.5)}L${at(7.5)}Z` }).join('')
+    return `<radialGradient id="beam" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="620"><stop offset="0" stop-color="var(--at-beam-near,#d9f5ff)"/><stop offset=".6" stop-color="var(--at-beam,#7fd4f5)"/><stop offset="1" stop-color="var(--at-beam-far,#70ccf1)"/></radialGradient>
+      <radialGradient id="glow"><stop offset="0" stop-color="var(--at-glow-near,#fffbe0)" stop-opacity=".95"/><stop offset=".25" stop-color="var(--at-glow,#fff8d2)" stop-opacity=".55"/><stop offset=".6" stop-color="var(--at-glow,#fff8d2)" stop-opacity=".16"/><stop offset="1" stop-color="var(--at-glow,#fff8d2)" stop-opacity="0"/></radialGradient>
+      <g class="sun" transform="${now.place}"><g opacity="var(--at-moon,0)"><g class="moonlight" opacity="${now.light}" fill="var(--at-ray,#f8ffff)"><g class="rings">${[[62,.3],[100,.2],[152,.15],[220,.11],[308,.08]].map(([r,o]) => `<circle r="${r}" opacity="${o}"/>`).join('')}</g></g></g>
+      <g opacity="var(--at-sun,1)"><g class="sunlight" opacity="${now.light}"><path d="${beams}" fill="url(#beam)"/><circle r="400" fill="url(#glow)"/></g></g>
+      <g opacity="var(--at-sun,1)"><g fill="#ffb938">${Array.from({length:12},(_,k) => `<path transform="rotate(${k*30})" d="M-8-40L0-55L8-40Z"/>`).join('')}</g><circle r="36" fill="#ffcf3f"/><circle r="27" fill="#ffe07a"/></g><g opacity="var(--at-moon,0)"><circle r="40" fill="#5b6db4"/><path d="M14-37A40 40 0 1 0 37 14A31 31 0 1 1 14-37Z" fill="#ffe9a6"/><path d="M-37 14A40 40 0 0 0 37 14A31 31 0 0 1 -3 20A40 40 0 0 1 -37 14Z" fill="#f6d583"/></g></g>` }
+  // Clouds, and islands standing behind the farthest wave: flat shapes, pale with distance, each a light side and a darker one.
+  const cloud = '<path d="M-62 16A17 17 0 0 1-50-14A25 25 0 0 1-6-27A29 29 0 0 1 41-11A15 15 0 0 1 60 16Z" fill="var(--at-cloud,#fff)"/><path d="M-62 16A17 17 0 0 1-66 3Q-30 12 4 3T66 1A15 15 0 0 1 60 16Z" fill="var(--at-cloud-under,#d3eefa)"/>'
+  const leaf = 'M0 0Q-13-13-27-3Q-14-6 0 0Q-9-22-22-21Q-8-16 0 0Q4-21 18-22Q8-12 0 0Q14-12 27-1Q13-5 0 0Z'
+  const islands = {
+    palm:`<path d="M-78 22Q-52-3 0-5Q54-3 80 22Z" fill="var(--at-sand,#f3dfae)"/><path d="M-56 4Q-42-34-12-37Q20-36 36 3Q-10-5-56 4Z" fill="var(--at-green,#7ccb9c)"/><path d="M-12-37Q20-36 36 3L6-2Q8-24-12-37Z" fill="var(--at-green-dark,#59b18d)"/>
+      <path d="M40 4Q46-22 38-44L43-45Q53-22 48 4Z" fill="var(--at-trunk,#b98a68)"/><path transform="translate(40 -44)" d="${leaf}" fill="var(--at-leaf,#4fa583)"/>`,
+    peak:`<path d="M-72 22L-26-58L-8-33L12-49L70 22Z" fill="var(--at-rock,#9db9d6)"/><path d="M-26-58L-8-33L-14-8L-2 22H-30L-20-20ZM12-49L70 22H26L16-14Z" fill="var(--at-rock-dark,#7d9dc0)"/><path d="M-26-58L-38-37L-29-41L-23-34L-16-44Z" fill="var(--at-snow,#fff)"/><path d="M-84 22Q-58 2-30 9Q6-2 40 8Q66 4 86 22Z" fill="var(--at-foot,#6fc09a)"/>`}
+  // Where each is from the middle, how high (the high cloud hides the foot of the sun as it passes, the others go by below), how large, and how far the wind carries it in a second.
+  const drifting = [
+    {look:cloud,at:-218,y:123,size:.98,wind:5},{look:cloud,at:58,y:198,size:.6,wind:10},{look:cloud,at:262,y:232,size:.7,wind:18},
+    {look:islands.palm,at:-256,y:318,size:.9},{look:islands.peak,at:238,y:318,size:.9}]
+  // The night's stars, behind the clouds; they keep their places about the moon.
+  const starry = Array.from({length:18},(_,k) => ({at:-430+k*50,y:[34,118,64,172,92,214,46,146,26][k%9],size:[.9,.55,.7,.45][k%4],half:Sky,
+    look:'<path opacity="var(--at-stars,0)" d="M0-7L1.700-1.700L7 0L1.700 1.700L0 7L-1.700 1.700L-7 0L-1.700-1.700Z" fill="#fff3c4"/>'})).filter(({at,y}) => Math.hypot(at-210,y-75)>75)
+  drifting.unshift(...starry)
+  const driftAt = (cx,{at,y,size,wind=0,half=halfAt(y)},top,time=0) => { return `translate(${(cx+(((at+top*pace(half)+time*wind+half)%(2*half))+2*half)%(2*half)-half).toFixed(1)} ${y}) scale(${size})` }
+  // The sea, far to near: how high, where its waves start, its colour, how fast beside the islands: the ship sails on, so the near ones pass a little quicker.
+  // roll: how far its waves run by themselves in a second. Wave: from crest to crest.
+  const Wave = 178, swells = [{y:326,at:151,color:'var(--at-sea-far,#37a5d8)',run:1,roll:9},{y:353,at:107,color:'var(--at-sea,#2b93c8)',run:1.1,roll:15},{y:408,at:40,color:'var(--at-sea-near,#1f7db3)',run:1.2,roll:23}]
+  // The moon's path on the water, under it: flat strokes, wider toward us, each stretching and shrinking in its own time.
+  const strokes = [[331,0,30],[340,5,44],[350,-7,34],[361,4,58],[400,-6,60],[411,8,86],[423,-9,66],[435,5,98],[447,-4,80]]
+  const path = `<g opacity="var(--at-moon,0)"><g class="moonpath" fill="var(--at-glow,#fff8d2)">${strokes.map(([y,x,wide],k) => `<g transform="translate(${x} ${y})"><rect class="stroke" x="${-wide/2}" y="-2" width="${wide}" height="4" rx="2" opacity="${(.75-.03*k).toFixed(2)}"/></g>`).join('')}</g></g>`
+  // Now and then a fish leaps from behind the middle wave, and a few gulls cross the sky: seldom, so that the wheel stays what one looks at.
+  const fish = `<g class="fish" visibility="hidden"><path d="M-12 0L-25-9Q-20 0-25 9Z" fill="var(--at-fish-dark,#e8803a)"/><path d="M-17 0Q-3-13 16 0Q-3 13-17 0Z" fill="var(--at-fish,#ffa24f)"/><path d="M-17 0Q0 5 16 0Q-3 13-17 0Z" fill="var(--at-fish-belly,#ffd9a0)"/><path d="M-5-7Q-6-14-13-13Q-10-8-10-5Z" fill="var(--at-fish-dark,#e8803a)"/><circle cx="7" cy="-2" r="2" fill="#26304f"/></g>`
+  const flock = [[0,0,1],[-34,14,.8],[-30,-17,.7]]   // each gull: where in the flock, how large
+  const birds = `<g class="birds">${flock.map(() => '<path transform="translate(-999 0)" d="M-19-5Q-9-14 0-1Q9-14 19-5Q9-7 0 5Q-9-7-19-5Z" fill="var(--at-gull,#56789f)"/>').join('')}</g>`
+  const between = (from,to) => from+Math.random()*(to-from)
+  function visit(board,time,about) {
+    const hide = part => part.setAttribute('visibility','hidden')
+    const leap = board.leap ??= {when:3}, swimmer = board.querySelector('.fish')
+    if (time>=leap.when) {
+      if (leap.way===undefined) Object.assign(leap,{way:Math.random()<.5?-1:1,at:(Math.random()<.5?-1:1)*between(205,270),about})
+      const p = (time-leap.when)/1.2, high = 66, wide = 80
+      const x = leap.at+leap.way*(p-.5)*wide+(about-leap.about)*pace(Sea), y = 368-4*high*p*(1-p)
+      if (p>1) { hide(swimmer); board.leap = {when:time+between(6,12)} }
+      else {
+        swimmer.setAttribute('visibility','visible')
+        swimmer.setAttribute('transform',`translate(${(X+x).toFixed(1)} ${y.toFixed(1)}) scale(${leap.way} 1) rotate(${(Math.atan2(-4*high*(1-2*p),wide)*180/Math.PI).toFixed(1)})`)
+      }
+    }
+    // The gulls are always somewhere round the ship, most of the time out of view: turned away from and back to, they are still there.
+    const round = 900, on = 700-46*time+about*pace(halfAt(185)), lap = Math.floor((on+round)/(2*round))
+    const x = on-lap*2*round, y = 160+50*chance(lap+5)
+    board.querySelectorAll('.birds path').forEach((gull,k) => { const [dx,dy,size] = flock[k]
+      const beat = Math.sin(time*7+k*1.7)*(.55+.45*Math.sin(time*1.1+k))   // beats its wings a while, then glides
+      gull.setAttribute('transform',`translate(${(X+x-dx).toFixed(1)} ${(y+dy+4*Math.sin(time*1.3+k)).toFixed(1)}) scale(${size} ${(size*(.9+.3*beat)).toFixed(2)})`) })
+  }
+  // Behind the wheel, the ship's bow as on a poster: the sun and its beams, clouds, islands, the sea, the rail and the deck.
   // half: how far it is drawn to each side; top, foot: from where to where. The game's screens are wider and taller than the board.
   function deck(cx,half=300,top=0,foot=481) {
-    const bow = (half/300)**2*12, far = half+400
-    const beams = Array.from({length:12},(_,k) => { const at = d => { const a = (k*30+d)*Math.PI/180; return `${(cx+far*Math.cos(a)).toFixed()} ${(240+far*Math.sin(a)).toFixed()}` }
-      return `M${cx} 240L${at(-7.5)}L${at(7.5)}Z` }).join('')
+    const bow = (half/300)**2*12, now = sunAt(Corner)
     // Seen by whoever steers: a rail ahead, bowed a little, below the horizon, and a strip of floor at its foot. The wheel is near, so its post goes on down out of view.
     const from = y => `M${cx-half} ${y+bow}Q${cx} ${y-bow} ${cx+half} ${y+bow}V${foot}H${cx-half}Z`
     // The rail: a bar along the same bow, and posts standing under it, a dark side to each as on the wheel.
     const bar = (y,wide,color) => `<path d="M${cx-half} ${y+bow}Q${cx} ${y-bow} ${cx+half} ${y+bow}" fill="none" stroke="${color}" stroke-width="${wide}"/>`
     // Each post stands square to the bow of the deck where it is, its foot along the floor and its head along the rail.
     const post = x => { const y = 458+12*(x/300)**2, lean = Math.atan(24*x/90000)*180/Math.PI
-      return `<g transform="translate(${cx+x} ${y.toFixed(1)}) rotate(${lean.toFixed(2)})"><path d="M-14 0H22L62 40H26Z" fill="#c9946c"/><path d="M-14-80H14V0H-14Z" fill="#d2956a"/><path d="M14-80H22V0H14Z" fill="#ad7050"/></g>` }
-    const swell = (y,shift,color) => { const from = cx-half-178+shift, n = Math.ceil((2*half+356)/89)
-      return `<path d="M${from} ${y}q45-16 89 0${'t89 0'.repeat(n)}V${foot}H${from}Z" fill="${color}"/>` }
+      return `<g transform="translate(${cx+x} ${y.toFixed(1)}) rotate(${lean.toFixed(2)})"><path class="shade" data-at="${x}" d="${now.shadow(x)}" opacity="${now.light}" fill="var(--at-shade,#c08a63)"/><path d="M-14-80H14V0H-14Z" fill="var(--at-wood,#d2956a)"/><path d="M14-80H22V0H14Z" fill="var(--at-wood-dark,#ad7050)"/></g>` }
+    const swell = ({y,at,color}) => { const from = cx-half-Wave, n = Math.ceil((2*half+356)/89)
+      return `<path class="swell" transform="translate(${at})" d="M${from} ${y}q45-16 89 0${'t89 0'.repeat(n)}V${foot}H${from}Z" fill="${color}"/>` }
     const posts = [108,206,304,402].filter(x => x<half).flatMap(x => [-x,x]).sort((a,b) => a-b)
-    return `<rect x="${cx-half}" y="${top}" width="${2*half}" height="${foot-top}" fill="#5ec4ee"/><path d="${beams}" fill="#74cff3"/>
-      ${swell(326,151,'#37a5d8')}${swell(353,107,'#2b93c8')}
-      <path d="${from(451)}" fill="#dfab80"/>${posts.map(post).join('')}
-      ${bar(389,10,'#ad7050')}${bar(381,16,'#d2956a')}${bar(374,7,'#f3c797')}
-      <path d="M${cx-38} 250H${cx+38}L${cx+58} 481V${foot}H${cx-58}V481Z" fill="#b57653"/><path d="M${cx+20} 250H${cx+38}L${cx+58} 481V${foot}H${cx+31}V481Z" fill="#965b44"/>
+    return `<rect x="${cx-half}" y="${top}" width="${2*half}" height="${foot-top}" fill="var(--at-sky,#5ec4ee)"/>${sun(2*half+600,now)}${drifting.map(d => `<g class="drift" transform="${driftAt(cx,d,0)}">${d.look}</g>`).join('')}${birds}
+      ${swell(swells[0])}${fish}${swells.slice(1).map(swell).join('')}${path}
+      <path d="${from(451)}" fill="var(--at-floor,#dfab80)"/>${posts.map(post).join('')}
+      ${bar(389,10,'var(--at-wood-dark,#ad7050)')}${bar(381,16,'var(--at-wood,#d2956a)')}${bar(374,7,'var(--at-wood-lit,#f3c797)')}
+      <path d="M${cx-38} 250H${cx+38}L${cx+58} 481V${foot}H${cx-58}V481Z" fill="var(--at-mast,#b57653)"/><path d="M${cx+20} 250H${cx+38}L${cx+58} 481V${foot}H${cx+31}V481Z" fill="var(--at-mast-dark,#965b44)"/>
       <clipPath id="post"><path d="M${cx-38} 250H${cx+38}L${cx+58} 481V${foot}H${cx-58}V481Z"/></clipPath><g clip-path="url(#post)" fill="none" stroke="#6b3a35" opacity=".3"><circle cx="${cx+10}" cy="258" r="71" fill="#6b3a35" stroke="none"/><circle cx="${cx+10}" cy="258" r="163" stroke-width="34"/></g>`
   }
   // Coasts inked on the chart: where, how far across, the seed of the shape. Fine lines only, like the compass.
@@ -121,21 +229,71 @@ const stageWheel = (() => {
   const side = is => is==='shut' ? '#7d83a4' : '#bcb8c0'
   // looks[s]: how each stage of chapter c stands; won[s]: its stars. turn() then sets which one is at the top.
   const wheel = (c,looks,won) => `<g transform="translate(${X} ${Y})">
-    ${Array.from({length:Deep},(_,k) => 1-k/Deep).map(t => `<g transform="translate(${(4*t).toFixed(2)} ${(6*t).toFixed(2)})">${wood('#e0954a')}${each(s => `<circle class="edge" r="${Knob}" fill="${side(looks[s])}"/>`)}</g>`).join('')}${wood('#ffc566')}
+    ${Array.from({length:Deep},(_,k) => 1-k/Deep).map(t => `<g transform="translate(${(4*t).toFixed(2)} ${(6*t).toFixed(2)})">${wood('var(--at-wheel-dark,#e0954a)')}${each(s => `<circle class="edge" r="${Knob}" fill="${side(looks[s])}"/>`)}</g>`).join('')}${wood('var(--at-wheel,#ffc566)')}
     ${each(s => `<g class="knob" data-stage="${s}">${knob(c,s,looks[s],won[s])}</g>`)}
     <g data-stage="${Ring}">${hub(c,looks[Ring],won[Ring])}</g></g>`
+  // Clouds and waves: where the ship's turning puts them, and what wind and sea have carried them since on top of it.
+  function blow(board) {
+    const time = board.time || 0, about = board.top-board.dawn
+    board.querySelectorAll('.drift').forEach((g,k) => g.setAttribute('transform',driftAt(X,drifting[k],about,time)))
+    visit(board,time,about)
+    board.querySelectorAll('.stroke').forEach((g,k) => g.setAttribute('transform',`scale(${(.78+.3*Math.sin(time*(1.3+.13*k)+2.3*k)).toFixed(3)} 1)`))
+    board.querySelector('.rings').setAttribute('transform',`scale(${(1+.035*Math.sin(time*.9)).toFixed(4)})`)
+    // Past a whole wave the sea starts over, unseen. Each layer heaves a little too, in its own time.
+    board.querySelectorAll('.swell').forEach((g,k) => { const {at,run,roll} = swells[k]
+      g.setAttribute('transform',`translate(${(((at+about*run*pace(Sea)+time*roll)%Wave+Wave)%Wave).toFixed(2)} ${(2.5*Math.sin(time*(1.1+.25*k)+2*k)).toFixed(2)})`) })
+  }
+  // The next chapter's board takes over the sky of the one before it, as it stood.
+  function follow(board,before,top) {
+    if (before?.dawn===undefined) return
+    Object.assign(board,{look:before.look,time:before.time,leap:before.leap,dawn:top-(before.top-before.dawn)})
+  }
+  // Keeps them going for as long as the board is on the page.
+  function sail(board) {
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return
+    const start = performance.now()-1000*(board.time || 0)
+    requestAnimationFrame(function step(now) {
+      if (!board.isConnected) return
+      board.time = Math.max(0,now-start)/1000
+      blow(board)
+      requestAnimationFrame(step)
+    })
+  }
   // Puts stage top (a fraction, on the way between two) at the top; the handles turn with the wheel, their words stay upright.
+  // The arrow goes along over its own stage.
   function turn(board,top) {
+    board.top = top
+    board.dawn ??= top
+    const sky = sunAt((((Corner+(top-board.dawn)/Ring)%1)+1)%1), set = (part,name,value) => board.querySelector(part).setAttribute(name,value)
+    set('.sun','transform',sky.place)
+    set('.sunlight','opacity',sky.light)
+    set('.moonlight','opacity',sky.light)
+    set('.moonpath','opacity',sky.light)
+    set('.moonpath','transform',`translate(${(X+sky.x).toFixed(1)} 0)`)
+    board.querySelectorAll('.shade').forEach(g => { g.setAttribute('d',sky.shadow(+g.dataset.at)); g.setAttribute('opacity',sky.light) })
+    blow(board)
     const at = (s,half=0) => (s+half-top)*Notch
     board.querySelectorAll('.spoke').forEach((g,s) => g.setAttribute('transform',`rotate(${at(s)})`))
     for (const kind of ['.edge','.knob']) board.querySelectorAll(kind).forEach((g,s) => {
       const a = (at(s)-90)*Math.PI/180
       g.setAttribute('transform',`translate(${Out*Math.cos(a)} ${Out*Math.sin(a)})`)
     })
+    const pointer = board.querySelector('[data-over]')
+    if (pointer) {
+      const a = (at(+pointer.dataset.over)-90)*Math.PI/180
+      pointer.setAttribute('x',X+Out*Math.cos(a)-25)
+      pointer.setAttribute('y',Y+Out*Math.sin(a)-Knob-52)
+    }
   }
-  const stageArrow = s => s===Ring ? arrow(X,Y-Hub+8) : arrow(X,Y-Out-Knob+6)
+  // Where a pointer is about the wheel: its angle in notches, and whether it is on the band one can take hold of, from the boss's edge out to the handles' ends.
+  function grip(board,event) {
+    const p = new DOMPoint(event.clientX,event.clientY).matrixTransform(board.getScreenCTM().inverse()), x = p.x-X, y = p.y-Y
+    const far = Math.hypot(x,y)
+    return {at:Math.atan2(y,x)*180/Math.PI/Notch,held:far>Hub+7 && far<Out+Knob+30}
+  }
+  const stageArrow = s => s===Ring ? arrow(X,Y-Hub+8) : arrow(X,Y-Out-Knob+6,`data-over="${s}"`)
   const chapterArrow = c => { const [x,y] = stampAt(c); return arrow(x,y-52) }
   // What the game takes as pictures (Tools/Mockup/ui_icons.mjs).
   const art = {symbols,symbol,colors,isles,compass,deck,stampAt}
-  return {art,Ring,Step,tall,sheet,ground,chapterStamp,stampIcon,bossIcon,wheel,knob,side,hub,turn,stageArrow,chapterArrow}
+  return {art,Ring,Step,tall,sheet,ground,chapterStamp,stampIcon,bossIcon,wheel,knob,side,hub,turn,sail,follow,light,scenes,grip,stageArrow,chapterArrow}
 })()

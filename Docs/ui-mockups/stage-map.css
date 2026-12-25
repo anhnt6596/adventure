@@ -76,3 +76,7 @@ i.admiral img {width:42px;height:42px}
 .loot-sheet .prizes {position:static;gap:16px}
 .loot-sheet .b {width:170px}
 @media (prefers-reduced-motion:reduce) {.map *,.map .sheet {animation-duration:.01s!important;animation-iteration-count:1!important}}
+/* The ship's wheel turns by hand. */
+.map > .board { touch-action:none; user-select:none }
+.map > .board.grip { cursor:grab }
+.map > .board.held { cursor:grabbing }

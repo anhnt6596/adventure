@@ -52,6 +52,7 @@
       stageWheel.chapterStamp(i,{hidden:i>=shown,picked:i===c,sum:total(i)})).join('')
     const scrolled = root.querySelector('.chapters')?.scrollTop
     const tall = stageWheel.tall(Math.min(chapters.length,Math.max(shown,stars.length)+1))
+    const before = root.querySelector('.map > .board')
     root.className = 'stage map'
     const screen = [menu,...root.querySelectorAll('.quick-nav')]
     root.innerHTML = `<svg class="board" viewBox="0 0 960 481">${stageWheel.ground()}${stageWheel.wheel(c,looks,stars[c])}</svg>
@@ -65,9 +66,35 @@
     enableDragScroll(list)
     // Where it was, but never with the picked chapter out of sight.
     list.scrollTop = Math.min(stageWheel.Step*c,Math.max(stageWheel.Step*(c-2),scrolled ?? stageWheel.Step*(c-1)))
-    stageWheel.turn(board,Math.max(0,opened ? now : now-1))
+    const top = Math.max(0,opened ? now : now-1)
+    stageWheel.follow(board,before,top)
+    stageWheel.light(board,c)
+    stageWheel.turn(board,top)
+    stageWheel.sail(board)
     if (opened && now>=0) board.insertAdjacentHTML('beforeend',stageWheel.stageArrow(now))
     return board
+  }
+  let spin = 0   // the turn under way; a newer one takes over
+  // Turns the wheel to a stage the short way round, a little past it and back. False when something else took over.
+  async function turnTo(board,to,time,back,during) {
+    const mine = ++spin, from = board.top, start = performance.now()
+    for (let k=0; k<1;) {
+      await new Promise(requestAnimationFrame)
+      if (mine!==spin || !board.isConnected) return false
+      k = Math.min(1,(performance.now()-start)/time)
+      const p = k-1
+      stageWheel.turn(board,from+(to-from)*(1+(back+1)*p*p*p+back*p*p))
+      during?.(k)
+    }
+    return true
+  }
+  // A stage tapped comes up to the top, then its popup opens. The boss is in the middle: nothing to turn.
+  async function pickStage(s,id) {
+    const board = root.querySelector('.board'), ring = stageWheel.Ring
+    const way = s===ring ? 0 : (((s-board.top)%ring)+ring*1.5)%ring-ring/2
+    if (Math.abs(way)<.01) spin++
+    else if (!await turnTo(board,board.top+way,260+45*Math.abs(way),1.1)) return
+    openStage(id)
   }
   // A stage just opened: the wheel turns a notch, bringing it to the top under the arrow.
   async function revealStage() {
@@ -84,18 +111,11 @@
       handle.innerHTML = look
     }
     let lit
-    const start = performance.now(), Time = 900
-    for (let k=0; k<1;) {
-      await new Promise(requestAnimationFrame)
-      if (!board.isConnected) return
-      k = Math.min(1,(performance.now()-start)/Time)
-      const back = 1.4, p = k-1
-      stageWheel.turn(board,now-1+1+(back+1)*p*p*p+back*p*p)   // a little past the notch, then settles
-      if (k>.6) lit ??= light()
-    }
-    await lit
+    await turnTo(board,now,900,1.4,k => { if (k>.6) lit ??= light() })
+    await (lit ?? light())
     if (!board.isConnected) return
     board.insertAdjacentHTML('beforeend',stageWheel.stageArrow(now))
+    stageWheel.turn(board,board.top)
   }
   // A chapter just opened: its stamp lands where the "?" was, the arrow points at it.
   async function revealChapter() {
@@ -228,7 +248,45 @@
     else location.href = (page==='back'?'lobby':page)+'.html?skin='+(document.documentElement.dataset.skin||'c')
   }
 
+  // The wheel turned by hand: it follows the pointer round, and let go, the nearest stage comes to the top. A tap is still a tap.
+  let hold = null, steered = false
+  root.addEventListener('pointerdown',event => {
+    const board = event.target.closest('.board')
+    if (hold || event.button || !board || board!==root.querySelector('.board')) return
+    steered = false
+    const {at,held} = stageWheel.grip(board,event)
+    if (held) hold = {board,id:event.pointerId,x:event.clientX,y:event.clientY,at}
+  })
+  root.addEventListener('pointermove',event => {
+    if (hold?.id!==event.pointerId) {
+      const board = event.target.closest?.('.board')
+      if (!hold && board && board===root.querySelector('.board')) board.classList.toggle('grip',stageWheel.grip(board,event).held)
+      return
+    }
+    const {board} = hold
+    if (!steered) {
+      if (Math.hypot(event.clientX-hold.x,event.clientY-hold.y)<6) return
+      steered = true
+      spin++   // the hand takes over from any turn under way
+      board.setPointerCapture(event.pointerId)
+      board.classList.add('held')
+    }
+    const {at} = stageWheel.grip(board,event), ring = stageWheel.Ring
+    const step = (((at-hold.at)%ring)+ring*1.5)%ring-ring/2   // over the seam at half a turn
+    hold.at = at
+    stageWheel.turn(board,board.top-step)
+  })
+  for (const over of ['pointerup','pointercancel']) window.addEventListener(over,event => {
+    if (hold?.id!==event.pointerId) return
+    const {board} = hold
+    hold = null
+    board.classList.remove('held')
+    if (steered) turnTo(board,Math.round(board.top),260,1.1)
+  })
+  root.addEventListener('dragstart',event => event.preventDefault())
+
   root.addEventListener('click',event => {
+    if (steered) { steered = false; return }   // the end of a turn by hand, not a tap
     if (event.target.closest('[data-refill]')) return refill()
     if (event.target.closest('.cornerback')) return leave(wanted?'back':'lobby')
     const stamp = event.target.closest('[data-chapter]')
@@ -239,7 +297,7 @@
       else draw(c)
     } else if (handle) {
       const id = (chapter+1)+'-'+(+handle.dataset.stage+1)
-      if (stageData.open(id)) openStage(id)
+      if (stageData.open(id)) pickStage(+handle.dataset.stage,id)
       else toast(text('Thắng màn trước để mở','Win the stage before it'))
     }
   })
