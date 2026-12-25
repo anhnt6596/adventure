@@ -62,6 +62,9 @@ public class Hand
     public float CooldownFraction(int slot) =>
         _spent.Contains(slot) ? 1f : slot >= 0 && slot < _cooldown.Count && _span[slot] > 0f ? _cooldown[slot] / _span[slot] : 0f;
 
+    // Played for good (Play, once).
+    public bool Spent(int slot) => _spent.Contains(slot);
+
     public bool Ready(int slot) => Get(slot) != null && !_spent.Contains(slot) && CooldownLeft(slot) <= 0f;
 
     // Every card waits this long, before the match begins: seen counting down on it as a cooldown is.

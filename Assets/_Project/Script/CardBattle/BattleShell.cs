@@ -20,10 +20,13 @@ public class BattleShell : MonoBehaviour
     Transform _ball;
     LineRenderer _ring;
     ILobberView _look;
+    System.Action<Vector3, float> _shown;
 
-    // look: dresses the shell and shows its burst in place of the plain ball and ring.
+    // look: dresses the shell and shows its burst in place of the plain ball and ring. shown: shows the burst of a plain ball,
+    // given its spot and radius, in place of the ring.
     public static void Launch(Vector3 from, Vector3 to, float flightTime, float damage, float radius, int team, Color color,
-                              object source, ILobberView look = null, bool hitsAir = false)
+                              object source, ILobberView look = null, bool hitsAir = false,
+                              System.Action<Vector3, float> shown = null)
     {
         to.y = 0f;
         var s = Pool.Take(out bool fresh, look?.GetType());
@@ -38,6 +41,7 @@ public class BattleShell : MonoBehaviour
         s._team = team;
         s._source = source;
         s._look = look;
+        s._shown = shown;
         s._time = 0f;
         s._burst = -1f;
         s.transform.position = from;
@@ -71,6 +75,7 @@ public class BattleShell : MonoBehaviour
             if (_burst < 1f) return;
             var look = _look?.GetType();
             _look = null;
+            _shown = null;
             _source = null;
             Pool.Rest(this, look);
             return;
@@ -91,6 +96,7 @@ public class BattleShell : MonoBehaviour
         _burst = 0f;
         _ball.gameObject.SetActive(false);
         if (_look != null) _look.Burst(_to, _radius);
+        else if (_shown != null) _shown(_to, _radius);
         else
         {
             _ring.transform.position = _to + Vector3.up * 0.05f;

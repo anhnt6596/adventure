@@ -82,7 +82,7 @@ public static class CardPortrait
             bounds = Framed(parent, LifeFrame);
             return true;
         }
-        if (card.kind == CardKind.Troop && card.troop.playerFigure != TroopFigure.Capsule)
+        if (card.kind is CardKind.Troop or CardKind.Haggler && card.troop.playerFigure != TroopFigure.Capsule)
         {
             BlockFigure.Create(card.troop.playerFigure, parent, ModelScales.Of(card.troop.playerFigure));
             bounds = Framed(parent, LifeFrame);
@@ -141,6 +141,7 @@ public static class CardPortrait
         {
             case CardKind.Troop:
             case CardKind.Hounds:
+            case CardKind.Haggler:
                 return card.troop.playerFigure == TroopFigure.Capsule ? (Setup?)null : Figure(card.troop.playerFigure);
             case CardKind.Shooter:
                 return Figure(TroopFigure.PeaDog);

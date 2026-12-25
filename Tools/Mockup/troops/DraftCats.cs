@@ -4,30 +4,21 @@ using UnityEngine;
 
 namespace Mockup;
 
-// Draft cats: the two behind shields, and the assassin.
+// Draft cats: the one behind a shield, and the assassin.
 
-// One cat's build with two shields, each to be told from afar by its outline: a cupboard door with its knob still on,
-// and a tower of bright steel with a knight behind it.
+// A cat behind a cupboard door, its knob still on. The one in steel is in the game (ShieldSteelCat).
 sealed class ShieldCat : Actor
 {
-    public enum Make { Wood, Steel }
-    readonly Make _make;
-    public ShieldCat(Make make) => _make = make;
-
     static readonly Color White = new Color(0.93f, 0.91f, 0.86f), Pink = new Color(1f, 0.45f, 0.5f), Ink = new Color(0.02f, 0.018f, 0.02f);
     static readonly Color Wood = new Color(0.5f, 0.23f, 0.075f), WoodDark = new Color(0.27f, 0.11f, 0.035f), Brass = new Color(0.95f, 0.58f, 0.1f);
-    static readonly Color Steel = new Color(0.62f, 0.69f, 0.78f), SteelDark = new Color(0.27f, 0.32f, 0.4f), Blue = new Color(0.03f, 0.12f, 0.5f);
-    static readonly Color Spark = new Color(1f, 0.8f, 0.3f);
 
     static void B(BlockFigure f, Transform on, float x, float y, float z, float w, float h, float d, Color c, float rz = 0f) =>
         f.Box(on, V(x, y, z), V(w, h, d), c, V(0f, 0f, rz), shadow: Mathf.Min(w, Mathf.Min(h, d)) > 0.025f);
 
     protected override void Lay(BlockFigure f)
     {
-        Color fur = _make == Make.Wood ? new Color(0.88f, 0.4f, 0.09f) : White;
-        Color cloth = _make == Make.Wood ? new Color(0.55f, 0.42f, 0.24f) : Steel;
-        f.Frame(legs: _make == Make.Steel ? SteelDark : fur, feet: White, torso: cloth, sleeves: _make == Make.Steel ? SteelDark : fur, paws: White,
-            girth: _make == Make.Wood ? 1f : 1.12f, paw: 1.32f);
+        Color fur = new Color(0.88f, 0.4f, 0.09f), cloth = new Color(0.55f, 0.42f, 0.24f);
+        f.Frame(legs: fur, feet: White, torso: cloth, sleeves: fur, paws: White, paw: 1.32f);
         f.Tail = f.Pivot("Tail", f.Torso, V(0f, 0.06f, -0.14f));
         B(f, f.Tail, 0f, 0f, -0.09f, 0.07f, 0.07f, 0.19f, fur);
         B(f, f.Tail, 0f, 0.13f, -0.15f, 0.065f, 0.23f, 0.065f, fur);
@@ -35,7 +26,7 @@ sealed class ShieldCat : Actor
         B(f, head, 0f, 0.18f, 0.01f, 0.48f, 0.36f, 0.4f, fur);
         for (int s = -1; s <= 1; s += 2)
         {
-            B(f, head, s * 0.115f, 0.215f, 0.215f, 0.1f, 0.1f, 0.02f, _make == Make.Steel ? new Color(0.2f, 0.65f, 1f) : new Color(0.75f, 0.95f, 0.2f));
+            B(f, head, s * 0.115f, 0.215f, 0.215f, 0.1f, 0.1f, 0.02f, new Color(0.75f, 0.95f, 0.2f));
             B(f, head, s * 0.112f, 0.215f, 0.224f, 0.036f, 0.085f, 0.018f, Ink);
             var ear = f.Pivot("Ear", head, V(s * 0.155f, 0.35f, -0.02f));
             B(f, ear, 0f, 0.045f, 0f, 0.13f, 0.1f, 0.09f, fur);
@@ -47,38 +38,17 @@ sealed class ShieldCat : Actor
         LeftGrip();
         f.ArmL.localScale = V(1f, 1.25f, 1f);
         var shield = f.Pivot("Shield", GripL, V(0.13f, -0.1f, 0.13f));
-        switch (_make)
+        B(f, shield, 0f, 0f, 0f, 0.46f, 0.58f, 0.05f, Wood);
+        foreach (float y in new[] { -0.135f, 0.135f })
         {
-            case Make.Wood:
-                B(f, shield, 0f, 0f, 0f, 0.46f, 0.58f, 0.05f, Wood);
-                foreach (float y in new[] { -0.135f, 0.135f })
-                {
-                    B(f, shield, 0f, y, 0.022f, 0.34f, 0.2f, 0.018f, WoodDark);
-                    B(f, shield, 0f, y, 0.028f, 0.27f, 0.13f, 0.024f, Wood);
-                }
-                B(f, shield, 0.185f, 0f, 0.055f, 0.07f, 0.07f, 0.07f, Brass);
-                foreach (float y in new[] { -0.19f, 0.19f }) B(f, shield, -0.235f, y, 0f, 0.035f, 0.09f, 0.07f, Brass);   // its hinges
-                B(f, f.Grip, 0f, 0.01f, 0f, 0.05f, 0.14f, 0.05f, WoodDark);   // a rolling pin
-                B(f, f.Grip, 0f, -0.21f, 0f, 0.12f, 0.3f, 0.12f, new Color(0.75f, 0.45f, 0.2f));
-                B(f, f.Grip, 0f, -0.395f, 0f, 0.05f, 0.08f, 0.05f, WoodDark);
-                break;
-            default:
-                B(f, shield, 0f, 0f, 0f, 0.5f, 0.68f, 0.05f, Steel);
-                B(f, shield, 0f, 0.365f, 0f, 0.32f, 0.07f, 0.048f, Steel);
-                B(f, shield, 0f, 0.01f, 0.018f, 0.39f, 0.57f, 0.03f, Blue);
-                B(f, shield, 0f, 0.01f, 0.026f, 0.07f, 0.59f, 0.04f, Steel);
-                B(f, shield, 0f, 0.09f, 0.028f, 0.41f, 0.07f, 0.044f, Steel);
-                B(f, shield, 0f, 0.09f, 0.05f, 0.13f, 0.13f, 0.04f, Brass);
-                foreach (int s in new[] { -1, 1 }) B(f, shield, s * 0.16f, -0.345f, 0f, 0.05f, 0.06f, 0.04f, SteelDark);
-                B(f, head, 0f, 0.33f, -0.005f, 0.52f, 0.13f, 0.45f, Steel);   // the helm, open at the face
-                B(f, head, 0f, 0.13f, -0.09f, 0.515f, 0.32f, 0.27f, Steel);
-                B(f, head, 0f, 0.44f, -0.06f, 0.08f, 0.13f, 0.4f, Blue);
-                foreach (var arm in new[] { f.ArmL, f.ArmR }) B(f, arm, 0f, 0.005f, 0f, 0.18f, 0.09f, 0.21f, Steel);
-                B(f, f.Grip, 0f, 0.01f, 0f, 0.05f, 0.14f, 0.05f, Blue);
-                B(f, f.Grip, 0f, -0.075f, 0f, 0.19f, 0.035f, 0.06f, Brass);
-                B(f, f.Grip, 0f, -0.28f, 0f, 0.075f, 0.38f, 0.026f, Steel);
-                break;
+            B(f, shield, 0f, y, 0.022f, 0.34f, 0.2f, 0.018f, WoodDark);
+            B(f, shield, 0f, y, 0.028f, 0.27f, 0.13f, 0.024f, Wood);
         }
+        B(f, shield, 0.185f, 0f, 0.055f, 0.07f, 0.07f, 0.07f, Brass);
+        foreach (float y in new[] { -0.19f, 0.19f }) B(f, shield, -0.235f, y, 0f, 0.035f, 0.09f, 0.07f, Brass);   // its hinges
+        B(f, f.Grip, 0f, 0.01f, 0f, 0.05f, 0.14f, 0.05f, WoodDark);   // a rolling pin
+        B(f, f.Grip, 0f, -0.21f, 0f, 0.12f, 0.3f, 0.12f, new Color(0.75f, 0.45f, 0.2f));
+        B(f, f.Grip, 0f, -0.395f, 0f, 0.05f, 0.08f, 0.05f, WoodDark);
 
         Rest = Rest with { R = V(-20f, 0f, 20f), HR = V(-128f, 22f), L = V(-78f, 26f), HL = V(0f, 6f), Head = V(4f) };
         Stride = Rest with { Torso = V(4f), Head = V(0f) };
@@ -96,20 +66,8 @@ sealed class ShieldCat : Actor
         }, (0.36f, () =>
         {
             Vector3 at = GripL.TransformPoint(V(0.13f, -0.02f, 0.2f));
-            BossFx.Burst(at, 9, 0.045f, _make == Make.Wood ? new Color(0.75f, 0.45f, 0.2f) : Spark, 1.7f, 0.3f, 4f);
+            BossFx.Burst(at, 9, 0.045f, new Color(0.75f, 0.45f, 0.2f), 1.7f, 0.3f, 4f);
             BossFx.Ring(new Vector3(at.x, 0.02f, at.z), 0.22f, White);
-        }));
-        // Steel only: the shield driven into the ground, and he sits tight behind it.
-        K dug = Rest with { L = V(-62f, 26f), HL = V(0f, 4f), Torso = V(8f), Head = V(-2f), Low = 0.075f, LegL = -34f, LegR = 34f };
-        Define("Plant", new[]
-        {
-            Rest, Rest with { T = 0.4f, L = V(-118f, 22f), HL = V(-6f, 4f), Torso = V(-10f), At = V(0f, 0.05f) },
-            dug with { T = 0.52f, Snap = true }, dug with { T = 1.9f }, Rest with { T = 2.3f },
-        }, (0.5f, () =>
-        {
-            Vector3 at = GripL.TransformPoint(V(0.13f, -0.3f, 0.13f)); at.y = 0.03f;
-            BossFx.Ring(at, 0.55f, Steel);
-            BossFx.Burst(at, 10, 0.07f, new Color(0.4f, 0.28f, 0.14f), 1.5f, 0.35f, 5f);
         }));
     }
 }

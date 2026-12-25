@@ -636,7 +636,12 @@ const Cell = 1.2, Cols = 5;
   // It runs on into the island by one square, where its rails end in two posts. Its feet are all as long, past the
   // deepest seabed of any island: what is too long stands in the sand.
   const In = Cell, Foot = WaterY - OpenDepth - 0.3, Cap = [0.74, 0.755, 0.77];
-  part(span, [x, -0.055, (z0 + z1 + In) / 2], [2 * Half, 0.12, L + In], StoneDark);
+  // Everyone stands at 0: that is where the stones' tops are, and the bed they lie in is a little under it. Ashore the
+  // ground itself is at 0, so there bed and paving lie as thin on it as they can.
+  const Bed = -0.035;
+  part(span, [x, (Bed - 0.115) / 2, (z0 + z1) / 2], [2 * Half, Bed + 0.115, L], StoneDark);
+  const Over = 0.06;   // the grass hangs over the shore by a little less
+  part(span, [x, -0.055, z1 + (In - Over) / 2], [2 * Half, 0.12, In + Over], StoneDark);
   part(span, [x, -0.225, (z0 + z1 + In) / 2], [2 * Half + 0.4, 0.33, L + In], StoneDark);
   // The ledge the ship's plank comes down on: past the deck's end, lower by the plank's thickness.
   part(span, [x, -0.2675, z0 - 0.1], [2 * Half + 0.4, 0.245, 0.2], StoneDark);
@@ -667,9 +672,9 @@ const Cell = 1.2, Cols = 5;
   let seed = 11;
   const rn = () => (seed = seed * 16807 % 2147483647) / 2147483647, rr = (a, b) => a + (b - a) * rn();
   const pos = [], col = [];
-  // corners: round the block; cut: how much is off each of them, one length for either side; up: its height; worn: its
-  // edge is worn down, by this share of the way to its middle.
-  const block = (corners, cut, up, worn, c) => {
+  // corners: round the block; cut: how much is off each of them, one length for either side; up: its top; foot: its
+  // bottom; worn: its edge is worn down, by this share of the way to its middle.
+  const block = (corners, cut, up, foot, worn, c) => {
     const cx = corners.reduce((s, p) => s + p[0], 0) / 4, cz = corners.reduce((s, p) => s + p[1], 0) / 4, P = [];
     corners.forEach((p, i) => {
       const to = (q, d) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [p[0] + (q[0] - p[0]) * d / l, p[1] + (q[1] - p[1]) * d / l]; };
@@ -681,8 +686,8 @@ const Cell = 1.2, Cols = 5;
       const out = side ? n[0] * ((a[0] + b[0]) / 2 - cx) + n[2] * ((a[2] + b[2]) / 2 - cz) : n[1];
       for (const p of out < 0 ? [a, d, b] : [a, b, d]) { pos.push(...p); col.push(...c.map(w => w * k)); }
     };
-    const rim = worn ? up - 0.022 : up;
-    const B = P.map(p => [p[0], -0.01, p[1]]), M = P.map(p => [p[0], rim, p[1]]);
+    const rim = worn ? up - 0.012 : up;
+    const B = P.map(p => [p[0], foot, p[1]]), M = P.map(p => [p[0], rim, p[1]]);
     const T = worn ? P.map(p => [p[0] + (cx - p[0]) * worn, up, p[1] + (cz - p[1]) * worn]) : M;
     for (let i = 0; i < P.length; i++) {
       const j = (i + 1) % P.length;
@@ -699,12 +704,12 @@ const Cell = 1.2, Cols = 5;
     const za = z0 + r * Cell + 0.03, zb = z0 + (r + 1) * Cell - 0.03;
     const corners = [[x0, za], [x1, za], [x1, zb], [x0, zb]].map(p => [p[0] + rr(-0.03, 0.03), p[1] + rr(-0.03, 0.03)]);
     const cut = corners.map(() => { const e = rn() < 0.2 ? rr(0.2, 0.27) : rr(0.07, 0.15); return [e, e * rr(0.7, 1.3)]; });
-    block(corners, cut, rr(0.045, 0.065), 0.05, Greys[rn() * 4 | 0]);
+    block(corners, cut, rr(-0.008, 0), Bed - 0.01, 0.05, Greys[rn() * 4 | 0]);
   }
   // On the shore, paving in the same squares, flat on top, some of it cracked across.
   const Pave = [0.76, 0.775, 0.79], tone = k => Pave.map(v => v * k), shift = (s, n) => (hash(s, n) - 0.5) * 0.1;
   const slab = (corners, k, e) => block(corners.map(p => [left + p[0], z1 + p[1]]), corners.map(() => [e, e]),
-    0.03 + 0.016 * hash(Math.round(corners[0][0] * 31), Math.round(corners[0][1] * 17)), 0, tone(k));
+    0.014 + 0.006 * hash(Math.round(corners[0][0] * 31), Math.round(corners[0][1] * 17)), -0.01, 0, tone(k));
   for (let i = 0; i < 3; i++) for (let k = 0; k < Cols; k++) {
     const s = i * 11 + k * 3, x0 = k * Cell + 0.045 - (k ? 0 : 0.12), x1 = (k + 1) * Cell - 0.045 + (k === Cols - 1 ? 0.12 : 0);
     const za = i * Cell + 0.03, zb = (i + 1) * Cell - 0.11, shade = 0.87 + 0.13 * hash(s, 41);

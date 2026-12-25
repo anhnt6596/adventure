@@ -17,6 +17,10 @@ public static class Kit
     // A screen's style sheet, by its name in Resources/Styles.
     public static StyleSheet Style(string name) => AssetService.Get<StyleSheet>("Styles/" + name);
 
+    // For schedule.Every, whatever moves by itself: a step on each frame drawn. A frame's own length would now and then find
+    // one a hair short, skip it, and the motion would stutter.
+    public const long EachFrame = 1;
+
     // Every scrolling list: swiped with a finger or the mouse, with no bar.
     public static DragScrollManipulator Swipe(ScrollView view)
     {
@@ -76,6 +80,16 @@ public static class Kit
         b.AddToClassList(RoleClasses[(int)role]);
     }
 
+    // What a button says that works so many times a day: its action and the turns left; with none left, when they return.
+    public static string Turns(string action, int left, int most) => left > 0 ? $"{action} {left}/{most}" : ResetsIn();
+
+    // The time to midnight, when every daily count starts again.
+    public static string ResetsIn()
+    {
+        var now = System.DateTime.Now;
+        return L.Text("goals.reset", (now.Date.AddDays(1) - now).ToString(@"hh\:mm\:ss"));
+    }
+
     // The label, then the darker price box with the currency icon and the amount, red when the player is short.
     public static void Price(Button b, string label, string iconClass, int amount, bool shortOf)
     {
@@ -105,46 +119,43 @@ public static class Kit
         new InviteSweep(b);
     }
 
+    // Both are parts laid over the face, moved and faded only: the button itself is never drawn anew for them, and one made
+    // or pressed in the middle of a flush keeps its own colour.
     sealed class InviteSweep
     {
         const float Period = 1.76f;
-        static readonly Color Peak = new Color32(124, 236, 106, 255);
 
-        readonly VisualElement _button, _shine;
-        Color _face;
-        bool _flushing;
+        readonly VisualElement _button, _flush, _shine;
 
         public InviteSweep(VisualElement button)
         {
             _button = button;
             button.AddToClassList("btn--invite");
-            _shine = new VisualElement { pickingMode = PickingMode.Ignore };
-            _shine.AddToClassList("btn__shine");
+            _shine = Part("btn__shine");
             _shine.style.backgroundImage = new StyleBackground(Shine);
-            button.Insert(0, _shine);
-            button.schedule.Execute(Tick).Every(16);
+            _flush = Part("btn__flush");
+            Tick();
+            button.schedule.Execute(Tick).Every(EachFrame);
+        }
+
+        VisualElement Part(string cls)
+        {
+            var part = new VisualElement { pickingMode = PickingMode.Ignore, usageHints = UsageHints.DynamicTransform };
+            part.AddToClassList(cls);
+            _button.Insert(0, part);
+            return part;
         }
 
         void Tick()
         {
-            bool active = _button.enabledInHierarchy && !_button.ClassListContains("btn--price");
-            float p = active ? Time.realtimeSinceStartup % Period / Period : 0f;
             float width = _button.resolvedStyle.width;
-            float x = Mathf.Lerp(-160f, width + 160f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3125f, 0.8125f, p)));
-            _shine.style.translate = new Translate(x, 0f);
-
-            float k = p < 0.25f ? 0f
-                : p < 0.5625f ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.25f, 0.5625f, p))
+            bool active = width > 0f && _button.enabledInHierarchy && !_button.ClassListContains("btn--price");
+            float p = active ? Mathf.Repeat(Time.unscaledTime, Period) / Period : 0f;
+            float across = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3125f, 0.8125f, p));
+            _shine.style.translate = new Translate(active ? Mathf.Lerp(-160f, width + 160f, across) : -160f, 0f);
+            _flush.style.opacity = p < 0.5625f
+                ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.25f, 0.5625f, p))
                 : Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(0.5625f, 1f, p));
-            if (k <= 0f)
-            {
-                if (_flushing) _button.style.backgroundColor = StyleKeyword.Null;
-                _flushing = false;
-                return;
-            }
-            if (!_flushing) _face = _button.resolvedStyle.backgroundColor;
-            _flushing = true;
-            _button.style.backgroundColor = Color.Lerp(_face, Peak, k);
         }
     }
 

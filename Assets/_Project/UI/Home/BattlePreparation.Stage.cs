@@ -118,7 +118,7 @@ sealed partial class BattlePreparation
             }
         }
         Rock();
-        _rock = schedule.Execute(Rock).Every(33);
+        _rock = schedule.Execute(Rock).Every(Kit.EachFrame);
     }
 
     void ReleaseStudio()

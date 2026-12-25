@@ -16,7 +16,12 @@ public static class DeathBlast
     {
         at.y = 0f;
         Harm.Area(at, radius, team, damage, kind, null, hitsAir);
+        Show(at, radius);
+    }
 
+    // The look of it alone.
+    public static void Show(Vector3 at, float radius)
+    {
         BlastMark.Show(at, radius, Fire);
 
         // Fire thrown out over the blast and up, smoke rising slower after it.

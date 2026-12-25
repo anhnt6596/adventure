@@ -51,7 +51,7 @@ public sealed class ModelView : VisualElement
         });
         RegisterCallback<PointerCaptureOutEvent>(_ => _pointer = -1);
         RegisterCallback<DetachFromPanelEvent>(_ => Clear3D());
-        schedule.Execute(Turn).Every(16);
+        schedule.Execute(Turn).Every(Kit.EachFrame);
     }
 
     // Puts the card's model up, unless it is up already; false when it has none. lit: off, it stands in the grey of a

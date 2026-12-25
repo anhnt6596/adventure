@@ -155,7 +155,6 @@ public partial class HomeView : UIView
 
     // Battle results reload the scene before the lobby can open its requested tab.
     static (Page page, bool editDeck)? _asked;
-    internal static void RequestShopOnReturn() => _asked = (Page.Shop, false);
     internal static void RequestDeckOnReturn() => _asked = (Page.Cards, true);
     // For the editor's stage window: the homecoming plays when the lobby next opens, seen before or not.
     static bool _homecomingAsked;
@@ -172,6 +171,7 @@ public partial class HomeView : UIView
         _battle = battle;
         _cards.Changed += Rebuild;
         Current = this;
+        _dailyOffered = false;
         var (page, editDeck) = _asked ?? (_page, false);
         _asked = null;
         Show(page, editDeck);
@@ -227,6 +227,7 @@ public partial class HomeView : UIView
         StartTutorial();
         ShowFreeTags();
         ShowBucket();
+        if (_dogIsland) _dogIsland.ShowHaggler(_cards.Had(CardKind.Haggler) != null);
         var goals = _cards.GoalsOpen ? DisplayStyle.Flex : DisplayStyle.None;
         _quests.style.display = _achievements.style.display = goals;
         _questsReady.style.display = _cards.AnyQuestReady ? DisplayStyle.Flex : DisplayStyle.None;
@@ -248,6 +249,7 @@ public partial class HomeView : UIView
         _swapBanner.EnableInClassList("swap-banner--shown", _using != null);
         RefreshLobby();
         _preparation?.Refresh();
+        OfferDaily();
     }
 
     void BuildDeckEditor()
@@ -308,7 +310,7 @@ public partial class HomeView : UIView
                 price.EnableInClassList("slot-lock--ready", _cards.CanOpenSlot());
                 locked.Add(price);
             }
-            locked.RegisterCallback<ClickEvent>(_ => _cards.OpenSlot());
+            if (reached) locked.RegisterCallback<ClickEvent>(_ => { if (_cards.CanOpenSlot()) _cards.OpenSlot(); else OpenCoins(); });
             _deckGrid.Add(locked);
         }
 
@@ -387,15 +389,15 @@ public partial class HomeView : UIView
             if (chest == null || !chest.inShop || !_cards.LevelOpen(chest.shopAfterLevel)) continue;
             var c = chest;
             var offer = Offer(PrizeText.ChestName(chest), chest);
-            Line(offer, "offer__inside", L.Text("shop.shards", chest.cards));
+            Line(offer, "offer__inside", L.Text(chest.itemTier > 0 ? "shop.items" : "shop.shards", chest.cards));
             var timer = Line(offer, "offer__timer", "");
             var free = Kit.Button(L.Text("shop.free"), Kit.Role.Green, Kit.Size.Large, () => Open(c));
             Kit.Invite(free);
             offer.Add(free);
             bool coins = chest.coinPrice > 0;
             var pay = Kit.Button("", coins ? Kit.Role.Green : Kit.Role.Blue, Kit.Size.Large,
-                () => { if (_cards.CanOpenChest(c)) Open(c); else if (!coins) OpenFreeGems(); });
-            Kit.Price(pay, L.Text("shop.open"), coins ? "icon--coin" : "icon--gem", coins ? chest.coinPrice : chest.gemPrice, false);
+                () => { if (_cards.CanOpenChest(c)) Open(c); else if (coins) OpenCoins(); else OpenFreeGems(); });
+            Kit.Price(pay, L.Text("shop.open"), coins ? "icon--coin" : "icon--gem", _cards.ChestPrice(chest), false);
             offer.Add(pay);
             _offers.Add((chest, timer, free, pay));
         }
@@ -411,9 +413,9 @@ public partial class HomeView : UIView
         Piece(show, "offer__light").style.backgroundImage = Kit.Glow;
         var pile = Piece(show, "offer__pile");
         var picture = new ChestPicture(chest);
-        picture.style.left = 90f;
+        picture.style.left = 40f;
         picture.style.top = 0f;
-        picture.style.width = picture.style.height = 300f;
+        picture.style.width = picture.style.height = 400f;
         pile.Add(picture);
         _shopGrid.Add(offer);
         return offer;
@@ -448,8 +450,9 @@ public partial class HomeView : UIView
     {
         if (_cards == null || _level < 0 || !_cards.CanSkip(_level)) return;
         var items = new List<string>();
-        var (coins, xp) = _cards.Skip(_level, items);
-        Open(RewardPopup.Skipped(_level, coins, xp, items, _cards));
+        var shards = new List<Prize>();
+        var (coins, xp) = _cards.Skip(_level, items, shards);
+        Open(RewardPopup.Skipped(_level, coins, xp, items, shards, _cards, _config));
     }
 
     // These labels stand on the island only while there is something free to take there. The building opens its feature
@@ -471,12 +474,18 @@ public partial class HomeView : UIView
             var wait = _cards.ChestWait(chest);
             bool ready = _cards.ChestReady(chest);
             int left = _cards.ChestBuysLeft(chest);
-            timer.text = ready ? "" : chest.perDay > 0 ? L.Text("shop.left", left, chest.perDay)
-                : chest.freeEveryHours <= 0f ? "" : L.Text("shop.wait", $"{(int)wait.TotalHours}:{wait.Minutes:00}:{wait.Seconds:00}");
+            timer.text = ready || chest.freeEveryHours <= 0f ? "" : L.Text("shop.wait", $"{(int)wait.TotalHours}:{wait.Minutes:00}:{wait.Seconds:00}");
             free.style.display = ready ? DisplayStyle.Flex : DisplayStyle.None;
             pay.style.display = ready ? DisplayStyle.None : DisplayStyle.Flex;
             pay.SetEnabled(left > 0);
-            pay.Q<Label>(className: "btn__amount").EnableInClassList("btn__amount--short", !_cards.CanPayChest(chest));
+            timer.style.display = timer.text == "" ? DisplayStyle.None : DisplayStyle.Flex;
+            pay.EnableInClassList("offer__wait", left <= 0);
+            pay.Q<Label>(className: "btn__label").text = chest.perDay > 0
+                ? Kit.Turns(L.Text("shop.open"), left, _cards.ChestBuysDaily(chest)) : L.Text("shop.open");
+            pay.Q(className: "btn__price").style.display = left > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            var amount = pay.Q<Label>(className: "btn__amount");
+            amount.text = _cards.ChestPrice(chest).ToString();
+            amount.EnableInClassList("btn__amount--short", !_cards.CanPayChest(chest));
         }
     }
 
@@ -549,12 +558,12 @@ public partial class HomeView : UIView
     }
 
     // Player levels reached and not shown yet: the level-up popup, once.
-    RewardPopup _levelUp;
+    LevelUpPopup _levelUp;
 
     void ShowLevelUp()
     {
         if (_cards.PlayerLevel <= _cards.LevelShown || _levelUp != null && _levelUp.panel != null) return;
-        _levelUp = RewardPopup.LevelUp(_cards, _config);
+        _levelUp = new LevelUpPopup(_cards, _config);
         Open(_levelUp);
     }
 
@@ -705,7 +714,8 @@ public partial class HomeView : UIView
         MenuButton(L.Text("cards.info"), "menu-button--info", Kit.Role.Blue, true, () => OpenDetails(card));
         if (!_cards.Owns(card.id))
             MenuButton($"{L.Text("cards.unlock")} {_cards.Shards(card.id)}/{_cards.UnlockShards(card)} · {_config.unlockCoins}", "menu-button--upgrade",
-                Kit.Role.Green, _cards.CanUnlock(card), () => { CloseMenu(); _cards.Unlock(card); });
+                Kit.Role.Green, _cards.Shards(card.id) >= _cards.UnlockShards(card),
+                () => { CloseMenu(); if (_cards.CanUnlock(card)) _cards.Unlock(card); else OpenCoins(); });
         else
         {
             // The admiral in use has no way out of its slot, only another admiral taking it.
@@ -715,8 +725,8 @@ public partial class HomeView : UIView
             else if (!inDeck && (_cards.IsAdmiral(card.id) || _cards.CanEquipCard(card)))
                 MenuButton(L.Text("cards.use"), "menu-button--use", Kit.Role.Green, true, () => Use(card));
             if (_cards.NextCost(card, out int coins))
-                MenuButton($"{L.Text("cards.levelUp")} {coins}", "menu-button--upgrade", Kit.Role.Green, _cards.CanUpgrade(card),
-                    () => { CloseMenu(); _cards.Upgrade(card); });
+                MenuButton($"{L.Text("cards.levelUp")} {coins}", "menu-button--upgrade", Kit.Role.Green, true,
+                    () => { CloseMenu(); if (_cards.CanUpgrade(card)) _cards.Upgrade(card); else OpenCoins(); });
             if (_cards.NextRankShards(card, out int shards))
                 MenuButton($"{L.Text("cards.rankUp")} {_cards.Shards(card.id)}/{shards}", "menu-button--upgrade", Kit.Role.Green, _cards.CanRankUp(card),
                     () => { CloseMenu(); _cards.RankUp(card); });

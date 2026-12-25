@@ -47,14 +47,11 @@ public static class BattleIsland
         return CatIsland.Create(holder, Art(name) ?? default);
     }
 
-    // The Gallery's scene (DogvsCat/Gallery) at its opening hour, 10h: its sun, ambient and fog, as ModelGallery
-    // reads and dims them; the island's fog curve and detail culling as ModelGallery.EdgeFog sets them.
+    // The sun stands as in the Gallery's scene (DogvsCat/Gallery) at 10h; how bright it is, the ambient and the fog's colour are
+    // the home island's at noon (Resources/DayLights/DayLightIsland), so that both islands lie in the same sunshine. The fog's
+    // curve and the detail culling are as ModelGallery.EdgeFog sets them.
     const float NoonPitch = 64.3f, NoonYaw = 68.3f, Sunrise = 6f, Sunset = 19f, Hour = 10f, HorizonPitch = 8f;
-    const float SunIntensity = 0.509f, ShadowBias = 0.05f, ShadowNormalBias = 0.4f;
-    static readonly Color AmbientSky = new Color(0.6263f, 0.6263f, 0.6263f);
-    static readonly Color AmbientEquator = new Color(0.5045f, 0.5325f, 0.4928f);
-    static readonly Color AmbientGround = new Color(0.325f, 0.411f, 0.282f);
-    static readonly Color FogColor = new Color(0.6235f, 0.8275f, 0.9333f);
+    const float ShadowBias = 0.05f, ShadowNormalBias = 0.4f;
     const float FogStart = 40f, FogEnd = 100f;
 
     // The one light of everything outside the lobby: the opening at sea, the ship's arrival and every battle.
@@ -63,24 +60,22 @@ public static class BattleIsland
         var dayNight = Object.FindFirstObjectByType<DayNightLighting>();
         if (dayNight != null) dayNight.enabled = false;
 
+        EnvironmentState noon = AssetService.Get<DayLightConfig>("DayLights/DayLightIsland").Evaluate(0.5f);
         var sun = RenderSettings.sun;   // set in the scene (Lighting > Environment > Sun Source)
         float t = (Hour - Sunrise) / (Sunset - Sunrise);
         sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(HorizonPitch, NoonPitch, Mathf.Sin(t * Mathf.PI)), NoonYaw - 90f + 180f * t, 0f);
-        sun.color = Color.white;
-        sun.intensity = SunIntensity;
+        sun.color = noon.lightColor;
+        sun.intensity = noon.lightIntensity;
         sun.shadows = LightShadows.Soft;
         sun.shadowStrength = CatIsland.ShadowStrength;   // the same as the Gallery's island
         sun.shadowBias = ShadowBias;
         sun.shadowNormalBias = ShadowNormalBias;
 
-        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-        RenderSettings.ambientIntensity = 1f;
-        RenderSettings.ambientSkyColor = AmbientSky;
-        RenderSettings.ambientEquatorColor = AmbientEquator;
-        RenderSettings.ambientGroundColor = AmbientGround;
+        var (sky, equator, ground) = noon.Ambient;
+        SceneLighting.Ambient(sky, equator, ground);
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.Linear;
-        RenderSettings.fogColor = FogColor;
+        RenderSettings.fogColor = noon.fogColor;
         RenderSettings.fogStartDistance = FogStart;
         RenderSettings.fogEndDistance = FogEnd;
 
@@ -88,12 +83,12 @@ public static class BattleIsland
         Shader.SetGlobalFloat("_MapEdgeBand", 0f);
         Shader.SetGlobalFloat("_GameFogCurve", 1f);
         // What still draws with the old Battle shaders (markers, rings) is lit by the same sky and ground.
-        Shader.SetGlobalVector("_BattleSkyColor", AmbientSky.linear);
-        Shader.SetGlobalVector("_BattleGroundColor", AmbientGround.linear);
+        Shader.SetGlobalVector("_BattleSkyColor", sky.linear);
+        Shader.SetGlobalVector("_BattleGroundColor", ground.linear);
 
         if (cam == null) return;
         cam.clearFlags = CameraClearFlags.SolidColor;
-        cam.backgroundColor = FogColor;
+        cam.backgroundColor = noon.fogColor;
         cam.farClipPlane = FogEnd + 10f;   // past the fog's end there is only its colour
         var cull = new float[32];
         cull[CatIsland.DetailLayer] = CatIsland.DetailCullDistance;

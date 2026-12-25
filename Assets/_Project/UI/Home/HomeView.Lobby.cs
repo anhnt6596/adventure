@@ -22,6 +22,7 @@ public partial class HomeView
         menu.clicked += OpenLobbyMenu;
         foreach (var header in new[] { _cardsHeader, _shopHeader })
             header.Q<Button>(className: "menu-button").clicked += OpenLobbyMenu;
+        _root.Q<Button>("bag").clicked += OpenBag;
         _quests.clicked += BindGoalsMenu;
         _achievements.clicked += BindGoalsMenu;
         _pages[Page.Cards].tab.clicked += () => _root.Q<GoalsPopup>()?.RemoveFromHierarchy();
@@ -94,13 +95,56 @@ public partial class HomeView
                 case DogIsland.Building.Balloon: OpenFreeGems(); break;
                 case DogIsland.Building.Lighthouse: OpenDaily(); break;
                 case DogIsland.Building.Fishing: TapBucket(); break;
+                case DogIsland.Building.Market: OpenCoins(); break;
             }
         };
     }
 
     void Open(VisualElement popup) => _ui.ShowIn(_root, popup);
     void OpenEnergy() { if (_cards != null) Open(new EnergyPopup(_cards)); }
-    void OpenDaily() { if (_cards != null) Open(new DailyLogin(_cards, _config, _ui, OpenLobbyMenu)); }
+    void OpenCoins() { if (_cards != null) Open(new CoinPopup(_cards, _config, _ui)); }
+    void OpenBag()
+    {
+        if (_cards == null) return;
+        CloseLobbyMenu();
+        BagPopup bag = null;
+        Open(bag = new BagPopup(_cards, _config, id => new ItemSources(_cards, _config, id, OpenCoins, level =>
+        {
+            bag.RemoveFromHierarchy();
+            PrepareFor(level);
+        })));
+    }
+
+    void OpenDaily()
+    {
+        if (_cards == null) return;
+        if (!_cards.LoginOpen)
+        {
+            var note = new VisualElement();
+            note.AddToClassList("lookout-map");
+            note.Add(new Label(L.Text("lobby.opensAt", _config.loginLevel)));
+            OpenNote(L.Text("lobby.daily"), note);
+            return;
+        }
+        _dailyOffered = true;
+        Open(new DailyLogin(_cards, _config, _ui, OpenLobbyMenu));
+    }
+
+    // Come to the lobby with today's gift not taken: it opens by itself, once a visit, after the level-up popup and the
+    // guides.
+    bool _dailyOffered;
+
+    void OfferDaily()
+    {
+        if (_dailyOffered || _cards == null || !_cards.LoginReady) return;
+        _root.schedule.Execute(() =>
+        {
+            bool free = Current == this && _page == Page.Battle && _preparation == null && _homecoming == null && _root.panel != null
+                && (_tutorial == null || _tutorial.panel == null) && !_root.ClassListContains("home--covered") && !LobbyMenuOpen;
+            if (free && !_dailyOffered && _cards.LoginReady && _cards.LevelShown >= _cards.PlayerLevel) OpenDaily();
+        });
+    }
+
     void OpenWheel() { if (_cards != null) Open(new LuckyWheel(_cards, _config)); }
     void OpenFreeGems()
     {
@@ -116,6 +160,7 @@ public partial class HomeView
             || _stageMap.ClassListContains("lobby-open"));
         if (_root.ClassListContains("home--covered")) CloseBucket();
         _wallet.EnableInClassList("lobby-wallet--paid", _root.Q<FreeGemsPopup>() != null);
+        OfferDaily();
     }
 
     // Holds the place of the map until it is designed.
@@ -127,8 +172,14 @@ public partial class HomeView
         chart.AddToClassList("chart-icon");
         body.Add(chart);
         body.Add(new Label(L.Text("lobby.soon")));
+        OpenNote(L.Text("lobby.map"), body);
+    }
+
+    // A few words in a small popup; a tap beside it closes it too.
+    void OpenNote(string title, VisualElement body)
+    {
         VisualElement popup = null;
-        popup = Kit.Popup(L.Text("lobby.map"), body, () => popup.RemoveFromHierarchy());
+        popup = Kit.Popup(title, body, () => popup.RemoveFromHierarchy());
         popup.RegisterCallback<ClickEvent>(e => { if (e.target == popup) popup.RemoveFromHierarchy(); });
         Open(popup);
     }
@@ -178,7 +229,7 @@ public partial class HomeView
             _lobbyNav.style.opacity = Mathf.Min(1f, 2f * t);
             if (t >= 1f) _ringAnimation.Pause();
         }
-        _ringAnimation = _quickRing.schedule.Execute(Animate).Every(16);
+        _ringAnimation = _quickRing.schedule.Execute(Animate).Every(Kit.EachFrame);
         Animate();
     }
 

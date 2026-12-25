@@ -76,6 +76,7 @@
 }
 .reward-slot--gem { background-color: #93cbff; }
 .reward-slot--xp { background-color: #8ee28d; }
+.reward-slot--energy { background-color: #8fe3dc; }
 .reward-slot--chest, .reward-slot--card { background-color: #d3a8ff; }
 .reward-slot--item { background-color: #9fdc8f; }
 /* the shaded foot of a frame: a border along the bottom only, on a box taller than its corners, so it follows them
@@ -113,7 +114,17 @@
 .reward-popup__caption { margin: 0 0 24px; padding: 0; font-size: 40px; color: #77451f; -unity-text-align: middle-center; }
 .reward-popup__row { flex-direction: row; flex-wrap: wrap; justify-content: center; }
 .reward-popup__row > .reward-slot { margin: 10px; }
-.reward-popup__note { margin: 18px 0 0; padding: 0; font-size: 30px; color: #442518; white-space: normal; -unity-text-align: middle-center; }
+
+/* The player level reached (LevelUpPopup). */
+.level-up { align-items: center; justify-content: center; }
+.level-up__back { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(22, 24, 44, 0.86); }
+.level-up__title, .level-up__number { margin: 0; padding: 0; top: -28px; color: #fff4dc; -unity-text-align: middle-center; }
+.level-up__title { font-size: 92px; letter-spacing: 4px; }
+.level-up__number { margin-top: 20px; font-size: 192px; }
+.level-up__gift { margin-top: 40px; }
+.level-up__room { margin: 28px 0 0 0; padding: 0; font-size: 44px; color: #ffd76a; -unity-text-align: middle-center; }
+.level-up__actions { position: absolute; left: 0; right: 0; bottom: 80px; align-items: center; }
+.confetti__bit { position: absolute; left: 50%; top: 46%; border-width: 3px; border-color: rgba(27, 27, 42, 0.55); }
 
 /* The title of a big moment (Reveal). */
 .ribbon { position: absolute; left: 0; right: 0; align-items: center; }
@@ -143,7 +154,7 @@
 .weather__drop { position: absolute; width: 4px; height: 40px; background-color: rgba(180, 217, 255, 0.47); rotate: 23deg; }
 
 /* Shared face and frame highlights: bitmaps, as border-radius does not clip a vector background. A control with its own image can override this layer. */
-.btn, .tag, .pill, .reward-slot, .pill .lobby-plus, .kit-popup, .refill-box, .page-header, .captain-plate {
+.btn, .btn__flush, .tag, .pill, .reward-slot, .pill .lobby-plus, .kit-popup, .refill-box, .page-header, .captain-plate {
     background-image: url("Gloss.png");
     -unity-background-scale-mode: stretch-to-fill;
 }
@@ -302,6 +313,9 @@
 .btn--invite {
     overflow: hidden;
 }
+
+.btn__flush { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgb(124, 236, 106); }
+.btn:active .btn__flush { background-image: none; }
 
 .btn__shine {
     position: absolute;
@@ -596,6 +610,8 @@
 .chest-picture__lid { background-image: url("../Icons/chest-lid.svg"); }
 .chest-picture--premium .chest-picture__base { background-image: url("../Icons/chest-premium-base.svg"); }
 .chest-picture--premium .chest-picture__lid { background-image: url("../Icons/chest-premium-lid.svg"); }
+.chest-picture--gear .chest-picture__base { background-image: url("../Icons/chest-gear-base.svg"); }
+.chest-picture--gear .chest-picture__lid { background-image: url("../Icons/chest-gear-lid.svg"); }
 .chest-picture--great .chest-picture__part { -unity-background-image-tint-color: #ffe375; }
 
 .kit-frame, .card__frame {

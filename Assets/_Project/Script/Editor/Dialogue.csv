@@ -85,14 +85,14 @@ cards.rankUp,RANK UP,NÂNG SAO
 cards.promote,PROMOTE,THĂNG BẬC
 cards.gear,GEAR,ĐỒ
 cards.level,LEVEL,CẤP
-cards.poor,Not enough Dog Coins,Chưa đủ Xu Cún
 cards.cap,Card level can't exceed player level,Cấp thẻ không thể cao hơn cấp người chơi
 cards.passive,PASSIVE,BỊ ĐỘNG
 cards.unlock,UNLOCK,MỞ KHÓA
 cards.remove,REMOVE,GỠ
 cards.maxLevel,MAX LEVEL,CẤP TỐI ĐA
 cards.levelUp,LEVEL UP,NÂNG CẤP
-cards.noGear,This card takes no gear.,Thẻ này không dùng trang bị.
+cards.chestDiscount,Chests cost {0} less,Rương giảm giá {0}
+cards.chestBuys,+{0} buy a day for each chest,+{0} lượt mua mỗi loại rương
 cards.maxGear,Top color reached.,Thẻ đã đạt bậc cao nhất.
 cards.unlockGear,Unlock this card to equip items.,Mở khóa thẻ để lắp trang bị.
 cards.equip,EQUIP,LẮP
@@ -145,12 +145,16 @@ card.name.wizard,Violet Mage,Pháp Sư Tím
 card.name.guardian,Ground Pounder,Cún Nện Đất
 card.name.bomber,Bomb Head,Cún Đầu Bom
 card.name.goldmine,Reel Pup,Cún Giật Cần
+card.name.haggler,Auntie Haggle,Bà Mặc Cả
 card.name.crossbow,Bolt Pup,Cún Bắn Nỏ
+card.name.mortar,Mortar Mutt,Cún Pháo Vồng
 card.name.jelly,Jelly Pup,Cún Thạch
 card.name.swordsman,The Undefeated,Độc Cô Cầu Bại
+card.name.snack,Snack Pup,Cún Ăn Vặt
 card.name.chef,Chef Pup,Cún Đầu Bếp
 card.name.medic,Doctor Gruff,Bác Sĩ Cục
 card.name.reaper,Reaper Pup,Cún Thợ Gặt
+card.name.desperate,Old Pegleg,Lão Chân Gỗ
 card.name.beaver,Beaver,Hải Ly
 card.name.startgold,Start Gold,Vàng Khởi Đầu
 card.name.giantbone,Giant Bone,Xương Khổng Lồ
@@ -204,11 +208,11 @@ lobby.battle,Battle,Đánh
 lobby.map,Map,Bản đồ
 lobby.stored,Open chests,Mở rương
 lobby.daily,Daily gift,Quà ngày
+lobby.opensAt,Opens at level {0},Lên cấp {0} mới mở
 daily.featured,Card of this round,Thẻ của đợt này
 lobby.chests,Chests,Rương
 lobby.spin,Spin,Vòng quay
 lobby.freeGems,Free gems,Kim cương miễn phí
-gems.tomorrow,No turns left today. Come back tomorrow!,"Hết lượt hôm nay, mai quay lại nhé!"
 lobby.soon,Coming soon,Sắp ra mắt
 lobby.skip,Skip,Bỏ qua
 lobby.deck,Your cards,Thẻ của bạn
@@ -261,15 +265,14 @@ goals.tab.Battles,Battles,Chiến đấu
 goals.tab.Upgrades,Upgrades,Nâng cấp
 goals.claim,Claim,Nhận
 goals.claimed,Claimed,Đã nhận
+coins.title,Get Dog Coins,Đổi Xu Cún
+coins.swap,Swap,Đổi
 refill.title,Refill energy,Nạp năng lượng
 refill.reward,+{0} energy,+{0} năng lượng
 refill.top,Full refill,Nạp đầy
-refill.left,{0}/{1} left today,Hôm nay còn {0}/{1} lượt
-refill.watch,Watch ad,Xem quảng cáo
-refill.empty,No ads left,Hết lượt
+refill.watch,Watch ad,Xem QC
 refill.full,Energy full,Năng lượng đã đầy
 refill.need,Need {0} more gems,Thiếu {0} kim cương
-refill.reset,Ad views and prices reset at midnight,Lượt xem và giá nạp đặt lại lúc 0 giờ
 hud.victory,Victory!,Chiến thắng!
 hud.defeat,Defeat,Thất bại
 hud.home,Home,Về đảo
@@ -281,6 +284,7 @@ hud.intro,First battle,Trận đầu
 hud.level,Player level {0},Cấp người chơi {0}
 hud.chest.basic,Basic Chest,Rương thường
 hud.chest.premium,Premium Chest,Rương cao cấp
+hud.chest.gear,Gear Chest,Rương đồ
 hud.card,New card · {0},Thẻ mới · {0}
 hud.shards,{0} shards,Mảnh {0}
 hud.aim,Aim at groups of cats to hit them all with one shell.,Nhắm vào nhóm mèo để một phát pháo trúng cả bọn.
@@ -288,7 +292,6 @@ hud.group,Send your dogs into battle together.,Cho các chú cún cùng xông l�
 hud.upgrade,Use Dog Coins to level up your cards.,Dùng Xu Cún để nâng cấp thẻ.
 hud.poor,Not enough meat,Thiếu thịt
 hud.full,The ship is full,Tàu đầy rồi
-hud.view,Camera,Đổi cam
 cards.sort,Sort by,Sắp xếp
 cards.defaultOrder,Default,Mặc định
 cards.view,View,Hiển thị
@@ -317,17 +320,15 @@ cards.equipment,Equipment,Trang bị
 cards.readyOne,{0} item ready to equip,Có {0} món sẵn sàng lắp
 cards.readyMany,{0} items ready to equip,Có {0} món sẵn sàng lắp
 cards.missing,Find {0} more to promote,Tìm thêm {0} món để thăng bậc
-cards.dropStages,May drop on stages {0},Có thể nhận ở màn {0}
+cards.dropHere,Found on stages,Kiếm được ở màn
+cards.dropLater,Found from stage {0} on. Keep going!,Tới màn {0} mới có. Đánh tiếp nhé!
 cards.recipe,Materials needed,Nguyên liệu cần có
 cards.craft,Craft,Ghép
+bag.title,Bag,Túi đồ
+bag.empty,Nothing here yet. Win battles to find gear!,"Túi còn rỗng, đánh thắng vài trận là có đồ ngay!"
 cards.noDrop,No stages drop this item yet.,Chưa có màn nào rơi món này.
 cards.close,Close,Đóng
 cards.attackSpeed,Attack speed,Tốc đánh
-cards.pace0,Very fast,Rất nhanh
-cards.pace1,Fast,Nhanh
-cards.pace2,Normal,Bình thường
-cards.pace3,Slow,Chậm
-cards.pace4,Very slow,Rất chậm
 cards.reach0,Close,Gần
 cards.reach1,Far,Xa
 cards.reach2,Very far,Rất xa
@@ -361,20 +362,19 @@ prep.random,Random card shards,Mảnh thẻ ngẫu nhiên
 prep.loot,Rewards,Phần thưởng
 prep.full,Deck full · Remove a card first,Bộ đã đầy · Bỏ một thẻ trước
 reward.levelUp,Level up!,Lên cấp!
-reward.slot,A new deck slot can be opened for {0} Dog Coins,Có thể mở thêm một ô bài với {0} Xu Cún
+reward.energy,Energy,Năng lượng
+reward.shipRoom,Your ship carries {0} more troop,Tàu chở thêm được {0} quân
 reward.skipped,Stage {0} skipped,Đã bỏ qua màn {0}
 wheel.title,Lucky Wheel,Vòng quay may mắn
 wheel.free,Spin free,Quay miễn phí
-wheel.ad,Watch ad  {0}/{1},Xem QC  {0}/{1}
 wheel.spinning,Spinning…,Đang quay…
-wheel.reset,New spins in {0},Lượt mới sau {0}
 wheel.won,You won!,Bạn nhận được!
 wheel.great,Great Chest,Rương lớn
 shop.shards,{0} card shards,{0} mảnh thẻ
-shop.free,Open free,Mở miễn phí
+shop.items,{0} items,{0} món đồ
+shop.free,Free,Miễn phí
 shop.open,Open,Mở
 shop.wait,Free in {0},Miễn phí sau {0}
-shop.left,{0}/{1} left today,Hôm nay còn {0}/{1} lượt
 hud.paused,Paused,Tạm dừng
 hud.resume,Resume,Chơi tiếp
 hud.skillCamera,Camera follows skills,Camera theo chiêu
@@ -386,6 +386,7 @@ hud.low,Low,Thấp
 hud.leave,Leave,Rời trận
 hud.leaveTitle,Leave the battle?,Rời trận?
 hud.leaveNote,Leave now and you get nothing. No energy is spent.,Bỏ giữa chừng thì không có quà. Năng lượng vẫn còn nguyên.
+hud.leaveSpent,Leave now and you get nothing. The energy is already spent.,Bỏ giữa chừng thì không có quà. Năng lượng cũng đã tiêu rồi.
 hud.stay,Stay,Ở lại
 hud.craft,Craft gear,Ghép đồ
 hud.tip.equip,You have gear ready to put on,Có đồ mới chưa lắp kìa
@@ -395,7 +396,6 @@ hud.tip.rank,Enough shards for another star,Đủ mảnh lên thêm một sao r�
 hud.tip.level,Enough coins for a level,Đủ xu lên cấp rồi
 hud.tip.unlock,A new card is waiting,Có thẻ mới chờ mở khóa
 hud.tip.deck,Your deck has room for one more,Bộ bài còn trống một chỗ
-hud.tip.chest,A chest is waiting to be opened,Có rương đang chờ mở
 prep.objective.defend,Hold out against every wave,Trụ vững qua mọi đợt tấn công
 prep.objective.boss,Defeat the boss,Đánh bại trùm mèo
 card.story.melee,Buried this bone three times. Dug it up four.,"Chôn cục xương này ba lần, đào lên bốn lần. Hỏi sao dư một lần thì gãi đầu."
@@ -405,13 +405,23 @@ card.story.ranged,Loves throwing bones. Hates that nobody brings them back.,"Mê
 card.story.wizard,Learned magic from a book he had half eaten.,Học phép từ quyển sách đã lỡ gặm mất một nửa. Nửa kia toàn phải đoán.
 card.story.guardian,Slams the ground when angry. Also when happy.,"Giận thì nện đất, vui cũng nện đất. Hàng xóm chuyển nhà hết rồi."
 card.story.bomber,"Very calm, for someone with a lit fuse.","Tính hiền khô, mỗi tội hơi nóng đầu. Sinh nhật cấm ai thắp nến gần."
+card.story.haggler,"Asks the price, gasps, walks off. Always looks back.","Hỏi giá xong là giãy nảy, bỏ đi ba bước rồi ngoái lại xem có ai gọi không."
+haggler.line1,That much for a box?,Có cái rương mà đắt thế?
+haggler.line2,Knock a bit off for me!,Bớt cho bà một ít đi cháu!
+haggler.line3,It's cheaper next door!,Hàng bên kia rẻ hơn nhiều nhé!
+haggler.line4,Half price and I'll take it!,Nửa giá thì bà lấy luôn!
+haggler.line5,No? Then I'm leaving. I mean it!,Không bớt à? Bà đi thật đấy nhé!
+haggler.line6,It was cheaper yesterday!,Hôm qua còn rẻ hơn cơ mà!
 card.story.goldmine,Says the big one got away. Says it every day.,Hôm nào cũng kể vừa sổng mất con cá to bằng cái tàu.
 card.story.crossbow,Closes one eye to aim. Sometimes naps with the other.,"Nhắm một mắt để ngắm cho chuẩn. Mắt còn lại thỉnh thoảng cũng nhắm nốt."
+card.story.mortar,Fears nobody eight steps away. Closer than that is another story.,"Địch ở xa thì chẳng ngán thằng nào. Lại gần là lại chuyện khác."
 card.story.jelly,Keep in a cool place. Do not poke.,"Để nơi thoáng mát, đừng chọc. Chọc vỡ là phải trông thêm hai đứa."
 card.story.swordsman,Spent his life looking for a defeat. Lost his glasses instead.,"Cả đời đi tìm một lần thua mà không thấy. Giờ đang tìm cái kính."
+card.story.snack,Will fight for you. Will not share the biscuits.,"Đánh nhau thì đỡ đòn hộ anh em được, chứ xin miếng bánh thì không."
 card.story.chef,Nobody complains about the food. He has two cleavers.,"Cơm mặn hay nhạt cũng chưa ai dám chê, vì đầu bếp cầm hai con dao."
 card.story.medic,Says it will not hurt. Never says whom.,"Bảo tiêm không đau đâu, tại toàn tự tiêm cho mình."
 card.story.reaper,Came for the harvest. Nobody told him this is an island.,Ra đảo gặt lúa thuê. Tới nơi mới biết đảo không trồng lúa.
+card.story.desperate,"Tells a new story every day about how he lost the leg. In all of them, he won.","Hỏi mất chân thế nào thì mỗi hôm lão kể một kiểu. Kiểu nào lão cũng thắng."
 card.story.beaver,Owns one axe. Spends half the day fetching it.,"Cả đời có mỗi cái rìu. Nửa ngày ném, nửa ngày đi nhặt."
 card.story.startgold,Found under the captain's pillow. Don't tell the captain.,Moi được dưới gối thuyền trưởng. Đừng ai mách nhé.
 card.story.giantbone,No one asks what animal it came from.,To thế này là xương con gì? Cả tàu đều nhìn đi chỗ khác.

@@ -48,6 +48,24 @@ static class DogParts
         B(f, ear, 0f, -length / 2f, 0f, 0.06f, length, 0.16f, c);
     }
 
+    // A head in a hood, a cloth over the muzzle and nothing of the face but the eyes.
+    internal static Transform Hooded(BlockFigure f, Color fur, Color hood, Color mask, Color eyes, float ears = 0.2f)
+    {
+        var head = Head(f, fur);
+        B(f, head, 0f, 0.31f, -0.01f, 0.53f, 0.16f, 0.45f, hood);
+        B(f, head, 0f, 0.16f, -0.14f, 0.52f, 0.3f, 0.2f, hood);
+        B(f, head, 0f, 0.42f, -0.07f, 0.34f, 0.08f, 0.3f, hood);
+        B(f, head, 0f, 0.37f, -0.27f, 0.17f, 0.15f, 0.12f, hood, rx: 20f);   // its point, fallen back
+        B(f, head, 0f, 0.07f, 0.03f, 0.485f, 0.17f, 0.375f, mask);
+        B(f, head, 0f, 0.075f, 0.255f, 0.22f, 0.13f, 0.12f, mask);
+        foreach (int s in Sides)
+        {
+            B(f, head, s * 0.115f, 0.195f, 0.206f, 0.115f, 0.05f, 0.02f, eyes, rz: s * 14f);
+            B(f, head, s * 0.29f, 0.24f - ears * 0.5f, 0.05f, 0.055f, ears, 0.15f, fur, rz: s * 12f);
+        }
+        return head;
+    }
+
     internal static void Tail(BlockFigure f, Color fur, Color tip)
     {
         f.Tail = f.Pivot("Tail", f.Torso, new Vector3(0f, 0.08f, -0.13f), new Vector3(40f, 0f, 0f));

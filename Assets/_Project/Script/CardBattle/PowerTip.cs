@@ -1,13 +1,13 @@
 using System;
 using System.Linq;
 
-public enum TipKind { None, Unlock, Equip, Promote, RankUp, Craft, LevelUp, Deck, Chest }
+public enum TipKind { None, Unlock, Equip, Promote, RankUp, Craft, LevelUp, Deck }
 
 // One thing the player can do right now, with what they already have, to be stronger in the next battle.
 public sealed class PowerTip
 {
     public TipKind Kind { get; private set; }
-    public CardDef Card { get; private set; }   // none for a chest
+    public CardDef Card { get; private set; }
 
     // The one most worth doing, by the order of TipKind; null when there is nothing.
     public static PowerTip Best(CardCollection cards, CardBattleConfig config)
@@ -23,9 +23,7 @@ public sealed class PowerTip
             ?? For(TipKind.Craft, deck.FirstOrDefault(c => Slot(cards, c, (card, s) => Craftable(cards, card, s)) >= 0))
             ?? For(TipKind.LevelUp, deck.FirstOrDefault(cards.CanUpgrade))
             ?? (cards.Deck.Count < cards.DeckSize
-                ? For(TipKind.Deck, config.deck.FirstOrDefault(c => cards.CanEquipCard(c) && cards.Owns(c.id) && !cards.InDeck(c.id))) : null)
-            ?? (config.chests.Any(c => c != null && c.inShop && cards.LevelOpen(c.shopAfterLevel) && cards.CanOpenChest(c))
-                ? new PowerTip { Kind = TipKind.Chest } : null);
+                ? For(TipKind.Deck, config.deck.FirstOrDefault(c => cards.CanEquipCard(c) && cards.Owns(c.id) && !cards.InDeck(c.id))) : null);
     }
 
     // An empty slot of the card's whose item can be made of parts the player holds.

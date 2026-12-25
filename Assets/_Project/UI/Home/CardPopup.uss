@@ -388,6 +388,8 @@
     border-radius: 8px;
 }
 
+.detail__stat--later { opacity: 0.5; }
+
 .detail__stat-name {
     flex-grow: 1;
     margin: 0;
@@ -519,26 +521,6 @@
 .gear-slot--text .gear-slot__veil { top: auto; height: 64px; flex-direction: row; border-radius: 0 0 14px 14px; }
 .gear-slot--text .gear-mark { scale: 0.55 0.55; margin: 0 -6px 0 -16px; }
 .gear-slot--text .gear-slot__action { font-size: 24px; color: white; }
-.gear-overlay {
-    position: absolute;
-    left: 0; right: 0; top: 0; bottom: 0;
-    align-items: center;
-    justify-content: center;
-    background-color: rgba(28,17,44,0.76);
-}
-.gear-sources {
-    width: 760px;
-    padding: 36px;
-    border-radius: 30px;
-    border-width: 6px;
-    border-color: #643822;
-    background-color: #fff6e0;
-    font-size: 36px;
-    color: #472518;
-}
-.gear-sources ScrollView { max-height: 440px; margin: 20px 0; }
-.gear-sources .btn { margin-top: 16px; }
-
 .gear-slot__icon {
     position: absolute;
     left: 10px;

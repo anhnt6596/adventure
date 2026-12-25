@@ -7,9 +7,9 @@ using UnityEngine.UIElements;
 public sealed class FreeGemsPopup : VisualElement
 {
     readonly CardCollection _cards;
-    readonly VisualElement _prize, _purse;
+    readonly VisualElement _prize, _purse, _play;
     readonly VisualElement[] _turns;
-    readonly Label _note;
+    readonly Label _label;
     readonly Button _watch;
     bool _waiting;
 
@@ -27,11 +27,10 @@ public sealed class FreeGemsPopup : VisualElement
         var turns = Part(body, "free-gems__turns");
         _turns = new VisualElement[config.adGemsPerDay];
         for (int i = 0; i < _turns.Length; i++) _turns[i] = Part(turns, "free-gems__turn");
-        body.Add(_note = Text("free-gems__note"));
         _watch = Kit.Button("", Kit.Role.Purple, Kit.Size.Large, () => Watch().Forget());
         _watch.AddToClassList("free-gems__watch");
-        Part(_watch, "free-gems__play");
-        _watch.Add(Text("free-gems__label", L.Text("refill.watch")));
+        _play = Part(_watch, "free-gems__play");
+        _watch.Add(_label = Text("free-gems__label"));
         body.Add(_watch);
 
         var overlay = Kit.Popup(L.Text("lobby.freeGems"), body, Close);
@@ -68,7 +67,8 @@ public sealed class FreeGemsPopup : VisualElement
     {
         int left = _cards.AdGemsLeft;
         for (int i = 0; i < _turns.Length; i++) _turns[i].EnableInClassList("free-gems__turn--used", i >= left);
-        _note.text = left > 0 ? L.Text("refill.left", left, _turns.Length) : L.Text("gems.tomorrow");
+        _label.text = left > 0 ? L.Text("refill.watch") : Kit.ResetsIn();   // the marks above count the turns
+        _play.style.display = left > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         _watch.SetEnabled(left > 0 && !_waiting);
     }
 

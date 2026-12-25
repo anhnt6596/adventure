@@ -56,6 +56,8 @@ namespace UnityEngine
         public static Vector3 Cross(Vector3 a, Vector3 b) =>
             new Vector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
         public static float Distance(Vector3 a, Vector3 b) => (a - b).magnitude;
+        public static Vector3 Min(Vector3 a, Vector3 b) => new Vector3(MathF.Min(a.x, b.x), MathF.Min(a.y, b.y), MathF.Min(a.z, b.z));
+        public static Vector3 Max(Vector3 a, Vector3 b) => new Vector3(MathF.Max(a.x, b.x), MathF.Max(a.y, b.y), MathF.Max(a.z, b.z));
         public static Vector3 Scale(Vector3 a, Vector3 b) => new Vector3(a.x * b.x, a.y * b.y, a.z * b.z);
         public static Vector3 Lerp(Vector3 a, Vector3 b, float t) => a + (b - a) * Mathf.Clamp01(t);
         public static Vector3 MoveTowards(Vector3 a, Vector3 b, float step)
@@ -204,6 +206,7 @@ namespace UnityEngine
         public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t);
         public static float InverseLerp(float a, float b, float v) => a == b ? 0f : Clamp01((v - a) / (b - a));
         public static float Repeat(float t, float l) => Clamp(t - Floor(t / l) * l, 0f, l);
+        public static float Asin(float x) => MathF.Asin(x);
         public static float Atan2(float y, float x) => MathF.Atan2(y, x);
         public static float SmoothStep(float a, float b, float t) { t = Clamp01(t); return a + (b - a) * t * t * (3f - 2f * t); }
         public static float DeltaAngle(float a, float b) { float d = Repeat(b - a, 360f); return d > 180f ? d - 360f : d; }
@@ -402,7 +405,14 @@ namespace UnityEngine
         void Turn(Quaternion q, Space space) { if (space == Space.Self) localRotation = localRotation * q; else rotation = q * rotation; }
     }
 
-    public struct Bounds { public Vector3 center, extents; public Bounds(Vector3 c, Vector3 s) { center = c; extents = s * 0.5f; } public Vector3 size => extents * 2f; public void Encapsulate(Bounds b) { } }
+    public struct Bounds { public Vector3 center, extents; public Bounds(Vector3 c, Vector3 s) { center = c; extents = s * 0.5f; } public Vector3 size => extents * 2f; public Vector3 min => center - extents; public Vector3 max => center + extents;
+        public void Encapsulate(Bounds b) { Encapsulate(b.min); Encapsulate(b.max); }
+        public void Encapsulate(Vector3 p)
+        {
+            Vector3 a = Vector3.Min(min, p), b = Vector3.Max(max, p);
+            center = (a + b) * 0.5f; extents = (b - a) * 0.5f;
+        }
+    }
     public class Collider : Component { }
     public class Texture : Object { }
     public class Texture2D : Texture { }
@@ -456,9 +466,15 @@ namespace UnityEngine
         public Material[] sharedMaterials { get => new[] { sharedMaterial }; set { } }
         public Rendering.ShadowCastingMode shadowCastingMode = Rendering.ShadowCastingMode.On;
         public Bounds bounds => default;
+        public Bounds localBounds => new Bounds(Vector3.zero, Vector3.one);   // every one drawn is the unit cube
         internal PrimitiveType Shape = PrimitiveType.Cube;
         internal float Fade = 1f;
-        public void SetPropertyBlock(MaterialPropertyBlock b) { if (b.Floats.TryGetValue(Shader.PropertyToID("_Fade"), out float f)) Fade = f; }
+        internal float Flash;
+        public void SetPropertyBlock(MaterialPropertyBlock b)
+        {
+            Fade = b != null && b.Floats.TryGetValue(Shader.PropertyToID("_Fade"), out float f) ? f : 1f;
+            Flash = b != null && b.Floats.TryGetValue(Shader.PropertyToID("_Flash"), out float w) ? w : 0f;
+        }
     }
     public class MeshRenderer : Renderer { }
 

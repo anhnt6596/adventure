@@ -52,9 +52,7 @@
 }
 .hud-food .icon--meat { width: 88px; height: 88px; margin-left: 6px; flex-shrink: 0; }
 .hud-food__count { flex-grow: 1; margin-right: 10px; }
-.hud-fight, .hud-look { position: absolute; right: 44px; width: 260px; }
-.hud-fight { bottom: 36px; }
-.hud-look { bottom: 134px; }
+.hud-fight { position: absolute; right: 44px; bottom: 36px; width: 260px; }
 .hud-hand { flex-direction: row; flex-wrap: wrap; justify-content: center; }
 .hand-mask { border-radius: 16px; }
 .hud-hand .battle-card-selected { top: -20px; }
@@ -118,7 +116,7 @@
 .result-stage { position: absolute; top: 40.6%; color: #fff8d0; font-size: 34px; letter-spacing: 2px; -unity-text-outline-color: #302047; }
 .prize-scroll { position: absolute; left: 4%; right: 4%; top: 49%; height: 220px; }
 .prize-row { flex-direction: row; flex-grow: 1; align-items: center; justify-content: center; }
-.prize-row > .reward-slot { margin: 0 17px; }
+.prize-scroll .reward-slot { margin-left: 17px; margin-right: 17px; }
 .defeat .prize-scroll { top: 45.5%; height: 140px; }
 .defeat .reward-slot { flex-direction: row; width: 220px; height: 118px; padding: 0 0 8px; }
 .defeat .reward-slot__picture { width: 78px; height: 78px; margin-right: 14px; }
@@ -130,7 +128,6 @@
 .result-tip { top: 62%; width: 984px; min-height: 180px; padding: 12px 32px 12px 18px; background-color: rgba(23,20,51,0.68); border-radius: 32px; }
 .result-tip .body-text { flex-shrink: 1; color: white; font-size: 40px; white-space: normal; -unity-text-align: middle-center; }
 .tip-picture { width: 126px; height: 154px; border-width: 8px; border-color: #5cb2ff; border-radius: 18px; -unity-background-scale-mode: scale-and-crop; }
-.tip-chest { width: 150px; height: 150px; -unity-background-scale-mode: scale-to-fit; }
 .tip-words { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin: 0 28px; }
 .tip-name { margin: 0; padding: 0; color: #fff1c5; font-size: 36px; white-space: normal; }
 .tip-why { margin: 4px 0 0; padding: 0; color: white; font-size: 30px; white-space: normal; }

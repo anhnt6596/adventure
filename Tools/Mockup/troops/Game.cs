@@ -102,7 +102,7 @@ public class BattleWorld
     public void SpawnTroop(string name, Vector3 at, TroopStats stats, int team, TroopRole role) { }
 }
 
-public static class BattleShot { public static void Launch(Vector3 from, IDamageable to, float speed, float damage, Color color, object source) { } }
+public static class BattleShot { public static void Launch(Vector3 from, IDamageable to, float speed, Blow damage, Color color, object source) { } }
 
 public static class BattleColors { public static Color ForTeam(Color c, int team) => c; }
 
@@ -130,6 +130,7 @@ public sealed class HoundFigure
     internal readonly List<FigureModel> Models = new List<FigureModel>();
     internal readonly List<Renderer> Boxes = new List<Renderer>();
     public bool Still { get; set; }
+    public float BiteRate;
     public bool Biting => false;
     public static HoundFigure CreateNext(Transform parent, float scale) => new HoundFigure();
     public void Run(float speed) { }

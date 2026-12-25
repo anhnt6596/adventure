@@ -99,7 +99,7 @@ public partial class HomeView
         bool owned = _cards.Owns(card.id);
         int have = _cards.Shards(card.id);
         int need = _cards.UnlockShards(card);
-        string status = owned ? L.Text("cards.level") + " " + _cards.Level(card.id)
+        string status = owned && !card.HasLevels ? "" : owned ? L.Text("cards.level") + " " + _cards.Level(card.id)
             : L.Text(have >= need ? "cards.enough" : "cards.locked");
         var stats = new VisualElement();
         stats.AddToClassList("collection-stats");

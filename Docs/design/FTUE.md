@@ -63,17 +63,23 @@ Tàu đã có người chỉ huy. Khi hoa tiêu hỏi “Đô đốc ơi, giờ 
 
 - Hướng dẫn bấm vào Đánh, vào thẳng trận.
 - Lúc dàn trận, nếu thẻ **chó ném xương** còn nằm trong danh sách thì hướng dẫn kéo nó lên boong. Đã đứng trên boong rồi thì thôi. Chỉ dạy một lần.
-- Thắng lần đầu được 5 mảnh thẻ **Cún Đầu Bếp**, một nửa số mảnh cần để mở khóa. Thắng lần đầu màn 2 được 5 mảnh nữa, vừa đủ.
+- Thắng lần đầu được 3 mảnh thẻ **Cún Ăn Vặt**, chưa đủ mở khóa. Thắng lần đầu màn 2 được 3 mảnh nữa, đủ mở và dư 1.
 
 ### 7. Mở khóa thẻ đầu tiên
 
-- Thắng màn 2 xong về đảo, hướng dẫn bấm nút menu, vào chỗ thẻ bài trong menu, rồi bấm Mở khóa trên thẻ Cún Đầu Bếp.
+- Thắng màn 2 xong về đảo, hướng dẫn bấm nút menu, vào chỗ thẻ bài trong menu, rồi bấm Mở khóa trên thẻ Cún Ăn Vặt.
 - UI chúc mừng unlock thẻ mới. Thẻ mới tự vào deck.
 
 ### 8. Tới màn 5
 
-- Thắng lần đầu màn 3 được đủ mảnh mở **Cún Nện Đất**, màn 4 được đủ mảnh mở **Cún Bắn Nỏ**, để trước màn 5 có quân dự bị.
-- Màn 5 giới thiệu trận hai hiệp ([BATTLE.md](BATTLE.md#dàn-trận)).
+- Một số màn rơi mảnh của một thẻ 1★ riêng, để người chơi cày dần ([PROGRESSION.md](PROGRESSION.md#mở-khóa-và-phần-thưởng)).
+- Màn 4 giới thiệu trận hai hiệp ([BATTLE.md](BATTLE.md#dàn-trận)).
+
+### 9. Màn 6 tới màn 10
+
+- Màn 6 ra mắt **Mèo Khiên Thép**, một con đứng trước che cho nỏ, có mặt ngay hiệp đầu.
+- Màn 7 có hai Mèo Khiên Thép, đánh thường rất lâu mới hạ được.
+- Từ màn 4 trở đi, trận nào cũng đánh hai hiệp.
 
 ## Trigger
 
@@ -101,7 +107,8 @@ Tính năng cứng, luôn chạy mỗi lần thua, không chỉ lần đầu.
   - Có sẵn đồ mà chưa lắp.
   - Đã lắp đủ đồ mà chưa lên màu.
   - Đủ mảnh mà chưa nâng sao (xem [PROGRESSION.md](PROGRESSION.md)).
-  - Có thẻ mới đủ điều kiện mở khóa, đủ nguyên liệu ghép đồ, bộ bài còn ô trống, đủ vàng mua rương.
+  - Có thẻ mới đủ điều kiện mở khóa, đủ nguyên liệu ghép đồ, bộ bài còn ô trống.
+  - Không gợi ý mở hay mua rương.
 - Có điểm nâng cấp thì mũi tên chỉ vào nút dẫn tới đó. Không ép bấm.
 - Bấm theo thì tới màn nâng cấp, mũi tên chỉ tiếp vào đúng nút (nâng level, lắp đồ, nâng sao). Không ép bấm. Làm xong thì mũi tên tắt.
 - Các loại điểm nâng cấp có độ ưu tiên riêng để chọn cái nào.

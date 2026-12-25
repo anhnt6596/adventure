@@ -1,10 +1,13 @@
 // Records every troop, both sides', for Docs/ui-mockups/troops.html: the game's own C# builds and moves them (Record.cs).
 // After changing a troop's code or its card's numbers: node Tools/Mockup/troops/build.mjs
-import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+// Every recording is then checked (check.mjs). owed.json holds how many faults the troops made before the check still have:
+// more of a kind than that and this ends in an error; fewer, and the smaller number is kept.
+import {existsSync,readFileSync,readdirSync,writeFileSync,mkdirSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {tmpdir} from 'node:os';
+import {faults,load} from './check.mjs';
 const here=dirname(fileURLToPath(import.meta.url)),root=join(here,'../../..'),temp=join(tmpdir(),'troops-build');
 mkdirSync(temp,{recursive:true});
 // The fisher is moved by the ship: only that part of it is taken.
@@ -82,6 +85,8 @@ const run=(name,extra,only)=>{
   `-p:Sliced=${join(temp,'Fisher.cs')}`,`-p:BaseIntermediateOutputPath=${bin}/obj/`,`-p:OutputPath=${bin}/bin/`,...extra],{stdio:'inherit'});
  execFileSync('dotnet',[join(bin,'bin/Troops.dll'),join(root,'Assets/_Project/Configs/CardBattle/CardBattleConfig.asset'),out,...only],{stdio:'inherit'});
 };
+const troops=()=>readdirSync(out).filter(f=>f.endsWith('.js')&&!f.endsWith('.trial.js')&&!['index.js','atlas.js','trials.js'].includes(f)).map(f=>f.slice(0,-3));
+const shape=id=>JSON.stringify(load(id).nodes),before=new Map(troops().map(id=>[id,shape(id)]));
 run('game',[],[]);
 // A look on trial: trial/ holds changed copies of the figures' files, recorded beside the game's own for the troops
 // named here. Once approved the copies go over the game's files and trial/ goes.
@@ -90,4 +95,20 @@ if(trials.length)run('trial',[`-p:Tried=${join(here,'trial')}/`],trials);
 writeFileSync(join(out,'trials.js'),`window.TROOP_TRIALS=${JSON.stringify(trials)};\n`);
 // The fisher's crate and bucket are painted; a page opened from disk may only use a picture it carries itself.
 const picture=readFileSync(join(root,'Assets/_Project/Art/Textures/PropsAtlas.png')).toString('base64');
-writeFileSync(join(out,'atlas.js'),`window.TROOP_ATLAS='data:image/png;base64,${picture}';\n`);
+const cells=new Function('return '+readFileSync(join(root,'Docs/ui-mockups/ship-model.js'),'utf8').match(/const AtlasCells = (\{[\s\S]*?\});/)[1])();
+writeFileSync(join(out,'atlas.js'),`window.TROOP_ATLAS='data:image/png;base64,${picture}';\nwindow.TROOP_ATLAS_CELLS=${JSON.stringify(cells)};\n`);
+
+const owedAt=join(here,'owed.json'),first=!existsSync(owedAt),owed=first?{}:JSON.parse(readFileSync(owedAt,'utf8')),left={};
+let bad=0;
+for(const id of troops()){
+ const all=faults(id),count={};
+ for(const f of all)count[f.kind]=(count[f.kind]??0)+1;
+ const over=first?[]:Object.keys(count).filter(k=>count[k]>(owed[id]?.[k]??0));
+ if(over.length)bad++;
+ for(const k in count)if(first||owed[id]?.[k])(left[id]??={})[k]=first?count[k]:Math.min(count[k],owed[id][k]);
+ // An older troop that is being worked on has its old faults told too, to be put right while at it.
+ const told=all.filter(f=>over.includes(f.kind)||before.get(id)!==shape(id));
+ if(told.length)console.log(`${over.length?'FAULTY':'old faults'} ${id}\n`+told.map(f=>'  '+f.text).join('\n'));
+}
+writeFileSync(owedAt,'{\n'+Object.entries(left).map(([id,v])=>`  "${id}": ${JSON.stringify(v)}`).join(',\n')+'\n}\n');
+if(bad){console.error(`${bad} troop(s) faulty: put them right, or give a flat part that must be a box its reason in flat.json.`);process.exitCode=1}

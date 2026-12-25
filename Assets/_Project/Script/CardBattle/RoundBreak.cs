@@ -4,16 +4,15 @@ using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 // A battle of several rounds: the first time ever, the two sides shout it out across the bridge before it starts. After
-// each round but the last the fallen are carried off, the navigator explains what comes next the first time, and the next
-// round is drawn up.
+// each round but the last the next one is drawn up, the navigator explaining it the first time; the fallen are carried off
+// meanwhile, for the look of it: nothing waits for them.
 public static class RoundBreak
 {
     const string Shouted = "rounds.shout", Unhurt = "rounds.unhurt", Explained = "rounds.rule";
     const string Dog = "melee";
-    const float Settle = 0.8f;   // seconds for the camera to come back to the deck
+    const float Settle = 0.8f;   // seconds for the camera to come back
 
     public static async UniTask Run(LevelContext level, CancellationToken ct)
     {
@@ -24,27 +23,21 @@ public static class RoundBreak
         {
             await UniTask.WaitUntil(() => match.State is MatchState.Resting or MatchState.Won or MatchState.Lost, cancellationToken: ct);
             if (match.State != MatchState.Resting) return;
+            CarryOff(level, ct).Forget();
             await UniTask.Delay(TimeSpan.FromSeconds(Settle), cancellationToken: ct);
-            await CarryOff(level, ct);
             var lines = Lines(match);
-            if (lines.Length > 0) await match.Hold(() => DialogueService.Play(level.Overlay, ct, lines));
+            if (lines.Length > 0) await match.Hold(() => DialogueService.Play(level.Overlay, ct, lines), still: false);
             match.NextRound();
         }
     }
 
-    // Seen from where both sides are in the picture.
-    static async UniTask Shout(LevelContext level, CancellationToken ct)
-    {
-        var match = level.Match;
-        match.SwitchView();
-        await match.Hold(() => DialogueService.Play(level.Overlay, ct,
+    static UniTask Shout(LevelContext level, CancellationToken ct) =>
+        level.Match.Hold(() => DialogueService.Play(level.Overlay, ct,
             (new Speaker(CardPortrait.Of(TroopFigure.StickCat), "speaker.stickcat", right: true), "round.shout.cat"),
             (Speaker.Card(Dog), "round.shout.dog")));
-        match.SwitchView();
-    }
 
-    // Nothing to see when nobody fell. A tap on the field ends it.
-    static async UniTask CarryOff(LevelContext level, CancellationToken ct)
+    // Nothing to see when nobody fell.
+    static async UniTaskVoid CarryOff(LevelContext level, CancellationToken ct)
     {
         var match = level.Match;
         if (match.Hurt.Count == 0 || match.World.Ship == null) return;
@@ -52,7 +45,7 @@ public static class RoundBreak
         HeadBubble complaint = null;
         try
         {
-            while (!run.Done && !Tapped(match))
+            while (run != null && !run.Done)
             {
                 if (complaint == null && run.Complaint.HasValue)
                     complaint = new HeadBubble(level.Overlay, match.View, () => run != null ? run.Complaint : null, Core.UI.L.Text("round.dragged"), words: true);
@@ -65,9 +58,6 @@ public static class RoundBreak
             if (run != null) UnityEngine.Object.Destroy(run.gameObject);
         }
     }
-
-    static bool Tapped(CardBattleMatch match) => !match.Paused && Pointer.current is { } pointer && pointer.press.wasPressedThisFrame
-        && (match.IsOverUi == null || !match.IsOverUi(pointer.position.ReadValue()));
 
     static (Speaker, string)[] Lines(CardBattleMatch match)
     {

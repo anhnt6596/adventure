@@ -22,13 +22,8 @@ MonoBehaviour:
   formingView:
     pitch: 36
     yaw: -45
-    distance: 14.5
-    look: {x: 0.6, y: -0.27}
-  overviewView:
-    pitch: 36
-    yaw: -45
-    distance: 16.8
-    look: {x: 0.18, y: -1.92}
+    distance: 18.5
+    look: {x: 0.1, y: -1.45}
   fightView:
     pitch: 36
     yaw: -45
@@ -399,12 +394,19 @@ MonoBehaviour:
   twoStarBaseHealth: 0.5
   adGems: 20
   adGemsPerDay: 5
+  coinPacks:
+  - gems: 20
+    coins: 2000
+  - gems: 50
+    coins: 6000
+  - gems: 100
+    coins: 15000
   wheelFreePerDay: 1
   wheelAdsPerDay: 5
   wheel:
   - prize:
       kind: 0
-      amount: 50
+      amount: 500
       chest: 
       stars: 1
       card: 
@@ -428,7 +430,7 @@ MonoBehaviour:
     color: {r: 0.7804, g: 0.4863, b: 0.2667, a: 1}
   - prize:
       kind: 0
-      amount: 150
+      amount: 1500
       chest: 
       stars: 1
       card: 
@@ -466,89 +468,45 @@ MonoBehaviour:
       card: 
     weight: 6
     color: {r: 0.6784, g: 0.3412, b: 0.9373, a: 1}
+  loginLevel: 6
   loginDays:
-  - kind: 0
-    amount: 100
+  - kind: 1
+    amount: 50
     chest: 
     stars: 1
     card: 
-  - kind: 1
-    amount: 5
+  - kind: 3
+    amount: 2
     chest: 
-    stars: 1
+    stars: 2
     card: 
   - kind: 4
     amount: 3
     chest: 
     stars: 1
     card: 
-  - kind: 0
-    amount: 150
+  - kind: 1
+    amount: 30
     chest: 
     stars: 1
     card: 
   - kind: 2
     amount: 1
-    chest: basic
+    chest: premium
     stars: 1
     card: 
   - kind: 4
     amount: 3
     chest: 
     stars: 1
+    card: 
+  - kind: 3
+    amount: 2
+    chest: 
+    stars: 3
     card: 
   - kind: 1
-    amount: 10
-    chest: 
-    stars: 1
-    card: 
-  - kind: 0
-    amount: 200
-    chest: 
-    stars: 1
-    card: 
-  - kind: 4
-    amount: 3
-    chest: 
-    stars: 1
-    card: 
-  - kind: 2
-    amount: 1
-    chest: basic
-    stars: 1
-    card: 
-  - kind: 0
-    amount: 250
-    chest: 
-    stars: 1
-    card: 
-  - kind: 4
-    amount: 3
-    chest: 
-    stars: 1
-    card: 
-  - kind: 1
-    amount: 10
-    chest: 
-    stars: 1
-    card: 
-  - kind: 2
-    amount: 1
-    chest: great
-    stars: 1
-    card: 
-  - kind: 4
-    amount: 3
-    chest: 
-    stars: 1
-    card: 
-  - kind: 0
-    amount: 300
-    chest: 
-    stars: 1
-    card: 
-  - kind: 1
-    amount: 15
+    amount: 30
     chest: 
     stars: 1
     card: 
@@ -559,13 +517,13 @@ MonoBehaviour:
     card: 
   - kind: 2
     amount: 1
-    chest: basic
+    chest: premium
     stars: 1
     card: 
-  - kind: 0
-    amount: 400
+  - kind: 3
+    amount: 3
     chest: 
-    stars: 1
+    stars: 2
     card: 
   - kind: 4
     amount: 3
@@ -573,13 +531,13 @@ MonoBehaviour:
     stars: 1
     card: 
   - kind: 1
-    amount: 20
+    amount: 50
     chest: 
     stars: 1
     card: 
   - kind: 2
-    amount: 1
-    chest: basic
+    amount: 2
+    chest: premium
     stars: 1
     card: 
   - kind: 4
@@ -587,25 +545,10 @@ MonoBehaviour:
     chest: 
     stars: 1
     card: 
-  - kind: 0
-    amount: 500
-    chest: 
-    stars: 1
-    card: 
-  - kind: 1
-    amount: 25
-    chest: 
-    stars: 1
-    card: 
-  - kind: 4
+  - kind: 3
     amount: 3
     chest: 
-    stars: 1
-    card: 
-  - kind: 2
-    amount: 1
-    chest: great
-    stars: 1
+    stars: 2
     card: 
   - kind: 1
     amount: 50
@@ -617,9 +560,71 @@ MonoBehaviour:
     chest: 
     stars: 1
     card: 
+  - kind: 2
+    amount: 1
+    chest: premium
+    stars: 1
+    card: 
+  - kind: 3
+    amount: 2
+    chest: 
+    stars: 3
+    card: 
+  - kind: 4
+    amount: 3
+    chest: 
+    stars: 1
+    card: 
+  - kind: 1
+    amount: 50
+    chest: 
+    stars: 1
+    card: 
+  - kind: 2
+    amount: 1
+    chest: premium
+    stars: 1
+    card: 
+  - kind: 4
+    amount: 3
+    chest: 
+    stars: 1
+    card: 
+  - kind: 3
+    amount: 4
+    chest: 
+    stars: 2
+    card: 
+  - kind: 1
+    amount: 50
+    chest: 
+    stars: 1
+    card: 
+  - kind: 4
+    amount: 3
+    chest: 
+    stars: 1
+    card: 
+  - kind: 2
+    amount: 3
+    chest: premium
+    stars: 1
+    card: 
+  - kind: 1
+    amount: 100
+    chest: 
+    stars: 1
+    card: 
+  - kind: 4
+    amount: 5
+    chest: 
+    stars: 1
+    card: 
   loginFeatured:
-  - guardian
-  - wizard
+  - desperate
+  - medic
+  - swordsman
+  - beaver
   goalsAfterLevels: 1
   quests:
   - icon: sea-chart
@@ -628,8 +633,8 @@ MonoBehaviour:
     stat: 13
     target: 1
     prizes:
-    - kind: 0
-      amount: 100
+    - kind: 1
+      amount: 5
       chest: 
       stars: 1
       card: 
@@ -650,8 +655,8 @@ MonoBehaviour:
     stat: 8
     target: 1
     prizes:
-    - kind: 0
-      amount: 100
+    - kind: 1
+      amount: 5
       chest: 
       stars: 1
       card: 
@@ -661,8 +666,8 @@ MonoBehaviour:
     stat: 1
     target: 3
     prizes:
-    - kind: 0
-      amount: 180
+    - kind: 1
+      amount: 10
       chest: 
       stars: 1
       card: 
@@ -672,13 +677,8 @@ MonoBehaviour:
     stat: 2
     target: 1
     prizes:
-    - kind: 0
-      amount: 200
-      chest: 
-      stars: 1
-      card: 
     - kind: 1
-      amount: 5
+      amount: 15
       chest: 
       stars: 1
       card: 
@@ -688,8 +688,8 @@ MonoBehaviour:
     stat: 0
     target: 30
     prizes:
-    - kind: 0
-      amount: 150
+    - kind: 1
+      amount: 10
       chest: 
       stars: 1
       card: 
@@ -699,8 +699,8 @@ MonoBehaviour:
     stat: 3
     target: 20
     prizes:
-    - kind: 0
-      amount: 100
+    - kind: 1
+      amount: 5
       chest: 
       stars: 1
       card: 
@@ -710,8 +710,8 @@ MonoBehaviour:
     stat: 14
     target: 2
     prizes:
-    - kind: 0
-      amount: 150
+    - kind: 1
+      amount: 10
       chest: 
       stars: 1
       card: 
@@ -1975,74 +1975,36 @@ MonoBehaviour:
         card: 
   firstWinXp: 100
   winXp: 20
-  lossXp: 30
-  playerLevelXp: 640000005a00000014000000c8000000fa0000002c0100005e01000090010000i
-  playerLevelRewards:
-  - level: 2
-    prizes:
-    - kind: 4
-      amount: 5
-      chest: 
-      stars: 1
-      card: goldmine
-    - kind: 4
-      amount: 3
-      chest: 
-      stars: 1
-      card: ranged
-  - level: 3
-    prizes:
-    - kind: 4
-      amount: 2
-      chest: 
-      stars: 1
-      card: ranged
-    - kind: 0
-      amount: 100
-      chest: 
-      stars: 1
-      card: 
-  - level: 4
-    prizes:
-    - kind: 4
-      amount: 10
-      chest: 
-      stars: 1
-      card: melee
-    - kind: 0
-      amount: 100
-      chest: 
-      stars: 1
-      card: 
-  - level: 5
-    prizes:
-    - kind: 2
-      amount: 1
-      chest: great
-      stars: 1
-      card: 
-    - kind: 1
-      amount: 20
-      chest: 
-      stars: 1
-      card: 
-  levelCoins: c80000009001000020030000dc050000b80b00007017000010270000204e0000b8880000i
-  starShards: 0a00000014000000320000006400000096000000c8000000i
-  rankStats: 0.1
-  winDogCoins: 100
-  firstWinDogCoins: 500
+  playerLevelXp: 640000005a00000014000000c8000000fa0000002c0100005e01000090010000c2010000f401000026020000i
+  levelUpPrizes:
+  - kind: 1
+    amount: 25
+    chest: 
+    stars: 1
+    card: 
+  - kind: 0
+    amount: 300
+    chest: 
+    stars: 1
+    card: 
+  levelCoins: 100
+  starShards: 050000000a00000019000000320000004b00000064000000i
+  rankStats: 0.2
+  winDogCoins: 1000
+  firstWinDogCoins: 1000
   firstWinGems: 30
-  lossDogCoins: 30
+  lossDogCoins: 150
   chests:
   - id: basic
     displayName: Basic Chest
     inShop: 1
     shopAfterLevel: 0
     freeEveryHours: 0
-    coinPrice: 100
+    coinPrice: 1000
     gemPrice: 0
-    perDay: 10
-    cards: 1
+    priceStep: 500
+    perDay: 5
+    cards: 3
     starChances:
     - stars: 1
       chance: 0.8
@@ -2057,9 +2019,10 @@ MonoBehaviour:
     shopAfterLevel: 0
     freeEveryHours: 0
     coinPrice: 0
-    gemPrice: 20
-    perDay: 10
-    cards: 2
+    gemPrice: 100
+    priceStep: 50
+    perDay: 5
+    cards: 4
     starChances:
     - stars: 1
       chance: 0.3
@@ -2068,6 +2031,21 @@ MonoBehaviour:
     - stars: 3
       chance: 0.2
     commonPool: 1
+    include: []
+    exclude: []
+  - id: gear
+    displayName: Gear Chest
+    inShop: 1
+    shopAfterLevel: 0
+    freeEveryHours: 0
+    coinPrice: 500
+    gemPrice: 0
+    priceStep: 250
+    perDay: 5
+    itemTier: 1
+    cards: 2
+    starChances: []
+    commonPool: 0
     include: []
     exclude: []
   - id: great
@@ -2091,12 +2069,12 @@ MonoBehaviour:
     exclude: []
   unlockCoins: 100
   shelved:
-  - id: jelly
-    displayName: Jelly
-    cost: 10
-    cooldown: 6
+  - id: guardian
+    displayName: Guardian
+    cost: 20
+    cooldown: 1
     kind: 0
-    startStars: 1
+    startStars: 3
     inChests: 1
     chestLevel: 1
     troop:
@@ -2106,32 +2084,28 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 1
-      hp: 325
+      hp: 450
       armor: 0
       magicResist: 0
-      damage: 20
+      damage: 15
       damageKind: 0
-      attackInterval: 1.1
-      range: 0.1
-      sight: 1.5
-      speed: 0.9
-      bodyRadius: 0.206
-      mass: 1
+      attackSpeed: 0.5
+      range: 0.125
+      sight: 2
+      speed: 1
+      bodyRadius: 0.286
+      mass: 2.5
       priority: 1
       color: {r: 0.2, g: 0.35, b: 0.9, a: 1}
       timing:
-        windup: 0.4
+        windup: 0.6
         projectileSpeed: 0
-      blows: 1
-      blowGap: 0.2
-      playerFigure: 35
-      enemyFigure: 35
+      playerFigure: 7
+      enemyFigure: 8
       flying: 0
       deathBlast: 0
       deathBlastRadius: 1
-      leaves: JellyPup
-      leavesCount: 2
-      splash: 0
+      splash: 0.35
       hitsAir: 0
       structureDamage: 1
     troopSkill:
@@ -2157,7 +2131,7 @@ MonoBehaviour:
         magicResist: 0
         damage: 10
         damageKind: 0
-        attackInterval: 0.6
+        attackSpeed: 1.67
         range: 0.1
         sight: 2
         speed: 1.5
@@ -2268,24 +2242,17 @@ MonoBehaviour:
     colors:
     - grade: 1
       items:
-      - ball
-      - slipper
-      - bowl
-      - biscuit
-      perks: []
-    - grade: 1
-      items:
       - bowl
       - biscuit
       - leash
       - bell
       perks: []
-    - grade: 2
+    - grade: 1
       items:
-      - goggles
-      - boots
-      - whistle
-      - torch
+      - leash
+      - bell
+      - stick
+      - bone
       perks: []
     - grade: 2
       items:
@@ -2301,12 +2268,12 @@ MonoBehaviour:
       - cap
       - frisbee
       perks: []
-    - grade: 3
+    - grade: 2
       items:
-      - helmet
-      - gloves
-      - sword
-      - potion
+      - cap
+      - frisbee
+      - goggles
+      - boots
       perks: []
     - grade: 3
       items:
@@ -2336,12 +2303,12 @@ MonoBehaviour:
       - sword
       - potion
       perks: []
-    - grade: 4
+    - grade: 3
       items:
-      - crown
-      - cup
-      - medal
-      - dragonshield
+      - sword
+      - potion
+      - map
+      - key
       perks: []
     - grade: 4
       items:
@@ -2370,6 +2337,13 @@ MonoBehaviour:
       - cup
       - medal
       - dragonshield
+      perks: []
+    - grade: 4
+      items:
+      - medal
+      - dragonshield
+      - gem
+      - silversword
       perks: []
   deck:
   - id: melee
@@ -2390,9 +2364,9 @@ MonoBehaviour:
       hp: 250
       armor: 0
       magicResist: 0
-      damage: 30
+      damage: 35
       damageKind: 0
-      attackInterval: 1
+      attackSpeed: 0.75
       range: 0.1
       sight: 1.5
       speed: 1
@@ -2414,7 +2388,7 @@ MonoBehaviour:
     troopSkill:
       mana: 100
       damage: 2.5
-      windup: 0.9
+      windup: 0.7
     load: 1
     camp:
       structure:
@@ -2434,7 +2408,7 @@ MonoBehaviour:
         magicResist: 0
         damage: 10
         damageKind: 0
-        attackInterval: 0.6
+        attackSpeed: 1.67
         range: 0.1
         sight: 2
         speed: 1.5
@@ -2517,31 +2491,31 @@ MonoBehaviour:
     perks:
     - level: 2
       kind: 2
-      value: 0.4
+      value: 0.1
     - level: 3
       kind: 2
-      value: 0.4
+      value: 0.1
     - level: 4
       kind: 2
-      value: 0.4
+      value: 0.1
     - level: 5
       kind: 2
-      value: 0.4
+      value: 0.1
     - level: 6
       kind: 2
-      value: 0.4
+      value: 0.1
     - level: 7
       kind: 2
-      value: 0.4
+      value: 0.1
     - level: 8
       kind: 2
-      value: 0.4
+      value: 0.1
     - level: 9
       kind: 2
-      value: 0.4
+      value: 0.1
     - level: 10
       kind: 2
-      value: 0.4
+      value: 0.1
     colors:
     - grade: 1
       items:
@@ -2661,7 +2635,7 @@ MonoBehaviour:
     kind: 0
     startStars: 1
     inChests: 1
-    chestLevel: 2
+    chestLevel: 1
     troop:
       troopClass: 2
       skill:
@@ -2669,13 +2643,13 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 2
-      hp: 125
+      hp: 180
       armor: 0
       magicResist: 0
-      damage: 25
+      damage: 30
       damageKind: 0
-      attackInterval: 1.1
-      range: 1.5
+      attackSpeed: 0.67
+      range: 1.05
       sight: 2.5
       speed: 1
       bodyRadius: 0.171
@@ -2695,9 +2669,10 @@ MonoBehaviour:
       structureDamage: 1
     troopSkill:
       kind: 4
-      mana: 100
-      damage: 2
-      windup: 0.9
+      mana: 50
+      startMana: 20
+      damage: 3
+      windup: 0.55
       food: 5
       reach: 1
       heal: 2
@@ -2705,7 +2680,7 @@ MonoBehaviour:
       health: 1.5
       seconds: 6
       bounces: 2
-      bounceDamage: 1
+      bounceDamage: 1.5
     load: 1
     camp:
       structure:
@@ -2725,7 +2700,7 @@ MonoBehaviour:
         magicResist: 0
         damage: 10
         damageKind: 0
-        attackInterval: 0.6
+        attackSpeed: 1.67
         range: 0.1
         sight: 2
         speed: 1.5
@@ -2946,7 +2921,7 @@ MonoBehaviour:
     kind: 0
     startStars: 1
     inChests: 1
-    chestLevel: 5
+    chestLevel: 7
     troop:
       troopClass: 3
       skill:
@@ -2954,12 +2929,12 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 2
-      hp: 125
+      hp: 160
       armor: 0
       magicResist: 0
-      damage: 45
+      damage: 50
       damageKind: 1
-      attackInterval: 1.8
+      attackSpeed: 0.67
       range: 1.5
       sight: 2.5
       speed: 1
@@ -3001,7 +2976,7 @@ MonoBehaviour:
         magicResist: 0
         damage: 10
         damageKind: 0
-        attackInterval: 0.6
+        attackSpeed: 1.67
         range: 0.1
         sight: 2
         speed: 1.5
@@ -3215,282 +3190,6 @@ MonoBehaviour:
       - crown
       - cup
       perks: []
-  - id: guardian
-    displayName: Guardian
-    cost: 20
-    cooldown: 1
-    kind: 0
-    startStars: 3
-    inChests: 1
-    chestLevel: 1
-    troop:
-      troopClass: 0
-      skill:
-        mana: 0
-        damage: 2.5
-        windup: 0.9
-      count: 1
-      hp: 1250
-      armor: 0
-      magicResist: 0
-      damage: 35
-      damageKind: 0
-      attackInterval: 1.5
-      range: 0.125
-      sight: 2
-      speed: 1
-      bodyRadius: 0.286
-      mass: 2.5
-      priority: 1
-      color: {r: 0.2, g: 0.35, b: 0.9, a: 1}
-      timing:
-        windup: 0.6
-        projectileSpeed: 0
-      playerFigure: 7
-      enemyFigure: 8
-      flying: 0
-      deathBlast: 0
-      deathBlastRadius: 1
-      splash: 0.35
-      hitsAir: 0
-      structureDamage: 1
-    troopSkill:
-      mana: 0
-      damage: 2.5
-      windup: 0.9
-    load: 1
-    camp:
-      structure:
-        hp: 250
-        radius: 0.3
-        armor: 0
-        magicResist: 0
-      troop:
-        troopClass: 0
-        skill:
-          mana: 0
-          damage: 2.5
-          windup: 0.9
-        count: 1
-        hp: 30
-        armor: 0
-        magicResist: 0
-        damage: 10
-        damageKind: 0
-        attackInterval: 0.6
-        range: 0.1
-        sight: 2
-        speed: 1.5
-        bodyRadius: 0.143
-        mass: 1
-        priority: 1
-        color: {r: 0.5, g: 0.75, b: 1, a: 1}
-        timing:
-          windup: 0.25
-          projectileSpeed: 0
-        playerFigure: 9
-        enemyFigure: 0
-        flying: 0
-        deathBlast: 0
-        deathBlastRadius: 1
-        splash: 0
-        hitsAir: 0
-        structureDamage: 1
-      interval: 5
-    roller:
-      damage: 60
-      damageKind: 0
-      speed: 2
-      width: 2
-    shooter:
-      structure:
-        hp: 150
-        radius: 0.3
-        armor: 0
-        magicResist: 0
-      damage: 20
-      charge: 2
-      range: 3.5
-      shotSpeed: 5
-      reach: 5
-    wind:
-      seconds: 5
-      strength: 1.5
-    barrier:
-      structure:
-        hp: 350
-        radius: 0.3
-        armor: 0
-        magicResist: 0
-      length: 3
-      wall: 0.3
-    artillery:
-      damage: 45
-      radius: 0.8
-      fullDamageWithin: 1
-      fallTime: 0.8
-      shrapnelDamage: 15
-      shrapnelRadius: 0.4
-      shrapnelFlight: 0.5
-      smokeDps: 8
-    frost:
-      freeze: 2
-      extraDamage: 1
-      beamEvery: 4
-      beamFreeze: 2
-    fishing:
-      every: 600
-      bucket: 10
-      prizes: []
-    skill: 10
-    startGold: 0
-    giantBone: 0
-    giantBoneDamage: 2
-    baseCamp: 
-    armorFor: []
-    armorUp: 0
-    treasureEvery: 0
-    treasureGoldMin: 0
-    treasureGoldMax: 0
-    poison: 0
-    poisonSeconds: 5
-    garrison: 
-    garrisonCount: 0
-    garrisonAt: []
-    perks:
-    - level: 2
-      kind: 2
-      value: 0.1
-    - level: 3
-      kind: 2
-      value: 0.1
-    - level: 4
-      kind: 2
-      value: 0.1
-    - level: 5
-      kind: 2
-      value: 0.1
-    - level: 6
-      kind: 2
-      value: 0.1
-    - level: 7
-      kind: 2
-      value: 0.1
-    - level: 8
-      kind: 2
-      value: 0.1
-    - level: 9
-      kind: 2
-      value: 0.1
-    - level: 10
-      kind: 2
-      value: 0.1
-    colors:
-    - grade: 1
-      items:
-      - bowl
-      - biscuit
-      - leash
-      - bell
-      perks: []
-    - grade: 1
-      items:
-      - leash
-      - bell
-      - stick
-      - bone
-      perks: []
-    - grade: 2
-      items:
-      - whistle
-      - torch
-      - compass
-      - sausage
-      perks: []
-    - grade: 2
-      items:
-      - compass
-      - sausage
-      - cap
-      - frisbee
-      perks: []
-    - grade: 2
-      items:
-      - cap
-      - frisbee
-      - goggles
-      - boots
-      perks: []
-    - grade: 3
-      items:
-      - sword
-      - potion
-      - map
-      - key
-      perks: []
-    - grade: 3
-      items:
-      - map
-      - key
-      - horn
-      - shield
-      perks: []
-    - grade: 3
-      items:
-      - horn
-      - shield
-      - helmet
-      - gloves
-      perks: []
-    - grade: 3
-      items:
-      - helmet
-      - gloves
-      - sword
-      - potion
-      perks: []
-    - grade: 3
-      items:
-      - sword
-      - potion
-      - map
-      - key
-      perks: []
-    - grade: 4
-      items:
-      - medal
-      - dragonshield
-      - gem
-      - silversword
-      perks: []
-    - grade: 4
-      items:
-      - gem
-      - silversword
-      - spellbook
-      - goldbone
-      perks: []
-    - grade: 4
-      items:
-      - spellbook
-      - goldbone
-      - crown
-      - cup
-      perks: []
-    - grade: 4
-      items:
-      - crown
-      - cup
-      - medal
-      - dragonshield
-      perks: []
-    - grade: 4
-      items:
-      - medal
-      - dragonshield
-      - gem
-      - silversword
-      perks: []
   - id: goldmine
     displayName: Fishing Dog
     cost: 5
@@ -3498,7 +3197,7 @@ MonoBehaviour:
     kind: 12
     startStars: 1
     inChests: 1
-    chestLevel: 1
+    chestLevel: 6
     troop:
       troopClass: 0
       skill:
@@ -3511,7 +3210,7 @@ MonoBehaviour:
       magicResist: 0
       damage: 10
       damageKind: 0
-      attackInterval: 1
+      attackSpeed: 1
       range: 0.25
       sight: 2
       speed: 1
@@ -3553,7 +3252,7 @@ MonoBehaviour:
         magicResist: 0
         damage: 10
         damageKind: 0
-        attackInterval: 0.6
+        attackSpeed: 1.67
         range: 0.1
         sight: 2
         speed: 1.5
@@ -3690,46 +3389,42 @@ MonoBehaviour:
       kind: 18
       value: 4
     colors: []
-  - id: crossbow
-    displayName: Crossbow
-    cost: 14
-    cooldown: 8
-    kind: 0
-    startStars: 1
+  - id: haggler
+    displayName: Haggler
+    cost: 0
+    cooldown: 0
+    kind: 16
+    startStars: 2
     inChests: 1
-    chestLevel: 1
+    chestLevel: 8
     troop:
-      troopClass: 2
+      troopClass: 0
       skill:
         mana: 0
         damage: 2.5
         windup: 0.9
       count: 1
-      hp: 150
+      hp: 100
       armor: 0
       magicResist: 0
-      damage: 70
+      damage: 10
       damageKind: 0
-      attackInterval: 2.7
-      range: 2.5
-      sight: 3.5
-      speed: 0.9
-      bodyRadius: 0.181
+      attackSpeed: 1
+      range: 0.25
+      sight: 2
+      speed: 1
+      bodyRadius: 0.4
       mass: 1
       priority: 0
-      color: {r: 0.2, g: 0.35, b: 0.9, a: 1}
+      color: {r: 1, g: 1, b: 1, a: 1}
       timing:
-        windup: 0.45
-        projectileSpeed: 12
-      blows: 1
-      blowGap: 0.2
-      playerFigure: 4
-      enemyFigure: 4
+        windup: 0.4
+        projectileSpeed: 0
+      playerFigure: 53
+      enemyFigure: 0
       flying: 0
       deathBlast: 0
       deathBlastRadius: 1
-      leaves: 
-      leavesCount: 2
       splash: 0
       hitsAir: 0
       structureDamage: 1
@@ -3737,7 +3432,7 @@ MonoBehaviour:
       mana: 0
       damage: 2.5
       windup: 0.9
-    load: 2
+    load: 1
     camp:
       structure:
         hp: 250
@@ -3756,7 +3451,171 @@ MonoBehaviour:
         magicResist: 0
         damage: 10
         damageKind: 0
-        attackInterval: 0.6
+        attackSpeed: 1.67
+        range: 0.1
+        sight: 2
+        speed: 1.5
+        bodyRadius: 0.143
+        mass: 1
+        priority: 1
+        color: {r: 0.5, g: 0.75, b: 1, a: 1}
+        timing:
+          windup: 0.25
+          projectileSpeed: 0
+        playerFigure: 9
+        enemyFigure: 0
+        flying: 0
+        deathBlast: 0
+        deathBlastRadius: 1
+        splash: 0
+        hitsAir: 0
+        structureDamage: 1
+      interval: 5
+    roller:
+      damage: 60
+      damageKind: 0
+      speed: 2
+      width: 2
+    shooter:
+      structure:
+        hp: 150
+        radius: 0.3
+        armor: 0
+        magicResist: 0
+      damage: 20
+      charge: 2
+      range: 3.5
+      shotSpeed: 5
+      reach: 5
+    wind:
+      seconds: 5
+      strength: 1.5
+    barrier:
+      structure:
+        hp: 350
+        radius: 0.3
+        armor: 0
+        magicResist: 0
+      length: 3
+      wall: 0.3
+    artillery:
+      damage: 45
+      radius: 0.8
+      fullDamageWithin: 1
+      fallTime: 0.8
+      shrapnelDamage: 15
+      shrapnelRadius: 0.4
+      shrapnelFlight: 0.5
+      smokeDps: 8
+    frost:
+      freeze: 2
+      extraDamage: 1
+      beamEvery: 4
+      beamFreeze: 2
+    fishing:
+      every: 600
+      bucket: 10
+      prizes: []
+    skill: 10
+    startGold: 0
+    giantBone: 0
+    giantBoneDamage: 2
+    baseCamp: 
+    armorFor: []
+    armorUp: 0
+    treasureEvery: 0
+    treasureGoldMin: 0
+    treasureGoldMax: 0
+    poison: 0
+    poisonSeconds: 5
+    garrison: 
+    garrisonCount: 0
+    garrisonAt: []
+    perks: []
+    starPerks:
+    - star: 2
+      kind: 19
+      value: 0.1
+    - star: 3
+      kind: 20
+      value: 1
+    - star: 4
+      kind: 19
+      value: 0.1
+    - star: 5
+      kind: 20
+      value: 1
+    - star: 6
+      kind: 20
+      value: 1
+    colors: []
+  - id: crossbow
+    displayName: Crossbow
+    cost: 14
+    cooldown: 8
+    kind: 0
+    startStars: 1
+    inChests: 1
+    chestLevel: 6
+    troop:
+      troopClass: 2
+      skill:
+        mana: 0
+        damage: 2.5
+        windup: 0.9
+      count: 1
+      hp: 160
+      armor: 0
+      magicResist: 0
+      damage: 60
+      damageKind: 0
+      attackSpeed: 0.42
+      range: 2.15
+      sight: 3.5
+      speed: 0.9
+      bodyRadius: 0.181
+      mass: 1
+      priority: 0
+      color: {r: 0.2, g: 0.35, b: 0.9, a: 1}
+      timing:
+        windup: 0.45
+        projectileSpeed: 12
+      playerFigure: 4
+      enemyFigure: 4
+      flying: 0
+      deathBlast: 0
+      deathBlastRadius: 1
+      leaves: 
+      leavesCount: 2
+      splash: 0
+      hitsAir: 0
+      critChance: 0.25
+      critDamage: 1.5
+      structureDamage: 1
+    troopSkill:
+      mana: 0
+      damage: 2.5
+      windup: 0.9
+    load: 1
+    camp:
+      structure:
+        hp: 250
+        radius: 0.3
+        armor: 0
+        magicResist: 0
+      troop:
+        troopClass: 0
+        skill:
+          mana: 0
+          damage: 2.5
+          windup: 0.9
+        count: 1
+        hp: 30
+        armor: 0
+        magicResist: 0
+        damage: 10
+        damageKind: 0
+        attackSpeed: 1.67
         range: 0.1
         sight: 2
         speed: 1.5
@@ -3977,7 +3836,7 @@ MonoBehaviour:
     kind: 0
     startStars: 2
     inChests: 1
-    chestLevel: 1
+    chestLevel: 9
     troop:
       troopClass: 0
       skill:
@@ -3985,12 +3844,12 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 1
-      hp: 150
+      hp: 210
       armor: 0
       magicResist: 0
-      damage: 26
+      damage: 35
       damageKind: 0
-      attackInterval: 1
+      attackSpeed: 0.75
       range: 0.175
       sight: 2
       speed: 1.5
@@ -4001,8 +3860,6 @@ MonoBehaviour:
       timing:
         windup: 0.19
         projectileSpeed: 0
-      blows: 2
-      blowGap: 0.18
       playerFigure: 37
       enemyFigure: 37
       flying: 0
@@ -4036,7 +3893,7 @@ MonoBehaviour:
         magicResist: 0
         damage: 10
         damageKind: 0
-        attackInterval: 0.6
+        attackSpeed: 1.67
         range: 0.1
         sight: 2
         speed: 1.5
@@ -4250,6 +4107,286 @@ MonoBehaviour:
       - goldbone
       - crown
       perks: []
+  - id: snack
+    displayName: Snack
+    cost: 15
+    cooldown: 8
+    kind: 0
+    startStars: 1
+    inChests: 1
+    chestLevel: 1
+    troop:
+      troopClass: 1
+      skill:
+        mana: 0
+        damage: 2.5
+        windup: 0.9
+      count: 1
+      hp: 400
+      armor: 0
+      magicResist: 0
+      damage: 18
+      damageKind: 0
+      attackSpeed: 0.5
+      range: 0.1
+      sight: 1.5
+      speed: 0.8
+      bodyRadius: 0.206
+      mass: 1
+      priority: 1
+      color: {r: 0.2, g: 0.35, b: 0.9, a: 1}
+      timing:
+        windup: 0.42
+        projectileSpeed: 0
+      playerFigure: 52
+      enemyFigure: 52
+      flying: 0
+      deathBlast: 0
+      deathBlastRadius: 1
+      leaves: 
+      leavesCount: 2
+      splash: 0
+      hitsAir: 0
+      critChance: 0
+      critDamage: 2
+      structureDamage: 1
+    troopSkill:
+      kind: 10
+      mana: 100
+      mealHeal: 0.4
+    load: 1
+    camp:
+      structure:
+        hp: 250
+        radius: 0.3
+        armor: 0
+        magicResist: 0
+      troop:
+        troopClass: 0
+        skill:
+          mana: 0
+          damage: 2.5
+          windup: 0.9
+        count: 1
+        hp: 30
+        armor: 0
+        magicResist: 0
+        damage: 10
+        damageKind: 0
+        attackSpeed: 1.67
+        range: 0.1
+        sight: 2
+        speed: 1.5
+        bodyRadius: 0.143
+        mass: 1
+        priority: 1
+        color: {r: 0.5, g: 0.75, b: 1, a: 1}
+        timing:
+          windup: 0.25
+          projectileSpeed: 0
+        playerFigure: 9
+        enemyFigure: 0
+        flying: 0
+        deathBlast: 0
+        deathBlastRadius: 1
+        splash: 0
+        hitsAir: 0
+        structureDamage: 1
+      interval: 5
+    roller:
+      damage: 60
+      damageKind: 0
+      speed: 2
+      width: 2
+    shooter:
+      structure:
+        hp: 150
+        radius: 0.3
+        armor: 0
+        magicResist: 0
+      damage: 20
+      charge: 2
+      range: 3.5
+      shotSpeed: 5
+      reach: 5
+    wind:
+      seconds: 5
+      strength: 1.5
+    barrier:
+      structure:
+        hp: 350
+        radius: 0.3
+        armor: 0
+        magicResist: 0
+      length: 3
+      wall: 0.3
+    artillery:
+      damage: 45
+      radius: 0.8
+      fullDamageWithin: 1
+      fallTime: 0.8
+      shrapnelDamage: 15
+      shrapnelRadius: 0.4
+      shrapnelFlight: 0.5
+      smokeDps: 8
+    frost:
+      freeze: 2
+      extraDamage: 1
+      beamEvery: 4
+      beamFreeze: 2
+    fishing:
+      every: 600
+      bucket: 10
+      prizes: []
+    skill: 10
+    startGold: 0
+    giantBone: 0
+    giantBoneDamage: 2
+    baseCamp: 
+    armorFor: []
+    armorUp: 0
+    treasureEvery: 0
+    treasureGoldMin: 0
+    treasureGoldMax: 0
+    poison: 0
+    poisonSeconds: 5
+    garrison: 
+    garrisonCount: 0
+    garrisonAt: []
+    perks:
+    - level: 2
+      kind: 2
+      value: 0.1
+    - level: 3
+      kind: 2
+      value: 0.1
+    - level: 4
+      kind: 2
+      value: 0.1
+    - level: 5
+      kind: 2
+      value: 0.1
+    - level: 6
+      kind: 2
+      value: 0.1
+    - level: 7
+      kind: 2
+      value: 0.1
+    - level: 8
+      kind: 2
+      value: 0.1
+    - level: 9
+      kind: 2
+      value: 0.1
+    - level: 10
+      kind: 2
+      value: 0.1
+    colors:
+    - grade: 1
+      items:
+      - biscuit
+      - leash
+      - bell
+      - stick
+      perks: []
+    - grade: 1
+      items:
+      - bell
+      - stick
+      - bone
+      - ball
+      perks: []
+    - grade: 2
+      items:
+      - torch
+      - compass
+      - sausage
+      - cap
+      perks: []
+    - grade: 2
+      items:
+      - sausage
+      - cap
+      - frisbee
+      - goggles
+      perks: []
+    - grade: 2
+      items:
+      - frisbee
+      - goggles
+      - boots
+      - whistle
+      perks: []
+    - grade: 3
+      items:
+      - potion
+      - map
+      - key
+      - horn
+      perks: []
+    - grade: 3
+      items:
+      - key
+      - horn
+      - shield
+      - helmet
+      perks: []
+    - grade: 3
+      items:
+      - shield
+      - helmet
+      - gloves
+      - sword
+      perks: []
+    - grade: 3
+      items:
+      - gloves
+      - sword
+      - potion
+      - map
+      perks: []
+    - grade: 3
+      items:
+      - potion
+      - map
+      - key
+      - horn
+      perks: []
+    - grade: 4
+      items:
+      - dragonshield
+      - gem
+      - silversword
+      - spellbook
+      perks: []
+    - grade: 4
+      items:
+      - silversword
+      - spellbook
+      - goldbone
+      - crown
+      perks: []
+    - grade: 4
+      items:
+      - goldbone
+      - crown
+      - cup
+      - medal
+      perks: []
+    - grade: 4
+      items:
+      - cup
+      - medal
+      - dragonshield
+      - gem
+      perks: []
+    - grade: 4
+      items:
+      - dragonshield
+      - gem
+      - silversword
+      - spellbook
+      perks: []
   - id: chef
     displayName: Chef
     cost: 15
@@ -4265,12 +4402,12 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 1
-      hp: 188
+      hp: 230
       armor: 0
       magicResist: 0
-      damage: 12
+      damage: 34
       damageKind: 0
-      attackInterval: 0.8
+      attackSpeed: 0.91
       range: 0.125
       sight: 2
       speed: 1.3
@@ -4281,8 +4418,6 @@ MonoBehaviour:
       timing:
         windup: 0.17
         projectileSpeed: 0
-      blows: 2
-      blowGap: 0.2
       playerFigure: 38
       enemyFigure: 38
       flying: 0
@@ -4295,13 +4430,13 @@ MonoBehaviour:
       structureDamage: 1
     troopSkill:
       kind: 1
-      mana: 200
-      damage: 0.6
+      mana: 100
+      damage: 0.3
       windup: 0.9
       food: 5
       reach: 1.5
-      heal: 6.25
-      selfHeal: 10
+      heal: 3.125
+      selfHeal: 5
       health: 1.5
       seconds: 6
     load: 1
@@ -4323,7 +4458,7 @@ MonoBehaviour:
         magicResist: 0
         damage: 10
         damageKind: 0
-        attackInterval: 0.6
+        attackSpeed: 1.67
         range: 0.1
         sight: 2
         speed: 1.5
@@ -4544,7 +4679,7 @@ MonoBehaviour:
     kind: 0
     startStars: 2
     inChests: 1
-    chestLevel: 5
+    chestLevel: 1
     troop:
       troopClass: 0
       skill:
@@ -4552,12 +4687,12 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 1
-      hp: 275
+      hp: 300
       armor: 0
       magicResist: 0
-      damage: 26
+      damage: 23
       damageKind: 0
-      attackInterval: 1.2
+      attackSpeed: 0.62
       range: 0.1
       sight: 1.5
       speed: 0.9
@@ -4568,8 +4703,6 @@ MonoBehaviour:
       timing:
         windup: 0.4
         projectileSpeed: 0
-      blows: 1
-      blowGap: 0.2
       playerFigure: 39
       enemyFigure: 39
       flying: 0
@@ -4610,7 +4743,7 @@ MonoBehaviour:
         magicResist: 0
         damage: 10
         damageKind: 0
-        attackInterval: 0.6
+        attackSpeed: 1.67
         range: 0.1
         sight: 2
         speed: 1.5
@@ -4831,7 +4964,7 @@ MonoBehaviour:
     kind: 0
     startStars: 1
     inChests: 1
-    chestLevel: 7
+    chestLevel: 9
     troop:
       troopClass: 0
       skill:
@@ -4839,12 +4972,12 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 1
-      hp: 225
+      hp: 210
       armor: 0
       magicResist: 0
       damage: 20
       damageKind: 0
-      attackInterval: 1.3
+      attackSpeed: 0.57
       range: 0.15
       sight: 2
       speed: 1.2
@@ -4855,8 +4988,6 @@ MonoBehaviour:
       timing:
         windup: 0.35
         projectileSpeed: 0
-      blows: 1
-      blowGap: 0.2
       playerFigure: 46
       enemyFigure: 46
       flying: 0
@@ -4898,7 +5029,7 @@ MonoBehaviour:
         magicResist: 0
         damage: 10
         damageKind: 0
-        attackInterval: 0.6
+        attackSpeed: 1.67
         range: 0.1
         sight: 2
         speed: 1.5
@@ -5112,6 +5243,298 @@ MonoBehaviour:
       - silversword
       - spellbook
       perks: []
+  - id: desperate
+    displayName: Desperate
+    cost: 16
+    cooldown: 8
+    kind: 0
+    startStars: 2
+    inChests: 1
+    chestLevel: 7
+    troop:
+      troopClass: 0
+      skill:
+        mana: 0
+        damage: 2.5
+        windup: 0.9
+      count: 1
+      hp: 230
+      armor: 0
+      magicResist: 0
+      damage: 44
+      damageKind: 0
+      attackSpeed: 0.6
+      range: 0.15
+      sight: 2
+      speed: 1.2
+      bodyRadius: 0.181
+      mass: 1
+      priority: 1
+      color: {r: 0.2, g: 0.35, b: 0.9, a: 1}
+      timing:
+        windup: 0.5
+        projectileSpeed: 0
+      playerFigure: 50
+      enemyFigure: 50
+      flying: 0
+      deathBlast: 0
+      deathBlastRadius: 1
+      leaves: 
+      leavesCount: 2
+      splash: 0
+      sweep: 0
+      hitsAir: 0
+      critChance: 0.3
+      critDamage: 1.5
+      frenzy: 1
+      frenzyGrade: 2
+      revive: 0.4
+      reviveGrade: 3
+      structureDamage: 1
+    troopSkill:
+      kind: 0
+      mana: 0
+      damage: 0.4
+      windup: 0.9
+      food: 5
+      reach: 0.5
+      heal: 2.5
+      selfHeal: 4
+      health: 1.5
+      seconds: 6
+    load: 1
+    camp:
+      structure:
+        hp: 250
+        radius: 0.3
+        armor: 0
+        magicResist: 0
+      troop:
+        troopClass: 0
+        skill:
+          mana: 0
+          damage: 2.5
+          windup: 0.9
+        count: 1
+        hp: 30
+        armor: 0
+        magicResist: 0
+        damage: 10
+        damageKind: 0
+        attackSpeed: 1.67
+        range: 0.1
+        sight: 2
+        speed: 1.5
+        bodyRadius: 0.143
+        mass: 1
+        priority: 1
+        color: {r: 0.5, g: 0.75, b: 1, a: 1}
+        timing:
+          windup: 0.25
+          projectileSpeed: 0
+        playerFigure: 9
+        enemyFigure: 0
+        flying: 0
+        deathBlast: 0
+        deathBlastRadius: 1
+        splash: 0
+        hitsAir: 0
+        structureDamage: 1
+      interval: 5
+    roller:
+      damage: 60
+      damageKind: 0
+      speed: 2
+      width: 2
+    shooter:
+      structure:
+        hp: 150
+        radius: 0.3
+        armor: 0
+        magicResist: 0
+      damage: 20
+      charge: 2
+      range: 3.5
+      shotSpeed: 5
+      reach: 5
+    wind:
+      seconds: 5
+      strength: 1.5
+    barrier:
+      structure:
+        hp: 350
+        radius: 0.3
+        armor: 0
+        magicResist: 0
+      length: 3
+      wall: 0.3
+    artillery:
+      damage: 45
+      radius: 0.8
+      fullDamageWithin: 1
+      fallTime: 0.8
+      shrapnelDamage: 15
+      shrapnelRadius: 0.4
+      shrapnelFlight: 0.5
+      smokeDps: 8
+    frost:
+      freeze: 2
+      extraDamage: 1
+      beamEvery: 4
+      beamFreeze: 2
+    fishing:
+      every: 600
+      bucket: 10
+      prizes: []
+    skill: 10
+    startGold: 0
+    giantBone: 0
+    giantBoneDamage: 2
+    baseCamp: 
+    armorFor: []
+    armorUp: 0
+    treasureEvery: 0
+    treasureGoldMin: 0
+    treasureGoldMax: 0
+    poison: 0
+    poisonSeconds: 5
+    garrison: 
+    garrisonCount: 0
+    garrisonAt: []
+    perks:
+    - level: 2
+      kind: 2
+      value: 0.1
+    - level: 3
+      kind: 2
+      value: 0.1
+    - level: 4
+      kind: 2
+      value: 0.1
+    - level: 5
+      kind: 2
+      value: 0.1
+    - level: 6
+      kind: 2
+      value: 0.1
+    - level: 7
+      kind: 2
+      value: 0.1
+    - level: 8
+      kind: 2
+      value: 0.1
+    - level: 9
+      kind: 2
+      value: 0.1
+    - level: 10
+      kind: 2
+      value: 0.1
+    colors:
+    - grade: 1
+      items:
+      - stick
+      - ball
+      - bone
+      - slipper
+      perks: []
+    - grade: 1
+      items:
+      - bone
+      - slipper
+      - bowl
+      - biscuit
+      perks: []
+    - grade: 2
+      items:
+      - cap
+      - frisbee
+      - goggles
+      - boots
+      perks: []
+    - grade: 2
+      items:
+      - goggles
+      - boots
+      - whistle
+      - torch
+      perks: []
+    - grade: 2
+      items:
+      - whistle
+      - torch
+      - compass
+      - sausage
+      perks: []
+    - grade: 3
+      items:
+      - horn
+      - shield
+      - helmet
+      - gloves
+      perks: []
+    - grade: 3
+      items:
+      - helmet
+      - gloves
+      - sword
+      - potion
+      perks: []
+    - grade: 3
+      items:
+      - sword
+      - potion
+      - map
+      - key
+      perks: []
+    - grade: 3
+      items:
+      - map
+      - key
+      - horn
+      - shield
+      perks: []
+    - grade: 3
+      items:
+      - horn
+      - shield
+      - helmet
+      - gloves
+      perks: []
+    - grade: 4
+      items:
+      - spellbook
+      - goldbone
+      - crown
+      - cup
+      perks: []
+    - grade: 4
+      items:
+      - crown
+      - cup
+      - medal
+      - dragonshield
+      perks: []
+    - grade: 4
+      items:
+      - medal
+      - dragonshield
+      - gem
+      - silversword
+      perks: []
+    - grade: 4
+      items:
+      - gem
+      - silversword
+      - spellbook
+      - goldbone
+      perks: []
+    - grade: 4
+      items:
+      - spellbook
+      - goldbone
+      - crown
+      - cup
+      perks: []
   - id: beaver
     displayName: Beaver
     cost: 20
@@ -5119,7 +5542,7 @@ MonoBehaviour:
     kind: 0
     startStars: 3
     inChests: 1
-    chestLevel: 1
+    chestLevel: 10
     troop:
       troopClass: 2
       skill:
@@ -5127,12 +5550,12 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 1
-      hp: 200
+      hp: 240
       armor: 0
       magicResist: 0
-      damage: 25
+      damage: 45
       damageKind: 0
-      attackInterval: 1
+      attackSpeed: 0.75
       range: 0.667
       sight: 2
       speed: 1.1
@@ -5182,7 +5605,7 @@ MonoBehaviour:
         magicResist: 0
         damage: 10
         damageKind: 0
-        attackInterval: 0.6
+        attackSpeed: 1.67
         range: 0.1
         sight: 2
         speed: 1.5
@@ -5416,7 +5839,7 @@ MonoBehaviour:
       magicResist: 0
       damage: 15
       damageKind: 0
-      attackInterval: 1
+      attackSpeed: 1
       range: 0.175
       sight: 2
       speed: 2.4
@@ -5458,7 +5881,7 @@ MonoBehaviour:
         magicResist: 0
         damage: 10
         damageKind: 0
-        attackInterval: 0.6
+        attackSpeed: 1.67
         range: 0.1
         sight: 2
         speed: 1.5
@@ -5587,7 +6010,7 @@ MonoBehaviour:
       magicResist: 0
       damage: 10
       damageKind: 0
-      attackInterval: 1
+      attackSpeed: 1
       range: 0.25
       sight: 2
       speed: 1
@@ -5629,7 +6052,7 @@ MonoBehaviour:
         magicResist: 0
         damage: 10
         damageKind: 0
-        attackInterval: 0.6
+        attackSpeed: 1.67
         range: 0.1
         sight: 2
         speed: 1.5
@@ -5677,11 +6100,11 @@ MonoBehaviour:
       length: 3
       wall: 0.3
     artillery:
-      damage: 112.5
-      radius: 0.5
+      damage: 52
+      radius: 0.65
       fullDamageWithin: 0.667
       fallTime: 0.8
-      shrapnelDamage: 37.5
+      shrapnelDamage: 10
       shrapnelRadius: 0.4
       shrapnelFlight: 0.5
       smokeDps: 20
@@ -5713,6 +6136,33 @@ MonoBehaviour:
     - level: 0
       kind: 16
       value: 5
+    - level: 2
+      kind: 2
+      value: 0.1
+    - level: 3
+      kind: 2
+      value: 0.1
+    - level: 4
+      kind: 2
+      value: 0.1
+    - level: 5
+      kind: 2
+      value: 0.1
+    - level: 6
+      kind: 2
+      value: 0.1
+    - level: 7
+      kind: 2
+      value: 0.1
+    - level: 8
+      kind: 2
+      value: 0.1
+    - level: 9
+      kind: 2
+      value: 0.1
+    - level: 10
+      kind: 2
+      value: 0.1
     colors: []
   - id: AdmiralFrost
     displayName: Lady Frost
@@ -5734,7 +6184,7 @@ MonoBehaviour:
       magicResist: 0
       damage: 10
       damageKind: 0
-      attackInterval: 1
+      attackSpeed: 1
       range: 0.25
       sight: 2
       speed: 1
@@ -5776,7 +6226,7 @@ MonoBehaviour:
         magicResist: 0
         damage: 10
         damageKind: 0
-        attackInterval: 0.6
+        attackSpeed: 1.67
         range: 0.1
         sight: 2
         speed: 1.5
@@ -5885,6 +6335,567 @@ MonoBehaviour:
       kind: 2
       value: 0.1
     colors: []
+  - id: jelly
+    displayName: Jelly
+    cost: 10
+    cooldown: 6
+    kind: 0
+    startStars: 1
+    inChests: 1
+    chestLevel: 8
+    troop:
+      troopClass: 1
+      skill:
+        mana: 0
+        damage: 2.5
+        windup: 0.9
+      count: 1
+      hp: 320
+      armor: 0
+      magicResist: 0
+      damage: 16
+      damageKind: 0
+      attackSpeed: 0.75
+      range: 0.1
+      sight: 1.5
+      speed: 0.9
+      bodyRadius: 0.206
+      mass: 1
+      priority: 1
+      color: {r: 0.2, g: 0.35, b: 0.9, a: 1}
+      timing:
+        windup: 0.4
+        projectileSpeed: 0
+      playerFigure: 35
+      enemyFigure: 35
+      flying: 0
+      deathBlast: 0
+      deathBlastRadius: 1
+      leaves: JellyPup
+      leavesCount: 2
+      splash: 0
+      hitsAir: 0
+      structureDamage: 1
+    troopSkill:
+      kind: 9
+      mana: 100
+      damage: 2
+      windup: 0.9
+      reach: 0.36
+    load: 1
+    camp:
+      structure:
+        hp: 250
+        radius: 0.3
+        armor: 0
+        magicResist: 0
+      troop:
+        troopClass: 0
+        skill:
+          mana: 0
+          damage: 2.5
+          windup: 0.9
+        count: 1
+        hp: 30
+        armor: 0
+        magicResist: 0
+        damage: 10
+        damageKind: 0
+        attackSpeed: 1.67
+        range: 0.1
+        sight: 2
+        speed: 1.5
+        bodyRadius: 0.143
+        mass: 1
+        priority: 1
+        color: {r: 0.5, g: 0.75, b: 1, a: 1}
+        timing:
+          windup: 0.25
+          projectileSpeed: 0
+        playerFigure: 9
+        enemyFigure: 0
+        flying: 0
+        deathBlast: 0
+        deathBlastRadius: 1
+        splash: 0
+        hitsAir: 0
+        structureDamage: 1
+      interval: 5
+    roller:
+      damage: 60
+      damageKind: 0
+      speed: 2
+      width: 2
+    shooter:
+      structure:
+        hp: 150
+        radius: 0.3
+        armor: 0
+        magicResist: 0
+      damage: 20
+      charge: 2
+      range: 3.5
+      shotSpeed: 5
+      reach: 5
+    wind:
+      seconds: 5
+      strength: 1.5
+    barrier:
+      structure:
+        hp: 350
+        radius: 0.3
+        armor: 0
+        magicResist: 0
+      length: 3
+      wall: 0.3
+    artillery:
+      damage: 45
+      radius: 0.8
+      fullDamageWithin: 1
+      fallTime: 0.8
+      shrapnelDamage: 15
+      shrapnelRadius: 0.4
+      shrapnelFlight: 0.5
+      smokeDps: 8
+    frost:
+      freeze: 2
+      extraDamage: 1
+      beamEvery: 4
+      beamFreeze: 2
+    fishing:
+      every: 600
+      bucket: 10
+      prizes: []
+    skill: 10
+    startGold: 0
+    giantBone: 0
+    giantBoneDamage: 2
+    baseCamp: 
+    armorFor: []
+    armorUp: 0
+    treasureEvery: 0
+    treasureGoldMin: 0
+    treasureGoldMax: 0
+    poison: 0
+    poisonSeconds: 5
+    garrison: 
+    garrisonCount: 0
+    garrisonAt: []
+    perks:
+    - level: 2
+      kind: 2
+      value: 0.1
+    - level: 3
+      kind: 2
+      value: 0.1
+    - level: 4
+      kind: 2
+      value: 0.1
+    - level: 5
+      kind: 2
+      value: 0.1
+    - level: 6
+      kind: 2
+      value: 0.1
+    - level: 7
+      kind: 2
+      value: 0.1
+    - level: 8
+      kind: 2
+      value: 0.1
+    - level: 9
+      kind: 2
+      value: 0.1
+    - level: 10
+      kind: 2
+      value: 0.1
+    colors:
+    - grade: 1
+      items:
+      - ball
+      - slipper
+      - bowl
+      - biscuit
+      perks: []
+    - grade: 1
+      items:
+      - bowl
+      - biscuit
+      - leash
+      - bell
+      perks: []
+    - grade: 2
+      items:
+      - goggles
+      - boots
+      - whistle
+      - torch
+      perks: []
+    - grade: 2
+      items:
+      - whistle
+      - torch
+      - compass
+      - sausage
+      perks: []
+    - grade: 2
+      items:
+      - compass
+      - sausage
+      - cap
+      - frisbee
+      perks: []
+    - grade: 3
+      items:
+      - helmet
+      - gloves
+      - sword
+      - potion
+      perks: []
+    - grade: 3
+      items:
+      - sword
+      - potion
+      - map
+      - key
+      perks: []
+    - grade: 3
+      items:
+      - map
+      - key
+      - horn
+      - shield
+      perks: []
+    - grade: 3
+      items:
+      - horn
+      - shield
+      - helmet
+      - gloves
+      perks: []
+    - grade: 3
+      items:
+      - helmet
+      - gloves
+      - sword
+      - potion
+      perks: []
+    - grade: 4
+      items:
+      - crown
+      - cup
+      - medal
+      - dragonshield
+      perks: []
+    - grade: 4
+      items:
+      - medal
+      - dragonshield
+      - gem
+      - silversword
+      perks: []
+    - grade: 4
+      items:
+      - gem
+      - silversword
+      - spellbook
+      - goldbone
+      perks: []
+    - grade: 4
+      items:
+      - spellbook
+      - goldbone
+      - crown
+      - cup
+      perks: []
+    - grade: 4
+      items:
+      - crown
+      - cup
+      - medal
+      - dragonshield
+      perks: []
+  - id: mortar
+    displayName: Mortar
+    cost: 16
+    cooldown: 8
+    kind: 0
+    startStars: 1
+    inChests: 1
+    chestLevel: 10
+    troop:
+      troopClass: 2
+      skill:
+        mana: 0
+        damage: 2.5
+        windup: 0.9
+      count: 1
+      hp: 170
+      armor: 0
+      magicResist: 0
+      damage: 65
+      damageKind: 0
+      attackSpeed: 0.25
+      range: 2.87
+      sight: 4.2
+      speed: 0.8
+      bodyRadius: 0.181
+      mass: 1
+      priority: 0
+      color: {r: 0.2, g: 0.35, b: 0.9, a: 1}
+      timing:
+        windup: 1.25
+        projectileSpeed: 5
+      playerFigure: 51
+      enemyFigure: 51
+      flying: 0
+      deathBlast: 0
+      deathBlastRadius: 1
+      leaves: 
+      leavesCount: 2
+      splash: 0.4
+      cowers: 0.92
+      hitsAir: 0
+      critChance: 0
+      critDamage: 1.5
+      structureDamage: 1
+    troopSkill:
+      mana: 0
+      damage: 2.5
+      windup: 0.9
+    load: 1
+    camp:
+      structure:
+        hp: 250
+        radius: 0.3
+        armor: 0
+        magicResist: 0
+      troop:
+        troopClass: 0
+        skill:
+          mana: 0
+          damage: 2.5
+          windup: 0.9
+        count: 1
+        hp: 30
+        armor: 0
+        magicResist: 0
+        damage: 10
+        damageKind: 0
+        attackSpeed: 1.67
+        range: 0.1
+        sight: 2
+        speed: 1.5
+        bodyRadius: 0.143
+        mass: 1
+        priority: 1
+        color: {r: 0.5, g: 0.75, b: 1, a: 1}
+        timing:
+          windup: 0.25
+          projectileSpeed: 0
+        playerFigure: 9
+        enemyFigure: 0
+        flying: 0
+        deathBlast: 0
+        deathBlastRadius: 1
+        splash: 0
+        hitsAir: 0
+        structureDamage: 1
+      interval: 5
+    roller:
+      damage: 60
+      damageKind: 0
+      speed: 2
+      width: 2
+    shooter:
+      structure:
+        hp: 150
+        radius: 0.3
+        armor: 0
+        magicResist: 0
+      damage: 20
+      charge: 2
+      range: 3.5
+      shotSpeed: 5
+      reach: 5
+    wind:
+      seconds: 5
+      strength: 1.5
+    barrier:
+      structure:
+        hp: 350
+        radius: 0.3
+        armor: 0
+        magicResist: 0
+      length: 3
+      wall: 0.3
+    artillery:
+      damage: 45
+      radius: 0.8
+      fullDamageWithin: 1
+      fallTime: 0.8
+      shrapnelDamage: 15
+      shrapnelRadius: 0.4
+      shrapnelFlight: 0.5
+      smokeDps: 8
+    frost:
+      freeze: 2
+      extraDamage: 1
+      beamEvery: 4
+      beamFreeze: 2
+    fishing:
+      every: 600
+      bucket: 10
+      prizes: []
+    skill: 10
+    startGold: 0
+    giantBone: 0
+    giantBoneDamage: 2
+    baseCamp: 
+    armorFor: []
+    armorUp: 0
+    treasureEvery: 0
+    treasureGoldMin: 0
+    treasureGoldMax: 0
+    poison: 0
+    poisonSeconds: 5
+    garrison: 
+    garrisonCount: 0
+    garrisonAt: []
+    perks:
+    - level: 2
+      kind: 2
+      value: 0.1
+    - level: 3
+      kind: 2
+      value: 0.1
+    - level: 4
+      kind: 2
+      value: 0.1
+    - level: 5
+      kind: 2
+      value: 0.1
+    - level: 6
+      kind: 2
+      value: 0.1
+    - level: 7
+      kind: 2
+      value: 0.1
+    - level: 8
+      kind: 2
+      value: 0.1
+    - level: 9
+      kind: 2
+      value: 0.1
+    - level: 10
+      kind: 2
+      value: 0.1
+    colors:
+    - grade: 1
+      items:
+      - bone
+      - ball
+      - slipper
+      - bowl
+      perks: []
+    - grade: 1
+      items:
+      - slipper
+      - bowl
+      - biscuit
+      - leash
+      perks: []
+    - grade: 2
+      items:
+      - frisbee
+      - goggles
+      - boots
+      - whistle
+      perks: []
+    - grade: 2
+      items:
+      - boots
+      - whistle
+      - torch
+      - compass
+      perks: []
+    - grade: 2
+      items:
+      - torch
+      - compass
+      - sausage
+      - cap
+      perks: []
+    - grade: 3
+      items:
+      - shield
+      - helmet
+      - gloves
+      - sword
+      perks: []
+    - grade: 3
+      items:
+      - gloves
+      - sword
+      - potion
+      - map
+      perks: []
+    - grade: 3
+      items:
+      - potion
+      - map
+      - key
+      - horn
+      perks: []
+    - grade: 3
+      items:
+      - key
+      - horn
+      - shield
+      - helmet
+      perks: []
+    - grade: 3
+      items:
+      - shield
+      - helmet
+      - gloves
+      - sword
+      perks: []
+    - grade: 4
+      items:
+      - goldbone
+      - crown
+      - cup
+      - medal
+      perks: []
+    - grade: 4
+      items:
+      - cup
+      - medal
+      - dragonshield
+      - gem
+      perks: []
+    - grade: 4
+      items:
+      - dragonshield
+      - gem
+      - silversword
+      - spellbook
+      perks: []
+    - grade: 4
+      items:
+      - silversword
+      - spellbook
+      - goldbone
+      - crown
+      perks: []
+    - grade: 4
+      items:
+      - goldbone
+      - crown
+      - cup
+      - medal
+      perks: []
   towers:
   - id: arrow
     displayName: Arrow
@@ -5898,7 +6909,7 @@ MonoBehaviour:
       range: 2.5
       damage: 28
       damageKind: 0
-      attackInterval: 1.35
+      attackSpeed: 0.74
       burst: 2
       burstGap: 0.15
       splash: 0
@@ -5919,7 +6930,7 @@ MonoBehaviour:
       range: 2.25
       damage: 25
       damageKind: 0
-      attackInterval: 1.2
+      attackSpeed: 0.83
       burst: 1
       burstGap: 0.15
       splash: 0
@@ -5979,36 +6990,27 @@ MonoBehaviour:
     enemyColor: 0
     enemyBaseGuards: 0
     itemDrops:
-    - item: bone
-      chance: 0.6
-    - item: ball
-      chance: 0.6
+    - bone
+    itemChance: 0.5
+    shardDrops: []
     unlockCard: 
-    rewardChest: 
     firstWinPrizes:
     - kind: 4
-      amount: 5
+      amount: 3
       chest: 
       stars: 1
-      card: chef
+      card: snack
     mode: 3
     formation:
-    - id: RecklessCat
+    - id: StickCat
       row: 0
+      column: 2
+    - id: RecklessCat
+      row: 4
       column: 1
-      waits: 0
     - id: RecklessCat
-      row: 0
+      row: 4
       column: 3
-      waits: 0
-    - id: RecklessCat
-      row: 3
-      column: 1
-      waits: 1
-    - id: RecklessCat
-      row: 3
-      column: 3
-      waits: 1
     enemyBaseHp: 300
     chests: 0
     chestGold: 15
@@ -6038,39 +7040,29 @@ MonoBehaviour:
     startGold: -1
     mapId: CardBattle_L1
     island: bay
-    enemyLevel: 2
+    enemyLevel: 1
     enemyColor: 0
     enemyBaseGuards: 0
     itemDrops:
-    - item: slipper
-      chance: 0.6
-    - item: bowl
-      chance: 0.6
+    - slipper
+    - bowl
+    itemChance: 0.5
+    shardDrops: []
     unlockCard: 
-    rewardChest: basic
     firstWinPrizes:
     - kind: 4
-      amount: 5
+      amount: 3
       chest: 
       stars: 1
-      card: chef
+      card: snack
     mode: 3
     formation:
-    - id: RecklessCat
+    - id: StickCat
       row: 0
       column: 1
-    - id: RecklessCat
-      row: 0
-      column: 3
     - id: StickCat
-      row: 1
-      column: 2
-    - id: RecklessCat
       row: 3
-      column: 1
-    - id: StickCat
-      row: 4
-      column: 2
+      column: 3
     laterRounds: []
     enemyBaseHp: 500
     chests: 0
@@ -6101,40 +7093,27 @@ MonoBehaviour:
     startGold: -1
     mapId: CardBattle_L1
     island: bay
-    enemyLevel: 3
+    enemyLevel: 1
     enemyColor: 0
     enemyBaseGuards: 0
     itemDrops:
-    - item: biscuit
-      chance: 0.6
-    - item: leash
-      chance: 0.6
+    - biscuit
+    - leash
+    itemChance: 0.5
+    shardDrops:
+    - card: chef
+      chance: 0.3
     unlockCard: 
-    rewardChest: basic
-    firstWinPrizes:
-    - kind: 4
-      amount: 50
-      chest: 
-      stars: 1
-      card: guardian
+    firstWinPrizes: []
     mode: 3
     formation:
     - id: StickCat
       row: 0
-      column: 2
-    - id: RecklessCat
-      row: 1
       column: 1
-    - id: SiameseCat
-      row: 2
-      column: 3
-    - id: RecklessCat
-      row: 3
-      column: 1
-    - id: RecklessCat
-      row: 3
-      column: 3
     - id: StickCat
+      row: 0
+      column: 3
+    - id: CrossbowCat
       row: 4
       column: 2
     laterRounds: []
@@ -6167,48 +7146,38 @@ MonoBehaviour:
     startGold: -1
     mapId: CardBattle_L1
     island: bay
-    enemyLevel: 4
+    enemyLevel: 1
     enemyColor: 0
     enemyBaseGuards: 0
     itemDrops:
-    - item: bone
-      chance: 0.5
-    - item: slipper
-      chance: 0.5
-    - item: ball
+    - bone
+    - slipper
+    - ball
+    itemChance: 0.5
+    shardDrops:
+    - card: melee
       chance: 0.3
     unlockCard: 
-    rewardChest: 
-    firstWinPrizes:
-    - kind: 4
-      amount: 10
-      chest: 
-      stars: 1
-      card: crossbow
+    firstWinPrizes: []
     mode: 3
     formation:
     - id: StickCat
       row: 0
       column: 2
-    - id: RecklessCat
-      row: 1
-      column: 1
-    - id: RecklessCat
-      row: 1
-      column: 3
-    - id: BalloonCat
-      row: 2
-      column: 2
-    - id: StickCat
-      row: 3
-      column: 2
-    - id: RecklessCat
-      row: 3
-      column: 3
-    - id: SiameseCat
+    - id: CrossbowCat
       row: 4
       column: 2
-    laterRounds: []
+    laterRounds:
+    - formation:
+      - id: StickCat
+        row: 0
+        column: 2
+      - id: CrossbowCat
+        row: 4
+        column: 1
+      - id: CrossbowCat
+        row: 4
+        column: 3
     enemyBaseHp: 2500
     chests: 0
     chestGold: 10
@@ -6238,62 +7207,388 @@ MonoBehaviour:
     startGold: -1
     mapId: CardBattle_L1
     island: bay
-    enemyLevel: 5
+    enemyLevel: 1
     enemyColor: 0
     enemyBaseGuards: 0
     itemDrops:
-    - item: bowl
-      chance: 0.5
-    - item: biscuit
-      chance: 0.5
-    - item: frisbee
-      chance: 0.15
+    - bowl
+    - biscuit
+    - frisbee
+    itemChance: 0.5
+    itemsPerWin: 2
+    shardDrops: []
     unlockCard: 
-    rewardChest: 
-    firstWinPrizes:
-    - kind: 4
-      amount: 3
-      chest: 
-      stars: 1
-      card: guardian
+    firstWinPrizes: []
     mode: 3
     formation:
     - id: StickCat
       row: 0
       column: 2
-    - id: RecklessCat
-      row: 1
+    - id: CrossbowCat
+      row: 4
       column: 1
-    - id: RecklessCat
-      row: 1
-      column: 3
-    - id: SiameseCat
-      row: 2
-      column: 2
-    - id: RecklessCat
-      row: 3
-      column: 1
-    - id: RecklessCat
-      row: 3
+    - id: CrossbowCat
+      row: 4
       column: 3
     laterRounds:
     - formation:
       - id: StickCat
         row: 0
-        column: 2
-      - id: MaskCat
-        row: 1
-        column: 0
-      - id: MaskCat
-        row: 1
-        column: 4
-      - id: RecklessCat
-        row: 2
+        column: 1
+      - id: StickCat
+        row: 0
+        column: 3
+      - id: CrossbowCat
+        row: 4
+        column: 1
+      - id: CrossbowCat
+        row: 4
+        column: 3
+    enemyBaseHp: 2800
+    chests: 0
+    chestGold: 10
+    chestSpot: 0.25
+    script: 
+    enemyHeadStart: 0
+    waves:
+      list: []
+      loop: []
+      trickle: []
+      trickleFrom: 5
+      trickleEvery: 8
+      quietBeforeBig: 4
+      firstWaveAt: 0
+      wavesPerRound: 3
+      waveInterval: 16
+      waveStartSize: 1
+      waveGrowth: 0
+      waveMaxSize: 1
+      secondBridgeFromRound: 3
+      bothBridgesFromRound: 4
+      bruteFromRound: 0
+      archerEvery: 0
+      bomberEvery: 0
+      flyerEvery: 0
+  - name: Level 6
+    startGold: -1
+    mapId: CardBattle_L1
+    island: bay
+    enemyLevel: 5
+    enemyColor: 1
+    enemyBaseGuards: 0
+    itemDrops:
+    - leash
+    - bell
+    - goggles
+    itemChance: 0.5
+    shardDrops:
+    - card: ranged
+      chance: 0.3
+    unlockCard: 
+    firstWinPrizes: []
+    mode: 3
+    formation:
+    - id: ShieldSteelCat
+      row: 0
+      column: 2
+    - id: CrossbowCat
+      row: 4
+      column: 1
+    - id: CrossbowCat
+      row: 4
+      column: 3
+    laterRounds:
+    - formation:
+      - id: ShieldSteelCat
+        row: 0
+        column: 1
+      - id: StickCat
+        row: 0
+        column: 3
+      - id: CrossbowCat
+        row: 4
+        column: 1
+      - id: CrossbowCat
+        row: 4
+        column: 3
+    enemyBaseHp: 3100
+    chests: 0
+    chestGold: 10
+    chestSpot: 0.25
+    script: 
+    enemyHeadStart: 0
+    waves:
+      list: []
+      loop: []
+      trickle: []
+      trickleFrom: 5
+      trickleEvery: 8
+      quietBeforeBig: 4
+      firstWaveAt: 0
+      wavesPerRound: 3
+      waveInterval: 16
+      waveStartSize: 1
+      waveGrowth: 0
+      waveMaxSize: 1
+      secondBridgeFromRound: 3
+      bothBridgesFromRound: 4
+      bruteFromRound: 0
+      archerEvery: 0
+      bomberEvery: 0
+      flyerEvery: 0
+  - name: Level 7
+    startGold: -1
+    mapId: CardBattle_L1
+    island: bay
+    enemyLevel: 5
+    enemyColor: 1
+    enemyBaseGuards: 0
+    itemDrops:
+    - stick
+    - ball
+    - boots
+    itemChance: 0.5
+    shardDrops: []
+    unlockCard: 
+    firstWinPrizes: []
+    mode: 3
+    formation:
+    - id: StickCat
+      row: 0
+      column: 1
+    - id: StickCat
+      row: 0
+      column: 3
+    - id: CrossbowCat
+      row: 4
+      column: 1
+    - id: SiameseCat
+      row: 4
+      column: 3
+    laterRounds:
+    - formation:
+      - id: ShieldSteelCat
+        row: 0
+        column: 1
+      - id: ShieldSteelCat
+        row: 0
+        column: 3
+      - id: CrossbowCat
+        row: 4
         column: 1
       - id: SiameseCat
         row: 4
-        column: 2
-    enemyBaseHp: 2800
+        column: 3
+    enemyBaseHp: 3400
+    chests: 0
+    chestGold: 10
+    chestSpot: 0.25
+    script: 
+    enemyHeadStart: 0
+    waves:
+      list: []
+      loop: []
+      trickle: []
+      trickleFrom: 5
+      trickleEvery: 8
+      quietBeforeBig: 4
+      firstWaveAt: 0
+      wavesPerRound: 3
+      waveInterval: 16
+      waveStartSize: 1
+      waveGrowth: 0
+      waveMaxSize: 1
+      secondBridgeFromRound: 3
+      bothBridgesFromRound: 4
+      bruteFromRound: 0
+      archerEvery: 0
+      bomberEvery: 0
+      flyerEvery: 0
+  - name: Level 8
+    startGold: -1
+    mapId: CardBattle_L1
+    island: bay
+    enemyLevel: 5
+    enemyColor: 1
+    enemyBaseGuards: 0
+    itemDrops:
+    - slipper
+    - frisbee
+    - whistle
+    itemChance: 0.5
+    shardDrops:
+    - card: crossbow
+      chance: 0.3
+    unlockCard: 
+    firstWinPrizes: []
+    mode: 3
+    formation:
+    - id: ShieldSteelCat
+      row: 0
+      column: 1
+    - id: StickCat
+      row: 0
+      column: 3
+    - id: SiameseCat
+      row: 4
+      column: 1
+    - id: SiameseCat
+      row: 4
+      column: 3
+    laterRounds:
+    - formation:
+      - id: MaskCat
+        row: 0
+        column: 1
+      - id: MaskCat
+        row: 0
+        column: 3
+      - id: CrossbowCat
+        row: 4
+        column: 1
+      - id: CrossbowCat
+        row: 4
+        column: 3
+    enemyBaseHp: 3700
+    chests: 0
+    chestGold: 10
+    chestSpot: 0.25
+    script: 
+    enemyHeadStart: 0
+    waves:
+      list: []
+      loop: []
+      trickle: []
+      trickleFrom: 5
+      trickleEvery: 8
+      quietBeforeBig: 4
+      firstWaveAt: 0
+      wavesPerRound: 3
+      waveInterval: 16
+      waveStartSize: 1
+      waveGrowth: 0
+      waveMaxSize: 1
+      secondBridgeFromRound: 3
+      bothBridgesFromRound: 4
+      bruteFromRound: 0
+      archerEvery: 0
+      bomberEvery: 0
+      flyerEvery: 0
+  - name: Level 9
+    startGold: -1
+    mapId: CardBattle_L1
+    island: bay
+    enemyLevel: 5
+    enemyColor: 1
+    enemyBaseGuards: 0
+    itemDrops:
+    - biscuit
+    - torch
+    - goggles
+    itemChance: 0.5
+    shardDrops: []
+    unlockCard: 
+    firstWinPrizes: []
+    mode: 3
+    formation:
+    - id: MaskCat
+      row: 0
+      column: 1
+    - id: StickCat
+      row: 0
+      column: 3
+    - id: SiameseCat
+      row: 4
+      column: 1
+    - id: SiameseCat
+      row: 4
+      column: 3
+    laterRounds:
+    - formation:
+      - id: ShieldSteelCat
+        row: 0
+        column: 1
+      - id: StickCat
+        row: 0
+        column: 3
+      - id: CrossbowCat
+        row: 4
+        column: 1
+      - id: SiameseCat
+        row: 4
+        column: 3
+    enemyBaseHp: 4000
+    chests: 0
+    chestGold: 10
+    chestSpot: 0.25
+    script: 
+    enemyHeadStart: 0
+    waves:
+      list: []
+      loop: []
+      trickle: []
+      trickleFrom: 5
+      trickleEvery: 8
+      quietBeforeBig: 4
+      firstWaveAt: 0
+      wavesPerRound: 3
+      waveInterval: 16
+      waveStartSize: 1
+      waveGrowth: 0
+      waveMaxSize: 1
+      secondBridgeFromRound: 3
+      bothBridgesFromRound: 4
+      bruteFromRound: 0
+      archerEvery: 0
+      bomberEvery: 0
+      flyerEvery: 0
+  - name: Level 10
+    startGold: -1
+    mapId: CardBattle_L1
+    island: bay
+    enemyLevel: 5
+    enemyColor: 1
+    enemyBaseGuards: 0
+    itemDrops:
+    - bowl
+    - compass
+    - sausage
+    itemChance: 0.5
+    itemsPerWin: 2
+    shardDrops:
+    - card: wizard
+      chance: 0.3
+    unlockCard: 
+    firstWinPrizes: []
+    mode: 3
+    formation:
+    - id: StickCat
+      row: 0
+      column: 1
+    - id: StickCat
+      row: 0
+      column: 3
+    - id: SiameseCat
+      row: 4
+      column: 1
+    - id: SiameseCat
+      row: 4
+      column: 3
+    laterRounds:
+    - formation:
+      - id: ShieldSteelCat
+        row: 0
+        column: 1
+      - id: MaskCat
+        row: 0
+        column: 3
+      - id: CrossbowCat
+        row: 4
+        column: 1
+      - id: SiameseCat
+        row: 4
+        column: 3
+    enemyBaseHp: 4300
     chests: 0
     chestGold: 10
     chestSpot: 0.25
@@ -6328,26 +7623,21 @@ MonoBehaviour:
     enemyBaseGuards: 0
     itemDrops: []
     unlockCard: 
-    rewardChest: 
     firstWinPrizes: []
     mode: 3
     formation:
     - id: RecklessCat
       row: -2
       column: 2
-      waits: 0
     - id: RecklessCat
       row: 4
       column: 1
-      waits: 1
     - id: RecklessCat
       row: 4
       column: 2
-      waits: 1
     - id: RecklessCat
       row: 4
       column: 3
-      waits: 1
     enemyBaseHp: 150
     chests: 0
     chestGold: -1
@@ -6375,19 +7665,21 @@ MonoBehaviour:
       flyerEvery: 4
   firstChestCard: ranged
   shipCapacity: 3
+  shipCapacityLevels: 05000000i
   mana:
   - troop: 0
     perHit: 20
-    perHurt: 8
+    perLife: 70
   - troop: 1
     perHit: 10
-    perHurt: 20
+    perLife: 150
   - troop: 2
-    perHit: 20
-    perHurt: 0
+    perHit: 10
+    perLife: 0
   - troop: 3
     perHit: 34
-    perHurt: 0
+    perLife: 0
+  hurtManaCap: 40
   troops:
   - id: RecklessCat
     displayName: "M\xE8o Li\u1EC1u"
@@ -6398,12 +7690,12 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 1
-      hp: 150
+      hp: 90
       armor: 0
       magicResist: 0
-      damage: 12
+      damage: 22
       damageKind: 0
-      attackInterval: 1.2
+      attackSpeed: 0.75
       range: 0.1
       sight: 1.5
       speed: 0.8
@@ -6422,7 +7714,6 @@ MonoBehaviour:
       splash: 0
       hitsAir: 0
       structureDamage: 1
-    levelStats: 0.15
   - id: StickCat
     displayName: "M\xE8o G\u1EADy"
     stats:
@@ -6430,14 +7721,14 @@ MonoBehaviour:
       skill:
         mana: 100
         damage: 2.5
-        windup: 0.9
+        windup: 0.7
       count: 1
       hp: 250
       armor: 0
       magicResist: 0
       damage: 30
       damageKind: 0
-      attackInterval: 1
+      attackSpeed: 0.75
       range: 0.1
       sight: 1.5
       speed: 1
@@ -6456,14 +7747,50 @@ MonoBehaviour:
       splash: 0
       hitsAir: 0
       structureDamage: 1
-    levelStats: 0.15
+  - id: ShieldSteelCat
+    displayName: "M\xE8o Khi\xEAn Th\xE9p"
+    stats:
+      troopClass: 1
+      skill:
+        kind: 8
+        mana: 100
+        grade: 2
+        reach: 0.54
+        seconds: 5
+        block: 0.5
+      count: 1
+      hp: 400
+      armor: 0
+      passiveArmor: 30
+      magicResist: 0
+      damage: 15
+      damageKind: 0
+      attackSpeed: 0.5
+      range: 0.1
+      sight: 1.5
+      speed: 0.9
+      bodyRadius: 0.2
+      mass: 1
+      priority: 1
+      color: {r: 1, g: 1, b: 1, a: 1}
+      timing:
+        windup: 0.4
+        projectileSpeed: 0
+      playerFigure: 47
+      enemyFigure: 47
+      flying: 0
+      deathBlast: 0
+      deathBlastRadius: 1
+      splash: 0
+      hitsAir: 0
+      structureDamage: 1
   - id: SiameseCat
     displayName: "M\xE8o Xi\xEAm"
     stats:
       troopClass: 2
       skill:
         kind: 3
-        mana: 100
+        mana: 50
         damage: 2.5
         windup: 0.9
         food: 5
@@ -6473,13 +7800,13 @@ MonoBehaviour:
         health: 1.5
         seconds: 6
       count: 1
-      hp: 125
+      hp: 180
       armor: 0
       magicResist: 0
       damage: 25
       damageKind: 0
-      attackInterval: 1.1
-      range: 1.5
+      attackSpeed: 0.67
+      range: 1.05
       sight: 2.5
       speed: 1
       bodyRadius: 0.171
@@ -6497,26 +7824,68 @@ MonoBehaviour:
       splash: 0
       hitsAir: 0
       structureDamage: 1
-    levelStats: 0.15
+  - id: CrossbowCat
+    displayName: "M\xE8o N\u1ECF"
+    stats:
+      troopClass: 2
+      skill:
+        kind: 0
+        mana: 0
+        damage: 2.5
+        windup: 0.9
+        food: 5
+        reach: 3
+        heal: 2
+        selfHeal: 3
+        health: 1.5
+        seconds: 6
+      count: 1
+      hp: 160
+      armor: 0
+      magicResist: 0
+      damage: 60
+      damageKind: 0
+      attackSpeed: 0.42
+      range: 2.15
+      sight: 3.5
+      speed: 0.9
+      bodyRadius: 0.171
+      mass: 1
+      priority: 0
+      color: {r: 1, g: 1, b: 1, a: 1}
+      timing:
+        windup: 0.45
+        projectileSpeed: 12
+      playerFigure: 12
+      enemyFigure: 12
+      flying: 0
+      deathBlast: 0
+      deathBlastRadius: 1
+      splash: 0
+      hitsAir: 0
+      critChance: 0.25
+      critDamage: 1.5
+      structureDamage: 1
   - id: MaskCat
     displayName: "M\xE8o Tho\xE1t X\xE1c"
     stats:
       troopClass: 0
       skill:
         kind: 5
-        mana: 100
+        mana: 200
+        startMana: 200
         damage: 1
         windup: 0.9
         reach: 2
         doll: StrawDoll
         dollHealth: 0.1
       count: 1
-      hp: 175
+      hp: 200
       armor: 0
       magicResist: 0
-      damage: 9
+      damage: 34
       damageKind: 0
-      attackInterval: 1
+      attackSpeed: 0.75
       range: 0.1
       sight: 2
       speed: 1.5
@@ -6527,8 +7896,6 @@ MonoBehaviour:
       timing:
         windup: 0.22
         projectileSpeed: 0
-      blows: 2
-      blowGap: 0.19
       playerFigure: 42
       enemyFigure: 42
       flying: 0
@@ -6537,7 +7904,6 @@ MonoBehaviour:
       splash: 0
       hitsAir: 0
       structureDamage: 1
-    levelStats: 0.15
   - id: StrawDoll
     displayName: "H\xECnh N\u1ED9m R\u01A1m"
     stats:
@@ -6552,7 +7918,7 @@ MonoBehaviour:
       magicResist: 0
       damage: 0
       damageKind: 0
-      attackInterval: 1
+      attackSpeed: 1
       range: 0.1
       sight: 0.25
       speed: 0
@@ -6571,7 +7937,6 @@ MonoBehaviour:
       splash: 0
       hitsAir: 0
       structureDamage: 1
-    levelStats: 0.1
   - id: Beaver
     displayName: "H\u1EA3i Ly"
     stats:
@@ -6581,12 +7946,12 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 1
-      hp: 200
+      hp: 240
       armor: 0
       magicResist: 0
-      damage: 25
+      damage: 45
       damageKind: 0
-      attackInterval: 1
+      attackSpeed: 0.75
       range: 0.667
       sight: 2
       speed: 1.1
@@ -6606,7 +7971,6 @@ MonoBehaviour:
       splash: 0
       hitsAir: 0
       structureDamage: 1
-    levelStats: 0.1
   - id: Frog
     displayName: "\u1EBEch"
     stats:
@@ -6619,12 +7983,12 @@ MonoBehaviour:
         swallow: 0.2
         swallowHeal: 0.2
       count: 1
-      hp: 275
+      hp: 300
       armor: 0
       magicResist: 0
-      damage: 16
+      damage: 30
       damageKind: 0
-      attackInterval: 1.2
+      attackSpeed: 0.62
       range: 0.4
       sight: 2
       speed: 1
@@ -6643,7 +8007,6 @@ MonoBehaviour:
       splash: 0
       hitsAir: 0
       structureDamage: 1
-    levelStats: 0.1
   - id: JellyPup
     displayName: "C\xFAn Th\u1EA1ch Nh\u1ECF"
     stats:
@@ -6653,12 +8016,12 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 1
-      hp: 125
+      hp: 90
       armor: 0
       magicResist: 0
       damage: 10
       damageKind: 0
-      attackInterval: 1
+      attackSpeed: 1
       range: 0.1
       sight: 1.5
       speed: 1.1
@@ -6677,7 +8040,6 @@ MonoBehaviour:
       splash: 0
       hitsAir: 0
       structureDamage: 1
-    levelStats: 0.1
   - id: BalloonCat
     displayName: "M\xE8o B\xF3ng Bay"
     stats:
@@ -6692,7 +8054,7 @@ MonoBehaviour:
       magicResist: 0
       damage: 10
       damageKind: 0
-      attackInterval: 1.2
+      attackSpeed: 0.62
       range: 1.5
       sight: 2.5
       speed: 1
@@ -6711,7 +8073,6 @@ MonoBehaviour:
       splash: 0
       hitsAir: 0
       structureDamage: 1
-    levelStats: 0.15
   enemyLevelStats: 0.1
   skillGrade: 1
   raiderCard: melee
@@ -6732,7 +8093,7 @@ MonoBehaviour:
     magicResist: 0
     damage: 15
     damageKind: 0
-    attackInterval: 1
+    attackSpeed: 1
     range: 0.1
     sight: 2
     speed: 1.2

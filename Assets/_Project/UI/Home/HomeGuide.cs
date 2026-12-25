@@ -36,7 +36,7 @@ public abstract class HomeGuide : VisualElement
         _arrow = new GuideArrow();
         Add(_arrow);
 
-        schedule.Execute(Step).Every(16);
+        schedule.Execute(Step).Every(Kit.EachFrame);
     }
 
     protected abstract bool Done { get; }

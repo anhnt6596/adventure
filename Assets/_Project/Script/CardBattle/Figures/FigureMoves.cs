@@ -45,6 +45,9 @@ public sealed class FigureMoves : MonoBehaviour
             case CardKind.Fishing when figure != null:
                 moves._moves.Add(() => Catch(figure));
                 break;
+            case CardKind.Haggler when figure != null:
+                moves._moves.Add(() => Haggle(figure));
+                break;
             case CardKind.Admiral:
                 var admiral = model.GetComponentInChildren<AdmiralFigure>();
                 if (admiral == null) break;
@@ -93,6 +96,12 @@ public sealed class FigureMoves : MonoBehaviour
             figure.Fire(new ShotMark { Position = figure.transform.position + figure.transform.forward * MarkAhead + Vector3.up * MarkHeight },
                 timing.projectileSpeed, 0f, figure);
         while (figure.InBlow) yield return null;
+    }
+
+    static IEnumerator Haggle(BlockFigure figure)
+    {
+        figure.Cast(null);
+        do yield return null; while (figure.Busy());
     }
 
     static IEnumerator Spit(BlockFigure figure, ShooterStats stats)

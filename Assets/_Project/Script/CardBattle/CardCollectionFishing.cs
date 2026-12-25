@@ -19,7 +19,7 @@ public partial class CardCollection
     readonly Dictionary<string, Bucket> _buckets = new Dictionary<string, Bucket>();
 
     // The one who fishes at the home island now; null before the player has any.
-    public CardDef Fisher => _config.deck.FirstOrDefault(c => c != null && c.kind == CardKind.Fishing && Owns(c.id));
+    public CardDef Fisher => Had(CardKind.Fishing);
 
     int FisherLevel(CardDef card) => Mathf.Max(1, Level(card.id));
 

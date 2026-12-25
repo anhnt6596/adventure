@@ -61,8 +61,7 @@ public class Troop : Unit, IDealsDamage, IDefended
 
     // Out of one that burst: it is where it lands already, but is seen springing there from another spot, growing to its
     // size, and only then sets off.
-    const float BurstTime = 0.28f;    // from a death to what it leaves coming out
-    const float LeapTime = 0.42f, LeapHeight = 0.4f, LeapFrom = 0.6f;
+    const float LeapTime = 0.32f, LeapHeight = 0.4f, LeapFrom = 0.6f;
     const float LeapJolt = 6f, LandJolt = -9f;
     float _leap = -1f;
     Vector3 _leapOff;
@@ -113,8 +112,24 @@ public class Troop : Unit, IDealsDamage, IDefended
     float MoveSpeed => _stats != null ? _stats.speed : 0f;
     public float AttackPower => _stats != null ? _stats.damage * Power : 0f;
     float Power => _attack != null ? _attack.Power : 1f;
+    public float CritChance
+    {
+        get => _attack != null ? _attack.CritChance : 0f;
+        set { if (_attack != null) _attack.CritChance = value; }
+    }
+    // Times its own pace it strikes: its swing, the moment the blow lands and the rest after it all follow. Skills with a
+    // move of their own keep theirs.
+    public float AttackSpeed
+    {
+        get => _attack != null ? _attack.Speed : 1f;
+        set
+        {
+            if (_attack != null) _attack.Speed = Mathf.Max(0.05f, value);
+            if (_figure != null) _figure.SwingRate = AttackSpeed;
+        }
+    }
     public DamageKind DamageKind => _stats != null ? _stats.damageKind : DamageKind.Physical;
-    public float Armor => _stats != null ? _stats.armor : 0f;
+    public float Armor => _stats != null ? _stats.armor + _stats.passiveArmor : 0f;
     public float MagicResist => _stats != null ? _stats.magicResist : 0f;
 
     public TroopStats Stats => _stats;
@@ -180,7 +195,7 @@ public class Troop : Unit, IDealsDamage, IDefended
                             at => DeathBlast.Go(at, stats.deathBlast, stats.damageKind, stats.hitsAir, stats.deathBlastRadius * BattleWorld.Tile, team));
                 };
             else if (!string.IsNullOrEmpty(stats.leaves) && world != null)
-                troop._self.Died += _ => { if (!troop._swallowed) block.Detonate(BurstTime, world.Brood(troop)); };
+                troop._self.Died += _ => { if (!troop._swallowed) block.Detonate(0f, world.Brood(troop)); };
             else troop._self.Died += _ => { if (!troop._swallowed) block.Fall(); };
             swing = block;
             troop._figure = block;
@@ -193,15 +208,16 @@ public class Troop : Unit, IDealsDamage, IDefended
                 {
                     bool big = giant > 0f && Random.value < giant;
                     block.ThrowSize = big ? GiantBone : 1f;
-                    block.Throw(t, stats.timing.projectileSpeed, (big ? world.GiantBoneDamage : 1f) * stats.damage * troop.Power, troop);
+                    block.Throw(t, stats.timing.projectileSpeed, troop._attack.Blow.Times(big ? world.GiantBoneDamage : 1f), troop);
                 };
             }
             else if (shoots && block.Fires)
-                fire = t => block.Fire(t, stats.timing.projectileSpeed, stats.damage * troop.Power, troop);
+                fire = t => block.Fire(t, stats.timing.projectileSpeed, troop._attack.Blow, troop);
         }
         if (!shoots && stats.splash > 0f)
-            fire = t => troop.StartCoroutine(troop.Smash(stats.damage * troop.Power, stats.splash * BattleWorld.Tile));
-        else if (!shoots && stats.sweep > 0f) fire = _ => troop.Sweep(stats.damage * troop.Power, stats.sweep * BattleWorld.Tile);
+            fire = t => troop.StartCoroutine(troop.Smash(troop._attack.Blow, stats.splash * BattleWorld.Tile));
+        else if (shoots && stats.splash > 0f) fire = troop.Lob;
+        else if (!shoots && stats.sweep > 0f) fire = _ => troop.Sweep(troop._attack.Blow, stats.sweep * BattleWorld.Tile);
         // A flyer is the same troop drawn up in the air: everything it is drawn with goes up, so do its shots.
         float lift = stats.flying ? FlyHeight : 0f;
         if (stats.flying)
@@ -209,21 +225,30 @@ public class Troop : Unit, IDealsDamage, IDefended
         troop._self.Damaged += troop.HitBy;
         HitSpark.Watch(troop._self, r * 1.6f + lift);
         All.Add(troop);
-        troop._attack = new AttackRunner(stats.timing, stats.damage, stats.attackInterval, color, troop,
-            go.transform, () => troop.transform.position + Vector3.up * (MuzzleHeight + r + lift), swing, fire,
-            stats.blows, stats.blowGap);
+        troop._attack = new AttackRunner(stats.timing, stats.damage, stats.attackSpeed, color, troop,
+            go.transform, () => troop.transform.position + Vector3.up * (MuzzleHeight + r + lift), swing, fire)
+        {
+            CritChance = stats.critChance,
+            CritDamage = stats.critDamage
+        };
         if (troop.HasSkill && world != null)
         {
             troop._manaRate = world.ManaRateOf(stats.troopClass);
             troop._attack.Landed += () => troop.GainMana(troop._manaRate.perHit);
-            troop._self.Damaged += _ => troop.GainMana(troop._manaRate.perHurt);
+            // The change of health is told just before the blow.
+            float had = 0f, lost = 0f;
+            troop._self.HealthChanged += () => (lost, had) = (had - troop._self.Hp, troop._self.Hp);
+            troop._self.Damaged += _ => troop.GainMana(Mathf.Min(world.HurtManaCap, troop._manaRate.perLife * lost / troop._self.MaxHp));
+            troop.GainMana(stats.skill.startMana);
         }
+        if (stats.frenzy > 0f) troop._self.HealthChanged += troop.Rage;
+        if (stats.revive > 0f) troop._self.Spared = _ => troop.Drop();
         troop._self.Died += _ => Destroy(go);
         HealthBar.Attach(troop._self, mana: troop.HasSkill ? () => troop.ManaShare : null);
         return troop;
     }
 
-    // Mana: every blow it lands or takes adds some, as its class has it. Full, its next blow is its skill, or gives way to
+    // Mana: every blow it lands adds some, and so does the health it loses, as its class has it. Full, its next blow is its skill, or gives way to
     // it, which empties it again; a skill that lasts must run out before it fills once more. A troop with no skill has none.
     float _mana;
     ManaRate _manaRate;
@@ -232,22 +257,88 @@ public class Troop : Unit, IDealsDamage, IDefended
 
     void GainMana(float amount)
     {
-        if (!HasSkill || amount <= 0f || _grown > 0f) return;
+        if (!HasSkill || amount <= 0f || _grown > 0f || Planted) return;
         _mana = Mathf.Min(_stats.skill.mana, _mana + amount);
         if (_mana < _stats.skill.mana) return;
         if (_stats.skill.kind == SkillKind.SlipAway) { if (_figure != null) _figure.Primed = true; }
-        else if (!OwnMove) _attack.Empower(_stats.skill.windup, _stats.skill.kind == SkillKind.Bounce ? BouncingThrow : HeavyBlow);
+        else if (!OwnMove && !Plants) _attack.Empower(_stats.skill.windup, _stats.skill.kind == SkillKind.Bounce ? BouncingThrow : HeavyBlow);
     }
 
-    // The skill's blow comes down. With its target gone meanwhile it takes the nearest other within reach; with none there
-    // it has hit nothing, and the mana is kept.
+    // The more health it has lost, the faster it strikes.
+    const float DesperateBelow = 0.5f;   // share of its health left from which it shows
+    void Rage()
+    {
+        float left = Mathf.Clamp01(_self.Hp / _self.MaxHp);
+        AttackSpeed = 1f + _stats.frenzy * (1f - left);
+        if (_figure != null) _figure.Desperate = left < DesperateBelow;
+    }
+
+    // Brought down for the first time: it lies there a moment, out of everyone's reach, and gets up again.
+    const float DownTime = 2f;
+    float _down;      // seconds left
+    bool _rose;
+    public bool Down => _down > 0f;
+
+    bool Drop()
+    {
+        if (_rose || _swallowed) return false;
+        _rose = true;
+        _down = DownTime;
+        _self.Invulnerable = true;
+        _attack.Break();
+        TakeUp();
+        _frozen = 0f;
+        _shoved = Vector3.zero;
+        _target = null;
+        _locked = _onBuilding = false;
+        if (_figure != null) (_figure.Frozen, _figure.Downed) = (false, true);
+        return true;
+    }
+
+    void GetUp()
+    {
+        _self.Invulnerable = false;
+        if (_figure != null) _figure.Downed = false;
+        _self.Heal(_self.MaxHp * _stats.revive - _self.Hp);
+        HitSpark.Healed(transform.position, Height);
+    }
+
+    public void FillMana() => GainMana(float.MaxValue);
+
+    // Its shield driven into the ground toward its foe: until it is taken up again it does not leave the spot, though it
+    // still strikes whoever comes in reach, and the wall stands ahead of it (Bulwark).
+    Bulwark _wall;
+    float _planted;   // seconds left
+    bool Plants => HasSkill && _stats.skill.kind == SkillKind.Bulwark;
+    bool Planted => _wall != null;
+
+    void Plant()
+    {
+        var skill = _stats.skill;
+        _mana = 0f;
+        _planted = skill.seconds;
+        _shoved = Vector3.zero;
+        _wall = new Bulwark(transform.position + FacingDir * BodyRadius, FacingDir, skill.reach * BattleWorld.Tile, skill.block, Team);
+        if (_figure != null) _figure.Planted = true;
+    }
+
+    void TakeUp()
+    {
+        _wall?.Lower();
+        _wall = null;
+        if (_figure != null) _figure.Planted = false;
+    }
+
+    // The skill's blow comes down on the ground before it, on every foe that what it holds falls across; on nobody, if they
+    // have moved off.
+    const float SlamWide = 0.25f;   // to each side of its middle line
     bool HeavyBlow(IDamageable target)
     {
-        if (target == null && (target = Nearby()) == null) return false;
         _mana = 0f;
-        Vector3 at = target.Position;
-        Harm.Deal(target, _stats.damage * _stats.skill.damage, this);
-        _world.LandHeavyBlow(at + Vector3.up * (BodyRadius * 1.6f));
+        Vector3 way = _figure != null ? _figure.transform.forward : FacingDir;
+        float reach = Mathf.Max(BodyRadius + Range, _figure != null ? _figure.SlamReach : 0f);
+        Crush(way, reach, AttackPower * _stats.skill.damage);
+        _world.LandHeavyBlow(transform.position + way * (reach * 0.6f) + Vector3.up * (BodyRadius * 1.6f));
         return true;
     }
 
@@ -305,7 +396,7 @@ public class Troop : Unit, IDealsDamage, IDefended
     }
 
     // A skill with a move of its own in place of a blow. The figure plays it and tells its beats.
-    bool OwnMove => HasSkill && _stats.skill.kind is SkillKind.Feast or SkillKind.Growth or SkillKind.Pierce or SkillKind.Swallow or SkillKind.Whirl && _figure != null && _figure.Cast != null;
+    bool OwnMove => HasSkill && _stats.skill.kind is SkillKind.Feast or SkillKind.Growth or SkillKind.Pierce or SkillKind.Swallow or SkillKind.Whirl or SkillKind.Stomp or SkillKind.Meal && _figure != null && _figure.Cast != null;
     bool SkillReady => OwnMove && _mana >= _stats.skill.mana;
 
     void UseSkill()
@@ -319,6 +410,8 @@ public class Troop : Unit, IDealsDamage, IDefended
             SkillKind.Pierce => Pierce,
             SkillKind.Swallow => Lash,
             SkillKind.Whirl => Whirl,
+            SkillKind.Stomp => Stomp,
+            SkillKind.Meal => Eat,
             _ => (_, __) => Grow(),
         });
     }
@@ -327,6 +420,21 @@ public class Troop : Unit, IDealsDamage, IDefended
     void Whirl(int beat, int beats) =>
         Harm.Area(transform.position, BodyRadius + _stats.skill.reach * BattleWorld.Tile, Team, AttackPower * _stats.skill.damage,
             DamageKind, this, _stats.hitsAir);
+
+    // The beat is the meal going down.
+    void Eat(int beat, int beats)
+    {
+        _self.Heal(_self.MaxHp * _stats.skill.mealHeal / beats);
+        HitSpark.Healed(transform.position, Height);
+        _attack.SureCritical = true;
+    }
+
+    // The beat is its landing.
+    void Stomp(int beat, int beats)
+    {
+        SmashAt(transform.position, AttackPower * _stats.skill.damage, BodyRadius + _stats.skill.reach * BattleWorld.Tile);
+        _world.LandHeavyBlow(transform.position);
+    }
 
     // The great throw goes at the move's last beat, at the one it was drawn on, or, with that one gone, the nearest in reach.
     // With none there nothing is thrown.
@@ -475,7 +583,7 @@ public class Troop : Unit, IDealsDamage, IDefended
         way.y = 0f;
         way = way.sqrMagnitude > 1e-6f ? way.normalized : FacingDir;
         float far = BattleWorld.ClearWay(from, way, _stats.throwLength * BattleWorld.Tile, Team);
-        _axe = ThrownAxe.Launch(from, way, far, target, IsStructure(target), _stats.timing.projectileSpeed, AttackPower, Team, this, _figure.Hurled, Height);
+        _axe = ThrownAxe.Launch(from, way, far, target, IsStructure(target), _stats.timing.projectileSpeed, _attack.Blow, Team, this, _figure.Hurled, Height);
         _figure.Unarmed = true;
     }
 
@@ -581,7 +689,7 @@ public class Troop : Unit, IDealsDamage, IDefended
     // meanwhile, the longer time and the greater share hold.
     public void Freeze(float seconds, float extraDamage)
     {
-        if (seconds <= 0f) return;
+        if (seconds <= 0f || Down) return;
         _frozenHurt = Frozen ? Mathf.Max(_frozenHurt, extraDamage) : extraDamage;
         _frozen = Mathf.Max(_frozen, seconds);
         if (_figure != null) _figure.Frozen = true;
@@ -605,9 +713,11 @@ public class Troop : Unit, IDealsDamage, IDefended
         Marching = false;
         if (_stats != null && _self != null && _self.IsAlive && _world != null && _world.Playing)
         {
+            if (Planted && (_planted -= Time.deltaTime) <= 0f) TakeUp();
             if (_grown > 0f && (_grown -= Time.deltaTime) <= 0f) WearOff();
             if (_cell == BattleBoard.None && !_perched) Settle();
-            if (Frozen) Thaw(Time.deltaTime);
+            if (Down) { if ((_down -= Time.deltaTime) <= 0f) GetUp(); }
+            else if (Frozen) Thaw(Time.deltaTime);
             else if (_shoved != Vector3.zero) Slide(Time.deltaTime);
             else if (_perched || _cell != BattleBoard.None) Think();
         }
@@ -642,7 +752,7 @@ public class Troop : Unit, IDealsDamage, IDefended
         _figure.transform.localPosition = Vector3.up * (t < 0f ? step : Mathf.Sin(t * Mathf.PI) * _world.BarrierHeight);
     }
 
-    // Stands where it was drawn up, the fight not yet its own (FormationSpot.waits).
+    // Stands where it was drawn up, the fight not yet its own, until told otherwise.
     public bool Waiting { get; set; }
 
     void Think()
@@ -664,8 +774,19 @@ public class Troop : Unit, IDealsDamage, IDefended
             _attack.Tick(null, false, dt);
             return;
         }
-        if (_world.AtEase || Waiting) { _attack.Tick(null, false, dt); return; }
+        if (_world.AtEase || Waiting)
+        {
+            if (_figure != null) _figure.Cowering = false;
+            _attack.Tick(null, false, dt);
+            return;
+        }
         if (_axe != null) { Fetch(dt); return; }
+        if (Cowers())
+        {
+            _attack.Tick(null, false, dt);
+            if (_cell != BattleBoard.None) Step(Board.At(_cell), dt);
+            return;
+        }
 
         // Until its first blow the troop keeps choosing again, flyers it can reach first, then the nearest, out of
         // what it sees and whatever hit it from beyond its sight. Once it strikes a troop, it keeps that troop to the
@@ -686,9 +807,10 @@ public class Troop : Unit, IDealsDamage, IDefended
 
         if (_target != null)
         {
-            bool inReach = _perched ? InReach(_target) : Close(_target, dt);
+            bool inReach = _perched || Planted ? InReach(_target) : Close(_target, dt);
 
-            if (inReach) AimAt(_target);
+            if (inReach && !Planted) AimAt(_target);
+            if (inReach && Plants && !Planted && _mana >= _stats.skill.mana) Plant();
             if (inReach && SkillReady)
             {
                 UseSkill();
@@ -703,7 +825,7 @@ public class Troop : Unit, IDealsDamage, IDefended
             return;
         }
         _attack.Tick(null, false, dt);
-        if (_perched) return;   // a defender stays on its hut
+        if (_perched || Planted) return;   // a defender stays on its hut
 
         if (_role == TroopRole.Offensive)
         {
@@ -734,6 +856,7 @@ public class Troop : Unit, IDealsDamage, IDefended
     void OnDestroy()
     {
         All.Remove(this);
+        TakeUp();
         LeaveBoard();
     }
 
@@ -770,7 +893,7 @@ public class Troop : Unit, IDealsDamage, IDefended
     // The blow lands where the body's hands come down, a fixed spot in front of it, not on the target: it waits for
     // the slam to reach the ground, then hurts whatever stands there.
     const float BlowAhead = 0.15f;   // the shock goes on a little past the hands
-    System.Collections.IEnumerator Smash(float damage, float radius)
+    System.Collections.IEnumerator Smash(Blow damage, float radius)
     {
         while (_figure != null && _figure.InBlow && !_figure.Landed) yield return null;
         Vector3 at = _figure != null ? _figure.BlowPoint
@@ -778,26 +901,56 @@ public class Troop : Unit, IDealsDamage, IDefended
         SmashAt(at + FacingDir * BlowAhead, damage, radius);
     }
 
+    // A shell in a high arc, to burst where its target will be by the time it is down.
+    const float ShortestLob = 0.5f;
+    static readonly Color Shell = new Color(0.1f, 0.1f, 0.12f);
+    void Lob(IDamageable target)
+    {
+        Vector3 from = _figure != null && _figure.Muzzle != null ? _figure.Muzzle.position : transform.position + Vector3.up * Height;
+        float flight = Mathf.Max(ShortestLob, Off(from, target.Position) / _stats.timing.projectileSpeed);
+        Vector3 at = target is Component c && c.TryGetComponent(out Troop troop) ? troop.PositionIn(flight) : target.Position;
+        BattleShell.Launch(from, at, flight, _attack.Blow.Damage, _stats.splash * BattleWorld.Tile, Team, Shell, this,
+            hitsAir: _stats.hitsAir, shown: DeathBlast.Show);
+    }
+
+    // Whether a foe is so near that it can only hide its head.
+    bool Cowers()
+    {
+        if (_stats.cowers <= 0f) return false;
+        var near = NearestFoe();
+        bool afraid = near != null && Gap(near._self, transform.position) - BodyRadius <= _stats.cowers * BattleWorld.Tile;
+        if (_figure != null) _figure.Cowering = afraid;
+        return afraid;
+    }
+
     // Whom a blow at more than one can hurt.
     bool Catches(IDamageable d) =>
         d != null && d.IsAlive && d.Team != Teams.Universal && (_stats.hitsAir || !IsFlying(d)) && !IsPerched(d);
 
     // All before it, out to that far from its body.
-    void Sweep(float damage, float reach)
+    void Sweep(Blow damage, float reach)
     {
         CombatWorld.Instance.Overlap(transform.position, BodyRadius + reach, Team, Struck);
         foreach (var d in Struck)
             if (Catches(d) && Vector3.Dot(FacingDir, d.Position - transform.position) > 0f) Harm.Deal(d, damage, this);
     }
 
-    void SmashAt(Vector3 at, float damage, float radius)
+    // All in a strip straight ahead of it, that long from its middle.
+    void Crush(Vector3 way, float reach, float damage)
+    {
+        CombatWorld.Instance.OverlapBox(transform.position + way * (reach * 0.5f), way, SlamWide, reach * 0.5f, Team, Struck);
+        foreach (var d in Struck)
+            if (Catches(d)) Harm.Deal(d, damage, this);
+    }
+
+    void SmashAt(Vector3 at, Blow damage, float radius)
     {
         at.y = 0f;
         CombatWorld.Instance.Overlap(at, radius, Team, Struck);
         foreach (var d in Struck)
         {
             if (!Catches(d)) continue;
-            Harm.Deal(d, damage * Harm.Fade(d, at, radius, 0.5f), this);
+            Harm.Deal(d, damage.Times(Harm.Fade(d, at, radius, 0.5f)), this);
         }
         BlastMark.Show(at, radius, Dust);
     }
@@ -907,7 +1060,7 @@ public class Troop : Unit, IDealsDamage, IDefended
     public void Shove(Vector3 by)
     {
         by.y = 0f;
-        if (_perched || _cell == BattleBoard.None) return;
+        if (_perched || Planted || Down || _cell == BattleBoard.None) return;
         if (by.magnitude < Board.Side * 0.5f) { _shoved = by; return; }
         float far = BattleWorld.ClearWay(transform.position, by.normalized, by.magnitude, Team);
         if (Claim(transform.position + by.normalized * far)) _shoved = Vector3.Scale(Board.At(_cell) - transform.position, new Vector3(1f, 0f, 1f));
@@ -1113,7 +1266,7 @@ public class Troop : Unit, IDealsDamage, IDefended
     // A melee blow reaches neither a tower up on a bastion, a troop in the air nor a defender up on a hut; only troops
     // that shoot do. A troop still on its base's steps is no one's target.
     bool Reachable(IDamageable t) =>
-        !IsInYard(t)
+        !IsInYard(t) && !(t is Component body && body != null && body.TryGetComponent(out Troop troop) && troop.Down)
         && (_stats.timing.projectileSpeed > 0f
             || !(IsFlying(t) || IsPerched(t) || t is Component c && c.GetComponentInParent<BattleStructure>() is BattleStructure s && s.Raised));
 

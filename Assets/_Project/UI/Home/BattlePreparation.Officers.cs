@@ -137,6 +137,6 @@ sealed partial class BattlePreparation
             _moving = false;
         }
         Animate();
-        schedule.Execute(Animate).Every(16).Until(() => !_moving);
+        schedule.Execute(Animate).Every(Kit.EachFrame).Until(() => !_moving);
     }
 }

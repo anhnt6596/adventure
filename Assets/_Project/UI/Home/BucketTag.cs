@@ -35,7 +35,7 @@ public sealed class BucketTag : Button
         _row = Part(_bubble, "bucket-bubble__row");
         _bubble.Add(_hint = Line("bucket-bubble__hint"));
         _hint.AddToClassList("body-text--strong");
-        schedule.Execute(KeepOnPage).Every(16);
+        schedule.Execute(KeepOnPage).Every(Kit.EachFrame);
         Close();
     }
 

@@ -9,7 +9,7 @@ using UnityEngine.UIElements;
 public sealed partial class DogIsland
 {
     // In the order dog_island_dump.js writes them.
-    public enum Building { Castle, Wheel, Chests, Lookout, Balloon, Lighthouse, Fishing }
+    public enum Building { Castle, Wheel, Chests, Lookout, Balloon, Lighthouse, Fishing, Market }
 
     const float TagTail = 12f;    // how far a label's tail (.island-tail) reaches below it
     const float DragSlop = 14f;   // panel units a finger may slip and still tap
@@ -165,7 +165,7 @@ public sealed partial class DogIsland
             {
                 if (Time.unscaledTime - _start >= Seconds) RemoveFromHierarchy();
                 else MarkDirtyRepaint();
-            }).Every(16);
+            }).Every(Kit.EachFrame);
         }
 
         void Draw(MeshGenerationContext context)

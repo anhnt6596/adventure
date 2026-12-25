@@ -15,11 +15,70 @@ public interface IDefended
     float MagicResist { get; }
 }
 
+// What an ordinary blow comes to, and whether it is a critical one: it travels with whatever carries the blow, and shows
+// where that lands (Harm.Deal). A plain number is a plain blow.
+public readonly struct Blow
+{
+    public readonly float Damage;
+    public readonly bool Critical;
+    public Blow(float damage, bool critical) => (Damage, Critical) = (damage, critical);
+    public Blow Times(float k) => new Blow(Damage * k, Critical);
+    public static implicit operator Blow(float damage) => new Blow(damage, false);
+}
+
+// An unseen wall one side has standing on the field: what a troop beyond it deals to anyone of that side behind it loses a
+// share on the way, whichever way it comes: struck, shot or thrown. Behind several, only the best of them counts.
+public sealed class Bulwark
+{
+    static readonly List<Bulwark> Standing = new List<Bulwark>();
+    static readonly Color Steel = new Color(0.62f, 0.69f, 0.78f);
+    const float High = 0.45f;   // where on it a blow shows
+
+    readonly Vector3 _middle, _way;
+    readonly float _half, _keeps;
+    readonly int _team;
+
+    // way: where it faces, level. half: how far it goes to each side. keeps: the share it takes off.
+    public Bulwark(Vector3 middle, Vector3 way, float half, float keeps, int team)
+    {
+        (_middle, _way, _half, _keeps, _team) = (middle, way, half, keeps, team);
+        Standing.Add(this);
+    }
+
+    public void Lower() => Standing.Remove(this);
+
+    // The share of a blow that gets through to the target, and where it met the wall.
+    public static float Through(IDamageable target, object source, out Vector3 at)
+    {
+        at = default;
+        float through = 1f;
+        if (Standing.Count == 0 || !(source is Troop striker) || striker == null) return through;
+        Vector3 from = striker.transform.position, to = target.Position;
+        foreach (var wall in Standing)
+        {
+            if (wall._team != target.Team) continue;
+            float before = Vector3.Dot(from - wall._middle, wall._way), behind = Vector3.Dot(to - wall._middle, wall._way);
+            if (before <= 0f || behind >= 0f || 1f - wall._keeps >= through) continue;
+            Vector3 met = Vector3.Lerp(from, to, before / (before - behind)), off = met - wall._middle;
+            off.y = 0f;
+            if (off.sqrMagnitude > wall._half * wall._half) continue;
+            through = 1f - wall._keeps;
+            at = new Vector3(met.x, wall._middle.y + High, met.z);
+        }
+        return through;
+    }
+
+    public static void Struck(Vector3 at) => Spray.Burst(at, 6, 0.06f, Steel, 1.6f, 0.25f);
+}
+
 public static class Harm
 {
     // The kind comes off the source; a source that does not say deals physical.
-    public static void Deal(IDamageable target, float amount, object source) =>
-        Deal(target, amount, KindOf(source), source);
+    public static void Deal(IDamageable target, Blow blow, object source)
+    {
+        if (blow.Critical) HitSpark.Critical(target);
+        Deal(target, blow.Damage, KindOf(source), source);
+    }
 
     public static DamageKind KindOf(object source) =>
         source is IDealsDamage dealer ? dealer.DamageKind : DamageKind.Physical;
@@ -28,6 +87,7 @@ public static class Harm
     {
         var struck = target is Component c ? c.GetComponent<Troop>() : null;
         bool slips = struck != null && struck.Slips;
+        if (Bulwark.Through(target, source, out Vector3 met) < 1f) Bulwark.Struck(met);
         target.TakeDamage(slips ? Mathf.Min(SlippedBlow, Of(target, amount, kind, source)) : Of(target, amount, kind, source), source);
         if (slips) struck.SlipAway(source);
         if (source is Watchtower tower && tower != null) tower.Landed(target);
@@ -46,12 +106,12 @@ public static class Harm
             && target is Component t && t.GetComponentInParent<BattleStructure>() != null)
             amount *= troop.Stats.structureDamage;
         if (target is Component body && body.TryGetComponent(out Troop struck)) amount *= struck.HurtShare;
-        return amount * Taken(defence);
+        return amount * Taken(defence) * Bulwark.Through(target, source, out _);
     }
 
     // Something flying through them: every foe it touches here and has not struck yet takes the blow. air, ground: which
     // of the two it meets.
-    public static void Through(Vector3 at, float radius, int team, HashSet<IDamageable> struck, float amount, object source, bool air, bool ground)
+    public static void Through(Vector3 at, float radius, int team, HashSet<IDamageable> struck, Blow amount, object source, bool air, bool ground)
     {
         using var pooled = ListPool<IDamageable>.Get(out var met);
         CombatWorld.Instance.Overlap(at, radius, team, met);

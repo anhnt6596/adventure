@@ -115,6 +115,15 @@ public class BattleCamera : MonoBehaviour
         _pastEdge = pastEdge;
     }
 
+    // Kept as it is, whatever it was on the way to.
+    public void Stay()
+    {
+        LetGo();
+        _glide.Stop();
+        FaceSoon(_pitch, _yaw);
+        Held = true;
+    }
+
     // The player's again, sliding to a stop as after a drag.
     public void Release()
     {

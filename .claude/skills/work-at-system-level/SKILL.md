@@ -108,6 +108,7 @@ a patch. Remove the cause:
 | How big a character is, anywhere | its standard scale in `Resources/Models/ModelScales`, read with `ModelScales.Of` |
 | A 3D model shown in the UI | `ModelStudio` (its light: `StudioLight`), framed by `CardPortrait` |
 | Another light for one camera only | `SceneLighting`: holds the scene's, puts it back after |
+| The mark a ground-shaking blow leaves, cracked and slowly fading | `GroundScar.Show(at, radius)` |
 | A new asset file, or loading one | its kind's folder and name; `AssetService`, `ModelKey`: Docs/tech/ARCHITECTURE.md, "Assets: folders and names" |
 | The world stopped while something is said or shown in a battle | `CardBattleMatch.Hold` |
 | Text the player reads | `Core.UI.L` and `Script/Editor/Dialogue.csv`, both languages |

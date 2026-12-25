@@ -23,6 +23,6 @@ public static class PrizeFlight
             icon.style.scale = new Scale(Vector3.one * Mathf.Lerp(t < .23f ? 1f + 1.5f * t : 1.35f, .6f, go));
         }
         Move();
-        icon.schedule.Execute(Move).Every(16);
+        icon.schedule.Execute(Move).Every(Kit.EachFrame);
     }
 }

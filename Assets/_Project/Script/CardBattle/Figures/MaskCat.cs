@@ -58,14 +58,18 @@ sealed class MaskCat : KeyedMoves
         ArmSwing = 10f;
         var right = Rest with { R = V(-140f, 40f), Held = V(-165f, 30f), Torso = V(4f, 24f), Head = V(-6f, -22f), LegL = -20f, LegR = 20f };
         var left = Rest with { L = V(-140f, -40f), HeldL = V(-165f, -30f), Torso = V(4f, -24f), Head = V(-6f, 22f), LegL = 20f, LegR = -20f };
-        Attack = new Move(0.7f, new[]
+        Attack = new Move(0.55f, new[]
         {
             right with { T = 0.14f },
-            left with { T = 0.23f, R = V(-55f, -26f), Held = V(-60f, -30f), Torso = V(22f, -24f), At = V(0f, 0f, 0.14f), Snap = true },
-            left with { T = 0.33f, R = V(-52f, -26f), Held = V(-56f, -30f), At = V(0f, 0f, 0.14f) },
-            right with { T = 0.42f, L = V(-55f, 26f), HeldL = V(-60f, 30f), R = V(-30f, 10f), Held = V(-60f), Torso = V(22f, 24f), At = V(0f, 0f, 0.16f), Snap = true },
-            right with { T = 0.5f, L = V(-52f, 26f), HeldL = V(-56f, 30f), R = V(-30f, 10f), Held = V(-60f), Torso = V(22f, 24f), At = V(0f, 0f, 0.16f) },
-        }, (0.22f, () => Swipe(1)), (0.41f, () => Swipe(-1)));
+            left with { T = 0.23f, L = V(-30f, -10f), HeldL = V(-60f), R = V(-55f, -26f), Held = V(-60f, -30f), Torso = V(22f, -24f), At = V(0f, 0f, 0.14f), Snap = true },
+            left with { T = 0.33f, L = V(-30f, -10f), HeldL = V(-60f), R = V(-52f, -26f), Held = V(-56f, -30f), Torso = V(22f, -24f), At = V(0f, 0f, 0.14f) },
+        }, (0.22f, () => Swipe(1)));
+        OtherAttack = new Move(0.55f, new[]
+        {
+            left with { T = 0.14f },
+            right with { T = 0.23f, L = V(-55f, 26f), HeldL = V(-60f, 30f), R = V(-30f, 10f), Held = V(-60f), Torso = V(22f, 24f), At = V(0f, 0f, 0.16f), Snap = true },
+            right with { T = 0.33f, L = V(-52f, 26f), HeldL = V(-56f, 30f), R = V(-30f, 10f), Held = V(-60f), Torso = V(22f, 24f), At = V(0f, 0f, 0.16f) },
+        }, (0.22f, () => Swipe(-1)));
         // Out of the smoke with a claw already up.
         Skill = new Move(0.22f, new[] { right with { T = 0.01f }, right with { T = 0.16f } });
 

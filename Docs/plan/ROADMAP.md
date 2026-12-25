@@ -6,12 +6,13 @@ Việc sắp làm và câu hỏi còn mở. Xong việc nào thì **xóa** khỏ
 
 0. **Lối đánh dàn trận** ([BATTLE.md](../design/BATTLE.md#dàn-trận)). Còn lại:
    - Ba Đô đốc cùng có nút skill trong trận; bỏ vai Thủy sư khỏi màn chuẩn bị, bảng kĩ năng và [UI_DESIGN.md](../design/UI_DESIGN.md).
+   - **Màn 10: trận boss mèo, Đô đốc cũng xuống tham chiến.** Làm sau khi cân bằng xong màn 1 đến 9. Còn phải chốt: câu 18 bên dưới, và boss là con nào.
    - Chơi thử sân mới và camera mới ở trận đầu, màn 1 đến 5; chỉnh góc camera bằng mắt.
    - **Chỉnh từng đảo mèo theo sân mới**, làm sau khi chốt cỡ và vị trí nhà chính (chờ tới vòng có boss): chừa chỗ cho cầu to ra (bờ, đá, cây sát cầu) và chỗ cho nhà chính. Rà mọi đảo.
    - Xóa code của game đi cảnh cũ (nhân vật chính, AI quái, arena, túi đồ, map cũ) cùng vật lý va chạm chỉ nó còn dùng.
    - Làm các quân trong [danh sách bản nháp](../design/BATTLE.md#danh-sách-quân-bản-nháp).
    - Bộ [icon mô tả](../design/BATTLE.md#icon-mô-tả) cho chỉ số và nội tại chung.
-   - Kĩ năng và nội tại của Cún Nện Đất, Cún Giật Cần, Cún Phù Thủy; nội tại của Cún Liệng Xương.
+   - Kĩ năng và nội tại của Cún Giật Cần, Cún Phù Thủy; nội tại của Cún Liệng Xương.
    - Bậc màu cho các thẻ (mới có Cún Phang Xương). Thẻ chưa có bậc màu thì kĩ năng tạm mở sẵn; có rồi thì mở theo màu.
    - Hiện sức chứa giữa nền đội hình (đang nằm ở dãy thẻ).
    - Màn hình thua trận boss dùng hình lui quân thay cho hình con tàu tả tơi. Cảnh rút quân trong trận chưa chốt cách làm.
@@ -36,7 +37,7 @@ Việc sắp làm và câu hỏi còn mở. Xong việc nào thì **xóa** khỏ
 5. Xóa thẻ Giant Bone, thành skill 2 của chó ném xương ([PROGRESSION.md](../design/PROGRESSION.md)).
 6. **Thiết kế lại hệ thẻ**: thẻ Setup và thẻ xây tháp đã bỏ.
 7. **Thiết kế màn hình chọn thẻ trước trận** (mở từ nút Vào trận trong bản đồ). Lúc đó xem luôn quan hệ với trang Cards trong [UI_DESIGN.md](../design/UI_DESIGN.md).
-8. **Design lại lính chó.** Đang có trong game: Cún Phang Xương, Cún Liệng Xương, Cún Nện Đất, Cún Giật Cần, Cún Phù Thủy, Cún Bắn Nỏ, Độc Cô Cầu Bại, Cún Đầu Bếp, Bác Sĩ Cục, Cún Thợ Gặt. Cún Thạch tạm khóa vì thân trong suốt, trong trận khó nhìn. Các lính chó còn lại phải design lại. Thẻ cũ đã xóa; code và hình còn sót của chúng dọn dần. Xem và duyệt trên [troops.html](../ui-mockups/troops.html).
+8. **Design lại lính chó.** Đang có trong game: Cún Phang Xương, Cún Liệng Xương, Cún Giật Cần, Cún Phù Thủy, Cún Bắn Nỏ, Độc Cô Cầu Bại, Cún Đầu Bếp, Bác Sĩ Cục, Cún Thợ Gặt, Lão Chân Gỗ, Cún Thạch, Cún Pháo Vồng (chưa có kĩ năng, nội tại). Đang vẽ nháp: Cún Thùng Gỗ (Tím và Cam có gì: chưa chốt). Cún Nện Đất tạm khóa, chờ design lại. Cún Thạch: về sau, màu cao thì cú dập đẩy lùi địch một chút. Các lính chó còn lại phải design lại. Thẻ cũ đã xóa; code và hình còn sót của chúng dọn dần. Xem và duyệt trên [troops.html](../ui-mockups/troops.html).
 9. **Cho người chơi đổi hoa tiêu.** Đang dùng Cô Áo Mưa. Sáu mẫu để đổi: Cô Ngủ Gật, Tiểu Thư Xù, Cụ Râu Bạc, Nhóc Loa To, Thầy Gió, Lão Chột, xem trên [troops.html](../ui-mockups/troops.html).
 
 ## Cảnh cần dựng
@@ -63,7 +64,7 @@ Trước khi dựng chi tiết, chạy thử chuỗi 01–04 theo hai đường 
 ## Câu hỏi mở (mâu thuẫn giữa các bản cũ, chờ chốt)
 
 1. **Tiền tích vô hạn** (nguyên nhân (2) trong [GAME.md](../design/GAME.md)): thịt không tự hồi nữa thì nguyên nhân này giờ gỡ bằng gì, hay không cần gỡ?
-2. **Thứ tự gợi ý khi thua** ([FTUE.md](../design/FTUE.md)): đang chạy thử theo thứ tự mở thẻ, lắp đồ, lên màu, nâng sao, ghép đồ, nâng level, thêm thẻ vào bộ, mở rương. Giữ hay đổi?
+2. **Thứ tự gợi ý khi thua** ([FTUE.md](../design/FTUE.md)): đang chạy thử theo thứ tự mở thẻ, lắp đồ, lên màu, nâng sao, ghép đồ, nâng level, thêm thẻ vào bộ. Giữ hay đổi?
 3. **Deck**: baseline 10 thẻ, nhưng ô deck có sẵn 4 rồi mở dần. 10 là mức tối đa hay mức baseline để playtest?
 4. **Chưởng Rồng của Bang chủ** thay Đô đốc hỏa lực: còn giữ luật cũ của hỏa lực không (bấm nhắm địch đi xa nhất, kéo tay chọn chỗ, không có địch thì đánh nhà chính, thay thẻ thả bom)? Bang chủ màu gì? Đô đốc hỏa lực (cam) và boss mèo Cái Bang còn trong game không?
 5. **Mini game trên đảo**: phần nào của đảo có trò gì, làm phần nào trước? Quà xịn lần đầu trong ngày tính riêng từng trò hay chung cả đảo, mỗi lần bao nhiêu?
@@ -73,10 +74,11 @@ Trước khi dựng chi tiết, chạy thử chuỗi 01–04 theo hai đường 
 9. **Chó săn của Tù trưởng**: từ 2 con ban đầu, con tiếp theo mở khóa bằng gì: cấp Đô đốc, màu thẻ, hay cách khác?
 10. **Bảng nâng cấp** ([GAME.md](../design/GAME.md#bảng-nâng-cấp)): hình cây (đề xuất: vài trục thẳng, rẽ đôi rồi gộp, chỗ rẽ chọn 1 và đổi lại được; hay nâng được hết)? Trận lớn (thắng lần đầu cho điểm nâng cấp) là trận nào: trận boss, hay cứ mỗi mấy màn một trận? Ô deck mở dần (câu 3) mở bằng bảng này hay cách khác? Node khác: số thịt nhảy lên boong mỗi phút, nhà tự hồi máu, nhà bắn trả, thêm chỗ đứng chòi, thêm chòi, thẻ đầu trận miễn phí.
 11. **Dàn trận và phần cũ**: thịt, thẻ Action, chòi, các mode Công thành, Tử thủ, Phá trước hạn còn vai trò gì? [BATTLE.md](../design/BATTLE.md) và [GAME.md](../design/GAME.md) vẫn ghi luật cũ của các phần này. Cá tự nhảy lên boong cho thịt còn giữ không?
-12. **Dàn trận, luật nhỏ**: Mỗi loại quân chiếm bao nhiêu sức chứa, tăng sức chứa bằng cách nào? Thẻ bầy ra mấy con một ô? Boss chiếm mấy ô? Có cần 4 hàng để quân sau lên tiếp không? Hai bên đánh mãi không xong thì sao? Sao của trận tính theo gì (đang tính theo máu nhà mình, mà nhà mình không còn bị đánh nên thắng là 3 sao)?
+12. **Dàn trận, luật nhỏ**: Mỗi loại quân chiếm bao nhiêu sức chứa, sau cấp 5 thì tăng sức chứa bằng cách nào? Thẻ bầy ra mấy con một ô? Boss chiếm mấy ô? Có cần 4 hàng để quân sau lên tiếp không? Hai bên đánh mãi không xong thì sao? Sao của trận tính theo gì (đang tính theo máu nhà mình, mà nhà mình không còn bị đánh nên thắng là 3 sao)?
 13. **Mở khóa kĩ năng của quân** bằng gì? Đang chạy thử: lên màu xanh lá.
 14. **Cho người chơi đổi Đô đốc, xem thưởng trước trận**: bấm Đánh giờ vào thẳng trận, màn chuẩn bị chỉ còn mở từ bản đồ và từ trang thẻ. Như vậy đủ chưa, hay cần lối khác ở sảnh?
 15. **Khu câu cá** ([GAME.md](../design/GAME.md#khu-câu-cá)): "Mảnh trang phục" là đồ lắp cho thẻ hay trang phục đổi hình?
 16. **Quân động vật** ([BATTLE.md](../design/BATTLE.md#danh-sách-quân-bản-nháp)): **Voi** và **Lười** chơi thế nào cho vui (voi sợ quân tí hon, lười đánh chậm mà đau: chưa đủ vui)? **Hải ly**: rìu bay tới mép cầu hay mép khu chiến đấu thì dừng và cắm lại ở đó (bản nháp đang làm vậy), hay cách khác?
 17. **Mèo Thoát Xác** ([BATTLE.md](../design/BATTLE.md#danh-sách-quân-bản-nháp)): hình nộm rơm có tự mất đi không (đang chạy thử: mất theo khi con mèo chết), có được đứng nhiều hình nộm cùng lúc không (đang chạy thử: được)?
-18. **Vua mèo xuất trận** (ý tưởng): trận nào vua mèo tự ra đánh thì Đô đốc cũng rời ghế xuống tham chiến. Đô đốc đánh thế nào, gục thì có thua luôn không, có còn tung kĩ năng được không? Có 2, 3 Đô đốc thì ai xuống?
+18. **Vua mèo xuất trận**: trận nào vua mèo tự ra đánh thì Đô đốc cũng rời ghế xuống tham chiến; trận đầu tiên như vậy là màn 10. Đô đốc đánh thế nào, gục thì có thua luôn không, có còn tung kĩ năng được không? Có 2, 3 Đô đốc thì ai xuống?
+19. **Bộ ba chó rô bốt**: một con tay dài bắn laze, một con tay ngắn siêu trâu, một con đấu sĩ. Lối đánh chưa chốt, đang đề xuất: **Laze** chiếu càng lâu vào một con càng đau, đổi mục tiêu thì tính lại, kĩ năng quét tia đốt cả hàng, yếu khi bị bầy vây; **con trâu** đấm chậm và nhẹ, kĩ năng dậm chân kéo địch xung quanh sang đánh mình, lúc đó giáp dày lên; **đấu sĩ** đấm liên hoàn, kĩ năng phóng nắm đấm đẩy lùi địch rồi thu về, không tự hồi máu. Dáng đề xuất: rô bốt chắp vá từ đồ trên tàu, chết thì rã ra ốc vít; làm con Laze trước. Có đủ ba thì ghép thành rô bốt khổng lồ không?

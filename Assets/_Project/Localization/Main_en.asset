@@ -527,7 +527,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1453752449
-    m_Localized: Mortar
+    m_Localized: Mortar Mutt
     m_Metadata:
       m_Items: []
   - m_Id: 1453752450
@@ -2016,6 +2016,74 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 791820188553216
     m_Localized: Not enough Dog Coins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1022248813494272
+    m_Localized: Energy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1052650529783808
+    m_Localized: Old Pegleg
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1052650596892672
+    m_Localized: Your ship carries {0} more troop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1052650596892673
+    m_Localized: Fears nobody eight steps away. Closer than that is another story.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1052650596892674
+    m_Localized: Tells a new story every day about how he lost the leg. In all of them, he won.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1058261078278144
+    m_Localized: Leave now and you get nothing. The energy is already spent.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1078602240524288
+    m_Localized: Snack Pup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1078602299244544
+    m_Localized: Will fight for you. Will not share the biscuits.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1079158015164416
+    m_Localized: Opens at level {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1087323096121344
+    m_Localized: Get Dog Coins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1087323121287168
+    m_Localized: Swap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1107289828655104
+    m_Localized: Gear Chest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1107289895763968
+    m_Localized: Found on stages
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1107289895763969
+    m_Localized: Found from stage {0} on. Keep going!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1107289895763970
+    m_Localized: '{0} basic items'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1108242644500480
+    m_Localized: Bag
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1108242652889088
+    m_Localized: Nothing here yet. Win battles to find gear!
     m_Metadata:
       m_Items: []
   references:

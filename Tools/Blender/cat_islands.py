@@ -287,7 +287,7 @@ if __name__ == "__main__":
     for name, raw in bake().items():
         blob = gzip.compress(raw, mtime=0)
         file = Path(model_path(name + ".bytes"))
-        if not file.exists() or file.read_bytes() != blob:
+        if not file.exists() or gzip.decompress(file.read_bytes()) != raw:   # Pythons pack the same data differently
             file.write_bytes(blob)
         meta = file.with_suffix(".bytes.meta")
         if not meta.exists():

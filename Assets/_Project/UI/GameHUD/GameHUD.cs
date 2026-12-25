@@ -452,7 +452,7 @@ public class GameHUD : UIView
             icon = icon, slot = req.slot, def = req.def, amount = req.amount,
             from = from, startSize = startSize,
         });
-        if (_flyTicker == null) _flyTicker = Root.schedule.Execute(StepFlies).Every(16);
+        if (_flyTicker == null) _flyTicker = Root.schedule.Execute(StepFlies).Every(Kit.EachFrame);
         else _flyTicker.Resume();
     }
 

@@ -91,7 +91,7 @@ public static class CardFace
             if (promote && t >= 1.05f && code.text != card.ColorCode(step)) SetGrade(step);
             hint.style.opacity = Mathf.Clamp01((t - (promote ? 1.05f : 0.72f)) * 4);
             landed = t >= 2.2f;
-        }).Every(16);
+        }).Every(Kit.EachFrame);
         stage.RegisterCallback<ClickEvent>(evt =>
         {
             evt.StopPropagation();
@@ -105,10 +105,11 @@ public static class CardFace
     // A line of the card's life, for fun; what it does is told elsewhere. Null for one without a text.
     public static string StoryOf(CardDef card) => LocalizedName("card.story." + card.id, null);
 
-    // How often it attacks and how far it reaches, in a word: the longest seconds between blows, and the furthest tiles,
-    // each word but the last still covers.
-    static readonly float[] Paces = { .7f, 1f, 1.3f, 1.6f }, Reaches = { .5f, 2f };
-    public static string Pace(float interval) => L.Text("cards.pace" + Band(Paces, interval));
+    // Blows a second.
+    public static string Pace(float attackSpeed) => $"{attackSpeed:0.##}";
+
+    // How far it reaches, in a word: the furthest tiles each word but the last still covers.
+    static readonly float[] Reaches = { .5f, 2f };
     public static string Reach(float tiles) => L.Text("cards.reach" + Band(Reaches, tiles));
 
     static int Band(float[] limits, float value)
@@ -173,8 +174,8 @@ public static class CardFace
             string name = NameOf(card);
             art.Add(Text(string.IsNullOrEmpty(name) ? "?" : name.Substring(0, 1), "card__glyph"));
         }
-        if (owned) art.Add(Text(cards.Level(card.id).ToString(), "card__level"));
-        else
+        if (owned && card.HasLevels) art.Add(Text(cards.Level(card.id).ToString(), "card__level"));
+        if (!owned)
         {
             Add(art, "card__grey");
             Add(art, "card__lock").AddToClassList("icon--lock");

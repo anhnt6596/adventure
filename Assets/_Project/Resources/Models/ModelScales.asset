@@ -39,6 +39,18 @@ MonoBehaviour:
     scale: 0.58
   - model: ChefDog
     scale: 0.48
+  - model: DaggerDog
+    scale: 0.48
+  - model: DesperateDog
+    scale: 0.62
+  - model: PegDog
+    scale: 0.62
+  - model: MortarDog
+    scale: 0.6
+  - model: SnackDog
+    scale: 0.64
+  - model: HagglerDog
+    scale: 0.58
   - model: MedicDog
     scale: 0.58
   - model: HeraldDog
@@ -61,8 +73,12 @@ MonoBehaviour:
     scale: 0.5
   - model: BalloonCat
     scale: 0.5
+  - model: CrossbowCat
+    scale: 0.55
   - model: SiameseCat
     scale: 0.56
+  - model: ShieldSteelCat
+    scale: 0.64
   - model: MaskCat
     scale: 0.54
   - model: StrawDoll

@@ -182,10 +182,15 @@ public class Damageable : MonoBehaviour, IDamageable
     bool _deciding;
     float _linger;
 
+    // Asked at the blow that would kill it: true and it is left with one health instead, for whatever comes next to be
+    // the answerer's business (one that goes down and gets up again).
+    public System.Func<object, bool> Spared;
+
     public void TakeDamage(float amount, object source)
     {
         if (!IsAlive || Invulnerable) return;
         _hp -= amount;
+        if (_hp <= 0f && Spared != null && Spared(source)) _hp = 1f;
         HealthChanged?.Invoke();
         if (_hp <= 0f) { Die(source); return; }
         Damaged?.Invoke(source);

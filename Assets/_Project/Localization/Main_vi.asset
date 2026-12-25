@@ -527,7 +527,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1453752449
-    m_Localized: "Ph\xE1o C\u1ED1i"
+    m_Localized: "C\xFAn Ph\xE1o V\u1ED3ng"
     m_Metadata:
       m_Items: []
   - m_Id: 1453752450
@@ -2016,6 +2016,74 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 791820188553216
     m_Localized: "Ch\u01B0a \u0111\u1EE7 Xu C\xFAn"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1022248813494272
+    m_Localized: "N\u0103ng l\u01B0\u1EE3ng"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1052650529783808
+    m_Localized: "L\xE3o Ch\xE2n G\u1ED7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1052650596892672
+    m_Localized: "T\xE0u ch\u1EDF th\xEAm \u0111\u01B0\u1EE3c {0} qu\xE2n"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1052650596892673
+    m_Localized: "\u0110\u1ECBch \u1EDF xa th\xEC ch\u1EB3ng ng\xE1n th\u1EB1ng n\xE0o. L\u1EA1i g\u1EA7n l\xE0 l\u1EA1i chuy\u1EC7n kh\xE1c."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1052650596892674
+    m_Localized: "H\u1ECFi m\u1EA5t ch\xE2n th\u1EBF n\xE0o th\xEC m\u1ED7i h\xF4m l\xE3o k\u1EC3 m\u1ED9t ki\u1EC3u. Ki\u1EC3u n\xE0o l\xE3o c\u0169ng th\u1EAFng."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1058261078278144
+    m_Localized: "B\u1ECF gi\u1EEFa ch\u1EEBng th\xEC kh\xF4ng c\xF3 qu\xE0. N\u0103ng l\u01B0\u1EE3ng c\u0169ng \u0111\xE3 ti\xEAu r\u1ED3i."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1078602240524288
+    m_Localized: "C\xFAn \u0102n V\u1EB7t"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1078602299244544
+    m_Localized: "\u0110\xE1nh nhau th\xEC \u0111\u1EE1 \u0111\xF2n h\u1ED9 anh em \u0111\u01B0\u1EE3c, ch\u1EE9 xin mi\u1EBFng b\xE1nh th\xEC kh\xF4ng."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1079158015164416
+    m_Localized: "L\xEAn c\u1EA5p {0} m\u1EDBi m\u1EDF"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1087323096121344
+    m_Localized: "\u0110\u1ED5i Xu C\xFAn"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1087323121287168
+    m_Localized: "\u0110\u1ED5i"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1107289828655104
+    m_Localized: "R\u01B0\u01A1ng \u0111\u1ED3 th\u01B0\u1EDDng"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1107289895763968
+    m_Localized: "Ki\u1EBFm \u0111\u01B0\u1EE3c \u1EDF m\xE0n"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1107289895763969
+    m_Localized: "T\u1EDBi m\xE0n {0} m\u1EDBi c\xF3. \u0110\xE1nh ti\u1EBFp nh\xE9!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1107289895763970
+    m_Localized: "{0} m\xF3n \u0111\u1ED3 c\u01A1 b\u1EA3n"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1108242644500480
+    m_Localized: "T\xFAi \u0111\u1ED3"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1108242652889088
+    m_Localized: "T\xFAi c\xF2n r\u1ED7ng, \u0111\xE1nh th\u1EAFng v\xE0i tr\u1EADn l\xE0 c\xF3 \u0111\u1ED3 ngay!"
     m_Metadata:
       m_Items: []
   references:

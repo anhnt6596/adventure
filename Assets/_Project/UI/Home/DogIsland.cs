@@ -261,7 +261,7 @@ public sealed partial class DogIsland : MonoBehaviour
     DogIslandLight _light;
 
     // The hour its light is of (Resources/DayLights/DayLightIsland).
-    public const float LobbyHour=9f;
+    public const float LobbyHour=12f;
     public float Hour
     {
         get => _light.Hour;

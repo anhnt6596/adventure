@@ -162,11 +162,15 @@
                 <ui:VisualElement name="ring-bone" class="ring-bone" />
                 <ui:VisualElement class="empty-slot empty-left" />
                 <ui:VisualElement class="empty-slot empty-right" />
-                <ui:VisualElement class="empty-slot empty-bottom" />
                 <ui:Button name="tab-cards" class="ring-item">
                     <ui:VisualElement class="ring-disc">
                         <ui:VisualElement class="ring-icon menu-cards" />
                         <ui:Label name="cards-notice" class="lobby-badge" />
+                    </ui:VisualElement>
+                </ui:Button>
+                <ui:Button name="bag" class="ring-item">
+                    <ui:VisualElement class="ring-disc">
+                        <ui:VisualElement class="ring-icon menu-bag" />
                     </ui:VisualElement>
                 </ui:Button>
                 <ui:Button name="quests" class="ring-item">

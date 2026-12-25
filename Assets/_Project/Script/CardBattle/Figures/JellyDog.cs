@@ -1,26 +1,31 @@
 using UnityEngine;
 
-// The jelly dogs. The big one is clear and holds two small ones, which are what is left when it bursts; a small one is
-// darker and empty, so there is nothing left in it to come out, and melts into a puddle. One see-through box a dog, so
-// one blended draw each.
+// The jelly dogs: a glossy block with its corners taken off, that wobbles at everything it does. The big one bursts into
+// two small ones, the same but for their size; a small one melts into a puddle. For its skill the big one leaps up and
+// comes down flat with its whole body.
 sealed class JellyDog
 {
-    static readonly Color Clear = new Color(1f, 0.3f, 0.52f, 0.5f);
-    static readonly Color Berry = new Color(0.72f, 0.035f, 0.14f);
-    static readonly Color BerryClear = new Color(0.8f, 0.03f, 0.16f, 0.55f);
-    static readonly Color EarBig = new Color(0.9f, 0.2f, 0.34f);
-    static readonly Color EarSmall = new Color(0.4f, 0.01f, 0.07f);
+    static readonly Color Pink = new Color(1f, 0.13f, 0.36f), PinkLight = new Color(1f, 0.25f, 0.46f), PinkEar = new Color(0.68f, 0.02f, 0.17f);
+    static readonly Color Gloss = new Color(1f, 0.93f, 0.95f);
     static readonly Color Muzzle = new Color(1f, 0.82f, 0.8f);
     static readonly Color Ink = new Color(0.04f, 0.015f, 0.03f);
 
     // The body as a spring: how tall it stands against its usual, broader as it gets lower.
     const float Stiff = 900f, Damping = 13f, Flat = 0.13f;
     const float Hop = 0.24f;                          // how high it leaps at each step, in body heights
-    const float SwellTo = 0.18f;                      // about to burst, against its usual height
+    const float Sway = 2.2f;                          // from side to side, in degrees
     const float PuddleTime = 1.3f, SoakTime = 0.4f;   // lies melted, then fades
     float _tall = 1f, _speed;
     BlockFigure _figure;
-    readonly Transform[] _pups = new Transform[2];
+
+    // The leap, in seconds into it: at its top, starting down, on the ground, over. And how high, in body heights.
+    const float TopAt = 0.27f, DropAt = 0.37f, LandAt = 0.6f, LeapEnds = 1.35f, LeapHigh = 1.25f;
+    const float Rising = 0.3f, Dropping = 0.2f;       // drawn out by, on the way up and down
+    const float LeapJolt = 7f;
+    // Come down it is pressed flat, against its usual height, so fast, and stays so till it springs back.
+    const float Pressed = 0.25f, PressSpeed = 20f, PressTime = 0.13f;
+    float _leap = -1f;
+    System.Action<int, int> _beat;
 
     public static void BuildBig(BlockFigure f) => new JellyDog().Build(f, true);
     public static void BuildSmall(BlockFigure f) => new JellyDog().Build(f, false);
@@ -41,41 +46,58 @@ sealed class JellyDog
 
         if (big)
         {
-            Face(f, f.Torso, new Vector3(0.86f, 0.92f, 0.66f), Clear, EarBig, eyes: 0.7f, true);
-            for (int i = 0; i < 2; i++)
+            Block(f, f.Torso, new Vector3(0.94f, 0.88f, 0.74f), eyes: 0.54f);
+            f.Swelling = Burst;
+            f.Busy = () => _leap >= 0f;
+            f.Cast = beat =>
             {
-                var pup = _pups[i] = f.Pivot("Pup", f.Torso, new Vector3((i * 2 - 1) * 0.205f, 0.05f, 0.1f));
-                pup.localScale = Vector3.one * 0.42f;
-                Face(f, pup, new Vector3(0.8f, 0.86f, 0.66f), Berry, EarSmall, eyes: 0.52f, false);
-            }
-            f.Swelling = Swell;
+                (_beat, _leap) = (beat, 0f);
+                _speed += LeapJolt;
+            };
         }
         else
         {
-            Face(f, f.Torso, new Vector3(0.8f, 0.86f, 0.66f), BerryClear, EarSmall, eyes: 0.62f, true);
+            Block(f, f.Torso, new Vector3(0.88f, 0.86f, 0.74f), eyes: 0.54f);
             f.Ending = Melt;
         }
         f.Posing = Pose;
         f.Jolt = speed => _speed += speed;
     }
 
-    static void Face(BlockFigure f, Transform on, Vector3 size, Color body, Color ear, float eyes, bool blinks)
+    static void Block(BlockFigure f, Transform on, Vector3 size, float eyes)
     {
-        f.Box(on, new Vector3(0f, size.y * 0.5f, 0f), size, body);
-        float front = size.z * 0.5f;
+        const float corner = 0.17f, low = 0.2f;   // the corners taken off; the light gathered along its foot
+        float side = size.x * 0.5f, front = size.z * 0.5f, x = size.x, y = size.y, z = size.z;
+        void Part(float cx, float cy, float cz, float w, float h, float d, Color c, bool shadow = false) =>
+            f.Box(on, new Vector3(cx, cy, cz), new Vector3(w, h, d), c, shadow: shadow);
+        Part(0f, (y + low - corner * 0.5f) * 0.5f, 0f, x, y - low - corner * 0.5f, z - corner, Pink, true);
+        Part(0f, (y + low - corner * 0.5f) * 0.5f, 0f, x - corner, y - low - corner * 0.5f - 0.006f, z, Pink, true);
+        Part(0f, (y + low) * 0.5f, 0f, x - corner, y - low, z - corner, Pink, true);
+        Part(0f, low * 0.5f + 0.01f, 0f, x + 0.06f, low, z - corner + 0.06f, PinkLight, true);
+        Part(0f, low * 0.5f + 0.007f, 0f, x - corner + 0.06f, low, z + 0.06f, PinkLight, true);
+
+        // The light on it: a corner's worth on top, bars down the front and behind, one along each side.
+        Part(-side + 0.22f, y, front - 0.15f, 0.2f, 0.024f, 0.06f, Gloss);
+        Part(-side + 0.15f, y, front - 0.24f, 0.06f, 0.024f, 0.14f, Gloss);
+        Part(-side + 0.15f, y, front - 0.38f, 0.06f, 0.024f, 0.06f, Gloss);
+        Part(-side + 0.125f, y - 0.19f, front, 0.06f, 0.18f, 0.024f, Gloss);
+        Part(-side + 0.125f, y - 0.34f, front, 0.06f, 0.06f, 0.024f, Gloss);
+        Part(side - 0.2f, y - 0.14f, -front, 0.2f, 0.065f, 0.024f, Gloss);
+        Part(side - 0.36f, y - 0.14f, -front, 0.06f, 0.065f, 0.024f, Gloss);
+        for (int s = -1; s <= 1; s += 2) Part(s * side, y - 0.2f, -front + 0.14f, 0.024f, 0.2f, 0.065f, Gloss);
+
         var open = f.Pivot("EyesOpen", on, new Vector3(0f, eyes, front));
-        for (int side = -1; side <= 1; side += 2)
+        for (int s = -1; s <= 1; s += 2)
         {
-            f.Box(open, new Vector3(side * 0.18f, 0f, 0.012f), new Vector3(0.085f, 0.13f, 0.04f), Ink, shadow: false);
-            f.Box(on, new Vector3(side * (size.x * 0.5f + 0.055f), size.y - 0.17f, 0f), new Vector3(0.11f, 0.38f, 0.29f), ear,
-                new Vector3(0f, 0f, side * 12f));
+            f.Box(open, new Vector3(s * 0.19f, 0f, 0.012f), new Vector3(0.11f, 0.16f, 0.04f), Ink, shadow: false);
+            f.Box(open, new Vector3(s * 0.19f - 0.022f, 0.04f, 0.034f), new Vector3(0.04f, 0.045f, 0.012f), Gloss, shadow: false);
+            f.Box(on, new Vector3(s * (side + 0.045f), y - 0.17f, 0.06f), new Vector3(0.11f, 0.36f, 0.26f), PinkEar, new Vector3(0f, 0f, s * 14f));
         }
-        f.Box(on, new Vector3(0f, eyes - 0.12f, front + 0.03f), new Vector3(0.24f, 0.13f, 0.09f), Muzzle, shadow: false);
-        f.Box(on, new Vector3(0f, eyes - 0.07f, front + 0.08f), new Vector3(0.09f, 0.055f, 0.03f), Ink, shadow: false);
-        if (!blinks) return;
+        f.Box(on, new Vector3(0f, eyes - 0.13f, front + 0.03f), new Vector3(0.26f, 0.14f, 0.09f), Muzzle, shadow: false);
+        f.Box(on, new Vector3(0f, eyes - 0.075f, front + 0.08f), new Vector3(0.1f, 0.06f, 0.03f), Ink, shadow: false);
         var shut = f.Pivot("EyesShut", on, new Vector3(0f, eyes, front));
-        for (int side = -1; side <= 1; side += 2)
-            f.Box(shut, new Vector3(side * 0.18f, 0f, 0.012f), new Vector3(0.14f, 0.035f, 0.04f), Ink, new Vector3(0f, 0f, side * 16f), shadow: false);
+        for (int s = -1; s <= 1; s += 2)
+            f.Box(shut, new Vector3(s * 0.19f, 0f, 0.012f), new Vector3(0.15f, 0.04f, 0.04f), Ink, new Vector3(0f, 0f, s * 16f), shadow: false);
         shut.gameObject.SetActive(false);
         f.EyesOpen = open;
         f.EyesShut = shut;
@@ -86,9 +108,35 @@ sealed class JellyDog
         // One leap to a full step cycle: crouched for its first half, in the air for the other.
         float step = Mathf.DeltaAngle(0f, f.LegL.localEulerAngles.x) / BlockFigure.LegSwing;
         float lean = Mathf.DeltaAngle(0f, f.Torso.localEulerAngles.x);
-        Spring(1f + step * 0.16f + lean * 0.007f + Mathf.Sin(Time.time * 3f) * 0.02f);
-        Stand(1f / Mathf.Sqrt(_tall), 0f);
-        f.Body.localPosition += Vector3.up * (Hop * Mathf.Max(0f, step));
+        float want = 1f + step * 0.16f + lean * 0.007f + Mathf.Sin(Time.time * 3f) * 0.045f, up = Hop * Mathf.Max(0f, step);
+        if (_leap >= 0f) Leap(ref want, ref up);
+        if (_leap >= LandAt && _leap < LandAt + PressTime) (_tall, _speed) = (Mathf.MoveTowards(_tall, Pressed, PressSpeed * Time.deltaTime), 0f);
+        else Spring(want);
+        Stand(1f / Mathf.Sqrt(_tall));
+        f.Torso.localRotation *= Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * Mathf.PI) * Sway);
+        f.Body.localPosition += Vector3.up * up;
+    }
+
+    void Leap(ref float want, ref float up)
+    {
+        float before = _leap;
+        _leap += Time.deltaTime;
+        // Laid over the hop it may be in the middle of. Up fast and slowing, a moment at the top, down faster and faster.
+        float rise = Mathf.Clamp01(_leap / TopAt), drop = Mathf.InverseLerp(DropAt, LandAt, _leap);
+        if (_leap < LandAt)
+        {
+            want += Rising * (1f - rise) + Dropping * drop;
+            up += LeapHigh * (1f - (1f - rise) * (1f - rise)) * (1f - drop * drop);
+        }
+        bool shut = drop > 0.3f && _leap < LandAt + 0.25f;
+        _figure.EyesOpen.gameObject.SetActive(!shut);
+        _figure.EyesShut.gameObject.SetActive(shut);
+        if (before < LandAt && _leap >= LandAt)
+        {
+            Splat(0.15f, 8, Pink);
+            _beat?.Invoke(0, 1);
+        }
+        if (_leap >= LeapEnds) _leap = -1f;
     }
 
     void Spring(float want)
@@ -103,16 +151,7 @@ sealed class JellyDog
         _tall = Mathf.Max(Flat * 0.6f, _tall);
     }
 
-    void Stand(float broad, float swell)
-    {
-        _figure.Torso.localScale = new Vector3(broad, _tall, broad);
-        for (int i = 0; i < 2 && _pups[i] != null; i++)
-        {
-            float side = i * 2 - 1;   // they float: late on every jolt, and turning a little, each in its own time
-            _pups[i].localPosition = new Vector3(side * (0.205f + swell * 0.12f), 0.06f - Mathf.Clamp(_speed * 0.012f, -0.05f, 0.07f), 0.1f);
-            _pups[i].localRotation = Quaternion.Euler(0f, 0f, side * 3f + Mathf.Sin(Time.time * 2.1f + i * 2f) * 5f);
-        }
-    }
+    void Stand(float broad) => _figure.Torso.localScale = new Vector3(broad, _tall, broad);
 
     // Drops of it thrown about.
     void Splat(float up, int drops, Color color)
@@ -129,13 +168,10 @@ sealed class JellyDog
         }
     }
 
-    // A big one's end: it swells, then bursts.
-    void Swell(float k)
+    // A big one's end.
+    void Burst(float k)
     {
-        float swell = k * SwellTo;
-        Spring(1f + swell);
-        Stand(_tall, swell);
-        if (k >= 1f) Splat(0.4f, 9, EarBig);
+        if (k >= 1f) Splat(0.4f, 9, Pink);
     }
 
     // A small one's end: down into a puddle, which then fades.
@@ -145,12 +181,12 @@ sealed class JellyDog
         if (!_melted)
         {
             _melted = true;
-            Splat(0.3f, 5, Berry);
+            Splat(0.3f, 5, Pink);
             _figure.EyesOpen.gameObject.SetActive(false);
             _figure.EyesShut.gameObject.SetActive(true);
         }
         Spring(Flat);
-        Stand(Mathf.Lerp(1.45f, 1f, _tall), 0f);
+        Stand(Mathf.Lerp(1.45f, 1f, _tall));
         _figure.Body.localPosition = Vector3.Lerp(_figure.Body.localPosition, Vector3.zero, Time.deltaTime * 12f);
         if (since > PuddleTime) _figure.Fade = Mathf.Clamp01(1f - (since - PuddleTime) / SoakTime);
         return since >= PuddleTime + SoakTime;

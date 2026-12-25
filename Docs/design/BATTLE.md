@@ -9,27 +9,28 @@ Luật trong trận. Vì sao luật như vậy: [GAME.md](GAME.md). Các con s�
 
 ## Dàn trận
 
-- Quân địch đã xếp sẵn trên bờ và cuối cầu phía bên nó, người chơi thấy hết trước khi xếp quân mình. Mỗi con địch có thể được đặt để đứng chờ: lớp trước gục hết, hoặc có con đang chờ bị đánh trúng, thì những con chờ mới tiến lên.
+- Quân địch đã xếp sẵn trên bờ và cuối cầu phía bên nó, người chơi thấy hết trước khi xếp quân mình. Vào trận là cả đội địch cùng xông lên. Riêng trận mở đầu của game thì địch đứng chờ: lớp trước gục hết, hoặc có con đang chờ bị đánh trúng, thì những con chờ mới tiến lên.
 - Người chơi xếp quân lên boong trước của tàu rồi bấm **Đánh**. Hai bên cùng lao lên từ đúng chỗ đã xếp và tự đánh; từ lúc đó không điều khiển quân.
-- Mình hết quân trước thì thua. Thua là **rút quân**, không phải mất hết: Đô đốc và tàu vẫn còn, về nhà rồi đánh lại. Thua trận thường thì camera quay lại Đô đốc, Đô đốc nói một câu gọi quân về; mỗi Đô đốc có mấy câu riêng xoay vòng, thêm một câu cho lúc địch chỉ còn đúng một con. Nói xong thì phần thưởng, gợi ý nâng cấp và hai nút Về đảo, Đánh lại hiện ngay trên cảnh trận. Trận boss giữ màn hình thua riêng. Hạ hết quân địch thì thắng: quân mình đứng yên tại chỗ, camera tự chuyển sang nhà chính địch, nhà nổ tung. Không có đợt quân.
+- Mình hết quân trước thì thua. Thua là **rút quân**, không phải mất hết: Đô đốc và tàu vẫn còn, về nhà rồi đánh lại. Thua trận thường thì camera giữ nguyên chỗ đang đứng một nhịp cho ngấm, rồi lướt về Đô đốc, Đô đốc nói một câu gọi quân về; mỗi Đô đốc có mấy câu riêng xoay vòng, thêm một câu cho lúc địch chỉ còn đúng một con. Nói xong thì phần thưởng, gợi ý nâng cấp và hai nút Về đảo, Đánh lại hiện ngay trên cảnh trận. Trận boss giữ màn hình thua riêng. Hạ hết quân địch thì thắng: quân mình đứng yên tại chỗ, nhà chính địch nổ tung, camera giữ nguyên chỗ đang đứng cho tới lúc hiện kết quả. Không có đợt quân.
 - Sân là 5 cột × 12 hàng ô vuông: boong 3 hàng, mũi tàu và ván chung 1, cầu 5, bờ 3. Mỗi con chiếm một ô. Mình xếp trên 3 hàng boong; địch xếp trên 2 hàng cuối cầu và 3 hàng bờ. Giữa hai bên trống 4 hàng; trận đầu của game có một con đứng lên trước, giữa cầu.
 - Cảnh dựng khớp theo ô: mỗi ô một tấm ván trên boong, một viên đá trên cầu và trên bờ ([hình sân](../ui-mockups/img/battle-board.png)). Cầu và nền đá trước nhà địch giống nhau ở mọi đảo.
 - Lan can mũi tàu đổ xuống thành ván nối với cầu ([hình mũi tàu lúc dựng](../ui-mockups/img/battle-bow-gate.png)).
 - Trong lúc đánh, mỗi con cũng luôn giữ một ô riêng và giữ trước ô kế tiếp rồi mới bước sang, nên không con nào đè hay đẩy con nào. Người chơi không thấy ô, chỉ thấy quân chạy liền mạch. Gặp con khác chắn thì đi vòng.
 - Cận chiến đánh được 8 ô quanh mình. Quanh một con địch hết chỗ thì đi đánh con khác, không còn con nào thì đứng sau chờ.
 - Quân chỉ đi trong làn từ boong tàu qua cầu tới nhà địch, rộng bằng cầu.
-- Tàu có **sức chứa**: mỗi loại quân chiếm một phần, tổng không vượt quá sức chứa. Ban đầu sức chứa là 3. Địch không có giới hạn sức chứa.
+- Tàu có **sức chứa**: mỗi loại quân chiếm một phần (tạm thời con nào cũng chiếm 1), tổng không vượt quá sức chứa. Ban đầu sức chứa là 3, tới cấp người chơi 5 thì thêm 1. Địch không có giới hạn sức chứa.
 - Danh sách thẻ khi dàn trận là mọi thẻ quân đang có. Mỗi thẻ là một con: xếp lên boong thì thẻ rời danh sách, cất lại thì thẻ trở về.
-- Lúc dàn trận camera lại sát khu xếp quân, xoay nhẹ để boong nằm bên trái, địch đứng đầu cầu nằm bên phải, không bị dãy thẻ che. Vẫn kéo màn hình để xem quân địch được. Có nút **Đổi cam**, đổi qua lại giữa góc này và góc nhìn từ trên thấy cả hai bên; ở góc nào cũng xếp quân được. Trận đầu của game không có nút này. Bấm Đánh thì camera chuyển sang nhìn vào cầu, vừa đủ gần để thấy trọn cả hai bên.
-- Hai cách xếp, dùng cách nào cũng được: kéo thẻ vào ô; hoặc bấm thẻ rồi bấm ô.
+- Lúc dàn trận camera đứng yên ở một góc thấy rõ cả hai bên, boong nằm bên trái, địch nằm bên phải, không bị dãy thẻ che. Người chơi không kéo, không phóng to thu nhỏ được. Bấm Đánh thì camera chuyển sang nhìn vào cầu, vừa đủ gần để thấy trọn cả hai bên.
+- Hai cách xếp, dùng cách nào cũng được: kéo thẻ vào ô; hoặc bấm thẻ rồi bấm ô. Ô đã có quân thì thế chỗ: con cũ về lại dãy thẻ.
+- Tàu đầy vẫn kéo thẻ mới lên được. Thả vào ô trống thì mới báo tàu đầy; thả vào ô có quân thì thế chỗ con đó.
 - Quân đã xếp kéo được sang ô khác, hoặc kéo về dãy thẻ để thành thẻ lại. Trong lúc kéo, chỗ cũ còn hình con quân trong suốt.
 - Có những trận chia thành 2 đến 5 **hiệp**, mỗi hiệp một đội địch riêng:
   - Hạ hết địch của một hiệp thì quay về màn xếp quân. Quân còn đứng được hồi đầy máu, đứng sẵn ở chỗ cũ và xếp lại được. Quân đã gục thì nghỉ hết trận, người chơi thế thẻ khác vào.
   - Gục hết quân trong một hiệp là thua cả trận. Không còn thẻ nào để thế vào cũng là thua.
   - Vào hiệp mới, camera nhìn từ trên để thấy đội địch mới.
-  - Giữa hai hiệp có cảnh hai thủy thủ khiêng cáng đưa con bị thương về đuôi tàu. Chỉ có một cái cáng, đứa thứ hai trở đi bị nắm chân lôi về. Hiệp nào không ai gục thì không có cảnh này. Chạm màn hình để bỏ qua.
+  - Giữa hai hiệp có cảnh hai thủy thủ khiêng cáng đưa con bị thương về đuôi tàu. Chỉ có một cái cáng, đứa thứ hai trở đi bị nắm chân lôi về. Hiệp nào không ai gục thì không có cảnh này. Cảnh chỉ để trang trí: chạy bên mép boong trong lúc người chơi xếp quân, không ai phải chờ.
   - Trận nhiều hiệp đầu tiên: trước khi đánh hai bên gào qua cầu rủ nhau đánh hai hiệp; hết hiệp đầu hoa tiêu giải thích luật. Chỉ một lần.
-- Mỗi hiệp, mỗi Đô đốc chỉ tung kĩ năng **một lần**. Trận không chia hiệp thì một lần cả trận.
+- Đô đốc chỉ tung kĩ năng **một lần cả trận**, trận nhiều hiệp cũng vậy: đã dùng ở hiệp trước thì hiệp sau không còn, chưa dùng thì còn nguyên.
 - Giữa nền đội hình hiện sức chứa đang dùng trên tổng, ví dụ 4/5.
 - Lần xếp gần nhất được nhớ: trận sau quân đứng sẵn như vậy, khỏi xếp lại.
 - Ở sảnh, bấm **Đánh** là vào thẳng trận lớn nhất đang mở. Muốn đánh lại trận cũ thì mở bản đồ, chọn trận rồi bấm **Vào trận**.
@@ -37,22 +38,30 @@ Luật trong trận. Vì sao luật như vậy: [GAME.md](GAME.md). Các con s�
 ## Đòn đánh, kĩ năng, nội tại của quân
 
 - Mỗi loại quân có đánh thường, một kĩ năng và một nội tại. Kĩ năng hoặc nội tại có thể trống.
-- Kĩ năng dùng **mana**. Đánh trúng được mana, có loại dính đòn cũng được mana. Đầy thì tự tung kĩ năng, mana về 0.
+- **Tốc đánh** là số đòn đánh thường trong một giây. Tốc đánh thay đổi được giữa trận; khi đổi thì động tác và lúc đòn trúng nhanh chậm theo.
+- Kĩ năng dùng **mana**. Đánh trúng được mana, có loại mất máu cũng được mana. Mana khi mất máu tính theo phần máu mất trên cả cây máu, không theo số đòn, nên đòn rả rích không làm đầy nhanh hơn; mỗi đòn có mức tối đa. Đầy thì tung kĩ năng ngay, chỉ chờ nốt động tác đang dở, không chờ tới nhịp đánh kế tiếp. Tung xong mana về 0.
 - Được bao nhiêu mana tùy loại thẻ: **Đấu sĩ, Đỡ đòn, Xạ thủ, Pháp sư**.
+- **Chí mạng**: con nào cũng có thể có. Đòn đánh thường trúng tỉ lệ thì đau hơn; kĩ năng không chí mạng. Đòn chí mạng nào cũng lóe sáng và tóe tia vàng ở chỗ trúng; đạn chí mạng to hơn và kéo vệt vàng.
 - Chưa mở khóa kĩ năng thì không hiện thanh mana.
-- Kĩ năng và nội tại chỉ mở khi quân lên màu **Xanh lá**. Luật này cho mọi con, cả hai phe. Chưa tới Xanh lá thì chỉ có đánh thường.
+- Kĩ năng và nội tại chỉ mở khi quân lên màu **Xanh lá**. Luật này cho mọi con, cả hai phe. Chưa tới Xanh lá thì chỉ có đánh thường. Có kĩ năng, nội tại mở muộn hơn, ở màu ghi riêng cho con đó.
 - Quân mèo cũng có kĩ năng, theo cùng luật mana. Mèo Liều và Mèo Bóng Bay không có kĩ năng.
 
 ### Cún Phang Xương
 
 - Đấu sĩ. Đánh thường: phang một con trước mặt.
 - Nội tại: trống.
-- Kĩ năng: phang một phát nặng hơn, không kèm hiệu ứng gì khác. Giơ xương quá đầu, khựng lại một nhịp rồi giáng xuống, chỗ trúng tóe tia và rung nhẹ.
+- Kĩ năng: phang một phát nặng hơn xuống khoảng đất trước mặt, địch nào nằm dưới cây xương cũng dính. Không nhắm riêng con nào, đập trượt thì thôi. Giơ xương quá đầu, cây xương to ra dài gấp đôi người, khựng lại một nhịp rồi nhảy lên đập xuống, xương nằm ngang trên mặt đất một lúc mới nhỏ lại. Bụi và đất tung ra hai bên dọc cây xương, chỗ trúng tóe tia, đất nứt một mảng nhỏ và rung nhẹ.
 
 ### Cún Liệng Xương
 
 - Xạ thủ. Đánh thường: ném xương từ xa.
 - Kĩ năng: ném một cú đau hơn, xương nảy tiếp vào đầu tối đa 2 con bên cạnh. Bên cạnh không có con nào thì xương nảy xuống đất trống.
+
+### Cún Bắn Nỏ
+
+- Xạ thủ. Đánh thường: bắn nỏ từ rất xa, chậm mà đau.
+- Nội tại: đòn đánh thường có tỉ lệ **chí mạng**.
+- Kĩ năng: trống.
 
 ## Tài nguyên trong trận
 
@@ -108,25 +117,30 @@ Quân mình:
 | --- | --- | --- |
 | **Đập xương** | Cơ bản, chỉ số tốt | 1 |
 | **Ném xương** | Tầm vừa, chỉ số ổn | |
-| **Nỏ** | Bắn xa, chậm | 2 |
-| **Pháo vồng** | Bắn xa, sát thương to, lan; không nhắm được địch ở gần | |
+| **Nỏ** | Bắn xa, chậm | 1 |
+| **Cún Pháo Vồng** | Bắn xa nhất, sát thương to, lan quanh chỗ đạn rơi, bắn chậm. Có địch lại gần trong 3 ô thì ôm đầu trốn, không bắn nữa cho tới khi hết địch ở gần | |
 | **Độc Cô Cầu Bại** | Di chuyển nhanh, đánh nhanh, sát thương to, máu ít | |
-| **Chó jelly** | Chết thì tách thành 2 chó jelly nhỏ. Con nhỏ chết là hết, không tách nữa; hình dáng con nhỏ phải cho thấy ngay là nó không tách thêm được | |
+| **Cún Thạch** | Đỡ đòn. Kĩ năng: nhún nhảy lên rồi dập cả thân xuống, gây sát thương quanh chỗ dập. Chết thì nổ, văng ra 2 con nhỏ. Con nhỏ chết là hết, không tách nữa; con nhỏ không có kĩ năng, nhìn là biết không tách thêm được | |
 | **Chó bác sĩ cục** | Kĩ năng: tự tiêm vào tay, tăng kích cỡ, máu tối đa và sát thương trong một thời gian. Máu tối đa tăng bao nhiêu thì máu hiện tại tăng thêm bấy nhiêu; hết thời gian, máu hiện tại không bị giảm | |
 | **Chó đầu bếp** | Hai tay hai dao. Kĩ năng: chém liên tiếp, văng đồ ăn ra vài chỗ quanh đó, ưu tiên chỗ có đồng minh; đồ ăn rơi trúng đồng minh nào thì hồi máu cho con đó. Trong lúc đó đầu bếp cũng tự hồi máu | |
+| **Cún Ăn Vặt** | Đỡ đòn cơ bản, máu nhiều, đánh nhẹ và chậm. Tay phải ôm gói bánh trước bụng, tay trái đấm. Kĩ năng: đứng lại dốc gói bánh vào mồm, diễn hơi chậm nhưng hồi rất nhiều máu; đòn đánh thường ngay sau đó chắc chắn chí mạng | |
+| **Cún Thùng Gỗ** | Đỡ đòn, đánh tầm gần. Nhút nhát, vào trận là trốn kín trong thùng, thò ống tre qua lỗ thùng thổi phi tiêu; chỉ lúc dàn trận và trên trang thẻ mới đội nắp ngó ra. Đi thì thò chân qua đáy thùng. Xanh lá: thùng cho thêm giáp. Máu xuống dưới một nửa thì vỡ thùng, mất phần giáp đó tới hết hiệp, có hồi máu cũng không có lại thùng; con chó bên trong vẫn thổi tiếp. Xanh dương: phi tiêu có độc, mất thùng rồi vẫn có | |
+| **Lão Chân Gỗ** | Thủy thủ già chân gỗ, vác mỏ neo. Càng gần chết càng dữ. Không có kĩ năng, chỉ có nội tại: Xanh lá có chí mạng; Xanh dương mất càng nhiều máu đánh càng nhanh, máu dưới một nửa thì thở dốc, phì khói; Tím bị hạ thì gục xuống một lúc rồi đứng dậy với một phần máu, mỗi hiệp một lần. Lúc đang gục không ai đánh được nó | |
 | **Chó thợ gặt** | Một lưỡi hái dài, đánh lan phía trước. Kĩ năng: xoáy lưỡi hái nhiều vòng, chém mọi địch xung quanh | |
 
-**Chó sát thủ** có nhiều con, chia nhiều đẳng cấp và cách chơi. Nội tại của sát thủ đều hỗ trợ di chuyển và sát thương dồn. Khác nhau ở chỗ: con mạnh ở đánh thường, con ở kĩ năng, con đánh lan, con liều chết. Cách tiếp cận địch cũng tùy con.
+**Chó sát thủ** có nhiều con, chia nhiều đẳng cấp và cách chơi. Nội tại của sát thủ đều hỗ trợ di chuyển và sát thương dồn. Khác nhau ở chỗ: con mạnh ở đánh thường, con ở kĩ năng, con đánh lan, con liều chết. Cách tiếp cận địch cũng tùy con. Trong phe chó chỉ vài con mang dáng ninja, còn lại là chó làm nghề.
 
 Quân địch:
 
 | Quân | Đặc điểm |
 | --- | --- |
-| **Khiên** | Giảm sát thương từ phía trước, với đòn có hướng: đòn cận chiến đánh từ phía trước, đạn bay thẳng như nỏ. Có 2 loại: khiên gỗ (yếu) và khiên thép (mạnh) |
-| **Mèo Thoát Xác** (sát thủ) | Chạy nhanh. Kĩ năng: khi đầy mana, đòn kế tiếp trúng nó chỉ gây 1 sát thương; nó tiêu hết mana và hiện ra ngay ở chỗ mới trong một làn khói, về phía kẻ vừa đánh nó, không quá một khoảng cách tối đa. Chỗ cũ để lại một hình nộm rơm đứng yên tại chỗ, máu bằng một phần máu của con mèo; ai đang nhắm con mèo thì chuyển sang nhắm hình nộm |
+| **Mèo Khiên Gỗ** | Bản yếu của Mèo Khiên Thép |
+| **Mèo Khiên Thép** | Đỡ đòn: máu trâu, đánh yếu. Nội tại (Xanh lá): thêm giáp. Kĩ năng (Xanh dương): chống khiên. Trong một lúc nó không di chuyển, trước mặt có một tấm khiên vô hình, là bản phóng to của khiên nó cầm. Đòn của quân địch từ phía bên kia đánh qua khiên bị giảm một phần sát thương, che cho cả đồng đội đứng sau |
+| **Mèo Thoát Xác** (sát thủ) | Chạy nhanh. Vào trận đã đầy mana, nhưng cây mana dài hơn con khác. Kĩ năng: khi đầy mana, đòn kế tiếp trúng nó chỉ gây 1 sát thương; nó tiêu hết mana và hiện ra ngay ở chỗ mới trong một làn khói, về phía kẻ vừa đánh nó, không quá một khoảng cách tối đa. Chỗ cũ để lại một hình nộm rơm đứng yên tại chỗ, máu bằng một phần máu của con mèo; ai đang nhắm con mèo thì chuyển sang nhắm hình nộm |
 | **Mèo Liều** | Lính đảo đầu, không có kĩ năng |
-| **Mèo Gậy** | Cận chiến. Kĩ năng: đập một phát nặng hơn, như Cún Phang Xương |
+| **Mèo Gậy** | Cận chiến. Kĩ năng: đập một phát nặng hơn trúng cả hàng trước mặt, như Cún Phang Xương |
 | **Mèo Xiêm** | Phóng lao xương cá từ xa. Kĩ năng: lấy đà lâu hơn, ném một phát mạnh hơn vào kẻ địch, xuyên qua và trúng cả những con phía sau |
+| **Mèo Nỏ** | Bắn nỏ từ rất xa. Nội tại chí mạng, như Cún Bắn Nỏ |
 | **Mèo bom** | Chết thì nổ |
 | **Mèo bóng bay** | Bay, ném xương cá từ xa, không có kĩ năng |
 
@@ -151,9 +165,9 @@ Quân dùng được cho cả hai phe, là động vật không phải chó mèo
 
 ### Sức mạnh quân địch
 
-- Mỗi màn đặt một **màu** cho cả phe địch, cạnh cấp của chúng. Màu chỉ mở kĩ năng và nội tại; máu và sát thương do cấp quyết định. Mấy màn đầu địch màu Trắng.
-- Quân địch lên cấp dần theo màn: màn sau cao cấp hơn màn trước. Cùng cấp thì cùng một loại quân mạnh như nhau.
-- Độ khó lên xuống chứ không tăng đều. Năm màn đầu: màn 1 thắng dễ; màn 2 thắng nhưng mất quân; màn 3 dễ thua lần đầu, xếp lại hoặc nâng cấp thì qua; màn 4 dễ thở hơn và có quân mới; màn 5 khó nhất, đánh hai hiệp.
+- Mỗi màn đặt một **màu** cho cả phe địch, cạnh cấp của chúng. Màu chỉ mở kĩ năng và nội tại; máu và sát thương do cấp quyết định. Năm màn đầu địch màu Trắng, từ màn 6 địch màu Xanh lá.
+- Quân địch lên cấp theo từng chặng năm màn: màn 1 tới 5 đều cấp 1, màn 6 tới 10 đều cấp 5. Trong một chặng thì khó dần nhờ đội hình. Cùng cấp thì cùng một loại quân mạnh như nhau.
+- Độ khó lên xuống chứ không tăng đều. Năm màn đầu: màn 1 thắng dễ; màn 2 thắng nhưng mất quân; màn 3 dễ thua lần đầu, xếp lại hoặc nâng cấp thì qua; màn 4 đánh hai hiệp lần đầu, mỗi hiệp vừa sức; màn 5 khó nhất, hai hiệp.
 - Địch đứng thành hai nhóm cách xa nhau, nhóm sau tới sau.
 
 ### Hành vi và mục tiêu

@@ -302,13 +302,6 @@ public class BattleWorld
     public void DrawUpEnemy(FormationSpot[] spots)
     {
         var ground = Field.Enemy;
-        var waiting = new List<Troop>();
-        int ahead = 0;   // still up of those they wait for
-        void Rouse()
-        {
-            foreach (var t in waiting) if (t != null) t.Waiting = false;
-            waiting.Clear();
-        }
         foreach (var spot in spots)
         {
             Vector3 at = ground.At(spot.row, spot.column);
@@ -318,21 +311,8 @@ public class BattleWorld
                 continue;
             }
             var def = TroopById(spot.id);
-            var troop = SpawnTroop(def.displayName, at, def.stats, EnemyTeam, TroopRole.Offensive);
-            var body = troop.GetComponent<Damageable>();
-            if (spot.waits)
-            {
-                troop.Waiting = true;
-                waiting.Add(troop);
-                body.Damaged += _ => Rouse();
-            }
-            else
-            {
-                ahead++;
-                body.Died += _ => { if (--ahead == 0) Rouse(); };
-            }
+            SpawnTroop(def.displayName, at, def.stats, EnemyTeam, TroopRole.Offensive);
         }
-        if (ahead == 0) Rouse();
     }
 
     // The middle of the bridge the two sides meet on; without one, midway between the bases.
@@ -441,8 +421,10 @@ public class BattleWorld
     int GroundVersion() => ((CollisionSystem.Instance != null ? CollisionSystem.Instance.Query.WalkVersion : 0), NavBlockers.Version,
         Standing(EnemyBase), Standing(PlayerBase)).GetHashCode();
 
-    static bool Walkable(Vector3 at) => CollisionSystem.Instance == null || CollisionSystem.Instance.IsWalkable(at);
+    // Ground or deck, not water.
+    public static bool Walkable(Vector3 at) => CollisionSystem.Instance == null || CollisionSystem.Instance.IsWalkable(at);
 
+    public float HurtManaCap => _config.hurtManaCap;
     public ManaRate ManaRateOf(TroopClass troop)
     {
         foreach (var rate in _config.mana) if (rate.troop == troop) return rate;
@@ -451,9 +433,11 @@ public class BattleWorld
 
     // A troop's skill came down here.
     public event System.Action<Vector3> HeavyBlow;
+    const float HeavyScar = 0.45f;   // tiles its cracks run
     public void LandHeavyBlow(Vector3 at)
     {
         HitSpark.Heavy(at);
+        GroundScar.Show(at, HeavyScar * Tile);
         HeavyBlow?.Invoke(at);
     }
 
@@ -629,10 +613,12 @@ public class BattleWorld
 
     public float DeployTime => _config.deployTime;
 
-    // A deck card by id; the enemy's units are drawn from these too.
+    // A deck card by id; the enemy's units are drawn from these too, and from the cards put away as well.
     CardDef Card(string id)
     {
         foreach (var c in _config.deck)
+            if (c != null && c.id == id) return c;
+        foreach (var c in _config.shelved)
             if (c != null && c.id == id) return c;
         throw new System.ArgumentException($"[CardBattle] no deck card '{id}'");
     }
@@ -811,16 +797,12 @@ public class BattleWorld
     // An enemy troop's stats at that level and color, the same object every time.
     TroopStats AtEnemyLevel(TroopStats plain)
     {
-        bool skilled = _enemyColor >= _config.skillGrade;
-        if (_enemyLevel == 1 && skilled) return plain;
         if (_grown.TryGetValue(plain, out var grown)) return grown;
-        float share = _config.enemyLevelStats;
-        foreach (var t in _config.troops)
-            if (t != null && t.stats == plain) share = t.levelStats;
-        float factor = Mathf.Pow(1f + share, _enemyLevel - 1);
-        grown = plain.Scaled(factor);
+        var open = plain.Opened(_enemyColor, _config.skillGrade);
+        if (_enemyLevel == 1) return _grown[plain] = open;
+        float factor = Mathf.Pow(1f + _config.enemyLevelStats, _enemyLevel - 1);
+        grown = open.Scaled(factor);
         grown.deathBlast *= factor;
-        if (!skilled) grown = grown.Unskilled();
         return _grown[plain] = grown;
     }
 
@@ -908,9 +890,9 @@ public class BattleWorld
     TroopStats Leveled(CardDef card, TroopStats stats)
     {
         var leveled = Raised(card, stats);
-        if (card.Grade(Gear != null ? Gear(card).color : 0) < _config.skillGrade) return leveled.Unskilled();
         leveled.skill = card.troopSkill;
-        if (!string.IsNullOrEmpty(stats.leaves) && TroopById(stats.leaves) is TroopDef young) leveled.young = Raised(card, young.stats);
+        leveled = leveled.Opened(card.Grade(Gear != null ? Gear(card).color : 0), _config.skillGrade);
+        if (!string.IsNullOrEmpty(leveled.leaves) && TroopById(stats.leaves) is TroopDef young) leveled.young = Raised(card, young.stats);
         return leveled;
     }
 

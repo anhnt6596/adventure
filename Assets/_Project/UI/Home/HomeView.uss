@@ -137,6 +137,7 @@
 .menu-wheel { background-image: url("../Icons/menu-wheel.svg"); }
 .menu-chest { background-image: url("../Icons/menu-chest.svg"); }
 .menu-cards { background-image: url("../Icons/menu-cards.svg"); }
+.menu-bag { background-image: url("../Icons/menu-bag.svg"); }
 .menu-quest { background-image: url("../Icons/menu-quest.svg"); }
 .menu-trophy { background-image: url("../Icons/menu-trophy.svg"); }
 
@@ -180,7 +181,7 @@
     -unity-text-outline-width: 4px;
     -unity-text-outline-color: #273665;
 }
-.free-gems__turns { flex-direction: row; margin-top: 26px; }
+.free-gems__turns { flex-direction: row; margin: 26px 0 30px; }
 .free-gems__turn {
     width: 54px;
     height: 28px;
@@ -191,7 +192,6 @@
     border-radius: 14px;
 }
 .free-gems__turn--used { background-color: #d9bd8c; }
-.free-gems__note { margin: 14px 0 22px; padding: 0; font-size: 32px; color: #552515; }
 .free-gems .free-gems__watch { width: 100%; }
 .free-gems__play {
     width: 50px;
@@ -378,7 +378,6 @@
 }
 .empty-left { left: 76px; top: 175px; }
 .empty-right { right: 76px; top: 175px; }
-.empty-bottom { left: 310px; top: 580px; }
 .ring-item {
     position: absolute;
     width: 168px;
@@ -391,8 +390,9 @@
     justify-content: center;
     overflow: visible;
 }
-/* in the middle of the band, a third of the way round from each other */
+/* in the middle of the band, evenly round it */
 #tab-cards { left: 296px; top: 26px; }
+#bag { left: 296px; top: 566px; }
 #quests { left: 530px; top: 431px; }
 #achievements { left: 62px; top: 431px; }
 .ring-disc {
@@ -518,9 +518,9 @@
 .page--shop { align-items: center; justify-content: center; }
 .shop-grid { flex-direction: row; justify-content: center; }
 .offer {
-    width: 660px;
+    width: 560px;
     height: 820px;
-    margin: 0 26px;
+    margin: 0 18px;
     padding: 24px 32px 30px;
     align-items: center;
     background-color: #fff4d9;
@@ -532,12 +532,14 @@
 .offer__name { margin: 0; padding: 0; font-size: 50px; color: #552515; white-space: normal; -unity-text-align: middle-center; }
 .offer__show { flex-grow: 1; align-self: stretch; margin: 16px 0; align-items: center; justify-content: center; background-color: #ffcf73; border-width: 5px; border-color: #c98a4b; border-radius: 26px; overflow: hidden; }
 .offer__light { position: absolute; width: 620px; height: 460px; -unity-background-image-tint-color: rgba(255, 252, 225, 0.9); }
-.offer__pile { width: 480px; height: 300px; }
+.offer__pile { width: 480px; height: 400px; }
 .offer__pile .chest-picture { position: absolute; }
-.offer__inside { margin: 0; padding: 0; font-size: 36px; color: #66371f; -unity-font-style: bold; -unity-text-align: middle-center; white-space: normal; }
+.offer__inside { margin: 0 0 18px; padding: 0; font-size: 36px; color: #66371f; -unity-font-style: bold; -unity-text-align: middle-center; white-space: normal; }
 .offer__timer { height: 46px; margin: 4px 0 8px; padding: 0; font-size: 30px; color: #8a4d2c; -unity-text-align: middle-center; }
 .offer .btn { align-self: stretch; height: 104px; font-size: 42px; }
 .offer .btn .btn__label { font-size: 42px; }
+.offer .offer__wait { padding-left: 24px; }
+.offer .offer__wait .btn__label { font-size: 30px; }
 
 /* ---- quests and achievements ---- */
 

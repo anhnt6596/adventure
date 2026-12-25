@@ -63,10 +63,8 @@ public partial class CardBattleMatch : IStartable, ITickable
     public LevelDef Level { get; private set; }
     public bool UnlockedNext { get; private set; }
     public string GrantedCard { get; private set; }   // the card the win just gave, if any
-    public ChestDef GrantedChest { get; private set; }   // the chest the win just gave, if any
-    // The level's own first-win prizes the win just gave, with the card each card prize gave.
-    public System.Collections.Generic.List<(Prize prize, string card)> FirstWinPrizes { get; } =
-        new System.Collections.Generic.List<(Prize, string)>();
+    // The level's own prizes and card shards the win just gave, a random card's as the card it was.
+    public System.Collections.Generic.List<Prize> PrizesWon { get; } = new System.Collections.Generic.List<Prize>();
     public int DogCoinsWon { get; private set; }
     public int StarsWon { get; private set; }   // the stars a win earned, 0 for a loss
     public readonly System.Collections.Generic.List<string> ItemsWon = new System.Collections.Generic.List<string>();
@@ -222,7 +220,7 @@ public partial class CardBattleMatch : IStartable, ITickable
         World = new BattleWorld(_config, Economy, _root);
         World.Level = Level;
         World.LevelOf = card => Mathf.Max(1, Collection.Level(card.id));
-        World.Gear = card => (Collection.GearStats(card) + Collection.RankStats(card), Collection.Color(card.id));
+        World.Gear = card => (Collection.StarAndGearStats(card), Collection.Color(card.id));
         World.SkillCamera = SkillCamera;
         World.HeavyBlow += _ => _camera.Shake(JoltSize, JoltTime);
         World.GiantBone = _giantBone;
@@ -336,8 +334,16 @@ public partial class CardBattleMatch : IStartable, ITickable
     float _readyIn = -1f;      // seconds until the Ready; -1: none
 
     // The match is on: the enemy's waves, the towers, the cards' cooldowns.
+    // The level's energy goes the moment its first fight is on, however it ends; until then the player may still turn back.
+    public bool EnergySpent { get; private set; }
+
     void BeginPlay()
     {
+        if (!Intro && !EnergySpent)
+        {
+            EnergySpent = true;
+            Collection.SpendEnergy(Collection.EnergyCost(LevelIndex));
+        }
         SetOut();
         State = MatchState.Playing;
     }
@@ -434,7 +440,7 @@ public partial class CardBattleMatch : IStartable, ITickable
     public bool Playable(int slot)
     {
         var card = Hand?.Get(slot);
-        if (Formation && card != null && card.kind == CardKind.Troop) return State == MatchState.Forming && HasRoom(card);
+        if (Formation && card != null && card.kind == CardKind.Troop) return State == MatchState.Forming && CanStand(card);
         return card != null && Hand.Ready(slot) && Economy.CanAfford(CostOf(card));
     }
 
@@ -516,8 +522,11 @@ public partial class CardBattleMatch : IStartable, ITickable
     // The match is decided and saved; before the results are shown the base that fell is seen coming down.
     const float Aftermath = 1.2f;         // seconds the camera stays on what is left
     const float JoltSize = 0.05f, JoltTime = 0.18f;   // a troop's heavy blow, felt lightly
+    // Won or fallen back, the camera stays as it is; after falling back it then glides over to the admiral.
+    const float StayFor = 1.4f, StayAfterBlast = 0.5f, GlideToAdmiral = 0.6f, AdmiralSettles = 1.7f;
     float _finale;
-    bool _fallen;
+    float _blastAt = -1f;       // what is left of the finale as the base that fell goes down; below 0 for none
+    bool _toAdmiral;
     public bool FinaleOver => _finale <= 0f;
 
     // Lost, but for a boss's battle: the player's side only falls back, and its admiral has a word to say about it.
@@ -526,22 +535,33 @@ public partial class CardBattleMatch : IStartable, ITickable
     void BeginFinale(bool won)
     {
         bool fell = won ? World.EnemyBase == null : World.PlayerBase == null;
-        _finale = fell ? Collapse.Crumble + Collapse.Sink + Aftermath : Aftermath;
-        _fallen = !fell;
-        if (Retreats && !fell) FaceAdmiral();
-        if (!fell) return;
-        HoldCamera(BattleView.BaseFalls, won ? LookOf(BattleView.BaseFalls) : World.PlayerBasePosition);
-        _camera.Shake(.12f, 2f * Collapse.Crumble);
+        _toAdmiral = Formation && Retreats;
+        if (_toAdmiral || Formation && won)
+        {
+            _finale = fell ? Collapse.Crumble + Collapse.Sink + StayAfterBlast : StayFor;
+            if (_toAdmiral) _finale += AdmiralSettles;
+            _camera.Stay();
+        }
+        else
+        {
+            _finale = fell ? Collapse.Crumble + Collapse.Sink + Aftermath : Aftermath;
+            if (fell) HoldCamera(BattleView.BaseFalls, won ? LookOf(BattleView.BaseFalls) : World.PlayerBasePosition);
+        }
+        _blastAt = fell ? _finale - Collapse.Crumble : -1f;
+        if (fell) _camera.Shake(.12f, 2f * Collapse.Crumble);
     }
 
     void Finale(float dt)
     {
         _finale -= dt;
-        if (!_fallen && _finale <= Collapse.Sink + Aftermath)
+        if (_finale <= _blastAt)
         {
-            _fallen = true;
+            _blastAt = -1f;
             _camera.Shake(.4f, .8f);
         }
+        if (!_toAdmiral || _finale > AdmiralSettles) return;
+        _toAdmiral = false;
+        FaceAdmiral(GlideToAdmiral);
     }
 
     int _cardsPlayed;
@@ -551,43 +571,43 @@ public partial class CardBattleMatch : IStartable, ITickable
         State = result;
         bool won = result == MatchState.Won;
         DogCoinsWon = GemsWon = XpWon = 0;
-        FirstWinPrizes.Clear();
+        PrizesWon.Clear();
         UnlockedNext = false;
         GrantedCard = null;
-        GrantedChest = null;
         StarsWon = 0;
         ItemsWon.Clear();
         if (Intro && won) Collection.MarkTutorial(IntroScript.Id);
         // The intro gives nothing and opens nothing.
         if (!Intro)
         {
-            // Winning costs the level's energy and is starred by how much of its health the base kept.
+            // Winning is starred by how much of its health the base kept.
             if (won)
             {
-                Collection.SpendEnergy(Collection.EnergyCost(LevelIndex));
                 var keep = World.PlayerBase != null ? World.PlayerBase.Health : null;
                 StarsWon = Collection.StarsFor(keep != null && keep.MaxHp > 0f ? keep.Hp / keep.MaxHp : 0f);
                 FirstClear = Collection.Stars(LevelIndex) == 0;
                 Collection.RecordStars(LevelIndex, StarsWon);
             }
-            bool firstWin = won && !Collection.LevelOpen(LevelIndex + 1);
-            DogCoinsWon = Collection.Reward(won, firstWin, out int gems);
+            bool wonBefore = Collection.LevelOpen(LevelIndex + 1), firstWin = won && !wonBefore;
+            DogCoinsWon = Collection.Reward(LevelIndex, won, firstWin, out int gems);
             GemsWon = gems;
-            XpWon = won ? (firstWin ? _config.firstWinXp : _config.winXp)
-                : Mathf.RoundToInt(_config.lossXp * World.Waves.ShareCome);
+            // A level not won yet teaches something even when lost; one won before does not.
+            XpWon = firstWin ? _config.firstWinXp : won || !wonBefore ? _config.winXp : 0;
             Collection.AddXp(XpWon);
             UnlockedNext = won && Collection.CompleteLevel(LevelIndex, _config.stageSize);
             // The first win of a level that gives a card hands it over, into the deck.
             string gift = Level.unlockCard;
             GrantedCard = UnlockedNext && !string.IsNullOrEmpty(gift) ? gift : null;
             if (GrantedCard != null && !Collection.Grant(GrantedCard)) GrantedCard = null;
-            string chest = Level.rewardChest;
-            GrantedChest = UnlockedNext && !string.IsNullOrEmpty(chest) ? _config.chests.FirstOrDefault(c => c != null && c.id == chest) : null;
-            if (GrantedChest != null) Collection.StoreChest(GrantedChest.id);
             if (won) ItemsWon.AddRange(Collection.DropItems(Level, firstWin));
+            if (won)
+                foreach (var shard in Collection.DropShards(Level, firstWin)) Prize.Gather(PrizesWon, shard);
             if (UnlockedNext)
                 foreach (var prize in Level.firstWinPrizes)
-                    FirstWinPrizes.Add((prize, Collection.GivePrize(prize)));
+                {
+                    string card = Collection.GivePrize(prize);
+                    Prize.Gather(PrizesWon, card != null ? new Prize { kind = PrizeKind.Card, amount = prize.amount, card = card } : prize);
+                }
             Collection.CountBattle(won, World.EnemiesDowned, _cardsPlayed);
         }
         World.Playing = false;
@@ -650,7 +670,7 @@ public partial class CardBattleMatch : IStartable, ITickable
     {
         if (State == MatchState.Forming)
         {
-            if (!HasRoom(Hand.Get(slot))) return false;
+            if (!CanStand(Hand.Get(slot))) return false;
             LetGo();
             Selected = slot;
             return Dragging = true;

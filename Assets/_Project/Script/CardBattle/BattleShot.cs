@@ -13,12 +13,13 @@ public class BattleShot : MonoBehaviour
 
     IDamageable _target;
     Vector3 _from, _head, _lastSeen;
-    float _speed, _damage, _fade = -1f;
+    float _speed, _fade = -1f;
+    Blow _damage;
     object _source;
     LineRenderer _line;
     Color _color;
 
-    public static void Launch(Vector3 from, IDamageable target, float speed, float damage, Color color, object source)
+    public static void Launch(Vector3 from, IDamageable target, float speed, Blow damage, Color color, object source)
     {
         var p = Pool.Take(out bool fresh);
         p._target = target;

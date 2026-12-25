@@ -33,9 +33,9 @@ Khu đánh nhau vẫn phẳng ở mức 0, lưới ô giữ nguyên. 3D chỉ l�
 - Fog linear của URP.
 - Model hiện trong UI có đèn riêng, dịu và chủ yếu là ambient, không theo giờ hay cảnh phía sau.
 - Cảnh mở đầu ngoài khơi, cú máy tàu cập đảo và mọi trận dùng chung một bộ ánh sáng (nắng, bóng, ambient, sương), không
-  đổi giữa chừng. Chỉnh thì chỉnh một chỗ, tất cả đổi theo. Hai cảnh mở đầu có bầu trời và vài đám mây to ở xa.
-- Trận trên đảo có nền trời, mặt trời thấp và 3 đám mây ở xa sau đảo. Camera trận nhìn xuống nên chỉ thấy lúc tàu vào
-  và lúc camera theo chưởng.
+  đổi giữa chừng. Độ sáng, ambient và màu sương lấy đúng nắng trưa của bảng màu đảo chó. Chỉnh thì chỉnh một chỗ, tất cả đổi theo. Hai cảnh mở đầu có bầu trời và vài đám mây to ở xa.
+- Trận trên đảo có nền trời và 3 đám mây ở xa sau đảo. Camera trận nhìn xuống nên chỉ thấy lúc tàu vào và lúc camera
+  theo chưởng. Mặt trời thấp luôn ở đúng phía nắng chiếu tới, tức sau lưng tàu, nên chỉ thấy khi camera quay về phía tàu.
 - Mở Gallery là 10h (`ModelGallery.startHour`).
 - Nút **Lighting** trong Gallery chỉnh trực tiếp: độ cao, hướng, cường độ, màu, độ đậm bóng của mặt trời; 3 màu
   ambient; fog. "Log values" in số ra Console để chép vào scene.
@@ -118,7 +118,7 @@ Chỉ để nhìn. Sương có logic gameplay là chuyện khác, làm sau, khô
 - Bảng màu theo giờ (`DayLightConfig`, `Configs/Day Light.asset`): màu và cường độ đèn, màu trời, màu đất, cường độ
   hemisphere, màu sương; chuyển mượt giữa các mốc. Ban ngày (giờ trận, 11h) đúng giá trị mockup.
 - **Combat**: mỗi level có giờ riêng, cố định trong cả trận.
-- **Lobby (đảo)**: bảng màu riêng (`Resources/DayLights/DayLightIsland`), đứng ở 9h, đúng giá trị mockup. Cảnh về đảo lần
+- **Lobby (đảo)**: bảng màu riêng (`Resources/DayLights/DayLightIsland`), đứng ở 12h, nắng trưa rực. Cảnh về đảo lần
   đầu cũng ở đúng giờ và ánh sáng đó, không đổi giữa chừng.
 - Phần đồng hồ dùng lại `DayNightClock`. Màn tối phủ cảnh cũ (`LightManager`, `ShadowMask`) không còn được
   điều khiển; trong trận nó để trắng, không đổi gì.

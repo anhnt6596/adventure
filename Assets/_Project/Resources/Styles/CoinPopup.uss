@@ -1,0 +1,32 @@
+@import url("../../UI/Kit/Kit.uss");
+
+.coin-popup { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.coin-popup .kit-popup { width: 1120px; }
+.coin-popup .coin-popup__body { min-height: 0; padding: 24px 28px 32px; }
+.coin-popup__held { flex-direction: row; align-items: center; justify-content: center; margin-bottom: 22px; }
+.coin-popup__held > .icon--coin, .coin-popup__held > .icon--gem { width: 58px; height: 58px; margin: 0 12px 0 28px; }
+.coin-popup__count { margin: 0; padding: 0; min-width: 130px; font-size: 38px; color: #552515; -unity-text-align: middle-left; }
+.coin-popup__packs { flex-direction: row; justify-content: space-between; }
+.coin-popup__pack {
+    width: 328px;
+    align-items: center;
+    padding: 18px 16px 20px;
+    background-color: #ffdf9f;
+    border-width: 5px;
+    border-bottom-width: 9px;
+    border-color: #8a4d2c;
+    border-radius: 24px;
+}
+.coin-popup__art { width: 280px; height: 180px; align-items: center; justify-content: center; }
+.coin-popup__art > .icon--coin { position: absolute; }
+.coin-popup__glow { position: absolute; width: 290px; height: 200px; -unity-background-image-tint-color: #fff3b0; }
+.coin-popup__amount {
+    margin: 4px 0 16px;
+    padding: 0;
+    font-size: 50px;
+    color: white;
+    -unity-text-outline-width: 4px;
+    -unity-text-outline-color: #552515;
+}
+.coin-popup .coin-popup__pack > .btn { width: 100%; min-width: 0; padding-left: 16px; padding-right: 16px; }
+.coin-popup .prize-flight { position: absolute; width: 90px; height: 90px; translate: -50% -50%; }

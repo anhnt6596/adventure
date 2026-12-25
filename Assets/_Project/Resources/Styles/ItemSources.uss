@@ -1,0 +1,77 @@
+@import url("../../UI/Kit/Kit.uss");
+
+.gear-overlay {
+    position: absolute;
+    left: 0; right: 0; top: 0; bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(28,17,44,0.76);
+}
+.gear-sources {
+    width: 760px;
+    padding: 36px;
+    border-radius: 30px;
+    border-width: 6px;
+    border-color: #643822;
+    background-color: #fff6e0;
+    font-size: 36px;
+    color: #472518;
+    align-items: center;
+}
+.gear-sources ScrollView { max-height: 440px; margin: 20px 0; align-self: stretch; }
+.gear-sources .btn { margin-top: 16px; }
+.gear-sources__name { font-size: 42px; -unity-font-style: bold; }
+.gear-sources__icon { width: 150px; height: 150px; margin: 12px 0; -unity-background-scale-mode: scale-to-fit; }
+
+/* the levels an item drops on, and the small "Battle" a tap raises over one */
+.gear-stages { flex-direction: row; justify-content: center; margin: 112px 0 20px 0; }
+.gear-stage { width: 116px; height: 116px; margin: 0 40px; }
+.gear-stage__circle {
+    width: 116px;
+    height: 116px;
+    margin: 0;
+    padding: 0;
+    border-width: 6px;
+    border-bottom-width: 12px;
+    border-radius: 58px;
+    border-color: rgb(204, 115, 0);
+    background-color: rgb(255, 179, 26);
+    color: rgb(255, 255, 255);
+    font-size: 48px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: rgba(90, 45, 0, 0.6);
+}
+.gear-stage__circle:active { scale: 0.94; }
+.gear-stage__battle {
+    position: absolute;
+    left: 50%;
+    bottom: 134px;
+    width: 150px;
+    height: 70px;
+    margin: 0;
+    padding: 0;
+    translate: -50% 0;
+    border-width: 6px;
+    border-color: rgb(27, 27, 42);
+    border-radius: 20px;
+    background-color: rgb(255, 255, 255);
+    color: rgb(46, 36, 22);
+    font-size: 32px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+.gear-stage__tail {
+    position: absolute;
+    left: 50%;
+    bottom: -18px;
+    width: 24px;
+    height: 24px;
+    translate: -50% 0;
+    rotate: 45deg;
+    background-color: rgb(255, 255, 255);
+    border-right-width: 6px;
+    border-bottom-width: 6px;
+    border-color: rgb(27, 27, 42);
+}

@@ -1,6 +1,5 @@
 // A day's sky behind everything (a camera's Skybox): from the fog's colour at the horizon, where the sea melts into it,
-// to _Zenith overhead. The sun stands low, where a camera sees it, on the side the main light
-// shines from, or turned from there by _SunTurn where the light has to come from behind the camera.
+// to _Zenith overhead. The sun stands low, where a camera sees it, always on the side the main light shines from.
 Shader "Game/Sky"
 {
     Properties
@@ -8,7 +7,6 @@ Shader "Game/Sky"
         _Zenith ("Overhead", Color) = (0.11, 0.455, 0.863, 1)
         _Sun ("Sun", Color) = (1, 0.978, 0.868, 1)
         _SunHeight ("Sun's height over the horizon (slope)", Range(0, 2)) = 0.12
-        _SunTurn ("Sun's turn from the light's side (degrees)", Range(-180, 180)) = 0
     }
 
     SubShader
@@ -29,7 +27,6 @@ Shader "Game/Sky"
                 half4 _Zenith;
                 half4 _Sun;
                 float _SunHeight;
-                float _SunTurn;
             CBUFFER_END
 
             struct Varyings
@@ -49,9 +46,7 @@ Shader "Game/Sky"
             half4 Frag(Varyings input) : SV_Target
             {
                 float3 dir = normalize(input.direction), light = _MainLightPosition.xyz;
-                float s, c;
-                sincos(radians(_SunTurn), s, c);
-                float2 side = float2(light.x * c + light.z * s, light.z * c - light.x * s);
+                float2 side = light.xz;
                 float3 sun = normalize(float3(side.x, _SunHeight * length(side), side.y));
                 float facing = max(dot(dir, sun), 0.0);
                 float3 color = lerp(unity_FogColor.rgb, _Zenith.rgb, 1.0 - exp(-max(dir.y, 0.0) * 5.5));

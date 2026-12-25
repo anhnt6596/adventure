@@ -48,16 +48,21 @@ sealed class SwordDog : KeyedMoves
         Stride = new Key { R = V(48f, 0f, 14f), L = V(55f, 0f, -14f), Held = V(82f, 4f), Torso = V(16f), Head = V(-12f) };
         ArmSwing = 6f;
         var ready = new Key { R = V(-66f, 62f), Held = V(-95f, 105f), L = V(20f, 0f, -18f), Torso = V(4f, 22f), Head = V(0f, -20f), LegL = -22f, LegR = 22f };
-        Attack = new Move(0.78f, new[]
+        // One cut across, and one down from over his head.
+        Attack = new Move(0.62f, new[]
         {
             ready with { T = 0.14f },
             ready with { T = 0.21f, R = V(-60f, -36f), Held = V(-80f, -66f), Torso = V(10f, -26f), Head = V(0f, 24f), At = V(0f, 0f, 0.12f), LegL = -34f, LegR = 32f, Snap = true },
-            ready with { T = 0.32f, R = V(-150f, -20f), Held = V(-196f, -14f), Torso = V(-8f, -8f), Head = V(0f, 8f), At = V(0f, 0f, 0.12f) },
-            ready with { T = 0.39f, R = V(-58f, 24f), Held = V(-52f, 30f), Torso = V(18f, 16f), Head = V(-6f, -14f), At = V(0f, 0f, 0.16f), LegL = -36f, LegR = 34f, Snap = true },
-            ready with { T = 0.5f, R = V(-52f, 26f), Held = V(-46f, 34f), Torso = V(16f, 18f), Head = V(-6f, -14f), At = V(0f, 0f, 0.16f), LegL = -36f, LegR = 34f },
+            ready with { T = 0.33f, R = V(-55f, -38f), Held = V(-74f, -70f), Torso = V(9f, -28f), Head = V(0f, 24f), At = V(0f, 0f, 0.12f), LegL = -34f, LegR = 32f },
         },
-        (0.19f, () => SlashArc.Show(World(0f, 0.62f, 0.1f), F.transform.rotation, 0.62f * Tall, 130f, Slash)),
-        (0.37f, () => SlashArc.Show(World(0.08f, 0.62f, 0.1f), F.transform.rotation * Quaternion.Euler(0f, 0f, 82f), 0.66f * Tall, 130f, Slash)));
+        (0.19f, () => SlashArc.Show(World(0f, 0.62f, 0.1f), F.transform.rotation, 0.62f * Tall, 130f, Slash)));
+        OtherAttack = new Move(0.62f, new[]
+        {
+            ready with { T = 0.14f, R = V(-150f, -20f), Held = V(-196f, -14f), Torso = V(-8f, -8f), Head = V(0f, 8f), At = V(0f, 0f, 0.04f) },
+            ready with { T = 0.21f, R = V(-58f, 24f), Held = V(-52f, 30f), Torso = V(18f, 16f), Head = V(-6f, -14f), At = V(0f, 0f, 0.16f), LegL = -36f, LegR = 34f, Snap = true },
+            ready with { T = 0.33f, R = V(-52f, 26f), Held = V(-46f, 34f), Torso = V(16f, 18f), Head = V(-6f, -14f), At = V(0f, 0f, 0.16f), LegL = -36f, LegR = 34f },
+        },
+        (0.19f, () => SlashArc.Show(World(0.08f, 0.62f, 0.1f), F.transform.rotation * Quaternion.Euler(0f, 0f, 82f), 0.66f * Tall, 130f, Slash)));
     }
 
     // The scarf streams level behind him as he runs, and hangs back in the wind as he stands.

@@ -38,7 +38,10 @@
 .refill-left { translate: -74px 12px; rotate: -21deg; }
 .refill-right { translate: 72px 12px; rotate: 19deg; }
 .refill-reward { height: 56px; }
-.refill-note, .refill-prices { height: 74px; color: #855126; font-size: 28px; }
+/* No row of prices: its picture takes that room. */
+.refill-option--ad .refill-art { height: 258px; }
+.refill-option--ad .refill-art .icon--energy { width: 224px; height: 224px; }
+.refill-prices { height: 74px; color: #855126; font-size: 28px; }
 .refill-arrow {
     width: 16px; height: 16px; margin: 0 20px; rotate: 45deg;
     border-top-width: 4px; border-right-width: 4px; border-color: #ac7941;

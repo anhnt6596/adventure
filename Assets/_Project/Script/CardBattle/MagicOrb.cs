@@ -20,13 +20,14 @@ public class MagicOrb : MonoBehaviour
 
     IDamageable _target;
     Vector3 _lastSeen;
-    float _speed, _damage, _sparkle;
+    float _speed, _sparkle;
+    Blow _damage;
     object _source;
     Transform _halo;
     Renderer _haloPaint;
     TrailRenderer _trail;
 
-    public static void Launch(Vector3 from, IDamageable target, float speed, float damage, object source)
+    public static void Launch(Vector3 from, IDamageable target, float speed, Blow damage, object source)
     {
         var orb = Pool.Take(out bool fresh);
         orb.transform.position = from;

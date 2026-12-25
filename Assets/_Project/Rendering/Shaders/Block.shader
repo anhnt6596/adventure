@@ -1,5 +1,6 @@
 // One flat colour lit as URP Lit (GameLit.hlsl), for code-built block figures, bridges and other solid pieces:
-// lit, shadowed and fogged as the Blender figures on Game/Figure are. _Fade dithers it away, its shadow with it.
+// lit, shadowed and fogged as the Blender figures on Game/Figure are. _Fade dithers it away, its shadow with it;
+// _Flash whitens it as it is hit.
 Shader "Game/Block"
 {
     Properties
@@ -8,6 +9,7 @@ Shader "Game/Block"
         _Smoothness ("Smoothness", Range(0, 1)) = 0.2
         _Metallic ("Metallic", Range(0, 1)) = 0
         _Fade ("Fade", Range(0, 1)) = 1
+        _Flash ("Flash", Range(0, 1)) = 0
     }
 
     SubShader
@@ -22,6 +24,7 @@ Shader "Game/Block"
             half _Smoothness;
             half _Metallic;
             half _Fade;
+            half _Flash;
         CBUFFER_END
 
         struct Attributes
@@ -33,7 +36,7 @@ Shader "Game/Block"
 
         half3 Albedo(Attributes input)
         {
-            return GameAuthoredColor(_BaseColor.rgb);
+            return lerp(GameAuthoredColor(_BaseColor.rgb), half3(1, 1, 1), _Flash);
         }
 
         #define GAME_SMOOTHNESS _Smoothness

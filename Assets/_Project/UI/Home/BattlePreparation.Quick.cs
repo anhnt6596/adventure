@@ -105,7 +105,7 @@ sealed partial class BattlePreparation
                 move.tile.style.left = Mathf.Lerp(move.from, move.to, progress);
             if (t >= 1) _slide?.Pause();
         }
-        if (animate) _slide = track.schedule.Execute(Step).Every(16);
+        if (animate) _slide = track.schedule.Execute(Step).Every(Kit.EachFrame);
         Step();
     }
 }

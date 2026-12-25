@@ -16,14 +16,14 @@ abstract class KeyedMoves
         public float Yaw;              // the whole body turned about
         public float Low;              // squatting by, in body heights
         public float LegL = float.NaN, LegR = float.NaN;
-        public float A, B;             // what else it moves of its own
+        public float A, B, C;          // what else it moves of its own
     }
 
     struct Posed
     {
         public Quaternion R, L, Held, HeldL, Torso, Head;
         public Vector3 At;
-        public float Yaw, Low, LegL, LegR, A, B;
+        public float Yaw, Low, LegL, LegR, A, B, C;
 
         public static Posed Lerp(in Posed a, in Posed b, float k) => new Posed
         {
@@ -31,7 +31,7 @@ abstract class KeyedMoves
             HeldL = Quaternion.Slerp(a.HeldL, b.HeldL, k), Low = Mathf.Lerp(a.Low, b.Low, k),
             Torso = Quaternion.Slerp(a.Torso, b.Torso, k), Head = Quaternion.Slerp(a.Head, b.Head, k),
             At = Vector3.Lerp(a.At, b.At, k), Yaw = Mathf.Lerp(a.Yaw, b.Yaw, k),
-            LegL = Mathf.Lerp(a.LegL, b.LegL, k), LegR = Mathf.Lerp(a.LegR, b.LegR, k), A = Mathf.Lerp(a.A, b.A, k), B = Mathf.Lerp(a.B, b.B, k),
+            LegL = Mathf.Lerp(a.LegL, b.LegL, k), LegR = Mathf.Lerp(a.LegR, b.LegR, k), A = Mathf.Lerp(a.A, b.A, k), B = Mathf.Lerp(a.B, b.B, k), C = Mathf.Lerp(a.C, b.C, k),
         };
     }
 
@@ -40,8 +40,7 @@ abstract class KeyedMoves
     protected float ArmSwing;                             // of the arms as it walks, in degrees
 
     // length seconds long, its keys between the stand it begins and ends in. Each beat has its moment and what it shows
-    // then, if anything: a blow of the attack (one of several is a volley to the troop, TroopStats.blows), or whatever the
-    // skill does there.
+    // then, if anything: the attack's blow, or whatever the skill does there.
     protected sealed class Move
     {
         public readonly float Length;
@@ -51,14 +50,23 @@ abstract class KeyedMoves
     }
 
     protected Move Attack, Skill;      // Skill: null for none
+    protected Move OtherAttack;        // takes turns with Attack, blow by blow; null for none
+    // Taken up over whatever else it does, with all but the right arm, unless StanceTakesAll: in through its keys, held at the last of them for as
+    // long as Stands says, and out again by its end. Null for none.
+    protected Move Stance;
+    protected virtual bool Stands => false;
+    protected virtual bool StanceTakesAll => false;
     protected Transform GripL { get; private set; }
 
     Move _move;
     Action<int, int> _beat;
+    bool _other;                       // whose turn it is
     float _age, _rate = 1f, _hip;
+    float _stance = -1f;               // seconds into the stance; below 0 when not in it
     Vector3 _torso;
     protected float A { get; private set; }
     protected float B { get; private set; }
+    protected float C { get; private set; }
 
     protected static Vector3 V(float x, float y = 0f, float z = 0f) => new Vector3(x, y, z);
 
@@ -82,7 +90,7 @@ abstract class KeyedMoves
     // The left paw's own grip, as Frame gives the right.
     protected void LeftGrip() => GripL = F.Pivot("GripL", F.ArmL, F.Grip.localPosition);
 
-    void Play(Move move, float rate, Action<int, int> beat)
+    protected void Play(Move move, float rate = 1f, Action<int, int> beat = null)
     {
         _move = move;
         _age = 0f;
@@ -107,15 +115,26 @@ abstract class KeyedMoves
         Pose();
     }
 
+    // The same, and gone once it has lain there and faded: true when nothing is left of it.
+    protected bool PlayOut(Move end, float age, float lies, float fades)
+    {
+        PlayOut(end);
+        if (age > lies) F.Fade = Mathf.Clamp01(1f - (age - lies) / fades);
+        return age >= lies + fades;
+    }
+
     protected bool Playing(Move move) => _move != null && _move == move;
     protected float Age => _age;
 
-    // The first blow lands when duration is up; the wind-ups of the ones after it are in the move already.
+    bool Striking => _move != null && (_move == Attack || _move == OtherAttack);
+
+    // The blow lands when duration is up, at its own pace.
     internal void WindUp(float duration)
     {
-        var blows = Attack.Beats;
-        if (_move == Attack && _age < blows[blows.Length - 1].at) return;
-        Play(Attack, blows[0].at / Mathf.Max(0.01f, duration), null);
+        if (Striking && _age < _move.Beats[^1].at) return;
+        var move = _other && OtherAttack != null ? OtherAttack : Attack;
+        _other = !_other;
+        Play(move, move.Beats[0].at / Mathf.Max(0.01f, duration), null);
     }
 
     protected float SkillAge => _move != null && _move == Skill ? _age : -1f;   // seconds into it; below 0 when not using it
@@ -130,16 +149,17 @@ abstract class KeyedMoves
         Torso = Quaternion.Euler(key.Torso), Head = Quaternion.Euler(key.Head), At = key.At, Yaw = key.Yaw,
         LegL = float.IsNaN(key.LegL) ? Mathf.DeltaAngle(0f, F.LegL.localEulerAngles.x) : key.LegL,
         LegR = float.IsNaN(key.LegR) ? Mathf.DeltaAngle(0f, F.LegR.localEulerAngles.x) : key.LegR,
-        A = key.A, B = key.B,
+        A = key.A, B = key.B, C = key.C,
     };
 
     void Pose()
     {
         float before = _age;
-        if (_move != null) _age += Time.deltaTime * _rate;
+        if (_move != null) _age += Time.deltaTime * _rate * (Striking ? F.SwingRate : 1f);
         float step = Mathf.DeltaAngle(0f, F.LegL.localEulerAngles.x) / BlockFigure.LegSwing * ArmSwing;
         var stand = Posed.Lerp(Of(Rest, step), Of(Stride, step), Walking);
-        var now = _move != null ? Moving(stand, step) : stand;
+        var now = _move != null ? Moving(_move, _age, stand, step) : stand;
+        if (Stance != null) now = Standing(now, step);
 
         F.ArmR.localRotation = now.R;
         F.ArmL.localRotation = now.L;
@@ -158,29 +178,66 @@ abstract class KeyedMoves
         F.Torso.localPosition -= V(0f, now.Low);
         F.Body.localPosition += now.At;
         F.Body.localRotation = Quaternion.Euler(0f, now.Yaw, 0f);
-        (A, B) = (now.A, now.B);
+        (A, B, C) = (now.A, now.B, now.C);
         Also(Mathf.DeltaAngle(0f, now.Torso.eulerAngles.x));
 
         if (_move == null) return;
-        var beats = _move.Beats;
-        for (int i = 0; i < beats.Length; i++)
-        {
-            if (before >= beats[i].at || _age < beats[i].at) continue;
-            beats[i].show?.Invoke();
-            _beat?.Invoke(i, beats.Length);
-        }
+        Beat(_move, before, _age, _beat);
         if (_age >= _move.Length) _move = null;
     }
 
-    Posed Moving(in Posed stand, float step)
+    static void Beat(Move move, float before, float age, Action<int, int> told)
     {
-        var keys = _move.Keys;
+        var beats = move.Beats;
+        for (int i = 0; i < beats.Length; i++)
+        {
+            if (before >= beats[i].at || age < beats[i].at) continue;
+            beats[i].show?.Invoke();
+            told?.Invoke(i, beats.Length);
+        }
+    }
+
+    Posed Standing(in Posed now, float step)
+    {
+        if (_stance < 0f && !Stands) return now;
+        float before = _stance, held = Stance.Keys[^1].T;
+        _stance = Mathf.Max(0f, _stance) + Time.deltaTime;
+        if (Stands) _stance = Mathf.Min(_stance, held);
+        var over = Moving(Stance, _stance, now, step);
+        if (!StanceTakesAll) (over.R, over.Held) = (now.R, now.Held);
+        Beat(Stance, before, _stance, null);
+        if (_stance >= Stance.Length) _stance = -1f;
+        return over;
+    }
+
+    Posed Moving(Move move, float age, in Posed stand, float step)
+    {
+        var keys = move.Keys;
         int next = 0;
-        while (next < keys.Length && keys[next].T <= _age) next++;
+        while (next < keys.Length && keys[next].T <= age) next++;
         var a = next > 0 ? Of(keys[next - 1], step) : stand;
         var b = next < keys.Length ? Of(keys[next], step) : stand;
-        float from = next > 0 ? keys[next - 1].T : 0f, to = next < keys.Length ? keys[next].T : _move.Length;
-        float t = Mathf.InverseLerp(from, to, _age);
+        float from = next > 0 ? keys[next - 1].T : 0f, to = next < keys.Length ? keys[next].T : move.Length;
+        float t = Mathf.InverseLerp(from, to, age);
         return Posed.Lerp(a, b, next < keys.Length && keys[next].Snap ? t * t : Mathf.SmoothStep(0f, 1f, t));
+    }
+
+    // Bends an arm so that its paw is at to, in the torso's frame, the elbow out toward pole. upper and lower: how
+    // long its two parts are; fore: the pivot at its elbow.
+    protected static void Bend(Transform arm, Transform fore, Vector3 shoulder, Vector3 to, Vector3 pole, float upper, float lower)
+    {
+        Vector3 way = to - shoulder;
+        float off = way.magnitude, most = upper + lower - 0.002f;
+        way /= off;
+        // Too far: it lengthens a third at the most, and then the shoulder comes along.
+        float longer = Mathf.Clamp(off / most, 1f, 1.35f);
+        arm.localScale = V(1f, longer, 1f);
+        if (off > most) (shoulder, off) = (to - way * most * longer, most);
+        float along = (upper * upper - lower * lower + off * off) / (2f * off);
+        Vector3 out_ = (pole - way * Vector3.Dot(pole, way)).normalized;
+        Vector3 elbow = shoulder + way * along + out_ * Mathf.Sqrt(Mathf.Max(0f, upper * upper - along * along));
+        arm.localPosition = shoulder;
+        arm.localRotation = Quaternion.FromToRotation(Vector3.down, (elbow - shoulder).normalized);
+        fore.localRotation = Quaternion.Inverse(arm.localRotation) * Quaternion.FromToRotation(Vector3.down, longer > 1f ? way : (to - elbow).normalized);
     }
 }

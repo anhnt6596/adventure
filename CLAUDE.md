@@ -26,7 +26,7 @@ Trước khi làm, chọn skill theo bảng này và đọc nó trước (hook `
 | Việc | Skill |
 |---|---|
 | **Bắt buộc với mọi session:** viết hay sửa bất kỳ code game nào (`Assets/**/*.cs`): tính năng, cài đặt, sửa lỗi, lưu dữ liệu, UI | `work-at-system-level` |
-| Bất kỳ model nào (lính, boss, công trình, tàu, cảnh, đảo), đường đưa mockup vào game, `Tools/Blender/`, `Resources/Models/`, `Figures/` | `build-model` |
+| Bất kỳ model nào (lính, boss, công trình, tàu, cảnh, đảo), đường đưa mockup vào game, `Tools/Blender/`, `Tools/Mockup/troops/`, `Resources/Models/`, `Figures/` | `build-model` |
 | Đô đốc: ngoại hình, tư thế, đồ cầm, bàn, idle, đứng lên ngồi xuống, đưa vào game (`admirals.html`, `admirals.py`, `AdmiralFigure`) | `build-admiral` (và `build-model`) |
 | User đưa ảnh tham khảo để dựng hay sửa nhân vật, trang phục, đồ | `figure-from-reference` |
 | Cảnh tĩnh (đảo, map, biển): tối ưu, cắt thứ không thấy (`cat-island.html`, `CatIsland.cs`) | `cut-unseen-geometry` |

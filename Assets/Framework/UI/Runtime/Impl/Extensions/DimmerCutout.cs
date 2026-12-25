@@ -25,22 +25,37 @@ namespace Core.UI
 
         public void SetCutout(Rect rect, float cornerRadius = -1f)
         {
+            if (cornerRadius < 0f) cornerRadius = _cornerRadius;
+            // Asked every frame by what follows a button: the whole dark is drawn again only when the hole has moved.
+            if (_hasCutout && _cutout == rect && Mathf.Approximately(_cornerRadius, cornerRadius)) return;
             _cutout = rect;
-            if (cornerRadius >= 0f) _cornerRadius = cornerRadius;
+            _cornerRadius = cornerRadius;
             _hasCutout = true;
             MarkDirtyRepaint();
         }
 
-        // Cut round an element, following its own corners: a round button gets a round hole. Returns the element's
-        // rect here.
-        public Rect CutAround(VisualElement target, float margin = 6f, float minRadius = 12f)
+        // Cut close round an element, following its own corners: a round button gets a round hole. The dark runs a hair
+        // over its edge, or a bright line would show between the two. Returns the element's rect here.
+        const float Overlap = 1f;
+        public Rect CutAround(VisualElement target)
         {
-            Rect bound = target.worldBound;
-            Rect local = this.WorldToLocal(bound);
-            float scale = target.layout.width > 0f ? local.width / target.layout.width : 1f;
-            float radius = Mathf.Max(minRadius, target.resolvedStyle.borderTopLeftRadius * scale + margin);
-            SetCutout(new Rect(local.x - margin, local.y - margin, local.width + margin * 2f, local.height + margin * 2f), radius);
+            Rect local = this.WorldToLocal(target.worldBound);
+            var drawn = Outline(target, target.worldBound);
+            float scale = drawn?.layout.width > 0f ? this.WorldToLocal(drawn.worldBound).width / drawn.layout.width : 1f;
+            float radius = drawn != null ? Mathf.Max(1f, drawn.resolvedStyle.borderTopRightRadius * scale - Overlap) : 12f;
+            SetCutout(new Rect(local.x + Overlap, local.y + Overlap, local.width - Overlap * 2f, local.height - Overlap * 2f), radius);
             return local;
+        }
+
+        // What gives an element its rounded shape: itself, or the first part inside it that fills it and has round corners.
+        static VisualElement Outline(VisualElement element, Rect whole)
+        {
+            Rect bound = element.worldBound;
+            if (Mathf.Abs(bound.width - whole.width) > 1f || Mathf.Abs(bound.height - whole.height) > 1f) return null;
+            if (element.resolvedStyle.borderTopRightRadius > 0f) return element;
+            foreach (var part in element.Children())
+                if (Outline(part, whole) is VisualElement found) return found;
+            return null;
         }
 
         public void ClearCutout()

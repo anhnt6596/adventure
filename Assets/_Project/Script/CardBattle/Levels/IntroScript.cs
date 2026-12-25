@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
@@ -23,6 +24,7 @@ public class IntroScript : ILevelScript
         await level.RevealHud(ct);
         while (true)
         {
+            OneAtFirst(match.World);
             await FormationGuide.Run(level, Troops, ct);
             await UniTask.WaitUntil(() => match.State != MatchState.Forming, cancellationToken: ct);
             int downed = match.World.EnemiesDowned;
@@ -35,11 +37,27 @@ public class IntroScript : ILevelScript
         }
     }
 
+    // Only the cat sent ahead fights at first: the others stand where they are until it falls or one of them is struck.
+    static void OneAtFirst(BattleWorld world)
+    {
+        var others = world.Enemies.Skip(1).ToArray();
+        void Rouse(object _)
+        {
+            foreach (var cat in others) if (cat != null) cat.Waiting = false;
+        }
+        foreach (var cat in others)
+        {
+            cat.Waiting = true;
+            cat.GetComponent<Damageable>().Damaged += Rouse;
+        }
+        world.Enemies[0].GetComponent<Damageable>().Died += Rouse;
+    }
+
     // The first cat beaten, the others come on, and the Admiral's skill deals with them.
     static async UniTask CallForHelp(LevelContext level, CardBattleMatch match, string admiral, int downed, CancellationToken ct)
     {
         var world = match.World;
-        // The others wait for it to fall before they set off (FormationSpot.waits).
+        // The others wait for it to fall before they set off (OneAtFirst).
         await UniTask.WaitUntil(() => match.State != MatchState.Playing || world.EnemiesDowned > downed, cancellationToken: ct);
         for (float since = 0f; match.State == MatchState.Playing && since < Breather && !CatNear(world); since += Time.deltaTime)
             await UniTask.Yield(PlayerLoopTiming.Update, ct);

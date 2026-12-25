@@ -6,7 +6,7 @@ using UnityEngine;
 // config. The numbers shown are the camera's as it stands, however it was moved.
 public class CameraCheatWindow : EditorWindow
 {
-    static readonly string[] Names = { "Opening", "Drawing up", "Both sides", "Fight", "Enemy base falls" };   // in the order of BattleView
+    static readonly string[] Names = { "Opening", "Drawing up", "Fight", "Enemy base falls" };   // in the order of BattleView
 
     BattleView _view = BattleView.Forming;
     CardBattleMatch _match;
@@ -61,7 +61,7 @@ public class CameraCheatWindow : EditorWindow
             _view = (BattleView)picked;
             _match.DebugSetView(_view, config.ViewOf(_view));
         }
-        EditorGUILayout.HelpBox("In the Game view: left drag moves, wheel zooms, right drag turns.", MessageType.None);
+        EditorGUILayout.HelpBox("While drawing up, press the angle first to free the camera. In the Game view: left drag moves, wheel zooms, right drag turns.", MessageType.None);
         Still(EditorGUILayout.Toggle("Hold the fight still", _still));
 
         EditorGUILayout.Space();

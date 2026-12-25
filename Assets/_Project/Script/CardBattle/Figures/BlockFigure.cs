@@ -38,14 +38,17 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
         { Out = 57f, OutL = 25f, Hand = -68f, Tilt = 11f, Twist = 12f, LegL = -24f, LegR = 16f, Ahead = -0.05f, Lift = -0.015f };
     static readonly Pose BatStrike = new Pose(-81f, 40f, 0f, 18f)
         { Out = 12f, OutL = 25f, Hand = -21f, Tilt = -25f, Twist = -3f, LegL = -36f, LegR = 34f, Ahead = 0.13f, Lift = -0.045f };
-    // The bat's heavy blow: heaved straight up over the head in both paws, the body reared back, held there, then brought
-    // down in front with the whole weight behind it.
+    // The bat's heavy blow: heaved up over the head in both paws while it grows as long as two of him, the body reared
+    // back, held there, then slammed down flat along the ground ahead with a leap behind it.
     static readonly Pose HeavyBatWindUp = new Pose(-168f, -160f, 0f, -20f)
-        { Out = 14f, OutL = 10f, Hand = -30f, LegL = -20f, LegR = 18f, Ahead = -0.07f };
-    static readonly Pose HeavyBatStrike = new Pose(-78f, -62f, 0f, 26f)
-        { Out = 2f, OutL = 6f, Hand = -34f, LegL = -38f, LegR = 34f, Ahead = 0.15f, Lift = -0.055f };
+        { Out = 14f, OutL = 10f, Hand = -46f, LegL = -20f, LegR = 18f, Ahead = -0.07f };
+    static readonly Pose HeavyBatStrike = new Pose(-52f, -48f, 0f, 34f)
+        { Out = -8f, OutL = -8f, Hand = -34f, LegL = -38f, LegR = 34f, Ahead = 0.1f, Lift = -0.055f };
     const float HeavyRaise = 0.42f;    // of the wind-up: the rest of it is the pause at the top
-    const float HeavyHold = 0.24f;     // the bone stays where it came down
+    const float HeavyFall = 0.13f;     // and of its end, in seconds: coming down
+    const float HeavyHold = 0.42f;     // the bone stays where it came down
+    const float HeavySize = 2.4f;      // times its size what it holds swells to as it goes up
+    const float HeavyLeap = 0.26f, LeapTime = 0.3f;   // off the ground at the end of the pause, down again with the blow
     // A brute's fists: hung low and a little out, heaved up over the head with the body reared back, then driven into
     // the ground ahead with its whole weight over them.
     static readonly Pose PoundRest = new Pose(-8f, -8f, 0f, 0f) { Out = 7f, OutL = 7f };
@@ -83,7 +86,8 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
 
     const float ReloadTime = 0.35f;    // a thrower's hand stays empty this long after the throw
 
-    const float FlashTime = 0.08f;
+    const float FlashTime = 0.22f;     // a hit whitens it at once, and that dies away over this long
+    const float FlashWhite = 0.5f;     // how white at first: 1 hides its own colours
     const float FlameFlicker = 18f;    // a burning fuse's flame, flickers a second
     const float FuseSwell = 0.35f;     // a bomb's glowing part swells by this share as its fuse runs out
     const float FuseShake = 0.02f;     // and shakes this far, in body heights
@@ -139,7 +143,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
 
     static readonly Dictionary<Color, Material> Materials = new Dictionary<Color, Material>();
     static readonly Dictionary<Color, Material> NoShadowMaterials = new Dictionary<Color, Material>();
-    static readonly int FadeId = Shader.PropertyToID("_Fade");
+    static readonly int FadeId = Shader.PropertyToID("_Fade"), FlashId = Shader.PropertyToID("_Flash");
     static MaterialPropertyBlock _block;
 
     internal Transform Body, Torso, Head, ArmL, ArmR, LegL, LegR, Tail, Grip;
@@ -149,6 +153,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
     internal Vector3 FallTurn = new Vector3(-90f, 0f, 0f);   // how it turns as it falls: onto its back
     internal Transform EyesOpen, EyesShut;   // one that shuts its eyes for its blow: either pair
     internal Transform Muzzle;   // where a shot leaves what it holds
+    internal System.Action<Transform> Bolt = PlainBolt;   // the look of what its crossbow shoots, along +z in body heights
 
     // Runs after the figure has posed itself each frame, so whoever owns it can hold a pose of its own over the
     // top: sitting at a winch, fanning, looking about.
@@ -176,6 +181,10 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
     internal System.Action<Transform> Hurled;   // the look of what it throws and must fetch back, its middle the end that sticks
     internal bool Unarmed;                   // ...which is lying out there
     internal bool Primed;                    // full of mana, for one whose skill waits for a blow
+    internal bool Desperate;                 // badly hurt, and the fiercer for it
+    internal bool Downed;                    // brought down, about to get up again
+    internal bool Cowering;                  // a foe too near for it: it hides its head until this is off again
+    internal bool Planted;                   // its shield driven into the ground: it stays behind it until this is off again
     internal float TargetOff = 1f;           // how far off the one it is fighting stands, in the world
     const float HalfBody = 0.12f;            // and about how far its front is from its middle
     internal float Walking => _walk;   // 0 standing, 1 on the move
@@ -266,7 +275,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
         switch (kind)
         {
             case TroopFigure.StickCat: Cat.BuildMelee(figure); break;
-            case TroopFigure.CrossbowCat: Cat.BuildCrossbow(figure); break;
+            case TroopFigure.CrossbowCat: CrossbowCat.Build(figure); break;
             case TroopFigure.BoneDog: Dog.BuildMelee(figure); break;
             case TroopFigure.ThrowingDog: Dog.BuildThrower(figure); break;
             case TroopFigure.CrossbowDog: Dog.BuildCrossbow(figure); break;
@@ -308,6 +317,13 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
             case TroopFigure.StrawDoll: StrawDoll.Build(figure); break;
             case TroopFigure.Beaver: Beaver.Build(figure); break;
             case TroopFigure.Frog: Frog.Build(figure); break;
+            case TroopFigure.ShieldSteelCat: ShieldSteelCat.Build(figure); break;
+            case TroopFigure.DaggerDog: DaggerDog.Build(figure); break;
+            case TroopFigure.DesperateDog: DesperateDog.Build(figure); break;
+            case TroopFigure.PegDog: PegDog.Build(figure); break;
+            case TroopFigure.MortarDog: MortarDog.Build(figure); break;
+            case TroopFigure.SnackDog: SnackDog.Build(figure); break;
+            case TroopFigure.HagglerDog: HagglerDog.Build(figure); break;
         }
     }
 
@@ -502,17 +518,69 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
         return r;
     }
 
-    // The small props' atlas (Look/PropsNoShadows, its picture Art/Textures/PropsAtlas.png): 128 pixels, a 4 x 4 grid
-    // of 32-pixel cells, each cell by name as [column, row], row 0 at the top, as Docs/ui-mockups/ship-model.js has
-    // them (AtlasCells, paintPropsAtlas). Small details that only hug a surface are painted there (Docs/art/MODELS.md).
-    static readonly Dictionary<string, Vector2Int> AtlasCells = new Dictionary<string, Vector2Int>
+    // An upright eight-sided slab of this figure, flashed with it when hit: across from side to side, high from bottom to top. One
+    // solid, where boxes turned over one another would show their edges through each other. As AtlasCube, always built in code.
+    internal void Octagon(Transform parent, Vector3 center, float across, float high, Color color, bool shadow = true)
     {
-        { "bucketSide", new Vector2Int(0, 0) }, { "bucketFront", new Vector2Int(1, 0) },
-        { "bucketBack", new Vector2Int(2, 0) }, { "bucketTop", new Vector2Int(3, 0) },
-        { "lidFace", new Vector2Int(0, 1) }, { "lidEdge", new Vector2Int(1, 1) },
-        { "crateSide", new Vector2Int(2, 1) }, { "crateTop", new Vector2Int(3, 1) },
+        var go = new GameObject("Octagon") { layer = parent.gameObject.layer };
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = center;
+        go.transform.localScale = new Vector3(across, high, across);
+        go.AddComponent<MeshFilter>().sharedMesh = OctagonMesh();
+        var r = go.AddComponent<MeshRenderer>();
+        r.sharedMaterial = Material(color, false);
+        r.shadowCastingMode = shadow ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+        Add(r);
+    }
+
+    static Mesh _octagon;
+
+    // One across and one high, a side to the front, each face flat.
+    static Mesh OctagonMesh()
+    {
+        if (_octagon != null) return _octagon;
+        var verts = new List<Vector3>();
+        var norms = new List<Vector3>();
+        var tris = new List<int>();
+        Vector3 Corner(int i, float y) => Quaternion.Euler(0f, 22.5f + 45f * i, 0f) * new Vector3(0f, y, 0.5f / Mathf.Cos(22.5f * Mathf.Deg2Rad));
+        // Corners given clockwise as seen from outside, as Unity draws them.
+        void Face(Vector3 normal, params Vector3[] corners)
+        {
+            int first = verts.Count;
+            foreach (var corner in corners) { verts.Add(corner); norms.Add(normal); }
+            for (int i = 2; i < corners.Length; i++) { tris.Add(first); tris.Add(first + i - 1); tris.Add(first + i); }
+        }
+        var top = new Vector3[8];
+        var bottom = new Vector3[8];
+        for (int i = 0; i < 8; i++)
+        {
+            top[i] = Corner(i, 0.5f);
+            bottom[i] = Corner(7 - i, -0.5f);
+            Face(Quaternion.Euler(0f, 45f * (i + 1), 0f) * Vector3.forward, Corner(i + 1, -0.5f), Corner(i + 1, 0.5f), Corner(i, 0.5f), Corner(i, -0.5f));
+        }
+        Face(Vector3.up, top);
+        Face(Vector3.down, bottom);
+        _octagon = new Mesh { name = "Octagon" };
+        _octagon.SetVertices(verts);
+        _octagon.SetNormals(norms);
+        _octagon.SetTriangles(tris, 0);
+        _octagon.RecalculateBounds();
+        return _octagon;
+    }
+
+    // The atlas of small props and of the prints on troops' clothes (Look/PropsNoShadows, its picture
+    // Art/Textures/PropsAtlas.png): 256 pixels, an 8 x 8 grid of 32-pixel cells. Each picture by name: its column and row,
+    // row 0 at the top, and how many cells across and down. As Docs/ui-mockups/ship-model.js has them (AtlasCells,
+    // paintPropsAtlas), which draws it. Small details that only hug a surface are painted there (Docs/art/MODELS.md).
+    static readonly Dictionary<string, (int x, int y, int across, int down)> AtlasCells = new Dictionary<string, (int x, int y, int across, int down)>
+    {
+        { "bucketSide", (0, 0, 1, 1) }, { "bucketFront", (1, 0, 1, 1) }, { "bucketBack", (2, 0, 1, 1) }, { "bucketTop", (3, 0, 1, 1) },
+        { "lidFace", (0, 1, 1, 1) }, { "lidEdge", (1, 1, 1, 1) }, { "crateSide", (2, 1, 1, 1) }, { "crateTop", (3, 1, 1, 1) },
+        { "suitHips", (4, 0, 3, 1) }, { "suitPatch", (7, 0, 1, 1) }, { "suitChest", (4, 1, 2, 1) }, { "basketSide", (6, 1, 1, 1) },
+        { "basketTop", (7, 1, 1, 1) }, { "auntFace", (0, 2, 1, 1) }, { "auntHair", (1, 2, 1, 1) }, { "auntFur", (2, 2, 1, 1) },
+        { "auntLips", (3, 2, 1, 1) }, { "auntPale", (4, 2, 1, 1) }, { "suitSide", (5, 2, 2, 1) },
     };
-    const float AtlasSize = 128f, AtlasCell = 32f;
+    const float AtlasSize = 256f, AtlasCell = 32f;
     static Material _propsMaterial;
     static readonly Dictionary<string, Mesh> AtlasMeshes = new Dictionary<string, Mesh>();
 
@@ -570,14 +638,14 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
         for (int f = 0; f < 6; f++)
         {
             if (string.IsNullOrEmpty(names[f]) || !AtlasCells.TryGetValue(names[f], out var cell)) continue;
-            float u0 = cell.x * s, v0 = 1f - (cell.y + 1) * s;
+            float u0 = cell.x * s, v0 = 1f - (cell.y + cell.down) * s, w = cell.across * s - 2f * inset, h = cell.down * s - 2f * inset;
             int first = verts.Count;
             for (int c = 0; c < 4; c++)
             {
                 float u = c == 1 || c == 2 ? 1f : 0f, v = c >= 2 ? 1f : 0f;
                 verts.Add(normal[f] * 0.5f + uDir[f] * (u - 0.5f) + vDir[f] * (v - 0.5f));
                 norms.Add(normal[f]);
-                uvs.Add(new Vector2(u0 + inset + u * (s - 2f * inset), v0 + inset + v * (s - 2f * inset)));
+                uvs.Add(new Vector2(u0 + inset + u * w, v0 + inset + v * h));
             }
             // Wound so the face shows from outside (Unity: clockwise seen from the front).
             bool flip = Vector3.Dot(Vector3.Cross(verts[first + 1] - verts[first], verts[first + 2] - verts[first]), normal[f]) < 0f;
@@ -594,7 +662,8 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
         return mesh;
     }
 
-    static readonly Color ThrowTrail = new Color(1f, 1f, 1f, 0.6f);
+    static readonly Color ThrowTrail = new Color(1f, 1f, 1f, 0.6f), CritTrail = new Color(1f, 0.7f, 0.1f, 0.95f);
+    const float CritSize = 1.5f;   // a critical shot, in times its size; it trails gold
     const float ThrowGrow = 2f;   // what it throws swells to this many times its size in the paw, to read in flight
 
     // This figure as a tower's shooter: it winds up and throws what it holds itself.
@@ -611,11 +680,12 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
 
     // Lets go of what it holds toward the target; the hand is empty until it reaches for another.
     // next: where it leaps on to from there, if anywhere.
-    public void Throw(IDamageable target, float speed, float damage, object source, System.Func<IDamageable, ThrownProp.Hop?> next = null)
+    public void Throw(IDamageable target, float speed, Blow damage, object source, System.Func<IDamageable, ThrownProp.Hop?> next = null)
     {
         // Sized in the world, so one standing inside a scaled building throws as big as a troop does.
         ThrownProp.Launch(Grip.position, target, speed, damage, source, Thrown, transform.lossyScale.y, tumble: !ThrownStraight,
-            grow: (ThrownStraight ? 1f : ThrowGrow) * ThrowSize, trail: ThrowTrail, next: next);
+            grow: (ThrownStraight ? 1f : ThrowGrow) * ThrowSize * (damage.Critical ? CritSize : 1f),
+            trail: damage.Critical ? CritTrail : ThrowTrail, next: next);
         Grip.gameObject.SetActive(false);
         _reload = ReloadTime;
     }
@@ -625,13 +695,13 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
 
     // Its shot, whichever it has: what it holds, thrown, a spell from its wand, or a bolt from its crossbow.
     public bool Fires => Throws || Casts || Holding == Hold.Crossbow;
-    public void Fire(IDamageable target, float speed, float damage, object source)
+    public void Fire(IDamageable target, float speed, Blow damage, object source)
     {
         if (Throws) Throw(target, speed, damage, source);
         else if (Casts) MagicOrb.Launch(Muzzle.position, target, speed, damage, source);
         else if (Holding == Hold.Crossbow)
             ThrownProp.Launch(Muzzle.position, target, speed, damage, source, Bolt, transform.lossyScale.x,
-                tumble: false, grow: BoltGrow, trail: ThrowTrail);
+                tumble: false, grow: BoltGrow * (damage.Critical ? CritSize : 1f), trail: damage.Critical ? CritTrail : ThrowTrail);
     }
 
     const float BoltGrow = 2.5f;   // a bolt swells to this many times its size in the crossbow as it flies off, to read in flight
@@ -639,7 +709,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
     static readonly Color BoltFletch = new Color(0.95f, 0.95f, 0.92f);
 
     // Point along +z, in body heights: a shaft, a metal head and a cross of white flights.
-    static void Bolt(Transform root)
+    static void PlainBolt(Transform root)
     {
         Cube(root, Vector3.zero, new Vector3(0.025f, 0.025f, 0.3f), BoltShaft);
         Cube(root, new Vector3(0f, 0f, 0.16f), new Vector3(0.045f, 0.045f, 0.05f), BoltHead, shadow: false);
@@ -658,7 +728,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
             if (_frozen == value) return;
             _frozen = value;
             if (value && _crust == null) _crust = IceCrust.On(transform, BodyBounds());
-            if (_flash <= 0f) Paint(false);
+            Paint();
         }
     }
 
@@ -692,7 +762,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
     {
         if (_falling >= 0f || _fuse >= 0f) return;
         _flash = FlashTime;
-        Paint(true);
+        Tint();
         Jolt?.Invoke(HitJolt);
     }
 
@@ -703,11 +773,65 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
         if (direction.sqrMagnitude > 1e-6f) _aim = direction.normalized;
     }
 
-    bool _heavy;   // the blow under way is a heavy one
+    public float SwingRate { get; set; } = 1f;   // times its own pace it plays its blows
+
+    bool _heavy;      // the blow under way is a heavy one
+    float _swell;     // how far what it holds has swollen for it, 0 to 1
+    Vector3 _heldSize, _heldAt;
+    Bounds _held;     // what it holds, in the grip's frame
     public void HeavyWindUp(Vector3 direction, float duration)
     {
         WindUp(direction, duration);
         _heavy = true;
+        if (Holding != Hold.Bat || _swell > 0f) return;
+        (_heldSize, _heldAt) = (Grip.localScale, Grip.localPosition);
+        _held = Held();
+    }
+
+    Bounds Held()
+    {
+        Bounds? all = null;
+        foreach (var r in Grip.GetComponentsInChildren<Renderer>())
+        {
+            var box = r.localBounds;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 corner = Grip.InverseTransformPoint(r.transform.TransformPoint(
+                    box.center + Vector3.Scale(box.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1))));
+                if (all is Bounds b) { b.Encapsulate(corner); all = b; }
+                else all = new Bounds(corner, Vector3.zero);
+            }
+        }
+        return all ?? default;
+    }
+
+    // What it holds, big for a heavy blow: it grows away from the paw, its near end staying by it, and comes down until it
+    // lies on the ground.
+    void Swell()
+    {
+        float grown = 0f, laid = 0f;
+        if (_heavy && Holding == Hold.Bat)
+            switch (_swing)
+            {
+                case Swing.WindUp:
+                    grown = Mathf.SmoothStep(0f, 1f, _swingT / (_windTime * HeavyRaise));
+                    laid = Mathf.Clamp01((_swingT - _windTime + HeavyFall) / HeavyFall);
+                    laid *= laid;
+                    break;
+                case Swing.Strike: grown = laid = 1f; break;
+                case Swing.Recover: grown = laid = 1f - Mathf.SmoothStep(0f, 1f, _swingT / RecoverTime); break;
+            }
+        if (grown == 0f && _swell == 0f) return;
+        _swell = grown;
+        float size = Mathf.Lerp(1f, HeavySize, grown), beyond = _held.max.y * (size - 1f);
+        Grip.localScale = _heldSize * size;
+        if (laid > 0f)
+        {
+            float tall = transform.lossyScale.y, high = (Grip.parent.TransformPoint(_heldAt).y - transform.position.y) / tall;
+            float drop = Mathf.Asin(Mathf.Clamp((high - _held.extents.z * size) / (beyond - _held.min.y * size), -1f, 1f)) * Mathf.Rad2Deg;
+            Grip.rotation = Quaternion.Slerp(Grip.rotation, transform.rotation * Quaternion.Euler(drop - 90f, 0f, 0f), laid);
+        }
+        Grip.localPosition = _heldAt - Grip.localRotation * Vector3.up * beyond;
     }
 
     public void WindUp(Vector3 direction, float duration)
@@ -747,6 +871,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
         _swing = Swing.Strike;
         _swingT = 0f;
         if (Holding == Hold.Pound) BreakGround();
+        else if (_heavy && Holding == Hold.Bat) Slam();
     }
 
     static readonly Color[] Rubble = { new Color(0.36f, 0.17f, 0.09f), new Color(0.24f, 0.1f, 0.06f), new Color(1f, 0.6f, 0.12f) };
@@ -766,6 +891,29 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
         }
     }
 
+    // Dust and earth driven out to both sides all along what lies there.
+    static readonly Color Dust = new Color(0.86f, 0.84f, 0.78f), DustShade = new Color(0.7f, 0.67f, 0.6f);
+    public float SlamReach { get; private set; }   // from its middle to the far end of what it brought down, in the world
+    void Slam()
+    {
+        float tall = transform.lossyScale.y, far = (_held.max.y * (HeavySize - 1f) - _held.min.y * HeavySize) * tall;
+        Vector3 from = Grip.parent.TransformPoint(_heldAt);
+        from.y = transform.position.y;
+        SlamReach = Vector3.Dot(from - transform.position, transform.forward) + far;
+        var dust = Spray.Create(0.55f, -1f);
+        var rubble = Spray.Create(0.6f, 9f);
+        const int rows = 6;
+        for (int i = 0; i < rows; i++)
+        for (int side = -1; side <= 1; side += 2)
+        {
+            float along = (i + Random.Range(0.3f, 0.9f)) / rows;
+            Vector3 at = from + transform.forward * (far * along) + transform.right * (side * 0.12f * tall) + Vector3.up * (0.08f * tall);
+            Vector3 way = transform.right * side + transform.forward * (0.5f * along);
+            dust.Add(at, way * Random.Range(1f, 1.7f) + Vector3.up * Random.Range(0.2f, 0.6f), Random.Range(0.17f, 0.28f) * tall, i % 2 == 0 ? Dust : DustShade, tumble: false);
+            if (i > 1) rubble.Add(at, way * Random.Range(0.6f, 1.2f) + Vector3.up * Random.Range(1.5f, 2.8f), Random.Range(0.07f, 0.13f) * tall, Rubble[i % 2]);
+        }
+    }
+
     // The unit is gone: the body leaves it, topples over backwards where it stood (dropping to the ground first if
     // it was held up off it), lies a moment and fades out.
     public void Fall()
@@ -775,7 +923,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
         _falling = 0f;
         if (_hound != null) _hound.Still = true;
         _flash = 0f;
-        Paint(false);
+        Paint();
         _ground = _unit != null ? _unit.transform.position.y : transform.position.y;
         if (_unit != null) transform.SetParent(_unit.transform.parent, true);
         _unit = null;
@@ -790,7 +938,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
         Shatter();
         _letGo = true;
         _flash = 0f;
-        Paint(false);
+        Paint();
         if (_unit != null) transform.SetParent(_unit.transform.parent, true);
         _unit = null;
     }
@@ -805,7 +953,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
         _fuseTime = Mathf.Max(0.01f, fuse);
         _boom = boom;
         _flash = 0f;
-        Paint(false);
+        Paint();
         if (_unit != null) transform.SetParent(_unit.transform.parent, true);
         _unit = null;
         _fusePos = transform.position;
@@ -846,17 +994,21 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
     {
         if (_letGo) return;
         float dt = Time.deltaTime;
-        if (_flash > 0f && (_flash -= dt) <= 0f) Paint(false);
+        if (_flash > 0f)
+        {
+            _flash = Mathf.Max(0f, _flash - dt);
+            Tint();
+        }
         if (Flame != null)
         {
             float flick = 0.75f + 0.5f * Mathf.PerlinNoise(Time.time * FlameFlicker, _seed);
             Flame.localScale = Vector3.one * (_fuse >= 0f ? flick * 1.5f : flick);
         }
         if (_fuse >= 0f) { Fusing(dt); return; }
-        if (_reload > 0f && (_reload -= dt) <= 0f) Grip.gameObject.SetActive(true);
+        if (_reload > 0f && (_reload -= dt * SwingRate) <= 0f) Grip.gameObject.SetActive(true);
         if (_falling >= 0f) { Falling(dt); return; }
         if (_crust != null && !_crust.Tick(dt, _frozen) && !_frozen) Shatter();
-        if (_hound != null) _hound.Still = _frozen;
+        if (_hound != null) (_hound.Still, _hound.BiteRate) = (_frozen, SwingRate);
         if (_frozen) return;
 
         Vector3 facing = _unit != null ? _unit.FacingDir : _aim ?? transform.parent.forward;
@@ -912,6 +1064,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
         Body.localPosition = new Vector3(0f, Mathf.Abs(Mathf.Cos(_phase)) * Bob * _walk + pose.Lift, pose.Ahead);
         Torso.localPosition = _torsoRest + Vector3.up * (Mathf.Sin(t * 2.5f) * 0.01f * idle);
         Torso.localRotation = Quaternion.Euler(lean + WalkLean * _walk, pose.Twist, 0f);
+        Swell();
         // The eyes stay on the foe however the body turns.
         Head.localRotation = Quaternion.Euler(Holding == Hold.Pound ? -lean * 0.75f : butt ? Mathf.Max(0f, lean) * ButtHeadTuck : 0f, -pose.Twist, Mathf.Sin(t * 1.3f) * 3f * idle);
         if (Tail != null) Tail.localRotation = _tailRest * Quaternion.Euler(0f, Mathf.Sin(t * 3f) * 25f, 0f);
@@ -922,7 +1075,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
     void SwingPose(float dt, ref Pose pose)
     {
         if (_swing == Swing.None) return;
-        _swingT += dt;
+        _swingT += dt * SwingRate;
         Pose rest = pose;
         Pose windUp, strike;
         switch (Holding)
@@ -945,10 +1098,11 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
             // These come down over the wind-up's last moment, so they land just as the blow counts.
             case Swing.WindUp when LandsOnTime:
             {
-                float fall = Holding == Hold.Butt ? ButtTime : SlamTime;
+                float fall = Holding == Hold.Butt ? ButtTime : _heavy ? HeavyFall : SlamTime;
                 float up = Mathf.Max(0.01f, _windTime - fall), down = Mathf.Clamp01((_swingT - up) / fall);
                 pose = down > 0f ? Pose.Lerp(windUp, strike, down * down)
                     : Pose.Lerp(rest, windUp, Mathf.SmoothStep(0f, 1f, _swingT / (up * (_heavy ? HeavyRaise : 0.8f))));
+                if (_heavy) pose.Lift += HeavyLeap * Mathf.Sin(Mathf.PI * Mathf.Clamp01((_swingT - _windTime + LeapTime) / LeapTime));
                 if (_swingT > _windTime + StaleWindUp) Recover(strike);
                 return;
             }
@@ -1031,27 +1185,38 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
     {
         set
         {
-            if (_block == null) _block = new MaterialPropertyBlock();
-            _block.SetFloat(FadeId, value);
-            foreach (var r in _renderers)
-                if (r != null) r.SetPropertyBlock(_block);
+            _faded = value;
             foreach (var model in _models) model.Fade = value;
+            Tint();
         }
     }
 
+    float _faded = 1f;
+
     void StartFade() => _fading = true;
 
-    void Paint(bool white)
+    // In its own colours, or the ice's.
+    void Paint()
     {
-        bool ice = _frozen && !white;
+        for (int i = 0; i < _renderers.Count; i++)
+            if (_renderers[i] != null) _renderers[i].sharedMaterial = _frozen ? Material(IceCrust.Ice, false) : _paint[i];
+        Tint();
+    }
+
+    // How far it has faded, and how white the last hit still leaves it.
+    void Tint()
+    {
+        float white = FlashWhite * _flash / FlashTime;
         foreach (var model in _models)
         {
-            model.FlashColor = ice ? IceCrust.Ice : Color.white;
-            model.Flash = white || ice ? 1f : 0f;
+            model.FlashColor = _frozen ? Color.Lerp(IceCrust.Ice, Color.white, white) : Color.white;
+            model.Flash = _frozen ? 1f : white;
         }
-        for (int i = 0; i < _renderers.Count; i++)
-            if (_renderers[i] != null)
-                _renderers[i].sharedMaterial = white ? Material(Color.white, false) : ice ? Material(IceCrust.Ice, false) : _paint[i];
+        if (_block == null) _block = new MaterialPropertyBlock();
+        _block.SetFloat(FadeId, _faded);
+        _block.SetFloat(FlashId, white);
+        foreach (var r in _renderers)
+            if (r != null) r.SetPropertyBlock(white > 0f || _faded < 1f ? _block : null);
     }
 
     // The colour a box material was made for.

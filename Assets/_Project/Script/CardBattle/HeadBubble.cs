@@ -10,7 +10,9 @@ public sealed class HeadBubble : IDisposable
     readonly VisualElement _bubble;
 
     // top: the top of the head in the world; null once there is no head, and the bubble hides.
-    public HeadBubble(VisualElement root, Camera view, Func<Vector3?> top, string mark, bool words = false)
+    // place: where on root a point of the world is seen, for a view that is not the screen itself.
+    public HeadBubble(VisualElement root, Camera view, Func<Vector3?> top, string mark, bool words = false,
+                      Func<Vector3, Vector2> place = null)
     {
         _bubble = new VisualElement { pickingMode = PickingMode.Ignore };
         _bubble.styleSheets.Add(Kit.Style("Dialogue"));
@@ -31,7 +33,7 @@ public sealed class HeadBubble : IDisposable
             _bubble.style.display = at.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
             if (!at.HasValue) return;
             if (root.IndexOf(_bubble) != root.childCount - 1) _bubble.BringToFront();   // over the dark of a dialogue
-            Vector2 on = root.WorldToLocal(RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, at.Value, view));
+            Vector2 on = place != null ? place(at.Value) : root.WorldToLocal(RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, at.Value, view));
             _bubble.style.left = on.x;
             _bubble.style.top = on.y;
             _bubble.RemoveFromClassList("head-bubble--away");

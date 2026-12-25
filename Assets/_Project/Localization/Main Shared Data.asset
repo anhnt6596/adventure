@@ -359,10 +359,6 @@ MonoBehaviour:
     m_Key: cards.level
     m_Metadata:
       m_Items: []
-  - m_Id: 791820188553216
-    m_Key: cards.poor
-    m_Metadata:
-      m_Items: []
   - m_Id: 1453752370
     m_Key: cards.cap
     m_Metadata:
@@ -603,12 +599,20 @@ MonoBehaviour:
     m_Key: card.name.crossbow
     m_Metadata:
       m_Items: []
+  - m_Id: 1453752449
+    m_Key: card.name.mortar
+    m_Metadata:
+      m_Items: []
   - m_Id: 758828587450386
     m_Key: card.name.jelly
     m_Metadata:
       m_Items: []
   - m_Id: 758828587450387
     m_Key: card.name.swordsman
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1078602240524288
+    m_Key: card.name.snack
     m_Metadata:
       m_Items: []
   - m_Id: 758828587450388
@@ -621,6 +625,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 758829000000001
     m_Key: card.name.reaper
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1052650529783808
+    m_Key: card.name.desperate
     m_Metadata:
       m_Items: []
   - m_Id: 758829000000002
@@ -833,6 +841,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1453752498
     m_Key: lobby.daily
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1079158015164416
+    m_Key: lobby.opensAt
     m_Metadata:
       m_Items: []
   - m_Id: 299304441249792
@@ -1063,6 +1075,14 @@ MonoBehaviour:
     m_Key: goals.claimed
     m_Metadata:
       m_Items: []
+  - m_Id: 1087323096121344
+    m_Key: coins.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1087323121287168
+    m_Key: coins.swap
+    m_Metadata:
+      m_Items: []
   - m_Id: 1457946676
     m_Key: refill.title
     m_Metadata:
@@ -1143,6 +1163,10 @@ MonoBehaviour:
     m_Key: hud.chest.premium
     m_Metadata:
       m_Items: []
+  - m_Id: 1107289828655104
+    m_Key: hud.chest.gear
+    m_Metadata:
+      m_Items: []
   - m_Id: 1457946699
     m_Key: hud.card
     m_Metadata:
@@ -1169,10 +1193,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 466364834811904
     m_Key: hud.full
-    m_Metadata:
-      m_Items: []
-  - m_Id: 724543356698624
-    m_Key: hud.view
     m_Metadata:
       m_Items: []
   - m_Id: 1457946705
@@ -1287,8 +1307,12 @@ MonoBehaviour:
     m_Key: cards.missing
     m_Metadata:
       m_Items: []
-  - m_Id: 1457946733
-    m_Key: cards.dropStages
+  - m_Id: 1107289895763968
+    m_Key: cards.dropHere
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1107289895763969
+    m_Key: cards.dropLater
     m_Metadata:
       m_Items: []
   - m_Id: 1457946734
@@ -1297,6 +1321,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1457946735
     m_Key: cards.craft
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1108242644500480
+    m_Key: bag.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1108242652889088
+    m_Key: bag.empty
     m_Metadata:
       m_Items: []
   - m_Id: 1457946736
@@ -1309,26 +1341,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 366707242074112
     m_Key: cards.attackSpeed
-    m_Metadata:
-      m_Items: []
-  - m_Id: 366707279822848
-    m_Key: cards.pace0
-    m_Metadata:
-      m_Items: []
-  - m_Id: 366707279822849
-    m_Key: cards.pace1
-    m_Metadata:
-      m_Items: []
-  - m_Id: 366707279822850
-    m_Key: cards.pace2
-    m_Metadata:
-      m_Items: []
-  - m_Id: 366707279822851
-    m_Key: cards.pace3
-    m_Metadata:
-      m_Items: []
-  - m_Id: 366707279822852
-    m_Key: cards.pace4
     m_Metadata:
       m_Items: []
   - m_Id: 366707279822853
@@ -1463,8 +1475,12 @@ MonoBehaviour:
     m_Key: reward.levelUp
     m_Metadata:
       m_Items: []
-  - m_Id: 317599034802176
-    m_Key: reward.slot
+  - m_Id: 1022248813494272
+    m_Key: reward.energy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1052650596892672
+    m_Key: reward.shipRoom
     m_Metadata:
       m_Items: []
   - m_Id: 317599034802177
@@ -1501,6 +1517,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 322623555141632
     m_Key: shop.shards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1107289895763970
+    m_Key: shop.items
     m_Metadata:
       m_Items: []
   - m_Id: 322623555141634
@@ -1563,6 +1583,10 @@ MonoBehaviour:
     m_Key: hud.leaveNote
     m_Metadata:
       m_Items: []
+  - m_Id: 1058261078278144
+    m_Key: hud.leaveSpent
+    m_Metadata:
+      m_Items: []
   - m_Id: 322623555141647
     m_Key: hud.stay
     m_Metadata:
@@ -1597,10 +1621,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 322623555141655
     m_Key: hud.tip.deck
-    m_Metadata:
-      m_Items: []
-  - m_Id: 322623555141656
-    m_Key: hud.tip.chest
     m_Metadata:
       m_Items: []
   - m_Id: 322623555141657
@@ -1647,12 +1667,20 @@ MonoBehaviour:
     m_Key: card.story.crossbow
     m_Metadata:
       m_Items: []
+  - m_Id: 1052650596892673
+    m_Key: card.story.mortar
+    m_Metadata:
+      m_Items: []
   - m_Id: 758828600033281
     m_Key: card.story.jelly
     m_Metadata:
       m_Items: []
   - m_Id: 758828600033282
     m_Key: card.story.swordsman
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1078602299244544
+    m_Key: card.story.snack
     m_Metadata:
       m_Items: []
   - m_Id: 758828600033283
@@ -1665,6 +1693,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 758829000000003
     m_Key: card.story.reaper
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1052650596892674
+    m_Key: card.story.desperate
     m_Metadata:
       m_Items: []
   - m_Id: 758829000000004
@@ -1777,6 +1809,46 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 761785643073544
     m_Key: round.dragged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946733
+    m_Key: cards.dropStages
+    m_Metadata:
+      m_Items: []
+  - m_Id: 791820188553216
+    m_Key: cards.poor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 724543356698624
+    m_Key: hud.view
+    m_Metadata:
+      m_Items: []
+  - m_Id: 317599034802176
+    m_Key: reward.slot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322623555141656
+    m_Key: hud.tip.chest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 366707279822848
+    m_Key: cards.pace0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 366707279822849
+    m_Key: cards.pace1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 366707279822850
+    m_Key: cards.pace2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 366707279822851
+    m_Key: cards.pace3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 366707279822852
+    m_Key: cards.pace4
     m_Metadata:
       m_Items: []
   - m_Id: 378863048097792
@@ -1921,10 +1993,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1453752448
     m_Key: card.name.arrow
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752449
-    m_Key: card.name.mortar
     m_Metadata:
       m_Items: []
   - m_Id: 1453752450

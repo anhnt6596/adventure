@@ -20,6 +20,7 @@ public static class PrizeText
     {
         "basic" => L.Text("hud.chest.basic"),
         "premium" => L.Text("hud.chest.premium"),
+        "gear" => L.Text("hud.chest.gear"),
         "great" => L.Text("wheel.great"),
         _ => chest.displayName
     };

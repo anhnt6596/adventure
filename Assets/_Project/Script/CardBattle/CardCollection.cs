@@ -116,15 +116,25 @@ public partial class CardCollection : ISavable
     // The highest player level whose level-up the player has been shown; the home screen shows those above it.
     public int LevelShown { get; private set; } = 1;
 
+    // What the levels not yet shown give, all of them together. Counted in as they are shown.
+    public IEnumerable<Prize> LevelUpPrizes => _config.levelUpPrizes.Select(prize =>
+    {
+        int levels = PlayerLevel - LevelShown;
+        // Dog Coin grows with the level reached: each level not yet shown counts as its own number.
+        prize.amount *= prize.kind == PrizeKind.DogCoin ? levels * (LevelShown + 1 + PlayerLevel) / 2 : levels;
+        return prize;
+    });
+
     public void MarkLevelShown()
     {
         if (LevelShown == PlayerLevel) return;
+        foreach (var prize in LevelUpPrizes) Give(prize);
         LevelShown = PlayerLevel;
         Flush();
     }
 
-    // XP won: levels gained as it fills, any left over counted toward the next, each level's prizes given.
-    // The lobby's level-up popup shows them.
+    // XP won: levels gained as it fills, any left over counted toward the next. The lobby's
+    // level-up popup tells of them, and of the energy they gave.
     public void AddXp(int xp)
     {
         Xp += Mathf.Max(0, xp);
@@ -135,11 +145,6 @@ public partial class CardCollection : ISavable
             // Each level up hands over a full top of energy, on top of whatever is held, past the top if need be.
             _energy = Energy + EnergyMax;
             _energyAt = System.DateTime.UtcNow.Ticks;
-            foreach (var reward in _config.playerLevelRewards)
-            {
-                if (reward.level != PlayerLevel || reward.prizes == null) continue;
-                foreach (var prize in reward.prizes) Give(prize);
-            }
         }
         if (XpToNext == 0) Xp = 0;
         Flush();
@@ -253,8 +258,9 @@ public partial class CardCollection : ISavable
         Flush();
     }
 
-    // How much stronger its stars make a card, as a share.
-    public float RankStats(CardDef card) => Mathf.Max(0, Rank(card.id) - 1) * _config.rankStats;
+    // How much stronger its stars make a card, as a share: each star on top of the one before. One not had yet counts the
+    // stars it comes with.
+    public float RankStats(CardDef card) => Mathf.Pow(1f + _config.rankStats, Mathf.Max(Rank(card.id), card.startStars) - 1) - 1f;
 
     // A card's level goes no higher than the player's.
     public int MaxLevel => PlayerLevel;
@@ -271,10 +277,8 @@ public partial class CardCollection : ISavable
     public bool LevelCost(CardDef card, out int coins)
     {
         int level = Level(card.id);
-        coins = 0;
-        if (level < 1 || _config.levelCoins.Length == 0) return false;
-        coins = _config.levelCoins[Mathf.Min(level - 1, _config.levelCoins.Length - 1)];
-        return true;
+        coins = _config.levelCoins * (level + 1);
+        return level >= 1 && card.HasLevels;
     }
 
     // What the red dot on a card, and on the way to the cards, tells of: it can be unlocked, or go up a star or a color, now. Never a
@@ -335,9 +339,9 @@ public partial class CardCollection : ISavable
     }
 
     // A match's reward: Dog Coin, far more for a level's first win, which also gives Gems (how many: gems).
-    public int Reward(bool won, bool firstWin, out int gems)
+    public int Reward(int level, bool won, bool firstWin, out int gems)
     {
-        int dogCoins = !won ? _config.lossDogCoins : firstWin ? _config.firstWinDogCoins : _config.winDogCoins;
+        int dogCoins = !won ? _config.lossDogCoins : firstWin ? _config.FirstWinCoins(level) : _config.winDogCoins;
         DogCoins += dogCoins;
         gems = firstWin ? _config.firstWinGems : 0;
         Gems += gems;
@@ -376,6 +380,17 @@ public partial class CardCollection : ISavable
 
     // Test cheats, from the home screen's debug strip.
     public void DebugAddCoins(int coins) { DogCoins += coins; Flush(); }
+    // Coins changed for gems are not earned: the goal that counts those leaves them out.
+    public bool BuyCoins(CoinPack pack)
+    {
+        if (Gems < pack.gems) return false;
+        Gems -= pack.gems;
+        DogCoins += pack.coins;
+        _lastCoins += pack.coins;
+        Flush();
+        return true;
+    }
+
     public void DebugAddGems(int gems) { Gems += gems; Flush(); }
 
     // Test cheats, from the editor's card window: one card's shards, and one card had outright.
@@ -406,10 +421,11 @@ public partial class CardCollection : ISavable
     }
 
     // One card a chest gave: how many shards of it (0: the card itself, unlocked), and whether the player did not have
-    // it yet.
+    // it yet. Or an item, and how many of it.
     public struct ChestDrop
     {
         public string id;
+        public bool item;
         public int shards;
         public bool fresh;
     }
@@ -428,20 +444,34 @@ public partial class CardCollection : ISavable
     public bool ChestReady(ChestDef chest) => chest != null
         && (GivesFirstCard(chest) || chest.freeEveryHours > 0f && ChestWait(chest) <= System.TimeSpan.Zero);
     public bool CanPayChest(ChestDef chest) =>
-        chest != null && (chest.coinPrice > 0 ? DogCoins >= chest.coinPrice : Gems >= chest.gemPrice);
+        chest != null && (chest.coinPrice > 0 ? DogCoins : Gems) >= ChestPrice(chest);
+    // In Dog Coin when it has a price in that, else in gems; dearer with each bought today, less what the cards had take off.
+    public int ChestPrice(ChestDef chest) => Mathf.RoundToInt(
+        ((chest.coinPrice > 0 ? chest.coinPrice : chest.gemPrice) + chest.priceStep * ChestsBought(chest))
+        * (1f - Mathf.Clamp01(HomePerk(PerkKind.ChestDiscount))));
+
+    // What the stars of all the cards had bring of one kind, in the deck or not.
+    float HomePerk(PerkKind kind) => _config.deck.Where(c => c != null && Owns(c.id)).Sum(c => c.PerkOfStars(Rank(c.id), kind));
+
+    // The first of a kind the player has: the fisher in his boat, the haggler at the chest shop.
+    public CardDef Had(CardKind kind) => _config.deck.FirstOrDefault(c => c != null && c.kind == kind && Owns(c.id));
     public bool CanOpenChest(ChestDef chest) => ChestReady(chest) || CanPayChest(chest) && ChestBuysLeft(chest) > 0;
 
     // How often each chest was paid for today; counts start over each local day.
     int _chestDay;
     readonly Dictionary<string, int> _chestBuys = new Dictionary<string, int>();
 
-    public int ChestBuysLeft(ChestDef chest)
+    int ChestsBought(ChestDef chest)
     {
         if (_chestDay != Today) { _chestDay = Today; _chestBuys.Clear(); }
-        if (chest.perDay <= 0) return int.MaxValue;
-        _chestBuys.TryGetValue(chest.id, out int bought);
-        return Mathf.Max(0, chest.perDay - bought);
+        return _chestBuys.TryGetValue(chest.id, out int bought) ? bought : 0;
     }
+
+    // How many times it can be bought in a day; 0: no end to it.
+    public int ChestBuysDaily(ChestDef chest) =>
+        chest.perDay <= 0 ? 0 : chest.perDay + Mathf.RoundToInt(HomePerk(PerkKind.ChestBuys));
+    public int ChestBuysLeft(ChestDef chest) =>
+        chest.perDay <= 0 ? int.MaxValue : Mathf.Max(0, ChestBuysDaily(chest) - ChestsBought(chest));
 
     // Opened: free when it can be (which starts its wait again), else for its price (the wait runs on).
     // It gives so many cards, each one shard of a random card of a start star rolled from the chest's chances (1 star
@@ -455,9 +485,9 @@ public partial class CardCollection : ISavable
         }
         else
         {
-            if (chest.coinPrice > 0) DogCoins -= chest.coinPrice; else Gems -= chest.gemPrice;
-            _chestBuys.TryGetValue(chest.id, out int bought);
-            _chestBuys[chest.id] = bought + 1;
+            int price = ChestPrice(chest);
+            if (chest.coinPrice > 0) DogCoins -= price; else Gems -= price;
+            _chestBuys[chest.id] = ChestsBought(chest) + 1;
         }
         return Give(chest);
     }
@@ -511,10 +541,13 @@ public partial class CardCollection : ISavable
     int _loginClaimed;     // a bit for each day of the cycle claimed
     string _loginCard;     // the cycle's featured card
 
+    // The first cycle starts with the day it opens.
+    public bool LoginOpen => PlayerLevel >= _config.loginLevel;
+
     void LoginCycle()
     {
         int days = _config.loginDays.Length;
-        if (days == 0) return;
+        if (days == 0 || !LoginOpen) return;
         int since = _loginStart == 0 ? -1 : (System.DateTime.Today - new System.DateTime(_loginStart)).Days;
         if (since >= 0 && since < days) return;
         _loginStart = System.DateTime.Today.Ticks;
@@ -543,7 +576,7 @@ public partial class CardCollection : ISavable
 
     public string LoginCard { get { LoginCycle(); return _loginCard; } }
     public bool LoginClaimed(int day) => (_loginClaimed & (1 << day)) != 0;
-    public bool LoginReady => _config.loginDays.Length > 0 && !LoginClaimed(LoginDay);
+    public bool LoginReady => LoginOpen && _config.loginDays.Length > 0 && !LoginClaimed(LoginDay);
 
     // A day's prize, a card prize with no card naming the cycle's featured one.
     public Prize LoginPrize(int day)
@@ -658,6 +691,9 @@ public partial class CardCollection : ISavable
         Flush();
     }
 
+    // The same for its stars and its gear together, the one on top of the other.
+    public float StarAndGearStats(CardDef card) => (1f + RankStats(card)) * (1f + GearStats(card)) - 1f;
+
     // How much stronger a card's troops are for its colors and the items slotted toward the next, as a share.
     public float GearStats(CardDef card)
     {
@@ -670,19 +706,38 @@ public partial class CardCollection : ISavable
         return share;
     }
 
-    // A win's items: each of the level's drops rolls its chance, every one twice on the level's first win.
+    // A win's items, all different: the first of the level's list for sure on its first win; after that each place it has for
+    // one comes by the level's chance, with any of the list in it.
     public List<string> DropItems(LevelDef level, bool firstWin)
     {
         var got = new List<string>();
-        if (level?.itemDrops == null || level.itemDrops.Length == 0) return got;
-        for (int roll = 0; roll < (firstWin ? 2 : 1); roll++)
-            foreach (var drop in level.itemDrops)
-            {
-                if (Item(drop.item) == null || Random.value >= drop.chance) continue;
-                AddItem(drop.item);
-                got.Add(drop.item);
-            }
+        if (level?.itemDrops == null) return got;
+        var left = level.itemDrops.Where(id => Item(id) != null).ToList();
+        for (int i = 0; i < level.itemsPerWin && left.Count > 0; i++)
+        {
+            if (!firstWin && Random.value >= level.itemChance) continue;
+            int at = firstWin ? 0 : Random.Range(0, left.Count);
+            AddItem(left[at]);
+            got.Add(left[at]);
+            left.RemoveAt(at);
+        }
         Flush();
+        return got;
+    }
+
+    // A win's card shards, one of each of the level's cards at most: sure on its first win, by chance after.
+    public List<Prize> DropShards(LevelDef level, bool firstWin)
+    {
+        var got = new List<Prize>();
+        if (level?.shardDrops == null) return got;
+        foreach (var drop in level.shardDrops)
+        {
+            if (Def(drop.card) == null || !firstWin && Random.value >= drop.chance) continue;
+            var prize = new Prize { kind = PrizeKind.Card, amount = 1, card = drop.card };
+            Give(prize);
+            got.Add(prize);
+        }
+        if (got.Count > 0) Flush();
         return got;
     }
 
@@ -692,12 +747,17 @@ public partial class CardCollection : ISavable
         Flush();
     }
 
+    // How much the ship carries into a formation battle.
+    public int ShipCapacity => ShipCapacityAt(PlayerLevel);
+    public int ShipCapacityAt(int level) => _config.shipCapacity + _config.shipCapacityLevels.Count(at => level >= at);
+
     // Energy: what winning a level costs. It comes back one at a time while under the top; a level up, a refill
     // bought or one for an ad gives it, a level up even past the top.
     int _energy = -1;     // as last counted, at _energyAt; below 0 before the first count (a fresh save: full)
     long _energyAt;       // UTC ticks
 
-    public int EnergyMax => _config.energyMax + _config.energyMaxPerLevel * Mathf.Max(0, PlayerLevel - 1);
+    public int EnergyMax => EnergyMaxAt(PlayerLevel);
+    public int EnergyMaxAt(int level) => _config.energyMax + _config.energyMaxPerLevel * Mathf.Max(0, level - 1);
 
     public int Energy
     {
@@ -817,13 +877,14 @@ public partial class CardCollection : ISavable
     // A level won with three stars may be skipped: its energy paid and a win's reward given at once, no match.
     public bool CanSkip(int level) => Stars(level) >= 3 && CanAffordLevel(level);
 
-    public (int dogCoins, int xp) Skip(int level, List<string> items)
+    public (int dogCoins, int xp) Skip(int level, List<string> items, List<Prize> shards)
     {
         if (!CanSkip(level)) return default;
         SpendEnergy(EnergyCost(level));
-        int coins = Reward(true, false, out _);
+        int coins = Reward(level, true, false, out _);
         AddXp(_config.winXp);
         items.AddRange(DropItems(_config.levels[level], false));
+        shards.AddRange(DropShards(_config.levels[level], false));
         Count(GoalStat.Skips);
         Count(GoalStat.Wins);
         Flush();
@@ -920,28 +981,22 @@ public partial class CardCollection : ISavable
         }
     }
 
-    // A random card of the common pool of a start star, of 1 star when that has none; null for an empty pool.
+    // A random card of the common pool of a start star, one the player's level does not let out yet when it lets out none of
+    // that star: a prize keeps the star it names. Null when there is none at all.
     string RollCard(int stars)
     {
-        var pool = CommonPool(stars);
-        if (pool.Count == 0) pool = CommonPool(1);
+        var pool = CommonPool(stars, PlayerLevel);
+        if (pool.Count == 0) pool = CommonPool(stars, int.MaxValue);
         return pool.Count == 0 ? null : pool[Random.Range(0, pool.Count)].id;
     }
 
-    // The common pool's cards of one start star the player's level lets out.
-    List<CardDef> CommonPool(int stars) => _config.deck
-        .Where(c => c != null && c.inChests && c.startStars == stars && c.RollableAt(PlayerLevel)).ToList();
+    // The common pool's cards of one start star that player level lets out.
+    List<CardDef> CommonPool(int stars, int level) => _config.deck
+        .Where(c => c != null && c.inChests && c.startStars == stars && c.RollableAt(level)).ToList();
 
     // Chests won and not opened yet, by id, oldest first: kept until the player opens them, one at a time.
     readonly List<string> _stored = new List<string>();
     public int StoredChests => _stored.Count;
-
-    public void StoreChest(string id)
-    {
-        if (string.IsNullOrEmpty(id)) return;
-        _stored.Add(id);
-        Flush();
-    }
 
     // The oldest stored chest, opened: what it is and what it gave; null when there is none.
     public (ChestDef chest, List<ChestDrop> drops)? OpenStored()
@@ -980,18 +1035,32 @@ public partial class CardCollection : ISavable
     List<ChestDrop> Roll(ChestDef chest)
     {
         var drops = new List<ChestDrop>();
+        bool items = chest.itemTier > 0;
         for (int i = 0; i < chest.cards; i++)
         {
-            var pool = ChestPool(chest, RollStars(chest));
-            if (pool.Count == 0) pool = ChestPool(chest, 1);
-            if (pool.Count == 0) continue;
-            string id = pool[Random.Range(0, pool.Count)].id;
+            string id = items ? RollItem(chest.itemTier) : RollCard(chest);
+            if (id == null) continue;
             int at = drops.FindIndex(d => d.id == id);
             if (at >= 0) { var d = drops[at]; d.shards++; drops[at] = d; }
-            else drops.Add(new ChestDrop { id = id, shards = 1, fresh = !Owns(id) });
+            else drops.Add(new ChestDrop { id = id, item = items, shards = 1, fresh = !items && !Owns(id) });
         }
-        foreach (var d in drops) AddShards(d.id, d.shards);
+        foreach (var d in drops)
+            if (d.item) AddItem(d.id, d.shards);
+            else AddShards(d.id, d.shards);
         return drops;
+    }
+
+    string RollCard(ChestDef chest)
+    {
+        var pool = ChestPool(chest, RollStars(chest));
+        if (pool.Count == 0) pool = ChestPool(chest, 1);
+        return pool.Count == 0 ? null : pool[Random.Range(0, pool.Count)].id;
+    }
+
+    string RollItem(int tier)
+    {
+        var pool = _config.items.Where(i => i != null && i.tier <= tier).ToList();
+        return pool.Count == 0 ? null : pool[Random.Range(0, pool.Count)].id;
     }
 
     // The cards a chest can give of one start star: the common pool if it draws from it, and its own Include, less its
@@ -1219,7 +1288,7 @@ public partial class CardCollection : ISavable
         _loginClaimed = 0;
         _loginCard = null;
         if (login.Length == 3 && long.TryParse(login[0], out long start) && int.TryParse(login[1], out int claimed))
-            (_loginStart, _loginClaimed, _loginCard) = (start, claimed, Def(login[2]) != null ? login[2] : RollFeatured(null));
+            (_loginStart, _loginClaimed, _loginCard) = (start, claimed, _config.loginFeatured.Contains(login[2]) && Def(login[2]) != null ? login[2] : RollFeatured(null));
         LoadGoals(bag);
         LoadFishing(bag);
         DogCoins = bag.Get("coins", 0);

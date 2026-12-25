@@ -23,7 +23,7 @@ public class Watchtower : MonoBehaviour, IDealsDamage
     IDamageable _target;
     AttackRunner _attack;
     Color _shot;
-    float _reach, _damage, _interval, _rangeScale;
+    float _reach, _damage, _attackSpeed, _rangeScale;
 
     ISwingView _look;
 
@@ -66,15 +66,15 @@ public class Watchtower : MonoBehaviour, IDealsDamage
         bool mine = structure.Team == Teams.Player;
         tower._poisons = mine && stats.kind == TowerKind.Arrow;
         tower._shot = mine ? BattleColors.PlayerStructure : BattleColors.EnemyStructure;
-        tower.Apply(stats.range, stats.damage, stats.attackInterval);
+        tower.Apply(stats.range, stats.damage, stats.attackSpeed);
         return tower;
     }
 
-    void Apply(float range, float damage, float interval)
+    void Apply(float range, float damage, float attackSpeed)
     {
         _reach = range * _rangeScale * BattleWorld.Tile;
         _damage = damage;
-        _interval = interval;
+        _attackSpeed = attackSpeed;
         System.Action<IDamageable> fire = null;
         if (_stats.kind == TowerKind.Mortar)
             fire = t => BattleShell.Launch(Muzzle, t.Position, _stats.flightTime, _damage,
@@ -87,7 +87,7 @@ public class Watchtower : MonoBehaviour, IDealsDamage
             {
                 shooter.Shoot(t, _stats.timing.projectileSpeed, _damage, this);
             };
-        _attack = new AttackRunner(_stats.timing, _damage, _interval, _shot, this, transform, () => Muzzle,
+        _attack = new AttackRunner(_stats.timing, _damage, _attackSpeed, _shot, this, transform, () => Muzzle,
             _look, fire, _stats.burst, _stats.burstGap);
     }
 

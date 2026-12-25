@@ -29,7 +29,7 @@ public class CardPopup : BasePopup
     RepeatClickManipulator _levelHold;
     readonly Label _grade, _level, _info, _effect, _gearNote;
     readonly VisualElement _gearNotice;
-    readonly Button _visit;   // to the fisher on the island
+    readonly Button _visit;   // to the card at work on the island
     readonly Image _picture, _face;
     readonly ModelView _model;
     readonly PageHeader _header;
@@ -61,8 +61,9 @@ public class CardPopup : BasePopup
         Kit.Dress(_visit, Kit.Role.Blue, Kit.Size.Medium);
         _visit.clicked += () =>
         {
+            var card = _card;
             Close();
-            HomeView.Current?.VisitFisher();
+            HomeView.Current?.Visit(card);
         };
         _levelActions = root.Q<VisualElement>("level-actions");
         _bubble = root.Q<VisualElement>("bubble");
@@ -216,7 +217,10 @@ public class CardPopup : BasePopup
         ShowLevel(owned);
         ShowGear(owned);
         _gearNotice.style.display = owned && _cards.CanPromote(_card) ? DisplayStyle.Flex : DisplayStyle.None;
-        ShowTab(_gearShown);
+        // A tab only for what the card has.
+        _gearTab.style.display = _card.HasGear ? DisplayStyle.Flex : DisplayStyle.None;
+        _levelTab.parent.style.display = _card.HasLevels || _card.HasGear ? DisplayStyle.Flex : DisplayStyle.None;
+        ShowTab(_gearShown && _card.HasGear);
 
         // Made, the item is for putting on.
         if (_tip == TipKind.Craft && _slots.Q(className: "gear-slot--ready") != null) _tip = TipKind.Equip;
@@ -279,7 +283,7 @@ public class CardPopup : BasePopup
                 button = Kit.Button(L.Text("cards.unlock"), Kit.Role.Green, Kit.Size.Large, () =>
                 {
                     if (_cards.CanUnlock(_card)) CardFace.Unlock(_page, _card, _cards);
-                    else ShowBubble(button, "cards.poor");
+                    else OpenCoins();
                 });
                 if (_config.unlockCoins > 0)
                     Kit.Price(button, L.Text("cards.unlock"), "icon--coin", _config.unlockCoins, !_cards.CanUnlock(_card));
@@ -313,14 +317,14 @@ public class CardPopup : BasePopup
 
     void ShowLevel(bool owned)
     {
-        _levelRow.style.display = owned ? DisplayStyle.Flex : DisplayStyle.None;
+        _levelRow.style.display = owned && _card.HasLevels ? DisplayStyle.Flex : DisplayStyle.None;
         _level.text = _cards.Level(_card.id).ToString();
         var stats = new List<(string name, string value)>();
         string effect = Effect(_card, stats);
         _effect.text = Kit.Lines(effect);
         _effect.style.display = string.IsNullOrEmpty(effect) ? DisplayStyle.None : DisplayStyle.Flex;
         _visit.text = L.Text("cards.visit");
-        _visit.style.display = owned && _card.kind == CardKind.Fishing && HomeView.Current != null ? DisplayStyle.Flex : DisplayStyle.None;
+        _visit.style.display = owned && _card.Group == CardGroup.HomeFront && HomeView.Current != null ? DisplayStyle.Flex : DisplayStyle.None;
         _face.image = CardPortrait.For(_card);
         _face.tintColor = owned ? Color.white : Color.gray;
         _info.text = Kit.Lines(CardFace.StoryOf(_card));
@@ -339,6 +343,7 @@ public class CardPopup : BasePopup
             row.Add(v);
             _stats.Add(row);
         }
+        foreach (var perk in _card.starPerks) AddStarPerk(perk, owned);
 
         if (_levelHold?.IsPressing == true && owned && _cards.CanUpgrade(_card)
             && _cards.NextCost(_card, out int price))
@@ -349,8 +354,24 @@ public class CardPopup : BasePopup
         _levelHold?.Cancel();
         _levelHold = null;
         _levelActions.Clear();
-        if (!owned) return;
+        if (!owned || !_card.HasLevels) return;
         _levelActions.Add(LevelButton());
+    }
+
+    // What one star brings, fainter until it is reached. A discount says how much it comes to by then, all told.
+    void AddStarPerk(StarPerk perk, bool owned)
+    {
+        var row = Add(_stats, "detail__stat");
+        row.EnableInClassList("detail__stat--later", !owned || _cards.Rank(_card.id) < perk.star);
+        var name = new Label(perk.kind == PerkKind.ChestDiscount
+            ? L.Text("cards.chestDiscount", $"{_card.PerkOfStars(perk.star, perk.kind) * 100f:0}%")
+            : L.Text("cards.chestBuys", perk.value));
+        name.AddToClassList("detail__stat-name");
+        name.AddToClassList("body-text");
+        row.Add(name);
+        var stars = new StarRow(32f, perk.star);
+        stars.Show(perk.star);
+        row.Add(stars);
     }
 
     // LEVEL UP with its Dog Coin price. At the player's level it is grey; short of Dog Coin the price turns red. The
@@ -385,11 +406,13 @@ public class CardPopup : BasePopup
         {
             if (capped) ShowBubble(b, "cards.cap");
             else if (_cards.CanUpgrade(_card)) _cards.Upgrade(_card);
-            else ShowBubble(b, "cards.poor");
+            else OpenCoins();
         });
         Kit.Price(b, L.Text("cards.levelUp"), "icon--coin", coins, !capped && _cards.DogCoins < coins);
         return b;
     }
+
+    void OpenCoins() => _uiSystem.ShowIn(Root, new CoinPopup(_cards, _config, _uiSystem));
 
     const float BubbleGap = 24f;   // its tail's room above the button
 
@@ -413,8 +436,7 @@ public class CardPopup : BasePopup
         var step = _cards.NextColor(_card);
         var header = _gearPage.Q("gear-header");
         header.style.display = step == null ? DisplayStyle.None : DisplayStyle.Flex;
-        string note = _card.colors == null || _card.colors.Length == 0 ? L.Text("cards.noGear")
-            : step == null ? L.Text("cards.maxGear")
+        string note = step == null ? L.Text("cards.maxGear")
             : !owned ? L.Text("cards.unlockGear")
             : null;
         _gearNote.text = note ?? "";
@@ -490,53 +512,13 @@ public class CardPopup : BasePopup
 
     void ShowSources(string id)
     {
-        var item = _cards.Item(id);
-        var overlay = new VisualElement { name = "item-sources" };
-        overlay.AddToClassList("gear-overlay");
-        var panel = new VisualElement();
-        panel.AddToClassList("gear-sources");
-        overlay.Add(panel);
-        panel.Add(new Label(CardFace.ItemName(id, item?.displayName ?? id)));
-        var levels = new List<int>();
-        for (int i = 0; i < _config.levels.Length; i++)
+        Action<int> fight = null;
+        if (HomeView.Current != null) fight = level =>
         {
-            var drops = _config.levels[i]?.itemDrops;
-            if (drops != null && Array.Exists(drops, d => d.item == id && d.chance > 0))
-                levels.Add(i + 1);
-        }
-        var scroll = new ScrollView();
-        Kit.Swipe(scroll);
-        panel.Add(scroll);
-        void Line(string text)
-        {
-            var label = new Label(text);
-            label.AddToClassList("body-text");
-            scroll.Add(label);
-        }
-        if (levels.Count > 0) Line(L.Text("cards.dropStages", string.Join(", ", levels)));
-        if (item?.recipe != null && item.recipe.Length > 0)
-        {
-            Line(L.Text("cards.recipe"));
-            foreach (var part in item.recipe)
-                Line($"{CardFace.ItemName(part.item, _cards.Item(part.item)?.displayName ?? part.item)}   {_cards.Items(part.item)}/{part.count}");
-            bool can = _cards.CanCraft(id);
-            var craft = Kit.Button("", can ? Kit.Role.Green : Kit.Role.Grey, Kit.Size.Large, () =>
-            {
-                overlay.RemoveFromHierarchy();
-                _cards.Craft(id);
-            });
-            Kit.Price(craft, L.Text("cards.craft"), "icon--coin", item.recipeCoins, _cards.DogCoins < item.recipeCoins);
-            craft.SetEnabled(can);
-            panel.Add(craft);
-        }
-        else if (levels.Count == 0) Line(L.Text("cards.noDrop"));
-        panel.Add(Kit.Button(L.Text("cards.close"), Kit.Role.Blue, Kit.Size.Medium, overlay.RemoveFromHierarchy));
-        overlay.RegisterCallback<ClickEvent>(evt =>
-        {
-            evt.StopPropagation();
-            if (evt.target == overlay) overlay.RemoveFromHierarchy();
-        });
-        _page.Add(overlay);
+            Close();
+            HomeView.Current?.PrepareFor(level);
+        };
+        _page.Add(new ItemSources(_cards, _config, id, OpenCoins, fight));
     }
 
     void ShowTab(bool gear)
@@ -580,24 +562,24 @@ public class CardPopup : BasePopup
         _stats.Add(row);
     }
 
-    // The card's numbers at its level and gear now, and what it does in a line or two; nothing more for a troop, whose
+    // The card's numbers at its level, stars and gear now, and what it does in a line or two; nothing more for a troop, whose
     // numbers say it.
     string Effect(CardDef card, List<(string name, string value)> stats)
     {
         int level = Mathf.Max(1, _cards.Level(card.id));
-        float boost = card.StatsAt(level) * (1f + _cards.GearStats(card));
+        float boost = card.StatsAt(level) * (1f + _cards.StarAndGearStats(card));
         switch (card.kind)
         {
             case CardKind.Troop:
                 stats.Add((L.Text("cards.health"), $"{card.troop.hp * boost:0}"));
                 stats.Add((L.Text("cards.damage"), $"{card.troop.damage * boost:0}"));
-                stats.Add((L.Text("cards.attackSpeed"), CardFace.Pace(card.troop.attackInterval)));
+                stats.Add((L.Text("cards.attackSpeed"), CardFace.Pace(card.troop.attackSpeed)));
                 stats.Add((L.Text("cards.range"), CardFace.Reach(card.troop.range)));
                 return null;
             case CardKind.Shooter:
                 stats.Add((L.Text("cards.health"), $"{card.shooter.structure.hp * boost:0}"));
                 stats.Add((L.Text("cards.damage"), $"{card.shooter.damage * boost:0}"));
-                stats.Add((L.Text("cards.attackSpeed"), CardFace.Pace(card.shooter.charge)));
+                stats.Add((L.Text("cards.attackSpeed"), CardFace.Pace(1f / card.shooter.charge)));
                 stats.Add((L.Text("cards.range"), CardFace.Reach(card.shooter.range)));
                 return L.Text("cards.shooterInfo");
             case CardKind.Wind:

@@ -1,6 +1,6 @@
 ---
 name: build-model
-description: Use before touching Tools/Blender/, Resources/Models/, Script/CardBattle/Figures/ or a model mockup, and whenever making or changing any 3D model for the game or the way a mockup reaches the game (a troop, boss, structure, the ship, scenery, an island) or its web mockup, in Blender, in C# code, or in three.js. Covers where a model comes from, its units, colours, materials, shadows, moving parts, z-fighting, and how to check it before reporting.
+description: Use before touching Tools/Blender/, Resources/Models/, Script/CardBattle/Figures/, Tools/Mockup/troops/ or a model mockup, and whenever making or changing any 3D model for the game or the way a mockup reaches the game (a troop, boss, structure, the ship, scenery, an island) or its web mockup, in Blender, in C# code, or in three.js. Covers where a model comes from, its units, colours, materials, shadows, moving parts, z-fighting, and how to check it before reporting.
 ---
 
 # Build a model
@@ -24,15 +24,31 @@ rules are in `Docs/art/MODELS.md` and `Docs/art/RENDER.md`; read the parts you t
   (Blender's own Python runs it), put together by `CatIslandMix`.
 - **Items have no 3D model**: an item is a 2D icon (`ItemDef.icon`).
 
+- **One copy only.** A troop on the troop page lives in `Tools/Mockup/troops/` while it is a draft; the day it enters the
+  game its file moves to `Figures/`, the draft is deleted and the page is built from the game's file. A change is then made
+  once, there, and the page built again (`build.mjs`). Never the same troop in both places.
+
 ## Rules for every model
 
 - **Units**: 1 Blender unit = 1 Unity unit, at the size the code builds today; Y up, -Z forward, scale applied.
 - **Standard scale**: every character has one line in `Resources/Models/ModelScales`; add it with the model, and never
   type a size where the model is used (Docs/art/MODELS.md).
 - **Shape**: blocks, no bevel.
-- **Colour**: vertex colour by default; a texture is fine where it pays (fewer triangles, more detail), weighed on
-  its merits, never refused as "against the rules". A small detail that only hugs a surface (hoops, a handle,
-  plank lines, bands, trim) is painted on a texture, not built from boxes; small props share one atlas. Use the mockup's colour numbers as they are. Alpha 0 means "side
+- **One solid is one mesh.** A round or many-sided thing (a hat, a bowl, a drum, a shawl) is one mesh whose neighbouring
+  faces share their corners, never boxes turned through each other: their edges poke out as stripes and slivers, whatever
+  the gap between them and even in one colour. Eight-sided in C#: `BlockFigure.Octagon`. Look at it from low down, under its rim.
+- **Patterns and flat detail are painted, never built.** Before each box ask: does it change the outline? If not (a
+  flower or print on cloth, stripes, trim, a hem, bands, hoops, plank lines, a blush), it goes on a texture. A box a
+  few hundredths thick lying on another is the sign you got it wrong. This holds for drafts too: a draft's build is
+  what goes into the game. Older figures that build patterns from boxes are no precedent. How, by where the model is
+  made:
+  - in C# (a troop, a prop in its hand): `BlockFigure.AtlasBox`, its faces naming cells of the shared atlas
+    (`AtlasCells`, `Art/Textures/PropsAtlas.png`). A picture is stretched over its face, never
+    repeated; a wide face takes one several cells large (a cell is 32 pixels), or it blurs. To add one: draw it in
+    `paintPropsAtlas` of `Docs/ui-mockups/ship-model.js`, give it the same cells there and in `AtlasCells`, then run
+    `node Tools/Mockup/props_atlas.mjs` and `node Tools/Mockup/troops/build.mjs`. See `HagglerDog.cs`.
+  - from a mockup through Blender: the model's own skin (`make_skin` in `Tools/Blender/admirals.py`).
+- **Colour**: a plain block's colour is its vertex colour. Use the mockup's colour numbers as they are. Alpha 0 means "side
   colour" (dog or cat) times the vertex rgb, so one model serves both sides.
 - **Material slots** only where the material must change, named for the `Look` asset: `Figure`, `FigureNoShadows`,
   `ClothNoShadows`. Never one slot per colour.
@@ -41,12 +57,18 @@ rules are in `Docs/art/MODELS.md` and `Docs/art/RENDER.md`; read the parts you t
   rigging) do not. Troops and figures never receive. Set it in the model (slot or `takes`), never by name at runtime.
 - **Moving parts**: separate objects, named as the code looks them up (`Ramp`, `Sail`, `Mast`...), origin on the
   pivot. A part under a part is exported on the root as `<part><<parent>`.
+- **A troop's ordinary attack is one clear blow**: one wind-up, one hit, one recovery, never two or three hits in a
+  row. For variety give it a second attack animation, played in turn with the first (`KeyedMoves.OtherAttack`). Only a
+  skill may strike several times.
 - **Attach points**: empties named for what hangs there (`Guard0`, `Gate`, `Chest`...).
 - **Merge**: still blocks merge into one mesh; only moving parts stay apart.
 - **No z-fighting**: no two boxes share a face plane where they overlap. A box laid over another stands clear by at
   least 0.005 on every face that shows, or sits inside it; boxes meeting edge to edge make one 0.002 smaller.
   Check it: Unity's ZFightCheck for code-built figures; for the ship, dump `ship_dump.html` with headless Chrome and
-  run `node Tools/Blender/zfight_ship.js dom.html`.
+  run `node Tools/Blender/zfight_ship.js dom.html`; for a troop, `node Tools/Mockup/troops/build.mjs`, which
+  checks them all (one alone: `node Tools/Mockup/troops/check.mjs <Troop>`) and fails on a new fault: `near` (faces nearly
+  in one plane), `flat` (a block that only lies on another: paint it), `size` (no line in `ModelScales`). A new troop has
+  none. Mend the model; never raise its count in `owed.json`, and an exception in `flat.json` needs its reason.
 - **Vertices**: a corner is stored again for every different normal, colour or picture place (uv) at it. The game joins
   those that differ in normal only, where flat faces stand square to each other (`FlatMesh`), so a plain block costs 8
   vertices, not 24. Keep it so: one colour to a block; the faces' own normals, not smoothed ones; no uv on a part with no
@@ -67,6 +89,10 @@ user has reviewed them. The old systems are not deleted, only no longer used.
 
 ## Before reporting
 
+- Judge its size and detail at its standard scale, beside the plain bone dog, from the battle camera: detail that turns
+  to specks there is dropped. A draft too has its line in `ModelScales`, read with `ModelScales.Of`, never a typed size.
+- Count the blocks and look at each thin one: any that only lies on a surface is painted instead (see the rule on
+  patterns). Anywhere you broke a rule of this skill, say so in the report, with why.
 - Look at it: the Blender preview, or a headless render of the mockup from the cameras that will show it (the
   battle camera, which turns, and the docking shot). Compare with what the user asked, all of it.
 - Count an FBX's vertices: `blender -b -P Tools/Blender/count_vertices.py -- <Name>`. Joined vertices to triangles: 0.67

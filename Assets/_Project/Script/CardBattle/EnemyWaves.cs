@@ -36,8 +36,6 @@ public class EnemyWaves
             foreach (var w in _config.list) if (w.big) yield return w.at;
         }
     }
-    // The share of the listed waves that have come, 0 to 1: how far into the level's challenge the player got.
-    public float ShareCome => Listed ? Mathf.Clamp01((Next - 1) / (float)_config.list.Length) : 0f;
     public float ListEnd => Listed ? _config.list[_config.list.Length - 1].at : 0f;
     public float TimeToNext => System.Math.Max(0f, _nextAt - _clock);
     public float Progress => _nextAt > _lastAt ? (_clock - _lastAt) / (_nextAt - _lastAt) : 0f;

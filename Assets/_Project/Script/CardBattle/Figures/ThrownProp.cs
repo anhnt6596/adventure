@@ -41,7 +41,8 @@ public class ThrownProp : MonoBehaviour
 
     IDamageable _target;
     Vector3 _line, _aim;
-    float _speed, _damage, _travelled, _arc;
+    float _speed, _travelled, _arc;
+    Blow _damage;
     object _source;
     bool _tumble;
     float _scale, _grow, _age;
@@ -49,7 +50,7 @@ public class ThrownProp : MonoBehaviour
     float _missed = -1f;   // seconds since it passed a target that had gone; below 0 until then
 
     // look builds it, and is a kept delegate, the same one each time: its props are used again.
-    public static void Launch(Vector3 from, IDamageable target, float speed, float damage, object source,
+    public static void Launch(Vector3 from, IDamageable target, float speed, Blow damage, object source,
                               Action<Transform> look, float scale, bool tumble = true, float grow = 1f,
                               Color? trail = null, Func<IDamageable, Hop?> next = null)
     {
@@ -138,7 +139,7 @@ public class ThrownProp : MonoBehaviour
         if (alive)
         {
             var hit = _target;
-            float damage = _damage;
+            Blow damage = _damage;
             object source = _source;
             var hop = _next?.Invoke(hit);
             // Gone or on its way first, then the hit: whatever the hit sets off, this one never lands twice.

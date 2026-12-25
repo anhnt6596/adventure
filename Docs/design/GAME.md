@@ -62,8 +62,9 @@ Mỗi trận khoảng 120 giây.
 - Cần thủ diễn cảnh câu được tiền hay món gì đó rồi thả vào xô. Chỉ diễn khi trong xô đã có đồ.
 - Bấm vào xô thì hiện tooltip liệt kê các thứ đã câu được. Bấm lần nữa thì nhận hết vào kho.
 - Trang thẻ của cần thủ đã mở khóa có nút xem trên đảo: mở đảo, camera bay tới thuyền câu.
-- Thẻ cần thủ mở khóa và nâng cấp như mọi thẻ khác (thẻ 1 sao cần 10 mảnh để mở). Nâng cấp chỉ tăng sản lượng câu và dung tích xô.
-- Danh sách thẻ chia ba loại: **Đô đốc**, **Tiền tuyến** (quân ra trận), **Hậu phương** (không ra trận, như các cần thủ).
+- Thẻ cần thủ mở khóa và nâng cấp như mọi thẻ khác. Nâng cấp chỉ tăng sản lượng câu và dung tích xô.
+- Danh sách thẻ chia ba loại: **Đô đốc**, **Tiền tuyến** (quân ra trận), **Hậu phương** (không ra trận, như các cần thủ và Bà Mặc Cả).
+- Mở khóa Bà Mặc Cả thì bà đứng trước quầy rương trên đảo, chốc chốc lại kỳ kèo phàn nàn giá.
 
 ### Bảng nâng cấp
 

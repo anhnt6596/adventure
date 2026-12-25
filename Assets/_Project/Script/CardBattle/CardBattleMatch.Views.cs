@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 // The battle's own camera angles, one for each part of it (CardBattleConfig). Each is seen from its own spot on the
 // field, so it holds on any map.
-public enum BattleView { Opening, Forming, Overview, Fight, BaseFalls }
+public enum BattleView { Opening, Forming, Fight, BaseFalls }
 
 public partial class CardBattleMatch
 {
@@ -12,8 +12,7 @@ public partial class CardBattleMatch
     // The spot an angle's look is counted from.
     Vector3 AnchorOf(BattleView view) => view switch
     {
-        BattleView.Forming => World.DeckFormation.Middle,
-        BattleView.Overview or BattleView.Fight => World.BridgeMiddle,
+        BattleView.Forming or BattleView.Fight => World.BridgeMiddle,
         BattleView.BaseFalls => World.EnemyBasePosition,
         _ => _openingAt,
     };
@@ -37,24 +36,38 @@ public partial class CardBattleMatch
     // Goes over to one of the battle's angles; the player may take it on the way.
     void EaseCamera(BattleView view) => _camera.Go(LookOf(view), _config.ViewOf(view));
 
-    // ...or stays, looking at a spot from that angle.
-    void HoldCamera(BattleView view, Vector3 at, float time = BattleCamera.GoTime) => _camera.Hold(at, _config.ViewOf(view), time);
-
-    // Stays on the admiral in his chair, seen from ahead and a little to the side, in the upper part of the picture: what
-    // is written goes under him.
-    void FaceAdmiral()
+    // Drawing up is seen from one spot with both sides in the picture, where the camera stays.
+    void ShowField()
     {
-        const float Pitch = 24f, Aside = 140f, Distance = 9f, Above = 0.45f;   // Above: of the way from the middle of the picture to its top
+#if UNITY_EDITOR
+        if (DebugTurning) { EaseCamera(BattleView.Forming); return; }
+#endif
+        HoldCamera(BattleView.Forming, LookOf(BattleView.Forming));
+    }
+
+    // ...or stays, looking at a spot from that angle.
+    void HoldCamera(BattleView view, Vector3 at) => _camera.Hold(at, _config.ViewOf(view));
+
+    // Stays on the admiral in his chair, seen from ahead and a little to the side. above: where the middle of him is, of the
+    // way from the middle of the picture to its top.
+    void FaceAdmiral(float time, float above = 0f)
+    {
+        const float Pitch = 24f, Aside = 140f, Away = 8.7f;   // Away: from him to the camera, along its look
         var admiral = World.Ship != null ? World.Ship.Officer(AdmiralFigure.NameOf(Collection.Admiral)) : null;
         if (admiral == null) return;
         float yaw = Quaternion.LookRotation(Ways().ahead).eulerAngles.y - Aside;
-        Vector3 at = admiral.transform.position, way = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
-        // The camera looks at a spot on the ground: the one past him by his height, and back toward it by what lifts him.
-        float up = Above * Distance * Mathf.Tan(_config.cameraFov * 0.5f * Mathf.Deg2Rad);
-        at += way * (at.y / Mathf.Tan(Pitch * Mathf.Deg2Rad) - up / Mathf.Sin(Pitch * Mathf.Deg2Rad));
+        Vector3 at = admiral.Middle, way = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+        // The camera looks at a spot on the ground: the one the line through him comes down on, and back toward it by what
+        // lifts him, from as much farther off.
+        float sin = Mathf.Sin(Pitch * Mathf.Deg2Rad), tan = Mathf.Tan(Pitch * Mathf.Deg2Rad);
+        float back = above * Away * Mathf.Tan(_config.cameraFov * 0.5f * Mathf.Deg2Rad) / sin;
+        float distance = Away + at.y / sin - back * Mathf.Cos(Pitch * Mathf.Deg2Rad);
         // The ship lies off the map.
-        _camera.Hold(at, new CameraView { pitch = Pitch, yaw = yaw, distance = Distance }, pastEdge: true);
+        _camera.Hold(at + way * (at.y / tan - back), new CameraView { pitch = Pitch, yaw = yaw, distance = distance }, time, pastEdge: true);
     }
+
+    // What the results are written on lies over the middle of the picture: he moves up out of it.
+    public void RaiseAdmiral() => FaceAdmiral(BattleCamera.GoTime, 0.6f);
 
 #if UNITY_EDITOR
     // For the window that sets the angles (DogvsCat/Cheats/Camera).

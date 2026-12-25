@@ -85,7 +85,9 @@ const lawn=(()=>{
 })();
 const flat=c=>new T.MeshLambertMaterial({color:c});
 const slab=(parent,c,x,y,z,w,h,d)=>{const m=new T.Mesh(shapes.cube,flat(c));m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=m.receiveShadow=true;parent.add(m);return m};
-const shapes={cube:new T.BoxGeometry(),sphere:new T.SphereGeometry(.5,20,14),cylinder:new T.CylinderGeometry(.5,.5,2,48)};
+const shapes={cube:new T.BoxGeometry(),sphere:new T.SphereGeometry(.5,20,14),cylinder:new T.CylinderGeometry(.5,.5,2,48),
+ octagon:new T.CylinderGeometry(.5/Math.cos(Math.PI/8),.5/Math.cos(Math.PI/8),1,8,1,false,Math.PI/8).toNonIndexed()};
+shapes.octagon.computeVertexNormals();
 // What gets hit: a straw post.
 const dummy=new T.Group();stage.add(dummy);
 slab(dummy,0x8a5a34,0,.06,0,.05,.12,.05);slab(dummy,0xe2c069,0,.27,0,.15,.3,.13);slab(dummy,0xc4453b,0,.27,0,.155,.05,.135);
@@ -115,14 +117,18 @@ const jellied=(c,a)=>{
 };
 let atlas;
 // A box showing cells of the props' picture; a face with none is not drawn (BlockFigure.AtlasMesh).
-const Cells={bucketSide:[0,0],bucketFront:[1,0],bucketBack:[2,0],bucketTop:[3,0],lidFace:[0,1],lidEdge:[1,1],crateSide:[2,1],crateTop:[3,1]};
+const Cells=window.TROOP_ATLAS_CELLS;
 function painted(faces){
  if(!atlas){const t=new T.TextureLoader().load(window.TROOP_ATLAS);t.colorSpace=T.SRGBColorSpace;t.magFilter=T.NearestFilter;atlas=new T.MeshLambertMaterial({map:t})}
  const g=new T.BoxGeometry(),uv=g.attributes.uv,n=faces.split('|'),index=[];
  [n[0],n[1],n[2],n[3],n[5],n[4]].forEach((name,f)=>{   // front and back change places with z
   if(!name)return;
-  const [cx,cy]=Cells[name];
-  for(let i=f*4;i<f*4+4;i++)uv.setXY(i,(cx+.016+uv.getX(i)*.968)/4,1-(cy+1-.016-uv.getY(i)*.968)/4);
+  // Unity's u and v, seen in this mirrored space: the sides run the other way across, top and bottom the other way up.
+  const [cx,cy,across=1,down=1]=Cells[name],side=f!==2&&f!==3,in_=.5/256;
+  for(let i=f*4;i<f*4+4;i++){
+   const u=side?1-uv.getX(i):uv.getX(i),v=side?uv.getY(i):1-uv.getY(i);
+   uv.setXY(i,cx/8+in_+u*(across/8-2*in_),1-(cy+down)/8+in_+v*(down/8-2*in_));
+  }
   for(let i=f*6;i<f*6+6;i++)index.push(g.index.getX(i));
  });
  g.setIndex(index);return g;

@@ -100,9 +100,7 @@ sealed class Frog : KeyedMoves
     bool Die(float age)
     {
         if (_prey != null) UnityEngine.Object.Destroy(_prey.gameObject);
-        PlayOut(_die);
-        if (age > LiesFor) F.Fade = Mathf.Clamp01(1f - (age - LiesFor) / Fades);
-        return age >= LiesFor + Fades;
+        return PlayOut(_die, age, LiesFor, Fades);
     }
 
     // Squat, spring, land. Its feet stay put while it squats: all the ground is covered in the air.

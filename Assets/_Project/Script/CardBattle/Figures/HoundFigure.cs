@@ -33,6 +33,7 @@ public sealed class HoundFigure : MonoBehaviour
     float _pace = 1f;
     public bool Still { get; set; }        // held as it is
     public bool Biting => _bite < .7f;
+    public float BiteRate { get; set; } = 1f;
     // How far ahead of its middle its nose is, at scale 1: standing, and where a full leap's bite lands.
     const float Nose = 1.05f, Leap = 1.76f;
     float _short;   // how much short of a full leap this bite falls
@@ -115,7 +116,7 @@ public sealed class HoundFigure : MonoBehaviour
     {
         if (Still || !_visual.activeSelf) return;
         _time += Time.deltaTime * Mathf.Lerp(1f, _pace, _stride);
-        _bite += Time.deltaTime;
+        _bite += Time.deltaTime * BiteRate;
         _stride = Mathf.MoveTowards(_stride, Running ? 1f : 0f, Time.deltaTime * 9f);
         Pose();
     }

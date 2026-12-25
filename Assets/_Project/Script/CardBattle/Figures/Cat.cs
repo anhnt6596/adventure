@@ -124,30 +124,6 @@ public static class Cat
         f.LieLift = 0.18f;   // its head, deeper than its body, a little into the ground
     }
 
-    static readonly Color Stock = new Color(0.55f, 0.36f, 0.2f);
-    static readonly Color Limbs = new Color(0.35f, 0.22f, 0.12f);
-
-    // The melee cat with a crossbow levelled in its right paw in place of the stick, as the crossbow dog holds one.
-    public static void BuildCrossbow(BlockFigure f)
-    {
-        f.Frame(legs: Fur, feet: White, torso: Shirt, sleeves: Shirt, paws: White);
-        f.Holding = BlockFigure.Hold.Crossbow;
-        var bow = f.Pivot("Crossbow", f.ArmR, new Vector3(0f, -0.2f, 0f));
-        f.Box(bow, new Vector3(0f, -0.15f, 0f), new Vector3(0.09f, 0.42f, 0.12f), Stock);
-        f.Box(bow, new Vector3(0f, -0.33f, 0f), new Vector3(0.5f, 0.06f, 0.07f), Limbs);
-        f.Muzzle = f.Pivot("Muzzle", bow, new Vector3(0f, -0.37f, 0f));
-
-        f.Tail = f.Pivot("Tail", f.Torso, new Vector3(0f, 0.06f, -0.13f));
-        f.Box(f.Tail, new Vector3(0f, 0f, -0.08f), new Vector3(0.06f, 0.06f, 0.16f), Fur);
-        f.Box(f.Tail, new Vector3(0f, 0.1f, -0.15f), new Vector3(0.06f, 0.2f, 0.06f), Fur);
-
-        f.Head = f.Pivot("Head", f.Torso, new Vector3(0f, f.Neck, 0f));
-        f.Box(f.Head, new Vector3(0f, 0.18f, 0.01f), new Vector3(0.46f, 0.36f, 0.38f), Fur);
-        Face(f, f.Head, Eye, White);
-        Ear(f, f.Head, -1f, Fur);
-        Ear(f, f.Head, 1f, Fur);
-    }
-
     public static void BuildGuardian(BlockFigure f)
     {
         f.Frame(legs: Ginger, feet: BellyCream, torso: Ginger, sleeves: Ginger, paws: BellyCream, girth: TomGirth);

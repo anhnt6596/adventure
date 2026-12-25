@@ -25,9 +25,12 @@ public class DailyCheatWindow : EditorWindow
         EditorGUILayout.LabelField("Daily login", EditorStyles.boldLabel);
         EditorGUILayout.LabelField($"Day {cards.LoginDay + 1}, featuring {cards.LoginCard}, " +
                                    (cards.LoginReady ? "today not claimed" : "today claimed"));
+        if (!cards.LoginOpen) EditorGUILayout.HelpBox("Opens at a higher player level (Cheats/Cards gives XP).", MessageType.Info);
+        EditorGUI.BeginDisabledGroup(!cards.LoginOpen);
         if (GUILayout.Button("Next day", GUILayout.Height(28))) cards.DebugLoginDays(1);
         if (GUILayout.Button("Skip 7 days", GUILayout.Height(28))) cards.DebugLoginDays(7);
         if (GUILayout.Button("New cycle", GUILayout.Height(28))) cards.DebugLoginNewCycle();
+        EditorGUI.EndDisabledGroup();
 
         EditorGUILayout.Space();
         EditorGUILayout.LabelField("Lucky wheel", EditorStyles.boldLabel);

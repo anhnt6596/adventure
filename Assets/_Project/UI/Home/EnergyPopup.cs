@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 public sealed class EnergyPopup : VisualElement
 {
     readonly CardCollection _cards;
-    readonly Label _held, _gems, _note, _status, _adLabel, _cost;
+    readonly Label _held, _gems, _status, _adLabel, _cost;
     readonly Button _buy, _ad, _close;
     readonly Label[] _prices;
     bool _waiting;
@@ -29,7 +29,7 @@ public sealed class EnergyPopup : VisualElement
 
         var options = Part(body, "refill-options");
         var left = Option(options, false, L.Text("refill.reward", cards.RefillAdReward));
-        _note = TextPart(left, "refill-note");
+        left.AddToClassList("refill-option--ad");
         _ad = Kit.Button("", Kit.Role.Green, Kit.Size.Medium, () => RefillForAd().Forget());
         _ad.AddToClassList("refill-ad");
         Part(_ad, "refill-play");
@@ -134,8 +134,7 @@ public sealed class EnergyPopup : VisualElement
         int ads = _cards.RefillAdsLeft;
         _held.text = $"{held} / {_cards.EnergyMax}";
         _gems.text = _cards.Gems.ToString("N0");
-        _note.text = L.Text("refill.left", ads, _cards.RefillAdsDaily);
-        _adLabel.text = L.Text(ads > 0 ? "refill.watch" : "refill.empty");
+        _adLabel.text = $"{L.Text("refill.watch")} {ads}/{_cards.RefillAdsDaily}";
         _cost.text = price.ToString();
         int tier = _cards.RefillTier;
         for (int i = 0; i < _prices.Length; i++)
@@ -143,7 +142,7 @@ public sealed class EnergyPopup : VisualElement
         _buy.SetEnabled(!_waiting && !full && tier >= 0 && price >= 0 && _cards.Gems >= price);
         _ad.SetEnabled(!_waiting && !full && ads > 0);
         _status.text = full ? L.Text("refill.full") : price > _cards.Gems
-            ? L.Text("refill.need", price - _cards.Gems) : L.Text("refill.reset");
+            ? L.Text("refill.need", price - _cards.Gems) : Kit.ResetsIn();
     }
 
     async UniTaskVoid RefillForAd()

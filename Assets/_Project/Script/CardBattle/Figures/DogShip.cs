@@ -452,9 +452,10 @@ public partial class DogShip : MonoBehaviour
     }
 
     // From the foot of the ramp up over the fore deck and along the port side, past the keep, to the stern: in the world.
+    const float Aside = 0.49f;   // between the troops' squares and the ramp's edge
     public Vector3[] WayAft => System.Array.ConvertAll(new[]
     {
-        new Vector3(0f, Deck, Bow - RampLength), new Vector3(0f, Deck, Bow + ForeDeckBowGap),
+        new Vector3(-Aside, Deck, Bow - RampLength), new Vector3(-Aside, Deck, Bow + ForeDeckBowGap),
         NavigatorWay[3], NavigatorWay[4]
     }, p => _root.TransformPoint(p));
 

@@ -26,11 +26,11 @@ public partial class HomeView
         ShowBucket();
     }
 
-    // The island, the camera going to the boat.
-    internal void VisitFisher()
+    // The island, the camera going to where the card is at work there.
+    internal void Visit(CardDef card)
     {
         Show(Page.Battle);
-        if (_dogIsland) _dogIsland.Focus(DogIsland.Building.Fishing);
+        if (_dogIsland) _dogIsland.Focus(card.kind == CardKind.Haggler ? DogIsland.Building.Chests : DogIsland.Building.Fishing);
     }
 
     void ShowBucket()

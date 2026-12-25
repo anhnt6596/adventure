@@ -27,8 +27,17 @@ public partial class HomeView
     {
         if (_preparation != null || _cards == null || _level < 0 || _level >= _config.levels.Length) return;
         int level = _level;
-        _preparation = new BattlePreparation(_cards, _config, level, edit, ClosePreparation, () => StartMatch(level), OpenEnergy);
+        _preparation = new BattlePreparation(_cards, _config, level, edit, ClosePreparation, () => StartMatch(level), OpenEnergy, OpenCoins);
         Open(_preparation);
+    }
+
+    // Straight to getting ready for a level, from wherever the home screen is.
+    internal void PrepareFor(int level)
+    {
+        if (_cards == null || !_cards.LevelOpen(level)) return;
+        ClosePreparation();
+        _level = level;
+        OpenPreparation();
     }
 
     void ClosePreparation()
@@ -43,7 +52,7 @@ sealed partial class BattlePreparation : VisualElement
     readonly CardCollection _cards;
     readonly CardBattleConfig _config;
     readonly int _level;
-    readonly Action _close, _play, _energy;
+    readonly Action _close, _play, _energy, _coins;
     readonly VisualElement _canvas;
     readonly List<VisualElement> _targets = new();
     static readonly Seat[] Seats = { Seat.Left, Seat.Commander, Seat.Right };
@@ -54,7 +63,7 @@ sealed partial class BattlePreparation : VisualElement
     public Button PlayButton { get; private set; }
 
     public BattlePreparation(CardCollection cards, CardBattleConfig config, int level, bool edit,
-        Action close, Action play, Action energy)
+        Action close, Action play, Action energy, Action coins)
     {
         _cards = cards;
         _config = config;
@@ -63,6 +72,7 @@ sealed partial class BattlePreparation : VisualElement
         _close = close;
         _play = play;
         _energy = energy;
+        _coins = coins;
         styleSheets.Add(Kit.Style("Preparation"));
         AddToClassList("kit");
         AddToClassList("prep");
@@ -82,7 +92,7 @@ sealed partial class BattlePreparation : VisualElement
             if (_targets.Count == 0) return;
             float angle = Mathf.Sin(Time.unscaledTime * 11) * 1.35f;
             foreach (var target in _targets) target.style.rotate = new Rotate(new Angle(angle));
-        }).Every(24);
+        }).Every(Kit.EachFrame);
         Refresh();
     }
 
@@ -279,7 +289,11 @@ sealed partial class BattlePreparation : VisualElement
                     _cards.Swap(index, incoming);
                 }
                 else if (card != null) _cards.ToggleDeck(card.id);
-                else if (index == _cards.DeckSize && _cards.CanOpenSlot()) _cards.OpenSlot();
+                else if (index == _cards.DeckSize && _cards.NextSlot(out var place) && place.level <= _cards.PlayerLevel)
+                {
+                    if (_cards.CanOpenSlot()) _cards.OpenSlot();
+                    else _coins();
+                }
             });
             var slot = Box(cell, "pr-slot");
             if (card != null)

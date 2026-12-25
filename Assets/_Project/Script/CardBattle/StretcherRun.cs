@@ -2,7 +2,9 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // The fallen taken off between two rounds, up the ramp, over the fore deck and aft past the keep: two sailors run with
-// the first on a stretcher, and there is only the one stretcher, so each of the others is dragged along by a leg.
+// the first on a stretcher, and there is only the one stretcher, so each of the others is dragged along by a leg. They
+// keep to the side, clear of the squares, for the next round is being drawn up meanwhile. It is gone once they are.
+[DefaultExecutionOrder(100)]   // after the figures have posed themselves, or each would turn the hurt one back upright
 public sealed class StretcherRun : MonoBehaviour
 {
     const float Pace = 2.8f;          // world units a second
@@ -83,7 +85,6 @@ public sealed class StretcherRun : MonoBehaviour
 
     BlockFigure Sailor() => BlockFigure.Create(TroopFigure.PlainDog, Spot(), ModelScales.Of(TroopFigure.PlainDog));
 
-    // After the figures have posed themselves.
     void LateUpdate()
     {
         _gone += Pace * Time.deltaTime;
@@ -103,6 +104,7 @@ public sealed class StretcherRun : MonoBehaviour
                 one.Fade = shown;
             }
         }
+        if (Done) Destroy(gameObject);
     }
 
     float Shown(float at) => Mathf.Clamp01((_length - at) / FadeOver);
@@ -112,8 +114,8 @@ public sealed class StretcherRun : MonoBehaviour
         Walk(party.Rear, at - Apart);
         Arms(party.Lead, 28f);
         Arms(party.Rear, -28f);
-        float bob = 0.015f * Mathf.Sin(at * 9f);
-        Vector3 front = On(at, out _) + Vector3.up * (HandsUp + bob), back = On(at - Apart, out _) + Vector3.up * (HandsUp - bob);
+        Vector3 up = Vector3.up * (HandsUp + 0.008f * Mathf.Sin(at * 5f));
+        Vector3 front = On(at, out _) + up, back = On(at - Apart, out _) + up;
         Vector3 along = (front - back).normalized, middle = (front + back) * 0.5f;
         party.Stretcher.SetPositionAndRotation(middle, Quaternion.LookRotation(along));
         Vector3 lift = Vector3.up * (party.Hurt.LieLift * party.Height + 0.01f);
@@ -127,7 +129,7 @@ public sealed class StretcherRun : MonoBehaviour
     void Drag(Party party, float at)
     {
         if (party.Lead.ArmR != null) party.Lead.ArmR.localRotation = Quaternion.Euler(48f, 0f, 0f);
-        float bump = 0.04f * Mathf.Abs(Mathf.Sin(at * 7f));
+        float bump = 0.01f * (1f + Mathf.Sin(at * 5f));
         Vector3 feet = On(at - LegBehind, out _) + Vector3.up * LegUp;
         Vector3 head = On(at - LegBehind - party.Height, out _) + Vector3.up * (0.2f * party.Height + bump);
         Lie(party.Hurt, feet, (head - feet).normalized);

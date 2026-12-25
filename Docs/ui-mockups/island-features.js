@@ -153,6 +153,10 @@ function islandFeatures(T,host,canvas,camera,world,landmarks,{hit:gemAt,earn},pl
         <button class="x" data-close aria-label="Đóng">✕</button></section>`);
       panel.querySelector('.watch').onclick=playAd;
     },
+    market(){
+      show('dialog',`<section role="dialog" aria-label="Đổi Xu Cún"><h2>Đổi Xu Cún</h2>
+        <button class="x" data-close aria-label="Đóng">✕</button></section>`);
+    },
     // Placeholder: the map is not designed yet.
     lookout(){
       show('dialog',`<section role="dialog" aria-label="Bản đồ"><h2>Bản đồ</h2>

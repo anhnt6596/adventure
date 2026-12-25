@@ -59,6 +59,7 @@ public partial class CardBattleHUD
         _root.pickingMode = PickingMode.Position;
         _root.AddToClassList(won ? "victory" : "defeat");
         _root.EnableInClassList("retreat", retreat);   // over the ship and her admiral, still there
+        if (retreat) _match.RaiseAdmiral();
         if (!retreat)
         {
             Part(_root, "result-light").style.backgroundImage = Kit.Glow;
@@ -91,7 +92,7 @@ public partial class CardBattleHUD
         else if (!won && !retreat)
         {
             var boat = Part(_endScreen, "adrift");
-            boat.schedule.Execute(() => boat.style.translate = new Translate(0, 9 * Mathf.Sin(Time.unscaledTime * 2))).Every(32);
+            boat.schedule.Execute(() => boat.style.translate = new Translate(0, 9 * Mathf.Sin(Time.unscaledTime * 2))).Every(Kit.EachFrame);
         }
 
         string title = _match.Intro ? L.Text("hud.intro")
@@ -138,7 +139,7 @@ public partial class CardBattleHUD
         held.schedule.Execute(Refresh).Every(500);
     }
 
-    enum Destination { Home, Replay, Shop, Deck }
+    enum Destination { Home, Replay, Deck }
 
     void Leave(Destination destination)
     {
@@ -150,7 +151,6 @@ public partial class CardBattleHUD
         }
         _leaving = true;
         if (destination == Destination.Replay) _replayLevel = _match.LevelIndex;
-        if (destination == Destination.Shop) HomeView.RequestShopOnReturn();
         if (destination == Destination.Deck) HomeView.RequestDeckOnReturn();
         _match.Restart();
     }
@@ -179,11 +179,9 @@ public partial class CardBattleHUD
         if (_match.DogCoinsWon > 0) Give(RewardSlot.Coins(_match.DogCoinsWon));
         if (_match.GemsWon > 0) Give(RewardSlot.Gems(_match.GemsWon));
         if (_match.XpWon > 0) Give(RewardSlot.Xp(_match.XpWon));
-        if (_match.GrantedChest != null)
-            Give(RewardSlot.Of(new Prize { kind = PrizeKind.Chest, chest = _match.GrantedChest.id, amount = 1 }, _config));
         var gift = _config.deck.FirstOrDefault(c => c != null && c.id == _match.GrantedCard);
         if (gift != null) Give(RewardSlot.Of(gift));
-        foreach (var (prize, card) in _match.FirstWinPrizes) Give(RewardSlot.Of(prize, _config, card, _match.Collection));
+        foreach (var prize in _match.PrizesWon) Give(RewardSlot.Of(prize, _config, prize.card, _match.Collection));
         foreach (var group in _match.ItemsWon.GroupBy(id => id))
             if (_match.Collection.Item(group.Key) is ItemDef item) Give(RewardSlot.Of(item, group.Count()));
     }
@@ -213,18 +211,15 @@ public partial class CardBattleHUD
             TipKind.RankUp => ("hud.tip.rank", "cards.rankUp"),
             TipKind.Craft => ("hud.tip.craft", "hud.craft"),
             TipKind.LevelUp => ("hud.tip.level", "cards.levelUp"),
-            TipKind.Deck => ("hud.tip.deck", "cards.editDeck"),
-            _ => ("hud.tip.chest", "shop.open")
+            _ => ("hud.tip.deck", "cards.editDeck")
         };
-        if (tip.Card != null) Part(panel, "tip-picture").style.backgroundImage = CardPortrait.For(tip.Card);
-        else Part(panel, "tip-chest").AddToClassList("icon--menu-chest");
+        Part(panel, "tip-picture").style.backgroundImage = CardPortrait.For(tip.Card);
         var words = Part(panel, "tip-words");
-        if (tip.Card != null) Caption(words, CardFace.NameOf(tip.Card), "tip-name");
+        Caption(words, CardFace.NameOf(tip.Card), "tip-name");
         Caption(words, L.Text(why), "tip-why");
         var go = Kit.Button(L.Text(action), Kit.Role.Blue, Kit.Size.Large, () =>
         {
-            if (tip.Kind == TipKind.Chest) Leave(Destination.Shop);
-            else if (tip.Kind == TipKind.Deck) Leave(Destination.Deck);
+            if (tip.Kind == TipKind.Deck) Leave(Destination.Deck);
             else _ui.Show<CardPopup>()?.Bind(tip.Card, cards, _config,
                 deck.Contains(tip.Card) ? deck : new System.Collections.Generic.List<CardDef> { tip.Card }, tip.Kind);
         });

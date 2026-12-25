@@ -87,7 +87,7 @@ One slot for every kind of reward: Dog Coin, gems, card shards, items, chests, e
 screen that lists rewards uses this slot (results, battle preparation, chests, daily gifts, level up), never its own.
 
 - **Shape**: a rounded square with a dark outline and a darker strip along the bottom, the picture in the middle.
-- **Color**: one for each kind of reward: gold for Dog Coin, blue for gems, green for XP and gear, purple for chests.
+- **Color**: one for each kind of reward: gold for Dog Coin, blue for gems, green for XP and gear, purple for chests, teal for energy.
 - **Card shards**: a frame in the card's grade color, filled by the middle square of the card's picture. Never the whole
   card: that is only for a card given outright.
 - **Count**: white text with a dark outline, across the bottom edge of the slot, in the middle.
@@ -136,6 +136,12 @@ full-screen level-up popup).
 - **Dimmer**: a full-screen layer behind the popup, dark navy (rgb 22,24,44) at 86% opacity.
 - **Close button**: the reward popup has none. A popup that has one uses a red button with a white X.
 
+## Daily turns
+
+Anything limited to so many times a day (chests, ads) says it on its own button, in as few words as it can: the action
+and the turns left, "Mở 5/5". No line of text beside it. With none left the time to the reset shows instead, "Làm mới sau
+05:12:33". Where marks already count the turns (free gems), the button is the action alone.
+
 ## Energy refill
 
 See [V2 energy preview](../UI_HUB_V2.html#energy). Open from the energy plus or when Replay needs
@@ -183,7 +189,7 @@ A full-screen popup. Mockup: the second part of `ui-mockups/popup.html`.
 - **Background**: belongs to the popup itself, not to the popup system's dimmer. It is a dark full-screen layer
   that the popup fades in first.
 - **Layout**: no frame. From the top: "LÊN CẤP!", then the new level number alone and very large (no frame
-  around it, no second "cấp" label), then one row of reward slots. "LÊN CẤP!" and the number sit a little higher
+  around it, no second "cấp" label), then one row of reward slots: energy, gems and Dog Coin. At a level where the ship carries one more troop, a line of text under the row says so. A level gives nothing else. "LÊN CẤP!" and the number sit a little higher
   than the reward row. The OK button is anchored to the bottom of the screen.
 - **Confetti**: colored paper pieces burst up from behind the number, spread to both sides and fall off the
   screen. They slow down after the burst, then fall under gravity, swaying and flipping like paper, each at its own speed. They sit above the background and below the text, rewards and button. They play once.
@@ -255,8 +261,7 @@ flags are unlocked (shop, achievements, events) is not decided.
 [V2 preview](../UI_HUB_V2.html#wheel). The lobby wheel opens a full-screen view with equal-sized
 prize sectors. Keep reward weights internal. Omit the odds button, percentages and probability tooltips.
 Show only the free spin action first. After that, the same button shows the video icon and remaining
-ad spins (5/5 down to 0/5). Spend a turn only after a completed ad. Show the local midnight countdown
-only when all turns are spent. The collection saves the reward before animation. Claim dismisses the result.
+ad spins (see Daily turns). Spend a turn only after a completed ad. The collection saves the reward before animation. Claim dismisses the result.
 
 ## Menu
 
@@ -275,8 +280,10 @@ Mockup: `ui-mockups/menu.html`. Decided.
   - tapping outside the ring closes the popup; inside it only the buttons do anything.
 - **Opening animation**: the band grows in, all buttons pop out from the center together, and the bone spins in
   while scaling up. The bone stops spinning when the buttons finish (0.35 s), and it stops lying horizontal.
-- **Ring layout**: Cards at the top, Quests at lower right and Achievements at lower left.
-  Reserve the three alternating positions as empty, non-interactive circles without labels or badges.
+- **Ring layout**: Cards at the top, the Bag at the bottom, Quests at lower right and Achievements at lower left.
+  Reserve the two positions left as empty, non-interactive circles without labels or badges.
+- **Bag**: a popup listing the items held, each with its icon, name and count, the lowest color first. A tap on one
+  shows where it is found.
 - **Icons**: V2 uses SVGs in `ui-mockups/icons/menu-*.svg`.
 - **Back button**: every full-screen page has a back button glued to the bottom-right corner of the screen, with
   only its top-left corner rounded. It is the page's close button: it returns to the previous screen. Its icon is a
@@ -402,7 +409,7 @@ Mockup: `ui-mockups/deck.html`. See [pre-battle selection](../UI_HUB_V2.html#pre
 Approved designs in [Card celebrations](../UI_HUB.html#celebrations) and [Battle results](../UI_HUB.html#results).
 The HTML previews are the visual reference for all five states.
 
-- Results list only what the battle gave. Player level gifts appear only in the lobby's level-up popup.
+- Results list only what the battle gave. The energy of a new player level appears only in the lobby's level-up popup.
 - Card ranks use round gold dots. Show only the earned dots. Unlock reveals the portrait, type, name and starting rank.
   Rank Up adds one glowing dot to the existing row.
 - Promotion keeps a single card centered. Light travels upward across the frame, replacing the previous
@@ -461,7 +468,8 @@ Mockup: `ui-mockups/card-detail.html`. Decided. Opened by tapping a card.
     exceed player level". "Max level" is only for the game's real cap.
   - **Gear tab**: 4 item slots, the item icon filling the slot. An item not yet in: the slot is
     covered by a dark veil with, centered on it, a flat light "+" and EQUIP when the player has it, or a flat light
-    arrow and FIND when not. Tap EQUIP to put it in. No auto-equip button. With all 4 in, a PROMOTE button appears
+    arrow and FIND when not. FIND shows the item and the two furthest stages open that drop it, as circles; a tap on a
+    circle raises a small "Battle" over it, which opens the preparation for that stage. Tap EQUIP to put it in. No auto-equip button. With all 4 in, a PROMOTE button appears
     at the bottom.
 - **RANK UP and PROMOTE** use the Invite button (see Buttons).
 

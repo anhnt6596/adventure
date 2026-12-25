@@ -19,7 +19,8 @@ public class ThrownAxe : MonoBehaviour
     Component _owner;
     IDamageable _building;
     Vector3 _from, _way;
-    float _length, _speed, _damage, _scale, _gone, _lift, _aimAt, _turns, _fading;
+    float _length, _speed, _scale, _gone, _lift, _aimAt, _turns, _fading;
+    Blow _damage;
     int _team;
 
     public bool Lies => _gone >= _length;
@@ -27,7 +28,7 @@ public class ThrownAxe : MonoBehaviour
 
     // length: how far it goes over the ground from there. A building stops it short, so one it was aimed at takes the blow as
     // it comes down. look is a kept delegate, the same one each time, its middle the end that sticks.
-    public static ThrownAxe Launch(Vector3 from, Vector3 way, float length, IDamageable at, bool building, float speed, float damage,
+    public static ThrownAxe Launch(Vector3 from, Vector3 way, float length, IDamageable at, bool building, float speed, Blow damage,
                                    int team, Component owner, Action<Transform> look, float scale)
     {
         var a = Pool.Take(out bool fresh, look);

@@ -8,6 +8,7 @@ Shader "Game/BlockClear"
         _Smoothness ("Smoothness", Range(0, 1)) = 0.2
         _Metallic ("Metallic", Range(0, 1)) = 0
         _Fade ("Fade", Range(0, 1)) = 1
+        _Flash ("Flash", Range(0, 1)) = 0
     }
 
     SubShader
@@ -22,6 +23,7 @@ Shader "Game/BlockClear"
             half _Smoothness;
             half _Metallic;
             half _Fade;
+            half _Flash;
         CBUFFER_END
 
         struct Attributes
@@ -33,7 +35,7 @@ Shader "Game/BlockClear"
 
         half3 Albedo(Attributes input)
         {
-            return GameAuthoredColor(_BaseColor.rgb);
+            return lerp(GameAuthoredColor(_BaseColor.rgb), half3(1, 1, 1), _Flash);
         }
 
         #define GAME_SMOOTHNESS _Smoothness

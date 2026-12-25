@@ -68,13 +68,27 @@ public class AttackRunner
     // Times its damage its blows and shots do.
     public float Power { get; set; } = 1f;
 
+    // How often an ordinary blow is a critical one, and how many times its damage that does. Each blow is rolled for as it
+    // lands or its shot goes.
+    public float CritChance { get; set; }
+    public float CritDamage { get; set; } = 1f;
+    // The ordinary blow it is striking.
+    public Blow Blow => new Blow(_damage * Power * (_critical ? CritDamage : 1f), _critical);
+    bool _critical;
+    // The next ordinary blow is a critical one for sure.
+    public bool SureCritical { get; set; }
+
+    // Times its own pace it goes through a swing and the rest after it, the one under way too. Its body is to play its
+    // swing at the same rate (BlockFigure.SwingRate): the seconds a wind-up is given are those at its own pace.
+    public float Speed { get; set; } = 1f;
+
     // Between two shots of a volley.
     public bool MidVolley => _shot > 0;
 
     // An ordinary blow came down, or shot went, with its target still there.
     public event Action Landed;
 
-    // The next blow is a special one, with a wind-up of its own. land is given what it was aimed at, null when that is
+    // The next blow is a special one, with a wind-up of its own, and does not wait out the rest after the last. land is given what it was aimed at, null when that is
     // gone, and answers whether the blow hit anything: until one does, the next is special again.
     Func<IDamageable, bool> _special;
     float _specialWindup;
@@ -86,7 +100,7 @@ public class AttackRunner
         _special = land;
     }
 
-    public AttackRunner(AttackTiming timing, float damage, float interval, Color color, object source,
+    public AttackRunner(AttackTiming timing, float damage, float attackSpeed, Color color, object source,
                         Transform owner, Func<Vector3> muzzle, ISwingView visual = null, Action<IDamageable> fire = null,
                         int burst = 1, float burstGap = 0f)
     {
@@ -95,7 +109,7 @@ public class AttackRunner
         _fire = fire;   // in place of the plain shot or blow, e.g. a lobbed shell
         _timing = timing;
         _damage = damage;
-        _interval = interval;
+        _interval = 1f / attackSpeed;
         _color = color;
         _source = source;
         _owner = owner;
@@ -121,6 +135,7 @@ public class AttackRunner
     // Call every frame with the attacker's current choice of target and whether it is in reach.
     public void Tick(IDamageable target, bool inReach, float dt)
     {
+        dt *= Speed;
         _cooldown -= dt;
 
         if (Swinging)
@@ -135,7 +150,7 @@ public class AttackRunner
             _shot = 0;
             return;
         }
-        if (_cooldown > 0f) return;
+        if (_cooldown > 0f && _special == null) return;
 
         Swinging = true;
         _swingTarget = target;
@@ -170,14 +185,16 @@ public class AttackRunner
             return;
         }
         if (!there) return;
+        _critical = SureCritical || CritChance > 0f && UnityEngine.Random.value < CritChance;
+        SureCritical = false;
         Landed?.Invoke();
         if (_fire != null) { _fire(target); return; }
         if (_timing.projectileSpeed > 0f)
         {
-            BattleShot.Launch(_muzzle(), target, _timing.projectileSpeed, _damage * Power, _color, _source);
+            BattleShot.Launch(_muzzle(), target, _timing.projectileSpeed, Blow, _color, _source);
             return;
         }
-        Harm.Deal(target, _damage * Power, _source);
+        Harm.Deal(target, Blow, _source);
     }
 
     Vector3 Toward(IDamageable target)

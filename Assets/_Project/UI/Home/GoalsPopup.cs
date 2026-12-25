@@ -101,8 +101,7 @@ public sealed class GoalsPopup : VisualElement
         else if (!_achievements) Countdown();
     }
 
-    void Countdown() => _status.text = L.Text("goals.reset",
-        (_day.AddDays(1) - DateTime.Now).ToString(@"hh\:mm\:ss"));
+    void Countdown() => _status.text = Kit.ResetsIn();
 
     void Build()
     {

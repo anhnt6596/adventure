@@ -32,6 +32,13 @@ public sealed class RewardSlot : VisualElement
 
     public static RewardSlot Coins(int amount) => Of(new Prize { kind = PrizeKind.DogCoin, amount = amount }, null);
     public static RewardSlot Gems(int amount) => Of(new Prize { kind = PrizeKind.Gems, amount = amount }, null);
+    public static RewardSlot Energy(int amount)
+    {
+        var picture = new VisualElement();
+        picture.AddToClassList("icon--energy");
+        return new RewardSlot("energy", picture, L.Text("reward.energy"), amount);
+    }
+
     public static RewardSlot Xp(int amount) => new RewardSlot("xp", new Label("XP"), L.Text("prep.xp"), amount);
 
     // Shards of a card: the middle of its picture in a frame of its grade's colour. cards: whose card it is, for the
@@ -68,8 +75,10 @@ public sealed class RewardSlot : VisualElement
         return new RewardSlot("card", picture, L.Text("hud.card", CardFace.NameOf(card)), 0);
     }
 
+    // A single one goes without its number.
     public static RewardSlot Of(ItemDef item, int amount)
     {
+        if (amount == 1) amount = 0;
         string name = CardFace.ItemName(item.id, item.displayName);
         if (!CardFace.HasItemArt(item))
             return new RewardSlot("item", new Label(string.Concat(name.Split(' ').Where(w => w.Length > 0).Take(2).Select(w => w[0]))),

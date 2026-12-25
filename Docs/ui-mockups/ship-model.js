@@ -79,14 +79,16 @@ function setBar(g, a, b) {
 }
 // ---------- the small props' atlas ----------
 // Details that only hug a surface (a bucket's staves and hoops, a crate's plank lines, a lid's grip) are
-// painted here, not built from boxes (Docs/MODELS.md). One atlas for all small props: 128 x 128, a 4 x 4 grid of
-// 32-pixel cells. From the battle camera (fov 20, 30 out) a unit is about 100 pixels on a 1080-line screen, so the
-// bucket's side (0.25 units) is some 25 pixels: a 32-pixel cell is a little over one texel a pixel. A 64 atlas would
-// give 16-pixel cells, blurred at that size. Saved as Docs/ui-mockups/img/props-atlas.png for Unity.
-// Each cell by name: [column, row].
+// painted here, not built from boxes (Docs/MODELS.md). One atlas for all small props and for the prints on
+// the troops' clothes: 256 x 256, an 8 x 8 grid of 32-pixel cells. From the battle camera (fov 20, 30 out) a unit is about 100 pixels on a 1080-line screen, so the
+// bucket's side (0.25 units) is some 25 pixels: a 32-pixel cell is a little over one texel a pixel. Smaller
+// cells would be blurred at that size. node Tools/Mockup/props_atlas.mjs writes it as Unity's Art/Textures/PropsAtlas.png.
+// Each cell by name: [column, row], and how many across and down for a wide face; BlockFigure.AtlasCells has the same.
 const AtlasCells = { bucketSide: [0, 0], bucketFront: [1, 0], bucketBack: [2, 0], bucketTop: [3, 0],
-                     lidFace: [0, 1], lidEdge: [1, 1], crateSide: [2, 1], crateTop: [3, 1] };
-const AtlasSize = 128, AtlasCell = 32;
+                     lidFace: [0, 1], lidEdge: [1, 1], crateSide: [2, 1], crateTop: [3, 1],
+                     suitHips: [4, 0, 3, 1], suitPatch: [7, 0], suitChest: [4, 1, 2, 1], basketSide: [6, 1], basketTop: [7, 1],
+                     auntFace: [0, 2], auntHair: [1, 2], auntFur: [2, 2], auntLips: [3, 2], auntPale: [4, 2], suitSide: [5, 2, 2, 1] };
+const AtlasSize = 256, AtlasCell = 32;
 const srgbHex = c => '#' + c.map(v => Math.round(255 * Math.min(1, v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055))
   .toString(16).padStart(2, '0')).join('');
 function paintPropsAtlas() {
@@ -109,7 +111,54 @@ function paintPropsAtlas() {
   // The seat crate: planks across with dark lines, its rim dark at the top; its top dark boards.
   cell('crateSide', r => { r(WoodMid, 0, 0, C, C); for (const y of [10, 20]) r(WoodDark, 0, y, C, 1); r(WoodDark, 0, 0, C, 3); r(WoodDark, 0, 0, 2, C); r(WoodDark, C - 2, 0, 2, C); });
   cell('crateTop', r => { r(WoodDark, 0, 0, C, C); for (const x of [8, 16, 24]) r([0.22, 0.13, 0.07], x, 0, 1, C); });
+  paintAunt(cell);
   return cv;
+}
+// The market auntie's (HagglerDog.cs): her suit of loud flowered linen, her basket and face. In the cloth a few blooms are big
+// enough to be made out from the battle's camera; the rest crowd in between.
+function paintAunt(cell) {
+  const C = AtlasCell, Ground = [0.2, 0.03, 0.3], Hair = [0.5, 0.49, 0.5], Skin = [0.78, 0.47, 0.2], Pale = [0.95, 0.84, 0.66], Red = [0.85, 0.07, 0.05];
+  const Leaf = [0.08, 0.5, 0.16], LeafLight = [0.3, 0.72, 0.15];
+  // Petal, the petal's inside, heart.
+  const Blooms = { pink: [[1, 0.1, 0.36], [1, 0.42, 0.62], [1, 0.85, 0.15]], orange: [[1, 0.26, 0.03], [1, 0.52, 0.08], [1, 0.9, 0.45]],
+                   yellow: [[1, 0.7, 0.05], [1, 0.86, 0.3], [0.85, 0.16, 0.03]], white: [[0.95, 0.9, 0.86], [1, 0.72, 0.8], [1, 0.62, 0.05]],
+                   blue: [[0.05, 0.5, 0.78], [0.3, 0.75, 0.9], [1, 0.88, 0.3]] };
+  // leaves: x, y, length, turn in degrees. blooms: x, y, radius, turn, colour; the later over the earlier.
+  // drawn: how wide the face is against its cells, so that the blooms stay round on it.
+  const cloth = (name, w, leaves, blooms, drawn = 1) => cell(name, r => {
+    const h = C;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let col = Ground;
+      for (const [cx, cy, long, turn] of leaves) {
+        const a = turn * Math.PI / 180, dx = (x + 0.5 - cx) * drawn, dy = y + 0.5 - cy, u = dx * Math.cos(a) + dy * Math.sin(a), v = dy * Math.cos(a) - dx * Math.sin(a);
+        const wide = 0.42 * long * (1 - (u / long) ** 2);
+        if (Math.abs(u) < long && Math.abs(v) < wide) col = v < 0 ? LeafLight : Leaf;
+      }
+      for (const [cx, cy, R, turn, colour] of blooms) {
+        const dx = (x + 0.5 - cx) * drawn, dy = y + 0.5 - cy, far = Math.hypot(dx, dy) / R;
+        const edge = 0.8 + 0.2 * Math.cos(5 * (Math.atan2(dy, dx) - turn * Math.PI / 180));
+        if (far < edge) col = Blooms[colour][far < 0.3 ? 2 : far < edge * 0.62 ? 1 : 0];
+      }
+      r(col, x, y, 1, 1);
+    }
+  });
+  cloth('suitHips', C * 3, [[30, 14, 9, 30], [64, 22, 9, -40], [66, 7, 8, 20], [4, 25, 8, 60], [92, 24, 8, -30], [36, 28, 7, -10]],
+    [[34, 5, 6, 20, 'yellow'], [66, 28, 6, 0, 'white'], [33, 24, 7, 50, 'blue'], [2, 4, 7, 10, 'orange'], [94, 5, 6, 0, 'pink'], [88, 29, 6, 30, 'blue'],
+     [16, 16, 12, 15, 'pink'], [50, 14, 12, 40, 'orange'], [79, 14, 11, 0, 'yellow'], [4, 30, 6, 30, 'white']], 0.9);
+  cloth('suitChest', C * 2, [[31, 8, 8, -30], [33, 25, 8, 35], [60, 26, 8, -50], [4, 26, 7, 40]],
+    [[32, 5, 6, 0, 'white'], [5, 5, 7, 20, 'blue'], [60, 5, 7, 40, 'pink'], [32, 27, 6, 10, 'pink'], [61, 28, 6, 0, 'orange'], [3, 28, 6, 0, 'pink'],
+     [18, 17, 11, 0, 'yellow'], [47, 17, 12, 30, 'pink']]);
+  cloth('suitSide', C * 2, [[31, 14, 8, 60], [6, 26, 8, -20], [58, 7, 8, 30]],
+    [[32, 5, 6, 10, 'blue'], [33, 26, 7, 0, 'white'], [61, 27, 6, 0, 'yellow'], [3, 5, 6, 30, 'yellow'], [16, 17, 12, 20, 'orange'], [47, 14, 12, 0, 'pink']]);
+  cloth('suitPatch', C, [[6, 25, 9, -50], [26, 8, 8, 40]],
+    [[27, 5, 6, 0, 'yellow'], [4, 28, 6, 20, 'blue'], [27, 27, 6, 0, 'white'], [13, 14, 11, 10, 'pink']]);
+  cell('basketSide', r => { r(Red, 0, 0, C, C); r([1, 0.72, 0.15], 0, 11, C, 8); });
+  cell('basketTop', r => { r(Red, 0, 0, C, C); r([0.3, 0.02, 0.02], 4, 3, C - 8, C - 6); });
+  cell('auntFur', r => r(Skin, 0, 0, C, C));
+  cell('auntHair', r => r(Hair, 0, 0, C, C));
+  cell('auntPale', r => r(Pale, 0, 0, C, C));
+  cell('auntFace', r => { r(Skin, 0, 0, C, C); r(Hair, 0, 0, C, 6); });
+  cell('auntLips', r => { r(Pale, 0, 0, C, C); r([0.8, 0.05, 0.12], 4, 1, 24, 19); });
 }
 let propsAtlas = null, propsMat = null, hullBands = null;
 function atlasMaterial() {
@@ -131,8 +180,8 @@ function atlasPart(parent, center, size, faces, euler = [0, 0, 0]) {
     ['px', 'nx', 'py', 'ny', 'pz', 'nz'].forEach((f, j) => {
       const name = faces[f];
       if (!name) return;
-      const [cx, cy] = AtlasCells[name], u0 = cx * AtlasCell / AtlasSize, v1 = 1 - cy * AtlasCell / AtlasSize, s = AtlasCell / AtlasSize;
-      for (let i = 4 * j; i < 4 * j + 4; i++) uv.setXY(i, u0 + inset + uv.getX(i) * (s - 2 * inset), v1 - s + inset + uv.getY(i) * (s - 2 * inset));
+      const [cx, cy, across = 1, down = 1] = AtlasCells[name], one = AtlasCell / AtlasSize, u0 = cx * one, v1 = 1 - cy * one, w = across * one, h = down * one;
+      for (let i = 4 * j; i < 4 * j + 4; i++) uv.setXY(i, u0 + inset + uv.getX(i) * (w - 2 * inset), v1 - h + inset + uv.getY(i) * (h - 2 * inset));
       const gr = src.groups[j];
       for (let i = gr.start; i < gr.start + gr.count; i++) idx.push(src.index.array[i]);
     });

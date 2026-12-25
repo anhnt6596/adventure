@@ -85,6 +85,23 @@ public class AdmiralFigure : MonoBehaviour
         return model;
     }
 
+    // The middle of him, head to foot, in the world; what he holds left out.
+    public Vector3 Middle
+    {
+        get
+        {
+            Bounds? all = null;
+            foreach (var part in new[] { _seat, _stand, _head })
+                foreach (var r in part.GetComponentsInChildren<Renderer>())
+                {
+                    var b = all ?? r.bounds;
+                    b.Encapsulate(r.bounds);
+                    all = b;
+                }
+            return all?.center ?? transform.position;
+        }
+    }
+
     // Standing, or getting up; false: seated, or sitting down.
     public bool Standing
     {

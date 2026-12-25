@@ -18,7 +18,6 @@ public partial class CardBattleHUD : MonoBehaviour
     const float HandZoom = 96f / CardFace.Width;
     VisualElement _skill;   // the admiral's, among the cards
     Button _fight;          // a formation battle's: both sides charge
-    Button _look;           // ...and the other camera angle, while drawing up; not in the first match
     bool _handAway;
     // One to each of the hand's bar slots.
     VisualElement[] _cards = new VisualElement[0];
@@ -176,6 +175,7 @@ public partial class CardBattleHUD : MonoBehaviour
         BuildCountdown();
         BuildPause();
         _match.IsOverUi = OverUi;
+        _match.ShipFull = () => Toast("hud.full");
         var level = new LevelContext(_match, _match.LevelIndex,
             !_match.Intro && _match.Collection.LevelOpen(_match.LevelIndex + 1), FaceOf, _screen, RevealHud, RevealSkill, _fight);
         LevelScripts.Run(_match.Level.script, level, destroyCancellationToken).Forget();
@@ -282,7 +282,7 @@ public partial class CardBattleHUD : MonoBehaviour
     void AskToLeave()
     {
         var body = new VisualElement();
-        Caption(body, L.Text("hud.leaveNote"), "leave-note");
+        Caption(body, L.Text(_match.EnergySpent ? "hud.leaveSpent" : "hud.leaveNote"), "leave-note");
         var actions = Part(body, "kit-popup__actions");
         var ask = Kit.Popup(L.Text("hud.leaveTitle"), body);
         actions.Add(Kit.Button(L.Text("hud.leave"), Kit.Role.Red, Kit.Size.Large, () => Leave(Destination.Home)));
@@ -479,12 +479,6 @@ public partial class CardBattleHUD : MonoBehaviour
             _fight = Kit.Button(L.Text("lobby.battle"), Kit.Role.Green, Kit.Size.Large, _match.Fight);
             _fight.AddToClassList("hud-fight");
             _safe.Add(_fight);
-            if (!_match.Intro)
-            {
-                _look = Kit.Button(L.Text("hud.view"), Kit.Role.Blue, Kit.Size.Medium, _match.SwitchView);
-                _look.AddToClassList("hud-look");
-                _safe.Add(_look);
-            }
         }
 
         _hand = Part(_dock, "hud-hand");
@@ -580,9 +574,7 @@ public partial class CardBattleHUD : MonoBehaviour
             bool forming = _match.State == MatchState.Forming;
             if (Refused(_match.Hand.Get(slot)) && !(forming && _match.Moving))   // a troop picked up goes back to the cards
             {
-                _toast.text = L.Text(!forming ? "hud.poor" : _match.Fallen(_match.Hand.Get(slot)) ? "hud.fallen" : "hud.full");
-                _toastUntil = Time.unscaledTime + 1.2f;
-                _toast.style.display = DisplayStyle.Flex;
+                Toast(forming ? "hud.fallen" : "hud.poor");
                 return;
             }
             _pressSlot = slot;
@@ -613,8 +605,15 @@ public partial class CardBattleHUD : MonoBehaviour
         });
     }
 
-    // No meat for it, or, drawing up, no room.
-    bool Refused(CardDef card) => _match.State == MatchState.Forming ? !_match.HasRoom(card) : !_match.Economy.CanAfford(_match.CostOf(card));
+    void Toast(string key)
+    {
+        _toast.text = L.Text(key);
+        _toastUntil = Time.unscaledTime + 1.2f;
+        _toast.style.display = DisplayStyle.Flex;
+    }
+
+    // No meat for it, or, drawing up, fallen in an earlier round.
+    bool Refused(CardDef card) => _match.State == MatchState.Forming ? !_match.CanStand(card) : !_match.Economy.CanAfford(_match.CostOf(card));
 
     void ResetDrag()
     {
@@ -699,13 +698,14 @@ public partial class CardBattleHUD : MonoBehaviour
             _startedAt = -1f;
             return;
         }
-        if (!_match.Intro && _match.State == MatchState.Playing && _startedAt < 0f)
+        // No Go where the player starts the fight by hand, nor in the tutorial match.
+        bool called = !_match.Intro && !_match.Formation;
+        if (called && _match.State == MatchState.Playing && _startedAt < 0f)
         {
             _startedAt = Time.unscaledTime;
             _countdown.text = L.Text("battle.go");
         }
-        // The tutorial match starts with no Ready or Go.
-        bool start = !_match.Intro && _match.State == MatchState.Playing && Time.unscaledTime - _startedAt < StartShown;
+        bool start = called && _match.State == MatchState.Playing && Time.unscaledTime - _startedAt < StartShown;
         float since = Time.unscaledTime - _startedAt;
         _countdown.style.scale = new Scale(Vector3.one * Mathf.Lerp(1.5f, 1f, Mathf.Clamp01(since * 5f)));
         _countdown.style.display = start ? DisplayStyle.Flex : DisplayStyle.None;
@@ -746,7 +746,7 @@ public partial class CardBattleHUD : MonoBehaviour
         {
             _handAway = true;
             SlideHand(away: true, destroyCancellationToken).Forget();
-            if (!_match.Intro) RevealSkill(destroyCancellationToken).Forget();
+            if (!_match.Intro && !_match.Hand.Spent(_match.Hand.SlotOf(_match.Collection.Admiral))) RevealSkill(destroyCancellationToken).Forget();
         }
         // A round is over: the skill goes, and the cards come back for the next one.
         if (_match.State == MatchState.Resting && _match.SkillShown)
@@ -794,7 +794,6 @@ public partial class CardBattleHUD : MonoBehaviour
             _fight.SetEnabled(_match.Placed > 0);
             if (_match.Rounds > 1) _fight.text = L.Text("hud.round", _match.Round + 1);
         }
-        if (_look != null) _look.style.display = _fight.style.display;
         _gold.style.fontSize = _gold.text.Length > 3 ? 36 : 54;
         ShowCountdown();
         if (world != null)

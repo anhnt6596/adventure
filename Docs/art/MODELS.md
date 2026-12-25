@@ -30,8 +30,8 @@ Items have no 3D model: an item is a 2D icon (`ItemDef.icon`); until it has a pi
 - **Axes from a mockup**: a three.js mockup's x, y, z are Unity's x, y, z (the ship: lib.py's u2b and
   turn_for_unity; the admirals: admirals.py). Whatever a model is made from, it reaches Unity on this rule, and
   anything placed by numbers sampled from the mockup (a move, a table's place) is taken unchanged.
-- **Colour**: vertex colour by default. A texture is fine where it pays (fewer triangles, more detail, e.g. a
-  repeating floor or a sail's picture); weigh it on its merits. Material slots are only for what the material must
+- **Colour**: a plain block's colour is its vertex colour; a pattern or flat detail is painted (next rule). A texture
+  is also fine wherever else it pays (a repeating floor, a sail's picture). Material slots are only for what the material must
   change, never for colour, and each is named for the `Look` material it imports as (`Figure`, `FigureNoShadows`,
   `ClothNoShadows`); see RENDER.md "Nhận bóng".
   The vertex colour's alpha marks the side colour (dog or cat):
@@ -41,8 +41,8 @@ Items have no 3D model: an item is a 2D icon (`ItemDef.icon`); until it has a pi
   - Colours are the mockups' numbers, exported as they are (colors_type SRGB keeps them unchanged); `Game/Figure`
     uses them as linear albedo, as three.js does in the mockups (Docs/art/RENDER.md, Số màu).
   So one model serves both sides and every team tint.
-- **Small details go in a texture**: a small detail that only hugs a surface (a bucket's hoops and handle, plank
-  lines, nails, bands, trim, a grip on a lid) is painted on the part's texture, not built from boxes; boxes are for
+- **Small details go in a texture**: a small detail that only hugs a surface (a flower or print on
+  cloth, stripes, a hem, a bucket's hoops and handle, plank lines, nails, bands, trim, a grip on a lid) is painted on the part's texture, not built from boxes; boxes are for
   what changes the silhouette. Small props share one texture atlas, so they add one material, not one each.
 - **Shadow receiving** (Docs/art/RENDER.md, "Nhận bóng"): only the ground and static structures receive shadows; troops,
   figures, projectiles and effects only cast. On a structure, large surfaces receive (floors, roofs, walls,

@@ -101,7 +101,7 @@ public sealed class LuckyWheel : VisualElement
             (_spin.enabledSelf ? _spin : _back).Focus();
         });
         RegisterCallback<DetachFromPanelEvent>(_ => _cards.Changed -= Refresh);
-        schedule.Execute(Turn).Every(16);
+        schedule.Execute(Turn).Every(Kit.EachFrame);
         schedule.Execute(() =>
         {
             if (_day != System.DateTime.Today) Refresh();
@@ -151,7 +151,7 @@ public sealed class LuckyWheel : VisualElement
         bool free = _cards.WheelFreeLeft > 0;
         int left = _cards.WheelAdsLeft;
         _caption.text = Turning ? L.Text("wheel.spinning") : free ? L.Text("wheel.free")
-            : L.Text("wheel.ad", left, _config.wheelAdsPerDay);
+            : $"{L.Text("refill.watch")} {left}/{_config.wheelAdsPerDay}";
         _video.style.display = free || Turning ? DisplayStyle.None : DisplayStyle.Flex;
         _spin.SetEnabled(!Busy && (free || left > 0) && _config.wheel.Length > 0);
         _back.SetEnabled(!Busy);
@@ -160,11 +160,7 @@ public sealed class LuckyWheel : VisualElement
         if (exhausted) UpdateClock();
     }
 
-    void UpdateClock()
-    {
-        var now = System.DateTime.Now;
-        _clock.text = L.Text("wheel.reset", (now.Date.AddDays(1) - now).ToString(@"hh\:mm\:ss"));
-    }
+    void UpdateClock() => _clock.text = Kit.ResetsIn();
 
     void RequestSpin()
     {

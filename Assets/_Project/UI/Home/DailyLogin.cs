@@ -88,7 +88,7 @@ public sealed class DailyLogin : VisualElement
         {
             float u = Mathf.Clamp01((Time.unscaledTime - start) / PopTime) - 1f;
             element.style.scale = Vector2.one * (1f + u * u * (2.6f * u + 1.6f));
-        }).Every(16).ForDuration((long)(PopTime * 1000f) + 60);
+        }).Every(Kit.EachFrame).ForDuration((long)(PopTime * 1000f) + 60);
     }
 
     void Build()
@@ -145,7 +145,7 @@ public sealed class DailyLogin : VisualElement
         tile.EnableInClassList("dl-claimed", claimed);
         tile.EnableInClassList("dl-missed", day < today && !claimed);
         tile.EnableInClassList("dl-now", day == today && !claimed);
-        tile.EnableInClassList("dl-great", prize.kind == PrizeKind.Chest && prize.chest == "great");
+        tile.EnableInClassList("dl-great", prize.kind == PrizeKind.Chest && prize.amount > 1);
         Caption(cell, (day + 1).ToString(), "dl-day").EnableInClassList("dl-day--now", day == today);
         if (claimed) Tick(cell).AddToClassList("dl-stamp");
     }

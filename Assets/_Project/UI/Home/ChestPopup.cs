@@ -4,7 +4,8 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 // A chest opened, over the whole screen: it rocks until tapped, its lid flies off, and everything it gave lands in a row,
-// each card with the shards it got and NEW on one the player does not have yet: its shards go toward unlocking it.
+// each card with the shards it got and NEW on one the player does not have yet: its shards go toward unlocking it; each
+// item with its name.
 // Then OK closes, or opens the next of the stored chests.
 //
 // UXML/USS live next to this file and MUST be named ChestPopup.* (the registry matches by file name). Fed with Bind
@@ -68,7 +69,7 @@ public class ChestPopup : BasePopup
         _stage.Add(_chest = new ChestPicture(chest));
         _caption.text = L.Text("cards.openChest");
         _tick?.Pause();
-        _tick = Root.schedule.Execute(Animate).Every(16);
+        _tick = Root.schedule.Execute(Animate).Every(Kit.EachFrame);
     }
 
     public override void OnHide()
@@ -105,13 +106,20 @@ public class ChestPopup : BasePopup
         _summary.EnableInClassList("chest-scene__cards--many", _drops.Count > FewCards);
         foreach (var drop in _drops)
         {
-            var card = Def(drop.id);
-            if (card == null || drop.shards == 0) continue;
+            var card = drop.item ? null : Def(drop.id);
+            var item = drop.item ? _cards.Item(drop.id) : null;
+            if (card == null && item == null || drop.shards == 0) continue;
             var slot = new VisualElement();
             slot.AddToClassList("chest-drop");
-            var tile = RewardSlot.Shards(card, drop.shards, _cards);
+            var tile = item != null ? RewardSlot.Of(item, drop.shards) : RewardSlot.Shards(card, drop.shards, _cards);
             slot.Add(tile);
-            slot.Add(CardFace.ShardBar(card, _cards));
+            if (item == null) slot.Add(CardFace.ShardBar(card, _cards));
+            else
+            {
+                var name = new Label(tile.Title) { pickingMode = PickingMode.Ignore };
+                name.AddToClassList("chest-drop__name");
+                slot.Add(name);
+            }
             if (drop.fresh)
             {
                 var badge = new Label(L.Text("cards.new")) { pickingMode = PickingMode.Ignore };
