@@ -352,7 +352,7 @@ function buildDogIsland(T, OrbitControls) {
   for(let i=0;i<14;i++) wall(22.4+i*.79,.07,pierZ,.782,.27,pierWidth,i%2?0xde9857:0xf2b365);
   for(let i=0;i<5;i++) for(const z of [2.96,5.06]) box(22.6+i*2.49,-2.4,z,.31,3.18,.31,dark);
   flag(30,.34,5,3);
-  const mooring=new T.Group();
+  const mooring=landmarks.ship=new T.Group();
   world.add(mooring);
   const ship=LobbyDogShip(T,mooring);
   ship.ship.scale.setScalar(shipScale);
@@ -1287,7 +1287,7 @@ function buildDogIsland(T, OrbitControls) {
   window.addEventListener('resize',resize);resize();
   const updateGems=islandGems(T,host,renderer.domElement,camera,world,water,balloon,boats,mooring,landmarks);
   features=islandFeatures(T,host,renderer.domElement,camera,world,landmarks,updateGems,{
-    castle:[12.5,12.5,12],wheel:[4.8,5,2.8],chests:[6.6,5,5.4],lookout:[5.6,20,5.6],
+    castle:[12.5,12.5,12],wheel:[4.8,5,2.8],chests:[6.6,5,5.4],ship:[11.6,6.2,9.6],
     balloon:[7.8,12.4,7.8],lighthouse:[4.6,12.1,4.6],fishing:[5,2.8,5],market:[4.6,3,4.2]
   });
   const clock=new T.Clock();

@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.UIElements;
 
 // A dev viewer for every model in the card battle: pick one from a list (troops, bosses, card models, emblems), turn
 // round it and zoom (drag, wheel), and play its moves: the ones every figure has, and a boss's named ones. Everything
@@ -12,6 +13,8 @@ using UnityEngine.Rendering.Universal;
 public class ModelGallery : MonoBehaviour
 {
     public CardBattleConfig config;
+    [Tooltip("The game's UI panel, for the scenes of the stage map.")]
+    public PanelSettings panel;
 
     [Header("Day and night")]
     [Range(0f, 24f)] public float startHour = 10f;
@@ -30,7 +33,7 @@ public class ModelGallery : MonoBehaviour
         TroopFigure.PersianCat, TroopFigure.MonkCat, TroopFigure.ZitherCat,
         TroopFigure.NinjaCat, TroopFigure.SamuraiCat,
     };
-    static readonly string[] Tabs = { "Troops", "Bosses", "Cards", "Emblems", "Bases", "Admirals", "Islands" };
+    static readonly string[] Tabs = { "Troops", "Bosses", "Cards", "Emblems", "Bases", "Admirals", "Islands", "Map scenes" };
 
     readonly struct Entry
     {
@@ -189,11 +192,62 @@ public class ModelGallery : MonoBehaviour
                     System.Array.Clear(_keep, 0, _keep.Length);
                     return Mix(parent, recipe);
                 }));
+        if (panel != null && config != null)
+            foreach (string scene in MapScene.Names)
+                _lists[7].Add(new Entry(SceneLabels.TryGetValue(scene, out var label) ? label : scene, _ =>
+                {
+                    ShowMap(scene);
+                    return new Bounds(Vector3.zero, Vector3.one);
+                }));
         Pick(0);
     }
 
     static CatIsland FirstIsland(Transform parent) =>
         CatIsland.Create(parent, CatIslandKit.Load() ? CatIslandKit.Presets[0].Recipe : default, fort: true);
+
+    // ---- the scenes behind the stage map's wheel ----
+
+    static readonly Dictionary<string, string> SceneLabels = new Dictionary<string, string>
+    {
+        ["day"] = "Nắng", ["night"] = "Đêm", ["rain"] = "Mưa", ["rainNight"] = "Mưa đêm", ["snow"] = "Tuyết", ["snowNight"] = "Tuyết đêm",
+        ["fullMoon"] = "Trăng rằm", ["dusk"] = "Hoàng hôn", ["aurora"] = "Cực quang", ["volcano"] = "Núi lửa",
+    };
+
+    VisualElement _mapRoot;
+    MapHelm _helm;
+    bool _onMap;
+
+    // The game's own wheel and scene, between the gallery's panels; from one scene to the next the light fades over, as between chapters.
+    void ShowMap(string scene)
+    {
+        if (_helm == null)
+        {
+            var holder = new GameObject("Map");
+            holder.SetActive(false);
+            var document = holder.AddComponent<UIDocument>();
+            document.panelSettings = panel;
+            holder.SetActive(true);
+            _mapRoot = document.rootVisualElement;
+            _mapRoot.styleSheets.Add(Kit.Style("StageMap"));
+            _mapRoot.AddToClassList("kit");
+            int count = config.chapterSize;
+            _helm = new MapHelm(count);
+            _helm.style.top = 0f;
+            var looks = new ShipWheel.Look[count];
+            var stars = new int[count];
+            for (int i = 0; i < count; i++)
+            {
+                looks[i] = i < 5 ? ShipWheel.Look.Won : i == 5 ? ShipWheel.Look.Now : ShipWheel.Look.Shut;
+                stars[i] = i < 5 ? 3 : 0;
+            }
+            _helm.Wheel.Show(config.chapters[0].color, i => config.LevelCode(i), looks, stars);
+            _helm.Set(5);
+            _helm.Tapped += place => _helm.Bring(place, null);
+        }
+        if (_helm.parent == null) _mapRoot.Add(_helm);
+        _onMap = true;
+        _helm.Scene.Show(scene);
+    }
 
     void AddIsland(string label, string resource, Vector3 center, float width)
     {
@@ -300,6 +354,7 @@ public class ModelGallery : MonoBehaviour
         bool keepView = _admiral != null;   // from one admiral to the next the camera stays where it is
         Clear();
         var bounds = list[index].Build(_stage) ?? Bounds(_stage);
+        if (!_onMap) _helm?.RemoveFromHierarchy();
         _figure = _stage.GetComponentInChildren<BlockFigure>();
         _boss = _stage.GetComponentInChildren<IBossSkills>();
         _ship = _stage.GetComponentInChildren<DogShip>();
@@ -395,6 +450,7 @@ public class ModelGallery : MonoBehaviour
     void Clear()
     {
         EndSkillShots();
+        _onMap = false;
         if (_previewLight && _restoreDaylight != null) ToggleIslandLight();
         _previewLight = false;
         _preview = null;
@@ -527,7 +583,8 @@ public class ModelGallery : MonoBehaviour
         }
         if (_reseat) { _reseat = false; Pick(_picked); }
         _cats?.Tick(Time.deltaTime, _cam);
-        if (SkillCamera) return;
+        if (_onMap) _helm.style.left = _helm.style.right = Length.Percent(100f * PanelWidth / ViewWidth);
+        if (SkillCamera || _onMap) return;
         var mouse = Mouse.current;
         if (mouse != null)
         {

@@ -661,6 +661,10 @@ public partial class CardCollection : ISavable
         _items[id] = Items(id) + count;
     }
 
+    // The player's cards with an empty slot for this item.
+    public IEnumerable<CardDef> Wanting(string item) => _config.deck.Where(c => c != null && Owns(c.id) && NextColor(c)?.items is string[] asked &&
+        Enumerable.Range(0, asked.Length).Any(s => asked[s] == item && !Slotted(c.id, s)));
+
     public bool CanSlot(CardDef card, int slot)
     {
         var step = NextColor(card);

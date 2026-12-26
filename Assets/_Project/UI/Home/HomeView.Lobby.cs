@@ -67,7 +67,7 @@ public partial class HomeView
                 case DogIsland.Building.Castle: OpenLobbyMenu(true); break;
                 case DogIsland.Building.Wheel: OpenWheel(); break;
                 case DogIsland.Building.Chests: OpenShop(); break;
-                case DogIsland.Building.Lookout: OpenMap(); break;
+                case DogIsland.Building.Ship: OpenMap(); break;
                 case DogIsland.Building.Balloon: OpenFreeGems(); break;
                 case DogIsland.Building.Lighthouse: OpenDaily(); break;
                 case DogIsland.Building.Fishing: TapBucket(); break;
@@ -111,14 +111,8 @@ public partial class HomeView
     void OpenCoins() { if (_cards != null) Open(new CoinPopup(_cards, _config, _ui)); }
     void OpenBag()
     {
-        if (_cards == null) return;
         CloseLobbyMenu();
-        BagPopup bag = null;
-        Open(bag = new BagPopup(_cards, _config, id => _ui.ShowIn(bag, new ItemSources(_ui, _cards, _config, id, OpenCoins, (level, wanted) =>
-        {
-            bag.RemoveFromHierarchy();
-            OpenMap(level, wanted);
-        }))));
+        if (_cards != null && FrontPage is not BagPage) _ui.Show<BagPage>().Bind(_cards, _config, OpenCoins, OpenMap);
     }
 
     void OpenDaily()
@@ -143,7 +137,7 @@ public partial class HomeView
         _root.schedule.Execute(() =>
         {
             bool free = Current == this && _homecoming == null && _root.panel != null
-                && (_tutorial == null || _tutorial.panel == null) && !_root.ClassListContains("home--covered") && !LobbyMenuOpen;
+                && (_tutorial == null || _tutorial.panel == null) && !_ui.AnyPopup && !LobbyMenuOpen;
             if (free && !_dailyOffered && _cards.LoginReady && _cards.LevelShown >= _cards.PlayerLevel) OpenDaily();
         });
     }
@@ -163,17 +157,14 @@ public partial class HomeView
         Open(new FreeGemsPopup(_cards, _config, _header.Purse));
     }
 
-    // The lobby's controls are off the screen while a popup or the map is open over them; the menu leaves them. The
-    // wallet stays for the popup that pays into it.
+    // A popup or a page has come over the lobby, or gone.
     void MakeWay()
     {
         PlaceHeader();
         if (_tutorial != null && _tutorial.panel != null && _tutorial.parent != Front) Front.Add(_tutorial);   // it lies over the page it guides on
         ShowIsland();
         if (_guideWaits && FrontPage == null && Current == this) StartTutorial();
-        _root.EnableInClassList("home--covered", _ui != null && _ui.AnyPopup);
-        if (_root.ClassListContains("home--covered")) CloseBucket();
-        _header.EnableInClassList("page-header--paid", _root.Q<FreeGemsPopup>() != null);
+        if (_ui.AnyPopup) CloseBucket();
         OfferDaily();
     }
 
@@ -195,7 +186,7 @@ public partial class HomeView
         _battle?.Invoke(level);
     }
 
-    // The stage map; with a level, on that level's popup. wanted: the item or card the player goes there for.
+    // The stage map; with a level, turned to it. wanted: the item or card the player goes there for.
     internal void OpenMap(int level = -1, string wanted = null)
     {
         if (_cards == null) return;
@@ -219,6 +210,7 @@ public partial class HomeView
         Close<CardsPage>();
         Close<ShopPage>();
         Close<StageMap>();
+        Close<BagPage>();
         Close<QuestsPage>();
         Close<AchievementsPage>();
         Close<DailyLogin>();

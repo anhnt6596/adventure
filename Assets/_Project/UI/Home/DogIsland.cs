@@ -20,7 +20,8 @@ public sealed partial class DogIsland : MonoBehaviour
     VisualElement _page;
     // How far the eye stands: as the lobby opens, the nearest and the furthest.
     const float OpeningZoom = .77f, NearestZoom = .38f, FurthestZoom = OpeningZoom * 1.1f;
-    float _yaw = -.24f * Mathf.Rad2Deg, _pitch = .53f * Mathf.Rad2Deg, _zoom = OpeningZoom;
+    const float OpeningYaw = -.24f * Mathf.Rad2Deg;
+    float _yaw = OpeningYaw, _pitch = .53f * Mathf.Rad2Deg, _zoom = OpeningZoom;
     float _time, _nextPose;
     DragGlide _glide;   // of the turn, in degrees
     float _yawWas;
@@ -237,12 +238,14 @@ public sealed partial class DogIsland : MonoBehaviour
         return preview;
     }
 
+    // Built once and kept, asleep while it is not seen (Rest), through the scenes that come and go: whoever attached it owns it.
     public static DogIsland Attach(VisualElement page)
     {
         var data=AssetService.Get<TextAsset>(ModelKey.Of("DogIsland"));
         if (!data) return null; // USS artwork remains available when previewing without the bake.
         var root=new GameObject("Dog Island") { layer=Layer };
         root.transform.position=new Vector3(0,-1200,0);
+        DontDestroyOnLoad(root);
         var island=root.AddComponent<DogIsland>();
         try
         {
@@ -448,10 +451,22 @@ public sealed partial class DogIsland : MonoBehaviour
 
     void Detach(DetachFromPanelEvent e)
     {
-        if(e.target==_page) Close();
+        if(e.target==_page) Rest();
     }
 
-    public void Close()
+    // Away from the lobby: neither drawn nor moved, and next seen as it first was. What a scene has changed on it is not undone:
+    // that island goes, and the next is built anew.
+    public void Rest()
+    {
+        if(_staged) { Close(); return; }
+        gameObject.SetActive(false);
+        _yaw=_yawWas=OpeningYaw;
+        _glide.Stop();
+        _zoom=OpeningZoom;
+        _page.RemoveFromClassList("lobby-island--far");
+    }
+
+    void Close()
     {
         gameObject.SetActive(false);
         Unbind();

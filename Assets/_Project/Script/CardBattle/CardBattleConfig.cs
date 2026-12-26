@@ -1249,6 +1249,14 @@ public class CardBattleConfig : ScriptableObject
     public int ChapterOf(int level) => level / chapterSize;
     // A level as the player reads it: its chapter, then its place in it ("2-6").
     public string LevelCode(int level) => $"{1 + ChapterOf(level)}-{1 + level % chapterSize}";
+    // The levels that may give an item, the first first.
+    public System.Collections.Generic.List<int> LevelsDropping(string item)
+    {
+        var all = new System.Collections.Generic.List<int>();
+        for (int i = 0; i < levels.Length; i++)
+            if (levels[i]?.itemDrops != null && System.Array.IndexOf(levels[i].itemDrops, item) >= 0) all.Add(i);
+        return all;
+    }
     public bool EndsChapter(int level) => level % chapterSize == chapterSize - 1;
     [Tooltip("The game's very first match, before the stage: no stop on the stage, no rewards. Won once, the game " +
              "opens on the home screen.")]

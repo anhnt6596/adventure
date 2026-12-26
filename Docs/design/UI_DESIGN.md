@@ -234,7 +234,7 @@ the middle of a turn, it runs on only a little and slows down by itself.
   The view goes only a tenth further out than it opens; near that limit the labels are their icons alone. The place chests are bought is called
   Chests, not Shop.
 - **Tapping a building**: the castle opens the menu, the lucky wheel opens the wheel, the chest shop opens the
-  chests, the lookout tower opens the map, the balloon opens the free gems, and the lighthouse
+  chests, the ship at the pier opens the map, the balloon opens the free gems, and the lighthouse
   opens the daily gift. The building squashes and glows
   under the finger and the feature opens at once; the camera stays where it is. A drag that starts on a building
   only rotates the island. Holding a building instead flies the camera to it and frames it, and opens nothing; only its
@@ -251,9 +251,7 @@ the middle of a turn, it runs on only a little and slows down by itself.
   - The strip has two lines: the player name, then "LV n" with a thin XP bar, in the brown and with the
     gloss of the other panels. The XP
     number is not shown here; it is in the screen that opens from the avatar.
-- **Making way**: while any popup or the map is open over the lobby (not the menu), its controls are gone at once, with no slide; when it
-  closes they slide back in from their own edge of the screen. The wallet stays for the free gems, which fly into it. In a battle the
-  controls do the same while it is paused.
+- **Under a popup** the controls stay where they are, in the lobby and in a battle: nothing slides away as it opens or back as it closes.
 - **The "+" of a currency**: energy opens the energy popup, Dog Coin the popup that swaps gems for coins, gems the free gems.
   None of them opens the chests.
 - **Battle button** (bottom-right, lifted a little off the bottom edge): a green button, 194x80. It always goes to
@@ -274,7 +272,7 @@ ship's wheel at the right. Its flat look without outlines is for the map alone.
   Under it, the stars won out of all it has. The chapter after the last one open is a "?" with a lock. The header names the picked
   chapter and shows its stars.
 - **Stages**: nine to a chapter, eight round the wheel and the boss in the middle. A stage won has the chapter's colour and
-  its stars, the one to play is yellow with the arrow over it, the rest are grey with a lock. The wheel stands with the stage to play at the top.
+  its stars. The one to play is larger, cream with a rim in the chapter's colour and a dark number, with no stars. The rest are grey with a lock. The wheel stands with the stage to play at the top.
 - **Turning the wheel**: a tap on a stage brings it to the top the short way round, and only then its popup opens. The wheel is also turned
   by hand, held anywhere from the boss's edge out to the handles' ends; let go, the nearest stage comes to the top, and no popup opens.
 - **The scene behind** goes by as if the wheel turned the ship: the other way, all the way round in one turn. The higher a thing is, the slower
@@ -289,6 +287,8 @@ ship's wheel at the right. Its flat look without outlines is for the map alone.
 - **The scenes by chapter**: 1 sun; 2 night, a crescent with soft rings, its path on the water, and stars; 3 rain, heavy clouds and now and then lightning; 4 rain by night;
   5 snow, lying on islands and rail; 6 snow by night; 7 a full moon, much brighter; 9 dusk, the sun low and large; 10 aurora in a sky without clouds;
   11 the land of fire, with a volcano and a burnt island of its own, smoke and sparks, no fish and no gulls. 8 and 12 are open.
+- **The arrow** shows only when something led the player to a stage: one just opened, or one that gives an item or shards they went to find. The wheel stands
+  with that stage at the top, no popup open; the arrow goes at the first tap on a stage.
 - **Stage popup** ("Stage info"): the chapter and the stage with its stars; its enemies, and how many rounds when more than one;
   its rewards, the first win's until it is won, all of them in sight without scrolling. Tapping an item says its name and how likely it is; the chance is not written on it.
 - **Skip**: one time, or as many as the energy allows, up to ten; everything won is put together in one list. It takes three stars: until then the
@@ -342,8 +342,10 @@ Mockup: `ui-mockups/menu.html`. Decided.
   while scaling up. The bone stops spinning when the buttons finish (0.35 s), and it stops lying horizontal.
 - **Ring layout**: Cards at the top, the Bag at the bottom, Quests at lower right and Achievements at lower left.
   Reserve the two positions left as empty, non-interactive circles without labels or badges.
-- **Bag**: a popup listing the items held, each with its icon, name and count, the lowest color first. A tap on one
-  shows where it is found.
+- **Bag** (`ui-mockups/bag.html`): a full-screen page. In the middle one plain scrolling list of the items held, five or more to a row on the same
+  cream tile, each with its count; one without a picture yet shows its name. At the left, the order: the default (the lowest tier first) or by amount; no filter.
+  At the right a panel that stands still, about the item picked: how many are held, what it gives, the cards that need it now,
+  the stages that drop it with "Go", and what it is made of with Craft. A tap on a card opens it on its gear; a tap on a part picks that item.
 - **Icons**: `ui-mockups/icons/menu-*.svg`.
 - **Header**: one header for the lobby and every full-screen page, its title of one size on all: the resources and the menu button never change or move when a page
   comes or goes, only what is under them does. A page gives it its title and says which currencies show; the others are hidden (the map shows energy alone). Over the lobby it has no band.
@@ -455,14 +457,14 @@ The HTML previews are the visual reference for all five states.
   grade color and code in place. The portrait stays still during the change.
 - Victory shows three dim five-pointed star slots immediately for every score. Animate only the earned
   gold stars over those slots, from left to right. Show first-win rewards or replay rewards and
-  indicate the newly opened stage when applicable: that is a button, which opens the map turned to the new stage. Place Replay beside Home and show the stage's energy
+  indicate the newly opened stage when applicable: that is a button, which opens the map turned to the new stage. Place Replay beside Back, which leads to the stage map (after the very first battle, to the island), and show the stage's energy
   cost inside Replay. Keep current and maximum energy at the top right. If short, open the refill popup.
   The HTML demo simulates a repeat win. In battle the energy charge happens only on victory.
 - A lost battle, except a boss's, has no Defeat title: the admiral speaks first, then the same content shows over the
   battlefield, with the admiral still in view above it.
 - Defeat shows earned rewards and one recommended card with its portrait, name and action. Equip and
   Promote open Gear. Level Up and Rank Up open Level. Opening the popup never spends resources or
-  changes the card. Back returns to the same defeat screen. Both results offer Home and Replay in the
+  changes the card. Back returns to the same defeat screen. Both results offer Back and Replay in the
   same positions, with identical energy checks. A defeat costs no energy.
 
 ## Card detail
@@ -490,7 +492,7 @@ Mockup: `ui-mockups/card-detail.html`. Decided. Opened by tapping a card.
     shows its 2D art (the picture inside the card, not the whole card) in the same spot; nothing else changes.
   - The 170 × 28 shard bar uses the shared 40 × 40 paw card icon over its square left edge. Only the right end is rounded.
   - A green + to the right of the bar opens the stages that give this card's shards, shown as FIND shows an item's: a tap
-    on one, then Battle, leads to it. With no such stage open it shows a chest and a button to
+    on one, then Go, leads to it. With no such stage open it shows a chest and a button to
     the chest shop. No + at the top star.
   - **Color grade** (B1, G...): a big slim code (Quicksand) in white, half transparent, low in the bottom-right of
     the model side, behind everything; the model, bars and panel overlap it.
@@ -511,7 +513,7 @@ Mockup: `ui-mockups/card-detail.html`. Decided. Opened by tapping a card.
   - **Gear tab**: 4 item slots, the item icon filling the slot. An item not yet in: the slot is
     covered by a dark veil with, centered on it, a flat light "+" and EQUIP when the player has it, or a flat light
     arrow and FIND when not. FIND shows the item and the two furthest stages open that drop it, as circles; a tap on a
-    circle raises a small "Battle" over it, which opens the map on that stage's popup, the item marked among the rewards. Tap EQUIP to put it in. No auto-equip button. With all 4 in, a PROMOTE button appears
+    circle raises a small "Go" over it, which opens the map turned to that stage, the arrow over it; its popup marks the item among the rewards. Tap EQUIP to put it in. No auto-equip button. With all 4 in, a PROMOTE button appears
     at the bottom.
 - **RANK UP and PROMOTE** use the Invite button (see Buttons).
 

@@ -133,8 +133,10 @@ a patch. Remove the cause:
 | A card's shard progress | `CardFace.ShardBar(card, cards)` |
 | Several lines of body text | `Kit.Lines` |
 | Buttons, panels, popups | `Kit` and its styles; a popup opens only through `UISystem`: `Show<T>()`, or `ShowIn(view, popup)` when built in code; a scrolling list is `Kit.Swipe(view)`, never a bar and never its own pointer handling |
+| A 3D scene that lies under the UI | built and drawn only while `IUISystem.ScreenCovered` is false, asked again at `PopupsChanged` (`HomeView.ShowIsland`); never a list of pages |
 | Showing rewards | `RewardSlot` tiles; a list of what was just given is `RewardPopup`; only the bare picture is `PrizeIcon`. Shards are never drawn as a whole card |
 | A big moment's ribbon, rays, sparks, things landing | `Reveal` |
+| The stage map's scenes (sky, weather, sea behind the wheel) | drawn and coloured in the mockup, taken over by `Tools/Mockup/map_scene.mjs`; `MapScene.Show(name)`, the wheel with it `MapHelm`: Docs/art/MAP_SCENE.md |
 | Teaching a step in battle, the game stopped and one thing lit | `GuideStage` (`TapCardGuide`, `HutLesson`); in the lobby `HomeGuide` |
 | Pointing at a button without forcing it | `GuideArrow` |
 | What the player could do now to be stronger | `PowerTip.Best`; `CardPopup.Bind(tip:)` opens on it |

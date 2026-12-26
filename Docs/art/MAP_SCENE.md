@@ -31,7 +31,7 @@ time. Fish, gulls and lightning come at random within limits, seldom.
 
 - Things leave and come in outside the view, never in sight. A thing that goes round exists all the time, in view or not; it is not switched on and off.
 - The clock and the turning go on when the chapter changes: only the light changes.
-- With the device set to reduced motion, nothing moves by itself.
+- In the mockup, a device set to reduced motion stops all of this.
 
 **Sun.** Its path is almost level. All its light fades toward the edge of its way, so that it can come in on the other side without a jump. The rail's shadows
 lean away from it, more the farther a post is from under it, and are faint when there is no sun.
@@ -64,7 +64,7 @@ Each colour in the drawing has a name and its colour by day. A scene gives only 
 
 ## Screens of other shapes
 
-Not tried in the game yet. The panel is always 1080 high; only its width changes, and the sheet of chapters keeps its own. So only the width *V* left for the scene changes: about 710 at 4:3,
+The panel is always 1080 high; only its width changes, and the sheet of chapters keeps its own. So only the width *V* left for the scene changes: about 710 at 4:3,
 1190 at 16:9, 1610 at 19.5:9, 1670 at 20:9.
 
 - **The scene is never stretched or shrunk.** A wider screen shows more sky, sea and rail to the sides; horizon, rail and deck keep their height.
@@ -75,10 +75,13 @@ Not tried in the game yet. The panel is always 1080 high; only its width changes
 - **Own speeds stay the same** on every screen: wind, waves, rain.
 - The back button covers the lower right corner: nothing that matters goes there.
 
-## Into the game
+## In the game
 
-- The shapes come from the mockup by a tool, never drawn again by hand. Motion and colour are the same formulas with the same numbers.
-- One scene first, by day. Put a picture of the game beside the mockup and correct until they match; then add the others.
-- Compare at 4:3, 16:9 and 19.5:9, at rest and turned.
-- Soft fades (glow, beams, aurora) are the likeliest to differ: compare them by eye.
+- `node Tools/Mockup/map_scene.mjs` takes shapes, colours and numbers out of the mockup into `Resources/Drawings/MapScene.json`. Run it after every change to the
+  scene; nothing is drawn again by hand. A new scene of colours and existing parts needs nothing else.
+- `MapScene` moves the parts by the mockup's formulas, `MapLight` works out the colours, `MapPicture` and `MapWeather` draw, `MapHelm` joins scene and wheel. A new kind of motion is
+  written in both, with the same numbers.
+- A shape is drawn once and then only moved. Only what changes its own shape is drawn every frame: aurora, rings of rain, shadows while the ship turns.
+- **See-through colours**: the game mixes light, a browser mixes colour numbers, so the same thickness comes out too bright. `MapLight.Thick` corrects it, given the colour behind.
+- All scenes can be looked at in the Gallery, tab "Map scenes". Compare them there with the mockup; soft fades (glow, beams, aurora) are the likeliest to differ.
 - Rain, snow and aurora have the most moving parts: measure them on a phone, and lower their number before giving up their look.

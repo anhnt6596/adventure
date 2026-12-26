@@ -15,7 +15,7 @@ const Frame=192,Drawn=168;
 const chapters=['fish','moon','ridge','archipelago','limestone','mushroom','cloud','lotus','cube','crystal','fire','castle'];
 const page=`<body><script>${readFileSync(join(mockups,'stage-data.js'),'utf8')};${readFileSync(join(mockups,'stage-wheel.js'),'utf8')};
 const files=${JSON.stringify(Object.fromEntries(['menu-cards','menu-quest','menu-trophy','menu-bag','menu-bone','bone-plain','back','guide-arrow'].map(n=>[n,svg(n)])))};
-const {art}=stageWheel, X=450;
+const {art}=stageWheel;
 const wrap=(box,body)=>'<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+box+'">'+body+'</svg>';
 async function draw(source,box,w,h){                       // box: x, y, width, height of the drawing, over w by h pixels
   const s=new DOMParser().parseFromString(source,'image/svg+xml').documentElement;
@@ -34,7 +34,6 @@ async function framed(source,wide=false){                  // wide: the frame as
   got['guide-arrow']=await draw(files['guide-arrow'],[0,0,72,84],144,168);
   ${JSON.stringify(chapters)}.forEach((id,c)=>got['chapter-'+id]=framed(wrap('0 0 64 64',art.symbol(c,32,32))));
   got['chapter-stitch']=draw(wrap('0 0 1 1','<circle r="36" fill="none" stroke="#fff1cf" stroke-width="2" stroke-dasharray="4 4"/>'),[-44,-44,88,88],264,264);
-  got['map-deck']=draw(wrap('0 0 1 1',art.deck(X,X,-60,540)),[0,-60,900,600],1350,900);
   // Four chapters tall, repeating down the sheet.
   got['map-coasts']=draw(wrap('0 0 1 1','<g fill="none" stroke="#8a5228" stroke-linejoin="round" stroke-linecap="round" opacity=".5">'+[-568,0,568].map(y=>'<g transform="translate(0 '+y+')">'+art.isles(0,4)+'</g>').join('')+'</g>'),[0,0,349,568],698,1136);
   const [x,y]=art.stampAt(0),[u,v]=art.stampAt(1);

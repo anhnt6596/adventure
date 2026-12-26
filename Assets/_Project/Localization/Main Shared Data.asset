@@ -1235,8 +1235,8 @@ MonoBehaviour:
     m_Key: hud.defeat
     m_Metadata:
       m_Items: []
-  - m_Id: 1457946689
-    m_Key: hud.home
+  - m_Id: 1437553468149760
+    m_Key: hud.back
     m_Metadata:
       m_Items: []
   - m_Id: 1457946690
@@ -1313,6 +1313,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1457946707
     m_Key: cards.view
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1437553522675712
+    m_Key: cards.goStage
     m_Metadata:
       m_Items: []
   - m_Id: 1457946708
@@ -1881,6 +1885,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 761785643073544
     m_Key: round.dragged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946689
+    m_Key: hud.home
     m_Metadata:
       m_Items: []
   - m_Id: 1205040179089413

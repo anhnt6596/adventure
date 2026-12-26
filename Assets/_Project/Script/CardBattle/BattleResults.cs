@@ -124,7 +124,9 @@ public partial class CardBattleHUD
         }
 
         var actions = Part(_endScreen, "result-actions");
-        actions.Add(Kit.Button(L.Text("hud.home"), Kit.Role.Blue, Kit.Size.Large, () => Leave(Destination.Home)));
+        // Back to the map; from the first battle to the island, where the newcomer is led on.
+        actions.Add(Kit.Button(L.Text("hud.back"), Kit.Role.Blue, Kit.Size.Large,
+            () => Leave(_match.Intro ? Destination.Home : Destination.Map)));
         if (_match.Intro) return;
         var replay = Kit.Button(L.Text("hud.replay"), Kit.Role.Green, Kit.Size.Large, () => Leave(Destination.Replay));
         actions.Add(replay);

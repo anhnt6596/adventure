@@ -27,7 +27,7 @@ sealed class ItemSources : VisualElement
         var item = cards.Item(id);
         var panel = Panel(NameOf(id), CardFace.HasItemArt(item) ? icon => CardFace.ApplyItemArt(icon, item) : null);
         bool made = item?.recipe != null && item.recipe.Length > 0;
-        Levels(panel, LevelsWith(level => level.itemDrops != null && Array.IndexOf(level.itemDrops, id) >= 0), made ? null : "cards.noDrop");
+        Levels(panel, config.LevelsDropping(id), made ? null : "cards.noDrop");
         if (made) Recipe(panel, item);
     }
 
@@ -98,9 +98,6 @@ sealed class ItemSources : VisualElement
         return label;
     }
 
-    List<int> LevelsWith(Func<LevelDef, bool> gives) =>
-        Enumerable.Range(0, _config.levels.Length).Where(i => _config.levels[i] != null && gives(_config.levels[i])).ToList();
-
     // none: what to say when no level gives it, null for nothing.
     void Levels(VisualElement panel, List<int> all, string none)
     {
@@ -131,7 +128,7 @@ sealed class ItemSources : VisualElement
             circle.pickingMode = PickingMode.Ignore;
             return place;
         }
-        var bubble = new Button(() => _fight(level, _id)) { text = L.Text("lobby.battle") };
+        var bubble = new Button(() => _fight(level, _id)) { text = L.Text("cards.goStage") };
         bubble.RemoveFromClassList(Button.ussClassName);
         bubble.AddToClassList("gear-stage__battle");
         var tail = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -166,15 +163,21 @@ sealed class ItemSources : VisualElement
             line.AddToClassList("body-text");
             line.RegisterCallback<ClickEvent>(_ => _ui.ShowIn(parent, new ItemSources(_ui, _cards, _config, part.item, _short, _fight)));
         }
-        bool can = item.recipe.All(p => _cards.Items(p.item) >= p.count);
+        panel.Add(CraftButton(_cards, item, _short, RemoveFromHierarchy));
+    }
+
+    // Shut until the parts are there. shortOf: Dog Coin wanting. tapped: before either.
+    internal static Button CraftButton(CardCollection cards, ItemDef item, Action shortOf, Action tapped = null)
+    {
+        bool can = item.recipe.All(p => cards.Items(p.item) >= p.count);
         var craft = Kit.Button("", can ? Kit.Role.Green : Kit.Role.Grey, Kit.Size.Large, () =>
         {
-            RemoveFromHierarchy();
-            if (_cards.CanCraft(item.id)) _cards.Craft(item.id);
-            else _short();
+            tapped?.Invoke();
+            if (cards.CanCraft(item.id)) cards.Craft(item.id);
+            else shortOf();
         });
-        Kit.Price(craft, L.Text("cards.craft"), "icon--coin", item.recipeCoins, _cards.DogCoins < item.recipeCoins);
+        Kit.Price(craft, L.Text("cards.craft"), "icon--coin", item.recipeCoins, cards.DogCoins < item.recipeCoins);
         craft.SetEnabled(can);
-        panel.Add(craft);
+        return craft;
     }
 }

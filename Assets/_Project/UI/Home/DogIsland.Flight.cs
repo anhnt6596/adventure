@@ -49,6 +49,7 @@ public sealed partial class DogIsland
 
     View _shot;   // fitted
     bool _directed;
+    bool _staged;   // a scene has played on it: its cast stands there, the ship is turned
     Transform _berth;
     Vector3? _moored;
 
@@ -62,7 +63,7 @@ public sealed partial class DogIsland
         Release(_pointer);
         ForgetFocus();
         if (!_directed) OpenSky(true);
-        _directed = true;
+        _directed = _staged = true;
         _shot = view.Fitted(Narrow);
     }
 

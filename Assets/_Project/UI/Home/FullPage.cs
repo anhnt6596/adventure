@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 // A full-screen view that stands under the lobby's one header.
-public interface IUnderHeader : IPopup
+public interface IUnderHeader : ICoversScreen
 {
     bool HasHeader { get; }
     void Take(PageHeader header);   // it is in front now: the header is put on it and says what it reads there

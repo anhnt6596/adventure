@@ -15,19 +15,17 @@
     background-color: #7cc8ec;
 }
 
-/* While anything is open over the lobby its controls are gone, at once; they slide back in from their own edge of the
-   screen. For a scene on the island they slide off too. The labels hang on the buildings and only fade. */
+/* For a scene on the island the controls slide off their own edge of the screen, and back after. The labels hang on the buildings
+   and only fade. A popup leaves them all where they are. */
 .page-header--bare, .captain, .lobby-actions, .island-tag {
     transition-property: translate, opacity;
     transition-duration: 0.3s;
     transition-timing-function: ease-in-out;
 }
-.home--scene .island-tag, .home--covered .island-tag { opacity: 0; }
-.home--scene .page-header--bare, .home--covered .page-header--bare { translate: 0 -200%; opacity: 0; }
-.home--scene .captain, .home--covered .captain { translate: -120% 0; opacity: 0; }
-.home--scene .lobby-actions, .home--covered .lobby-actions { translate: 120% 0; opacity: 0; }
-.home--covered .page-header--bare, .home--covered .captain, .home--covered .lobby-actions, .home--covered .island-tag { transition-duration: 0s; }
-.home--covered .page-header--paid { translate: 0 0; opacity: 1; }
+.home--scene .island-tag { opacity: 0; }
+.home--scene .page-header--bare { translate: 0 -200%; opacity: 0; }
+.home--scene .captain { translate: -120% 0; opacity: 0; }
+.home--scene .lobby-actions { translate: 120% 0; opacity: 0; }
 
 
 .island-tag {

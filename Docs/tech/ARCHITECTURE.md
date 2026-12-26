@@ -81,6 +81,13 @@ popup and nothing else; there is no history of pages. `GetTopPopup<T>()` gives t
 Never `root.Add(new SomePopup())`. What has to step aside for popups listens to `PopupsChanged` and asks `AnyPopup`; the
 popups know nothing of it.
 
+**What cannot be seen is not loaded.** A full-screen page (`ICoversScreen`: every `FullPage` and `CardPopup`) has a solid ground and hides
+all that lies under it. Whoever keeps a 3D scene under the UI asks `ScreenCovered` when it is about to build it and at every
+`PopupsChanged`: covered, it builds nothing, and rests what it has built (no camera, no picture); uncovered, it builds or wakes it. So a
+battle that ends on the map does not load the island until the player goes back to it. The island is then kept for as long as the
+game runs (about 3 MB of data), asleep during battles: coming back only wakes it (`DogIsland.Rest`). Ask that, never for pages by name, and
+open the page asked for before the scene under it (`HomeView.Bind`). A page one can see through is not an `ICoversScreen`.
+
 `BasePopup` expects `#dimmer` and `#popup` elements in its UXML. UI Toolkit animations run on
 unscaled time, so popup FX still play at `timeScale = 0`.
 
@@ -122,6 +129,7 @@ game moves to Addressables.
 | `Resources/CardPortraits/`, `FigurePortraits/` | pictures shot from the models | the card's id, the figure's name |
 | `Resources/Flags/` | flag and sail pictures | the flag's id |
 | `Resources/Styles/` | a screen's style sheet (`Kit.Style`) | the screen's class |
+| `Resources/Drawings/` | shapes and numbers a tool takes out of a mockup, drawn by code | the class that draws them |
 | `Resources/DayLights/` | the light of a place through the day (`DayLightConfig`) | `DayLight<Place>` |
 | `Resources/Stages/` | a cinematic's stage prefab | the stage's class |
 | `Prefabs/Resources/Maps/` | battle maps | the map's id |

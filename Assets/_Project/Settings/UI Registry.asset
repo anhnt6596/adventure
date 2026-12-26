@@ -33,3 +33,5 @@ MonoBehaviour:
     asset: {fileID: 9197481963319205126, guid: 8e1d7acd562d13787d71ed3c7a67af22, type: 3}
   - viewTypeName: ShopPage, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
     asset: {fileID: 9197481963319205126, guid: bc2c47870b2563a3874696f0cbb590c9, type: 3}
+  - viewTypeName: BagPage, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+    asset: {fileID: 9197481963319205126, guid: 64b2c58cd962ba1ebd9d6d828ff956be, type: 3}

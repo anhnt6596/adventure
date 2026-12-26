@@ -149,6 +149,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelGallery
   config: {fileID: 11400000, guid: ee1da99204b64401ae34b0b2f0180bf4, type: 2}
+  panel: {fileID: 11400000, guid: 8ddf94048784f074b9e9f675a6899ab4, type: 2}
 --- !u!4 &467665846
 Transform:
   m_ObjectHideFlags: 0

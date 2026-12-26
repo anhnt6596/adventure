@@ -106,8 +106,10 @@ namespace Core.UI
 
             if (ui.Root.parent != null)
             {
-                // already shown, Hide it first to reset state, then show again
-                Hide(ui);
+                // already shown, Hide it first to reset state, then show again; what lies under it is not told it was gone
+                _reopening = ui is IPopup;
+                try { Hide(ui); }
+                finally { _reopening = false; }
             }
 
             // attach to layer
@@ -192,6 +194,8 @@ namespace Core.UI
         public event Action PopupsChanged;
         private readonly HashSet<VisualElement> _built = new();
         public bool AnyPopup => _popupStack.Count > 0 || _built.Count > 0;
+        public bool ScreenCovered => _popupStack.Exists(e => e.popup is ICoversScreen);
+        private bool _reopening;
 
         public void ShowIn(VisualElement host, VisualElement popup)
         {
@@ -214,7 +218,7 @@ namespace Core.UI
 
         private void BuiltClosed(DetachFromPanelEvent e)
         {
-            if (e.target is VisualElement popup && _built.Remove(popup)) PopupsChanged?.Invoke();
+            if (e.target is VisualElement popup && _built.Remove(popup) && !_reopening) PopupsChanged?.Invoke();
         }
 
         private void PushPopup(IPopup popup)
@@ -227,7 +231,7 @@ namespace Core.UI
 
         private void RemovePopup(IPopup popup)
         {
-            if (_popupStack.RemoveAll(e => e.popup == popup) > 0) PopupsChanged?.Invoke();
+            if (_popupStack.RemoveAll(e => e.popup == popup) > 0 && !_reopening) PopupsChanged?.Invoke();
         }
 
         public IPopup GetTopPopup()

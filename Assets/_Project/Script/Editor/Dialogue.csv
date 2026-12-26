@@ -304,7 +304,7 @@ refill.full,Energy full,Năng lượng đã đầy
 refill.need,Need {0} more gems,Thiếu {0} kim cương
 hud.victory,Victory!,Chiến thắng!
 hud.defeat,Defeat,Thất bại
-hud.home,Home,Về đảo
+hud.back,Back,Trở về
 hud.replay,Replay,Đánh lại
 hud.stage,Stage {0},Màn {0}
 hud.first,Stage {0} · First win,Màn {0} · Thắng lần đầu
@@ -324,6 +324,7 @@ hud.full,The ship is full,Tàu đầy rồi
 cards.sort,Sort by,Sắp xếp
 cards.defaultOrder,Default,Mặc định
 cards.view,View,Hiển thị
+cards.goStage,Go,Tới
 cards.grid,Grid,Lưới
 cards.list,List,Danh sách
 cards.locked,Locked,Chưa mở
@@ -354,6 +355,11 @@ cards.dropLater,Found from stage {0} on. Keep going!,Tới màn {0} mới có. �
 cards.recipe,Materials needed,Nguyên liệu cần có
 cards.craft,Craft,Ghép
 bag.title,Bag,Túi đồ
+bag.byCount,Amount,Số lượng
+bag.held,Owned: {0},Đang có: {0}
+bag.stats,Health and damage,Máu và sát thương
+bag.wanted,Needed by,Quân đang cần
+bag.unwanted,No one needs it yet.,Chưa quân nào cần.
 bag.empty,Nothing here yet. Win battles to find gear!,"Túi còn rỗng, đánh thắng vài trận là có đồ ngay!"
 cards.noDrop,No stages drop this item yet.,Chưa có màn nào rơi món này.
 cards.fromChests,Found in chests.,Có trong rương.

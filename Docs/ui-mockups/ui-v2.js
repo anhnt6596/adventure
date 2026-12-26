@@ -1,6 +1,6 @@
 (() => {
   const initial = new URLSearchParams(location.search).get('skin') ||
-    (/\/(quests|achievements|celebrations|results|stage-map|energy|combat)\.html$/.test(location.pathname) ? 'c' : null)
+    (/\/(quests|achievements|celebrations|results|stage-map|energy|combat|bag)\.html$/.test(location.pathname) ? 'c' : null)
   const skins = ['a','b','c']
   if (!skins.includes(initial)) return
   const root = document.documentElement
@@ -58,7 +58,7 @@
       }
     }
     const features = [
-      ['cards','Thẻ','deck'], null, ['quest','Nhiệm vụ','quests'], ['bag','Túi đồ'], ['trophy','Thành tựu','achievements'], null
+      ['cards','Thẻ','deck'], null, ['quest','Nhiệm vụ','quests'], ['bag','Túi đồ','bag'], ['trophy','Thành tựu','achievements'], null
     ]
     for (const trigger of document.querySelectorAll('.stage .b.menu')) {
       const overlay = document.createElement('div')
@@ -79,9 +79,9 @@
         }
         const [icon,name,page] = feature
         item.type = 'button'
-        if (page) item.addEventListener('click',() => navigate(page))   // the bag has no page of its own here
+        if (page) item.addEventListener('click',() => navigate(page))
         item.innerHTML = `<span><img src="icons/menu-${icon}.svg" alt=""></span><small>${name}</small>`
-        if (page && page !== 'deck') {
+        if (page && page !== 'deck' && page !== 'bag') {
           const badge = document.createElement('b')
           badge.dataset.page = page
           item.firstElementChild.append(badge)

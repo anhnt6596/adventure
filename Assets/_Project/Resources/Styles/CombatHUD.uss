@@ -75,14 +75,13 @@
 .hud-skill.battle-card-selected { border-color: white; background-color: #64ae51; }
 .hud-skill > .battle-card-selection, .skill-mask { border-radius: 82px; }
 .skill-cost { position: absolute; left: 0; right: 0; bottom: 0; background-color: rgba(15,20,42,0.6); }
-/* Under a cover the controls are off their own edge of the screen: gone at once under a popup, sliding when the battle is
-   over; they slide back in. By margins: code moves some by translate. */
+/* The battle over, the controls slide off their own edge of the screen, and back in for another. By margins: code moves some by
+   translate. A popup leaves them where they are. */
 .hud-top > *, .hud-dock, .hud-skill {
     transition-property: margin, opacity;
     transition-duration: 0.3s;
     transition-timing-function: ease-in-out;
 }
-.hud--paused .hud-top > *, .hud--paused .hud-dock, .hud--paused .hud-skill { transition-duration: 0s; }
 .hud--covered .hud-top > * { margin-top: -200px; opacity: 0; }
 .hud--covered .hud-dock { margin-bottom: -380px; opacity: 0; }
 .hud--covered .hud-skill { margin-right: -260px; opacity: 0; }

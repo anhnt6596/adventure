@@ -26,8 +26,12 @@ public sealed class RewardSlot : VisualElement
         picture.pickingMode = PickingMode.Ignore;
         picture.AddToClassList(picture is Label ? "reward-slot__word" : "reward-slot__picture");
         Add(picture);
-        if (amount <= 0) return;
-        var count = new Label(amount.ToString("N0")) { pickingMode = PickingMode.Ignore };
+        if (amount > 0) Count(amount.ToString("N0"));
+    }
+
+    void Count(string text)
+    {
+        var count = new Label(text) { pickingMode = PickingMode.Ignore };
         count.AddToClassList("reward-slot__count");
         Add(count);
     }
@@ -89,6 +93,22 @@ public sealed class RewardSlot : VisualElement
         var picture = new VisualElement();
         CardFace.ApplyItemArt(picture, item);
         return new RewardSlot("item", picture, name, amount) { Id = item.id };
+    }
+
+    // An item as the bag has it: by its full name while it has no picture, and with these words for its number, one too.
+    public static RewardSlot Named(ItemDef item, string count = null)
+    {
+        var slot = Of(item, 0);
+        if (!CardFace.HasItemArt(item))
+        {
+            var name = slot.Q<Label>(className: "reward-slot__word");
+            name.text = slot.Title;
+            name.RemoveFromClassList("reward-slot__word");
+            name.AddToClassList("reward-slot__name");
+            name.AddToClassList("body-text--strong");
+        }
+        if (count != null) slot.Count(count);
+        return slot;
     }
 
     // A tap says what it is, in a bubble over it on the host, until the next press or a moment has passed.

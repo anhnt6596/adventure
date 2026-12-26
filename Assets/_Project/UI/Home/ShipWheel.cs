@@ -10,14 +10,16 @@ public sealed class ShipWheel : VisualElement
 
     public const float Size = 960f;
     const float Out = 326f, Knob = 70f, Hub = 128f;   // how far out the levels are, how large they and the boss
+    const float Large = 1.2f;                         // the level to play, against the others; its face the same in StageMap.uss
     const int Deep = 12;                              // the thickness, in layers from the far one to the near
     static readonly Vector2 Lean = new Vector2(8f, 12f);
-    static readonly Color Wood = new Color32(255, 197, 102, 255), Shade = new Color32(224, 149, 74, 255);
     static readonly Color OpenSide = new Color32(188, 184, 192, 255), ShutSide = new Color32(125, 131, 164, 255);
 
     readonly int _rim;
     readonly VisualElement[] _places;
     readonly Color[] _sides;
+    readonly float[] _sizes;
+    Color _wood = new Color32(255, 197, 102, 255), _shade = new Color32(224, 149, 74, 255);   // by day
     Color _color;
     Func<int, string> _code;
     float _top;
@@ -30,6 +32,7 @@ public sealed class ShipWheel : VisualElement
         _rim = levels - 1;
         _places = new VisualElement[levels];
         _sides = new Color[levels];
+        _sizes = new float[levels];
         pickingMode = PickingMode.Ignore;
         AddToClassList("wheel");
         generateVisualContent += Draw;
@@ -44,7 +47,7 @@ public sealed class ShipWheel : VisualElement
         }
     }
 
-    public VisualElement Place(int level) => _places[level];
+    public VisualElement Face(int level) => _places[level][_places[level].childCount - 1];
 
     // The level at the top of the rim; a fraction on the way from one to the next.
     public float Top
@@ -62,6 +65,14 @@ public sealed class ShipWheel : VisualElement
         }
     }
 
+    // The wood in the light of the scene behind it; the levels keep their own colours, to be read at once.
+    public void Tint(Color wood, Color shade)
+    {
+        _wood = wood;
+        _shade = shade;
+        MarkDirtyRepaint();
+    }
+
     // code: a level's name, by its place.
     public void Show(Color color, Func<int, string> code, Look[] looks, int[] stars)
     {
@@ -72,6 +83,7 @@ public sealed class ShipWheel : VisualElement
             _places[i].Clear();
             _places[i].Add(Face(i, looks[i], stars[i]));
             _sides[i] = looks[i] == Look.Shut ? ShutSide : OpenSide;
+            _sizes[i] = looks[i] == Look.Now ? Large : 1f;
         }
         MarkDirtyRepaint();
     }
@@ -90,6 +102,7 @@ public sealed class ShipWheel : VisualElement
             float t = Mathf.Clamp01((Time.unscaledTime - start) / seconds), k = Mathf.SmoothStep(0f, 1f, t);
             face.style.opacity = k;
             _sides[level] = Color.Lerp(ShutSide, OpenSide, k);
+            _sizes[level] = Mathf.Lerp(1f, Large, k);
             MarkDirtyRepaint();
             if (t < 1f) return;
             old.RemoveFromHierarchy();
@@ -106,12 +119,16 @@ public sealed class ShipWheel : VisualElement
         var inner = Part(face, "wheel__inner");
         bool boss = level == _rim;
         if (look == Look.Won && !boss) inner.style.backgroundColor = _color;
+        // The one to play stands out by itself: larger, the won one's two colours the other way round, only its number on it.
+        bool next = look == Look.Now && !boss;
+        if (next)
+            inner.style.borderLeftColor = inner.style.borderRightColor = inner.style.borderTopColor = inner.style.borderBottomColor = _color;
         if (boss) Part(inner, "wheel__boss").AddToClassList("icon--goal-cat");
         var code = new Label(_code(level)) { pickingMode = PickingMode.Ignore };
         code.AddToClassList("wheel__code");
         inner.Add(code);
         if (look == Look.Shut) Part(inner, "wheel__lock").AddToClassList("icon--lock");
-        else
+        else if (!next)
         {
             var row = new StarRow(boss ? 32f : 30f);
             row.Show(stars);
@@ -146,10 +163,10 @@ public sealed class ShipWheel : VisualElement
         for (int layer = 0; layer < Deep; layer++)
         {
             var at = middle + Lean * (1f - layer / (float)Deep);
-            DrawWood(p, at, Shade);
-            for (int i = 0; i < _rim; i++) Disc(p, at + At(i), Knob, _sides[i]);
+            DrawWood(p, at, _shade);
+            for (int i = 0; i < _rim; i++) Disc(p, at + At(i), Knob * _sizes[i], _sides[i]);
         }
-        DrawWood(p, middle, Wood);
+        DrawWood(p, middle, _wood);
     }
 
     void DrawWood(Painter2D p, Vector2 at, Color color)

@@ -23,7 +23,7 @@ public sealed partial class DogIsland
         Building.Castle => (4.5f, -13.8f, 17.2f, 38f),
         Building.Wheel => (2.2f, -17.2f, 28.6f, 19f),
         Building.Chests => (2f, -20.6f, 18.9f, 17f),
-        Building.Lookout => (9.6f, -58.4f, 16.6f, 47f),
+        Building.Ship => (3.4f, -52f, 22f, 34f),
         Building.Balloon => (6f, 42.4f, 13.8f, 31f),
         Building.Lighthouse => (5.3f, -37.2f, 18.3f, 33f),
         Building.Fishing => (1f, -8f, 24f, 17f),

@@ -37,12 +37,11 @@
   const next = () => `<button class="continue">${text('Chạm để tiếp tục','Tap to continue')}</button>`
   const prizes = rewards => `<div class="prizes">${rewards.map(([id,amount])=>
     `<div class="prize ${id==='bone'?'item':id}">${id==='xp'?'<strong>XP</strong>':icon(id)}<span>${amount}</span></div>`).join('')}</div>`
-  // next: a first win opened a stage, and the way on leads to it on the map. Any other win leads to the map too, by the map button.
+  // next: a first win opened a stage, and the way on leads to it on the map. The way back leads to the map, won or lost.
   const resultActions = (won,next) => `
     <button class="energy-pill" aria-label="${text('Nạp năng lượng','Refill energy')}">${icon('energy')}<span class="energy-value"></span><b>+</b></button>
     <div class="result-actions">
-    <button class="b blue home">${text('Về đảo','Home')}</button>
-    ${won&&!next?`<button class="b blue to-map">${text('Bản đồ','Map')}</button>`:''}
+    <button class="b blue to-map">${text('Trở về','Back')}</button>
     <button class="b ${next?'blue':'green'} replay">${text('Đánh lại','Replay')}
       <span>${icon('energy',text('Năng lượng','Energy'))}${cost}</span></button>
     ${next?`<button class="b green next">${text('Màn tiếp','Next')}${icon('arrow-right')}</button>`:''}
@@ -169,7 +168,6 @@
     }
     else if (event.target.closest('.next')) close('stage-map','&new='+(cost===10?'chapter':'stage'))
     else if (event.target.closest('.to-map')) close('stage-map')
-    else if (event.target.closest('.home')) close('lobby')
     else if (stage.querySelector('.continue')) close(scene==='unlock'?'deck':'card-detail')
   }
   play()

@@ -3,7 +3,8 @@ function islandFeatures(T,host,canvas,camera,world,landmarks,{hit:gemAt,earn},pl
   const ray=new T.Raycaster(),pointer=new T.Vector2(),entry=new T.Vector3();
   const blockers=world.children.filter(o=>o.isMesh && !o.isSkinnedMesh);
   const spots=Object.entries(places).map(([id,[w,h,d]])=>{
-    const group=landmarks[id],materials=group.children.filter(m=>m.isMesh).map(m=>m.material);
+    const group=landmarks[id],materials=[];
+    group.traverse(m=>{if(m.isMesh && m.material.emissive) materials.push(m.material)});
     for(const m of materials) m.emissive.set(0xffc060);
     const box=new T.Box3(),size=new T.Vector3(w,h,d);
     return {id,group,size,box,materials,height:1,speed:0,glow:0};
@@ -157,7 +158,7 @@ function islandFeatures(T,host,canvas,camera,world,landmarks,{hit:gemAt,earn},pl
       show('dialog',`<section role="dialog" aria-label="Đổi Xu Cún"><h2>Đổi Xu Cún</h2>
         <button class="x" data-close aria-label="Đóng">✕</button></section>`);
     },
-    lookout(){page('stage-map')}
+    ship(){page('stage-map')}
   };
 
   // What the balloon gives, on a tag under its basket, for as long as there are turns left.

@@ -130,14 +130,14 @@ const stageWheel = (() => {
   const path = `<g opacity="var(--at-path,0)"><g class="moonpath" fill="var(--at-glow,#fff8d2)">${strokes.map(([y,x,wide],k) => `<g transform="translate(${x} ${y})"><rect class="stroke" x="${-wide/2}" y="-2" width="${wide}" height="4" rx="2" opacity="${(.75-.03*k).toFixed(2)}"/></g>`).join('')}</g></g>`
   // Rain: clouds hanging in along the top, streaks in three layers, and rings where drops land. All of it stands behind the wheel.
   const Slant = .2, Tile = 300, Bank = 260
-  const bank = (y,color) => { const n = Array.from({length:7},() => [[96,30],[62,19],[102,36]].map(([w,h]) => `a${w/2} ${h} 0 0 0 ${w} 0`).join('')).join('')
-    return `<path class="bank" d="M${-3*Bank} -40V${y}${n}V-40Z" fill="${color}"/>` }
-  const banks = `<g opacity="var(--at-banks,0)">${bank(50,'var(--at-bank-dark,#a9bccd)')}${bank(22,'var(--at-bank,#d3e0ea)')}</g>`
+  const bank = (y,color,side) => { const n = Array.from({length:2*side+1},() => [[96,30],[62,19],[102,36]].map(([w,h]) => `a${w/2} ${h} 0 0 0 ${w} 0`).join('')).join('')
+    return `<path class="bank" d="M${-side*Bank} -40V${y}${n}V-40Z" fill="${color}"/>` }
+  const banks = half => { const side = Math.ceil(half/Bank)+1; return `<g opacity="var(--at-banks,0)">${bank(50,'var(--at-bank-dark,#a9bccd)',side)}${bank(22,'var(--at-bank,#d3e0ea)',side)}</g>` }
   const falls = [{many:17,long:15,wide:1.3,o:.4,speed:430,run:.75},{many:10,long:26,wide:2,o:.45,speed:640,run:1},{many:5,long:40,wide:2.8,o:.45,speed:900,run:1.2},
     {snow:1,many:24,long:0,wide:3.2,o:.8,speed:24,run:.75},{snow:1,many:13,long:0,wide:5.5,o:.9,speed:40,run:1},{snow:1,many:5,long:0,wide:8.5,o:.9,speed:62,run:1.2},
     {ember:1,many:13,long:0,wide:2.8,o:.85,speed:-32,run:.9},{ember:1,many:6,long:0,wide:4.4,o:.95,speed:-55,run:1.2}]
-  const fall = k => { const {many,long,wide,o,snow,ember} = falls[k], d = Array.from({length:many},(_,n) => { const x = chance(n*3+k*50+1)*Tile, y = chance(n*7+k*50+2)*Tile
-      return [-2,-1,0,1].flatMap(i => [-1,0,1].map(j => `M${(x+i*Tile).toFixed(1)} ${(y+j*Tile).toFixed(1)}l${Slant*long} ${long}`)).join('') }).join('')
+  const fall = (k,half) => { const side = Math.ceil(half/Tile); const {many,long,wide,o,snow,ember} = falls[k], d = Array.from({length:many},(_,n) => { const x = chance(n*3+k*50+1)*Tile, y = chance(n*7+k*50+2)*Tile
+      return Array.from({length:2*side+2},(_,i) => i-side-1).flatMap(i => [-1,0,1].map(j => `M${(x+i*Tile).toFixed(1)} ${(y+j*Tile).toFixed(1)}l${Slant*long} ${long}`)).join('') }).join('')
     return `<g opacity="var(--at-${ember ? 'lava' : snow ? 'snowing' : 'rain'},0)"><path class="fall" data-layer="${k}" transform="translate(${X} 0)" d="${d}" fill="none" stroke="${ember ? '#ffae45' : snow ? '#fff' : '#e6f0f7'}" stroke-width="${wide}" stroke-linecap="round" opacity="${o}"/></g>` }
   // Where drops land: on the water, where the rings go along with the layer of sea they are on, and on the deck, where they stay with the ship.
   const drops = (many,where) => `<g opacity="var(--at-rain,0)" fill="none" stroke="#e6f0f7" stroke-width="1.600">${Array.from({length:many},() => `<ellipse class="drop" data-where="${where}" rx="0" ry="0"/>`).join('')}</g>`
@@ -228,13 +228,13 @@ const stageWheel = (() => {
       return `<g transform="translate(${cx+x} ${y.toFixed(1)}) rotate(${lean.toFixed(2)})"><path class="shade" data-at="${x}" d="${now.shadow(x)}" opacity="${now.light}" fill-opacity="var(--at-cast,1)" fill="var(--at-shade,#c08a63)"/><path d="M-14-80H16V0H-14Z" fill="var(--at-wood,#d2956a)"/><path d="M14-80H22V0H14Z" fill="var(--at-wood-dark,#ad7050)"/></g>` }
     const swell = ({y,at,color}) => { const from = cx-half-Wave, n = Math.ceil((2*half+356)/89)
       return `<path class="swell" transform="translate(${at})" d="M${from} ${y}q45-16 89 0${'t89 0'.repeat(n)}V${foot}H${from}Z" fill="${color}"/>` }
-    const posts = [108,206,304,402].filter(x => x<half).flatMap(x => [-x,x]).sort((a,b) => a-b)
-    return `<rect x="${cx-half}" y="${top}" width="${2*half}" height="${foot-top}" fill="var(--at-sky,#5ec4ee)"/>${sun(2*half+600,now)}${aurora}${flash(cx,half,top,foot)}${drifting.map(d => `<g class="drift" transform="${driftAt(cx,d,0)}">${d.look}</g>`).join('')}<g opacity="var(--at-calm,1)">${birds}</g>${banks}${fall(0)}${fall(3)}
-      ${swell(swells[0])}<g opacity="var(--at-green-land,1)">${fish}</g>${swells.slice(1).map(swell).join('')}${path}${drops(16,'sea')}${fall(1)}${fall(4)}${fall(6)}
+    const posts = [108,206,304,402,500,598].filter(x => x<half).flatMap(x => [-x,x]).sort((a,b) => a-b)
+    return `<rect x="${cx-half}" y="${top}" width="${2*half}" height="${foot-top}" fill="var(--at-sky,#5ec4ee)"/>${sun(2*half+600,now)}${aurora}${flash(cx,half,top,foot)}${drifting.map(d => `<g class="drift" transform="${driftAt(cx,d,0)}">${d.look}</g>`).join('')}<g opacity="var(--at-calm,1)">${birds}</g>${banks(half)}${fall(0,half)}${fall(3,half)}
+      ${swell(swells[0])}<g opacity="var(--at-green-land,1)">${fish}</g>${swells.slice(1).map(swell).join('')}${path}${drops(16,'sea')}${fall(1,half)}${fall(4,half)}${fall(6,half)}
       <path d="${from(451)}" fill="var(--at-floor,#dfab80)"/><g opacity="var(--at-snowing,0)">${bar(454,8,'var(--at-cap,#ffffff)')}</g>${posts.map(post).join('')}
-      ${bar(389,10,'var(--at-wood-dark,#ad7050)')}${bar(381,16,'var(--at-wood,#d2956a)')}${bar(374,7,'var(--at-wood-lit,#f3c797)')}<g opacity="var(--at-snowing,0)">${bar(370,8,'var(--at-cap,#ffffff)')}<g fill="var(--at-cap,#ffffff)">${[-262,-171,-94,88,152,247].filter(x => Math.abs(x)<half).map((x,k) => `<ellipse cx="${cx+x}" cy="${(368+bow*(x/half)**2).toFixed(1)}" rx="${[24,17,21][k%3]}" ry="${[6,5,7][k%3]}"/>`).join('')}</g></g>${drops(7,'deck')}
-      <path d="M${cx-38} 250H${cx+38}L${cx+58} 481V${foot}H${cx-58}V481Z" fill="var(--at-mast,#b57653)"/><path d="M${cx+20} 250H${cx+38}L${cx+58} 481V${foot}H${cx+31}V481Z" fill="var(--at-mast-dark,#965b44)"/>
-      <clipPath id="post"><path d="M${cx-38} 250H${cx+38}L${cx+58} 481V${foot}H${cx-58}V481Z"/></clipPath><g clip-path="url(#post)" fill="none" stroke="#6b3a35" opacity=".3"><circle cx="${cx+10}" cy="258" r="71" fill="#6b3a35" stroke="none"/><circle cx="${cx+10}" cy="258" r="163" stroke-width="34"/></g>${fall(2)}${fall(5)}${fall(7)}<g opacity="var(--at-rain,0)"><rect class="flash" x="${cx-half}" y="${top}" width="${2*half}" height="${foot-top}" fill="#eef4ff" opacity="0"/></g>`
+      ${bar(389,10,'var(--at-wood-dark,#ad7050)')}${bar(381,16,'var(--at-wood,#d2956a)')}${bar(374,7,'var(--at-wood-lit,#f3c797)')}<g opacity="var(--at-snowing,0)">${bar(370,8,'var(--at-cap,#ffffff)')}<g fill="var(--at-cap,#ffffff)">${[-519,-433,-347,-262,-171,-94,88,152,247,331,416,505].filter(x => Math.abs(x)<half).map((x,k) => `<ellipse cx="${cx+x}" cy="${(368+bow*(x/half)**2).toFixed(1)}" rx="${[24,17,21][k%3]}" ry="${[6,5,7][k%3]}"/>`).join('')}</g></g>${drops(7,'deck')}
+      <g class="mast"><path d="M${cx-38} 250H${cx+38}L${cx+58} 481V${foot}H${cx-58}V481Z" fill="var(--at-mast,#b57653)"/><path d="M${cx+20} 250H${cx+38}L${cx+58} 481V${foot}H${cx+31}V481Z" fill="var(--at-mast-dark,#965b44)"/>
+      <clipPath id="post"><path d="M${cx-38} 250H${cx+38}L${cx+58} 481V${foot}H${cx-58}V481Z"/></clipPath><g clip-path="url(#post)" fill="none" stroke="#6b3a35" opacity=".3"><circle cx="${cx+10}" cy="258" r="71" fill="#6b3a35" stroke="none"/><circle cx="${cx+10}" cy="258" r="163" stroke-width="34"/></g></g>${fall(2,half)}${fall(5,half)}${fall(7,half)}<g opacity="var(--at-rain,0)"><rect class="flash" x="${cx-half}" y="${top}" width="${2*half}" height="${foot-top}" fill="#eef4ff" opacity="0"/></g>`
   }
   // Coasts inked on the chart: where, how far across, the seed of the shape. Fine lines only, like the compass.
   const coast = (x,y,size,seed) => {
@@ -294,9 +294,11 @@ const stageWheel = (() => {
   // The sun stands up on the left: faces are one light colour, the thickness shows dark down on the right.
   // The thin line round a stage, by the colour of its ring: a touch darker than the stage's side.
   const line = {'#fff4da':'#b1adb6','#a9afca':'#747a9b','#dc9a92':'#cb8a83'}
-  const disc = (r,color,ring) => `<circle r="${r}" fill="${ring}"/><circle r="${r-4}" fill="${color}"/><circle r="${r+.8}" fill="none" stroke="${line[ring]}" stroke-width="1.600"/>`
-  // is: won, now or shut.
-  const knob = (c,s,is,won) => `${disc(Knob,is==='won'?colors[c]:is==='now'?'#ffcf3f':'#7f86a6',is==='shut'?'#a9afca':'#fff4da')}
+  const disc = (r,color,ring) => `<circle r="${r}" fill="${ring}"/><circle r="${r-4}" fill="${color}"/><circle r="${r+.8}" fill="none" stroke="${line[ring] || '#b1adb6'}" stroke-width="1.600"/>`
+  // is: won, now or shut. The one to play stands out by itself: larger, the won one's two colours the other way round, only its number on it.
+  const Large = 1.2
+  const knob = (c,s,is,won) => is==='now' ? `<g transform="scale(${Large})">${disc(Knob,'#fff4da',colors[c])}
+    <text style="font-size:25px;fill:#3d2a2c" y="9">${c+1}-${s+1}</text></g>` : `${disc(Knob,is==='won'?colors[c]:'#7f86a6',is==='shut'?'#a9afca':'#fff4da')}
     <text class="no" style="font-size:21px;stroke-width:4;stroke-opacity:.6" y="2" ${is==='shut'?'opacity=".8"':''}>${c+1}-${s+1}</text>${is==='shut'?image('lock',0,17,18):starRow(won,0,15,15)}`
   const hub = (c,is,won) => `${disc(Hub-1,is==='shut'?'#b9565a':'#e8503f',is==='shut'?'#dc9a92':'#fff4da')}${image('goal-cat',0,-18,57)}
     <text class="no" style="font-size:20px;stroke-width:4;stroke-opacity:.6" y="28">${c+1}-${stageData.Boss}</text>${is==='shut'?image('lock',0,42,19):starRow(won,0,40,16)}`
@@ -310,7 +312,7 @@ const stageWheel = (() => {
   const side = is => is==='shut' ? '#7d83a4' : '#bcb8c0'
   // looks[s]: how each stage of chapter c stands; won[s]: its stars. turn() then sets which one is at the top.
   const wheel = (c,looks,won) => `<g transform="translate(${X} ${Y})">
-    ${Array.from({length:Deep},(_,k) => 1-k/Deep).map(t => `<g transform="translate(${(4*t).toFixed(2)} ${(6*t).toFixed(2)})">${wood('var(--at-wheel-dark,#e0954a)')}${each(s => `<circle class="edge" r="${Knob}" fill="${side(looks[s])}"/>`)}</g>`).join('')}${wood('var(--at-wheel,#ffc566)')}
+    ${Array.from({length:Deep},(_,k) => 1-k/Deep).map(t => `<g transform="translate(${(4*t).toFixed(2)} ${(6*t).toFixed(2)})">${wood('var(--at-wheel-dark,#e0954a)')}${each(s => `<circle class="edge" r="${Knob*(looks[s]==='now'?Large:1)}" fill="${side(looks[s])}"/>`)}</g>`).join('')}${wood('var(--at-wheel,#ffc566)')}
     ${each(s => `<g class="knob" data-stage="${s}">${knob(c,s,looks[s],won[s])}</g>`)}
     <g data-stage="${Ring}">${hub(c,looks[Ring],won[Ring])}</g></g>`
   // Clouds and waves: where the ship's turning puts them, and what wind and sea have carried them since on top of it.
@@ -351,7 +353,6 @@ const stageWheel = (() => {
     })
   }
   // Puts stage top (a fraction, on the way between two) at the top; the handles turn with the wheel, their words stay upright.
-  // The arrow goes along over its own stage.
   function turn(board,top) {
     board.top = top
     board.dawn ??= top
@@ -362,11 +363,12 @@ const stageWheel = (() => {
       const a = (at(s)-90)*Math.PI/180
       g.setAttribute('transform',`translate(${Out*Math.cos(a)} ${Out*Math.sin(a)})`)
     })
+    // The arrow, when there is one, goes along over its own stage.
     const pointer = board.querySelector('[data-over]')
     if (pointer) {
       const a = (at(+pointer.dataset.over)-90)*Math.PI/180
       pointer.setAttribute('x',X+Out*Math.cos(a)-25)
-      pointer.setAttribute('y',Y+Out*Math.sin(a)-Knob-52)
+      pointer.setAttribute('y',Y+Out*Math.sin(a)-Knob-59)
     }
   }
   // Where a pointer is about the wheel: its angle in notches, and whether it is on the band one can take hold of, from the boss's edge out to the handles' ends.
@@ -375,9 +377,9 @@ const stageWheel = (() => {
     const far = Math.hypot(x,y)
     return {at:Math.atan2(y,x)*180/Math.PI/Notch,held:far>Hub+7 && far<Out+Knob+30}
   }
-  const stageArrow = s => s===Ring ? arrow(X,Y-Hub+8) : arrow(X,Y-Out-Knob+6,`data-over="${s}"`)
+  const stageArrow = s => s===Ring ? arrow(X,Y-Hub+8) : arrow(X,Y-Out-Knob*Large+6,`data-over="${s}"`)
   const chapterArrow = c => { const [x,y] = stampAt(c); return arrow(x,y-52) }
   // What the game takes as pictures (Tools/Mockup/ui_icons.mjs).
-  const art = {symbols,symbol,colors,isles,compass,deck,stampAt}
-  return {art,Ring,Step,tall,sheet,ground,chapterStamp,stampIcon,bossIcon,wheel,knob,side,hub,turn,sail,follow,light,scenes,grip,stageArrow,chapterArrow}
+  const art = {symbols,symbol,colors,isles,compass,deck,wheel,stampAt,scenes,drifting,falls,curtains,swells,lands,flock}
+  return {art,Ring,Step,tall,sheet,ground,chapterStamp,stampIcon,bossIcon,wheel,knob,Knob,Large,side,hub,turn,sail,follow,light,scenes,grip,stageArrow,chapterArrow}
 })()

@@ -3,13 +3,11 @@
 /* The stage map (StageMap.cs): Docs/ui-mockups/stage-map.html at twice its size. */
 .map { background-color: #5ec3ee; overflow: hidden; }
 
-/* ---- the deck and the wheel, round one middle ---- */
-.map__sea { position: absolute; left: 732px; right: 0; top: 116px; bottom: 0; }
+/* ---- the scene and the wheel, round one middle ---- */
+.map__sea { position: absolute; left: 732px; right: 0; top: 116px; bottom: 0; overflow: hidden; }
+.map__scene { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.map__world { position: absolute; left: 50%; top: 0; width: 0; height: 0; }
 .map__board { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
-.map__deck {
-    position: absolute; left: -900px; top: -600px; width: 1800px; height: 1200px;
-    background-image: url("../../UI/Icons/map-deck.png");
-}
 .wheel { position: absolute; left: -480px; top: -480px; width: 960px; height: 960px; }
 .wheel__place {
     position: absolute; left: 480px; top: 480px; width: 140px; height: 140px; margin: -70px 0 0 -70px;
@@ -21,7 +19,7 @@
 }
 .wheel__inner {
     flex-grow: 1; align-items: center; justify-content: center;
-    border-width: 9px; border-color: #fff4da; border-radius: 126px; background-color: #ffcf3f;
+    border-width: 9px; border-color: #fff4da; border-radius: 126px; background-color: #fff4da;
 }
 .wheel__face--shut { border-color: #747a9b; }
 .wheel__face--shut .wheel__inner { border-color: #a9afca; background-color: #7f86a6; }
@@ -32,6 +30,11 @@
     margin: 0; padding: 0; font-size: 42px; color: #fff5d6;
     -unity-text-outline-width: 5px; -unity-text-outline-color: #26304f;
 }
+/* the level to play; the boss stays as large as it is (ShipWheel.Large) */
+.wheel__face--now { scale: 1.2 1.2; }
+.wheel__face--now .wheel__code { font-size: 50px; color: #3d2a2c; -unity-text-outline-width: 0; }
+.wheel__place--hub .wheel__face--now { scale: 1 1; }
+.wheel__place--hub .wheel__face--now .wheel__code { font-size: 42px; color: #fff5d6; -unity-text-outline-width: 5px; }
 .wheel__boss { width: 110px; height: 96px; }
 .wheel__lock { width: 36px; height: 36px; }
 

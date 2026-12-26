@@ -6,6 +6,7 @@
   const baseIndex = entries.findIndex(entry => entry.portrait === 'bone_basher')
   const colors = ['#eee','#5fd35a','#4a9cff','#b36bff','#ff9a2e']
   document.addEventListener('DOMContentLoaded',() => {
+    if (params.get('tab')==='gear') document.querySelector('.stage .tab[data-t=gear]').click()
     if (tip) {
       document.body.classList.add('tip-detail')
       const first = document.querySelector('.stage')

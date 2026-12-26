@@ -295,8 +295,6 @@ public partial class CardBattleHUD : MonoBehaviour
         _match.Paused = paused;
         Time.timeScale = paused ? 0 : _fast ? 2 : 1;
         _pauseCover.style.display = paused ? DisplayStyle.Flex : DisplayStyle.None;
-        _root.EnableInClassList("hud--covered", paused);
-        _root.EnableInClassList("hud--paused", paused);
         if (paused)
         {
             _pauseCover.BringToFront();

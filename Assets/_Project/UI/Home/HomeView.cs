@@ -92,8 +92,7 @@ public partial class HomeView : UIView
     public override void OnHide()
     {
         if (Current == this) Current = null;
-        if (_dogIsland) _dogIsland.Close();
-        _dogIsland = null;
+        if (_dogIsland) _dogIsland.Rest();
         _homecoming?.Cancel();
         ClosePages();
         // They hold this scene's collection: the next one, bound when the lobby opens again, gets its own.
@@ -106,11 +105,11 @@ public partial class HomeView : UIView
         base.OnHide();
     }
 
-    // The island is not drawn while the cards or the chests lie over it, and first raised once it is seen.
+    // The island is not drawn while a full page lies over it, and first raised once it is seen; then it is kept.
     void ShowIsland()
     {
         if (Current != this) return;
-        bool seen = _ui.GetTopPopup<CardsPage>() == null && _ui.GetTopPopup<ShopPage>() == null;
+        bool seen = !_ui.ScreenCovered;
         if (!_dogIsland)
         {
             if (seen) RaiseIsland();

@@ -71,7 +71,6 @@
     stageWheel.light(board,c)
     stageWheel.turn(board,top)
     stageWheel.sail(board)
-    if (opened && now>=0) board.insertAdjacentHTML('beforeend',stageWheel.stageArrow(now))
     return board
   }
   let spin = 0   // the turn under way; a newer one takes over
@@ -91,12 +90,18 @@
   // A stage tapped comes up to the top, then its popup opens. The boss is in the middle: nothing to turn.
   async function pickStage(s,id) {
     const board = root.querySelector('.board'), ring = stageWheel.Ring
+    board.querySelector('.bob')?.remove()
     const way = s===ring ? 0 : (((s-board.top)%ring)+ring*1.5)%ring-ring/2
     if (Math.abs(way)<.01) spin++
     else if (!await turnTo(board,board.top+way,260+45*Math.abs(way),1.1)) return
     openStage(id)
   }
-  // A stage just opened: the wheel turns a notch, bringing it to the top under the arrow.
+  // The arrow over the stage the player was led to: one just opened, or one that gives what they came for. Gone with the first tap.
+  function point(board,s) {
+    board.insertAdjacentHTML('beforeend',stageWheel.stageArrow(s))
+    stageWheel.turn(board,board.top)
+  }
+  // A stage just opened: the wheel turns a notch, bringing it to the top.
   async function revealStage() {
     const c = last(), now = stars[c].findIndex(n => !n)
     const board = draw(c,{opened:false})
@@ -106,16 +111,14 @@
     const light = async () => {
       const look = now===stageWheel.Ring ? stageWheel.hub(c,'now',0) : stageWheel.knob(c,now,'now',0)
       handle.insertAdjacentHTML('beforeend',`<g class="lighting">${look}</g>`)
-      board.querySelectorAll('.edge').forEach((edge,k) => { if (k%stageWheel.Ring===now) edge.setAttribute('fill',stageWheel.side('now')) })
+      board.querySelectorAll('.edge').forEach((edge,k) => { if (k%stageWheel.Ring===now) { edge.setAttribute('fill',stageWheel.side('now')); edge.setAttribute('r',stageWheel.Knob*stageWheel.Large) } })
       await wait(550)
       handle.innerHTML = look
     }
     let lit
     await turnTo(board,now,900,1.4,k => { if (k>.6) lit ??= light() })
     await (lit ?? light())
-    if (!board.isConnected) return
-    board.insertAdjacentHTML('beforeend',stageWheel.stageArrow(now))
-    stageWheel.turn(board,board.top)
+    if (board.isConnected) point(board,now)
   }
   // A chapter just opened: its stamp lands where the "?" was, the arrow points at it.
   async function revealChapter() {
@@ -239,8 +242,9 @@
   const showItem = id => openItemPopup(root,{id,english,go:goTo,changed:showWallet})
   function goTo(place,item) {
     wanted = item
-    draw(+place.split('-')[0]-1)
-    openStage(place)
+    const [c,s] = place.split('-').map(Number), board = draw(c-1)
+    if (s<stageData.Boss) stageWheel.turn(board,s-1)
+    point(board,s-1)
   }
   function leave(page) {
     if (parent!==window) parent.postMessage({page},'*')

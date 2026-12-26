@@ -1,0 +1,43 @@
+/* The bag, a full page: the order at the left as on the Cards page, what is held in the middle, the one picked at the right. */
+body {margin:0;padding:24px 32px;background:#1d1d1f}
+.bag {position:relative;width:960px;height:540px;border-radius:6px;overflow:hidden;background:#ffe2a8;color:#482816;font-family:Bungee,sans-serif}
+.bag * {box-sizing:border-box}
+.bag .abs {position:absolute}
+.bag .tools {left:14px;top:76px;width:124px;display:flex;flex-direction:column;align-items:center;gap:7px;color:#643822}
+.bag .tools .b {display:grid;place-items:center;border:3px solid #273665;border-radius:12px;background:linear-gradient(#ffffff40,transparent 55%) #479eff;box-shadow:inset 0 -3px #2a62c0;color:#fff}
+.bag .tools select.b {display:block}
+
+.bag .held {left:152px;top:59px;bottom:0;width:496px;padding:16px 8px 28px;overflow-y:auto;scrollbar-width:none;user-select:none;cursor:grab;display:grid;grid-template-columns:repeat(5,84px);gap:16px 15px;align-content:start}
+.bag .prize.item {background:linear-gradient(145deg,#fffaf0,#f3d9a4)}
+.bag .prize {animation:none;cursor:pointer;font-family:Bungee,sans-serif}
+.bag .held .prize {width:84px;height:86px}
+.bag .held .prize.picked {outline:4px solid #ffcf3f;box-shadow:inset 0 4px #fff9,inset 0 -6px #91482057,0 0 0 7px #5b3220}
+.bag .prize em {font:800 14px/1.05 "Baloo 2",sans-serif;color:#4a2b1c;text-align:center;padding:0 3px}
+
+.bag .about {right:16px;top:75px;width:280px;height:378px;display:flex;flex-direction:column;gap:7px;padding:12px 13px;border:3px solid #9a5225;border-radius:14px;background:#fff2cd;box-shadow:inset 0 -4px #ebcf98}
+.bag .about .top {display:flex;align-items:center;gap:13px}
+.bag .about .top .prize {flex:none;width:84px;height:86px;padding-bottom:4px;cursor:default}
+.bag .about .top .prize img {width:64px;height:64px}
+.bag .about h1 {margin:0 0 5px;font:19px/1.1 Bungee,sans-serif;color:#482816}
+.bag .about .top p {margin:0;font:800 15px/1.25 "Baloo 2",sans-serif;color:#8a5a30}
+.bag .about .top p b {color:#2f7d3c}
+.bag .about .none {margin:0;font:800 15px/1.25 "Baloo 2",sans-serif;color:#8a5a30}
+.bag .who {display:flex;gap:9px}
+.bag .who button {width:46px;height:46px;padding:0;overflow:hidden;border:3px solid #37233b;border-radius:12px;background:#cfe3ff}
+.bag .who img {display:block;width:100%;height:100%;object-fit:cover}
+.bag .about button {font-family:Bungee,sans-serif;cursor:pointer}
+.bag .about .b {display:flex;align-items:center;justify-content:center;gap:5px;border:3px solid #225129;border-radius:11px;background:linear-gradient(#ffffff40,transparent 55%) #46ce50;box-shadow:inset 0 -3px #2a873c;color:#fdfbe9;paint-order:stroke fill;-webkit-text-stroke:3px #194b30}
+.bag .about .b.blue {background-color:#489eff;border-color:#243766;box-shadow:inset 0 -3px #2a62c0;-webkit-text-stroke-color:#203665}
+.bag .about .b.dull {background-color:#a59eaa;border-color:#5b5364;box-shadow:inset 0 -3px #7d7683;-webkit-text-stroke-color:#5b5364}
+.bag .about .b img {width:20px;height:20px}
+.bag .item-place {height:50px;padding:0 6px 2px;gap:9px}
+.bag .item-place .stamp {width:38px;height:39px}
+.bag .item-place strong {font-size:16px}
+.bag .item-place .b {width:72px;height:36px;font-size:14px}
+.bag .item-parts {gap:8px}
+.bag .item-parts .prize {width:58px;height:60px}
+.bag .item-parts .prize img {width:35px;height:35px}
+.bag .item-parts .prize em {font-size:11px}
+.bag .item-parts .prize span {font-size:15px}
+.bag .item-parts .b {width:92px;height:56px;padding:0 6px 4px;flex-direction:column;gap:2px;font-size:15px;line-height:1}
+.bag .item-parts .b span {display:flex;align-items:center;gap:3px;font-size:13px}

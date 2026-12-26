@@ -39,6 +39,8 @@ namespace Core.UI
         void ShowIn(VisualElement host, VisualElement popup);
         // Whether any popup is up, of either kind; and that it may have changed.
         bool AnyPopup { get; }
+        // Nothing under the popups can be seen: a 3D scene there is not loaded until it can, and not drawn.
+        bool ScreenCovered { get; }
         event Action PopupsChanged;
     }
 }
