@@ -256,7 +256,7 @@ public class ModelGallery : MonoBehaviour
             var area = resource=="DogIsland" ? new Vector4(-64,-64,128,128) : new Vector4(-48,-24,176,176);
             _preview = DogIsland.Preview(parent, resource, area);
             _previewShip = resource=="DogShipPaint";
-            if (_previewShip) Sea(parent,-.72f);
+            if (_previewShip) Sea(parent, CatIslandMix.SeaLevel);
             _overview = parent.TransformPoint(center);
             _overviewWidth = width;
             return new Bounds(_overview, Vector3.one);

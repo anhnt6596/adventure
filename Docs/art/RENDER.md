@@ -32,8 +32,8 @@ Khu đánh nhau vẫn phẳng ở mức 0, lưới ô giữ nguyên. 3D chỉ l�
 - Ambient kiểu Trilight (trời, chân trời, đất) của Lighting settings; shader đọc qua `SampleSH`.
 - Fog linear của URP.
 - Model hiện trong UI có đèn riêng, dịu và chủ yếu là ambient, không theo giờ hay cảnh phía sau.
-- Cảnh mở đầu ngoài khơi, cú máy tàu cập đảo và mọi trận dùng chung một bộ ánh sáng (nắng, bóng, ambient, sương), không
-  đổi giữa chừng. Độ sáng, ambient và màu sương lấy đúng nắng trưa của bảng màu đảo chó. Chỉnh thì chỉnh một chỗ, tất cả đổi theo. Hai cảnh mở đầu có bầu trời và vài đám mây to ở xa.
+- Cảnh mở đầu ngoài khơi và mọi trận ban ngày dùng chung một bộ ánh sáng (nắng, bóng, ambient, sương), không
+  đổi giữa chừng; trận ở cảnh khác thì theo mục "Cảnh của trận" bên dưới. Độ sáng, ambient và màu sương lấy đúng nắng trưa của bảng màu đảo chó. Chỉnh thì chỉnh một chỗ, tất cả đổi theo. Hai cảnh mở đầu có bầu trời và vài đám mây to ở xa.
 - Trận trên đảo có nền trời và 3 đám mây ở xa sau đảo. Camera trận nhìn xuống nên chỉ thấy lúc tàu vào và lúc camera
   theo chưởng. Mặt trời thấp luôn ở đúng phía nắng chiếu tới, tức sau lưng tàu, nên chỉ thấy khi camera quay về phía tàu.
 - Mở Gallery là 10h (`ModelGallery.startHour`).
@@ -117,17 +117,29 @@ Chỉ để nhìn. Sương có logic gameplay là chuyện khác, làm sau, khô
 
 - Bảng màu theo giờ (`DayLightConfig`, `Configs/Day Light.asset`): màu và cường độ đèn, màu trời, màu đất, cường độ
   hemisphere, màu sương; chuyển mượt giữa các mốc. Ban ngày (giờ trận, 11h) đúng giá trị mockup.
-- **Combat**: mỗi level có giờ riêng, cố định trong cả trận.
+- **Combat**: theo cảnh của chapter (mục "Cảnh của trận"), cố định trong cả trận.
 - **Lobby (đảo)**: bảng màu riêng (`Resources/DayLights/DayLightIsland`), đứng ở 12h, nắng trưa rực. Cảnh về đảo lần
   đầu cũng ở đúng giờ và ánh sáng đó, không đổi giữa chừng.
 - Phần đồng hồ dùng lại `DayNightClock`. Màn tối phủ cảnh cũ (`LightManager`, `ShadowMask`) không còn được
   điều khiển; trong trận nó để trắng, không đổi gì.
 
+## Cảnh của trận
+
+- Mỗi chapter có một cảnh, bản đồ và trận cùng theo nó: nắng, đêm, trăng tròn, mưa, mưa đêm, tuyết, tuyết đêm. Hoàng hôn, cực quang, núi lửa mới có
+  trên bản đồ; trận của chúng đang là ban ngày.
+- Một cảnh cho: màu và độ mạnh của mặt trời hay mặt trăng, màu lấp bóng tối, sương, màu trời, trăng, ánh sáng rơi trên biển, mưa, tuyết. Số nằm ở
+  `Resources/DayLights/BattleLights`, chọn bằng mắt trong demo (`ui-mockups/cat-island.html`, màu ở `battle-light.js`). Nắng không có dòng ở đó: nó là
+  nắng trưa của đảo chó.
+- Cảnh tuyết thay cây và đất của đảo, dáng đảo nào cũng được: cây "Thông tuyết", đất "Tuyết trắng". Không phủ trắng mọi mặt ngửa bằng shader: cầu và sàn tàu
+  mất đường ô.
+- Mưa và tuyết là một mesh, tự rơi trong shader, quanh chỗ camera nhìn.
+- Thử cảnh bất kỳ: DogvsCat/Cheats/Stages, "Scene of the next battles".
+
 ## Thời tiết
 
-Chỉ để nhìn, không ảnh hưởng gameplay. Mỗi level có thời tiết riêng.
+Mưa và tuyết trong trận: mục trên. Dưới đây là phần chưa làm.
 
-- Kiểu: quang, âm u, mưa, sương dày. Tuyết để sau.
+- Kiểu: âm u, sương dày.
 - Bóng mây thỉnh thoảng trôi qua đất và biển: độ đậm, lượng mây, hướng và tốc độ nằm trong bảng màu theo giờ. Hiện chỉ đảo sảnh có.
 - Mỗi kiểu là một bộ chỉnh đè lên bảng màu ngày đêm: tối hơn, sương dày hơn, hạt mưa, mặt đất ướt sẫm màu, mặt nước gợn mưa.
 
@@ -141,6 +153,9 @@ Shader nước hiện có vẽ phẳng, viền bờ tính sẵn theo lưới ô 
 - Vệt phản chiếu mặt trời hoặc mặt trăng.
 - Giữ caustic của shader cũ.
 - Vệt sóng sau đuôi tàu khi chạy vào; gợn mưa khi mưa.
+
+Mực biển của đảo mèo theo tàu: mớn nước vẽ trên thân tàu, ở đúng cỡ tàu trong trận (`sea` trong `cat-kit.js`; game giữ cùng số ở `CatIslandMix.SeaLevel`). Đổi cỡ tàu
+thì đổi mực biển theo rồi bake lại đảo, không thì pháo và neo ngập nước, đáy tàu cắm xuống cát. Dưới chỗ tàu đậu luôn đủ sâu cho đáy tàu.
 
 Đã làm cho đảo mèo (`Water.shader`, `CatIsland`): màu, độ trong và bọt đọc từ texture độ sâu (`_DepthTex`, 0.5 đơn
 vị một texel) theo từng pixel; nước trong ở mọi chỗ, không làm đục để che đáy. Mesh mặt nước ít tam giác nhất có thể:

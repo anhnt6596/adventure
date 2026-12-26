@@ -82,6 +82,15 @@ public static class CatIslandKit
         PaintColours.TryGetValue(Label(4, recipe.paint), out var c) ? c : PaintColours["Ngói son"];
     public static string Label(int part, int choice) => _labels[part][choice];
 
+    // The choice of that name; without a name, or with an unknown one (logged), the one given.
+    public static int Choice(int part, string label, int otherwise)
+    {
+        if (string.IsNullOrEmpty(label)) return otherwise;
+        int at = Array.IndexOf(_labels[part], label);
+        if (at < 0) Debug.LogError($"[CatIslandKit] no '{label}' among: {string.Join(", ", _labels[part])}");
+        return at < 0 ? otherwise : at;
+    }
+
     public static bool Load()
     {
         if (Shapes != null) return true;
@@ -254,13 +263,16 @@ public sealed class CatIslandMix : MonoBehaviour
         return mix;
     }
 
+    // The sea's level in the island's own frame: the mockup's (cat-kit.js, sea), where the ship floats at her own waterline.
+    public const float SeaLevel = -1.32f;
+
     // The height of the seabed under a place, both in the island's own frame.
     public float SeabedAt(Vector3 at)
     {
-        const float WaterY = -0.72f, Deepest = 6f;   // the mockup's water level; the depth a full texel stands for
+        const float Deepest = 6f;   // the depth a full texel stands for
         int x = Mathf.Clamp((int)((at.x - SeaArea.x) / SeaArea.z * DepthSize), 0, DepthSize - 1);
         int z = Mathf.Clamp((int)((at.z - SeaArea.y) / SeaArea.w * DepthSize), 0, DepthSize - 1);
-        return WaterY - _depths[z * DepthSize + x] / 255f * Deepest;
+        return SeaLevel - _depths[z * DepthSize + x] / 255f * Deepest;
     }
     byte[] _depths;
 

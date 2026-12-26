@@ -1,0 +1,117 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3779cb56f689bdf892f3e66fd1154342, type: 3}
+  m_Name: BattleLights
+  m_EditorClassIdentifier: Assembly-CSharp::BattleLights
+  looks:
+  - scene: night
+    sun: {r: 0.72549, g: 0.776471, b: 1, a: 1}
+    sunPower: 0.366056
+    sky: {r: 0.545098, g: 0.611765, b: 0.941176, a: 1}
+    ground: {r: 0.27451, g: 0.337255, b: 0.54902, a: 1}
+    fill: 0.302394
+    fog: {r: 0.172549, g: 0.266667, b: 0.533333, a: 1}
+    fogStart: 40
+    fogEnd: 100
+    zenith: {r: 0.094118, g: 0.164706, b: 0.388235, a: 1}
+    disc: {r: 1, g: 0.952941, b: 0.768627, a: 1}
+    sea: {r: 0.435294, g: 0.52549, b: 0.811765, a: 1}
+    glint: 0.8
+    rain: 0
+    snow: 0
+    trees: 
+    soil: 
+  - scene: fullMoon
+    sun: {r: 0.858824, g: 0.890196, b: 1, a: 1}
+    sunPower: 0.477465
+    sky: {r: 0.627451, g: 0.698039, b: 0.980392, a: 1}
+    ground: {r: 0.337255, g: 0.411765, b: 0.611765, a: 1}
+    fill: 0.31831
+    fog: {r: 0.235294, g: 0.4, b: 0.741176, a: 1}
+    fogStart: 40
+    fogEnd: 100
+    zenith: {r: 0.137255, g: 0.27451, b: 0.627451, a: 1}
+    disc: {r: 1, g: 0.984314, b: 0.901961, a: 1}
+    sea: {r: 0.576471, g: 0.670588, b: 0.909804, a: 1}
+    glint: 1.3
+    rain: 0
+    snow: 0
+    trees: 
+    soil: 
+  - scene: rain
+    sun: {r: 0.72549, g: 0.796078, b: 0.901961, a: 1}
+    sunPower: 0.238732
+    sky: {r: 0.662745, g: 0.752941, b: 0.878431, a: 1}
+    ground: {r: 0.4, g: 0.470588, b: 0.54902, a: 1}
+    fill: 0.381972
+    fog: {r: 0.498039, g: 0.592157, b: 0.682353, a: 1}
+    fogStart: 32
+    fogEnd: 85
+    zenith: {r: 0.372549, g: 0.466667, b: 0.560784, a: 1}
+    disc: {r: 1, g: 1, b: 1, a: 0}
+    sea: {r: 0.662745, g: 0.72549, b: 0.784314, a: 1}
+    glint: 0.15
+    rain: 1
+    snow: 0
+    trees: 
+    soil: 
+  - scene: rainNight
+    sun: {r: 0.576471, g: 0.662745, b: 0.933333, a: 1}
+    sunPower: 0.238732
+    sky: {r: 0.482353, g: 0.576471, b: 0.878431, a: 1}
+    ground: {r: 0.262745, g: 0.333333, b: 0.54902, a: 1}
+    fill: 0.31831
+    fog: {r: 0.2, g: 0.266667, b: 0.419608, a: 1}
+    fogStart: 32
+    fogEnd: 85
+    zenith: {r: 0.133333, g: 0.184314, b: 0.313725, a: 1}
+    disc: {r: 1, g: 1, b: 1, a: 0}
+    sea: {r: 0.384314, g: 0.466667, b: 0.658824, a: 1}
+    glint: 0.15
+    rain: 1
+    snow: 0
+    trees: 
+    soil: 
+  - scene: snow
+    sun: {r: 1, g: 0.952941, b: 0.886275, a: 1}
+    sunPower: 0.334225
+    sky: {r: 0.87451, g: 0.917647, b: 1, a: 1}
+    ground: {r: 0.662745, g: 0.72549, b: 0.8, a: 1}
+    fill: 0.381972
+    fog: {r: 0.662745, g: 0.776471, b: 0.862745, a: 1}
+    fogStart: 36
+    fogEnd: 92
+    zenith: {r: 0.52549, g: 0.666667, b: 0.784314, a: 1}
+    disc: {r: 1, g: 1, b: 1, a: 0}
+    sea: {r: 0.764706, g: 0.839216, b: 0.909804, a: 1}
+    glint: 0.4
+    rain: 0
+    snow: 1
+    trees: "Th\xF4ng tuy\u1EBFt"
+    soil: "Tuy\u1EBFt tr\u1EAFng"
+  - scene: snowNight
+    sun: {r: 0.764706, g: 0.811765, b: 1, a: 1}
+    sunPower: 0.350141
+    sky: {r: 0.615686, g: 0.678431, b: 0.94902, a: 1}
+    ground: {r: 0.372549, g: 0.439216, b: 0.643137, a: 1}
+    fill: 0.31831
+    fog: {r: 0.2, g: 0.286275, b: 0.541176, a: 1}
+    fogStart: 36
+    fogEnd: 92
+    zenith: {r: 0.121569, g: 0.188235, b: 0.407843, a: 1}
+    disc: {r: 1, g: 0.952941, b: 0.768627, a: 1}
+    sea: {r: 0.478431, g: 0.564706, b: 0.823529, a: 1}
+    glint: 0.5
+    rain: 0
+    snow: 1
+    trees: "Th\xF4ng tuy\u1EBFt"
+    soil: "Tuy\u1EBFt tr\u1EAFng"

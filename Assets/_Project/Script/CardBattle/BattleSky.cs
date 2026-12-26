@@ -12,15 +12,22 @@ public sealed class BattleSky : MonoBehaviour
         (new(-60f, 12f, 56f), 8.5f), (new(-6f, 14f, 84f), 3.6f), (new(33f, 10f, 76f), 6f),
     };
 
+    static readonly int Zenith = Shader.PropertyToID("_Zenith"), Sun = Shader.PropertyToID("_Sun"), Glow = Shader.PropertyToID("_Glow");
+    const float MoonGlow = .5f;   // of the moon's own colour, round it
+
     Transform _view;
     Mesh _mesh;
+    Material _sky, _clouds;   // its own, in any light but the day's
 
-    public static void Open(Transform parent, Camera cam)
+    // light: null by day.
+    public static void Open(Transform parent, Camera cam, BattleLights.Look light = null)
     {
         Behind(cam, "Look/BattleSky");
         var piece = new GameObject("Sky") { layer = BattleVisual.Layer };
         piece.transform.SetParent(parent, false);
-        piece.AddComponent<BattleSky>().Build(cam.transform);
+        var sky = piece.AddComponent<BattleSky>();
+        sky.Build(cam.transform);
+        if (light != null) sky.Light(cam, light);
     }
 
     // The camera shows this sky where there is nothing else.
@@ -46,10 +53,28 @@ public sealed class BattleSky : MonoBehaviour
         renderer.shadowCastingMode = ShadowCastingMode.Off;
     }
 
+    void Light(Camera cam, BattleLights.Look light)
+    {
+        var box = cam.GetComponent<Skybox>();
+        box.material = _sky = new Material(box.material);
+        _sky.SetColor(Zenith, light.zenith);
+        _sky.SetColor(Sun, light.disc);
+        _sky.SetVector(Glow, light.disc * (light.disc.a * MoonGlow));
+        var renderer = GetComponent<MeshRenderer>();
+        renderer.sharedMaterial = _clouds = new Material(renderer.sharedMaterial);
+        // Their glow is the day's: as much of it as falls on the sea.
+        _clouds.SetColor(Glow, _clouds.GetColor(Glow) * light.sea);
+    }
+
     void LateUpdate()
     {
         if (_view != null) transform.position = _view.position;
     }
 
-    void OnDestroy() => Destroy(_mesh);
+    void OnDestroy()
+    {
+        Destroy(_mesh);
+        if (_sky != null) Destroy(_sky);
+        if (_clouds != null) Destroy(_clouds);
+    }
 }

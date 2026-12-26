@@ -69,7 +69,7 @@ const CatKarst = (() => {
       // A cat in a straw hat rowing a shallow sampan down the bend.
       function ferry(x,z,yaw) {
         reserve(Math.floor(x/2),Math.floor(z/2),1,1);
-        const p=pivot(dressing,[x,-.72,z],[0,yaw,0]);
+        const p=pivot(dressing,[x,CatKit.sea,z],[0,yaw,0]);
         const b=(x,y,z,w,h,d,c,r=0)=>part(p,[x,y,z],[w,h,d],c,[0,0,r]);
         b(0,.031,0,1.17,.28,3.95,WoodDark);
         b(0,.17,0,.94,.052,3.6,Wood);

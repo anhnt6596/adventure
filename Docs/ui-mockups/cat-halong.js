@@ -10,7 +10,7 @@ const CatHalong = (() => {
     tier:(x,y)=>y>=29 ? 1 : 0,
     trails:[[[20,26],[20,30]]],
     decorate({pivot,part,box,dressing,used,key,rgb,tint,hash,Wood,WoodDark,White,Gold,Lamp,CatRed}) {
-      const Sea=-.72, Foot=-7;
+      const Sea=CatKit.sea, Foot=-7;
       const wet=rgb(0x4b5a5c), grey=rgb(0x7f8d8c), mid=rgb(0x98a49d), pale=rgb(0xb3bbad), light=rgb(0xd2d3c1);
       const moss=rgb(0x1d6b46), leaf=rgb(0x3a9a4c), lime=rgb(0x86c948);
       // Four rocks make every tower in the bay: each is built once, then copied, turned and scaled as a whole.

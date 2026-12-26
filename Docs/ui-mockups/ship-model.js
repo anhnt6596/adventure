@@ -1087,7 +1087,7 @@ const HelmDoorReach = 0.3, HelmDoorTime = 0.25, HelmLookAhead = 0.08;
 const helm = { at: -1, speed: 0, wait: 0, door: 0, phase: 0, yaw: Math.PI };
 return {
   get textures() { atlasMaterial(); return { hullBands, props: propsAtlas }; },
-  ship, HullStyle, Bow, Stern, RampLength, Width, WaterY, Deck, box, mat, D, extras, sailor, get ensign() { return ensignPivot; },
+  ship, anchors, HullStyle, Bow, Stern, RampLength, Width, WaterY, Deck, box, mat, D, extras, sailor, get ensign() { return ensignPivot; },
   get ready() { return ready; },
   get admirals() { return admirals; },
   get helmDoor() { return helm.door * helm.door * (3 - 2 * helm.door); },
@@ -1195,7 +1195,7 @@ return {
   }
   // The anchors go down with the ramp, swaying a little as they hang.
   for (const an of anchors) {
-    const y = an.top - k * (an.top - (WaterY - 0.45));
+    const y = an.top - k * (an.top - (an.bed ?? WaterY - 0.45));
     an.a.position.y = y;
     an.a.rotation.set(0, 0, Math.sin(t * 1.4 + an.x) * 3 * D * (1 - k * 0.7), 'YXZ');
     setBar(an.chain, an.hawse, [an.x, y, an.z]);

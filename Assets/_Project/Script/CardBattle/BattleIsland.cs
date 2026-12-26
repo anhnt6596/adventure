@@ -11,7 +11,16 @@ public static class BattleIsland
     // The maps the island stands in for: CatIsland is laid out on CardBattle_L1's cells.
     public static bool For(string mapId) => mapId == "CardBattle_L1";
 
-    static IslandRecipe? Art(string island) => CatIslandKit.Load() ? CatIslandKit.Preset(island) : null;   // none if the kit is not baked
+    // None if the kit is not baked. light: a scene may have trees and soil of its own (snow), whatever the island.
+    static IslandRecipe? Art(string island, BattleLights.Look light)
+    {
+        if (!CatIslandKit.Load()) return null;
+        var art = CatIslandKit.Preset(island);
+        if (light == null) return art;
+        art.tree = CatIslandKit.Choice(CatIslandKit.TreePart, light.trees, art.tree);
+        art.soil = CatIslandKit.Choice(CatIslandKit.SoilPart, light.soil, art.soil);
+        return art;
+    }
 
     // The loaded map laid over the island's land, its bridge the strip of squares the battle is on, so that all of it can
     // be stood on. Before anything asks the map where one can stand.
@@ -30,11 +39,11 @@ public static class BattleIsland
     }
 
     // The cats' base as that island has it: its fort, in its paint.
-    public static CatFort.Style Fort(string name) => Art(name) is IslandRecipe art
+    public static CatFort.Style Fort(string name, BattleLights.Look light) => Art(name, light) is IslandRecipe art
         ? new CatFort.Style { Number = art.fort + 1, Paint = CatIslandKit.PaintOf(art) }
         : default;
 
-    public static CatIsland Build(GameObject map, string name)
+    public static CatIsland Build(GameObject map, string name, BattleLights.Look light)
     {
         // The map's own art is deleted from the loaded copy, so it costs nothing: every renderer and its mesh, and the
         // grass, which draws itself with no renderer. What the battle reads from the map (the grid, the bridges, the
@@ -44,7 +53,9 @@ public static class BattleIsland
         foreach (var g in map.GetComponentsInChildren<GrassField>(true)) Object.Destroy(g);
         var holder = new GameObject("Island") { layer = BattleVisual.Layer }.transform;
         // Without the cat fort: it is the enemy base's own, which BattleWorld builds on the same cells.
-        return CatIsland.Create(holder, Art(name) ?? default);
+        var island = CatIsland.Create(holder, Art(name, light) ?? default);
+        if (light != null) island.LightSea(light.sea, light.glint);
+        return island;
     }
 
     // The sun stands as in the Gallery's scene (DogvsCat/Gallery) at 10h; how bright it is, the ambient and the fog's colour are
@@ -55,29 +66,37 @@ public static class BattleIsland
     const float FogStart = 40f, FogEnd = 100f;
 
     // The one light of everything outside the lobby: the opening at sea, the ship's arrival and every battle.
-    public static void Light(Camera cam)
+    // look: the scene of the battle's chapter; null by day.
+    public static void Light(Camera cam, BattleLights.Look look = null)
     {
         var dayNight = Object.FindFirstObjectByType<DayNightLighting>();
         if (dayNight != null) dayNight.enabled = false;
 
-        EnvironmentState noon = AssetService.Get<DayLightConfig>("DayLights/DayLightIsland").Evaluate(0.5f);
+        EnvironmentState light = AssetService.Get<DayLightConfig>("DayLights/DayLightIsland").Evaluate(0.5f);
+        float fogStart = FogStart, fogEnd = FogEnd;
+        if (look != null)
+        {
+            (light.lightColor, light.lightIntensity) = (look.sun, look.sunPower);
+            (light.skyColor, light.groundColor, light.hemisphereIntensity) = (look.sky, look.ground, look.fill);
+            (light.fogColor, fogStart, fogEnd) = (look.fog, look.fogStart, look.fogEnd);
+        }
         var sun = RenderSettings.sun;   // set in the scene (Lighting > Environment > Sun Source)
         float t = (Hour - Sunrise) / (Sunset - Sunrise);
         sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(HorizonPitch, NoonPitch, Mathf.Sin(t * Mathf.PI)), NoonYaw - 90f + 180f * t, 0f);
-        sun.color = noon.lightColor;
-        sun.intensity = noon.lightIntensity;
+        sun.color = light.lightColor;
+        sun.intensity = light.lightIntensity;
         sun.shadows = LightShadows.Soft;
         sun.shadowStrength = CatIsland.ShadowStrength;   // the same as the Gallery's island
         sun.shadowBias = ShadowBias;
         sun.shadowNormalBias = ShadowNormalBias;
 
-        var (sky, equator, ground) = noon.Ambient;
+        var (sky, equator, ground) = light.Ambient;
         SceneLighting.Ambient(sky, equator, ground);
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.Linear;
-        RenderSettings.fogColor = noon.fogColor;
-        RenderSettings.fogStartDistance = FogStart;
-        RenderSettings.fogEndDistance = FogEnd;
+        RenderSettings.fogColor = light.fogColor;
+        RenderSettings.fogStartDistance = fogStart;
+        RenderSettings.fogEndDistance = fogEnd;
 
         // Fog by distance from the camera only, squared; none at the map's edge (the old MapEdgeFog, unused here).
         Shader.SetGlobalFloat("_MapEdgeBand", 0f);
@@ -88,7 +107,7 @@ public static class BattleIsland
 
         if (cam == null) return;
         cam.clearFlags = CameraClearFlags.SolidColor;
-        cam.backgroundColor = noon.fogColor;
+        cam.backgroundColor = light.fogColor;
         cam.farClipPlane = FogEnd + 10f;   // past the fog's end there is only its colour
         var cull = new float[32];
         cull[CatIsland.DetailLayer] = CatIsland.DetailCullDistance;

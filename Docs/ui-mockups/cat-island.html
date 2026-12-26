@@ -34,7 +34,7 @@ footer{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);white-spac
 </style></head><body>
 <div id="ui">
 <nav><aside><select aria-label="Đảo mẫu" id="preset"><option value="" disabled selected>Đảo phối riêng</option></select><button id="mix">Trộn mẫu</button></aside>
-<aside><button id="overview">Toàn đảo</button><button id="cam">Góc trận</button><button id="dock">Tàu</button><button id="shot">Cảnh cập bến</button></aside></nav>
+<aside><select id="light" aria-label="Cảnh trận"></select><button id="overview">Toàn đảo</button><button id="cam">Góc trận</button><button id="dock">Tàu</button><button id="shot">Cảnh cập bến</button></aside></nav>
 <details id="fortPanel" name="tools"><summary>Nhà chính Mèo</summary>
 <select id="fortStyle" aria-label="Nhà chính"></select>
 <button id="prevFort">‹ Trước</button><button id="nextFort">Sau ›</button><button id="resetFort">Đặt lại</button>
@@ -67,6 +67,7 @@ footer{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);white-spac
 <script src="cat-mekong.js"></script>
 <script src="cat-basalt.js"></script>
 <script src="cat-kit.js"></script>
+<script src="battle-light.js"></script>
 <script src="cat-forts.js"></script>
 <script src="cloths.js"></script>
 <script src="fleet-paint.js"></script>
@@ -101,7 +102,7 @@ THREE.ShaderChunk.fog_fragment = `
 // Unity world units throughout (1 tile = 2), mirrored on z once at the root. Cell (x, y) covers
 // x*2..x*2+2 by y*2..y*2+2.
 const Tile = 2;
-const WaterY = -0.72;     // the ship's waterline (0.2 hold widths below its deck)
+const WaterY = CatKit.sea;
 // Every shore is visible in orbit, including the rear islands.
 const TierH = 1.43;        // one terrace step of the decorative land
 
@@ -113,6 +114,7 @@ const isFixed = (x, y) => x >= CX0 && x <= CX1 && y >= CY0 && y <= CY1;
 const isBridge = (x, y) => x >= 19 && x <= 20 && y >= 19 && y <= 21;
 
 // ---------- scene ----------
+const caustic = { value: 1 };   // how bright the light ripples over the seabed
 const scene = new THREE.Scene(); scene.background = new THREE.Color(FogColor);
 scene.fog = new THREE.Fog(FogColor, FogStart, FogEnd);
 const renderer = new THREE.WebGLRenderer({ antialias:true });
@@ -147,7 +149,7 @@ function overview(){
     Math.max(81,115/camera.aspect)*(far?far:shape===CatKarst?1.41:shape===CatCube?1.28:shape===CatDream?1.24:shape===CatMagic?1.26:shape===CatShapes.chain?1.24:CatKit.boss?1.19:shape===CatShapes.ridge?1.15:shape===CatShapes.cove?1.11:1));
 }
 overview();
-scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa77, 1.1));
+const hemi = new THREE.HemisphereLight(0xffffff, 0x88aa77, 1.1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(20, 50, -26); sun.castShadow = true;
 sun.target.position.set(40, 0, -56); scene.add(sun.target);
 sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05;
@@ -442,7 +444,7 @@ const naturalInlet = oldBay || fantasy;
 const Islets = fantasy||cove||chain?[]:ridge?[[24,79,3.7],[65,60,2.7]]:CatKit.boss?[]:[[2,56,4],[80,72,3]];
 const SeaArea = { x0: -48, z0: -24, size: 176, step: 0.5 }, SeaN = SeaArea.size / SeaArea.step;
 // At the land's foot the sand stands BeachTop over the water, sloping under it within BeachWidth; then the shelf.
-const ChannelDepth = 2.4, BeachTop = 0.3, BeachWidth = 4, OpenDepth = 4.4, ShelfWidth = 14;
+const ChannelDepth = 3.2, BeachTop = 0.3, BeachWidth = 4, OpenDepth = 4.4, ShelfWidth = 14;
 const seaDepth = new Float32Array(SeaN * SeaN);
 {
   const N = SeaN, st = SeaArea.step, dist = new Float32Array(N * N).fill(1e9);
@@ -489,6 +491,9 @@ const seaDepth = new Float32Array(SeaN * SeaN);
       const channel = (1 - sm((Math.abs(x - 40) - 9) / 5)) * (1 - sm((z - (CY0 * Tile - 1.5)) / 1.5));
       depth=Math.max(depth,ChannelDepth*channel);
     }
+    // Under the ship at the bridge there is always water enough for her keel.
+    const berth = (1 - sm((Math.abs(x - 40) - 5) / 2.5)) * (1 - sm((z - 35) / 2.5));
+    depth = Math.max(depth, ChannelDepth * berth);
     seaDepth[j*N+i]=Math.min(OpenDepth,depth);
   }
 }
@@ -613,16 +618,16 @@ const seaTime = { value: 0 };
   dropUnseen(geo);
   const bedMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   bedMat.onBeforeCompile = sh => {
-    sh.uniforms.uTime = seaTime;
+    sh.uniforms.uTime = seaTime; sh.uniforms.uCaustic = caustic;
     sh.vertexShader = 'attribute float aDepth;\nvarying float vDepth;\nvarying vec2 vXZ;\n' +
       sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvDepth = aDepth; vXZ = position.xz;');
-    sh.fragmentShader = 'uniform float uTime;\nvarying float vDepth;\nvarying vec2 vXZ;\n' +
+    sh.fragmentShader = 'uniform float uTime, uCaustic;\nvarying float vDepth;\nvarying vec2 vXZ;\n' +
       'float caustic(vec2 p, float t) {\n' +
       '  float v = sin(p.x * 1.3 + t * 1.1 + sin(p.y * 1.7 + t)) + sin(p.y * 1.1 - t * 0.9 + sin(p.x * 1.5 - t * 0.7));\n' +
       '  float w = sin((p.x + p.y) * 0.9 + t * 0.8 + sin(p.x * 0.7 - t * 0.6));\n' +
       '  return pow(1.0 - clamp(abs(v) * 0.5, 0.0, 1.0), 6.0) + 0.5 * pow(1.0 - clamp(abs(w), 0.0, 1.0), 8.0);\n}\n' +
       sh.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' +
-        'gl_FragColor.rgb += vec3(0.85, 1.0, 0.95) * caustic(vXZ * 0.9, uTime) * 0.3 * (1.0 - smoothstep(0.3, 3.0, vDepth));');
+        'gl_FragColor.rgb += vec3(0.85, 1.0, 0.95) * caustic(vXZ * 0.9, uTime) * 0.3 * uCaustic * (1.0 - smoothstep(0.3, 3.0, vDepth));');
   };
   const bed = new THREE.Mesh(geo, bedMat); bed.receiveShadow = true; world.add(bed);
 }
@@ -1183,6 +1188,7 @@ const waterMat = new THREE.ShaderMaterial({
     uSun: { value: sunLocal },
     uShallow: { value: new THREE.Color(CatKit.water[0]) }, uMid: { value: new THREE.Color(CatKit.water[1]) },
     uDeep: { value: new THREE.Color(CatKit.water[2]) }, uSky: { value: new THREE.Color(0xbfe6f7) },
+    uLight: { value: new THREE.Color(1, 1, 1) }, uGlint: { value: 1 },
   }]),
   vertexShader: `
     uniform float uTime;
@@ -1202,7 +1208,8 @@ const waterMat = new THREE.ShaderMaterial({
     uniform float uTime;
     uniform sampler2D uDepth;
     uniform vec4 uArea;
-    uniform vec3 uSun, uShallow, uMid, uDeep, uSky;
+    uniform vec3 uSun, uShallow, uMid, uDeep, uSky, uLight;
+    uniform float uGlint;
     varying vec3 vPos;
     varying vec3 vWorldPos;
     #include <fog_pars_fragment>
@@ -1235,8 +1242,7 @@ const waterMat = new THREE.ShaderMaterial({
       float fres = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0);
       col = mix(col, uSky, fres * 0.55);
       alpha = max(alpha, fres * 0.8);
-      float spec = pow(max(dot(N, normalize(L + V)), 0.0), 260.0) * 0.9;
-      col += vec3(1.0, 0.97, 0.9) * spec;
+      float spec = pow(max(dot(N, normalize(L + V)), 0.0), 260.0) * 0.9 * uGlint;
       alpha = max(alpha, min(spec, 1.0));
 
       float wob = noise(vPos.xz * 0.8 + t * 0.2);
@@ -1246,7 +1252,7 @@ const waterMat = new THREE.ShaderMaterial({
       col = mix(col, vec3(0.97, 0.99, 1.0), foam);
       alpha = max(alpha, foam * 0.95);
 
-      gl_FragColor = vec4(col, alpha);
+      gl_FragColor = vec4(col * uLight + vec3(1.0, 0.97, 0.9) * spec, alpha);
       #include <colorspace_fragment>
       #include <fog_fragment>
     }`,
@@ -1333,6 +1339,8 @@ const shipAt = pivot(world, [40, -M.Deck * Hold, 19 * Tile - (M.RampLength - M.B
 shipAt.scale.setScalar(ShipScale);
 shipAt.add(M.ship);
 M.ship.position.set(0, 0, 0);
+// Her anchors go down to the seabed, their rings a little over it (as DogShip.AnchorOn). She lies turned about.
+for (const an of M.anchors) an.bed = seabedAt(40 - an.x * Hold, shipAt.position.z - an.z * Hold) / Hold + M.Deck + 0.12;
 
 // Arrival: the ship comes out of the fog at the map's edge (z 0) and sails in on a curve, slowing as it comes. It
 // still has a little way on at the bridge: it runs on a touch past its mark and drifts back, pitching and rolling. As
@@ -1577,6 +1585,56 @@ const review=location.hash.match(/^#fort([1-9]|1[0-8])?$/);
 panel.open=!!review;
 selectFort(review?Number(review[1]||4)-1:CatKit.fort);
 
+// The battle's light, scene by scene (battle-light.js), and what falls from its sky: streaks or flakes in a box about where the camera looks,
+// each going down its own column and coming in again at the top.
+const falling = (() => {
+  const make = (many, flake) => {
+    const at = new Float32Array(many * 6), end = new Float32Array(many * 2), pace = new Float32Array(many * 2);
+    for (let i = 0; i < many; i++) {
+      const p = [Math.random(), Math.random(), Math.random()], v = .8 + .4 * Math.random();
+      at.set([...p, ...p], i * 6); end.set([0, 1], i * 2); pace.set([v, v], i * 2);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(at, 3));
+    g.setAttribute('aEnd', new THREE.BufferAttribute(end, 1)); g.setAttribute('aPace', new THREE.BufferAttribute(pace, 1));
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
+      uniforms: { uTime: { value: 0 }, uAt: { value: new THREE.Vector3() }, uColor: { value: new THREE.Color() } },
+      vertexShader: `
+        attribute float aEnd, aPace; uniform float uTime; uniform vec3 uAt;
+        void main() {
+          vec3 box = vec3(36.0, 18.0, 36.0), p = position;
+          p.y = fract(p.y - uTime * aPace * ${flake ? '0.085' : '1.15'});
+          p = (p - vec3(0.5, 0.0, 0.5)) * box + vec3(uAt.x, -1.0, uAt.z);
+          ${flake ? 'p.x += sin(uTime * 0.9 * aPace + position.z * 40.0) * 0.45; p.z += cos(uTime * 0.7 + position.x * 40.0) * 0.3;' : 'p += vec3(0.10, 0.62, 0.0) * aEnd; p.x += p.y * 0.16;'}
+          gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+          ${flake ? 'gl_PointSize = 0.085 * aPace * projectionMatrix[1][1] * ' + 'float(' + innerHeight * renderer.getPixelRatio() / 2 + ') / max(gl_Position.w, 20.0);' : ''}
+        }`,
+      fragmentShader: `uniform vec3 uColor; void main() { ${flake ? 'if (length(gl_PointCoord - 0.5) > 0.5) discard; gl_FragColor = vec4(uColor, 0.9);' : 'gl_FragColor = vec4(uColor, 0.34);'} }` });
+    const o = flake ? new THREE.Points(g, m) : new THREE.LineSegments(g, m);
+    o.frustumCulled = false; o.visible = false; scene.add(o);
+    return o;
+  };
+  return { rain: make(1100, false), snow: make(1300, true) };
+})();
+let fogFrom = FogStart, fogTo = FogEnd;
+function lightAs(id) {
+  const L = BattleLight[id];
+  sun.color.set(L.sun); sun.intensity = L.sunPower;
+  hemi.color.set(L.sky); hemi.groundColor.set(L.ground); hemi.intensity = L.fill;
+  scene.background.set(L.fog); if (scene.fog) scene.fog.color.set(L.fog);
+  [fogFrom, fogTo] = [L.from, L.to];
+  waterMat.uniforms.uLight.value.set(L.sea).convertLinearToSRGB(); waterMat.uniforms.uGlint.value = L.glint; caustic.value = L.ripple;
+  falling.rain.visible = !!L.rain; falling.snow.visible = !!L.snow;
+  for (const o of Object.values(falling)) o.material.uniforms.uColor.value.set(L.sky).convertLinearToSRGB().lerp(new THREE.Color(1, 1, 1), .45);
+}
+{
+  const pick = document.getElementById('light');
+  for (const [id, L] of Object.entries(BattleLight)) pick.append(new Option(L.name, id));
+  pick.onchange = () => { lightAs(pick.value); history.replaceState(null, '', '#' + pick.value); };
+  const asked = location.hash.slice(1);
+  if (BattleLight[asked]) { pick.value = asked; lightAs(asked); battleView(); controls.update(); }
+}
+
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = clock.getDelta(), t = clock.elapsedTime;
@@ -1598,8 +1656,9 @@ renderer.setAnimationLoop(() => {
   if (!updateShot(dt)) controls.update();
   if(scene.fog){
     const shift=shot>=0?0:Math.max(0,controls.getDistance()-38);
-    scene.fog.near=FogStart+shift;scene.fog.far=FogEnd+shift;
+    scene.fog.near=fogFrom+shift;scene.fog.far=fogTo+shift;
   }
+  for (const o of Object.values(falling)) { o.material.uniforms.uTime.value = t; o.material.uniforms.uAt.value.copy(controls.target); }
   renderer.render(scene, camera);
 });
 </script>

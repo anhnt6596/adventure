@@ -5,7 +5,8 @@ Shader "Game/Sky"
     Properties
     {
         _Zenith ("Overhead", Color) = (0.11, 0.455, 0.863, 1)
-        _Sun ("Sun", Color) = (1, 0.978, 0.868, 1)
+        _Glow ("The glow round the sun, as numbers", Vector) = (1, 0.86, 0.55, 0)
+        _Sun ("Sun (see-through for none)", Color) = (1, 0.978, 0.868, 1)
         _SunHeight ("Sun's height over the horizon (slope)", Range(0, 2)) = 0.12
     }
 
@@ -25,6 +26,7 @@ Shader "Game/Sky"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _Zenith;
+                half4 _Glow;
                 half4 _Sun;
                 float _SunHeight;
             CBUFFER_END
@@ -51,8 +53,8 @@ Shader "Game/Sky"
                 float facing = max(dot(dir, sun), 0.0);
                 float3 color = lerp(unity_FogColor.rgb, _Zenith.rgb, 1.0 - exp(-max(dir.y, 0.0) * 5.5));
                 // No glow under the horizon, where the far sea is only the fog's colour.
-                color += float3(1.0, 0.86, 0.55) * smoothstep(-0.08, 0.0, dir.y) * (pow(facing, 40.0) * 0.35 + pow(facing, 400.0) * 0.4);
-                return half4(lerp(color, _Sun.rgb, smoothstep(0.9981, 0.9984, facing)), 1.0);
+                color += _Glow.rgb * smoothstep(-0.08, 0.0, dir.y) * (pow(facing, 40.0) * 0.35 + pow(facing, 400.0) * 0.4);
+                return half4(lerp(color, _Sun.rgb, smoothstep(0.9981, 0.9984, facing) * _Sun.a), 1.0);
             }
             ENDHLSL
         }

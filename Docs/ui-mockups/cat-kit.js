@@ -99,5 +99,6 @@ const CatKit = (() => {
   updateMix();
   get('apply').onclick=()=>go(selected());
   // Each island's village starts at another house of its set.
-  return {boss, fort:presets.find(row=>row[1]===choice[0])[7]||0, village:Object.keys(shapes).indexOf(choice[0]), shape:shapes[choice[0]], flora:CatFlora[choice[1]], home:CatHomes[choice[2]], colors:[...soils[choice[3]].slice(1,7),...paints[choice[4]].slice(1),...soils[choice[3]].slice(7)], water:waters[choice[5]].slice(1)};
+  // The sea's level, the ground being 0: where the ship floats as big as the battle has her (ship-model.js: 0.22 of her hold's width, 6, under her deck).
+  return {boss, sea:-1.32, fort:presets.find(row=>row[1]===choice[0])[7]||0, village:Object.keys(shapes).indexOf(choice[0]), shape:shapes[choice[0]], flora:CatFlora[choice[1]], home:CatHomes[choice[2]], colors:[...soils[choice[3]].slice(1,7),...paints[choice[4]].slice(1),...soils[choice[3]].slice(7)], water:waters[choice[5]].slice(1)};
 })();

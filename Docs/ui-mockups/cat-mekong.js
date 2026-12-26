@@ -11,7 +11,7 @@ const CatMekong = (() => {
     tier:()=>0,
     trails:[[[20,26],[20,29]],[[21,28],[24,28]],[[30,28],[33,28],[33,26]],[[20,33],[20,35],[23,35]]],
     decorate({pivot,part,dressing,cellAt,used,key,rgb,tint,house,footbridge,Wood,WoodDark,White,Gold,CatRed,CatDark,Lamp}) {
-      const Sea=-.72;
+      const Sea=CatKit.sea;
       const bamboo=rgb(0xd2b65c), thatch=rgb(0xb98a4a), straw=rgb(0xe9cf86), leaf=rgb(0x3f9d4b), lime=rgb(0x86c948);
       const pink=rgb(0xff86ad), ink=rgb(0x332133);
       function reserve(x0,y0,x1=x0,y1=y0) {

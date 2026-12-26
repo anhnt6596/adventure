@@ -20,7 +20,6 @@ public class CatIsland : MonoBehaviour
         it.localScale = Vector3.one * LandScale;
     }
 
-    const float WaterY = -0.72f * LandScale;
     const float ShipWidth = 3.6f;       // the dogs' base
     public const float MapSize = 80f;   // 40 cells
     public const float ShadowStrength = 0.4f;   // how dark the sun's shadows are on the island (1: the full ambient-only dark)
@@ -79,7 +78,7 @@ public class CatIsland : MonoBehaviour
         // Its bow toward the island; the plank comes down on the bridge's end, its deck level with the bridge.
         Ship = DogShip.Create(transform, ShipWidth, BattleColors.PlayerStructure, Vector3.forward);
         _dock = BridgeFoot + new Vector3(0f, -DogShip.Deck, DogShip.Bow - DogShip.RampLength) * ShipWidth;
-        Ship.Waterline = WaterY / ShipWidth;
+        Ship.Waterline = CatIslandMix.SeaLevel * LandScale / ShipWidth + DogShip.Deck;   // from her own frame: her deck lies at 0
         Ship.Landed = true;
         Ship.Settle();
         FromTheFog();
@@ -89,6 +88,12 @@ public class CatIsland : MonoBehaviour
             Ship.AnchorOn(at => land.transform.TransformPoint(Vector3.up * land.SeabedAt(land.transform.InverseTransformPoint(at))).y);
         foreach (var r in GetComponentsInChildren<Renderer>(true))
             if (r.sharedMaterial != null && r.sharedMaterial.HasProperty(AsternId)) _sea = r.sharedMaterial;
+    }
+
+    // What falls on the water, which takes no light of its own; glint: the sun or moon on its ripples, 1 as by day.
+    public void LightSea(Color light, float glint)
+    {
+        if (_sea != null) _sea.SetVector(LightId, new Vector4(light.r, light.g, light.b, glint));
     }
 
     // Out of the distance fog (thick 100 from the battle camera), on a curve, to the dock.
@@ -191,7 +196,7 @@ public class CatIsland : MonoBehaviour
     // The ship's wake on the sea (Wake.hlsl, measured for a ship of this width): thinning as it slows, dying away once
     // it is in. The sea is the land's, and as much smaller.
     const float WashTime = 2.5f;
-    static readonly int ShipId = Shader.PropertyToID("_Ship"), AsternId = Shader.PropertyToID("_Astern");
+    static readonly int ShipId = Shader.PropertyToID("_Ship"), AsternId = Shader.PropertyToID("_Astern"), LightId = Shader.PropertyToID("_Light");
     Material _sea;
     float _way;
 

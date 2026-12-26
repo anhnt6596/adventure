@@ -13,6 +13,7 @@ Shader "Game/Water"
         _Mid ("Mid", Color) = (0.141, 0.651, 0.839, 1)
         _Deep ("Deep", Color) = (0.078, 0.376, 0.620, 1)
         _Sky ("Sky", Color) = (0.749, 0.902, 0.969, 1)
+        _Light ("What falls on it, as numbers (rgb); the sun or moon on its ripples (a). By day all 1", Vector) = (1, 1, 1, 1)
         [Toggle] _Far ("Seen from far off (the lobby's island): broad swell, white caps, wide surf", Float) = 0
         _Ship ("A ship under sail (x, z, her size, how much way she has on)", Vector) = (0, 0, 1, 0)
         _Astern ("The way her stern points (x, z)", Vector) = (1, 0, 0, 0)
@@ -47,6 +48,7 @@ Shader "Game/Water"
                 half4 _Mid;
                 half4 _Deep;
                 half4 _Sky;
+                half4 _Light;
                 float _Far;
                 float4 _Ship;
                 float4 _Astern;
@@ -164,8 +166,7 @@ Shader "Game/Water"
                 half fres = pow(1.0 - saturate(dot(N, V)), 4.0);
                 col = lerp(col, _Sky.rgb, fres * 0.55);
                 alpha = max(alpha, fres * 0.8);
-                half spec = pow(max(dot(N, normalize(L + V)), 0.0), 260.0) * 0.9;
-                col += half3(1.0, 0.97, 0.9) * spec;
+                half spec = pow(max(dot(N, normalize(L + V)), 0.0), 260.0) * 0.9 * _Light.a;
                 alpha = max(alpha, min(spec, 1.0));
 
                 float wob = Noise(xz * 0.8 + t * 0.2);
@@ -173,7 +174,7 @@ Shader "Game/Water"
                 float roll = smoothstep(0.94, 1.0, frac(depth * 2.2 - t * 0.35 + wob * 0.4)) * (1.0 - smoothstep(0.25, 0.7, depth));
                 float foam = saturate(shore + roll * 0.7) * (0.55 + 0.45 * Noise(xz * 3.0 + t));
                 foam = saturate(max(foam, ShipFoam(xz, t, 1.0)));
-                col = lerp(col, half3(0.97, 0.99, 1.0), foam);
+                col = lerp(col, half3(0.97, 0.99, 1.0), foam) * _Light.rgb + half3(1.0, 0.97, 0.9) * (spec * (1.0 - foam));
                 alpha = max(alpha, foam * 0.95);
 
                 return half4(GameFog(GameCloudShade(col, input.positionWS), input.positionWS), alpha);

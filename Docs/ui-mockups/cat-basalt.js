@@ -10,7 +10,7 @@ const CatBasalt = (() => {
     tier:(x,y)=>y>=33 && x>=16 && x<=26 ? 2 : y>=30 ? 1 : 0,
     trails:[[[20,26],[20,31]],[[20,28],[28,28]]],
     decorate({T,pivot,part,dressing,cellAt,used,key,rgb,tint,hash,land,topY,Tile,Wood,WoodDark,White,Gold,CatRed,Lamp}) {
-      const Sea=-.72;
+      const Sea=CatKit.sea;
       function reserve(x0,y0,x1,y1) {
         for(let x=x0;x<=x1;x++) for(let y=y0;y<=y1;y++) used.add(key(x,y));
       }
