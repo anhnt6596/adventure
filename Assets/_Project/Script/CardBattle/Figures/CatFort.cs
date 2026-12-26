@@ -63,6 +63,21 @@ public class CatFort : MonoBehaviour
     {
         public int Number;
         public Color Paint;
+        public bool Vacant;   // nobody on its throne
+    }
+
+    // Where its boss sits; null in one without a throne.
+    public Transform Seat { get; private set; }
+    public float Width => _width;
+
+    // Its boss without the base, seated, for a picture of him.
+    public static void BossAlone(Transform parent, Style style)
+    {
+        var model = FigureModel.Spawn($"CatFort{style.Number:00}", parent, style.Paint.linear);
+        var boss = model != null ? model.Part("Body") : null;
+        if (boss == null) return;
+        boss.SetParent(parent, true);
+        model.gameObject.SetActive(false);
     }
 
     public static CatFort Build(BattleStructure structure, float width, Color side, Vector3 facing,
@@ -111,6 +126,8 @@ public class CatFort : MonoBehaviour
             return false;
         }
         _model = model;
+        Seat = model.Part("BossSeat");
+        if (style.Vacant && model.Part("Body") is Transform boss) boss.gameObject.SetActive(false);
         var bounds = new Bounds(root.position, Vector3.zero);
         foreach (var r in model.GetComponentsInChildren<Renderer>(true)) bounds.Encapsulate(r.bounds);
         Height = bounds.max.y - root.position.y;

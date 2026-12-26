@@ -37,7 +37,7 @@ public partial class CardBattleMatch
     void EaseCamera(BattleView view) => _camera.Go(LookOf(view), _config.ViewOf(view));
 
     // Drawing up is seen from one spot with both sides in the picture, where the camera stays.
-    void ShowField()
+    public void ShowField()
     {
 #if UNITY_EDITOR
         if (DebugTurning) { EaseCamera(BattleView.Forming); return; }
@@ -52,17 +52,33 @@ public partial class CardBattleMatch
     // way from the middle of the picture to its top.
     void FaceAdmiral(float time, float above = 0f)
     {
-        const float Pitch = 24f, Aside = 140f, Away = 8.7f;   // Away: from him to the camera, along its look
+        const float Aside = 140f, Away = 8.7f;
         var admiral = World.Ship != null ? World.Ship.Officer(AdmiralFigure.NameOf(Collection.Admiral)) : null;
         if (admiral == null) return;
         float yaw = Quaternion.LookRotation(Ways().ahead).eulerAngles.y - Aside;
-        Vector3 at = admiral.Middle, way = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
-        // The camera looks at a spot on the ground: the one the line through him comes down on, and back toward it by what
-        // lifts him, from as much farther off.
+        Face(admiral.Middle, yaw, Away, time, above);
+    }
+
+    // Stays on the throne in the cats' base, seen from ahead and a little to the side, the boss in it or not; a base without one is left.
+    public void FaceThrone()
+    {
+        const float Aside = 14f, Away = 2.8f, Middle = .1f;   // the last two in widths of the base
+        var fort = World.Fort;
+        if (fort == null || fort.Seat == null) return;
+        Face(fort.Seat.position + Vector3.up * (Middle * fort.Width), Quaternion.LookRotation(Ways().ahead).eulerAngles.y - Aside, Away * fort.Width, BattleCamera.GoTime);
+    }
+
+    // Stays on a spot off the ground, seen from that side. away: from it to the camera, along its look.
+    void Face(Vector3 at, float yaw, float away, float time, float above = 0f)
+    {
+        const float Pitch = 24f;
+        Vector3 way = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+        // The camera looks at a spot on the ground: the one the line through it comes down on, and back toward it by what
+        // lifts it, from as much farther off.
         float sin = Mathf.Sin(Pitch * Mathf.Deg2Rad), tan = Mathf.Tan(Pitch * Mathf.Deg2Rad);
-        float back = above * Away * Mathf.Tan(_config.cameraFov * 0.5f * Mathf.Deg2Rad) / sin;
-        float distance = Away + at.y / sin - back * Mathf.Cos(Pitch * Mathf.Deg2Rad);
-        // The ship lies off the map.
+        float back = above * away * Mathf.Tan(_config.cameraFov * 0.5f * Mathf.Deg2Rad) / sin;
+        float distance = away + at.y / sin - back * Mathf.Cos(Pitch * Mathf.Deg2Rad);
+        // The ship lies off the map, the base at its edge.
         _camera.Hold(at + way * (at.y / tan - back), new CameraView { pitch = Pitch, yaw = yaw, distance = distance }, time, pastEdge: true);
     }
 

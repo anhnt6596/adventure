@@ -149,6 +149,7 @@ public class BattleWorld
     public BattleField Field { get; set; }
     // The cat base's look on a mixed island (BattleIsland); the cardboard fort by default.
     public CatFort.Style FortStyle { get; set; }
+    public CatFort Fort { get; private set; }   // the cats' base itself, once built
 
     // The level being played: its enemy waves. Set before Build.
     public LevelDef Level { get; set; } = new LevelDef();
@@ -247,6 +248,7 @@ public class BattleWorld
                     EnemyBase.MakeSquare(EnemyBaseRadius);
                     // In a level without them the guards are not there at all, not just idle.
                     if (!Level.enemyBaseGuards) fort.SendGuardsAway();
+                    Fort = fort;
                     var catPosts = fort.Guards;
                     var catSpots = fort.GuardSpots;
                     for (int i = 0; i < catPosts.Length; i++)
@@ -896,8 +898,8 @@ public class BattleWorld
         }
     }
 
-    // How much stronger what a card fields is: its level's, times its gear's (the items slotted and the colors reached).
-    public float Boost(CardDef card) => card.StatsAt(LevelOf(card)) * (1f + (Gear != null ? Gear(card).stats : 0f));
+    // How much stronger what a card fields is: its level's, times its stars'.
+    public float Boost(CardDef card) => card.StatsAt(LevelOf(card)) * (1f + (Gear != null ? Gear(card).stars : 0f));
 
     // A card's troops as they go out: scaled to its level and its gear, tougher and harder on buildings for its
     // colors. They look the same at every level, star and color.
@@ -912,16 +914,16 @@ public class BattleWorld
 
     TroopStats Raised(CardDef card, TroopStats stats)
     {
-        int color = Gear != null ? Gear(card).color : 0;
-        float boost = Boost(card);
-        var leveled = boost == 1f ? stats.Copy() : stats.Scaled(boost);
+        var (_, gear, color) = Gear != null ? Gear(card) : default;
+        var leveled = stats.Scaled(Boost(card));
+        leveled.Wear(gear);
         leveled.armor += card.ColorPerk(color, PerkKind.Armor) + (ArmorUp.TryGetValue(card.id, out float up) ? up : 0f);
         leveled.structureDamage *= 1f + card.ColorPerk(color, PerkKind.StructureDamage);
         return leveled;
     }
 
-    // A card's gear: how much stronger its slotted items, colors and stars make its troops, as a share, and its color.
-    public System.Func<CardDef, (float stats, int color)> Gear { get; set; }
+    // What the player has made of a card: how much stronger its stars make it, as a share, what its items give, and its color.
+    public System.Func<CardDef, (float stars, GearGain gear, int color)> Gear { get; set; }
 
     // The camera that goes with a skill's cast, if it is to follow this one, given where the skill lands when it was
     // aimed.

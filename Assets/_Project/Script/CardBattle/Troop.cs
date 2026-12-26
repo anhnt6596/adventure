@@ -236,6 +236,8 @@ public class Troop : Unit, IDealsDamage, IDefended
         {
             troop._manaRate = world.ManaRateOf(stats.troopClass);
             if (stats.skill.manaPerLife > 0f) troop._manaRate.perLife = stats.skill.manaPerLife;
+            troop._manaRate.perHit *= 1f + stats.manaUp;
+            troop._manaRate.perLife *= 1f + stats.manaUp;
             troop._attack.Landed += () => troop.GainMana(troop._manaRate.perHit);
             // The change of health is told just before the blow.
             float had = 0f, lost = 0f;

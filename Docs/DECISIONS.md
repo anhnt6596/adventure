@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-12-26 — Đồ của mỗi quân đặt sẵn, không cho tự chọn
+
+Đã bàn cho lắp tự do theo cấp của slot, tháo được và hạ màu được. Bỏ, vì game phức tạp lên nhiều và dễ bị phá: một con mỗi đòn gây 4% máu tối đa của địch mà được lắp toàn tốc đánh thì hạ được mọi thứ.
+Đồ đặt sẵn thì mỗi quân chỉ có một mức mạnh phải tính, nên làm được những con có kĩ năng lạ.
+
+## 2026-12-26 — Đồ: chỉ số riêng từng món, lên màu giữ lại hết
+
+Trước đó món nào cũng cộng máu và sát thương như nhau, còn lên màu thì mất chỉ số của đồ và chỉ nhận lại một phần cố định, nên vừa lên màu xong quân yếu đi.
+Đổi theo Disney Heroes. Chỉ số từng món đặt thấp hơn trước vì giờ chúng cộng dồn mãi.
+
 ## 2026-12-25 — The light never changes between a scene and the play after it
 
 - **Replaced**: a bright noon of their own for the opening, the first arrival and the first way home, fading to the softer

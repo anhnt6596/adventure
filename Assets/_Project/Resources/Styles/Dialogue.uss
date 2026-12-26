@@ -131,6 +131,12 @@
     top: 36px;
     right: 40px;
     flex-direction: row;
+    transition-property: opacity;
+    transition-duration: 500ms;
+}
+
+.dialogue-actions--away {
+    opacity: 0;
 }
 
 .dialogue-action {

@@ -82,307 +82,482 @@ MonoBehaviour:
     displayName: Chew Bone
     icon: {fileID: 0}
     tier: 1
-    stats: 0.02
+    gain:
+      health: 0
+      damage: 0.015
+      armor: 0
+      attackSpeed: 0
+      mana: 0
     recipe: []
     recipeCoins: 0
   - id: ball
     displayName: Tennis Ball
     icon: {fileID: 0}
     tier: 1
-    stats: 0.02
+    gain:
+      health: 0
+      damage: 0
+      armor: 0
+      attackSpeed: 0.015
+      mana: 0
     recipe: []
     recipeCoins: 0
   - id: slipper
     displayName: Chewed Slipper
     icon: {fileID: 0}
     tier: 1
-    stats: 0.02
+    gain:
+      health: 0
+      damage: 0
+      armor: 1.5
+      attackSpeed: 0
+      mana: 0
     recipe: []
     recipeCoins: 0
   - id: bowl
     displayName: Food Bowl
     icon: {fileID: 0}
     tier: 1
-    stats: 0.02
+    gain:
+      health: 0.015
+      damage: 0
+      armor: 0
+      attackSpeed: 0
+      mana: 0
     recipe: []
     recipeCoins: 0
   - id: biscuit
     displayName: Bone Biscuit
     icon: {fileID: 0}
     tier: 1
-    stats: 0.02
+    gain:
+      health: 0.01
+      damage: 0.005
+      armor: 0
+      attackSpeed: 0
+      mana: 0
     recipe: []
     recipeCoins: 0
   - id: bell
     displayName: Little Bell
     icon: {fileID: 0}
     tier: 1
-    stats: 0.02
+    gain:
+      health: 0
+      damage: 0
+      armor: 0
+      attackSpeed: 0
+      mana: 0.03
     recipe: []
     recipeCoins: 0
   - id: leash
     displayName: Leash
     icon: {fileID: 0}
     tier: 1
-    stats: 0.02
+    gain:
+      health: 0.01
+      damage: 0
+      armor: 0.5
+      attackSpeed: 0
+      mana: 0
     recipe: []
     recipeCoins: 0
   - id: stick
     displayName: Stick
     icon: {fileID: 0}
     tier: 1
-    stats: 0.02
+    gain:
+      health: 0
+      damage: 0.01
+      armor: 0
+      attackSpeed: 0.005
+      mana: 0
     recipe: []
     recipeCoins: 0
   - id: frisbee
     displayName: Frisbee
     icon: {fileID: 0}
     tier: 2
-    stats: 0.04
+    gain:
+      health: 0
+      damage: 0
+      armor: 0
+      attackSpeed: 0.02
+      mana: 0
     recipe:
-    - item: bone
-      count: 2
     - item: ball
+      count: 2
+    - item: stick
       count: 1
     recipeCoins: 100
   - id: goggles
     displayName: Swim Goggles
     icon: {fileID: 0}
     tier: 2
-    stats: 0.04
-    recipe: []
-    recipeCoins: 0
+    gain:
+      health: 0.01
+      damage: 0.01
+      armor: 0
+      attackSpeed: 0
+      mana: 0
+    recipe:
+    - item: biscuit
+      count: 2
+    - item: bowl
+      count: 1
+    recipeCoins: 100
   - id: boots
     displayName: Rain Boots
     icon: {fileID: 0}
     tier: 2
-    stats: 0.04
+    gain:
+      health: 0
+      damage: 0
+      armor: 2
+      attackSpeed: 0
+      mana: 0
     recipe:
     - item: slipper
       count: 2
-    - item: bowl
+    - item: leash
       count: 1
     recipeCoins: 100
   - id: whistle
     displayName: Whistle
     icon: {fileID: 0}
     tier: 2
-    stats: 0.04
+    gain:
+      health: 0
+      damage: 0
+      armor: 0
+      attackSpeed: 0
+      mana: 0.04
     recipe:
-    - item: bowl
+    - item: bell
       count: 2
-    - item: biscuit
+    - item: bowl
       count: 1
     recipeCoins: 100
   - id: torch
     displayName: Flashlight
     icon: {fileID: 0}
     tier: 2
-    stats: 0.04
-    recipe: []
-    recipeCoins: 0
-  - id: compass
-    displayName: Compass
-    icon: {fileID: 0}
-    tier: 2
-    stats: 0.04
+    gain:
+      health: 0
+      damage: 0.02
+      armor: 0
+      attackSpeed: 0
+      mana: 0
     recipe:
-    - item: bell
-      count: 2
-    - item: leash
-      count: 1
-    recipeCoins: 100
-  - id: sausage
-    displayName: Sausage
-    icon: {fileID: 0}
-    tier: 2
-    stats: 0.04
-    recipe:
-    - item: leash
+    - item: bone
       count: 2
     - item: stick
       count: 1
     recipeCoins: 100
-  - id: cap
-    displayName: Baseball Cap
+  - id: compass
+    displayName: Compass
     icon: {fileID: 0}
     tier: 2
-    stats: 0.04
+    gain:
+      health: 0
+      damage: 0.01
+      armor: 0
+      attackSpeed: 0.01
+      mana: 0
     recipe:
     - item: stick
       count: 2
     - item: bone
       count: 1
     recipeCoins: 100
+  - id: sausage
+    displayName: Sausage
+    icon: {fileID: 0}
+    tier: 2
+    gain:
+      health: 0.02
+      damage: 0
+      armor: 0
+      attackSpeed: 0
+      mana: 0
+    recipe:
+    - item: bowl
+      count: 2
+    - item: biscuit
+      count: 1
+    recipeCoins: 100
+  - id: cap
+    displayName: Baseball Cap
+    icon: {fileID: 0}
+    tier: 2
+    gain:
+      health: 0.01
+      damage: 0
+      armor: 1
+      attackSpeed: 0
+      mana: 0
+    recipe:
+    - item: leash
+      count: 2
+    - item: slipper
+      count: 1
+    recipeCoins: 100
   - id: shield
     displayName: Wooden Shield
     icon: {fileID: 0}
     tier: 3
-    stats: 0.06
+    gain:
+      health: 0
+      damage: 0
+      armor: 2.5
+      attackSpeed: 0
+      mana: 0
     recipe:
-    - item: frisbee
+    - item: boots
       count: 2
-    - item: goggles
+    - item: cap
       count: 1
     recipeCoins: 300
   - id: helmet
     displayName: Iron Helmet
     icon: {fileID: 0}
     tier: 3
-    stats: 0.06
-    recipe: []
-    recipeCoins: 0
+    gain:
+      health: 0.015
+      damage: 0
+      armor: 1
+      attackSpeed: 0
+      mana: 0
+    recipe:
+    - item: cap
+      count: 2
+    - item: boots
+      count: 1
+    recipeCoins: 300
   - id: gloves
     displayName: Leather Gloves
     icon: {fileID: 0}
     tier: 3
-    stats: 0.06
+    gain:
+      health: 0
+      damage: 0
+      armor: 0
+      attackSpeed: 0.025
+      mana: 0
     recipe:
-    - item: boots
+    - item: frisbee
       count: 2
-    - item: whistle
+    - item: compass
       count: 1
     recipeCoins: 300
   - id: sword
     displayName: Wooden Sword
     icon: {fileID: 0}
     tier: 3
-    stats: 0.06
-    recipe:
-    - item: whistle
-      count: 2
-    - item: torch
-      count: 1
-    recipeCoins: 300
-  - id: potion
-    displayName: Potion
-    icon: {fileID: 0}
-    tier: 3
-    stats: 0.06
+    gain:
+      health: 0
+      damage: 0.025
+      armor: 0
+      attackSpeed: 0
+      mana: 0
     recipe:
     - item: torch
       count: 2
     - item: compass
       count: 1
     recipeCoins: 300
+  - id: potion
+    displayName: Potion
+    icon: {fileID: 0}
+    tier: 3
+    gain:
+      health: 0.025
+      damage: 0
+      armor: 0
+      attackSpeed: 0
+      mana: 0
+    recipe:
+    - item: sausage
+      count: 2
+    - item: goggles
+      count: 1
+    recipeCoins: 300
   - id: map
     displayName: Treasure Map
     icon: {fileID: 0}
     tier: 3
-    stats: 0.06
-    recipe: []
-    recipeCoins: 0
+    gain:
+      health: 0
+      damage: 0.015
+      armor: 0
+      attackSpeed: 0.01
+      mana: 0
+    recipe:
+    - item: compass
+      count: 2
+    - item: torch
+      count: 1
+    recipeCoins: 300
   - id: key
     displayName: Bronze Key
     icon: {fileID: 0}
     tier: 3
-    stats: 0.06
+    gain:
+      health: 0
+      damage: 0
+      armor: 0
+      attackSpeed: 0
+      mana: 0.05
     recipe:
-    - item: sausage
+    - item: whistle
       count: 2
-    - item: cap
+    - item: sausage
       count: 1
     recipeCoins: 300
   - id: horn
     displayName: Horn
     icon: {fileID: 0}
     tier: 3
-    stats: 0.06
+    gain:
+      health: 0.015
+      damage: 0.01
+      armor: 0
+      attackSpeed: 0
+      mana: 0
     recipe:
-    - item: cap
+    - item: goggles
       count: 2
-    - item: frisbee
+    - item: sausage
       count: 1
     recipeCoins: 300
   - id: goldbone
     displayName: Golden Bone
     icon: {fileID: 0}
     tier: 4
-    stats: 0.08
+    gain:
+      health: 0.015
+      damage: 0.015
+      armor: 0
+      attackSpeed: 0
+      mana: 0
     recipe:
-    - item: shield
+    - item: horn
       count: 2
-    - item: helmet
+    - item: potion
       count: 1
     recipeCoins: 800
   - id: crown
     displayName: Crown
     icon: {fileID: 0}
     tier: 4
-    stats: 0.08
+    gain:
+      health: 0.015
+      damage: 0
+      armor: 1.5
+      attackSpeed: 0
+      mana: 0
     recipe:
     - item: helmet
       count: 2
-    - item: gloves
+    - item: shield
       count: 1
     recipeCoins: 800
   - id: cup
     displayName: Golden Cup
     icon: {fileID: 0}
     tier: 4
-    stats: 0.08
+    gain:
+      health: 0
+      damage: 0
+      armor: 0
+      attackSpeed: 0.03
+      mana: 0
     recipe:
     - item: gloves
       count: 2
-    - item: sword
+    - item: map
       count: 1
     recipeCoins: 800
   - id: medal
     displayName: Medal
     icon: {fileID: 0}
     tier: 4
-    stats: 0.08
+    gain:
+      health: 0
+      damage: 0.015
+      armor: 0
+      attackSpeed: 0.015
+      mana: 0
     recipe:
-    - item: sword
+    - item: map
       count: 2
-    - item: potion
+    - item: sword
       count: 1
     recipeCoins: 800
   - id: dragonshield
     displayName: Dragon Shield
     icon: {fileID: 0}
     tier: 4
-    stats: 0.08
+    gain:
+      health: 0
+      damage: 0
+      armor: 3
+      attackSpeed: 0
+      mana: 0
     recipe:
-    - item: potion
+    - item: shield
       count: 2
-    - item: map
+    - item: helmet
       count: 1
     recipeCoins: 800
   - id: gem
     displayName: Spirit Gem
     icon: {fileID: 0}
     tier: 4
-    stats: 0.08
+    gain:
+      health: 0.03
+      damage: 0
+      armor: 0
+      attackSpeed: 0
+      mana: 0
     recipe:
-    - item: map
+    - item: potion
       count: 2
-    - item: key
+    - item: horn
       count: 1
     recipeCoins: 800
   - id: silversword
     displayName: Silver Sword
     icon: {fileID: 0}
     tier: 4
-    stats: 0.08
+    gain:
+      health: 0
+      damage: 0.03
+      armor: 0
+      attackSpeed: 0
+      mana: 0
     recipe:
-    - item: key
+    - item: sword
       count: 2
-    - item: horn
+    - item: map
       count: 1
     recipeCoins: 800
   - id: spellbook
     displayName: Spell Book
     icon: {fileID: 0}
     tier: 4
-    stats: 0.08
+    gain:
+      health: 0
+      damage: 0
+      armor: 0
+      attackSpeed: 0
+      mana: 0.06
     recipe:
-    - item: horn
+    - item: key
       count: 2
-    - item: shield
+    - item: potion
       count: 1
     recipeCoins: 800
-  colorStats: 0.05
   energyMax: 60
   energyMaxPerLevel: 1
   energySeconds: 300
@@ -405,69 +580,95 @@ MonoBehaviour:
   wheelAdsPerDay: 5
   wheel:
   - prize:
-      kind: 0
-      amount: 500
+      kind: 1
+      amount: 50
       chest: 
       stars: 1
       card: 
-    weight: 22
-    color: {r: 1, g: 0.7569, b: 0.2039, a: 1}
+      item: 
+      tier: 0
+    weight: 16
+  - prize:
+      kind: 3
+      amount: 1
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 0
+    weight: 18
   - prize:
       kind: 1
-      amount: 5
+      amount: 100
       chest: 
       stars: 1
       card: 
-    weight: 18
-    color: {r: 0.2549, g: 0.7725, b: 1, a: 1}
+      item: 
+      tier: 0
+    weight: 9
   - prize:
-      kind: 2
-      amount: 1
-      chest: basic
-      stars: 1
-      card: 
-    weight: 14
-    color: {r: 0.7804, g: 0.4863, b: 0.2667, a: 1}
-  - prize:
-      kind: 0
-      amount: 1500
+      kind: 5
+      amount: 10
       chest: 
       stars: 1
       card: 
-    weight: 14
-    color: {r: 1, g: 0.5804, b: 0.1373, a: 1}
+      item: 
+      tier: 0
+    weight: 16
   - prize:
       kind: 3
       amount: 1
       chest: 
       stars: 2
       card: 
+      item: 
+      tier: 0
     weight: 12
-    color: {r: 0.3294, g: 0.4784, b: 0.9804, a: 1}
   - prize:
       kind: 1
-      amount: 20
+      amount: 150
       chest: 
       stars: 1
       card: 
-    weight: 8
-    color: {r: 0.07059, g: 0.6, b: 0.8078, a: 1}
+      item: 
+      tier: 0
+    weight: 5
   - prize:
-      kind: 2
-      amount: 1
-      chest: great
+      kind: 6
+      amount: 2
+      chest: 
       stars: 1
       card: 
-    weight: 6
-    color: {r: 1, g: 0.8118, b: 0.2706, a: 1}
+      item: 
+      tier: 1
+    weight: 14
   - prize:
       kind: 3
       amount: 1
       chest: 
       stars: 3
       card: 
-    weight: 6
-    color: {r: 0.6784, g: 0.3412, b: 0.9373, a: 1}
+      item: 
+      tier: 0
+    weight: 4
+  - prize:
+      kind: 1
+      amount: 250
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 0
+    weight: 2
+  - prize:
+      kind: 6
+      amount: 1
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 2
+    weight: 8
   loginLevel: 6
   loginDays:
   - kind: 1
@@ -2243,106 +2444,106 @@ MonoBehaviour:
     - grade: 1
       items:
       - bowl
-      - biscuit
+      - slipper
       - leash
-      - bell
+      - bone
       perks: []
     - grade: 1
       items:
+      - slipper
       - leash
+      - biscuit
       - bell
-      - stick
-      - bone
       perks: []
     - grade: 2
       items:
-      - whistle
-      - torch
-      - compass
       - sausage
-      perks: []
-    - grade: 2
-      items:
-      - compass
-      - sausage
-      - cap
-      - frisbee
-      perks: []
-    - grade: 2
-      items:
-      - cap
-      - frisbee
-      - goggles
       - boots
+      - cap
+      - torch
+      perks: []
+    - grade: 2
+      items:
+      - boots
+      - cap
+      - goggles
+      - whistle
+      perks: []
+    - grade: 2
+      items:
+      - sausage
+      - boots
+      - cap
+      - torch
       perks: []
     - grade: 3
       items:
-      - sword
-      - potion
-      - map
+      - shield
+      - helmet
+      - horn
       - key
       perks: []
     - grade: 3
       items:
-      - map
+      - potion
+      - shield
+      - helmet
+      - sword
+      perks: []
+    - grade: 3
+      items:
+      - shield
+      - helmet
+      - horn
       - key
-      - horn
-      - shield
       perks: []
     - grade: 3
       items:
-      - horn
+      - potion
       - shield
       - helmet
-      - gloves
+      - sword
       perks: []
     - grade: 3
       items:
+      - shield
       - helmet
-      - gloves
-      - sword
-      - potion
-      perks: []
-    - grade: 3
-      items:
-      - sword
-      - potion
-      - map
+      - horn
       - key
       perks: []
     - grade: 4
       items:
-      - medal
-      - dragonshield
       - gem
+      - dragonshield
+      - crown
       - silversword
       perks: []
     - grade: 4
       items:
+      - dragonshield
+      - crown
+      - goldbone
+      - spellbook
+      perks: []
+    - grade: 4
+      items:
       - gem
+      - dragonshield
+      - crown
       - silversword
-      - spellbook
-      - goldbone
       perks: []
     - grade: 4
       items:
-      - spellbook
-      - goldbone
-      - crown
-      - cup
-      perks: []
-    - grade: 4
-      items:
-      - crown
-      - cup
-      - medal
       - dragonshield
+      - crown
+      - goldbone
+      - spellbook
       perks: []
     - grade: 4
       items:
-      - medal
-      - dragonshield
       - gem
+      - dragonshield
+      - crown
       - silversword
       perks: []
   deck:
@@ -2521,114 +2722,114 @@ MonoBehaviour:
     colors:
     - grade: 1
       items:
-      - bone
-      - ball
-      - slipper
       - bowl
+      - slipper
+      - biscuit
+      - bone
       perks:
       - kind: 14
         value: 20
     - grade: 1
       items:
-      - slipper
-      - bowl
-      - biscuit
+      - stick
+      - leash
       - bell
+      - biscuit
       perks: []
     - grade: 2
       items:
-      - frisbee
-      - goggles
+      - sausage
       - boots
-      - whistle
+      - goggles
+      - torch
       perks:
       - kind: 14
         value: 20
     - grade: 2
       items:
-      - boots
-      - whistle
-      - torch
       - compass
+      - cap
+      - whistle
+      - goggles
       perks: []
     - grade: 2
       items:
-      - torch
-      - compass
       - sausage
-      - cap
+      - boots
+      - goggles
+      - torch
       perks: []
     - grade: 3
       items:
-      - shield
+      - map
       - helmet
-      - gloves
-      - sword
+      - key
+      - horn
       perks:
       - kind: 15
         value: 0.35
     - grade: 3
       items:
-      - gloves
-      - sword
       - potion
-      - map
+      - shield
+      - horn
+      - sword
       perks: []
     - grade: 3
       items:
-      - potion
       - map
+      - helmet
       - key
       - horn
       perks: []
     - grade: 3
       items:
-      - key
-      - horn
+      - potion
       - shield
-      - helmet
+      - horn
+      - sword
       perks: []
     - grade: 3
       items:
-      - shield
+      - map
       - helmet
-      - gloves
-      - sword
+      - key
+      - horn
       perks: []
     - grade: 4
       items:
+      - gem
+      - dragonshield
       - goldbone
+      - silversword
+      perks: []
+    - grade: 4
+      items:
+      - medal
       - crown
-      - cup
-      - medal
-      perks: []
-    - grade: 4
-      items:
-      - cup
-      - medal
-      - dragonshield
-      - gem
-      perks: []
-    - grade: 4
-      items:
-      - dragonshield
-      - gem
-      - silversword
-      - spellbook
-      perks: []
-    - grade: 4
-      items:
-      - silversword
       - spellbook
       - goldbone
-      - crown
       perks: []
     - grade: 4
       items:
+      - gem
+      - dragonshield
       - goldbone
-      - crown
-      - cup
+      - silversword
+      perks: []
+    - grade: 4
+      items:
       - medal
+      - crown
+      - spellbook
+      - goldbone
+      perks: []
+    - grade: 4
+      items:
+      - gem
+      - dragonshield
+      - goldbone
+      - silversword
       perks: []
   - id: ranged
     displayName: Ranged
@@ -2813,107 +3014,107 @@ MonoBehaviour:
     colors:
     - grade: 1
       items:
-      - slipper
-      - bowl
+      - bone
       - biscuit
-      - leash
+      - ball
+      - bowl
       perks: []
     - grade: 1
       items:
-      - biscuit
-      - leash
-      - bell
       - stick
+      - bell
+      - bone
+      - ball
       perks: []
     - grade: 2
       items:
-      - boots
+      - torch
+      - goggles
+      - frisbee
+      - sausage
+      perks: []
+    - grade: 2
+      items:
+      - compass
       - whistle
       - torch
-      - compass
+      - frisbee
       perks: []
     - grade: 2
       items:
       - torch
-      - compass
-      - sausage
-      - cap
-      perks: []
-    - grade: 2
-      items:
-      - sausage
-      - cap
-      - frisbee
       - goggles
+      - frisbee
+      - sausage
       perks: []
     - grade: 3
       items:
-      - gloves
-      - sword
-      - potion
-      - map
-      perks: []
-    - grade: 3
-      items:
-      - potion
       - map
       - key
-      - horn
-      perks: []
-    - grade: 3
-      items:
-      - key
-      - horn
-      - shield
-      - helmet
-      perks: []
-    - grade: 3
-      items:
-      - shield
-      - helmet
-      - gloves
       - sword
+      - gloves
       perks: []
     - grade: 3
       items:
-      - gloves
       - sword
+      - horn
+      - gloves
       - potion
+      perks: []
+    - grade: 3
+      items:
       - map
+      - key
+      - sword
+      - gloves
       perks: []
-    - grade: 4
+    - grade: 3
       items:
-      - cup
-      - medal
-      - dragonshield
-      - gem
+      - sword
+      - horn
+      - gloves
+      - potion
       perks: []
-    - grade: 4
+    - grade: 3
       items:
-      - dragonshield
-      - gem
-      - silversword
-      - spellbook
+      - map
+      - key
+      - sword
+      - gloves
       perks: []
     - grade: 4
       items:
       - silversword
+      - goldbone
+      - cup
+      - gem
+      perks: []
+    - grade: 4
+      items:
+      - medal
       - spellbook
-      - goldbone
-      - crown
+      - silversword
+      - cup
       perks: []
     - grade: 4
       items:
+      - silversword
       - goldbone
-      - crown
       - cup
-      - medal
+      - gem
       perks: []
     - grade: 4
       items:
-      - cup
       - medal
-      - dragonshield
+      - spellbook
+      - silversword
+      - cup
+      perks: []
+    - grade: 4
+      items:
+      - silversword
+      - goldbone
+      - cup
       - gem
       perks: []
   - id: wizard
@@ -3089,108 +3290,108 @@ MonoBehaviour:
     colors:
     - grade: 1
       items:
-      - stick
       - bone
-      - ball
-      - slipper
+      - stick
+      - biscuit
+      - bowl
       perks: []
     - grade: 1
       items:
-      - ball
-      - slipper
-      - bowl
+      - bone
       - biscuit
+      - stick
+      - slipper
       perks: []
     - grade: 2
       items:
-      - cap
-      - frisbee
-      - goggles
-      - boots
-      perks: []
-    - grade: 2
-      items:
-      - goggles
-      - boots
-      - whistle
-      - torch
-      perks: []
-    - grade: 2
-      items:
-      - whistle
       - torch
       - compass
+      - goggles
+      - sausage
+      perks: []
+    - grade: 2
+      items:
+      - torch
+      - goggles
+      - compass
+      - boots
+      perks: []
+    - grade: 2
+      items:
+      - torch
+      - compass
+      - goggles
       - sausage
       perks: []
     - grade: 3
       items:
+      - sword
       - horn
+      - map
       - shield
-      - helmet
-      - gloves
       perks: []
     - grade: 3
       items:
-      - helmet
-      - gloves
       - sword
+      - map
+      - horn
       - potion
       perks: []
     - grade: 3
       items:
       - sword
+      - horn
+      - map
+      - shield
+      perks: []
+    - grade: 3
+      items:
+      - sword
+      - map
+      - horn
       - potion
-      - map
-      - key
       perks: []
     - grade: 3
       items:
+      - sword
+      - horn
       - map
-      - key
-      - horn
       - shield
-      perks: []
-    - grade: 3
-      items:
-      - horn
-      - shield
-      - helmet
-      - gloves
       perks: []
     - grade: 4
       items:
-      - spellbook
+      - silversword
+      - medal
       - goldbone
-      - crown
-      - cup
+      - gem
       perks: []
     - grade: 4
       items:
-      - crown
-      - cup
+      - silversword
+      - goldbone
       - medal
       - dragonshield
       perks: []
     - grade: 4
       items:
+      - silversword
+      - medal
+      - goldbone
+      - gem
+      perks: []
+    - grade: 4
+      items:
+      - silversword
+      - goldbone
       - medal
       - dragonshield
-      - gem
-      - silversword
       perks: []
     - grade: 4
       items:
-      - gem
       - silversword
-      - spellbook
+      - medal
       - goldbone
-      perks: []
-    - grade: 4
-      items:
-      - spellbook
-      - goldbone
-      - crown
-      - cup
+      - gem
       perks: []
   - id: goldmine
     displayName: Fishing Dog
@@ -3729,107 +3930,107 @@ MonoBehaviour:
     - grade: 1
       items:
       - bone
-      - ball
+      - stick
+      - biscuit
       - slipper
-      - bowl
       perks: []
     - grade: 1
       items:
-      - slipper
+      - bone
+      - ball
+      - stick
       - bowl
-      - biscuit
-      - leash
       perks: []
     - grade: 2
       items:
-      - frisbee
+      - torch
+      - compass
       - goggles
       - boots
-      - whistle
-      perks: []
-    - grade: 2
-      items:
-      - boots
-      - whistle
-      - torch
-      - compass
       perks: []
     - grade: 2
       items:
       - torch
+      - frisbee
       - compass
       - sausage
-      - cap
+      perks: []
+    - grade: 2
+      items:
+      - torch
+      - compass
+      - goggles
+      - boots
       perks: []
     - grade: 3
       items:
-      - shield
-      - helmet
-      - gloves
       - sword
-      perks: []
-    - grade: 3
-      items:
       - gloves
+      - map
+      - potion
+      perks: []
+    - grade: 3
+      items:
       - sword
-      - potion
       - map
-      perks: []
-    - grade: 3
-      items:
-      - potion
-      - map
-      - key
-      - horn
-      perks: []
-    - grade: 3
-      items:
-      - key
       - horn
       - shield
-      - helmet
       perks: []
     - grade: 3
       items:
-      - shield
-      - helmet
-      - gloves
       - sword
+      - gloves
+      - map
+      - potion
       perks: []
-    - grade: 4
+    - grade: 3
       items:
-      - goldbone
-      - crown
-      - cup
-      - medal
+      - sword
+      - map
+      - horn
+      - shield
       perks: []
-    - grade: 4
+    - grade: 3
       items:
-      - cup
-      - medal
-      - dragonshield
-      - gem
-      perks: []
-    - grade: 4
-      items:
-      - dragonshield
-      - gem
-      - silversword
-      - spellbook
+      - sword
+      - gloves
+      - map
+      - potion
       perks: []
     - grade: 4
       items:
       - silversword
-      - spellbook
+      - medal
       - goldbone
-      - crown
+      - dragonshield
       perks: []
     - grade: 4
       items:
-      - goldbone
-      - crown
+      - silversword
       - cup
       - medal
+      - gem
+      perks: []
+    - grade: 4
+      items:
+      - silversword
+      - medal
+      - goldbone
+      - dragonshield
+      perks: []
+    - grade: 4
+      items:
+      - silversword
+      - cup
+      - medal
+      - gem
+      perks: []
+    - grade: 4
+      items:
+      - silversword
+      - medal
+      - goldbone
+      - dragonshield
       perks: []
   - id: swordsman
     displayName: Swordsman
@@ -4006,108 +4207,108 @@ MonoBehaviour:
     colors:
     - grade: 1
       items:
-      - bell
-      - stick
       - bone
       - ball
+      - stick
+      - bowl
       perks: []
     - grade: 1
       items:
       - bone
-      - ball
+      - stick
+      - biscuit
       - slipper
-      - bowl
       perks: []
     - grade: 2
       items:
+      - torch
+      - frisbee
+      - compass
       - sausage
-      - cap
-      - frisbee
-      - goggles
       perks: []
     - grade: 2
       items:
-      - frisbee
-      - goggles
-      - boots
-      - whistle
-      perks: []
-    - grade: 2
-      items:
-      - boots
-      - whistle
       - torch
       - compass
+      - goggles
+      - boots
+      perks: []
+    - grade: 2
+      items:
+      - torch
+      - frisbee
+      - compass
+      - sausage
       perks: []
     - grade: 3
       items:
-      - key
-      - horn
-      - shield
-      - helmet
-      perks: []
-    - grade: 3
-      items:
-      - shield
-      - helmet
-      - gloves
       - sword
-      perks: []
-    - grade: 3
-      items:
-      - gloves
-      - sword
-      - potion
       - map
-      perks: []
-    - grade: 3
-      items:
-      - potion
-      - map
-      - key
-      - horn
-      perks: []
-    - grade: 3
-      items:
-      - key
       - horn
       - shield
-      - helmet
+      perks: []
+    - grade: 3
+      items:
+      - sword
+      - gloves
+      - map
+      - potion
+      perks: []
+    - grade: 3
+      items:
+      - sword
+      - map
+      - horn
+      - shield
+      perks: []
+    - grade: 3
+      items:
+      - sword
+      - gloves
+      - map
+      - potion
+      perks: []
+    - grade: 3
+      items:
+      - sword
+      - map
+      - horn
+      - shield
       perks: []
     - grade: 4
       items:
       - silversword
-      - spellbook
-      - goldbone
-      - crown
-      perks: []
-    - grade: 4
-      items:
-      - goldbone
-      - crown
       - cup
       - medal
-      perks: []
-    - grade: 4
-      items:
-      - cup
-      - medal
-      - dragonshield
       - gem
       perks: []
     - grade: 4
       items:
-      - dragonshield
-      - gem
       - silversword
-      - spellbook
+      - medal
+      - goldbone
+      - dragonshield
       perks: []
     - grade: 4
       items:
       - silversword
-      - spellbook
+      - cup
+      - medal
+      - gem
+      perks: []
+    - grade: 4
+      items:
+      - silversword
+      - medal
       - goldbone
-      - crown
+      - dragonshield
+      perks: []
+    - grade: 4
+      items:
+      - silversword
+      - cup
+      - medal
+      - gem
       perks: []
   - id: snack
     displayName: Snack
@@ -4126,7 +4327,7 @@ MonoBehaviour:
       count: 1
       hp: 400
       armor: 0
-      magicResist: 0
+      magicResist: 15
       damage: 18
       damageKind: 0
       attackSpeed: 0.5
@@ -4286,107 +4487,107 @@ MonoBehaviour:
     colors:
     - grade: 1
       items:
-      - biscuit
+      - bowl
+      - slipper
       - leash
       - bell
-      - stick
       perks: []
     - grade: 1
       items:
-      - bell
-      - stick
+      - bowl
+      - leash
+      - biscuit
       - bone
-      - ball
-      perks: []
-    - grade: 2
-      items:
-      - torch
-      - compass
-      - sausage
-      - cap
       perks: []
     - grade: 2
       items:
       - sausage
-      - cap
-      - frisbee
-      - goggles
-      perks: []
-    - grade: 2
-      items:
-      - frisbee
-      - goggles
       - boots
+      - cap
+      - whistle
+      perks: []
+    - grade: 2
+      items:
+      - sausage
+      - cap
+      - goggles
+      - torch
+      perks: []
+    - grade: 2
+      items:
+      - sausage
+      - boots
+      - cap
       - whistle
       perks: []
     - grade: 3
       items:
       - potion
-      - map
-      - key
-      - horn
-      perks: []
-    - grade: 3
-      items:
-      - key
-      - horn
-      - shield
       - helmet
-      perks: []
-    - grade: 3
-      items:
-      - shield
-      - helmet
-      - gloves
+      - horn
       - sword
       perks: []
     - grade: 3
       items:
-      - gloves
-      - sword
       - potion
-      - map
+      - shield
+      - helmet
+      - key
       perks: []
     - grade: 3
       items:
       - potion
-      - map
-      - key
+      - helmet
       - horn
+      - sword
+      perks: []
+    - grade: 3
+      items:
+      - potion
+      - shield
+      - helmet
+      - key
+      perks: []
+    - grade: 3
+      items:
+      - potion
+      - helmet
+      - horn
+      - sword
       perks: []
     - grade: 4
       items:
-      - dragonshield
       - gem
-      - silversword
+      - dragonshield
+      - crown
       - spellbook
       perks: []
     - grade: 4
       items:
+      - gem
+      - crown
+      - goldbone
       - silversword
+      perks: []
+    - grade: 4
+      items:
+      - gem
+      - dragonshield
+      - crown
       - spellbook
-      - goldbone
-      - crown
       perks: []
     - grade: 4
       items:
-      - goldbone
-      - crown
-      - cup
-      - medal
-      perks: []
-    - grade: 4
-      items:
-      - cup
-      - medal
-      - dragonshield
       - gem
-      perks: []
-    - grade: 4
-      items:
-      - dragonshield
-      - gem
+      - crown
+      - goldbone
       - silversword
+      perks: []
+    - grade: 4
+      items:
+      - gem
+      - dragonshield
+      - crown
       - spellbook
       perks: []
   - id: chef
@@ -4571,108 +4772,108 @@ MonoBehaviour:
     colors:
     - grade: 1
       items:
+      - bowl
       - biscuit
-      - leash
       - bell
-      - stick
+      - ball
       perks: []
     - grade: 1
       items:
-      - bell
-      - stick
       - bone
-      - ball
+      - stick
+      - leash
+      - bell
+      perks: []
+    - grade: 2
+      items:
+      - sausage
+      - goggles
+      - whistle
+      - frisbee
       perks: []
     - grade: 2
       items:
       - torch
       - compass
-      - sausage
       - cap
-      perks: []
-    - grade: 2
-      items:
-      - sausage
-      - cap
-      - frisbee
-      - goggles
-      perks: []
-    - grade: 2
-      items:
-      - frisbee
-      - goggles
-      - boots
       - whistle
       perks: []
-    - grade: 3
+    - grade: 2
       items:
-      - potion
-      - map
-      - key
-      - horn
+      - sausage
+      - goggles
+      - whistle
+      - frisbee
       perks: []
     - grade: 3
       items:
-      - key
-      - horn
-      - shield
-      - helmet
-      perks: []
-    - grade: 3
-      items:
-      - shield
-      - helmet
-      - gloves
       - sword
-      perks: []
-    - grade: 3
-      items:
-      - gloves
-      - sword
-      - potion
       - map
-      perks: []
-    - grade: 3
-      items:
-      - potion
-      - map
+      - helmet
       - key
+      perks: []
+    - grade: 3
+      items:
+      - potion
       - horn
+      - key
+      - gloves
+      perks: []
+    - grade: 3
+      items:
+      - sword
+      - map
+      - helmet
+      - key
+      perks: []
+    - grade: 3
+      items:
+      - potion
+      - horn
+      - key
+      - gloves
+      perks: []
+    - grade: 3
+      items:
+      - sword
+      - map
+      - helmet
+      - key
       perks: []
     - grade: 4
       items:
-      - dragonshield
       - gem
-      - silversword
-      - spellbook
-      perks: []
-    - grade: 4
-      items:
-      - silversword
-      - spellbook
       - goldbone
-      - crown
-      perks: []
-    - grade: 4
-      items:
-      - goldbone
-      - crown
-      - cup
-      - medal
-      perks: []
-    - grade: 4
-      items:
-      - cup
-      - medal
-      - dragonshield
-      - gem
-      perks: []
-    - grade: 4
-      items:
-      - dragonshield
-      - gem
-      - silversword
       - spellbook
+      - cup
+      perks: []
+    - grade: 4
+      items:
+      - silversword
+      - medal
+      - crown
+      - spellbook
+      perks: []
+    - grade: 4
+      items:
+      - gem
+      - goldbone
+      - spellbook
+      - cup
+      perks: []
+    - grade: 4
+      items:
+      - silversword
+      - medal
+      - crown
+      - spellbook
+      perks: []
+    - grade: 4
+      items:
+      - gem
+      - goldbone
+      - spellbook
+      - cup
       perks: []
   - id: medic
     displayName: Medic
@@ -4856,108 +5057,108 @@ MonoBehaviour:
     colors:
     - grade: 1
       items:
-      - leash
+      - bowl
+      - biscuit
       - bell
-      - stick
-      - bone
+      - leash
       perks: []
     - grade: 1
       items:
-      - stick
       - bone
-      - ball
+      - bowl
+      - bell
       - slipper
       perks: []
     - grade: 2
       items:
-      - compass
       - sausage
-      - cap
-      - frisbee
-      perks: []
-    - grade: 2
-      items:
-      - cap
-      - frisbee
       - goggles
-      - boots
-      perks: []
-    - grade: 2
-      items:
-      - goggles
-      - boots
       - whistle
+      - cap
+      perks: []
+    - grade: 2
+      items:
       - torch
+      - sausage
+      - whistle
+      - boots
       perks: []
-    - grade: 3
+    - grade: 2
       items:
-      - map
-      - key
-      - horn
-      - shield
-      perks: []
-    - grade: 3
-      items:
-      - horn
-      - shield
-      - helmet
-      - gloves
-      perks: []
-    - grade: 3
-      items:
-      - helmet
-      - gloves
-      - sword
-      - potion
+      - sausage
+      - goggles
+      - whistle
+      - cap
       perks: []
     - grade: 3
       items:
       - sword
       - potion
-      - map
       - key
+      - shield
       perks: []
     - grade: 3
       items:
-      - map
-      - key
+      - potion
       - horn
+      - key
+      - helmet
+      perks: []
+    - grade: 3
+      items:
+      - sword
+      - potion
+      - key
+      - shield
+      perks: []
+    - grade: 3
+      items:
+      - potion
+      - horn
+      - key
+      - helmet
+      perks: []
+    - grade: 3
+      items:
+      - sword
+      - potion
+      - key
       - shield
       perks: []
     - grade: 4
       items:
       - gem
+      - goldbone
+      - spellbook
+      - crown
+      perks: []
+    - grade: 4
+      items:
       - silversword
+      - gem
       - spellbook
-      - goldbone
-      perks: []
-    - grade: 4
-      items:
-      - spellbook
-      - goldbone
-      - crown
-      - cup
-      perks: []
-    - grade: 4
-      items:
-      - crown
-      - cup
-      - medal
       - dragonshield
       perks: []
     - grade: 4
       items:
-      - medal
-      - dragonshield
       - gem
+      - goldbone
+      - spellbook
+      - crown
+      perks: []
+    - grade: 4
+      items:
       - silversword
+      - gem
+      - spellbook
+      - dragonshield
       perks: []
     - grade: 4
       items:
       - gem
-      - silversword
-      - spellbook
       - goldbone
+      - spellbook
+      - crown
       perks: []
   - id: reaper
     displayName: Reaper
@@ -5142,108 +5343,108 @@ MonoBehaviour:
     colors:
     - grade: 1
       items:
+      - bone
       - biscuit
-      - leash
       - bell
-      - stick
+      - slipper
       perks: []
     - grade: 1
       items:
-      - bell
+      - bowl
       - stick
-      - bone
-      - ball
+      - bell
+      - leash
       perks: []
     - grade: 2
       items:
       - torch
-      - compass
-      - sausage
-      - cap
-      perks: []
-    - grade: 2
-      items:
-      - sausage
-      - cap
-      - frisbee
       - goggles
-      perks: []
-    - grade: 2
-      items:
-      - frisbee
-      - goggles
-      - boots
       - whistle
+      - boots
+      perks: []
+    - grade: 2
+      items:
+      - sausage
+      - compass
+      - whistle
+      - cap
+      perks: []
+    - grade: 2
+      items:
+      - torch
+      - goggles
+      - whistle
+      - boots
       perks: []
     - grade: 3
       items:
       - potion
       - map
       - key
-      - horn
-      perks: []
-    - grade: 3
-      items:
-      - key
-      - horn
-      - shield
       - helmet
       perks: []
     - grade: 3
       items:
+      - sword
+      - horn
+      - key
       - shield
-      - helmet
-      - gloves
-      - sword
-      perks: []
-    - grade: 3
-      items:
-      - gloves
-      - sword
-      - potion
-      - map
       perks: []
     - grade: 3
       items:
       - potion
       - map
       - key
+      - helmet
+      perks: []
+    - grade: 3
+      items:
+      - sword
       - horn
+      - key
+      - shield
+      perks: []
+    - grade: 3
+      items:
+      - potion
+      - map
+      - key
+      - helmet
       perks: []
     - grade: 4
       items:
-      - dragonshield
-      - gem
       - silversword
-      - spellbook
-      perks: []
-    - grade: 4
-      items:
-      - silversword
-      - spellbook
       - goldbone
+      - spellbook
+      - dragonshield
+      perks: []
+    - grade: 4
+      items:
+      - gem
+      - medal
+      - spellbook
       - crown
       perks: []
     - grade: 4
       items:
-      - goldbone
-      - crown
-      - cup
-      - medal
-      perks: []
-    - grade: 4
-      items:
-      - cup
-      - medal
-      - dragonshield
-      - gem
-      perks: []
-    - grade: 4
-      items:
-      - dragonshield
-      - gem
       - silversword
+      - goldbone
       - spellbook
+      - dragonshield
+      perks: []
+    - grade: 4
+      items:
+      - gem
+      - medal
+      - spellbook
+      - crown
+      perks: []
+    - grade: 4
+      items:
+      - silversword
+      - goldbone
+      - spellbook
+      - dragonshield
       perks: []
   - id: desperate
     displayName: Desperate
@@ -5434,108 +5635,108 @@ MonoBehaviour:
     colors:
     - grade: 1
       items:
-      - stick
-      - ball
       - bone
-      - slipper
+      - biscuit
+      - ball
+      - leash
       perks: []
     - grade: 1
       items:
-      - bone
-      - slipper
       - bowl
-      - biscuit
+      - stick
+      - slipper
+      - bone
       perks: []
     - grade: 2
       items:
-      - cap
+      - torch
+      - goggles
       - frisbee
-      - goggles
-      - boots
+      - cap
       perks: []
     - grade: 2
       items:
-      - goggles
-      - boots
-      - whistle
-      - torch
-      perks: []
-    - grade: 2
-      items:
-      - whistle
-      - torch
-      - compass
       - sausage
+      - compass
+      - boots
+      - torch
+      perks: []
+    - grade: 2
+      items:
+      - torch
+      - goggles
+      - frisbee
+      - cap
       perks: []
     - grade: 3
       items:
-      - horn
-      - shield
-      - helmet
-      - gloves
-      perks: []
-    - grade: 3
-      items:
-      - helmet
-      - gloves
-      - sword
-      - potion
-      perks: []
-    - grade: 3
-      items:
-      - sword
       - potion
       - map
-      - key
+      - shield
+      - sword
       perks: []
     - grade: 3
       items:
-      - map
-      - key
+      - sword
       - horn
-      - shield
-      perks: []
-    - grade: 3
-      items:
-      - horn
-      - shield
-      - helmet
       - gloves
+      - helmet
+      perks: []
+    - grade: 3
+      items:
+      - potion
+      - map
+      - shield
+      - sword
+      perks: []
+    - grade: 3
+      items:
+      - sword
+      - horn
+      - gloves
+      - helmet
+      perks: []
+    - grade: 3
+      items:
+      - potion
+      - map
+      - shield
+      - sword
       perks: []
     - grade: 4
       items:
-      - spellbook
-      - goldbone
-      - crown
-      - cup
-      perks: []
-    - grade: 4
-      items:
-      - crown
-      - cup
-      - medal
-      - dragonshield
-      perks: []
-    - grade: 4
-      items:
-      - medal
-      - dragonshield
-      - gem
       - silversword
+      - goldbone
+      - cup
+      - crown
       perks: []
     - grade: 4
       items:
       - gem
+      - medal
+      - dragonshield
       - silversword
-      - spellbook
-      - goldbone
       perks: []
     - grade: 4
       items:
-      - spellbook
+      - silversword
       - goldbone
-      - crown
       - cup
+      - crown
+      perks: []
+    - grade: 4
+      items:
+      - gem
+      - medal
+      - dragonshield
+      - silversword
+      perks: []
+    - grade: 4
+      items:
+      - silversword
+      - goldbone
+      - cup
+      - crown
       perks: []
   - id: beaver
     displayName: Beaver
@@ -5718,108 +5919,108 @@ MonoBehaviour:
     colors:
     - grade: 1
       items:
-      - biscuit
+      - bone
       - leash
-      - bell
-      - stick
+      - biscuit
+      - ball
       perks: []
     - grade: 1
       items:
-      - bell
+      - bowl
       - stick
+      - slipper
       - bone
-      - ball
       perks: []
     - grade: 2
       items:
       - torch
+      - cap
+      - goggles
+      - frisbee
+      perks: []
+    - grade: 2
+      items:
+      - sausage
       - compass
-      - sausage
-      - cap
-      perks: []
-    - grade: 2
-      items:
-      - sausage
-      - cap
-      - frisbee
-      - goggles
-      perks: []
-    - grade: 2
-      items:
-      - frisbee
-      - goggles
       - boots
-      - whistle
+      - torch
+      perks: []
+    - grade: 2
+      items:
+      - torch
+      - cap
+      - goggles
+      - frisbee
       perks: []
     - grade: 3
       items:
       - potion
       - map
-      - key
-      - horn
-      perks: []
-    - grade: 3
-      items:
-      - key
-      - horn
       - shield
-      - helmet
-      perks: []
-    - grade: 3
-      items:
-      - shield
-      - helmet
-      - gloves
       - sword
       perks: []
     - grade: 3
       items:
-      - gloves
       - sword
-      - potion
-      - map
+      - helmet
+      - horn
+      - gloves
       perks: []
     - grade: 3
       items:
       - potion
       - map
-      - key
+      - shield
+      - sword
+      perks: []
+    - grade: 3
+      items:
+      - sword
+      - helmet
       - horn
+      - gloves
+      perks: []
+    - grade: 3
+      items:
+      - potion
+      - map
+      - shield
+      - sword
       perks: []
     - grade: 4
       items:
-      - dragonshield
+      - silversword
+      - crown
+      - goldbone
+      - cup
+      perks: []
+    - grade: 4
+      items:
       - gem
-      - silversword
-      - spellbook
-      perks: []
-    - grade: 4
-      items:
-      - silversword
-      - spellbook
-      - goldbone
-      - crown
-      perks: []
-    - grade: 4
-      items:
-      - goldbone
-      - crown
-      - cup
-      - medal
-      perks: []
-    - grade: 4
-      items:
-      - cup
       - medal
       - dragonshield
-      - gem
+      - silversword
       perks: []
     - grade: 4
       items:
-      - dragonshield
-      - gem
       - silversword
-      - spellbook
+      - crown
+      - goldbone
+      - cup
+      perks: []
+    - grade: 4
+      items:
+      - gem
+      - medal
+      - dragonshield
+      - silversword
+      perks: []
+    - grade: 4
+      items:
+      - silversword
+      - crown
+      - goldbone
+      - cup
       perks: []
   - id: AdmiralChief
     displayName: Chieftain
@@ -6354,7 +6555,7 @@ MonoBehaviour:
       count: 1
       hp: 320
       armor: 0
-      magicResist: 0
+      magicResist: 15
       damage: 16
       damageKind: 0
       attackSpeed: 0.75
@@ -6514,108 +6715,108 @@ MonoBehaviour:
     colors:
     - grade: 1
       items:
-      - ball
-      - slipper
       - bowl
+      - leash
+      - bell
       - biscuit
       perks: []
     - grade: 1
       items:
       - bowl
-      - biscuit
+      - slipper
       - leash
-      - bell
+      - bone
       perks: []
     - grade: 2
       items:
-      - goggles
-      - boots
-      - whistle
-      - torch
-      perks: []
-    - grade: 2
-      items:
-      - whistle
-      - torch
-      - compass
-      - sausage
-      perks: []
-    - grade: 2
-      items:
-      - compass
       - sausage
       - cap
-      - frisbee
+      - whistle
+      - goggles
+      perks: []
+    - grade: 2
+      items:
+      - sausage
+      - boots
+      - cap
+      - torch
+      perks: []
+    - grade: 2
+      items:
+      - sausage
+      - cap
+      - whistle
+      - goggles
       perks: []
     - grade: 3
       items:
-      - helmet
-      - gloves
-      - sword
       - potion
-      perks: []
-    - grade: 3
-      items:
-      - sword
-      - potion
-      - map
-      - key
-      perks: []
-    - grade: 3
-      items:
-      - map
-      - key
-      - horn
-      - shield
-      perks: []
-    - grade: 3
-      items:
-      - horn
       - shield
       - helmet
-      - gloves
+      - sword
       perks: []
     - grade: 3
       items:
-      - helmet
-      - gloves
-      - sword
       - potion
+      - helmet
+      - key
+      - horn
+      perks: []
+    - grade: 3
+      items:
+      - potion
+      - shield
+      - helmet
+      - sword
+      perks: []
+    - grade: 3
+      items:
+      - potion
+      - helmet
+      - key
+      - horn
+      perks: []
+    - grade: 3
+      items:
+      - potion
+      - shield
+      - helmet
+      - sword
       perks: []
     - grade: 4
       items:
+      - gem
       - crown
-      - cup
-      - medal
-      - dragonshield
-      perks: []
-    - grade: 4
-      items:
-      - medal
-      - dragonshield
-      - gem
-      - silversword
-      perks: []
-    - grade: 4
-      items:
-      - gem
-      - silversword
       - spellbook
       - goldbone
       perks: []
     - grade: 4
       items:
-      - spellbook
-      - goldbone
+      - gem
+      - dragonshield
       - crown
-      - cup
+      - silversword
       perks: []
     - grade: 4
       items:
+      - gem
       - crown
-      - cup
-      - medal
+      - spellbook
+      - goldbone
+      perks: []
+    - grade: 4
+      items:
+      - gem
       - dragonshield
+      - crown
+      - silversword
+      perks: []
+    - grade: 4
+      items:
+      - gem
+      - crown
+      - spellbook
+      - goldbone
       perks: []
   - id: mortar
     displayName: Mortar
@@ -6797,106 +6998,106 @@ MonoBehaviour:
       items:
       - bone
       - ball
+      - biscuit
       - slipper
-      - bowl
       perks: []
     - grade: 1
       items:
-      - slipper
-      - bowl
-      - biscuit
+      - bone
+      - stick
       - leash
+      - ball
       perks: []
     - grade: 2
       items:
+      - torch
       - frisbee
       - goggles
       - boots
-      - whistle
-      perks: []
-    - grade: 2
-      items:
-      - boots
-      - whistle
-      - torch
-      - compass
       perks: []
     - grade: 2
       items:
       - torch
       - compass
-      - sausage
       - cap
+      - frisbee
+      perks: []
+    - grade: 2
+      items:
+      - torch
+      - frisbee
+      - goggles
+      - boots
       perks: []
     - grade: 3
       items:
-      - shield
+      - sword
+      - map
       - helmet
       - gloves
-      - sword
       perks: []
     - grade: 3
       items:
+      - sword
       - gloves
-      - sword
-      - potion
-      - map
-      perks: []
-    - grade: 3
-      items:
-      - potion
-      - map
-      - key
-      - horn
-      perks: []
-    - grade: 3
-      items:
-      - key
       - horn
       - shield
-      - helmet
       perks: []
     - grade: 3
       items:
-      - shield
+      - sword
+      - map
       - helmet
       - gloves
+      perks: []
+    - grade: 3
+      items:
       - sword
+      - gloves
+      - horn
+      - shield
       perks: []
-    - grade: 4
+    - grade: 3
       items:
-      - goldbone
-      - crown
-      - cup
-      - medal
-      perks: []
-    - grade: 4
-      items:
-      - cup
-      - medal
-      - dragonshield
-      - gem
-      perks: []
-    - grade: 4
-      items:
-      - dragonshield
-      - gem
-      - silversword
-      - spellbook
+      - sword
+      - map
+      - helmet
+      - gloves
       perks: []
     - grade: 4
       items:
       - silversword
-      - spellbook
+      - cup
       - goldbone
-      - crown
+      - dragonshield
       perks: []
     - grade: 4
       items:
-      - goldbone
+      - silversword
+      - medal
       - crown
       - cup
+      perks: []
+    - grade: 4
+      items:
+      - silversword
+      - cup
+      - goldbone
+      - dragonshield
+      perks: []
+    - grade: 4
+      items:
+      - silversword
       - medal
+      - crown
+      - cup
+      perks: []
+    - grade: 4
+      items:
+      - silversword
+      - cup
+      - goldbone
+      - dragonshield
       perks: []
   towers:
   - id: arrow
@@ -6986,30 +7187,88 @@ MonoBehaviour:
   chapters:
   - id: fish
     color: {r: 0.2901961, g: 0.6588235, b: 0.9411765, a: 1}
+    scene: day
+    after: []
+    levels:
+    - fish-1
+    - fish-2
+    - fish-3
+    - fish-4
+    - fish-5
+    - fish-6
+    - fish-7
+    - fish-8
+    - fish-9
   - id: moon
     color: {r: 0.5411765, g: 0.4196078, b: 0.8784314, a: 1}
+    scene: night
+    after:
+    - fish
+    levels:
+    - moon-1
   - id: ridge
     color: {r: 0.9411765, g: 0.627451, b: 0.2509804, a: 1}
+    scene: rain
+    after:
+    - moon
+    levels: []
   - id: archipelago
     color: {r: 0.2470588, g: 0.7490196, b: 0.5411765, a: 1}
+    scene: rainNight
+    after:
+    - ridge
+    levels: []
   - id: limestone
     color: {r: 0.4352941, g: 0.5607843, b: 0.7215686, a: 1}
+    scene: snow
+    after:
+    - archipelago
+    levels: []
   - id: mushroom
     color: {r: 0.9098039, g: 0.4156863, b: 0.6039216, a: 1}
+    scene: snowNight
+    after:
+    - limestone
+    levels: []
   - id: cloud
     color: {r: 0.3607843, g: 0.7215686, b: 0.9098039, a: 1}
+    scene: fullMoon
+    after:
+    - mushroom
+    levels: []
   - id: lotus
     color: {r: 0.3098039, g: 0.6862745, b: 0.4156863, a: 1}
+    scene: day
+    after:
+    - cloud
+    levels: []
   - id: cube
     color: {r: 0.7882353, g: 0.5411765, b: 0.2901961, a: 1}
+    scene: dusk
+    after:
+    - lotus
+    levels: []
   - id: crystal
     color: {r: 0.3529412, g: 0.4980392, b: 0.8470588, a: 1}
+    scene: aurora
+    after:
+    - cube
+    levels: []
   - id: fire
     color: {r: 0.7843137, g: 0.3137255, b: 0.2470588, a: 1}
+    scene: volcano
+    after:
+    - crystal
+    levels: []
   - id: castle
     color: {r: 0.4784314, g: 0.2901961, b: 0.6196078, a: 1}
+    scene: day
+    after:
+    - fire
+    levels: []
   levels:
-  - name: Level 1
+  - id: fish-1
+    name: Level 1
     startGold: 12
     mapId: CardBattle_L1
     island: bay
@@ -7018,7 +7277,8 @@ MonoBehaviour:
     enemyBaseGuards: 0
     itemDrops:
     - bone
-    itemChance: 0.5
+    - stick
+    itemChance: 0.8
     shardDrops: []
     unlockCard: 
     firstWinPrizes:
@@ -7038,6 +7298,18 @@ MonoBehaviour:
     - id: RecklessCat
       row: 4
       column: 3
+    laterRounds: []
+    fort: 4
+    bossAway: 1
+    talk:
+    - round: 0
+      won: 0
+      throne: 1
+      lines:
+      - who: melee
+        text: talk.fish-1.1
+      - who: StickCat
+        text: talk.fish-1.2
     enemyBaseHp: 300
     chests: 0
     chestGold: 15
@@ -7063,7 +7335,8 @@ MonoBehaviour:
       archerEvery: 3
       bomberEvery: 5
       flyerEvery: 4
-  - name: Level 2
+  - id: fish-2
+    name: Level 2
     startGold: -1
     mapId: CardBattle_L1
     island: bay
@@ -7072,8 +7345,8 @@ MonoBehaviour:
     enemyBaseGuards: 0
     itemDrops:
     - slipper
-    - bowl
-    itemChance: 0.5
+    - bone
+    itemChance: 0.8
     shardDrops: []
     unlockCard: 
     firstWinPrizes:
@@ -7091,6 +7364,9 @@ MonoBehaviour:
       row: 3
       column: 3
     laterRounds: []
+    fort: 4
+    bossAway: 1
+    talk: []
     enemyBaseHp: 500
     chests: 0
     chestGold: -1
@@ -7116,7 +7392,8 @@ MonoBehaviour:
       archerEvery: 0
       bomberEvery: 0
       flyerEvery: 0
-  - name: Level 3
+  - id: fish-3
+    name: Level 3
     startGold: -1
     mapId: CardBattle_L1
     island: bay
@@ -7124,9 +7401,12 @@ MonoBehaviour:
     enemyColor: 0
     enemyBaseGuards: 0
     itemDrops:
-    - biscuit
+    - bowl
     - leash
-    itemChance: 0.5
+    - stick
+    - bell
+    itemChance: 0.8
+    itemsPerWin: 2
     shardDrops:
     - card: chef
       chance: 0.3
@@ -7144,6 +7424,17 @@ MonoBehaviour:
       row: 4
       column: 2
     laterRounds: []
+    fort: 4
+    bossAway: 1
+    talk:
+    - round: 0
+      won: 0
+      throne: 0
+      lines:
+      - who: StickCat
+        text: talk.fish-3.1
+      - who: melee
+        text: talk.fish-3.2
     enemyBaseHp: 2500
     chests: 0
     chestGold: 10
@@ -7169,7 +7460,8 @@ MonoBehaviour:
       archerEvery: 0
       bomberEvery: 0
       flyerEvery: 0
-  - name: Level 4
+  - id: fish-4
+    name: Level 4
     startGold: -1
     mapId: CardBattle_L1
     island: bay
@@ -7177,10 +7469,10 @@ MonoBehaviour:
     enemyColor: 0
     enemyBaseGuards: 0
     itemDrops:
-    - bone
-    - slipper
     - ball
-    itemChance: 0.5
+    - slipper
+    - bone
+    itemChance: 0.8
     shardDrops:
     - card: melee
       chance: 0.3
@@ -7190,7 +7482,10 @@ MonoBehaviour:
     formation:
     - id: StickCat
       row: 0
-      column: 2
+      column: 1
+    - id: StickCat
+      row: 0
+      column: 3
     - id: CrossbowCat
       row: 4
       column: 2
@@ -7205,6 +7500,17 @@ MonoBehaviour:
       - id: CrossbowCat
         row: 4
         column: 3
+    fort: 4
+    bossAway: 1
+    talk:
+    - round: 0
+      won: 0
+      throne: 0
+      lines:
+      - who: StickCat
+        text: talk.fish-4.1
+      - who: melee
+        text: talk.fish-4.2
     enemyBaseHp: 2500
     chests: 0
     chestGold: 10
@@ -7230,7 +7536,8 @@ MonoBehaviour:
       archerEvery: 0
       bomberEvery: 0
       flyerEvery: 0
-  - name: Level 5
+  - id: fish-5
+    name: Level 5
     startGold: -1
     mapId: CardBattle_L1
     island: bay
@@ -7238,11 +7545,10 @@ MonoBehaviour:
     enemyColor: 0
     enemyBaseGuards: 0
     itemDrops:
-    - bowl
     - biscuit
     - frisbee
-    itemChance: 0.5
-    itemsPerWin: 2
+    - bowl
+    itemChance: 0.8
     shardDrops: []
     unlockCard: 
     firstWinPrizes: []
@@ -7271,6 +7577,17 @@ MonoBehaviour:
       - id: CrossbowCat
         row: 4
         column: 3
+    fort: 4
+    bossAway: 1
+    talk:
+    - round: 1
+      won: 0
+      throne: 0
+      lines:
+      - who: StickCat
+        text: talk.fish-5.1
+      - who: melee
+        text: talk.fish-5.2
     enemyBaseHp: 2800
     chests: 0
     chestGold: 10
@@ -7296,18 +7613,22 @@ MonoBehaviour:
       archerEvery: 0
       bomberEvery: 0
       flyerEvery: 0
-  - name: Level 6
+  - id: fish-6
+    name: Level 6
     startGold: -1
     mapId: CardBattle_L1
     island: bay
-    enemyLevel: 5
-    enemyColor: 1
+    enemyLevel: 1
+    enemyColor: 0
     enemyBaseGuards: 0
     itemDrops:
-    - leash
+    - stick
     - bell
-    - goggles
-    itemChance: 0.5
+    - leash
+    - ball
+    - torch
+    itemChance: 0.8
+    itemsPerWin: 2
     shardDrops:
     - card: ranged
       chance: 0.3
@@ -7315,9 +7636,12 @@ MonoBehaviour:
     firstWinPrizes: []
     mode: 3
     formation:
-    - id: ShieldSteelCat
+    - id: StickCat
       row: 0
-      column: 2
+      column: 1
+    - id: StickCat
+      row: 0
+      column: 3
     - id: CrossbowCat
       row: 4
       column: 1
@@ -7326,18 +7650,30 @@ MonoBehaviour:
       column: 3
     laterRounds:
     - formation:
-      - id: ShieldSteelCat
-        row: 0
-        column: 1
       - id: StickCat
         row: 0
-        column: 3
+        column: 0
+      - id: StickCat
+        row: 0
+        column: 2
+      - id: StickCat
+        row: 0
+        column: 4
       - id: CrossbowCat
         row: 4
         column: 1
       - id: CrossbowCat
         row: 4
         column: 3
+    fort: 4
+    bossAway: 1
+    talk:
+    - round: 0
+      won: 1
+      throne: 0
+      lines:
+      - who: StickCat
+        text: talk.fish-6.1
     enemyBaseHp: 3100
     chests: 0
     chestGold: 10
@@ -7363,7 +7699,8 @@ MonoBehaviour:
       archerEvery: 0
       bomberEvery: 0
       flyerEvery: 0
-  - name: Level 7
+  - id: fish-7
+    name: Level 7
     startGold: -1
     mapId: CardBattle_L1
     island: bay
@@ -7371,8 +7708,9 @@ MonoBehaviour:
     enemyColor: 1
     enemyBaseGuards: 0
     itemDrops:
-    - stick
-    - ball
+    - leash
+    - slipper
+    - biscuit
     - boots
     itemChance: 0.5
     shardDrops: []
@@ -7388,24 +7726,29 @@ MonoBehaviour:
       column: 3
     - id: CrossbowCat
       row: 4
-      column: 1
-    - id: SiameseCat
-      row: 4
-      column: 3
+      column: 2
     laterRounds:
     - formation:
       - id: ShieldSteelCat
         row: 0
-        column: 1
-      - id: ShieldSteelCat
-        row: 0
-        column: 3
+        column: 2
       - id: CrossbowCat
         row: 4
         column: 1
-      - id: SiameseCat
+      - id: CrossbowCat
         row: 4
         column: 3
+    fort: 4
+    bossAway: 0
+    talk:
+    - round: 0
+      won: 0
+      throne: 1
+      lines:
+      - who: StickCat
+        text: talk.fish-7.1
+      - who: boss
+        text: talk.fish-7.2
     enemyBaseHp: 3400
     chests: 0
     chestGold: 10
@@ -7431,7 +7774,8 @@ MonoBehaviour:
       archerEvery: 0
       bomberEvery: 0
       flyerEvery: 0
-  - name: Level 8
+  - id: fish-8
+    name: Level 8
     startGold: -1
     mapId: CardBattle_L1
     island: bay
@@ -7439,7 +7783,9 @@ MonoBehaviour:
     enemyColor: 1
     enemyBaseGuards: 0
     itemDrops:
-    - slipper
+    - stick
+    - ball
+    - bell
     - frisbee
     - whistle
     itemChance: 0.5
@@ -7456,18 +7802,15 @@ MonoBehaviour:
     - id: StickCat
       row: 0
       column: 3
-    - id: SiameseCat
+    - id: CrossbowCat
       row: 4
-      column: 1
-    - id: SiameseCat
-      row: 4
-      column: 3
+      column: 2
     laterRounds:
     - formation:
-      - id: MaskCat
+      - id: ShieldSteelCat
         row: 0
         column: 1
-      - id: MaskCat
+      - id: ShieldSteelCat
         row: 0
         column: 3
       - id: CrossbowCat
@@ -7476,6 +7819,17 @@ MonoBehaviour:
       - id: CrossbowCat
         row: 4
         column: 3
+    fort: 4
+    bossAway: 0
+    talk:
+    - round: 0
+      won: 0
+      throne: 1
+      lines:
+      - who: boss
+        text: talk.fish-8.1
+      - who: StickCat
+        text: talk.fish-8.2
     enemyBaseHp: 3700
     chests: 0
     chestGold: 10
@@ -7501,7 +7855,8 @@ MonoBehaviour:
       archerEvery: 0
       bomberEvery: 0
       flyerEvery: 0
-  - name: Level 9
+  - id: fish-9
+    name: Level 9
     startGold: -1
     mapId: CardBattle_L1
     island: bay
@@ -7509,10 +7864,13 @@ MonoBehaviour:
     enemyColor: 1
     enemyBaseGuards: 0
     itemDrops:
+    - bowl
     - biscuit
-    - torch
+    - bell
+    - sausage
     - goggles
     itemChance: 0.5
+    itemsPerWin: 2
     shardDrops: []
     unlockCard: 
     firstWinPrizes: []
@@ -7544,6 +7902,9 @@ MonoBehaviour:
       - id: SiameseCat
         row: 4
         column: 3
+    fort: 4
+    bossAway: 0
+    talk: []
     enemyBaseHp: 4000
     chests: 0
     chestGold: 10
@@ -7569,7 +7930,8 @@ MonoBehaviour:
       archerEvery: 0
       bomberEvery: 0
       flyerEvery: 0
-  - name: Level 10
+  - id: moon-1
+    name: Level 10
     startGold: -1
     mapId: CardBattle_L1
     island: bay
@@ -7577,11 +7939,12 @@ MonoBehaviour:
     enemyColor: 1
     enemyBaseGuards: 0
     itemDrops:
-    - bowl
     - compass
-    - sausage
+    - cap
+    - leash
+    - torch
+    - boots
     itemChance: 0.5
-    itemsPerWin: 2
     shardDrops:
     - card: wizard
       chance: 0.3
@@ -7615,6 +7978,9 @@ MonoBehaviour:
       - id: SiameseCat
         row: 4
         column: 3
+    fort: 4
+    bossAway: 0
+    talk: []
     enemyBaseHp: 4300
     chests: 0
     chestGold: 10
@@ -7791,7 +8157,7 @@ MonoBehaviour:
       hp: 400
       armor: 0
       passiveArmor: 30
-      magicResist: 0
+      magicResist: 15
       damage: 15
       damageKind: 0
       attackSpeed: 0.5

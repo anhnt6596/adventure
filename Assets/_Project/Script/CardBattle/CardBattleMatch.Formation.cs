@@ -185,18 +185,9 @@ public partial class CardBattleMatch
         Collection.SetLineup(lineup);
     }
 
-    // Every enemy is down: a moment on the winners, then the enemy's base blows up, the camera staying where it is. Answers
-    // whether it has. In real seconds, whatever the battle's speed.
+    // Every enemy of the round is down, and a moment on the winners is over: in real seconds, whatever the battle's speed.
     const float WinnersFor = 0.6f;
     float _wonFor;
-    bool EnemyBaseFell()
-    {
-        if (World.EnemyBase == null) return true;
-        if (RoundSettled()) World.EnemyBase.Health.TakeDamage(1e9f, null);
-        return World.EnemyBase == null;
-    }
-
-    // Every enemy of the round is down: the same moment on the winners.
     bool RoundSettled()
     {
         if (Time.timeScale > 0f) _wonFor += Time.unscaledDeltaTime;

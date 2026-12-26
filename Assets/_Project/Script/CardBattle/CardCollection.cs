@@ -113,7 +113,7 @@ public partial class CardCollection : ISavable
         Flush();
     }
 
-    // The highest player level whose level-up the player has been shown; the home screen shows those above it.
+    // The highest player level whose level-up the player has been shown; a win's results, or else the home screen, show those above it.
     public int LevelShown { get; private set; } = 1;
 
     // What the levels not yet shown give, all of them together. Counted in as they are shown.
@@ -133,7 +133,7 @@ public partial class CardCollection : ISavable
         Flush();
     }
 
-    // XP won: levels gained as it fills, any left over counted toward the next. The lobby's
+    // XP won: levels gained as it fills, any left over counted toward the next. The
     // level-up popup tells of them, and of the energy they gave.
     public void AddXp(int xp)
     {
@@ -359,29 +359,57 @@ public partial class CardCollection : ISavable
         return dogCoins;
     }
 
-    // Levels: how many are open, from the first; winning the last open one opens the next, up to the last there is.
-    public int OpenLevels { get; private set; } = 1;
-    public bool LevelOpen(int level) => level >= 0 && level < OpenLevels;
+    // Levels won, by id, in the order they first were. What is open follows from them: a chapter's first level with the chapter, each
+    // of the others with the one before it, a chapter when all those it comes after are finished.
+    readonly List<string> _won = new List<string>();
+    public int LevelsWon => _won.Count;
+    public bool Won(int level) => level >= 0 && level < _config.levels.Length && _won.Contains(_config.levels[level].id);
 
-    // The last level opens none after it: its stars tell that it was won.
-    public bool Won(int level) => LevelOpen(level + 1) || Stars(level) > 0;
+    public bool LevelOpen(int level)
+    {
+        int chapter = _config.ChapterOf(level), place = _config.PlaceOf(level);
+        return chapter >= 0 && (Won(level) || (place == 0 ? ChapterOpen(chapter) : Won(_config.LevelAt(chapter, place - 1))));
+    }
 
-    // The furthest level the map has shown as open; one past it is a level just opened, which the map plays once.
-    public int MapShown { get; private set; }
+    public bool ChapterOpen(int chapter) => _config.chapters[chapter].levels.Length > 0 && ChapterReached(chapter);
+    // All before it is done, whether or not it has levels yet.
+    public bool ChapterReached(int chapter) => _config.chapters[chapter].after.All(id => ChapterDone(_config.ChapterNamed(id)));
+    public bool ChapterDone(int chapter) => Won(_config.LevelAt(chapter, _config.chapterSize - 1));
+
+    IEnumerable<int> LevelsToWin => Enumerable.Range(0, _config.levels.Length).Where(i => LevelOpen(i) && !Won(i));
+
+    // The level to play next: in the chapter last won in, else the first open one anywhere, else, all being won, the last won.
+    public int NextLevel
+    {
+        get
+        {
+            int last = _won.Count > 0 ? _config.LevelOf(_won[_won.Count - 1]) : -1;
+            var open = LevelsToWin.OrderBy(i => _config.ChapterOf(i) == _config.ChapterOf(last) ? -1 : _config.ChapterOf(i)).ToList();
+            return open.Count > 0 ? open[0] : last;
+        }
+    }
+
+    // The levels the map has shown as open; the others open are new, and it plays that once.
+    readonly HashSet<string> _mapShown = new HashSet<string>();
+    public List<int> NewOnMap => LevelsToWin.Where(i => !_mapShown.Contains(_config.levels[i].id)
+        && (_config.PlaceOf(i) > 0 || _config.chapters[_config.ChapterOf(i)].after.Length > 0)).ToList();
 
     public void MarkMapShown()
     {
-        if (MapShown >= OpenLevels - 1) return;
-        MapShown = OpenLevels - 1;
+        var fresh = NewOnMap;
+        if (fresh.Count == 0) return;
+        foreach (int level in fresh) _mapShown.Add(_config.levels[level].id);
         Flush();
     }
 
-    public bool CompleteLevel(int level)
+    // Won: the levels that opened with it, more than one where several chapters come after this one.
+    public List<int> CompleteLevel(int level)
     {
-        if (level != OpenLevels - 1 || OpenLevels >= _config.levels.Length) return false;
-        OpenLevels++;
+        if (level < 0 || Won(level)) return new List<int>();
+        var before = LevelsToWin.ToList();
+        _won.Add(_config.levels[level].id);
         Flush();
-        return true;
+        return LevelsToWin.Except(before).ToList();
     }
 
     // A card given outright: owned from now on, and into the deck when there is room. False when it was owned
@@ -537,8 +565,8 @@ public partial class CardCollection : ISavable
     public int WheelAdsLeft { get { WheelToday(); return Mathf.Max(0, _config.wheelAdsPerDay - _wheelAds); } }
 
     // A spin, free while there is one left, else paid for by an ad already watched: the slice it stops on, its
-    // prize given, and for a card prize the card. Slice -1 when there is no spin of that kind left.
-    public (int slice, string card) SpinWheel(bool byAd)
+    // prize given, and for a card or item prize which one. Slice -1 when there is no spin of that kind left.
+    public (int slice, string given) SpinWheel(bool byAd)
     {
         if (_config.wheel.Length == 0 || (byAd ? WheelAdsLeft : WheelFreeLeft) <= 0) return (-1, null);
         if (byAd) _wheelAds++; else _wheelFree++;
@@ -551,10 +579,10 @@ public partial class CardCollection : ISavable
             if (roll < _config.wheel[i].weight) { slice = i; break; }
             roll -= _config.wheel[i].weight;
         }
-        string card = Give(_config.wheel[slice].prize);
+        string given = Give(_config.wheel[slice].prize);
         Count(GoalStat.WheelSpins);
         Flush();
-        return (slice, card);
+        return (slice, given);
     }
 
     // The daily login board: a cycle of the config's days, one to a calendar day from the local day it started. A
@@ -661,10 +689,6 @@ public partial class CardCollection : ISavable
         _items[id] = Items(id) + count;
     }
 
-    // The player's cards with an empty slot for this item.
-    public IEnumerable<CardDef> Wanting(string item) => _config.deck.Where(c => c != null && Owns(c.id) && NextColor(c)?.items is string[] asked &&
-        Enumerable.Range(0, asked.Length).Any(s => asked[s] == item && !Slotted(c.id, s)));
-
     public bool CanSlot(CardDef card, int slot)
     {
         var step = NextColor(card);
@@ -718,19 +742,15 @@ public partial class CardCollection : ISavable
         Flush();
     }
 
-    // The same for its stars and its gear together, the one on top of the other.
-    public float StarAndGearStats(CardDef card) => (1f + RankStats(card)) * (1f + GearStats(card)) - 1f;
-
-    // How much stronger a card's troops are for its colors and the items slotted toward the next, as a share.
-    public float GearStats(CardDef card)
+    // What a card's items give its troops: all it has worn for the colors it has reached, and those in its slots now.
+    public GearGain Gear(CardDef card)
     {
+        var sum = new GearGain();
         int color = Color(card.id);
-        float share = color * _config.colorStats;
-        var step = NextColor(card);
-        if (step != null)
-            for (int s = 0; s < step.items.Length; s++)
-                if (Slotted(card.id, s)) share += Item(step.items[s])?.stats ?? 0f;
-        return share;
+        for (int c = 0; c < (card.colors?.Length ?? 0) && c <= color; c++)
+            for (int s = 0; s < card.colors[c].items.Length; s++)
+                if ((c < color || Slotted(card.id, s)) && Item(card.colors[c].items[s]) is ItemDef item) sum += item.gain;
+        return sum;
     }
 
     // A win's items, all different: the first of the level's list for sure on its first win; after that each place it has for
@@ -887,9 +907,10 @@ public partial class CardCollection : ISavable
     }
 
     // Stars: the best a level has been won with, by how much of its health the base kept.
-    readonly Dictionary<int, int> _stars = new Dictionary<int, int>();
+    readonly Dictionary<string, int> _stars = new Dictionary<string, int>();   // by the level's id
 
-    public int Stars(int level) => _stars.TryGetValue(level, out int s) ? s : 0;
+    public int Stars(int level) =>
+        level >= 0 && level < _config.levels.Length && _stars.TryGetValue(_config.levels[level].id, out int s) ? s : 0;
 
     public int StarsFor(float baseHealth) =>
         baseHealth >= 0.999f ? 3 : baseHealth >= _config.twoStarBaseHealth ? 2 : 1;
@@ -897,7 +918,7 @@ public partial class CardCollection : ISavable
     public void RecordStars(int level, int stars)
     {
         if (stars <= Stars(level)) return;
-        _stars[level] = stars;
+        _stars[_config.levels[level].id] = stars;
         Flush();
     }
 
@@ -940,7 +961,7 @@ public partial class CardCollection : ISavable
 
     public void DebugThreeStars()
     {
-        for (int i = 0; i < OpenLevels - 1; i++) _stars[i] = 3;
+        foreach (var id in _won) _stars[id] = 3;
         Flush();
     }
 
@@ -987,7 +1008,7 @@ public partial class CardCollection : ISavable
 
     static int Today => System.DateTime.Now.Year * 10000 + System.DateTime.Now.Month * 100 + System.DateTime.Now.Day;
 
-    // A prize given from outside (a level's first win): counted in and kept. The card for a card prize.
+    // A prize given from outside (a level's first win): counted in and kept. The card or item for a prize of one.
     public string GivePrize(Prize prize)
     {
         string card = Give(prize);
@@ -995,7 +1016,15 @@ public partial class CardCollection : ISavable
         return card;
     }
 
-    // A prize counted in; for a card prize, the card it gave.
+    // The tier a random item is of: the prize's, or the highest under it that a level open drops.
+    public int TierOf(Prize prize)
+    {
+        int tier = prize.tier;
+        while (tier > 1 && !_config.items.Any(i => i != null && i.tier == tier && _config.LevelsDropping(i.id).Any(LevelOpen))) tier--;
+        return tier;
+    }
+
+    // A prize counted in; for a card or item prize, the one it gave.
     string Give(Prize prize)
     {
         switch (prize.kind)
@@ -1003,6 +1032,18 @@ public partial class CardCollection : ISavable
             case PrizeKind.DogCoin: DogCoins += prize.amount; return null;
             case PrizeKind.Gems: Gems += prize.amount; return null;
             case PrizeKind.Chest: for (int i = 0; i < prize.amount; i++) _stored.Add(prize.chest); return null;
+            case PrizeKind.Energy: _energy = Energy + prize.amount; return null;   // past the top too
+            case PrizeKind.Item:
+                string item = prize.item;
+                if (string.IsNullOrEmpty(item))
+                {
+                    int tier = TierOf(prize);
+                    var pool = _config.items.Where(i => i != null && i.tier == tier).ToList();
+                    if (pool.Count == 0) return null;
+                    item = pool[Random.Range(0, pool.Count)].id;
+                }
+                AddItem(item, prize.amount);
+                return item;
             case PrizeKind.Card:
                 if (Def(prize.card) == null) return null;
                 AddShards(prize.card, prize.amount);
@@ -1144,7 +1185,9 @@ public partial class CardCollection : ISavable
 
     public void DebugOpenAllLevels()
     {
-        OpenLevels = Mathf.Max(OpenLevels, _config.levels.Length);
+        for (int c = 0; c < _config.chapters.Length; c++)
+            foreach (var id in _config.chapters[c].levels)
+                if (!_won.Contains(id)) _won.Add(id);
         Flush();
     }
 
@@ -1207,8 +1250,10 @@ public partial class CardCollection : ISavable
         bag.Set("chestBuys", string.Join(";", _chestBuys.Select(c => $"{_chestDay}:{c.Key}:{c.Value}")));
         bag.Set("stored", string.Join(",", _stored));
         bag.Set("lineup", string.Join(";", _lineup.Select(t => $"{t.card}:{t.row}:{t.column}")));
-        bag.Set("levels", OpenLevels);
-        bag.Set("mapShown", MapShown);
+        bag.Set("won", string.Join(",", _won));
+        bag.Set("mapSeen", string.Join(",", _mapShown));
+        bag.Remove("levels");
+        bag.Remove("mapShown");
         bag.Set("player", PlayerLevel);
         bag.Set("levelShown", LevelShown);
         bag.Set("tutorials", string.Join(",", _tutorials));
@@ -1268,8 +1313,14 @@ public partial class CardCollection : ISavable
             var p = entry.Split(':');
             if (p.Length == 2 && long.TryParse(p[1], out long at)) _chestFreeAt[p[0]] = at;
         }
-        OpenLevels = Mathf.Max(1, bag.Get("levels", 1));
-        MapShown = Mathf.Clamp(bag.Get("mapShown", OpenLevels - 1), 0, OpenLevels - 1);
+        // A save from before levels had ids counted them from the first, the last won telling by its stars alone.
+        string Id(int level) => _config.levels[level].id;
+        _won.Clear();
+        _mapShown.Clear();
+        int counted = Mathf.Clamp(bag.Get("levels", 1), 1, _config.levels.Length), seen = bag.Get("mapShown", counted - 1);
+        _won.AddRange(bag.ContainsKey("won") ? bag.Get("won", "").Split(',').Where(id => id != "") : Enumerable.Range(0, counted - 1).Select(Id));
+        _mapShown.UnionWith(bag.ContainsKey("mapSeen") ? bag.Get("mapSeen", "").Split(',').Where(id => id != "")
+            : Enumerable.Range(0, Mathf.Clamp(seen + 1, 1, _config.levels.Length)).Select(Id));
         PlayerLevel = Mathf.Max(1, bag.Get("player", 1));
         LevelShown = Mathf.Clamp(bag.Get("levelShown", PlayerLevel), 1, PlayerLevel);
         _tutorials.Clear();
@@ -1318,7 +1369,12 @@ public partial class CardCollection : ISavable
         foreach (var entry in bag.Get("stars", "").Split(';'))
         {
             var p = entry.Split(':');
-            if (p.Length == 2 && int.TryParse(p[0], out int lv) && int.TryParse(p[1], out int st)) _stars[lv] = st;
+            if (p.Length != 2 || !int.TryParse(p[1], out int st)) continue;
+            bool old = int.TryParse(p[0], out int lv);
+            if (old && (lv < 0 || lv >= _config.levels.Length)) continue;
+            string id = old ? Id(lv) : p[0];
+            _stars[id] = st;
+            if (old && st > 0 && !_won.Contains(id)) _won.Add(id);
         }
         var login = bag.Get("login", "").Split(':');
         _loginStart = 0;
@@ -1340,7 +1396,7 @@ public partial class CardCollection : ISavable
                 _owned[id] = (1, 0);
                 if (CanEquipCard(Def(id)) && Current.Count < DeckSize) Current.Add(id);
             }
-            if (TutorialDone(IntroScript.Id) || LevelOpen(1)) GiveStarterAdmiral();
+            if (TutorialDone(IntroScript.Id) || LevelsWon > 0) GiveStarterAdmiral();
             return;
         }
         foreach (var entry in owned.Split(';'))
@@ -1363,7 +1419,7 @@ public partial class CardCollection : ISavable
         _active = Mathf.Clamp(bag.Get("activeDeck", 0), 0, _decks.Count - 1);
         var admirals = bag.Get("admirals", "").Split('|');
         for (int d = 0; d < admirals.Length && d < _admirals.Count; d++) _admirals[d] = admirals[d];
-        if (TutorialDone(IntroScript.Id) || LevelOpen(1)) GiveStarterAdmiral();
+        if (TutorialDone(IntroScript.Id) || LevelsWon > 0) GiveStarterAdmiral();
         // Pin legacy fallback choices before another card unlock can change their order.
         for (int i = 0; i < DeckCount; i++) _admirals[i] = Officer(i, Seat.Commander) ?? "";
         var supports = bag.Get("admiralSupports", "").Split('|');

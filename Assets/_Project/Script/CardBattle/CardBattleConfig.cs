@@ -148,6 +148,8 @@ public class TroopStats
     public string leaves;
     [Tooltip("How many of them.")]
     [Min(1)] public int leavesCount = 2;
+    // More mana from every blow landed or taken, as a share: its card's gear's.
+    [NonSerialized] public float manaUp;
     // Those creatures' numbers when they are not the creature's own: a card's, raised with it.
     [NonSerialized] public TroopStats young;
     [Tooltip("A melee blow that lands hard enough to hurt every hostile on the ground within this many tiles of " +
@@ -209,6 +211,16 @@ public class TroopStats
         copy.hp *= factor;
         copy.damage *= factor;
         return copy;
+    }
+
+    // Adds what its card's gear gives, on top of its level's and stars'.
+    public void Wear(GearGain gear)
+    {
+        hp *= 1f + gear.health;
+        damage *= 1f + gear.damage;
+        armor += gear.armor;
+        attackSpeed *= 1f + gear.attackSpeed;
+        manaUp += gear.mana;
     }
 }
 
@@ -414,7 +426,22 @@ public struct ColorPerk
     public float value;
 }
 
-// An item a card's slot takes on the way to its next color. Slotted, it makes the card's troops a little stronger;
+// What items add to a card's troops: shares of what they have, but armor, which is points.
+[Serializable]
+public struct GearGain
+{
+    public float health, damage, armor, attackSpeed;
+    [Tooltip("More mana from every blow landed or taken.")]
+    public float mana;
+
+    public static GearGain operator +(GearGain a, GearGain b) => new GearGain
+    {
+        health = a.health + b.health, damage = a.damage + b.damage, armor = a.armor + b.armor,
+        attackSpeed = a.attackSpeed + b.attackSpeed, mana = a.mana + b.mana
+    };
+}
+
+// An item a card's slot takes on the way to its next color. What it gives the card's troops stays with them for good;
 // one of a higher tier is crafted out of lower ones and some Dog Coin, or found as a level's drop.
 [Serializable]
 public class ItemDef
@@ -425,8 +452,7 @@ public class ItemDef
     public Sprite icon;
     [Tooltip("1 green, 2 blue, 3 purple, 4 orange: the color it leads to.")]
     [Range(1, 5)] public int tier = 1;
-    [Tooltip("Health and damage its card's troops gain while it is slotted, as a share.")]
-    [Min(0f)] public float stats = 0.02f;
+    public GearGain gain;
     [Tooltip("What crafting one takes; empty when it cannot be crafted.")]
     public ItemPart[] recipe = new ItemPart[0];
     [Min(0)] public int recipeCoins;
@@ -681,6 +707,29 @@ public class FormationRound
     public FormationSpot[] formation = new FormationSpot[0];
 }
 
+// A few lines the two sides say in a level, the first time only.
+[Serializable]
+public class LevelTalk
+{
+    [Tooltip("As this round is drawn up, 0 the first.")]
+    [Min(0)] public int round;
+    [Tooltip("When the level is won, not at a round.")]
+    public bool won;
+    [Tooltip("The camera is on the cats' throne meanwhile.")]
+    public bool throne;
+    public TalkLine[] lines = new TalkLine[0];
+}
+
+[Serializable]
+public struct TalkLine
+{
+    public const string Boss = "boss";
+    [Tooltip("Who says it: a card's id, a creature's id, or 'boss', the one of the cats' base.")]
+    public string who;
+    [Tooltip("The text's key.")]
+    public string text;
+}
+
 // The boss that stands in for the enemy base in a boss level: the Persian cat on its flying carpet.
 [Serializable]
 public class BossDef
@@ -721,6 +770,8 @@ public class BossDef
 [Serializable]
 public class LevelDef
 {
+    [Tooltip("What chapters and saves know it by. Never changed once players have it: its place in a chapter may be.")]
+    public string id;
     public string name;
     [Tooltip("Gold the player starts this level with; below 0 for the config's Start Gold.")]
     public int startGold = -1;
@@ -756,6 +807,12 @@ public class LevelDef
     [Tooltip("Formation: the rounds after the first, each with its own enemies. Between two the player's troops still " +
              "standing recover and are drawn up again; the fallen are out for the rest of the battle.")]
     public FormationRound[] laterRounds = new FormationRound[0];
+    [Tooltip("The cats' base here, by its number among the 18 (CatFort01...); 0 for the island's own.")]
+    [Range(0, 18)] public int fort;
+    [Tooltip("The boss is away: its chair in the cats' base stands empty.")]
+    public bool bossAway;
+    [Tooltip("What the two sides say here, each once ever.")]
+    public LevelTalk[] talk = new LevelTalk[0];
     [Tooltip("The enemy base's health in this level; 0 or less for the config's.")]
     public float enemyBaseHp;
     [Tooltip("Gold chests laid on the bridge at the start; below 0 for the config's Chest Count.")]
@@ -786,7 +843,7 @@ public class LevelDef
     }
 }
 
-// A chapter of the map: so many levels, the last its boss's. Its name is the text "chapter.<id>", its picture on the map
+// A chapter of the map: its levels in order, the last its boss's, and the chapters it opens after. Its name is the text "chapter.<id>", its picture on the map
 // UI/Icons/chapter-<id>.png (StageMap.uss).
 [Serializable]
 public class ChapterDef
@@ -794,6 +851,13 @@ public class ChapterDef
     public string id;
     [Tooltip("The colour of its stamp and of its levels won.")]
     public Color color = Color.white;
+    [Tooltip("The hour and weather of its page of the map and of its battles: day, night, fullMoon, rain, rainNight, snow, snowNight; " +
+             "for the map alone, its battles then by day: dusk, aurora, volcano.")]
+    public string scene = "day";
+    [Tooltip("The chapters, by id, that must all be finished before this one opens; none for one open from the start. Several chapters may open after the same one.")]
+    public string[] after = new string[0];
+    [Tooltip("Its levels, by id, in the order they are played, each won opening the next. While there are fewer than Chapter Size it cannot be finished.")]
+    public string[] levels = new string[0];
 }
 
 // How the enemy sends its troops in one level: waves in rounds, each round a few light waves building up to a big
@@ -877,14 +941,15 @@ public struct TroopCount
 }
 
 // A prize handed out outside a match (the lucky wheel, the daily login): Dog Coin, Gems, chests put in the store,
-// shards of a random card of one start star drawn as chests draw from their common pool, or shards of one given card.
-public enum PrizeKind { DogCoin, Gems, Chest, RandomCard, Card }
+// shards of a random card of one start star drawn as chests draw from their common pool, shards of one given card, energy, or an
+// item, given or any of one tier. Append only: saves and the config keep these.
+public enum PrizeKind { DogCoin, Gems, Chest, RandomCard, Card, Energy, Item }
 
 [Serializable]
 public struct Prize
 {
     public PrizeKind kind;
-    [Tooltip("Coins, gems, chests, or shards.")]
+    [Tooltip("Coins, gems, chests, shards, energy, or items.")]
     [Min(1)] public int amount;
     [Tooltip("Chest prize: the chest, by id.")]
     public string chest;
@@ -892,12 +957,28 @@ public struct Prize
     [Min(1)] public int stars;
     [Tooltip("Card prize: the card, by id.")]
     public string card;
+    [Tooltip("Item prize: the item, by id; empty for any of its tier.")]
+    public string item;
+    [Tooltip("Item prize without an item: its tier. While no level open drops that tier, one below.")]
+    public int tier;
 
-    // Puts it in with the rest, on top of what there is of the same. Shards of a random card stay apart.
+    // What it turned out to be, when it was a random one. given: the card or item it gave.
+    public Prize Settled(string given)
+    {
+        var prize = this;
+        if (string.IsNullOrEmpty(given)) return prize;
+        if (kind == PrizeKind.Item) prize.item = given;
+        else (prize.kind, prize.card) = (PrizeKind.Card, given);
+        return prize;
+    }
+
+    // Puts it in with the rest, on top of what there is of the same. Random ones stay apart.
     public static void Gather(System.Collections.Generic.List<Prize> into, Prize prize)
     {
-        int at = prize.kind == PrizeKind.RandomCard ? -1 : into.FindIndex(p => p.kind == prize.kind
-            && (p.kind != PrizeKind.Card || p.card == prize.card) && (p.kind != PrizeKind.Chest || p.chest == prize.chest));
+        bool random = prize.kind == PrizeKind.RandomCard || prize.kind == PrizeKind.Item && string.IsNullOrEmpty(prize.item);
+        int at = random ? -1 : into.FindIndex(p => p.kind == prize.kind
+            && (p.kind != PrizeKind.Card || p.card == prize.card) && (p.kind != PrizeKind.Chest || p.chest == prize.chest)
+            && (p.kind != PrizeKind.Item || p.item == prize.item));
         if (at < 0) { into.Add(prize); return; }
         prize.amount += into[at].amount;
         into[at] = prize;
@@ -948,14 +1029,13 @@ public struct Milestone
     public Prize[] prizes;
 }
 
-// One slice of the lucky wheel: its prize, how likely the wheel stops on it, and its colour.
+// One place on the lucky wheel: its prize, and how likely the wheel stops on it.
 [Serializable]
 public struct WheelSlice
 {
     public Prize prize;
     [Tooltip("How likely the wheel stops on it, against the other slices' weights.")]
     [Min(0f)] public float weight;
-    public Color color;
 }
 
 // What a home fisher may pull out of the sea.
@@ -1131,8 +1211,6 @@ public class CardBattleConfig : ScriptableObject
     [Header("Colors")]
     [Tooltip("Every item a card's slot can take.")]
     public ItemDef[] items = new ItemDef[0];
-    [Tooltip("Health and damage a card's troops gain for each color reached, as a share.")]
-    [Min(0f)] public float colorStats = 0.05f;
 
     [Header("Energy")]
     [Tooltip("Energy the player tops out at by waiting, at player level 1.")]
@@ -1207,7 +1285,7 @@ public class CardBattleConfig : ScriptableObject
     [Tooltip("Dog Coin for winning a level the first time, on top of a win's own, times the level's number: what it buys " +
              "costs more by then.")]
     public int firstWinDogCoins = 500;
-    public int FirstWinCoins(int level) => winDogCoins + firstWinDogCoins * (level + 1);
+    public int FirstWinCoins(int level) => winDogCoins + firstWinDogCoins * StepOf(level);
     [Tooltip("Gems for winning a level the first time: enough for a few shop chests when a level holds the player up.")]
     [Min(0)] public int firstWinGems = 30;
     [Tooltip("Dog Coin for losing.")]
@@ -1240,24 +1318,81 @@ public class CardBattleConfig : ScriptableObject
     [Min(0)] public int chestCount = 2;
 
     [Header("Levels")]
-    [Tooltip("Levels in a chapter of the map, the last its boss's. The levels are played in order, each won unlocking the next.")]
+    [Tooltip("Levels in a chapter of the map, the last its boss's.")]
     [Min(1)] public int chapterSize = 9;
-    [Tooltip("The map's chapters, in order. Those past the levels there are show only as the \"?\" after the last open one.")]
+    [Tooltip("The map's chapters, in the order they are numbered. What opens after what is each one's After.")]
     public ChapterDef[] chapters = new ChapterDef[0];
+    [Tooltip("Every level there is. Their order here means nothing: the chapters say which comes when.")]
     public LevelDef[] levels = new LevelDef[0];
 
-    public int ChapterOf(int level) => level / chapterSize;
+    // Code passes a level by its index in the list above; chapters and saves hold ids. Where each stands is worked out once.
+    [NonSerialized] (int chapter, int place)[] _places;
+
+    (int chapter, int place) PlaceIn(int level)
+    {
+        if (_places == null || _places.Length != levels.Length)
+        {
+            _places = new (int, int)[levels.Length];
+            for (int i = 0; i < levels.Length; i++)
+            {
+                _places[i] = (-1, -1);
+                for (int c = 0; c < chapters.Length && _places[i].chapter < 0; c++)
+                {
+                    int place = Array.IndexOf(chapters[c].levels, levels[i].id);
+                    if (place >= 0) _places[i] = (c, place);
+                }
+            }
+        }
+        return level >= 0 && level < _places.Length ? _places[level] : (-1, -1);
+    }
+
+    // -1 for a level in no chapter: it is never open.
+    public int ChapterOf(int level) => PlaceIn(level).chapter;
+    public string SceneOf(int level) => ChapterOf(level) < 0 ? "day" : chapters[ChapterOf(level)].scene;
+    public int PlaceOf(int level) => PlaceIn(level).place;
+    public int LevelAt(int chapter, int place) =>
+        chapter >= 0 && chapter < chapters.Length && place >= 0 && place < chapters[chapter].levels.Length ? LevelOf(chapters[chapter].levels[place]) : -1;
+    public int LevelOf(string id) => Array.FindIndex(levels, l => l.id == id);
+    public int ChapterNamed(string id) => Array.FindIndex(chapters, c => c.id == id);
+
+    // How many levels the shortest way to this one is, itself counted: what a level's worth goes by, whichever branch it is on.
+    public int StepOf(int level) => ChapterOf(level) < 0 ? 1 : ChaptersBefore(ChapterOf(level), chapters.Length) * chapterSize + PlaceOf(level) + 1;
+
+    int ChaptersBefore(int chapter, int most)
+    {
+        int before = 0;
+        if (chapter >= 0 && most > 0)
+            foreach (var id in chapters[chapter].after) before = Mathf.Max(before, 1 + ChaptersBefore(ChapterNamed(id), most - 1));
+        return before;
+    }
+
+    void OnEnable() => _places = null;
+
+    void OnValidate()
+    {
+        _places = null;
+        var met = new System.Collections.Generic.HashSet<string>();
+        foreach (var level in levels)
+            if (string.IsNullOrEmpty(level.id) || !met.Add(level.id)) Debug.LogWarning($"Level \"{level.name}\": its id \"{level.id}\" is empty or used twice", this);
+        foreach (var chapter in chapters)
+        {
+            foreach (var id in chapter.levels) if (LevelOf(id) < 0) Debug.LogWarning($"Chapter {chapter.id}: no level \"{id}\"", this);
+            foreach (var id in chapter.after)
+                if (ChapterNamed(id) < 0 || ChapterNamed(id) >= ChapterNamed(chapter.id)) Debug.LogWarning($"Chapter {chapter.id}: no chapter \"{id}\" before it in the list", this);
+        }
+    }
+
     // A level as the player reads it: its chapter, then its place in it ("2-6").
-    public string LevelCode(int level) => $"{1 + ChapterOf(level)}-{1 + level % chapterSize}";
+    public string LevelCode(int level) => $"{1 + ChapterOf(level)}-{1 + PlaceOf(level)}";
     // The levels that may give an item, the first first.
     public System.Collections.Generic.List<int> LevelsDropping(string item)
     {
         var all = new System.Collections.Generic.List<int>();
         for (int i = 0; i < levels.Length; i++)
-            if (levels[i]?.itemDrops != null && System.Array.IndexOf(levels[i].itemDrops, item) >= 0) all.Add(i);
+            if (ChapterOf(i) >= 0 && levels[i].itemDrops != null && System.Array.IndexOf(levels[i].itemDrops, item) >= 0) all.Add(i);
         return all;
     }
-    public bool EndsChapter(int level) => level % chapterSize == chapterSize - 1;
+    public bool EndsChapter(int level) => PlaceOf(level) == chapterSize - 1;
     [Tooltip("The game's very first match, before the stage: no stop on the stage, no rewards. Won once, the game " +
              "opens on the home screen.")]
     public LevelDef intro = new LevelDef();

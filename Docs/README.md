@@ -10,6 +10,8 @@ Mỗi chủ đề có đúng **một** file. Quy tắc giữ docs: xem [CLAUDE.m
 | [STORY.md](design/STORY.md) | Cốt truyện và các chi tiết gợi mở |
 | [BATTLE.md](design/BATTLE.md) | Luật trong trận: dàn trận, kĩ năng quân, thịt, deck, dùng thẻ, chòi, Đô đốc |
 | [PROGRESSION.md](design/PROGRESSION.md) | Nâng cấp thẻ (level, sao, màu, tiến hóa), mở khóa, phần thưởng |
+| [ITEMS.md](design/ITEMS.md) | Đồ: chỉ số từng món, đồ cho từng vai trò, ghép, công thức xếp đồ rơi cho màn |
+| [LEVELS.md](design/LEVELS.md) | Khung một chapter, từng màn: địch, điều mới, truyện |
 | [FTUE.md](design/FTUE.md) | Đầu game: kịch bản mở đầu và các trigger |
 | [UI_DESIGN.md](design/UI_DESIGN.md) | Giao diện đã chốt |
 
@@ -34,6 +36,7 @@ Mỗi chủ đề có đúng **một** file. Quy tắc giữ docs: xem [CLAUDE.m
 
 - [DECISIONS.md](DECISIONS.md): nhật ký vì sao chọn vậy, có ngày. Không phải luật; luật nằm trong design/.
 - `ui-mockups/`, [UI_HUB.html](UI_HUB.html): mockup trình duyệt.
+- [reference/disney-heroes/](reference/disney-heroes/README.md): dữ liệu đồ của Disney Heroes, những gì game mình học và cách dùng để mở rộng.
 - `archive/`: docs lỗi thời (game phiêu lưu 2D cũ, prototype card đầu tiên). Không dùng làm tham chiếu.
 
 ## Skill (`.claude/skills/`)

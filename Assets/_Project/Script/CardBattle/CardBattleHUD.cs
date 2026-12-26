@@ -109,7 +109,7 @@ public partial class CardBattleHUD : MonoBehaviour
             if (level >= 0 && level < _config.levels.Length && cards.CanAffordLevel(level)) _match.Begin(level);
             if (_match.Hand != null) return;
         }
-        if (!cards.TutorialDone(IntroScript.Id) && !cards.LevelOpen(1))
+        if (!cards.TutorialDone(IntroScript.Id) && cards.LevelsWon == 0)
             StartIntro().Forget();
         else ShowHome();
     }
@@ -178,6 +178,7 @@ public partial class CardBattleHUD : MonoBehaviour
         var level = new LevelContext(_match, _match.LevelIndex,
             !_match.Intro && _match.Collection.Won(_match.LevelIndex), FaceOf, _screen, RevealHud, RevealSkill, _fight);
         LevelScripts.Run(_match.Level.script, level, destroyCancellationToken).Forget();
+        if (!_match.Intro) StoryTalk.Run(level, destroyCancellationToken).Forget();   // before the lessons: they wait for it
         if (!_match.Intro && !_match.Formation) HutLesson.Run(level, destroyCancellationToken).Forget();
         if (!_match.Intro && _match.Formation) FormationGuide.AddAnother(level, destroyCancellationToken).Forget();
         if (_match.Rounds > 1) RoundBreak.Run(level, destroyCancellationToken).Forget();
@@ -760,10 +761,10 @@ public partial class CardBattleHUD : MonoBehaviour
         if (_match.State == MatchState.Won || _match.State == MatchState.Lost)
         {
             if (!_match.FinaleOver) { LeaveField(); return; }
-            if (_match.Retreats && !_farewellSaid)
+            if (!_lastWordSaid && (_match.DialogueActive || _match.Retreats || StoryTalk.AfterWin(_match) != null))
             {
                 LeaveField();
-                if (!_match.DialogueActive) SayFarewell(destroyCancellationToken).Forget();
+                if (!_match.DialogueActive) SayLastWord(destroyCancellationToken).Forget();
                 return;
             }
             ShowResults();

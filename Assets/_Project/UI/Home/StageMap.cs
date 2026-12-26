@@ -24,7 +24,7 @@ public sealed class StageMap : FullPage
     MapHelm _helm;
     int _opened;           // how many times it was: what was playing when it closed does not go on in the next
     int _chapter;
-    int _chaptersShown;    // how many stand open on the sheet
+    readonly HashSet<int> _open = new HashSet<int>();   // the chapters that stand open on the sheet
     bool _showing;         // see _playing
     bool _settled;
     int _landed = -1;      // the chapter just opened, until it is looked at
@@ -44,7 +44,6 @@ public sealed class StageMap : FullPage
     }
 
     int Size => Config.chapterSize;
-    int Furthest => Mathf.Min(Cards.OpenLevels, Config.levels.Length) - 1;
 
     readonly VisualElement _score = new VisualElement();
 
@@ -75,20 +74,23 @@ public sealed class StageMap : FullPage
         Seek(-1);
         int opened = ++_opened;
 
-        int seen = Cards.MapShown, next = Furthest;
-        bool fresh = next > seen && !Cards.Won(next);
-        bool newChapter = fresh && Config.ChapterOf(next) > Config.ChapterOf(seen);
-        _playing = fresh;
-        int chapter = Config.ChapterOf(next) - (newChapter ? 1 : 0), shown = Config.ChapterOf(next) + (newChapter ? 0 : 1);
-        again |= fresh || chapter != _chapter || shown != _chaptersShown;
-        _chaptersShown = shown;
-        if (again) Draw(chapter, hidden: fresh && !newChapter ? next : -1);
+        // New chapters land while the one that opened them is in view; a new level turns the wheel.
+        var fresh = Cards.NewOnMap;
+        var chapters = fresh.Where(level => Config.PlaceOf(level) == 0).Select(Config.ChapterOf).ToList();
+        int next = chapters.Count > 0 || fresh.Count == 0 ? Cards.NextLevel : fresh.Contains(Cards.NextLevel) ? Cards.NextLevel : fresh[0];
+        _playing = fresh.Count > 0;
+        int chapter = chapters.Count > 0 ? Config.ChapterNamed(Config.chapters[chapters[0]].after[0]) : Config.ChapterOf(next);
+        var open = OpenChapters().Except(chapters).ToList();
+        again |= _playing || chapter != _chapter || !_open.SetEquals(open);
+        _open.Clear();
+        _open.UnionWith(open);
+        if (again) Draw(chapter, hidden: _playing && chapters.Count == 0 ? next : -1);
         Kit.OpenPage(Page, () =>
         {
             if (opened != _opened) return;
             _settled = true;
             if (!_playing) return;
-            if (newChapter) LandChapter(Config.ChapterOf(next));
+            if (chapters.Count > 0) LandChapters(chapters);
             else TurnTo(next);
         });
     }
@@ -97,7 +99,6 @@ public sealed class StageMap : FullPage
     {
         _helm = new MapHelm(Size) { Locked = _playing };
         _helm.Tapped += TapLevel;
-        _helm.Scene.Show("day");   // every chapter's, until each is given its own
         Page.Add(_helm);
 
         var paper = Box(Page, "map__paper");
@@ -118,9 +119,16 @@ public sealed class StageMap : FullPage
     {
         if (_playing) Seen();
         Draw(Config.ChapterOf(level));
-        int place = level % Size;
+        int place = Config.PlaceOf(level);
         if (place < Size - 1) _helm.Set(place);   // the boss is in the middle
         Seek(level, wanted);
+    }
+
+    // As Pick, its popup open at once with an arrow at the button to fight.
+    public void PickToFight(int level)
+    {
+        Pick(level);
+        Popup(level, urge: true);
     }
 
     void Seek(int level, string wanted = null)
@@ -130,12 +138,14 @@ public sealed class StageMap : FullPage
         _pointing = level >= 0;
     }
 
-    VisualElement Pointed => _pointing && Config.ChapterOf(_sought) == _chapter ? _helm.Wheel.Face(_sought % Size)
+    VisualElement Pointed => _pointing && Config.ChapterOf(_sought) == _chapter ? _helm.Wheel.Face(Config.PlaceOf(_sought))
         : _landed >= 0 ? _stamps[_landed] : null;
 
-    void Popup(int level, string wanted = null)
+    IEnumerable<int> OpenChapters() => Enumerable.Range(0, Config.chapters.Length).Where(Cards.ChapterOpen);
+
+    void Popup(int level, string wanted = null, bool urge = false)
     {
-        Over(new StagePopup(Cards, Config, _uiSystem, level, wanted, _fight, _energy));
+        Over(new StagePopup(Cards, Config, _uiSystem, level, wanted, _fight, _energy, urge));
     }
 
     protected override void Draw()
@@ -147,7 +157,7 @@ public sealed class StageMap : FullPage
     void Seen()
     {
         _playing = false;
-        _chaptersShown = Config.ChapterOf(Furthest) + 1;
+        _open.UnionWith(OpenChapters());
         Cards.MarkMapShown();
     }
 
@@ -157,6 +167,7 @@ public sealed class StageMap : FullPage
     void Draw(int chapter, int hidden = -1, bool keep = false)
     {
         _chapter = chapter;
+        _helm.Scene.Show(Chapter(chapter).scene);
         if (Page.Contains(Header)) Header.Title = Title;   // not while a page over the map has it
         _sum.text = $"{Stars(chapter)}/{Size * 3}";
 
@@ -165,38 +176,37 @@ public sealed class StageMap : FullPage
         int now = -1;
         for (int i = 0; i < Size; i++)
         {
-            int level = chapter * Size + i;
-            bool there = level < Config.levels.Length;
-            looks[i] = there && Cards.Won(level) ? ShipWheel.Look.Won
-                : there && Cards.LevelOpen(level) && level != hidden ? ShipWheel.Look.Now : ShipWheel.Look.Shut;
+            int level = Config.LevelAt(chapter, i);   // -1: not made yet
+            looks[i] = Cards.Won(level) ? ShipWheel.Look.Won
+                : Cards.LevelOpen(level) && level != hidden ? ShipWheel.Look.Now : ShipWheel.Look.Shut;
             stars[i] = Cards.Stars(level);
-            if (looks[i] == ShipWheel.Look.Now || level == hidden) now = i;
+            if (looks[i] == ShipWheel.Look.Now || level >= 0 && level == hidden) now = i;
         }
-        _helm.Wheel.Show(Chapter(chapter).color, i => Config.LevelCode(chapter * Size + i), looks, stars);
+        _helm.Wheel.Show(Chapter(chapter).color, i => $"{1 + chapter}-{1 + i}", looks, stars);
         if (!keep) _helm.Set(Mathf.Max(0, hidden >= 0 ? now - 1 : now));
         if (chapter == _landed) _landed = -1;
         DrawSheet();
     }
 
     ChapterDef Chapter(int i) => Config.chapters[Mathf.Clamp(i, 0, Config.chapters.Length - 1)];
-    int Stars(int chapter) => Enumerable.Range(chapter * Size, Size).Sum(Cards.Stars);
+    int Stars(int chapter) => Enumerable.Range(0, Size).Sum(place => Cards.Stars(Config.LevelAt(chapter, place)));
 
     void TapLevel(int place)
     {
         if (_playing) return;
-        int level = _chapter * Size + place;
-        if (level < Config.levels.Length && Cards.LevelOpen(level))
+        int level = Config.LevelAt(_chapter, place);
+        if (Cards.LevelOpen(level))
         {
             _pointing = false;
             _helm.Bring(place, () => Popup(level, level == _sought ? _wanted : null));
         }
-        else Toast.Show(Page, L.Text(level == Config.levels.Length && Cards.Won(level - 1) ? "map.stageSoon" : "map.stageShut"));
+        else Toast.Show(Page, L.Text(level < 0 && Cards.Won(Config.LevelAt(_chapter, place - 1)) ? "map.stageSoon" : "map.stageShut"));
     }
 
     // The wheel turns a notch, bringing the level just opened to the top, a little past it and back.
     void TurnTo(int level)
     {
-        int place = level % Size;
+        int place = Config.PlaceOf(level);
         bool lit = false;
         int opened = _opened;
         bool Left() => !_playing || opened != _opened;
@@ -215,11 +225,35 @@ public sealed class StageMap : FullPage
 
     // ---- the sheet of chapters ----
 
-    static Vector2 StampAt(int i) => new Vector2(i % 2 == 0 ? Left : Right, First + i * Step);
+    // The chapters on the sheet, each with its place: the open ones, and a "?" for each that comes next. One goes a row below all it comes
+    // after; alone in its row it stands on the side its row's turn gives, two share it, a third goes a row down.
+    readonly Dictionary<int, (int row, float x)> _at = new Dictionary<int, (int row, float x)>();
+
+    Vector2 StampAt(int chapter) => new Vector2(_at[chapter].x, First + _at[chapter].row * Step);
+
+    int PlaceStamps()
+    {
+        var rows = new List<List<int>>();
+        _at.Clear();
+        for (int i = 0; i < Config.chapters.Length; i++)
+        {
+            var after = Config.chapters[i].after.Select(Config.ChapterNamed).ToList();
+            if (!_open.Contains(i) && !after.All(_open.Contains) || !after.All(_at.ContainsKey)) continue;
+            int row = after.Count == 0 ? 0 : 1 + after.Max(c => _at[c].row);
+            while (row < rows.Count && rows[row].Count > 1) row++;
+            while (rows.Count <= row) rows.Add(new List<int>());
+            rows[row].Add(i);
+            _at[i] = (row, 0f);
+        }
+        for (int row = 0; row < rows.Count; row++)
+            for (int k = 0; k < rows[row].Count; k++)
+                _at[rows[row][k]] = (row, (rows[row].Count == 1 ? row % 2 : k) == 0 ? Left : Right);
+        return rows.Count;
+    }
 
     void DrawSheet()
     {
-        int count = Mathf.Min(Config.chapters.Length, _chaptersShown + 1);   // the open ones and a "?" for the next
+        int count = PlaceStamps();
         float tall = Mathf.Max(ViewHeight, 120f + count * Step);
         _sheet.Clear();
         _sheet.style.height = tall;
@@ -228,33 +262,59 @@ public sealed class StageMap : FullPage
         compass.pickingMode = PickingMode.Ignore;
         compass.style.left = (count % 2 == 0 ? 148f : 560f) - 110f;
         compass.style.top = tall - 70f - 110f;
-        for (int i = 0; i + 1 < count; i++)
-        {
-            var course = Box(_sheet, "map__course");
-            course.pickingMode = PickingMode.Ignore;
-            bool back = i % 2 != 0;
-            course.style.left = back ? Left - 8f : Left;
-            course.style.top = StampAt(i).y - 8f;
-            if (back) course.style.scale = new Scale(new Vector3(-1f, 1f, 1f));
-            course.style.opacity = i + 1 < _chaptersShown ? .9f : .4f;
-        }
+        foreach (int i in _at.Keys)
+            foreach (var before in Config.chapters[i].after)
+            {
+                Vector2 from = StampAt(Config.ChapterNamed(before)), to = StampAt(i) + Vector2.down * 122f;
+                var course = Box(_sheet, "map__course");
+                course.pickingMode = PickingMode.Ignore;
+                course.generateVisualContent += context => Course(context.painter2D, from, to);
+                course.style.opacity = _open.Contains(i) ? .9f : .4f;
+            }
         _stamps.Clear();
-        for (int i = 0; i < count; i++) _stamps.Add(AddStamp(i));
+        foreach (int i in _at.Keys) _stamps[i] = AddStamp(i);
+        int picked = _at.TryGetValue(_chapter, out var at0) ? at0.row : 0;
         // Where it was, but never with the picked chapter out of sight.
-        float at = _list.scrollOffset.y, wanted = _drawn ? at : Step * (_chapter - 1);
-        var offset = new Vector2(0f, Mathf.Max(0f, Mathf.Min(Step * _chapter, Mathf.Max(Step * (_chapter - 2), wanted))));
+        float at = _list.scrollOffset.y, wanted = _drawn ? at : Step * (picked - 1);
+        var offset = new Vector2(0f, Mathf.Max(0f, Mathf.Min(Step * picked, Mathf.Max(Step * (picked - 2), wanted))));
         void Scroll() => _list.scrollOffset = offset;
         if (_drawn) _list.schedule.Execute(Scroll);
         else _sheet.RegisterCallbackOnce<GeometryChangedEvent>(_ => Scroll());
         _drawn = true;
     }
 
-    readonly List<VisualElement> _stamps = new List<VisualElement>();
+    readonly Dictionary<int, VisualElement> _stamps = new Dictionary<int, VisualElement>();
     bool _drawn;
+
+    // The dashed way from one stamp to another: across, round a corner, then down.
+    static void Course(Painter2D p, Vector2 from, Vector2 to)
+    {
+        const float Round = 118f, Dash = 20f, Apart = 50f;
+        float side = Mathf.Sign(to.x - from.x), across = Mathf.Abs(to.x - from.x), round = Mathf.Min(across, Round);
+        float straight = across - round, bend = round * Mathf.PI * .5f, all = straight + bend + (to.y - from.y - round);
+        Vector2 At(float d)
+        {
+            if (d < straight) return from + new Vector2(side * d, 0f);
+            if (d >= straight + bend) return new Vector2(to.x, from.y + round + d - straight - bend);
+            float a = (d - straight) / round;
+            return from + new Vector2(side * (straight + round * Mathf.Sin(a)), round * (1f - Mathf.Cos(a)));
+        }
+        p.strokeColor = new Color32(168, 103, 58, 255);
+        p.lineWidth = 10f;
+        p.lineCap = LineCap.Round;
+        for (float d = 0f; d + Dash <= all; d += Apart)
+        {
+            p.BeginPath();
+            p.MoveTo(At(d));
+            p.LineTo(At(d + Dash * .5f));
+            p.LineTo(At(d + Dash));
+            p.Stroke();
+        }
+    }
 
     VisualElement AddStamp(int i)
     {
-        bool shut = i >= _chaptersShown;
+        bool shut = !_open.Contains(i);
         var place = Box(_sheet, "map__chapter");
         place.style.left = StampAt(i).x;
         place.style.top = StampAt(i).y;
@@ -276,21 +336,21 @@ public sealed class StageMap : FullPage
     {
         if (_playing) return;
         if (!shut) Draw(i);
-        else Toast.Show(Page, L.Text(Cards.Won(Config.levels.Length - 1) ? "map.stageSoon" : "map.chapterShut"));
+        else Toast.Show(Page, L.Text(Cards.ChapterReached(i) ? "map.stageSoon" : "map.chapterShut"));
     }
 
-    // A chapter just opened: its stamp lands where the "?" was, and the arrow points at it.
-    void LandChapter(int chapter)
+    // Chapters just opened: each one's stamp lands where its "?" was, and the arrow points at the first.
+    void LandChapters(List<int> chapters)
     {
-        _chaptersShown = chapter + 1;
+        _open.UnionWith(chapters);
         DrawSheet();
-        Reveal.Land(_stamps[chapter], .1f);
+        for (int i = 0; i < chapters.Count; i++) Reveal.Land(_stamps[chapters[i]], .1f + .25f * i);
         int opened = _opened;
         Page.schedule.Execute(() =>
         {
             if (!_playing || opened != _opened) return;
-            _landed = chapter;
+            _landed = chapters[0];
             Seen();                 // draws it all again
-        }).StartingIn(900);
+        }).StartingIn(650 + 250 * chapters.Count);
     }
 }

@@ -32,7 +32,7 @@ public partial class CardCollection
         }
     }
 
-    public bool GoalsOpen => OpenLevels > _config.goalsAfterLevels;
+    public bool GoalsOpen => LevelsWon >= _config.goalsAfterLevels;
 
     // Something done, so many times: counted today and for good. Written with whatever the caller writes next.
     void Count(GoalStat stat, long times = 1)
@@ -47,7 +47,7 @@ public partial class CardCollection
 
     public long Lifetime(GoalStat stat) => stat switch
     {
-        GoalStat.Levels => OpenLevels - 1,
+        GoalStat.Levels => LevelsWon,
         GoalStat.PlayerLevel => PlayerLevel,
         GoalStat.CardsOwned => _owned.Values.Count(c => c.level > 0),
         GoalStat.AdmiralsOwned => OwnedOfKind(CardKind.Admiral),

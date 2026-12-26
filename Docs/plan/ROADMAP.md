@@ -6,7 +6,7 @@ Việc sắp làm và câu hỏi còn mở. Xong việc nào thì **xóa** khỏ
 
 0. **Lối đánh dàn trận** ([BATTLE.md](../design/BATTLE.md#dàn-trận)). Còn lại:
    - Ba Đô đốc cùng có nút skill trong trận (đang chỉ con ngồi ghế giữa có); bỏ vai Thủy sư khỏi bảng kĩ năng và [UI_DESIGN.md](../design/UI_DESIGN.md).
-   - **Màn 10: trận boss mèo, Đô đốc cũng xuống tham chiến.** Làm sau khi cân bằng xong màn 1 đến 9. Còn phải chốt: câu 18 bên dưới, và boss là con nào.
+   - **27/12/2026: màn 1-9, trận trùm.** Mèo trùm và Đô đốc là hai quân chỉ số cao, đi từ ngai và ghế vào trận ([LEVELS.md](../design/LEVELS.md)). Làm sao để sau này hai, ba chúa đấu hai, ba Đô đốc cũng dùng được. Màn 1-9 và 2-1 trong game vẫn là đội hình cũ, còn sát thủ. Còn phải chốt: câu 18 bên dưới.
    - Chơi thử sân mới và camera mới ở trận đầu, màn 1 đến 5; chỉnh góc camera bằng mắt.
    - **Chỉnh từng đảo mèo theo sân mới**, làm sau khi chốt cỡ và vị trí nhà chính (chờ tới vòng có boss): chừa chỗ cho cầu to ra (bờ, đá, cây sát cầu) và chỗ cho nhà chính. Rà mọi đảo.
    - Gỡ nốt phần vật lý va chạm mà trận dàn quân không cần nữa.
@@ -18,13 +18,18 @@ Việc sắp làm và câu hỏi còn mở. Xong việc nào thì **xóa** khỏ
    - Màn hình thua trận boss dùng hình lui quân thay cho hình con tàu tả tơi. Cảnh rút quân trong trận chưa chốt cách làm.
    - **Đo tổng lực một trận** của hai bên, vẽ đường cong sức mạnh qua các màn, chọn màn nào làm tường khó. Dùng để cân bằng cho nhanh.
    - Đo thời gian vào trận trên điện thoại.
+   - **Ánh sáng trận theo chapter**: xem trong Unity, nhất là quân có nổi rõ trong mưa đêm không. Còn thiếu ánh sáng trận cho hoàng hôn, cực quang, núi lửa.
+   - **Chơi thử màn 1-1 tới 1-8 mới** trong Unity: độ khó, ghế trống, góc camera nhìn ngai, thoại. Rồi thiết kế chapter 2 trở đi.
+   - **27/12/2026: đánh giá lại màn 1-1 tới 1-8 và chỉnh quà từng màn**, để tăng tiến của chapter đầu hấp dẫn và rõ. Làm cùng màn 1-9. Tính cả sao của màn (câu 14 bên dưới).
+   - **27/12/2026: người dùng viết thoại chapter 1.** Câu đang có trong game là bản tạm. Làm chau chuốt từ đầu, văn Bắc: chó tới khiêu chiến, hai bên khích nhau ("bọn tao sợ à"), mèo thua thì vẫn gân ("ghê phết, nhưng bọn tao chưa thua đâu, dám đánh tiếp không"). Cái gì nhìn thấy được thì không nói ra.
+   - Xong chapter 1 thì cho vài người chưa biết game chơi thử, chỉ ngồi nhìn, không giải thích.
 1. **Thiết kế và cân bằng đoạn đầu game** ([FTUE.md](../design/FTUE.md)). Dựng cảnh theo [danh sách bên dưới](#cảnh-cần-dựng).
    - **Thống nhất lưu tiến độ FTUE.** Rà soát các cờ hoàn thành trong `CardCollection` và cơ chế lưu từng bước của `TutorialService` để mỗi mốc chỉ có một nơi quản lý. Kiểm tra với save cũ và khi thoát giữa chừng rồi vào lại để tránh lặp hướng dẫn đã xong, bỏ sót bước hoặc nhận thưởng trùng.
 2. **Quân trên chòi**: chờ câu hỏi mở 11. **Khu câu cá**: cho câu được mảnh trang phục, chờ câu hỏi mở 15.
 3. **Skill Đô đốc đầu tiên** theo [BATTLE.md](../design/BATTLE.md#đô-đốc). Chờ người dùng ra lệnh bắt đầu.
 4. **UI**: theo [UI_PLAN.html](../UI_PLAN.html), mỗi buổi một nhóm nhỏ.
    - **26/12/2026: thiết kế lại vòng quay, popup kim cương, năng lượng và tiền** (mockup trước, rồi vào game).
-   - **Khung cảnh bản đồ trong game** ([MAP_SCENE.md](../art/MAP_SCENE.md)): xem 10 cảnh trong Gallery (tab "Map scenes") và so với demo ở 4:3, 16:9, 19.5:9; đo độ mượt mưa, tuyết, cực quang trên điện thoại. Rồi gắn cảnh vào từng chapter ([UI_DESIGN.md](../design/UI_DESIGN.md#stage-map)); hiện chapter nào cũng là cảnh nắng, và chapter 8, 12 chưa chọn cảnh.
+   - **Khung cảnh bản đồ trong game** ([MAP_SCENE.md](../art/MAP_SCENE.md)): xem 10 cảnh trong Gallery (tab "Map scenes") và so với demo ở 4:3, 16:9, 19.5:9; đo độ mượt mưa, tuyết, cực quang trên điện thoại. Chapter 8, 12 chưa chọn cảnh, đang là nắng.
    - Màn hình game chính: lobby với đảo vương quốc chó xoay, khuôn trang (tiêu đề trang, tiền tệ).
    - **Làm lại một lượt UI đánh trận**: trong trận, thắng thua. Đã muốn có:
      - Hết một trận có nút đánh ngay trận mới, không phải về đảo.
@@ -77,11 +82,12 @@ Trước khi dựng chi tiết, chạy thử chuỗi 01–04 theo hai đường 
 8. **Khi nào kể chuyện bảo vật**: bô lão nói về ngày mèo cướp bảo vật và 12 mảnh ở mốc nào? Giai đoạn 1 (lãnh chúa Mun) gồm bao nhiêu màn, thắng Mun có lấy được mảnh nào không?
 9. **Chó săn của Tù trưởng**: từ 2 con ban đầu, con tiếp theo mở khóa bằng gì: cấp Đô đốc, màu thẻ, hay cách khác?
 10. **Bảng nâng cấp** ([GAME.md](../design/GAME.md#bảng-nâng-cấp)): hình cây (đề xuất: vài trục thẳng, rẽ đôi rồi gộp, chỗ rẽ chọn 1 và đổi lại được; hay nâng được hết)? Trận lớn (thắng lần đầu cho điểm nâng cấp) là trận nào: trận boss, hay cứ mỗi mấy màn một trận? Ô deck mở dần (câu 3) mở bằng bảng này hay cách khác? Node khác: số thịt nhảy lên boong mỗi phút, nhà tự hồi máu, nhà bắn trả, thêm chỗ đứng chòi, thêm chòi, thẻ đầu trận miễn phí.
-11. **Dàn trận và phần cũ**: thịt, thẻ Action, chòi, các mode Công thành, Tử thủ, Phá trước hạn còn vai trò gì? [BATTLE.md](../design/BATTLE.md) và [GAME.md](../design/GAME.md) vẫn ghi luật cũ của các phần này. Cá tự nhảy lên boong cho thịt còn giữ không?
+11. **Dàn trận và phần cũ**: thịt, thẻ Action, chòi, các mode Tử thủ, Phá trước hạn còn vai trò gì? [BATTLE.md](../design/BATTLE.md) và [GAME.md](../design/GAME.md) vẫn ghi luật cũ của các phần này. Cá tự nhảy lên boong cho thịt còn giữ không?
 12. **Dàn trận, luật nhỏ**: Mỗi loại quân chiếm bao nhiêu sức chứa, sau cấp 5 thì tăng sức chứa bằng cách nào? Thẻ bầy ra mấy con một ô? Boss chiếm mấy ô? Có cần 4 hàng để quân sau lên tiếp không? Hai bên đánh mãi không xong thì sao? Sao của trận tính theo gì (đang tính theo máu nhà mình, mà nhà mình không còn bị đánh nên thắng là 3 sao)?
 13. **Mở khóa kĩ năng của quân** bằng gì? Đang chạy thử: lên màu xanh lá.
+14. **Sao của màn chơi** đang tính theo máu nhà còn lại, mà dàn trận không ai đánh nhà nữa nên thắng là luôn 3 sao, skip được ngay. Đề xuất: không ai gục thì 3 sao, gục một con thì 2 sao, còn lại 1 sao. Chốt cùng lúc chỉnh quà chapter 1.
 15. **Khu câu cá** ([GAME.md](../design/GAME.md#khu-câu-cá)): "Mảnh trang phục" là đồ lắp cho thẻ hay trang phục đổi hình?
 16. **Quân động vật** ([BATTLE.md](../design/BATTLE.md#danh-sách-quân-bản-nháp)): **Voi** và **Lười** chơi thế nào cho vui (voi sợ quân tí hon, lười đánh chậm mà đau: chưa đủ vui)? **Hải ly**: rìu bay tới mép cầu hay mép khu chiến đấu thì dừng và cắm lại ở đó (bản nháp đang làm vậy), hay cách khác?
 17. **Mèo Thoát Xác** ([BATTLE.md](../design/BATTLE.md#danh-sách-quân-bản-nháp)): hình nộm rơm có tự mất đi không (đang chạy thử: mất theo khi con mèo chết), có được đứng nhiều hình nộm cùng lúc không (đang chạy thử: được)?
-18. **Vua mèo xuất trận**: trận nào vua mèo tự ra đánh thì Đô đốc cũng rời ghế xuống tham chiến; trận đầu tiên như vậy là màn 10. Mỗi chapter giờ có 9 màn, trùm ở màn 9, nên màn 10 thành 2-1: trận trùm đầu tiên chuyển về 1-9, hay giữ ở 2-1? Đô đốc đánh thế nào, gục thì có thua luôn không, có còn tung kĩ năng được không? Có 2, 3 Đô đốc thì ai xuống?
+18. **Trận trùm 1-9**: Đô đốc hay mèo trùm gục thì có xong trận luôn không, Đô đốc đang đánh còn tung kĩ năng được không? Có 2, 3 Đô đốc mà chỉ một chúa thì ai xuống?
 19. **Bộ ba chó rô bốt**: một con tay dài bắn laze, một con tay ngắn siêu trâu, một con đấu sĩ. Lối đánh chưa chốt, đang đề xuất: **Laze** chiếu càng lâu vào một con càng đau, đổi mục tiêu thì tính lại, kĩ năng quét tia đốt cả hàng, yếu khi bị bầy vây; **con trâu** đấm chậm và nhẹ, kĩ năng dậm chân kéo địch xung quanh sang đánh mình, lúc đó giáp dày lên; **đấu sĩ** đấm liên hoàn, kĩ năng phóng nắm đấm đẩy lùi địch rồi thu về, không tự hồi máu. Dáng đề xuất: rô bốt chắp vá từ đồ trên tàu, chết thì rã ra ốc vít; làm con Laze trước. Có đủ ba thì ghép thành rô bốt khổng lồ không?

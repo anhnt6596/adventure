@@ -1339,7 +1339,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1457946771
-    m_Localized: Spin free
+    m_Localized: free
     m_Metadata:
       m_Items: []
   - m_Id: 1457946772
@@ -2288,6 +2288,138 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1437553522675712
     m_Localized: Go
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1547305984495616
+    m_Localized: Amount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1547305992884224
+    m_Localized: 'Owned: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1547305992884225
+    m_Localized: Health and damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1547305992884226
+    m_Localized: Needed by
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1547305992884227
+    m_Localized: No one needs it yet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748534763520
+    m_Localized: Physical damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748547346432
+    m_Localized: Magic damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748547346433
+    m_Localized: Magic resist
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748547346434
+    m_Localized: Mana gain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748547346435
+    m_Localized: Random gear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748547346436
+    m_Localized: SPIN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735040
+    m_Localized: Reckless Cat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735041
+    m_Localized: Crossbow Cat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735042
+    m_Localized: Steel Shield Cat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735043
+    m_Localized: Boss Cat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735044
+    m_Localized: Whoa, whose giant chair is that?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735045
+    m_Localized: The boss's. No touching!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735046
+    m_Localized: So where is this boss of yours?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735047
+    m_Localized: Away... but he'll be back any day now, you'll see!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735048
+    m_Localized: We've got a crossbow today. Scared yet?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735049
+    m_Localized: He's holding it backwards.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735050
+    m_Localized: The last one didn't count! Two rounds this time, you in?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735051
+    m_Localized: You're on! Who's scared of you?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735052
+    m_Localized: I've called more of the boys out!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735053
+    m_Localized: Does any of them own a shield?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735054
+    m_Localized: You wait right there! I'm getting the boss!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735055
+    m_Localized: You're in for it now, dogs. The boss is back!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735056
+    m_Localized: Meow, meow. I leave for a few days and you come picking on my boys, meow?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735057
+    m_Localized: You lost to this lot, meow?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735058
+    m_Localized: Their crew's bigger than it looks, boss...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1582683927908352
+    m_Localized: You have enough shards for a new card! Tap Back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1582684183760896
+    m_Localized: Your new card is on the team! Go back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1582684183760897
+    m_Localized: Time to try it out! Tap Battle
     m_Metadata:
       m_Items: []
   references:

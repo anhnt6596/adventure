@@ -26,6 +26,13 @@ public readonly struct Speaker
     // Whoever a card shows, by its id, in its drawn art and under its name.
     public static Speaker Card(string cardId, bool right = false) => new Speaker(CardPortrait.Art(cardId), "card.name." + cardId, right, card: true);
 
+    // One of the cats' troops.
+    public static Speaker Cat(TroopDef cat) => new Speaker(CardPortrait.Of(cat.stats.enemyFigure), "speaker." + cat.id.ToLowerInvariant(), right: true);
+
+    // The boss of a cats' base, off its throne.
+    public static Speaker Boss(CatFort.Style fort) =>
+        new Speaker(CardPortrait.Of($"Boss{fort.Number}", s => CatFort.BossAlone(s, fort), -24f, 2.3f), "speaker.boss", right: true);
+
     // An admiral, by his card's id.
     public static Speaker Admiral(string cardId) => new Speaker(CardPortrait.Art(cardId), AdmiralKey("opening", cardId) + ".name", card: true);
 
@@ -47,11 +54,13 @@ public sealed class DialogueBox : IDisposable
     readonly CancellationTokenSource _skip = new();
     bool _advance;
 
-    // Cancelled when the scene is skipped, which only the Unity editor offers: whatever it is waiting for is given up.
+    // Cancelled when the scene is skipped: whatever it is waiting for is given up.
     public CancellationToken Skipped => _skip.Token;
 
-    public DialogueBox(VisualElement root)
+    // skippable: the player may skip the scene, from a little after its first line (SkipButton). Any other only the Unity editor can.
+    public DialogueBox(VisualElement root, bool skippable = false)
     {
+        _playerSkips = skippable;
         _overlay = new VisualElement();
         _overlay.StretchToParentSize();
         _overlay.styleSheets.Add(Kit.Style("Dialogue"));
@@ -113,8 +122,16 @@ public sealed class DialogueBox : IDisposable
 #if UNITY_EDITOR
     readonly Button _skipStory;
 #endif
+    readonly bool _playerSkips;
+    SkipButton _playerSkip;   // once put up it stays through the silences, until the skip is no longer offered
     public void OfferSkip(bool on)
     {
+        if (!on)
+        {
+            _playerSkip?.RemoveFromHierarchy();
+            _playerSkip = null;
+        }
+        else if (_playerSkips && _playerSkip == null) _overlay.Add(_playerSkip = new SkipButton(_skip.Cancel));
 #if UNITY_EDITOR
         Show(_skipStory, on);
 #endif

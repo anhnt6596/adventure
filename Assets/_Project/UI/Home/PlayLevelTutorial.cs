@@ -7,7 +7,7 @@ public sealed class PlayLevelTutorial : HomeGuide
 
     public PlayLevelTutorial(HomeView home, CardCollection cards) : base(home, cards, Id) { }
 
-    protected override bool Done => Cards.LevelOpen(1);
+    protected override bool Done => Cards.LevelsWon > 0;
 
     protected override (VisualElement, string) Next() => Home.OnBattlePage
         ? (Home.PlayButton, "guide.level.play")

@@ -51,11 +51,16 @@ public class StageCheatWindow : EditorWindow
                 _config = AssetDatabase.LoadAssetAtPath<CardBattleConfig>(AssetDatabase.GUIDToAssetPath(guid));
         if (_config == null) return;
         EditorGUILayout.Space();
+        var scenes = System.Array.ConvertAll(AssetDatabase.LoadAssetAtPath<BattleLights>("Assets/_Project/Resources/DayLights/BattleLights.asset").looks, look => look.scene);
+        int scene = System.Array.IndexOf(scenes, BattleLights.Wished) + 1;
+        ArrayUtility.Insert(ref scenes, 0, "As the chapter");
+        int wished = EditorGUILayout.Popup("Scene of the next battles", scene, scenes);
+        if (wished != scene) BattleLights.Wished = wished == 0 ? "" : scenes[wished];
         EditorGUILayout.LabelField("Levels (those not open yet are grey: Cheats/Cards opens them all)", EditorStyles.boldLabel);
         for (int i = 0; i < _config.levels.Length; i++)
         {
             using var closed = new EditorGUI.DisabledScope(hud != null && hud.Match != null && !hud.Match.Collection.LevelOpen(i));
-            if (GUILayout.Button($"Level {i + 1}: {_config.levels[i].name}")) Go(hud, GameStage.Level, i);
+            if (GUILayout.Button($"{_config.LevelCode(i)}  ({_config.levels[i].id})")) Go(hud, GameStage.Level, i);
         }
     }
 

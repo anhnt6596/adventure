@@ -343,6 +343,18 @@ MonoBehaviour:
     m_Key: guide.unlock.tap
     m_Metadata:
       m_Items: []
+  - m_Id: 1582683927908352
+    m_Key: guide.unlock.leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1582684183760896
+    m_Key: guide.unlock.back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1582684183760897
+    m_Key: guide.unlock.fight
+    m_Metadata:
+      m_Items: []
   - m_Id: 1453752366
     m_Key: cards.rankUp
     m_Metadata:
@@ -413,6 +425,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1453752387
     m_Key: cards.damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748534763520
+    m_Key: cards.damagePhysical
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748547346432
+    m_Key: cards.damageMagic
     m_Metadata:
       m_Items: []
   - m_Id: 1453752388
@@ -1439,6 +1459,14 @@ MonoBehaviour:
     m_Key: bag.title
     m_Metadata:
       m_Items: []
+  - m_Id: 1547305984495616
+    m_Key: bag.byCount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1547305992884224
+    m_Key: bag.held
+    m_Metadata:
+      m_Items: []
   - m_Id: 1108242652889088
     m_Key: bag.empty
     m_Metadata:
@@ -1485,6 +1513,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1457946740
     m_Key: cards.armor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748547346433
+    m_Key: cards.magicResist
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748547346434
+    m_Key: cards.mana
     m_Metadata:
       m_Items: []
   - m_Id: 1457946742
@@ -1535,6 +1571,10 @@ MonoBehaviour:
     m_Key: prep.random
     m_Metadata:
       m_Items: []
+  - m_Id: 1576748547346435
+    m_Key: prep.randomItem
+    m_Metadata:
+      m_Items: []
   - m_Id: 1457946768
     m_Key: prep.loot
     m_Metadata:
@@ -1559,16 +1599,12 @@ MonoBehaviour:
     m_Key: wheel.title
     m_Metadata:
       m_Items: []
+  - m_Id: 1576748547346436
+    m_Key: wheel.spin
+    m_Metadata:
+      m_Items: []
   - m_Id: 1457946771
     m_Key: wheel.free
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1457946773
-    m_Key: wheel.spinning
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1457946775
-    m_Key: wheel.won
     m_Metadata:
       m_Items: []
   - m_Id: 1457946776
@@ -1863,14 +1899,6 @@ MonoBehaviour:
     m_Key: hud.fallen
     m_Metadata:
       m_Items: []
-  - m_Id: 761785643073539
-    m_Key: round.shout.cat
-    m_Metadata:
-      m_Items: []
-  - m_Id: 761785643073540
-    m_Key: round.shout.dog
-    m_Metadata:
-      m_Items: []
   - m_Id: 761785643073541
     m_Key: round.unhurt
     m_Metadata:
@@ -1885,6 +1913,110 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 761785643073544
     m_Key: round.dragged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735040
+    m_Key: speaker.recklesscat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735041
+    m_Key: speaker.crossbowcat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735042
+    m_Key: speaker.shieldsteelcat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735043
+    m_Key: speaker.boss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735044
+    m_Key: talk.fish-1.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735045
+    m_Key: talk.fish-1.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735048
+    m_Key: talk.fish-3.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735049
+    m_Key: talk.fish-3.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735050
+    m_Key: talk.fish-4.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735051
+    m_Key: talk.fish-4.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735052
+    m_Key: talk.fish-5.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735053
+    m_Key: talk.fish-5.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735054
+    m_Key: talk.fish-6.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735055
+    m_Key: talk.fish-7.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735056
+    m_Key: talk.fish-7.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735057
+    m_Key: talk.fish-8.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735058
+    m_Key: talk.fish-8.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735046
+    m_Key: talk.fish-2.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748555735047
+    m_Key: talk.fish-2.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1547305992884225
+    m_Key: bag.stats
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1547305992884226
+    m_Key: bag.wanted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1547305992884227
+    m_Key: bag.unwanted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946773
+    m_Key: wheel.spinning
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946775
+    m_Key: wheel.won
+    m_Metadata:
+      m_Items: []
+  - m_Id: 761785643073539
+    m_Key: round.shout.cat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 761785643073540
+    m_Key: round.shout.dog
     m_Metadata:
       m_Items: []
   - m_Id: 1457946689

@@ -134,7 +134,7 @@ full-screen level-up popup).
   rewards and the OK button is always the same (43px at the mockup's scale).
 - **Size**: a frame's size is fixed by its kind, or by the screen where it is meant to fill it, never by what is inside.
 - **Dimmer**: a full-screen layer behind the popup, dark navy (rgb 22,24,44) at 86% opacity as a browser shows it; the game must look as dark.
-- **Close button**: the reward popup has none. A popup that has one uses a red button with a white X, at its top-right.
+- **Close button**: the reward popup has none. Every other popup has the same one: a red button with a drawn white X, one size, wholly inside the title band at its right end, as far from the top as from the right.
 - **One frame**: every popup window has this frame, title and dimmer.
 
 ## Corners
@@ -268,8 +268,9 @@ the middle of a turn, it runs on only a little and slows down by itself.
 Mockup: `ui-mockups/stage-map.html`. A full-screen page: the chapters on a sheet at the left, the picked chapter's stages on a
 ship's wheel at the right. Its flat look without outlines is for the map alone.
 
-- **Chapters**: each a round stamp with its picture and colour, one under the other from side to side, joined by a dashed course.
-  Under it, the stars won out of all it has. The chapter after the last one open is a "?" with a lock. The header names the picked
+- **Chapters**: each a round stamp with its picture and colour, one under the other from side to side, joined by a dashed course
+  to every chapter that opens after it. Two that open after the same one stand side by side in one row.
+  Under it, the stars won out of all it has. Each chapter that comes next is a "?" with a lock. The header names the picked
   chapter and shows its stars.
 - **Stages**: nine to a chapter, eight round the wheel and the boss in the middle. A stage won has the chapter's colour and
   its stars. The one to play is larger, cream with a rim in the chapter's colour and a dark number, with no stars. The rest are grey with a lock. The wheel stands with the stage to play at the top.
@@ -294,7 +295,7 @@ ship's wheel at the right. Its flat look without outlines is for the map alone.
 - **Skip**: one time, or as many as the energy allows, up to ten; everything won is put together in one list. It takes three stars: until then the
   buttons are grey, and a tap says why.
 - **Something new**, played once when the map is next opened: a new stage turns the wheel a notch, a little too far and
-  back, and lights up; a new chapter's stamp lands where the "?" was.
+  back, and lights up; a new chapter's stamp lands where its "?" was, one after the other when several open at once.
 
 ## Short messages
 
@@ -314,10 +315,16 @@ flags are unlocked (shop, achievements, events) is not decided.
 
 ## Lucky wheel
 
-[V2 preview](../UI_HUB_V2.html#wheel). The lobby wheel opens a full-screen view with equal-sized
-prize sectors. Keep reward weights internal. Omit the odds button, percentages and probability tooltips.
-Show only the free spin action first. After that, the same button shows the video icon and remaining
-ad spins (see Daily turns). Spend a turn only after a completed ad. The collection saves the reward before animation. Claim dismisses the result.
+Mockup: `ui-mockups/wheel.html`. A full-screen page in the shared frame. One thing on it: a wheel that carries ten prize tiles round, as a big wheel at a fair carries its cars. The tiles
+hang upright and swing as it gathers speed and stops; a bone at the top is the pointer, knocked by the bulbs on the rim.
+Later the wheel moves to one side, to make room for a picture or other things.
+
+- **Prizes**: gems 50, 100, 150, 250; shards of a card of one, two and three stars; energy 10; two of a random tier-1 item, one random tier-2 item. No coins, no chests. A random item's tile is a "?" in its
+  tier's colour, and what it is shows when it is won; no tier is given that no open stage drops yet.
+- **The button** is the wheel's heart: first the free spin, then the video icon and the ad spins left (see Daily turns), then when they come back. A turn is spent only after a completed ad.
+- **Thrown by hand** too, with the free turn. Without one the wheel only gives a little and comes back.
+- **The prize** is settled and saved as the turn is spent; the wheel only shows it. The tile won jumps to the middle, stays a moment (a tap hurries it), then flies to where it is kept, and only then the number there changes. No result popup and no Claim.
+- Keep the odds internal: no odds button, no percentages.
 
 ## Menu
 
@@ -342,10 +349,11 @@ Mockup: `ui-mockups/menu.html`. Decided.
   while scaling up. The bone stops spinning when the buttons finish (0.35 s), and it stops lying horizontal.
 - **Ring layout**: Cards at the top, the Bag at the bottom, Quests at lower right and Achievements at lower left.
   Reserve the two positions left as empty, non-interactive circles without labels or badges.
-- **Bag** (`ui-mockups/bag.html`): a full-screen page. In the middle one plain scrolling list of the items held, five or more to a row on the same
-  cream tile, each with its count; one without a picture yet shows its name. At the left, the order: the default (the lowest tier first) or by amount; no filter.
-  At the right a panel that stands still, about the item picked: how many are held, what it gives, the cards that need it now,
-  the stages that drop it with "Go", and what it is made of with Craft. A tap on a card opens it on its gear; a tap on a part picks that item.
+- **Bag** (`ui-mockups/bag.html`): a full-screen page. One plain scrolling list of the items held, on the same
+  cream tile, each with its count; one without a picture yet shows its name. At the left, the order: the default (the lowest tier first) or by amount; no filter. A tap on an item opens the item popup.
+- **Item popup** ("Equipment"): the one place that tells about an item, opened from the bag, from an item a card is missing and from the map. How many are held, what it gives, the stages that drop it with "Go",
+  and what it is made of with Craft. It does not list the cards that need it: gear is put in on the card's own page. A tap on a part, held or not, goes on to that part in the same popup.
+  The way to it always stands at the top as a chain of small flat icons, the item itself the first; a tap on one goes back to it. A part crafted leads back to what it is for. The popup keeps one size whatever it shows.
 - **Icons**: `ui-mockups/icons/menu-*.svg`.
 - **Header**: one header for the lobby and every full-screen page, its title of one size on all: the resources and the menu button never change or move when a page
   comes or goes, only what is under them does. A page gives it its title and says which currencies show; the others are hidden (the map shows energy alone). Over the lobby it has no band.
@@ -450,7 +458,8 @@ Mockup: `ui-mockups/deck.html`.
 Approved designs in [Card celebrations](../UI_HUB.html#celebrations) and [Battle results](../UI_HUB.html#results).
 The HTML previews are the visual reference for all five states.
 
-- Results list only what the battle gave. The energy of a new player level appears only in the lobby's level-up popup.
+- Results list only what the battle gave. A new player level and its gifts appear only in the level-up popup. After a win it opens over the results as soon as the last reward has landed; otherwise (a defeat, or the player left before it came) the lobby shows it.
+- The "level opened" button leads to the map with that level's popup already open and an arrow at its Battle button. After a win that opens several chapters, the map alone: the player picks. The Back button opens the map alone.
 - Card ranks use round gold dots. Show only the earned dots. Unlock reveals the portrait, type, name and starting rank.
   Rank Up adds one glowing dot to the existing row.
 - Promotion keeps a single card centered. Light travels upward across the frame, replacing the previous
@@ -503,7 +512,7 @@ Mockup: `ui-mockups/card-detail.html`. Decided. Opened by tapping a card.
   the panel (no line under it).
   - **Level tab**: one frame with the card's picture on the left and, on its right, the current level over a short
     funny line of the card's life, not what it does; then the current stats. A unit that fights has four: health and damage as
-    numbers, attack speed (very fast, fast, normal, slow, very slow) and range (close, far, very far) in words. An admiral has his skills there instead, each a title
+    numbers, the damage named by its kind (physical damage, magic damage), attack speed (very fast, fast, normal, slow, very slow) and range (close, far, very far) in words. An admiral has his skills there instead, each a title
     and a few words with no numbers of damage or time ("Commander skill: summons 2 hounds"); what a color unlocks
     (blue: 3 hounds) has its line too, and until then the line says which color it needs. A card that is no troop has what it does under the stats.
     No next level, no "+gain" numbers. This part scrolls when too long; the LEVEL UP button (Dog Coin price) stays

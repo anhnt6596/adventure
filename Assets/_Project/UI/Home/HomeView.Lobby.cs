@@ -168,12 +168,13 @@ public partial class HomeView
         OfferDaily();
     }
 
-    // The lobby's Battle: the furthest level open, whatever is picked on the map, its popup first. While the newcomer is being led
+    // The lobby's Battle: the level to play next, whatever is picked on the map, its popup first. While the newcomer is being led
     // to the button it goes straight in.
     void BattleNow()
     {
-        int level = Furthest;
-        if (_cards == null || level < 0) return;
+        if (_cards == null) return;
+        int level = _cards.NextLevel;
+        if (level < 0) return;
         if (_tutorial != null && _tutorial.panel != null) { StartMatch(level); return; }
         ClosePages();
         Open(_stage = new StagePopup(_cards, _config, _ui, level, null, StartMatch, OpenEnergy));
@@ -267,7 +268,7 @@ public partial class HomeView
         Caption("stored-chests-label", "lobby.stored");
         Caption("lucky-wheel-label", "lobby.spin");
         _root.Q<Label>("ad-gems-label").text = $"+{_config.adGems}";
-        int next = Furthest;
+        int next = _cards.NextLevel;
         _root.Q<Label>("stage-title").text = next < 0 ? "-" : _config.LevelCode(next);
         _battleButton.SetEnabled(next >= 0);
         if (_tutorial != null) Close<StageMap>();

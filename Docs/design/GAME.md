@@ -23,7 +23,7 @@ Mọi quyết định thiết kế đều phục vụ mục tiêu này: nhiều 
 | --- | --- |
 | **Thịt thay vàng**: thịt đến từ thẻ, không kiếm từ việc giết địch | (1) thủ không còn là kiếm tiền |
 | **Không xây tháp trong trận.** Thủ thành bằng quân tay dài đứng trên chòi, mỗi chòi tối đa 2 | (3) không còn xây vô hạn tháp |
-| **Mode chơi buộc phải tấn công**: Công thành phải phá nhà địch; Phá trước hạn có deadline. Tử thủ là mode dành cho deck thủ | (4) có áp lực thời gian, ngồi thủ không thắng được mọi màn |
+| **Hai đội đánh nhau quân tử, nhiều hiệp**: bấm Đánh là cả hai bên cùng lao lên, không có nhà để thủ hay để phá | (4) không còn ngồi thủ chờ thời |
 | **Mọi nguồn sức mạnh là thẻ, dùng chung giới hạn deck** (nhóm thẻ đang thiết kế lại) | Phòng thủ chỉ còn là một trong nhiều cách xây deck: thiên thủ, thiên quân, thiên Action, kết hợp. Để trận tự chạy hay mang 6 Action đều hợp lệ |
 
 Luật đi kèm: không draw/shuffle, không điều khiển lính, chiến trường là tàu mình cập đảo mèo, nối bằng cầu.
@@ -39,12 +39,17 @@ Luật đi kèm: không draw/shuffle, không điều khiển lính, chiến trư
 
 | Mode | Thắng | Thua |
 | --- | --- | --- |
-| Công thành (các màn đầu) | Phá nhà chính mèo | Nhà chính chó bị phá |
+| **Dàn trận** (mode chính), một hay nhiều hiệp | Hạ hết quân địch của mọi hiệp | Hết quân để đánh |
 | Tử thủ | Tiêu diệt hết wave yêu cầu | Nhà chính chó bị phá |
 | Phá trước hạn | Phá mục tiêu trước deadline | Hết giờ, hoặc nhà chính bị phá |
-| Boss | Hạ trùm mèo, đứng thay nhà chính mèo | Nhà chính chó bị phá |
+| Trận trùm | Như dàn trận, mèo trùm rời ngai vào đánh ([LEVELS.md](LEVELS.md)) | Như dàn trận |
 
 Mỗi trận khoảng 120 giây.
+
+## Chapter và màn
+
+- Mỗi chapter có 9 màn riêng, chơi lần lượt, chia 3 chặng: màn 1, 4, 7 chuyển pha, đưa ra điều mới; màn 3, 6, 9 chốt chặng, màn 9 là trùm. Từng màn: [LEVELS.md](LEVELS.md).
+- Mỗi chapter ghi rõ nó mở sau chapter nào. Xong một chapter có thể mở ra nhiều chapter cùng lúc, chơi chapter nào trước cũng được.
 
 ## Meta
 

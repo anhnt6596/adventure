@@ -29,22 +29,28 @@ public partial class CardBattleHUD
     }
 
     const int Farewells = 5;   // lines each admiral has for a lost battle
-    bool _farewellSaid;
+    bool _lastWordSaid;
 
-    // The admiral calls his side back: his lines in turn from one loss to the next, and one of its own when a single
+    // Before the results: what the level has to say once won, or, lost, the admiral. He calls his side
+    // back: his lines in turn from one loss to the next, and one of its own when a single
     // enemy was left standing.
-    async UniTaskVoid SayFarewell(CancellationToken ct)
+    async UniTaskVoid SayLastWord(CancellationToken ct)
     {
+        var talk = StoryTalk.AfterWin(_match);
         var cards = _match.Collection;
         string admiral = cards.Admiral, key = Speaker.AdmiralKey("retreat", admiral);
         long lost = cards.Lifetime(GoalStat.Battles) - cards.Lifetime(GoalStat.Wins);
         bool close = _match.Formation && _match.World.EnemiesStanding == 1;
         _match.DialogueActive = true;
-        try { await DialogueService.Play(_screen, ct, (Speaker.Admiral(admiral), key + (close ? ".close" : "." + (1 + Mathf.Max(0, (int)(lost % Farewells)))))); }
+        try
+        {
+            if (talk != null) await StoryTalk.Say(_screen, _match, talk, ct);
+            else await DialogueService.Play(_screen, ct, (Speaker.Admiral(admiral), key + (close ? ".close" : "." + (1 + Mathf.Max(0, (int)(lost % Farewells))))));
+        }
         finally
         {
             _match.DialogueActive = false;
-            _farewellSaid = true;
+            _lastWordSaid = true;
         }
     }
 
@@ -112,21 +118,23 @@ public partial class CardBattleHUD
                 cards.Changed += UpdateTip;
                 _endScreen.RegisterCallback<DetachFromPanelEvent>(_ => cards.Changed -= UpdateTip);
             }
-            else if (_match.UnlockedNext && _match.LevelIndex + 1 < _config.levels.Length)
+            else if (_match.Opened.Count > 0)
             {
                 var unlocked = Part(_endScreen, "result-unlock");
-                var open = Kit.Button("", Kit.Role.Blue, Kit.Size.Large, () => Leave(Destination.Map));
+                var open = Kit.Button("", Kit.Role.Blue, Kit.Size.Large, () => Leave(Destination.Map, next: true));
                 open.AddToClassList("result-unlock__open");
                 Part(open, "chart");
-                Caption(open, L.Text("hud.unlock", _config.LevelCode(_match.LevelIndex + 1)), "body-text");
+                Caption(open, L.Text("hud.unlock", string.Join(", ", _match.Opened.Select(_config.LevelCode))), "body-text");
                 unlocked.Add(open);
             }
         }
 
         var actions = Part(_endScreen, "result-actions");
-        // Back to the map; from the first battle to the island, where the newcomer is led on.
-        actions.Add(Kit.Button(L.Text("hud.back"), Kit.Role.Blue, Kit.Size.Large,
-            () => Leave(_match.Intro ? Destination.Home : Destination.Map)));
+        // Back to the map; from the first battle, or to unlock the first card, to the island, where the newcomer is led on.
+        bool LedHome() => _match.Intro || won && UnlockCardTutorial.Due(cards, _config) != null;
+        var back = Kit.Button(L.Text("hud.back"), Kit.Role.Blue, Kit.Size.Large, () => Leave(LedHome() ? Destination.Home : Destination.Map));
+        actions.Add(back);
+        if (!_match.Intro && LedHome()) LeadBack(back, destroyCancellationToken).Forget();
         if (_match.Intro) return;
         var replay = Kit.Button(L.Text("hud.replay"), Kit.Role.Green, Kit.Size.Large, () => Leave(Destination.Replay));
         actions.Add(replay);
@@ -144,9 +152,26 @@ public partial class CardBattleHUD
         held.schedule.Execute(Refresh).Every(500);
     }
 
+    // The first card can be unlocked: Back is the one thing to tap, once the rewards have landed and any level-up is closed.
+    async UniTaskVoid LeadBack(Button back, CancellationToken ct)
+    {
+        var cards = _match.Collection;
+        await UniTask.Delay(System.TimeSpan.FromSeconds(_prizesLanded), ignoreTimeScale: true, cancellationToken: ct);
+        await UniTask.WaitUntil(() => cards.PlayerLevel <= cards.LevelShown && _refill == null, cancellationToken: ct);
+        using var stage = new GuideStage(_match, _root, still: false);
+        stage.Text = L.Text("guide.unlock.leave");
+        while (!_leaving && back.panel != null)
+        {
+            Rect lit = stage.Light(back);
+            stage.PointAt(new Vector2(lit.center.x, lit.y - 8f - GuideArrow.Bob));
+            await UniTask.Yield(PlayerLoopTiming.Update, ct);
+        }
+    }
+
     enum Destination { Home, Replay, Deck, Map }
 
-    void Leave(Destination destination)
+    // next: on the map the level just opened comes up, ready to fight; where the way forks the player picks.
+    void Leave(Destination destination, bool next = false)
     {
         if (_leaving || _refill != null) return;
         if (destination == Destination.Replay && !_match.Intro && !_match.Collection.CanAffordLevel(_match.LevelIndex))
@@ -157,12 +182,12 @@ public partial class CardBattleHUD
         _leaving = true;
         if (destination == Destination.Replay) _replayLevel = _match.LevelIndex;
         if (destination == Destination.Deck) HomeView.RequestDeckOnReturn();
-        if (destination == Destination.Map) HomeView.RequestMapOnReturn();
+        if (destination == Destination.Map) HomeView.RequestMapOnReturn(next && _match.Opened.Count == 1 ? _match.Opened[0] : -1);
         _match.Restart();
     }
 
-    // What the battle gave, and only that: a player level it reached is shown, with its gifts, by the lobby's level-up
-    // popup.
+    // What the battle gave, and only that: a player level it reached is shown, with its gifts, by the level-up popup, over
+    // these once they have all landed.
     void ShowPrizes()
     {
         var scroll = new ScrollView(ScrollViewMode.Horizontal);
@@ -190,6 +215,24 @@ public partial class CardBattleHUD
         foreach (var prize in _match.PrizesWon) Give(RewardSlot.Of(prize, _config, prize.card, _match.Collection));
         foreach (var group in _match.ItemsWon.GroupBy(id => id))
             if (_match.Collection.Item(group.Key) is ItemDef item) Give(RewardSlot.Of(item, group.Count()));
+        _prizesLanded = delay + .6f;
+        if (_match.State == MatchState.Won) ShowLevelUp(_prizesLanded);
+    }
+
+    float _prizesLanded;   // seconds after the results come up
+
+    // After a win, so many seconds from now, or when the popup opened meanwhile is closed. Left before that, the lobby shows it.
+    void ShowLevelUp(float delay)
+    {
+        var cards = _match.Collection;
+        if (cards.PlayerLevel <= cards.LevelShown) return;
+        bool shown = false;
+        _endScreen.schedule.Execute(() =>
+        {
+            if (_leaving || _refill != null) return;
+            shown = true;
+            _ui.ShowIn(_root, new LevelUpPopup(cards, _config));
+        }).StartingIn((long)(delay * 1000f)).Every(200).Until(() => shown || _leaving);
     }
 
     // After a defeat: the one thing worth doing now, why, and a button that leads to it. With

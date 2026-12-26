@@ -46,7 +46,7 @@ public static class OpeningSequence
                 settings.LanguageChosen = true;
             }
 
-            using var box = new DialogueBox(overlay);
+            using var box = new DialogueBox(overlay, skippable: true);
             using (var both = CancellationTokenSource.CreateLinkedTokenSource(token, box.Skipped))
             {
                 try

@@ -42,12 +42,12 @@ Tàu đã có người chỉ huy. Khi hoa tiêu hỏi “Đô đốc ơi, giờ 
 - Nút skill Đô đốc chưa hiện từ đầu trận. Con mèo đứng trước ngã xuống, ba con sau vừa tới gần mà chưa kịp đánh thì trận đứng lại, bong bóng "!" bật lên trên đầu Cún Phang Xương rồi nó kêu cứu, Đô đốc đáp một câu theo tính cách của mình, rồi nút skill trượt từ mép phải màn hình vào và hướng dẫn chỉ vào nó.
 - Một kịch bản chung cho cả 3 Đô đốc: chỉ dạy bấm skill. Cả 3 skill đều được thiết kế để dùng được ngay lúc tutorial chỉ tới.
 - Trong trận này chưởng luôn tự ngắm và trúng đám mèo, không kéo để ngắm được.
-- Hạ hết mèo thì camera tự chuyển sang nhà địch, nhà nổ tung, rồi UI chiến thắng.
+- Hạ hết mèo thì camera đứng yên một nhịp nhìn quân thắng, rồi UI chiến thắng.
 - Thua thì quay lại ngay lúc bắt đầu xếp quân, đánh lại từ đầu, không hiện UI thua.
 
 ### 4. Về đảo
 
-- Một cú máy liền, không cắt cảnh, khoảng 28 giây, ánh sáng đúng như sảnh từ đầu tới cuối. Camera theo sau tàu đang về; một con hải âu bay vượt qua tàu và camera bám sau lưng nó: từ trên cao thấy toàn đảo, chao xuống lướt trước lâu đài (camera ngoái nhìn), liệng quanh làng, rồi ra cảng đậu lên cột cờ, tàu cập bến thì bay đi mất. Camera đứng lại ở cảng nhìn tàu vẫn đang trôi vào rồi cập bến, sau đuôi còn vệt sóng nơi tàu đã đi qua. Đi từ tổng quan tới chi tiết. Không bay vòng ngoài quanh đảo, vì người chơi tự xoay được ở sảnh. Chỉ đoạn này có nút Bỏ qua.
+- Một cú máy liền, không cắt cảnh, khoảng 28 giây, ánh sáng đúng như sảnh từ đầu tới cuối. Camera theo sau tàu đang về; một con hải âu bay vượt qua tàu và camera bám sau lưng nó: từ trên cao thấy toàn đảo, chao xuống lướt trước lâu đài (camera ngoái nhìn), liệng quanh làng, rồi ra cảng đậu lên cột cờ, tàu cập bến thì bay đi mất. Camera đứng lại ở cảng nhìn tàu vẫn đang trôi vào rồi cập bến, sau đuôi còn vệt sóng nơi tàu đã đi qua. Đi từ tổng quan tới chi tiết. Không bay vòng ngoài quanh đảo, vì người chơi tự xoay được ở sảnh. Có nút Bỏ qua ([STORY.md](STORY.md)).
 - Bô lão và vài con chó đã đứng chờ sẵn ở cảng, vẫy tay. Tàu cập bến xong, hoa tiêu, lái tàu và Đô đốc người chơi đã chọn nhảy từ tàu xuống cầu cảng, đi lại chỗ mọi người. Đứng yên rồi mới vào hội thoại.
 - Chào hỏi trước: cún con đòi quà, bô lão hỏi thăm, mỗi Đô đốc đáp một câu theo tính cách. Lặng một nhịp, hoa tiêu mới hỏi Đốm đâu.
 - Chỉ chuyển cảnh khi đổi chủ đề, không theo từng câu. Chuyển bằng cách tối màn hình rồi sáng dần ở chỗ mới; sáng hẳn mới nói tiếp: cảng (chào hỏi, chuyện Đốm), rồi xóm ngập (rạn đá, thềm nhà, chuyện quân Mun). Ở xóm ngập, mọi người, cả bô lão, cùng đứng trên bờ cỏ phía trên nói chuyện xuống xóm. Bô lão kể xong thì quan truyền lệnh của đức vua chạy từ phía lâu đài xuống chỗ mọi người, camera cùng lúc trôi từ xóm ngập lên, lấy chỗ mọi người đứng làm trung tâm, nhìn từ phía thấy mặt quan. Mọi người đều quay sang nhìn quan từ lúc quan chạy tới. Không kể lại tội của Mun, chỉ truyền lệnh vua: cho Mun một bài học. Lái tàu hưởng ứng, rồi về đúng góc nhìn của sảnh. Suốt cảnh này các nút của sảnh ẩn đi.
@@ -67,18 +67,22 @@ Tàu đã có người chỉ huy. Khi hoa tiêu hỏi “Đô đốc ơi, giờ 
 
 ### 7. Mở khóa thẻ đầu tiên
 
-- Thắng màn 2 xong về đảo, hướng dẫn bấm nút menu, vào chỗ thẻ bài trong menu, rồi bấm Mở khóa trên thẻ Cún Ăn Vặt.
+- Ngay ở màn hình thắng của màn 2, quà rơi xong (và đóng xong báo lên cấp nếu có) thì hướng dẫn bấm **Trở về**. Lần này về thẳng đảo, không qua bản đồ.
+- Trên đảo, hướng dẫn bấm nút menu, vào chỗ thẻ bài trong menu, rồi bấm Mở khóa trên thẻ Cún Ăn Vặt.
 - UI chúc mừng unlock thẻ mới. Thẻ mới tự vào deck.
+- Chúc mừng xong, hướng dẫn bấm quay lại, rồi bấm **Đánh**, vào thẳng màn 3.
 
 ### 8. Tới màn 5
 
 - Một số màn rơi mảnh của một thẻ 1★ riêng, để người chơi cày dần ([PROGRESSION.md](PROGRESSION.md#mở-khóa-và-phần-thưởng)).
 - Màn 4 giới thiệu trận hai hiệp ([BATTLE.md](BATTLE.md#dàn-trận)).
 
-### 9. Màn 6 tới màn 10
+### 9. Màn 6 tới màn 9
 
-- Màn 6 ra mắt **Mèo Khiên Thép**, một con đứng trước che cho nỏ, có mặt ngay hiệp đầu.
-- Màn 7 có hai Mèo Khiên Thép, đánh thường rất lâu mới hạ được.
+Địch và truyện từng màn: [LEVELS.md](LEVELS.md#chapter-1-bến-cá).
+
+- Màn 7 địch lên Xanh lá, ra mắt **Mèo Khiên Thép** ở hiệp hai, một con đứng trước che cho nỏ.
+- Màn 8 có hai Mèo Khiên Thép, đánh thường rất lâu mới hạ được.
 - Từ màn 4 trở đi, trận nào cũng đánh hai hiệp.
 
 ## Trigger

@@ -8,7 +8,7 @@
 - Thoại tự nhiên như nói ngoài đời, tếu tếu và có cảm xúc. Nhân vật vẫn nói nghiêm túc, không làm lố. Đô đốc được nói trịnh trọng hơn lính.
 - Tiếng Việt dùng văn nói miền Bắc, kiểu anh em nói với nhau (“ông nào gọi đô đốc hộ cái!”). Giọng miền Nam chỉ dành cho một vài nhân vật riêng, chưa chọn ai.
 - Bang chủ và Tù trưởng xưng “ta”, không xưng “tôi”.
-- Người chơi không bỏ qua được hội thoại và phim cắt cảnh, trừ đoạn camera bay quanh đảo lúc lần đầu về đảo có nút Bỏ qua (bỏ qua thì tới luôn hội thoại). Không có nút Tự đọc. Khi có người nói, một dải tối mờ dần từ đáy màn hình lên, không che cảnh; nói xong thì tắt ngay. Chọn Đô đốc, thao tác tutorial, nhận thưởng và ghi nhận tiến độ độc lập với việc xem thoại.
+- Nút **Bỏ qua** có ở ba đoạn: từ sau khi chọn ngôn ngữ tới lúc chọn Đô đốc (bỏ qua thì tới luôn bước chọn), camera bay quanh đảo lúc lần đầu về đảo (tới luôn hội thoại), và hội thoại trên đảo sau đó (tới luôn sảnh). Nút hiện mờ dần lên sau 2–3 giây, để người chơi nhìn cảnh trước. Các hội thoại khác không bỏ qua được. Không có nút Tự đọc. Khi có người nói, một dải tối mờ dần từ đáy màn hình lên, không che cảnh; nói xong thì tắt ngay. Chọn Đô đốc, thao tác tutorial, nhận thưởng và ghi nhận tiến độ độc lập với việc xem thoại.
 - Phần lịch sử dưới đây dành cho người dựng cảnh. Đầu game chỉ kể những gì bô lão biết. Giữ bí mật về cái giá của việc phục dựng bảo vật cho đến chuyến về sau mảnh thứ 12.
 
 ## Lịch sử thế giới

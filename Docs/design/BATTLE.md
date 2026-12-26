@@ -11,7 +11,7 @@ Luật trong trận. Vì sao luật như vậy: [GAME.md](GAME.md). Các con s�
 
 - Quân địch đã xếp sẵn trên bờ và cuối cầu phía bên nó, người chơi thấy hết trước khi xếp quân mình. Vào trận là cả đội địch cùng xông lên. Riêng trận mở đầu của game thì địch đứng chờ: lớp trước gục hết, hoặc có con đang chờ bị đánh trúng, thì những con chờ mới tiến lên.
 - Người chơi xếp quân lên boong trước của tàu rồi bấm **Đánh**. Hai bên cùng lao lên từ đúng chỗ đã xếp và tự đánh; từ lúc đó không điều khiển quân.
-- Mình hết quân trước thì thua. Thua là **rút quân**, không phải mất hết: Đô đốc và tàu vẫn còn, về nhà rồi đánh lại. Thua trận thường thì camera giữ nguyên chỗ đang đứng một nhịp cho ngấm, rồi lướt về Đô đốc, Đô đốc nói một câu gọi quân về; mỗi Đô đốc có mấy câu riêng xoay vòng, thêm một câu cho lúc địch chỉ còn đúng một con. Nói xong thì phần thưởng, gợi ý nâng cấp và hai nút Về đảo, Đánh lại hiện ngay trên cảnh trận. Trận boss giữ màn hình thua riêng. Hạ hết quân địch thì thắng: quân mình đứng yên tại chỗ, nhà chính địch nổ tung, camera giữ nguyên chỗ đang đứng cho tới lúc hiện kết quả. Không có đợt quân.
+- Mình hết quân trước thì thua. Thua là **rút quân**, không phải mất hết: Đô đốc và tàu vẫn còn, về nhà rồi đánh lại. Thua trận thường thì camera giữ nguyên chỗ đang đứng một nhịp cho ngấm, rồi lướt về Đô đốc, Đô đốc nói một câu gọi quân về; mỗi Đô đốc có mấy câu riêng xoay vòng, thêm một câu cho lúc địch chỉ còn đúng một con. Nói xong thì phần thưởng, gợi ý nâng cấp và hai nút Về đảo, Đánh lại hiện ngay trên cảnh trận. Trận boss giữ màn hình thua riêng. Hạ hết quân địch thì thắng: quân mình đứng yên tại chỗ, camera giữ nguyên chỗ đang đứng cho tới lúc hiện kết quả. Không có đợt quân.
 - Sân là 5 cột × 12 hàng ô vuông: boong 3 hàng, mũi tàu và ván chung 1, cầu 5, bờ 3. Mỗi con chiếm một ô. Mình xếp trên 3 hàng boong; địch xếp trên 2 hàng cuối cầu và 3 hàng bờ. Giữa hai bên trống 4 hàng; trận đầu của game có một con đứng lên trước, giữa cầu.
 - Cảnh dựng khớp theo ô: mỗi ô một tấm ván trên boong, một viên đá trên cầu và trên bờ ([hình sân](../ui-mockups/img/battle-board.png)). Cầu và nền đá trước nhà địch giống nhau ở mọi đảo.
 - Lan can mũi tàu đổ xuống thành ván nối với cầu ([hình mũi tàu lúc dựng](../ui-mockups/img/battle-bow-gate.png)).
@@ -29,7 +29,7 @@ Luật trong trận. Vì sao luật như vậy: [GAME.md](GAME.md). Các con s�
   - Gục hết quân trong một hiệp là thua cả trận. Không còn thẻ nào để thế vào cũng là thua.
   - Vào hiệp mới, camera nhìn từ trên để thấy đội địch mới.
   - Giữa hai hiệp có cảnh hai thủy thủ khiêng cáng đưa con bị thương về đuôi tàu. Chỉ có một cái cáng, đứa thứ hai trở đi bị nắm chân lôi về. Hiệp nào không ai gục thì không có cảnh này. Cảnh chỉ để trang trí: chạy bên mép boong trong lúc người chơi xếp quân, không ai phải chờ.
-  - Trận nhiều hiệp đầu tiên: trước khi đánh hai bên gào qua cầu rủ nhau đánh hai hiệp; hết hiệp đầu hoa tiêu giải thích luật. Chỉ một lần.
+  - Trận nhiều hiệp đầu tiên: hết hiệp đầu hoa tiêu giải thích luật. Chỉ một lần.
 - Đô đốc chỉ tung kĩ năng **một lần cả trận**, trận nhiều hiệp cũng vậy: đã dùng ở hiệp trước thì hiệp sau không còn, chưa dùng thì còn nguyên.
 - Giữa nền đội hình hiện sức chứa đang dùng trên tổng, ví dụ 4/5.
 - Lần xếp gần nhất được nhớ: trận sau quân đứng sẵn như vậy, khỏi xếp lại.
@@ -109,6 +109,14 @@ Thẻ sau có thể cùng vai trò nhưng phải đổi lấy một điểm yế
 
 Các loại cơ bản sẽ có đầy đủ: quân lấy thịt đè người, quân tầm xa, quân đỡ đòn. Bảng dưới chỉ kể những con có nét riêng.
 
+Mỗi quân có một chỉ số sát thương; đánh thường gây đúng 100% số đó, theo loại của quân: vật lý (giáp cản) hoặc phép (kháng phép cản). Kĩ năng tính riêng. Không tách sức mạnh vật lý và sức mạnh phép.
+
+Quân đỡ đòn, của cả hai phe, có sẵn một ít kháng phép (15, tức bớt khoảng 13% sát thương phép); các quân khác không có.
+
+Cái hay của đội hình là các quân hợp nhau: sẽ có những con tăng tốc đánh cho đồng minh, hồi máu, giảm kháng phép của địch... Con nào đánh nhanh quá thì phá game (như con mỗi đòn gây % máu tối đa của địch) thì đồ của nó không cộng tốc đánh.
+
+Một số thẻ có nội tại mạnh lên theo **cảnh của trận**: về đêm, khi mưa, khi nắng, khi có tuyết. Cảnh của trận là cảnh của chapter ([UI_DESIGN.md](UI_DESIGN.md#stage-map)).
+
 Sẽ có nhiều con cùng chức năng nhưng lệch nhau về chỉ số, kĩ năng, nội tại; quân mình còn lệch cả số slot tốn.
 
 Quân mình:
@@ -165,9 +173,9 @@ Quân dùng được cho cả hai phe, là động vật không phải chó mèo
 
 ### Sức mạnh quân địch
 
-- Mỗi màn đặt một **màu** cho cả phe địch, cạnh cấp của chúng. Màu chỉ mở kĩ năng và nội tại; máu và sát thương do cấp quyết định. Năm màn đầu địch màu Trắng, từ màn 6 địch màu Xanh lá.
-- Quân địch lên cấp theo từng chặng năm màn: màn 1 tới 5 đều cấp 1, màn 6 tới 10 đều cấp 5. Trong một chặng thì khó dần nhờ đội hình. Cùng cấp thì cùng một loại quân mạnh như nhau.
-- Độ khó lên xuống chứ không tăng đều. Năm màn đầu: màn 1 thắng dễ; màn 2 thắng nhưng mất quân; màn 3 dễ thua lần đầu, xếp lại hoặc nâng cấp thì qua; màn 4 đánh hai hiệp lần đầu, mỗi hiệp vừa sức; màn 5 khó nhất, hai hiệp.
+- Mỗi màn đặt một **màu** cho cả phe địch, cạnh cấp của chúng. Màu chỉ mở kĩ năng và nội tại; máu và sát thương do cấp quyết định. Sáu màn đầu địch màu Trắng, từ màn 7 địch màu Xanh lá.
+- Quân địch lên cấp theo từng đoạn: màn 1 tới 6 đều cấp 1, từ màn 7 cấp 5. Trong một đoạn thì khó dần nhờ đội hình. Cùng cấp thì cùng một loại quân mạnh như nhau.
+- Độ khó lên xuống chứ không tăng đều: mỗi chặng ba màn mở nhẹ, chốt khó. Từng màn: [LEVELS.md](LEVELS.md).
 - Địch đứng thành hai nhóm cách xa nhau, nhóm sau tới sau.
 
 ### Hành vi và mục tiêu

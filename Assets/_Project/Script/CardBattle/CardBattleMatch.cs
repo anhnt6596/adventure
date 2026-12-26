@@ -61,7 +61,7 @@ public partial class CardBattleMatch : IStartable, ITickable
     public int LevelIndex { get; private set; } = -1;
     // The level being played: a stage level, or the game's first match (Intro, LevelIndex -1).
     public LevelDef Level { get; private set; }
-    public bool UnlockedNext { get; private set; }
+    public System.Collections.Generic.List<int> Opened { get; private set; } = new System.Collections.Generic.List<int>();   // the levels the win opened
     public string GrantedCard { get; private set; }   // the card the win just gave, if any
     // The level's own prizes and card shards the win just gave, a random card's as the card it was.
     public System.Collections.Generic.List<Prize> PrizesWon { get; } = new System.Collections.Generic.List<Prize>();
@@ -220,7 +220,7 @@ public partial class CardBattleMatch : IStartable, ITickable
         World = new BattleWorld(_config, Economy, _root);
         World.Level = Level;
         World.LevelOf = card => Mathf.Max(1, Collection.Level(card.id));
-        World.Gear = card => (Collection.StarAndGearStats(card), Collection.Color(card.id));
+        World.Gear = card => (Collection.RankStats(card), Collection.Gear(card), Collection.Color(card.id));
         World.SkillCamera = SkillCamera;
         World.HeavyBlow += _ => _camera.Shake(JoltSize, JoltTime);
         World.GiantBone = _giantBone;
@@ -240,10 +240,17 @@ public partial class CardBattleMatch : IStartable, ITickable
         World.Garrison = _garrison;
         World.BaseHealthBoost = _baseHealth;
         // The cats' first island in the new 3D look, its ship the player's base (BattleIsland).
-        CatIsland island = BattleIsland.For(MapId) ? BattleIsland.Build(map, Level.island) : null;
+        BattleLights.Look light = BattleLights.Of(_config.SceneOf(LevelIndex));
+        CatIsland island = BattleIsland.For(MapId) ? BattleIsland.Build(map, Level.island, light) : null;
         World.Ship = island != null ? island.Ship : null;
         World.Field = island != null ? island.Field : null;
-        if (island != null) World.FortStyle = BattleIsland.Fort(Level.island);
+        if (island != null)
+        {
+            var fort = BattleIsland.Fort(Level.island, light);
+            if (Level.fort > 0) fort.Number = Level.fort;
+            fort.Vacant = Level.bossAway;
+            World.FortStyle = fort;
+        }
         if (World.Ship != null)
             World.Ship.SeatOfficers(AdmiralFigure.NameOf(Collection.Admiral),
                 AdmiralFigure.NameOf(Collection.Officer(Collection.ActiveDeck, CardCollection.Seat.Left)),
@@ -281,8 +288,9 @@ public partial class CardBattleMatch : IStartable, ITickable
         if (island != null)
         {
             var cam = _view;
-            BattleIsland.Light(cam);
-            BattleSky.Open(_root, cam);
+            BattleIsland.Light(cam, light);
+            BattleSky.Open(_root, cam, light);
+            if (light != null) Downfall.Open(_root, cam, light);
             // Every match but the game's first: the ship sails straight in under the battle camera, which stays where
             // it is; the Ready comes as it lands (sails in, anchors and plank down).
             if (!Intro)
@@ -413,8 +421,9 @@ public partial class CardBattleMatch : IStartable, ITickable
         {
             if (World.EnemiesStanding == 0)
             {
-                if (Round + 1 < Rounds) { if (RoundSettled()) Rest(); }
-                else if (EnemyBaseFell()) End(MatchState.Won);
+                if (!RoundSettled()) { }   // a moment on the winners first
+                else if (Round + 1 < Rounds) Rest();
+                else End(MatchState.Won);
             }
             else if (World.AlliesStanding == 0) Beaten();
         }
@@ -572,7 +581,7 @@ public partial class CardBattleMatch : IStartable, ITickable
         bool won = result == MatchState.Won;
         DogCoinsWon = GemsWon = XpWon = 0;
         PrizesWon.Clear();
-        UnlockedNext = false;
+        Opened.Clear();
         GrantedCard = null;
         StarsWon = 0;
         ItemsWon.Clear();
@@ -594,7 +603,7 @@ public partial class CardBattleMatch : IStartable, ITickable
             // A level not won yet teaches something even when lost; one won before does not.
             XpWon = firstWin ? _config.firstWinXp : won || !wonBefore ? _config.winXp : 0;
             Collection.AddXp(XpWon);
-            UnlockedNext = won && Collection.CompleteLevel(LevelIndex);
+            if (won) Opened = Collection.CompleteLevel(LevelIndex);
             // The first win of a level that gives a card hands it over, into the deck.
             string gift = Level.unlockCard;
             GrantedCard = firstWin && !string.IsNullOrEmpty(gift) ? gift : null;
@@ -605,8 +614,7 @@ public partial class CardBattleMatch : IStartable, ITickable
             if (firstWin)
                 foreach (var prize in Level.firstWinPrizes)
                 {
-                    string card = Collection.GivePrize(prize);
-                    Prize.Gather(PrizesWon, card != null ? new Prize { kind = PrizeKind.Card, amount = prize.amount, card = card } : prize);
+                    Prize.Gather(PrizesWon, prize.Settled(Collection.GivePrize(prize)));
                 }
             Collection.CountBattle(won, World.EnemiesDowned, _cardsPlayed);
         }

@@ -17,6 +17,7 @@ Game card battle chó vs mèo trên đảo-tàu (Unity). Mục lục docs: [Docs
 
 - Design: `Docs/design/` · Kế hoạch: `Docs/plan/` · Art/kỹ thuật: `Docs/art/`, `Docs/tech/`
 - Asset game: cùng loại cùng folder, tên theo quy ước, không để lẻ ở gốc `Resources`. Bảng folder và cách đặt tên: [ARCHITECTURE.md](Docs/tech/ARCHITECTURE.md), mục "Assets: folders and names".
+- **Làm hay sửa màn đấu, đồ, đồ của quân:** đọc [ITEMS.md](Docs/design/ITEMS.md) trước; xếp đồ rơi theo công thức ở đó rồi chạy `node Tools/Items/check_drops.mjs`.
 - Mockup: `Docs/ui-mockups/` · Skill: `.claude/skills/`
 
 ## Skill

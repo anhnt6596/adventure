@@ -5,7 +5,7 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// The first time home. A flight first, which the player may skip (GullFlight). Then the story, which may not be skipped:
+// The first time home. A flight first (GullFlight), then the story, each of which the player may skip:
 // at the harbour, then above the flooded street, where the king's herald brings an order, ending where the lobby has the camera. The treasure is not
 // spoken of: the empty pedestal is only seen in passing. The lobby's controls are away meanwhile.
 public static class Homecoming
@@ -55,13 +55,18 @@ public static class Homecoming
         root.AddToClassList(Away);
         try
         {
-            using var box = new DialogueBox(scene);
+            using var box = new DialogueBox(scene, skippable: true);
             using var both = CancellationTokenSource.CreateLinkedTokenSource(token, box.Skipped);
             try
             {
                 await Story(scene, box, island, cast, admiral, both.Token);
             }
-            catch (OperationCanceledException) when (box.Skipped.IsCancellationRequested && !token.IsCancellationRequested) { }
+            catch (OperationCanceledException) when (box.Skipped.IsCancellationRequested && !token.IsCancellationRequested)
+            {
+                box.Quiet();
+                box.OfferSkip(false);
+                if (island) await InTheDark(scene, () => { cast.Finish(); island.Cut(island.Lobby); }, token);
+            }
         }
         finally
         {
@@ -96,7 +101,7 @@ public static class Homecoming
         {
             if (who == Who.Admiral && admiral == null) continue;
             if (turn != Turn.None || seconds > 0f) box.Quiet();
-            if (island && turn == Turn.ToStreet) await ToStreet(scene, island, cast, token);
+            if (island && turn == Turn.ToStreet) await InTheDark(scene, () => { cast.ToStreet(); island.Cut(Street); }, token);
             if (island && turn == Turn.Herald)
             {
                 cast.Call();
@@ -108,19 +113,19 @@ public static class Homecoming
                 who == Who.Admiral ? Speaker.AdmiralKey(line, admiral) : line, token);
         }
         box.Quiet();
+        box.OfferSkip(false);
         if (island) await island.Glide(island.Lobby, 2.6f, token, rise: 4f);
     }
 
-    // Through the dark: the camera and everybody are there when it lifts.
-    static async UniTask ToStreet(VisualElement scene, DogIsland island, HomecomingCast cast, CancellationToken token)
+    // Through the dark: the camera and everybody are where change puts them when it lifts.
+    static async UniTask InTheDark(VisualElement scene, Action change, CancellationToken token)
     {
         var dark = Veil(Color.black);
         scene.Add(dark);
         try
         {
             await Kit.Fade(dark, 0f, 1f, .35f, token);
-            cast.ToStreet();
-            island.Cut(Street);
+            change();
             await UniTask.Delay(TimeSpan.FromSeconds(.2f), ignoreTimeScale: true, cancellationToken: token);
             await Kit.Fade(dark, 1f, 0f, .45f, token);
         }
@@ -143,13 +148,7 @@ public static class Homecoming
     {
         using var skip = new CancellationTokenSource();
         using var both = CancellationTokenSource.CreateLinkedTokenSource(token, skip.Token);
-        var corner = new VisualElement { pickingMode = PickingMode.Ignore };
-        corner.styleSheets.Add(Kit.Style("Dialogue"));
-        corner.AddToClassList("kit");
-        corner.AddToClassList("dialogue-actions");
-        var button = new Button(skip.Cancel) { text = L.Text("dialogue.skip") };
-        button.AddToClassList("dialogue-action");
-        corner.Add(button);
+        var corner = new SkipButton(skip.Cancel);
         scene.Add(corner);
         Lift(scene, both.Token).Forget();
         try

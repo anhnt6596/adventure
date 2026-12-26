@@ -112,6 +112,8 @@ a patch. Remove the cause:
 | A troop posed by hand | `KeyedMoves`: poses at moments of its attack and skill |
 | A card's or skill's behaviour | its `CardKind` and `BattleWorld`, the same way in as its siblings |
 | One system telling another | an event or a hook the owner sets (`BattleWorld.Gear`), not a static reached from anywhere |
+| Which level comes when, what opens a chapter | `ChapterDef` in the config: its `levels` and the chapters it opens `after`, all by id. Never a level's place in the config's list; what is open or next: `CardCollection` (`LevelOpen`, `NextLevel`, `LevelsWon`) |
+| The hour and weather of a chapter, on the map and in its battles | `ChapterDef.scene`; the battle's light for it: `BattleLights` (asset in `Resources/DayLights`), rain and snow `Downfall` |
 | Which island a level is fought on | `LevelDef.island`, an island's name in the island kit (`CatIslandKit.Preset`) |
 | Stopping a troop in ice | `Troop.Freeze(seconds, extraDamage)`; the look is `BlockFigure.Frozen` and `IceCrust` |
 | A skill's own camera shot | `SkillShot` |
@@ -128,6 +130,7 @@ a patch. Remove the cause:
 | The mark a ground-shaking blow leaves, cracked and slowly fading | `GroundScar.Show(at, radius)` |
 | A new asset file, or loading one | its kind's folder and name; `AssetService`, `ModelKey`: Docs/tech/ARCHITECTURE.md, "Assets: folders and names" |
 | The world stopped while something is said or shown in a battle | `CardBattleMatch.Hold` |
+| What the two sides say in a level | `LevelDef.talk` in the config, played once by `StoryTalk`; the cats' base and whether its boss is on the throne: `LevelDef.fort`, `bossAway` |
 | Text the player reads | `Core.UI.L` and `Script/Editor/Dialogue.csv`, both languages |
 | A prize shown as a picture | `PrizeIcon.Of` |
 | A card's shard progress | `CardFace.ShardBar(card, cards)` |
@@ -157,6 +160,7 @@ a patch. Remove the cause:
 | Back to the lobby from a battle, on a page | `HomeView.RequestDeckOnReturn`, `RequestMapOnReturn`; the map turns to a level just opened by itself |
 | How fast a drag turns the lobby's island | `DogIsland`: `NearTurn`, `FarTurn` (degrees for the screen's whole width), `MostRunOn` once let go |
 | A two-way setting in a popup | `Kit.Choice` |
+| Letting the player skip a scene | `SkipButton`; in one with talk, `new DialogueBox(root, skippable: true)` |
 | A button on screen for the Unity editor only | `EditorUi`, inside `#if UNITY_EDITOR`: crude on purpose, never `Kit` |
 | A view the player drags: running on when let go | `DragGlide`; what turns gives `Drag` the most it may run on, or a quick flick spins it |
 | Testing it | the feature's window under DogvsCat/Cheats |

@@ -18,9 +18,11 @@ public sealed class StagePopup : VisualElement
     readonly Action<int> _fight;
     readonly Action _energy;
     readonly VisualElement _body = new VisualElement();
+    Button _go;
 
+    // urge: an arrow at the button to fight, while there is the energy for it.
     public StagePopup(CardCollection cards, CardBattleConfig config, IUISystem ui, int level, string wanted,
-        Action<int> fight, Action energy)
+        Action<int> fight, Action energy, bool urge = false)
     {
         _cards = cards;
         _config = config;
@@ -35,6 +37,7 @@ public sealed class StagePopup : VisualElement
         var overlay = Kit.Popup(L.Text("map.info"), _body, RemoveFromHierarchy);
         overlay.RegisterCallback<ClickEvent>(e => { if (e.target == overlay) RemoveFromHierarchy(); });
         Add(overlay);
+        if (urge) Add(new GuideArrow(() => _cards.CanAffordLevel(_level) ? _go : null));
         focusable = true;
         RegisterCallback<KeyDownEvent>(e =>
         {
@@ -83,7 +86,7 @@ public sealed class StagePopup : VisualElement
 
     void Left(VisualElement side)
     {
-        var chapter = _config.chapters[Mathf.Min(_config.ChapterOf(_level), _config.chapters.Length - 1)];
+        var chapter = _config.chapters[_config.ChapterOf(_level)];
         Text(side, L.Text("chapter." + chapter.id)).AddToClassList("stage-info__chapter");
         if (_config.EndsChapter(_level))
         {
@@ -91,7 +94,7 @@ public sealed class StagePopup : VisualElement
             Box(boss, "icon--goal-cat").AddToClassList("stage-info__cat");
         }
         else side.Add(new ChapterStamp(chapter));
-        Text(side, L.Text("map.stage", 1 + _level % _config.chapterSize)).AddToClassList("stage-info__stage");
+        Text(side, L.Text("map.stage", 1 + _config.PlaceOf(_level))).AddToClassList("stage-info__stage");
         var stars = new StarRow(72f);
         stars.Show(_cards.Stars(_level));
         side.Add(stars);
@@ -110,7 +113,7 @@ public sealed class StagePopup : VisualElement
             Kit.Price(skip, L.Text("map.skip", times), "icon--energy", cost * times, _cards.Energy < cost * times);
             row.Add(skip);
         }
-        var fight = Kit.Button("", Kit.Role.Green, Kit.Size.Large, () => _fight(_level));
+        var fight = _go = Kit.Button("", Kit.Role.Green, Kit.Size.Large, () => _fight(_level));
         fight.AddToClassList("stage-info__fight");
         Kit.Price(fight, L.Text("lobby.battle"), "icon--energy", cost, !_cards.CanAffordLevel(_level));
         row.Add(fight);

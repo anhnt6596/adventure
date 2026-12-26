@@ -63,8 +63,10 @@ public partial class HomeView : UIView
 
     // Battle results reload the scene before the lobby can open the page asked for.
     static bool _deckAsked, _mapAsked;
+    static int _levelAsked = -1;
     internal static void RequestDeckOnReturn() => _deckAsked = true;
-    internal static void RequestMapOnReturn() => _mapAsked = true;   // which turns to the level just opened by itself
+    // The map turns to the level just opened by itself. level: that one's popup too, its button to fight pointed at.
+    internal static void RequestMapOnReturn(int level = -1) => (_mapAsked, _levelAsked) = (true, level);
     // For the editor's stage window: the homecoming plays when the lobby next opens, seen before or not.
     static bool _homecomingAsked;
     internal static void RequestHomecoming() => _homecomingAsked = true;
@@ -84,7 +86,9 @@ public partial class HomeView : UIView
         PlaceHeader();
         if (_deckAsked) OpenCards(editDeck: true);
         if (_mapAsked) OpenMap();
+        if (_mapAsked && _levelAsked >= 0) _ui.Get<StageMap>().PickToFight(_levelAsked);
         _deckAsked = _mapAsked = false;
+        _levelAsked = -1;
         ShowIsland();
         Rebuild();
     }
@@ -183,7 +187,7 @@ public partial class HomeView : UIView
         if (_tutorial != null && _tutorial.panel != null || _levelUp != null && _levelUp.panel != null) return;
         _tutorial = null;
         if (_homecomingAsked || _cards.TutorialDone(IntroScript.Id) && !_cards.TutorialDone(HomecomingId)
-            && !_cards.LevelOpen(1) && !_cards.TutorialDone(FirstChestTutorial.Id))
+            && _cards.LevelsWon == 0 && !_cards.TutorialDone(FirstChestTutorial.Id))
         {
             _homecomingAsked = false;
             PlayHomecoming().Forget();
@@ -191,15 +195,17 @@ public partial class HomeView : UIView
         }
         var free = _cards.FirstShopChest;
         if (_cards.FirstChestDue && free != null) _tutorial = new FirstChestTutorial(this, _cards, free.id);
-        else if (!_cards.LevelOpen(1) && !_cards.TutorialDone(PlayLevelTutorial.Id))
+        else if (_cards.LevelsWon == 0 && !_cards.TutorialDone(PlayLevelTutorial.Id))
             _tutorial = new PlayLevelTutorial(this, _cards);
-        else if (_cards.LevelOpen(1) && !_cards.TutorialDone(UnlockCardTutorial.Id)
-            && Array.Find(_config.deck, _cards.CanUnlock) is CardDef ready)
+        else if (UnlockCardTutorial.Due(_cards, _config) is CardDef ready)
             _tutorial = new UnlockCardTutorial(this, _cards, ready);
         if (_tutorial != null) Front.Add(_tutorial);
     }
 
+    internal void LeadToBattle() => Front.Add(_tutorial = new NewCardBattleTutorial(this, _cards));
+
     // What a guide points at, as the page stands now.
+    internal bool Celebrating => Front.Q("card-reveal") != null;   // CardFace.Celebrate
     internal bool OnBattlePage => FrontPage == null;
     internal bool OnShopPage => FrontPage is ShopPage;
     internal bool OnCardsPage => FrontPage is CardsPage;
@@ -250,14 +256,4 @@ public partial class HomeView : UIView
         _ui?.Show<ChestPopup>()?.Bind(chest, drops, _cards, _config);
     }
 
-    // The furthest level open; -1 for none.
-    int Furthest
-    {
-        get
-        {
-            int open = 0;
-            while (open < _config.levels.Length && _cards.LevelOpen(open)) open++;
-            return open - 1;
-        }
-    }
 }
