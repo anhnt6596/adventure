@@ -1,0 +1,33 @@
+/* All about one item (ItemAbout.cs): Docs/ui-mockups/bag.html at twice its size. */
+.item-about .reward-slot { width: 168px; height: 172px; background-color: #f8e9c9; }
+.item-about .reward-slot__name { margin: 0; padding: 0 6px; font-size: 28px; color: #4a2b1c; -unity-text-align: middle-center; }
+.item-about__way { flex-direction: row; align-items: center; margin-bottom: 12px; }
+/* flat, being signs of the tiles and not tiles */
+.item-about .item-about__way .reward-slot { width: 80px; height: 80px; padding: 0; border-width: 4px; border-color: #dcb987; border-radius: 14px; background-color: #fbe6bb; background-image: none; }
+.item-about .item-about__way .item-about__here { border-color: #e59a1f; background-color: #ffd76b; }
+.item-about__way .reward-slot__strip { display: none; }
+.item-about__way .reward-slot__picture { width: 60px; height: 60px; }
+.item-about .item-about__way .reward-slot__name { padding: 0; font-size: 17px; }
+.item-about__then { margin: 0; padding: 0 9px; font-size: 40px; color: #855126; }
+.item-about .body-text { margin: 0; padding: 0; font-size: 30px; color: #8a5a30; -unity-font-style: bold; }
+.item-about .item-about__gain { color: #2f7d3c; }
+.item-about__top { flex-direction: row; align-items: center; }
+.item-about__words { flex-grow: 1; flex-basis: 0; min-width: 0; margin-left: 26px; }
+.item-about__name { margin: 0 0 6px 0; padding: 0; font-size: 38px; color: #482816; white-space: normal; }
+.item-about__label { margin: 12px 0 6px 0; padding: 0; font-size: 28px; color: #855126; }
+.item-about__place {
+    flex-direction: row; align-items: center; height: 100px; margin-bottom: 10px; padding: 0 12px 4px 14px;
+    background-color: #fff4d8; border-width: 4px; border-color: #c99a5b; border-radius: 20px;
+}
+.item-about__stamp { width: 76px; height: 80px; }
+.item-about__stamp > .stamp { position: absolute; left: 0; top: 0; scale: 0.345 0.345; transform-origin: 0 0; }
+.item-about__code { flex-grow: 1; margin: 0 0 0 18px; padding: 0; font-size: 32px; color: #482816; }
+.item-about__place .btn { min-width: 144px; height: 72px; padding: 0 12px; font-size: 30px; }
+.item-about__parts { flex-direction: row; align-items: center; }
+.item-about .item-about__parts .reward-slot { width: 116px; height: 120px; margin-right: 16px; padding-bottom: 16px; }
+.item-about__parts .reward-slot__picture { width: 70px; height: 70px; }
+.item-about__parts .reward-slot__name { font-size: 22px; }
+.item-about__parts .reward-slot__count { font-size: 30px; }
+.item-about__parts .item-about__part--short .reward-slot__count { color: #ff9d8f; }
+.item-about__parts .btn { min-width: 0; width: 200px; height: 116px; margin-left: auto; padding: 0 8px 8px 8px; flex-direction: column; font-size: 30px; }
+.item-about__parts .btn__price { margin: 2px 0 0 0; }

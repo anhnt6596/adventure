@@ -59,10 +59,19 @@ public sealed class RewardSlot : VisualElement
         return slot;
     }
 
-    // card: the card a card prize gave, when known.
+    // card: the card a card prize gave, or the item an item prize gave, when known. An item not known yet is a "?" on its tier's colour.
     public static RewardSlot Of(Prize prize, CardBattleConfig config, string card = null, CardCollection cards = null)
     {
         if (PrizeIcon.CardOf(prize, config, card) is CardDef def) return Shards(def, prize.amount, cards);
+        if (prize.kind == PrizeKind.Energy) return Energy(prize.amount);
+        if (prize.kind == PrizeKind.Item)
+        {
+            if (PrizeIcon.ItemOf(prize, config, card) is ItemDef item) return Of(item, prize.amount);
+            var hidden = new RewardSlot("item", new Label("?"), PrizeText.Name(prize, config), prize.amount == 1 ? 0 : prize.amount);
+            hidden.AddToClassList("reward-slot--unknown");
+            hidden.AddToClassList("reward-slot--tier" + (cards?.TierOf(prize) ?? prize.tier));
+            return hidden;
+        }
         string kind = prize.kind switch
         {
             PrizeKind.DogCoin => "coin",

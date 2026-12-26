@@ -4,54 +4,49 @@ using System.Linq;
 using Core.UI;
 using UnityEngine.UIElements;
 
-// Over the page or window it is asked from: where an item, or a card's shards, are found. The furthest levels open that drop it stand as circles; a
-// tap on one raises a small "Battle" over it, which leads to that level on the map. An item made of others shows
-// them too, each leading to where it is found, with CRAFT.
+// Over the page or window it is asked from: an item, and where it is had (ItemAbout), or where a card's shards are found. For shards, the
+// furthest levels open that drop them stand as circles; a tap on one raises a small "Battle" over it, which leads to that level on the map.
 sealed class ItemSources : VisualElement
 {
     const int Shown = 2;
 
-    readonly IUISystem _ui;
     readonly CardCollection _cards;
     readonly CardBattleConfig _config;
-    readonly Action _short;
     readonly Action<int, string> _fight;
     readonly string _id;
     VisualElement _overlay;
     VisualElement _raised;   // the "Battle" up now
 
     // shortOf: Dog Coin wanting for the craft. fight: to a level, for this item; null where there is no going to one.
-    public ItemSources(IUISystem ui, CardCollection cards, CardBattleConfig config, string id, Action shortOf, Action<int, string> fight)
-        : this(ui, cards, config, id, shortOf, fight, true)
+    public ItemSources(CardCollection cards, CardBattleConfig config, string id, Action shortOf, Action<int, string> fight)
+        : this(cards, config, id, fight)
     {
-        var item = cards.Item(id);
-        var panel = Panel(NameOf(id), CardFace.HasItemArt(item) ? icon => CardFace.ApplyItemArt(icon, item) : null);
-        bool made = item?.recipe != null && item.recipe.Length > 0;
-        Levels(panel, config.LevelsDropping(id), made ? null : "cards.noDrop");
-        if (made) Recipe(panel, item);
+        Action<int, string> leave = null;
+        if (fight != null) leave = (level, item) => { RemoveFromHierarchy(); fight(level, item); };
+        var about = new ItemAbout(() => { RemoveFromHierarchy(); shortOf(); }, leave, RemoveFromHierarchy);
+        about.Show(cards, config, id);
+        Panel(L.Text("cards.equipment"), null).Add(about);
     }
 
     // A card's shards: the levels that may give one at every win, and those not won yet with some for the first. With none
     // of them open, the chest shop, for a card that is in chests. shop: to it, null where there is no going there.
-    public ItemSources(IUISystem ui, CardCollection cards, CardBattleConfig config, CardDef card, Action<int, string> fight, Action shop)
-        : this(ui, cards, config, card.id, null, fight, false)
+    public ItemSources(CardCollection cards, CardBattleConfig config, CardDef card, Action<int, string> fight, Action shop)
+        : this(cards, config, card.id, fight)
     {
         var panel = Panel(CardFace.NameOf(card), icon => icon.style.backgroundImage = CardPortrait.For(card));
-        var all = Enumerable.Range(0, config.levels.Length).Where(i => config.levels[i] is LevelDef level
+        var all = Enumerable.Range(0, config.levels.Length).Where(i => config.ChapterOf(i) >= 0 && config.levels[i] is LevelDef level
             && (level.shardDrops != null && level.shardDrops.Any(d => d.card == card.id)
-                || !cards.LevelOpen(i + 1) && level.firstWinPrizes != null
+                || !cards.Won(i) && level.firstWinPrizes != null
                     && level.firstWinPrizes.Any(p => p.kind == PrizeKind.Card && p.card == card.id))).ToList();
         Levels(panel, all, card.inChests ? null : "cards.noShard");
         if (card.inChests && !all.Any(cards.LevelOpen)) Shop(panel, card, shop);
     }
 
-    ItemSources(IUISystem ui, CardCollection cards, CardBattleConfig config, string id, Action shortOf, Action<int, string> fight, bool _)
+    ItemSources(CardCollection cards, CardBattleConfig config, string id, Action<int, string> fight)
     {
-        _ui = ui;
         _id = id;
         _cards = cards;
         _config = config;
-        _short = shortOf;
         _fight = fight;
         name = "item-sources";
         styleSheets.Add(Kit.Style("ItemSources"));
@@ -88,8 +83,6 @@ sealed class ItemSources : VisualElement
         panel.Add(picture);
         if (shop != null) panel.Add(Kit.Button(L.Text("cards.toShop"), Kit.Role.Green, Kit.Size.Large, shop));
     }
-
-    string NameOf(string id) => CardFace.ItemName(id, _cards.Item(id)?.displayName ?? id);
 
     static Label Text(VisualElement parent, string text)
     {
@@ -149,35 +142,5 @@ sealed class ItemSources : VisualElement
         if (_raised != null) _raised.style.display = DisplayStyle.None;
         _raised = bubble;
         if (bubble != null) bubble.style.display = DisplayStyle.Flex;
-    }
-
-    void Recipe(VisualElement panel, ItemDef item)
-    {
-        Text(panel, L.Text("cards.recipe")).AddToClassList("body-text");
-        var parts = new ScrollView();
-        Kit.Swipe(parts);
-        panel.Add(parts);
-        foreach (var part in item.recipe)
-        {
-            var line = Text(parts, $"{NameOf(part.item)}   {_cards.Items(part.item)}/{part.count}");
-            line.AddToClassList("body-text");
-            line.RegisterCallback<ClickEvent>(_ => _ui.ShowIn(parent, new ItemSources(_ui, _cards, _config, part.item, _short, _fight)));
-        }
-        panel.Add(CraftButton(_cards, item, _short, RemoveFromHierarchy));
-    }
-
-    // Shut until the parts are there. shortOf: Dog Coin wanting. tapped: before either.
-    internal static Button CraftButton(CardCollection cards, ItemDef item, Action shortOf, Action tapped = null)
-    {
-        bool can = item.recipe.All(p => cards.Items(p.item) >= p.count);
-        var craft = Kit.Button("", can ? Kit.Role.Green : Kit.Role.Grey, Kit.Size.Large, () =>
-        {
-            tapped?.Invoke();
-            if (cards.CanCraft(item.id)) cards.Craft(item.id);
-            else shortOf();
-        });
-        Kit.Price(craft, L.Text("cards.craft"), "icon--coin", item.recipeCoins, cards.DogCoins < item.recipeCoins);
-        craft.SetEnabled(can);
-        return craft;
     }
 }

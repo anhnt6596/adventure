@@ -4,7 +4,7 @@ using Core.UI;
 // What a prize is, in words.
 public static class PrizeText
 {
-    // card: the card a card prize gave, when known.
+    // card: the card a card prize gave, or the item an item prize gave, when known.
     public static string Name(Prize prize, CardBattleConfig config, string card = null)
     {
         switch (prize.kind)
@@ -12,6 +12,9 @@ public static class PrizeText
             case PrizeKind.DogCoin: return L.Text("prep.coins");
             case PrizeKind.Gems: return L.Text("prep.gems");
             case PrizeKind.Chest: return ChestName(config, prize.chest);
+            case PrizeKind.Energy: return L.Text("reward.energy");
+            case PrizeKind.Item:
+                return PrizeIcon.ItemOf(prize, config, card) is ItemDef item ? CardFace.ItemName(item.id, item.displayName) : L.Text("prep.randomItem");
         }
         return PrizeIcon.CardOf(prize, config, card) is CardDef def ? L.Text("hud.shards", CardFace.NameOf(def)) : L.Text("prep.random");
     }

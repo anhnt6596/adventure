@@ -36,7 +36,7 @@ public sealed class ShopPage : FullPage
         _offers.Clear();
         foreach (var chest in Config.chests)
         {
-            if (chest == null || !chest.inShop || !Cards.LevelOpen(chest.shopAfterLevel)) continue;
+            if (chest == null || !chest.inShop || Cards.LevelsWon < chest.shopAfterLevel) continue;
             var c = chest;
             var offer = Offer(PrizeText.ChestName(chest), chest);
             Line(offer, "offer__inside", L.Text(chest.itemTier > 0 ? "shop.items" : "shop.shards", chest.cards));

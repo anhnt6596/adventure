@@ -3,280 +3,400 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// CardCollection settles and saves the spin once. The pointer and reveal only present that result.
+// The lucky wheel, a full page (Docs/design/UI_DESIGN.md, Lucky wheel; Docs/ui-mockups/wheel.html): a wheel that carries the prize tiles
+// round, with the button at its heart. CardCollection settles and saves the prize the moment a turn is spent; the wheel only shows it,
+// however hard it was thrown. All of it hangs on one element, the stand: where that stands, the wheel stands.
 public sealed class LuckyWheel : FullPage
 {
-    VisualElement _wheel, _chief, _video, _pointer, _overlay, _loot;
-    VisualElement[] _arms;
-    Button _spin, _back, _claim;
-    Label _caption, _clock, _coins, _gems, _chests, _reward;
-    readonly VisualElement[] _confetti = new VisualElement[36];
-    float _revealTime;
-    bool _waiting, _showing;
-    float _angle, _from, _to, _t = 1f;
-    int _landing = -1;
-    string _landingCard;
-    float Slice => 360f / Mathf.Max(1, Config.wheel.Length);
-    bool Turning => _t < 1f;
-    bool Busy => Turning || _waiting || _showing;
+    const float Size = 912f, Unit = Size / 480f;   // the mockup draws it 480 across
+    const float Face = 202f, Seat = 150f;          // the face's radius, and how far out the tiles hang
+    static readonly Color Line = new Color32(41, 24, 49, 255);
+
+    VisualElement _stand, _disc, _pointer, _won;
+    readonly VisualElement[] _lights = new VisualElement[2];
+    RewardSlot[] _tiles = new RewardSlot[0];
+    Button _button;
+    Label _main, _small;
+    VisualElement _video;
+    float _angle, _last, _knock, _swing, _tilt, _lean, _frame;
+    bool _busy, _hurried;
+    (float bearing, float from, float pull, float speed, float at)? _hold;
+
+    int Places => Config.wheel.Length;
+    float Slot => 360f / Mathf.Max(1, Places);
+    int Bulbs => Places * 2;
+    bool Free => Cards.WheelFreeLeft > 0;
+    int Left => Cards.WheelFreeLeft + Cards.WheelAdsLeft;
 
     public LuckyWheel(VisualElement root) : base(root) => Page.styleSheets.Add(Kit.Style("LuckyWheel"));
 
-    public void Bind(CardCollection cards, CardBattleConfig config) => Open(cards, config);
+    protected override string Title => L.Text("wheel.title");
 
-    public override bool HasHeader => false;
+    public void Bind(CardCollection cards, CardBattleConfig config)
+    {
+        Open(cards, config);
+        Kit.OpenPage(Page);
+    }
 
-    protected override void Focus() => (_showing ? _claim : _spin.enabledSelf ? _spin : _back).Focus();
-    protected override void Escape() { if (_showing) Dismiss(); else Close(); }
+    public override void Close() { if (!_busy) base.Close(); }
 
+    // ---- made once: after that only the disc turns, the tiles ride and the bone is knocked
     protected override void Make()
     {
-        var canvas = Part(Page, "lw-canvas");
-        Page.RegisterCallback<GeometryChangedEvent>(e =>
+        _stand = Part(Page, "lucky__stand", PickingMode.Position);
+        Drawn(_stand, "lucky__beams", (p, r) =>
         {
-            var size = e.newRect.size;
-            float scale = Mathf.Min(size.x / 1920, size.y / 1080);
-            canvas.style.left = (size.x - 1920) / 2;
-            canvas.style.top = (size.y - 1080) / 2;
-            canvas.style.scale = new Scale(new Vector3(scale, scale, 1));
+            p.fillColor = new Color32(255, 237, 196, 255);
+            for (int i = 0; i < 12; i++) Wedge(p, r.center, r.width * .5f, i * 30f, i * 30f + 15f);
         });
-
-        _wheel = Part(canvas, "lw-wheel");
-        _arms = new VisualElement[Config.wheel.Length];
-        for (int i = 0; i < Config.wheel.Length; i++) AddPrize(i);
-        _angle = -Slice / 2;
-        _wheel.style.rotate = new Rotate(_angle);
-        Part(canvas, "lw-hub");
-        _pointer = Part(canvas, "lw-pointer");
-
-        var wallet = Part(canvas, "lw-wallet");
-        _coins = Balance(wallet, "coin");
-        _gems = Balance(wallet, "gem");
-        _chests = Balance(wallet, "menu-chest");
-        _chief = Part(canvas, "lw-chief");
-        TextPart(canvas, "lw-title", L.Text("wheel.title"));
-        _spin = Kit.Button("", Kit.Role.Green, Kit.Size.Large, RequestSpin);
-        _spin.AddToClassList("lw-spin");
-        canvas.Add(_spin);
-        _video = Part(_spin, "lw-video");
-        _caption = TextPart(_spin, "lw-caption");
-        _clock = TextPart(canvas, "lw-clock");
-        _clock.AddToClassList("body-text--strong");
-        _back = Kit.Button("", Kit.Role.Blue, Kit.Size.Icon, Close);
-        _back.AddToClassList("lw-back");
-        Part(_back, "icon--back").AddToClassList("lw-arrow");
-        canvas.Add(_back);
-
-        _overlay = Part(canvas, "lw-shade");
-        _overlay.style.display = DisplayStyle.None;
-        Color32[] colors = { new(255, 223, 67, 255), new(78, 254, 254, 255), new(255, 102, 154, 255), new(255, 255, 255, 255) };
-        for (int i = 0; i < _confetti.Length; i++)
+        Drawn(_stand, "lucky__whole", (p, r) =>
         {
-            var chip = _confetti[i] = Part(_overlay, "lw-chip");
-            chip.pickingMode = PickingMode.Ignore;
-            chip.style.backgroundColor = (Color)colors[i % colors.Length];
-        }
-        var box = Part(_overlay, "lw-box");
-        TextPart(box, "lw-heading", L.Text("wheel.won"));
-        _loot = Part(box, "lw-loot");
-        _loot.style.backgroundImage = Kit.Glow;
-        _reward = TextPart(box, "lw-reward");
-        _claim = Kit.Button(L.Text("goals.claim"), Kit.Role.Green, Kit.Size.Large, Dismiss);
-        box.Add(_claim);
-        Page.RegisterCallback<KeyDownEvent>(e =>
+            Disc(p, r.center + Vector2.up * 7f * Unit, 231f, Line);
+            Disc(p, r.center, 229f, new Color32(63, 143, 240, 255), 5f);
+            // The light along the rim's upper half.
+            p.strokeColor = new Color(1f, 1f, 1f, .2f);
+            p.lineWidth = 11f * Unit;
+            p.BeginPath();
+            p.Arc(r.center, 220f * Unit, 180f, 360f);
+            p.Stroke();
+        });
+        _disc = Drawn(_stand, "lucky__whole", (p, r) =>
         {
-            if (e.keyCode == KeyCode.Tab)
+            Disc(p, r.center, Face, new Color32(255, 243, 208, 255));
+            p.fillColor = new Color32(255, 213, 135, 255);
+            for (int i = 0; i < Places; i += 2) Wedge(p, r.center, Face * Unit, (i - .5f) * Slot, (i + .5f) * Slot);
+            p.strokeColor = new Color32(217, 154, 76, 255);
+            p.lineWidth = 3f * Unit;
+            for (int i = 0; i < Places; i++)
             {
-                if (_showing) _claim.Focus();
-                else if (e.target == _spin || !_spin.enabledSelf) _back.Focus();
-                else _spin.Focus();
-                e.PreventDefault();
+                p.BeginPath();
+                p.MoveTo(r.center);
+                p.LineTo(At(r.center, (i + .5f) * Slot, Face));
+                p.Stroke();
             }
-            e.StopPropagation();
+            for (int i = 0; i < Bulbs; i++) Disc(p, At(r.center, (i + .5f) * 360f / Bulbs, 215.5f), 6.5f, new Color32(255, 214, 90, 255), 3f);
         });
-        Page.schedule.Execute(Turn).Every(Kit.EachFrame);
+        _disc.usageHints = UsageHints.DynamicTransform;
+        for (int lit = 0; lit < 2; lit++)
+        {
+            int own = lit;
+            _lights[lit] = Drawn(_disc, "lucky__whole", (p, r) =>
+            {
+                for (int i = own; i < Bulbs; i += 2) Disc(p, At(r.center, (i + .5f) * 360f / Bulbs, 215.5f), 5f, new Color32(255, 251, 230, 255));
+            });
+        }
+        Drawn(_stand, "lucky__whole", (p, r) => Ring(p, r.center, Face, 5f));
+
+        _tiles = new RewardSlot[Places];
+        for (int i = 0; i < Places; i++) Hang(i);
+
+        Drawn(_stand, "lucky__heart", (p, r) =>
+        {
+            Disc(p, r.center + Vector2.up * 8f * Unit, 99f, new Color(Line.r, Line.g, Line.b, .33f));
+            Disc(p, r.center, 99f, Line);
+            Disc(p, r.center, 94f, new Color32(255, 243, 207, 255));
+        });
+        _button = Kit.Button("", Kit.Role.Green, Kit.Size.Large, () => Ask().Forget());
+        _button.AddToClassList("lucky__button");
+        _main = Words(_button, "lucky__main");
+        var row = Part(_button, "lucky__row");
+        _video = Part(row, "lucky__video");
+        _small = Words(row, "lucky__small");
+        _stand.Add(_button);
+        _button.schedule.Execute(() =>
+        {
+            float breath = !_busy && Free ? 1f + .045f * Mathf.Sin(Time.unscaledTime * 3.7f) : 1f;
+            _button.style.scale = new Scale(new Vector3(breath, breath, 1f));
+        }).Every(Kit.EachFrame);
+
+        Drawn(_stand, "lucky__whole", (p, r) => Disc(p, r.center, Face, new Color32(36, 22, 48, 255))).AddToClassList("lucky__dark");
+        _pointer = Part(_stand, "lucky__pointer");
+        _won = Part(_stand, "lucky__won");
+        Page.Add(Kit.CornerBack(Close));
+
+        _stand.RegisterCallback<PointerDownEvent>(Hold);
+        _stand.RegisterCallback<PointerMoveEvent>(Pull);
+        _stand.RegisterCallback<PointerUpEvent>(e => LetGo(e.pointerId));
+        _stand.RegisterCallback<PointerCaptureOutEvent>(e => LetGo(e.pointerId));
+        Page.RegisterCallback<PointerDownEvent>(_ => _hurried = true, TrickleDown.TrickleDown);
+        _frame = Time.unscaledTime;
+        Page.schedule.Execute(Ride).Every(Kit.EachFrame);
     }
 
-    protected override void Tick()
+    void Hang(int i)
     {
-        if (_clock.style.display.value == DisplayStyle.Flex) UpdateClock();
+        var prize = Config.wheel[i].prize;
+        int stars = prize.kind == PrizeKind.RandomCard ? prize.stars : 0;
+        if (stars > 0) prize.amount = 0;   // its stars stand where the number would
+        var tile = RewardSlot.Of(prize, Config, null, Cards);
+        tile.AddToClassList("lucky__tile");
+        tile.pickingMode = PickingMode.Ignore;
+        tile.usageHints = UsageHints.DynamicTransform;
+        if (stars > 0)
+        {
+            var row = Part(tile, "lucky__stars");
+            for (int s = 0; s < stars; s++) Part(row, "icon--prize-star").AddToClassList("lucky__star");
+        }
+        if (_tiles[i] == null) _stand.Add(tile);
+        else
+        {
+            _stand.Insert(_stand.IndexOf(_tiles[i]), tile);
+            _tiles[i].RemoveFromHierarchy();
+        }
+        _tiles[i] = tile;
     }
 
-    protected override void Draw() => Refresh();
-
-    static VisualElement Part(VisualElement parent, string cls)
+    // A tier of items opened since is told by its tile's colour.
+    protected override void Draw()
     {
-        var part = new VisualElement();
+        if (!_busy)
+            for (int i = 0; i < Places; i++)
+                if (Config.wheel[i].prize.kind == PrizeKind.Item) Hang(i);
+        Settle();
+        Dress();
+    }
+
+    protected override void Tick() { if (!_busy && Left == 0) Dress(); }
+
+    // ---- the button: free first, then the turns for an ad, then when they come back
+    void Dress()
+    {
+        bool none = !_busy && Left == 0;
+        _button.SetEnabled(!_busy && Left > 0);
+        Kit.SetRole(_button, none ? Kit.Role.Grey : Kit.Role.Green);
+        _button.EnableInClassList("lucky__button--down", _busy);
+        _button.EnableInClassList("lucky__button--none", none);
+        if (_busy) return;
+        _main.text = none ? "" : L.Text("wheel.spin");
+        _video.style.display = none || Free ? DisplayStyle.None : DisplayStyle.Flex;
+        _small.text = none ? Kit.ResetsIn() : Free ? L.Text("wheel.free") : $"{Cards.WheelAdsLeft}/{Config.wheelAdsPerDay}";
+    }
+
+    async UniTaskVoid Ask()
+    {
+        if (_busy || Left == 0) return;
+        bool byAd = !Free;
+        _busy = true;
+        Dress();
+        try
+        {
+            if (byAd && !await AdService.ShowRewarded()) return;
+            // Pressed, it draws back a little before it goes.
+            float from = _angle;
+            await During(.3f, t => TurnTo(from - 9f * Mathf.Sin(t * Mathf.PI * .5f)));
+            await Spin(byAd, 1);
+        }
+        finally
+        {
+            _busy = false;
+            Dress();
+        }
+    }
+
+    async UniTaskVoid Throw(int way)
+    {
+        _busy = true;
+        Dress();
+        try { await Spin(false, way); }
+        finally
+        {
+            _busy = false;
+            Dress();
+        }
+    }
+
+    // It runs down a little off the tile's middle, then settles there: which one it is, is never in doubt.
+    async UniTask Spin(bool byAd, int way)
+    {
+        Header.Held = true;
+        var (place, given) = Cards.SpinWheel(byAd);
+        if (place >= 0)
+        {
+            float off = Random.Range(-.22f, .22f) * Slot, from = _angle;
+            float far = way * (4f * 360f + Mathf.Repeat(way * (-place * Slot + off - from), 360f));
+            await During(4.8f, t => TurnTo(from + far * (1f - Mathf.Pow(1f - t, 3.1f))));
+            await During(.32f, t => TurnTo(from + far - off * (1f - (1f - t) * (1f - t))));
+            _angle = _last = Mathf.Repeat(_angle, 360f);
+            await During(.12f, _ => { });
+            await Show(place, given);
+        }
+        Header.Held = false;
+    }
+
+    // The tile comes down to the middle, stays to be seen (a tap hurries it), and goes to where it is kept.
+    async UniTask Show(int place, string given)
+    {
+        var prize = Config.wheel[place].prize;
+        _tiles[place].visible = false;
+        Page.AddToClassList("lucky--showing");
+        _won.Add(Reveal.Rays());
+        var slot = RewardSlot.Of(prize, Config, given, Cards);
+        slot.AddToClassList("lucky__prize");
+        _won.Add(slot);
+        var name = Words(_won, "lucky__name");
+        name.text = slot.Title;
+        await During(.56f, t =>
+        {
+            float up = Mathf.Clamp01(t / .3f), down = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - .3f) / .5f)), rest = Mathf.Clamp01((t - .8f) / .2f);
+            float size = t < .3f ? Mathf.Lerp(.53f, .62f, up) : Mathf.Lerp(.62f, 1.1f, down) - .1f * rest;
+            slot.style.translate = new Translate(0f, Mathf.Lerp(Mathf.Lerp(17f - Seat, -12f - Seat, up), 0f, down) * Unit);
+            slot.style.scale = new Scale(new Vector3(size, size, 1f));
+            name.style.opacity = Mathf.Clamp01((t - .7f) / .3f);
+        });
+        _hurried = false;
+        for (float t = 0f; t < 1.9f && !_hurried; t += Time.unscaledDeltaTime) await UniTask.Yield();
+        PrizeFlight.Go(Page, Config, prize, given, slot.worldBound.center, Header.StoreOf(prize.kind));
+        _won.Clear();
+        _tiles[place].visible = true;
+        Page.RemoveFromClassList("lucky--showing");
+        await During(.55f, _ => { });
+    }
+
+    static async UniTask During(float seconds, System.Action<float> step)
+    {
+        for (float t = 0f; t < seconds; t += Mathf.Min(Time.unscaledDeltaTime, .05f))
+        {
+            step(t / seconds);
+            await UniTask.Yield();
+        }
+        step(1f);
+    }
+
+    // ---- every frame: the tiles hang from their seats, so they lag behind as the wheel gathers speed and swing on as it stops
+    void TurnTo(float next)
+    {
+        float step = 360f / Bulbs;
+        int passed = Mathf.FloorToInt(next / step + .5f) - Mathf.FloorToInt(_angle / step + .5f);
+        if (passed != 0) _knock = -Mathf.Sign(passed) * Mathf.Min(24f, 10f + Mathf.Abs(next - _angle) * 2f);
+        _angle = next;
+    }
+
+    void Ride()
+    {
+        float dt = Mathf.Clamp(Time.unscaledTime - _frame, .001f, .05f);
+        _frame = Time.unscaledTime;
+        int beat = Mathf.FloorToInt(Time.unscaledTime / (_won.childCount > 0 ? .14f : .9f)) % 2;
+        _lights[0].visible = beat == 0;
+        _lights[1].visible = beat == 1;
+
+        float want = Mathf.Clamp((_angle - _last) / dt * .03f, -16f, 16f);
+        bool still = _angle == _last && Mathf.Abs(_tilt) < .02f && Mathf.Abs(_lean) < .2f && _swing == 0f && _knock == 0f;
+        _last = _angle;
+        if (still) return;
+        _lean += ((want - _tilt) * 120f - _lean * 9f) * dt;
+        _tilt += _lean * dt;
+        _swing = _knock != 0f ? _knock : Mathf.Abs(_swing) < .05f ? 0f : _swing * Mathf.Pow(.8f, dt * 60f);
+        _knock = 0f;
+        Settle();
+    }
+
+    void Settle()
+    {
+        _disc.style.rotate = new Rotate(_angle);
+        _pointer.style.rotate = new Rotate(_swing);
+        for (int i = 0; i < _tiles.Length; i++)
+        {
+            var at = At(Vector2.zero, i * Slot + _angle, Seat);
+            _tiles[i].style.translate = new Translate(at.x, at.y);
+            _tiles[i].style.rotate = new Rotate(_tilt);
+        }
+    }
+
+    // ---- thrown by hand: with the free turn it follows the finger and a throw spins it; without one it only gives a little and comes back
+    float Bearing(Vector2 at)
+    {
+        var from = at - _stand.worldBound.center;
+        return Mathf.Atan2(from.x, -from.y) * Mathf.Rad2Deg;
+    }
+
+    void Hold(PointerDownEvent e)
+    {
+        if (_busy || e.target is VisualElement at && (at == _button || _button.Contains(at))) return;
+        _stand.CapturePointer(e.pointerId);
+        _hold = (Bearing(e.position), _angle, 0f, 0f, Time.unscaledTime);
+    }
+
+    void Pull(PointerMoveEvent e)
+    {
+        if (_hold is not var (bearing, from, pull, speed, at)) return;
+        float now = Bearing(e.position), step = Mathf.DeltaAngle(bearing, now), dt = Mathf.Max(.001f, Time.unscaledTime - at);
+        pull += step;
+        _hold = (now, from, pull, speed * .6f + step / dt * .4f, Time.unscaledTime);
+        TurnTo(from + (Free ? pull : 11f * (float)System.Math.Tanh(pull / 50f)));
+    }
+
+    void LetGo(int pointer)
+    {
+        if (_hold is not var (_, from, _, speed, at)) return;
+        _hold = null;
+        if (_stand.HasPointerCapture(pointer)) _stand.ReleasePointer(pointer);
+        if (Free && Time.unscaledTime - at < .09f && Mathf.Abs(speed) > 140f)
+        {
+            Throw((int)Mathf.Sign(speed)).Forget();
+            return;
+        }
+        // Let go gently it comes to rest with a tile at the top.
+        float now = _angle, rest = Free ? Mathf.Round(now / Slot) * Slot : from;
+        During(.26f, t => { if (_hold == null && !_busy) TurnTo(Mathf.Lerp(now, rest, 1f - (1f - t) * (1f - t))); }).Forget();
+    }
+
+    // ---- drawing; angles in degrees from the top, clockwise, and radii in the mockup's units
+    static Vector2 At(Vector2 middle, float degrees, float radius)
+    {
+        float a = degrees * Mathf.Deg2Rad;
+        return middle + new Vector2(Mathf.Sin(a), -Mathf.Cos(a)) * (radius * Unit);
+    }
+
+    static void Disc(Painter2D p, Vector2 at, float radius, Color fill, float line = 0f)
+    {
+        p.fillColor = fill;
+        p.BeginPath();
+        p.Arc(at, radius * Unit, 0f, 360f);
+        p.ClosePath();
+        p.Fill();
+        if (line > 0f) Ring(p, at, radius, line);
+    }
+
+    static void Ring(Painter2D p, Vector2 at, float radius, float line)
+    {
+        p.strokeColor = Line;
+        p.lineWidth = line * Unit;
+        p.BeginPath();
+        p.Arc(at, radius * Unit, 0f, 360f);
+        p.ClosePath();
+        p.Stroke();
+    }
+
+    // radius: in the panel's own units.
+    static void Wedge(Painter2D p, Vector2 at, float radius, float from, float to)
+    {
+        p.BeginPath();
+        p.MoveTo(at);
+        p.Arc(at, radius, from - 90f, to - 90f);
+        p.ClosePath();
+        p.Fill();
+    }
+
+    static VisualElement Drawn(VisualElement parent, string cls, System.Action<Painter2D, Rect> draw)
+    {
+        var part = Part(parent, cls);
+        part.generateVisualContent += context => draw(context.painter2D, part.contentRect);
+        return part;
+    }
+
+    static VisualElement Part(VisualElement parent, string cls, PickingMode picking = PickingMode.Ignore)
+    {
+        var part = new VisualElement { pickingMode = picking };
         part.AddToClassList(cls);
         parent.Add(part);
         return part;
     }
 
-    static Label TextPart(VisualElement parent, string cls, string value = "")
+    static Label Words(VisualElement parent, string cls)
     {
-        var label = new Label(value) { pickingMode = PickingMode.Ignore };
-        label.AddToClassList(cls);
-        parent.Add(label);
-        return label;
-    }
-
-    static Label Balance(VisualElement parent, string icon)
-    {
-        var pill = Part(parent, "lw-pill");
-        Part(pill, "icon--" + icon).AddToClassList("lw-small");
-        return TextPart(pill, "lw-value");
-    }
-
-    public override void Close() { if (!Busy) base.Close(); }
-
-    void Dismiss()
-    {
-        _showing = false;
-        _overlay.style.display = DisplayStyle.None;
-        Refresh();
-        (_spin.enabledSelf ? _spin : _back).Focus();
-    }
-
-    void Refresh()
-    {
-        _coins.text = Cards.DogCoins.ToString("N0");
-        _gems.text = Cards.Gems.ToString("N0");
-        _chests.text = Cards.StoredChests.ToString();
-        bool free = Cards.WheelFreeLeft > 0;
-        int left = Cards.WheelAdsLeft;
-        _caption.text = Turning ? L.Text("wheel.spinning") : free ? L.Text("wheel.free")
-            : $"{L.Text("refill.watch")} {left}/{Config.wheelAdsPerDay}";
-        _video.style.display = free || Turning ? DisplayStyle.None : DisplayStyle.Flex;
-        _spin.SetEnabled(!Busy && (free || left > 0) && Config.wheel.Length > 0);
-        _back.SetEnabled(!Busy);
-        bool exhausted = !Busy && !free && left == 0;
-        _clock.style.display = exhausted ? DisplayStyle.Flex : DisplayStyle.None;
-        if (exhausted) UpdateClock();
-    }
-
-    void UpdateClock() => _clock.text = Kit.ResetsIn();
-
-    void RequestSpin()
-    {
-        if (Busy) return;
-        if (Cards.WheelFreeLeft > 0) Spin(false);
-        else if (Cards.WheelAdsLeft > 0) SpinForAd().Forget();
-    }
-
-    async UniTaskVoid SpinForAd()
-    {
-        _waiting = true;
-        Refresh();
-        try
-        {
-            if (await AdService.ShowRewarded()) Spin(true);
-        }
-        finally
-        {
-            _waiting = false;
-            Refresh();
-        }
-    }
-
-    void Spin(bool byAd)
-    {
-        var (slice, card) = Cards.SpinWheel(byAd);
-        if (slice < 0) { Refresh(); return; }
-        _landingCard = card;
-        float target = -(slice + 0.5f + Random.Range(-0.35f, 0.35f)) * Slice;
-        _from = _angle;
-        _to = _angle + 5 * 360f + Mathf.Repeat(target - _angle, 360f);
-        _t = 0f;
-        _landing = slice;
-        Light(-1);
-        Refresh();
-    }
-
-    void Turn(TimerState timer)
-    {
-        if (_showing) { Celebrate(); return; }
-        float bob = Mathf.Sin(Time.unscaledTime * 2.1f);
-        _chief.style.translate = new Translate(0, 5f * bob);
-        if (!Turning) return;
-        _t = Mathf.Min(1f, _t + timer.deltaTime / 3200f);
-        _angle = Mathf.Lerp(_from, _to, 1f - Mathf.Pow(1f - _t, 3f));
-        _wheel.style.rotate = new Rotate(_angle);
-        float edge = Mathf.Repeat(_angle, Slice) / Slice;
-        _pointer.style.rotate = new Rotate(-14f * Mathf.Max(0, 1 - edge * 7));
-        if (Turning) return;
-        _pointer.style.rotate = new Rotate(0f);
-        _angle = Mathf.Repeat(_angle, 360f);
-        Light(_landing);
-        Reveal();
-    }
-
-    // Keep decorative motion independent of the random stream used to award prizes.
-    void Celebrate()
-    {
-        if (_revealTime < 0) return;
-        float t = Time.unscaledTime - _revealTime;
-        if (t >= 1.35f) _revealTime = -1;
-        for (int i = 0; i < _confetti.Length; i++)
-        {
-            float p = Mathf.Clamp01(t / (.85f + .05f * (i % 11)));
-            float x = (i % 2 == 0 ? -1 : 1) * (440 + i * 73 % 530) * (1 - (1 - p) * (1 - p));
-            float y = 1450 * p * p - (730 + i * 113 % 920) * p;
-            var style = _confetti[i].style;
-            style.translate = new Translate(x, y);
-            style.rotate = new Rotate(i * 37 + 720 * p);
-            style.opacity = Mathf.Clamp01((1 - p) * 4);
-        }
-    }
-
-    void Reveal()
-    {
-        _showing = true;
-        var prize = Config.wheel[_landing].prize;
-        _loot.Clear();
-        _loot.Add(global::Reveal.Rays());
-        var image = PrizeIcon.Of(prize, Config, _landingCard);
-        image.AddToClassList("lw-large");
-        _loot.Add(image);
-        var card = string.IsNullOrEmpty(_landingCard) ? null :
-            System.Array.Find(Config.deck, c => c != null && c.id == _landingCard);
-        if (card != null)
-            _reward.text = L.Text(prize.amount == 1 ? "cards.oneShard" : "cards.shards", CardFace.NameOf(card), prize.amount);
-        else
-        {
-            _reward.text = $"{prize.amount} {PrizeText.Name(prize, Config)}";
-        }
-        _revealTime = Time.unscaledTime;
-        Celebrate();
-        _overlay.style.display = DisplayStyle.Flex;
-        Refresh();
-        _claim.Focus();
-    }
-
-    void AddPrize(int index)
-    {
-        var prize = Config.wheel[index].prize;
-        var arm = _arms[index] = Part(_wheel, "lw-arm");
-        arm.style.rotate = new Rotate((index + 0.5f) * Slice);
-        // The slice is a white picture in the prize's colour, the light and the edge on it another.
-        var slice = Part(arm, "lw-slice");
-        slice.style.unityBackgroundImageTintColor = Config.wheel[index].color;
-        Part(slice, "lw-slice-shade");
-        var icon = PrizeIcon.Of(prize, Config);
-        arm.Add(icon);
-        icon.AddToClassList("lw-item");
-        if (prize.kind == PrizeKind.Chest && prize.chest == "great") icon.AddToClassList("lw-great");
-        if (prize.kind == PrizeKind.RandomCard)
-        {
-            var stars = Part(arm, "lw-stars");
-            for (int i = 0; i < prize.stars; i++) Part(stars, "icon--prize-star").AddToClassList("lw-star");
-        }
-        TextPart(arm, "lw-amount", (prize.amount == 1 ? "×" : "") + prize.amount);
-    }
-
-    // The slice the wheel stopped on lights up, over its neighbours' edges.
-    void Light(int slice)
-    {
-        for (int i = 0; i < _arms.Length; i++) _arms[i].EnableInClassList("lw-arm--won", i == slice);
-        if (slice >= 0) _arms[slice].BringToFront();
+        var words = new Label { pickingMode = PickingMode.Ignore };
+        words.AddToClassList(cls);
+        parent.Add(words);
+        return words;
     }
 }

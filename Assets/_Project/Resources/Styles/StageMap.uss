@@ -52,7 +52,7 @@
     background-size: 698px 1136px; background-position: left top; background-repeat: no-repeat repeat;
 }
 .map__compass { position: absolute; width: 220px; height: 220px; opacity: 0.5; background-image: url("../../UI/Icons/map-compass.png"); }
-.map__course { position: absolute; width: 320px; height: 292px; background-image: url("../../UI/Icons/map-course.png"); }
+.map__course { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
 .map__chapter { position: absolute; width: 220px; height: 220px; margin: -110px 0 0 -110px; }
 .map__picked {
     position: absolute; left: -15px; top: -10px; width: 250px; height: 250px;

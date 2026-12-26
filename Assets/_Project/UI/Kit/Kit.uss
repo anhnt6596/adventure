@@ -34,6 +34,7 @@
 .icon--map { background-image: url("../Icons/map.svg"); }
 .icon--meat { background-image: url("../Icons/meat.svg"); }
 .icon--meat-outer { background-image: url("../Icons/meat-outer.svg"); }
+.icon--menu-bag { background-image: url("../Icons/menu-bag.png"); }
 .icon--menu-cards { background-image: url("../Icons/menu-cards.png"); }
 .icon--menu-chest { background-image: url("../Icons/menu-chest.svg"); }
 .icon--menu-quest { background-image: url("../Icons/menu-quest.png"); }
@@ -50,7 +51,7 @@
 .icon--battle, .icon--bone, .icon--bucket, .icon--card-shards, .icon--coin,
 .icon--commander, .icon--energy, .icon--filter, .icon--gem,
 .icon--gift, .icon--goal-cat, .icon--lock, .icon--map, .icon--meat,
-.icon--meat-outer, .icon--menu-cards, .icon--menu-chest, .icon--menu-quest,
+.icon--meat-outer, .icon--menu-bag, .icon--menu-cards, .icon--menu-chest, .icon--menu-quest,
 .icon--menu-shop, .icon--menu-trophy, .icon--menu-wheel, .icon--plus,
 .icon--prize-star, .icon--sea-chart, .icon--slipper, .icon--sort {
     -unity-background-scale-mode: scale-to-fit;
@@ -79,6 +80,10 @@
 .reward-slot--energy { background-color: #8fe3dc; }
 .reward-slot--chest, .reward-slot--card { background-color: #d3a8ff; }
 .reward-slot--item { background-color: #9fdc8f; }
+.reward-slot--tier2 { background-color: #8fc0ff; }
+.reward-slot--tier3 { background-color: #cda0ff; }
+.reward-slot--tier4 { background-color: #ffb867; }
+.reward-slot--unknown .reward-slot__word { font-size: 92px; rotate: none; color: #fdfbe9; -unity-text-outline-color: #291831; text-shadow: 0 6px 0 #291831; }
 /* the shaded foot of a frame: a border along the bottom only, on a box taller than its corners, so it follows them
    round and never covers the dark rim */
 .reward-slot__strip {
@@ -577,13 +582,12 @@
     text-shadow: 0 4px 0 rgba(255, 255, 255, 0.4);
 }
 
-.kit-popup__title--closable { padding: 0 80px; }
+.kit-popup__title--closable { padding: 0 96px; }
 
-.kit-popup__close {
-    position: absolute;
-    top: 16px;
-    right: 16px;
-}
+/* Every popup's close button: inside the title's band, as far from the top as from the right. Its cross is two bars. */
+.kit-popup .kit-popup__close { position: absolute; top: 13px; right: 13px; width: 72px; height: 72px; padding: 0; }
+.kit-popup__cross { position: absolute; left: 11px; top: 25px; width: 42px; height: 10px; border-radius: 5px; background-color: #fff3f0; rotate: 45deg; }
+.kit-popup__cross:last-child { rotate: -45deg; }
 
 .kit-paper, .kit-popup__body, .detail__pane {
     background-color: #fff4d9;

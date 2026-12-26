@@ -9,13 +9,26 @@ const stageData = (() => {
   // Stars won, chapter by chapter; the first stage without any is the furthest one open.
   const stars = [[3,3,3,3,2,3,3,3,3],[3,3,2,3,3,3,0,0,0]]
   // Dropped by: "chapter-stage". Recipe: parts and how many of each.
-  const items = {
-    bone:{name:['Xương Gặm','Chew Bone'],tier:1,have:1,drops:['1-8','2-1','2-6']},
-    ball:{name:['Bóng Tennis','Tennis Ball'],tier:1,have:4,drops:['1-9','2-2','2-7']},
-    slipper:{name:['Dép Bị Gặm','Chewed Slipper'],tier:1,have:2,drops:['1-7','2-3','2-6']},
-    bowl:{name:['Bát Ăn','Food Bowl'],tier:1,have:0,drops:['1-6','2-4','2-5']},
-    frisbee:{name:['Đĩa Bay','Frisbee'],tier:2,have:0,drops:[],recipe:{bone:2,ball:1},coins:100},
-    boots:{name:['Ủng Đi Mưa','Rain Boots'],tier:2,have:1,drops:['2-4'],recipe:{slipper:2,bowl:1},coins:100}
+  // As the game has them: gives, the first more than the second; art, whether its icon is drawn yet.
+  const list = [   // id, names, tier, held, gives, made of (two of the first, one of the second), dropped by
+    ['bone','Xương Gặm','Chew Bone',1,2,'D','','1-8 2-1 2-6'],['ball','Bóng Tennis','Tennis Ball',1,4,'S','','1-9 2-2 2-7'],
+    ['slipper','Dép Bị Gặm','Chewed Slipper',1,2,'A','','1-7 2-3 2-6'],['bowl','Bát Ăn','Food Bowl',1,0,'H','','1-6 2-4 2-5'],
+    ['biscuit','Bánh Xương','Bone Biscuit',1,6,'H D','','1-5 2-3'],['bell','Chuông Nhỏ','Little Bell',1,3,'M','','1-4 2-2'],
+    ['leash','Dây Dắt','Leash',1,2,'H A','','1-3 2-5'],['stick','Cành Cây','Stick',1,9,'D S','','1-2 2-1'],
+    ['frisbee','Đĩa Bay','Frisbee',2,1,'S','ball stick',''],['boots','Ủng Đi Mưa','Rain Boots',2,1,'A','slipper leash','2-4'],
+    ['goggles','Kính Bơi','Swim Goggles',2,1,'H D','biscuit bowl','2-5'],['whistle','Còi','Whistle',2,2,'M','bell bowl','2-3'],
+    ['torch','Đèn Pin','Flashlight',2,1,'D','bone stick','2-6'],['compass','La Bàn','Compass',2,3,'D S','stick bone',''],
+    ['sausage','Xúc Xích','Sausage',2,1,'H','bowl biscuit',''],['cap','Mũ Lưỡi Trai','Baseball Cap',2,2,'H A','leash slipper',''],
+    ['shield','Khiên Gỗ','Wooden Shield',3,1,'A','boots cap',''],['helmet','Mũ Sắt','Iron Helmet',3,1,'H A','cap boots',''],
+    ['gloves','Găng Da','Leather Gloves',3,1,'S','frisbee compass',''],['potion','Bình Thuốc','Potion',3,1,'H','sausage goggles',''],
+    ['map','Bản Đồ Kho Báu','Treasure Map',3,1,'D S','compass torch',''],['horn','Tù Và','Horn',3,0,'H D','goggles sausage',''],
+    ['goldbone','Xương Vàng','Golden Bone',4,1,'H D','horn potion',''],['crown','Vương Miện','Crown',4,1,'H A','helmet shield','']]
+  const items = {}
+  for (const [id,vi,en,tier,have,gives,made,drops] of list) {
+    const [two,one] = made.split(' '), stats = gives.split(' ')
+    const n = stats.length===1 ? [[1.5,2,2.5,3][tier-1]] : [[1,1,1.5,1.5][tier-1],[.5,1,1,1.5][tier-1]]
+    items[id] = {name:[vi,en],tier,have,drops:drops ? drops.split(' ') : [],art:['bone','ball','slipper','bowl','frisbee','boots'].includes(id),
+      gives:stats.map((stat,i) => [stat,stat==='M' ? n[i]*2 : n[i]]),...(made && {recipe:{[two]:2,[one]:1},coins:[0,0,100,300,800][tier]})}
   }
   const cats = ['StickCat','FatCat','ArmoredCat','NinjaCat','BombCat','SamuraiCat','WizardCat']
   const wallet = {energy:48,maximum:71,coins:1250,gems:185}

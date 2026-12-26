@@ -31,7 +31,7 @@
     layer.innerHTML = `
       <div class="refill-box" role="dialog" aria-modal="true" aria-labelledby="refill-title">
         <div class="refill-heading" id="refill-title">${text('Nạp năng lượng','Refill energy')}</div>
-        <button class="refill-close" aria-label="${text('Đóng','Close')}"></button>
+        <button class="sheet-close" aria-label="${text('Đóng','Close')}"></button>
         <div class="refill-content">
           <div class="refill-wallet" aria-live="polite">
             <div>${bolt}<span class="refill-energy"></span></div>
@@ -76,7 +76,7 @@
         : text('Lượt xem và giá nạp đặt lại lúc 0 giờ','Ad views and prices reset at midnight')
       update(energy,balance)
     }
-    find('.refill-close').onclick = close
+    find('.sheet-close').onclick = close
     layer.onclick = event => { if (event.target===layer) close() }
     layer.onkeydown = event => {
       if (event.key==='Escape') close()
@@ -104,7 +104,7 @@
       render()
     }
     render()
-    find('.refill-close').focus({preventScroll:true})
+    find('.sheet-close').focus({preventScroll:true})
   }
   function init() {
     if (document.body.classList.contains('energy-preview')) {

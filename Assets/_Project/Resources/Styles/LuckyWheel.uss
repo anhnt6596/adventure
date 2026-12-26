@@ -1,73 +1,44 @@
-@import url("../../UI/Kit/Kit.uss");
+/* The lucky wheel (LuckyWheel.cs): Docs/ui-mockups/wheel.html at twice its size. */
+.lucky { overflow: hidden; }
 
-.lucky, .lw-shade {
-    position:absolute; left:0; right:0; top:0; bottom:0;
-    background-color:#142454; overflow:hidden; align-items:center; justify-content:center;
+/* Where the whole wheel stands, its beams, button and prize with it. */
+.lucky__stand { position: absolute; left: 50%; top: 154px; width: 912px; height: 912px; margin-left: -456px; }
+.lucky__beams { position: absolute; left: -944px; top: -944px; width: 2800px; height: 2800px; }
+.lucky__whole { position: absolute; left: 0; top: 0; width: 912px; height: 912px; }
+.lucky__dark { opacity: 0; transition: opacity 0.25s; }
+.lucky--showing .lucky__dark { opacity: 0.74; }
+/* It swings about its upper knob. */
+.lucky__pointer {
+    position: absolute; left: 415px; top: -30px; width: 82px; height: 128px; transform-origin: 50% 23.8%;
+    background-image: url("../../UI/Icons/wheel-pointer.png"); -unity-background-scale-mode: scale-to-fit;
 }
-.lucky Label { margin:0; padding:0; -unity-text-align:middle-center; }
-.lw-canvas {
-    position:absolute; width:1920px; height:1080px; overflow:hidden;
-    background-image:url("../../UI/Icons/wheel-harbor.png"); color:#442330;
-}
-.lw-wheel {
-    position:absolute; left:28px; top:28px; width:1016px; height:1016px;
-    background-image:url("../../UI/Icons/wheel-rim.png");
-}
-.lw-arm { position:absolute; left:0; top:0; width:100%; height:100%; align-items:center; }
-.lw-slice, .lw-slice-shade { position:absolute; width:326px; height:416px; -unity-background-scale-mode: stretch-to-fill; }
-.lw-slice { top:104px; background-image:url("../../UI/Icons/wheel-slice.png"); }
-.lw-slice-shade { left:0; top:0; background-image:url("../../UI/Icons/wheel-slice-shade.png"); }
-.lw-arm--won .lw-slice-shade { background-image:url("../../UI/Icons/wheel-slice-won.png"); }
-.lw-item { position:absolute; top:154px; width:130px; height:130px; }
-.lw-item.lw-great { width:150px; height:150px; top:144px; }
-.lw-stars { position:absolute; top:263px; flex-direction:row; }
-.lw-star { width:41px; height:41px; }
-.lw-amount, .lw-title, .lw-clock, .lw-caption {
-    color:white; -unity-text-outline-color:#331e35; -unity-text-outline-width:5px;
-    text-shadow:0 5px 0 #321e33;
-}
-.lw-amount { position:absolute; top:291px; height:70px; font-size:51px; }
-.lw-hub {
-    position:absolute; left:406px; top:406px; width:260px; height:260px;
-    background-image:url("../../UI/Icons/wheel-hub.png");
-}
-.lw-pointer {
-    position:absolute; left:475px; top:18px; width:122px; height:183px;
-    transform-origin:50% 29%; background-image:url("../../UI/Icons/wheel-pointer.png");
-}
-.lw-wallet, .lw-pill { flex-direction:row; align-items:center; }
-.lw-wallet { position:absolute; top:36px; right:42px; }
-.lw-pill {
-    margin-left:20px; height:72px; padding:0 24px 0 12px;
-    border-radius:36px; border-color:#442330; border-width:6px; background-color:#ffefc7;
-}
-.lw-small { width:52px; height:52px; margin-right:12px; }
-.lw-value { font-size:32px; }
-.lw-chief {
-    position:absolute; left:1180px; top:238px; width:538px; height:538px;
-    -unity-background-scale-mode:scale-to-fit; background-image:url("../../UI/Icons/wheel-chief.png");
-}
-.lw-title {
-    position:absolute; top:142px; left:1060px; width:776px; height:102px;
-    font-size:56px; color:#ffe159; rotate:-3deg; -unity-text-outline-width:8px;
-    text-shadow:0 10px 0 #773720;
-}
-.lucky .lw-spin { position:absolute; top:742px; left:1140px; width:620px; height:120px; }
-.lw-caption { font-size:44px; -unity-text-outline-color:#234633; text-shadow:0 4px 0 #234633; }
-.lw-video { width:56px; height:46px; margin-right:18px; background-image:url("../../UI/Icons/refill-play.svg"); }
-.lw-clock { position:absolute; left:1130px; width:640px; top:873px; height:66px; font-size:34px; }
-.lucky .lw-back { position:absolute; bottom:0; right:0; width:150px; min-width:0; height:132px; padding:0; }
-.lw-arrow { width:88px; height:88px; }
-.lw-shade { background-color:rgba(20,13,48,.72); }
-.lw-chip { position:absolute; left:952px; top:532px; width:16px; height:26px; border-radius:4px; }
-.lw-box {
-    width:760px; align-items:center; background-color:#fff1cb; border-radius:48px;
-    border-width:12px; border-color:#ffb334; padding:36px 24px;
-}
-.lw-heading { font-size:54px; }
-.lw-loot { margin:32px 0 16px; width:260px; height:260px; align-items:center; justify-content:center;
-    -unity-background-image-tint-color:#ffe266; }
-.lw-loot .rays { width:350px; height:350px; -unity-background-image-tint-color:rgba(255,165,30,.75); }
-.lw-large { width:228px; height:228px; border-radius:32px; }
-.lw-reward { font-size:38px; height:108px; width:100%; white-space:normal; }
-.lw-box .btn { width:540px; height:116px; font-size:44px; }
+
+/* ---- the tiles: each hung by the middle of its top edge ---- */
+.lucky .lucky__tile { position: absolute; left: 385px; top: 384px; width: 142px; height: 144px; padding-bottom: 18px; border-radius: 28px; transform-origin: 50% 0; }
+.lucky__tile .reward-slot__picture { width: 90px; height: 90px; }
+.lucky__tile .reward-slot__count { font-size: 38px; }
+.lucky__stars { position: absolute; left: 0; right: 0; bottom: -10px; flex-direction: row; justify-content: center; }
+.lucky__star { width: 38px; height: 38px; margin: 0 -2px; }
+
+/* ---- the button at its heart ---- */
+.lucky__heart { position: absolute; left: 256px; top: 256px; width: 400px; height: 400px; }
+.lucky .lucky__button { position: absolute; left: 291px; top: 291px; width: 330px; height: 330px; min-width: 0; padding: 0 20px 14px 20px; border-width: 9px; border-radius: 165px; flex-direction: column; }
+.lucky__button .btn__strip { height: 156px; border-bottom-width: 18px; border-bottom-left-radius: 156px; border-bottom-right-radius: 156px; }
+.lucky .lucky__button--down, .lucky .lucky__button--down:disabled { background-color: #3fc94a; border-color: #24512f; padding-bottom: 0; }
+.lucky__main, .lucky__small { margin: 0; padding: 0; color: #fffdf4; -unity-text-align: middle-center; -unity-text-outline-width: 5px; -unity-text-outline-color: #234633; }
+.lucky__main { font-size: 74px; }
+.lucky__row { flex-direction: row; align-items: center; justify-content: center; }
+.lucky__small { font-size: 37px; white-space: normal; }
+.lucky__button--none .lucky__main { display: none; }
+.lucky__button--none .lucky__small { -unity-text-outline-color: #605769; }
+.lucky__video { width: 50px; height: 41px; margin-right: 12px; background-image: url("../../UI/Icons/refill-play.svg"); -unity-background-scale-mode: scale-to-fit; }
+
+/* ---- what was won, over the wheel's middle ---- */
+.lucky__won { position: absolute; left: 86px; top: 86px; width: 740px; height: 740px; align-items: center; justify-content: center; }
+.lucky__won .rays { width: 1000px; height: 1000px; -unity-background-image-tint-color: rgba(255, 217, 106, 0.6); }
+.lucky .lucky__prize { width: 266px; height: 274px; margin-bottom: 64px; border-width: 8px; border-radius: 28px; padding-bottom: 26px; }
+.lucky__prize .reward-slot__picture { width: 186px; height: 186px; }
+.lucky__prize.reward-slot--shard .reward-slot__picture { width: 100%; height: 100%; border-radius: 14px; }
+.lucky__prize .reward-slot__word { font-size: 100px; }
+.lucky__prize .reward-slot__count { font-size: 66px; }
+.lucky__name { position: absolute; left: 0; right: 0; bottom: 176px; margin: 0; padding: 0; font-size: 44px; color: #fff6dc; -unity-text-align: middle-center; -unity-text-outline-width: 5px; -unity-text-outline-color: #291831; }

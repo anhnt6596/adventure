@@ -1,57 +1,54 @@
-@font-face{font-family:Bungee;src:url("../../Assets/_Project/UI/Fonts/Bungee-Regular.ttf")}
-@font-face{font-family:Baloo;src:url("../../Assets/_Project/UI/Fonts/Baloo2-Variable.ttf")}
-*{box-sizing:border-box}
-body{margin:0;padding:20px;background:#17192a;color:#fff5dc;font:700 17px Baloo,sans-serif}
-button,select,label{cursor:pointer}
-button,select{font:inherit;color:inherit}
-button:disabled{cursor:default}
-button:enabled:active{translate:0 3px}
-.stage{width:960px;height:540px;position:relative;overflow:hidden;isolation:isolate;border-radius:10px;background:linear-gradient(#142454,#145594 40%,#50bcc6 68%);font:16px Bungee,sans-serif;user-select:none}
-#harbor,#fx,#overlay{position:absolute;inset:0;width:100%;height:100%}
-#wheel{position:absolute;width:508px;left:14px;top:14px;filter:drop-shadow(0 8px 0 #321e33) drop-shadow(0 8px 10px #13133588)}
-#wheel svg{display:block;overflow:visible}
-#pointer{transform-origin:0 -229px;filter:drop-shadow(0 4px 2px #460e2755)}
-.slice text{font:26px Bungee;fill:white;stroke:#331e35;stroke-width:5;paint-order:stroke;stroke-linejoin:round;text-anchor:middle}
-.slice.active path{stroke:#ffffc3;stroke-width:6;filter:brightness(1.24)}
-.slice.active image{filter:drop-shadow(0 0 7px #fffd84)}
-#rotor .bulb{animation:blink 1s steps(2) infinite alternate}
-@keyframes blink{to{fill:#ffac30}}
-#wallet{position:absolute;top:11px;right:10px;display:flex;align-items:center;gap:9px}
-b{font-weight:400}
-.b{border:3px solid;color:white;background-color:#4bd448;display:flex;align-items:center;justify-content:center;padding:0 12px 4px;gap:10px}
-.b.blue{background-color:#3797ff}
-#booth{position:absolute;width:366px;top:75px;left:542px;text-align:center}
-h1{position:relative;z-index:1;font:38px/1.14 Bungee;margin:0;white-space:nowrap;color:#ffe159;paint-order:stroke fill;-webkit-text-stroke:7px #432030;text-shadow:0 5px #ad4820,0 8px #442033;transform:rotate(-3deg)}
-:lang(vi) h1{font-size:29px;line-height:43px}
-#chief{position:absolute;width:269px;top:44px;left:48px;filter:drop-shadow(0 4px #28153566);animation:bob 3s ease-in-out infinite}
-@keyframes bob{50%{translate:0 -5px;rotate:2deg}}
-#popup{background:var(--paper);border:4px solid #683322;border-radius:19px;box-shadow:inset 0 4px white,inset 0 -6px #ebbd75,0 0 0 5px #ffbc45,0 0 0 9px #492236,0 15px #28142677;color:#472536;text-align:center}
-#board{position:relative;top:253px;padding:0 28px}
-#spin .remaining{font-variant-numeric:tabular-nums;font-size:20px;margin-left:4px}
-.video{display:inline-block;width:24px;height:18px;border-radius:4px;background:#475caf;border:2px solid #251d45;position:relative}
-.video:before{content:"";position:absolute;left:7px;top:2px;border:5px solid transparent;border-left:8px solid white}
-#spin,#claim,#watch{width:100%;height:60px;font-size:22px;position:relative;overflow:hidden;paint-order:stroke fill;-webkit-text-stroke:3px #234633}
-#spin:enabled:after{content:"";position:absolute;width:45px;height:125%;background:#fff5;transform:skew(-22deg);animation:sweep 2.6s infinite}
-@keyframes sweep{0%,40%{left:-25%}90%,100%{left:120%}}
-#spin:disabled{filter:grayscale(.85);font-size:18px;animation:none!important}
-#clock{font:750 16px Baloo;color:white;text-shadow:0 2px 3px #251d45;margin-top:12px;font-variant-numeric:tabular-nums}
-#overlay{background:#100e32aa;display:grid;place-items:center;z-index:3}
-[hidden]{display:none!important}
-#popup{padding:22px;width:360px;animation:pop .32s cubic-bezier(.18,1.52,.43,1)}
-@keyframes pop{from{scale:.55;opacity:0}}
-#popup h2{margin:0 0 12px;font:24px Bungee}
-#popup p{font:750 18px/1.3 Baloo;margin:14px 0}
-#popup button{margin-top:12px;width:100%;height:48px}
-.great{filter:hue-rotate(28deg) brightness(1.28)}
-#loot{margin:auto;width:148px;height:148px;display:grid;place-items:center;position:relative;background:radial-gradient(#fff,#ffe266 35%,transparent 70%)}
-#loot:before{content:"";position:absolute;inset:-7px;border-radius:50%;background:repeating-conic-gradient(#ffb12666 0deg 12deg,transparent 12deg 30deg);animation:turn 12s linear infinite;mask-image:radial-gradient(black,transparent 72%)}
-@keyframes turn{to{rotate:360deg}}
-#loot img{position:relative;width:110px;height:110px;object-fit:contain;animation:bob 2s infinite}
-#loot img[src^="img/"]{border-radius:18px;object-fit:cover}
-#fx{pointer-events:none;z-index:5}
-#fx>*{position:absolute}
-nav{display:flex;align-items:center;gap:8px;margin-top:18px}
-nav>*{padding:6px 12px;background:#292e48;border:1px solid #515879;border-radius:8px}
-nav button:hover{background:#404770}
-nav input{vertical-align:middle;margin-right:7px}
-@media(max-width:999px){body{padding:0}nav{flex-wrap:wrap}}
+/* The lucky wheel, a full page in the shared frame. One thing in the middle of it: a wheel that carries the prize tiles round, as a big wheel at a
+   fair carries its cars, with the button at its heart. */
+body {margin:0;padding:20px;background:#1d1d1f}
+.wheel {position:relative;width:960px;height:540px;border-radius:6px;overflow:hidden;background:#ffe2a8;color:#482816;font-family:Bungee,sans-serif;user-select:none}
+.wheel * {box-sizing:border-box}
+.wheel .abs {position:absolute}
+.wheel .beams {left:-170px;top:-350px;width:1300px;height:1300px;background:repeating-conic-gradient(#ffedc4 0 15deg,transparent 15deg 30deg)}
+
+/* ---- the wheel ---- */
+.wheel .round {left:240px;top:65px;scale:.95;width:480px;height:480px;touch-action:none;cursor:grab}
+.wheel .round>svg {position:absolute;inset:0;width:100%;height:100%}
+.wheel .round .top {pointer-events:none;overflow:visible}
+.wheel .round .dark {opacity:0;transition:opacity .25s}
+.wheel.showing .round .dark {opacity:.74}
+.wheel .round .bulb {fill:#ffd65a}
+.wheel .round .bulb.lit {fill:#fffbe6}
+.wheel .gifts .prize {position:absolute;left:203px;top:202px;width:74px;height:76px;border-radius:13px;padding-bottom:9px;animation:none;transform-origin:50% 0;pointer-events:none}
+.wheel .gifts .prize img {width:47px;height:47px}
+.wheel .gifts .prize span {font-size:19px}
+.wheel .gifts .prize .stars {display:flex;-webkit-text-stroke:0}
+.wheel .gifts .prize .stars img {width:19px;height:19px;margin:0 -1px}
+
+/* ---- the button at its heart ---- */
+.wheel .spin {position:absolute;left:153px;top:153px;width:174px;height:174px;padding:0 0 8px;border:5px solid #225129;border-radius:50%;background:linear-gradient(#ffffff59,transparent 52%) #46ce50;box-shadow:inset 0 -10px #2f9b40,0 0 0 7px #fff3cf,0 0 0 12px #291831,0 8px 0 12px #29183155;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fffdf4;-webkit-text-stroke:5px #234633;paint-order:stroke fill;font:37px/1 Bungee,sans-serif;cursor:pointer;transition:filter .2s}
+.wheel .spin small {display:flex;align-items:center;gap:7px;font-size:19px;-webkit-text-stroke:4px #234633}
+.wheel .spin:active:enabled,.wheel .spin.down {padding-bottom:0;box-shadow:inset 0 -3px #2f9b40,0 0 0 7px #fff3cf,0 0 0 12px #291831,0 8px 0 12px #29183155}
+.wheel .spin:disabled {cursor:default}
+.wheel .spin.none {filter:grayscale(1);font-size:23px}
+.wheel .spin.free {animation:breathe 1.7s ease-in-out infinite}
+@keyframes breathe {50% {scale:1.045}}
+.wheel .video {width:25px;height:19px;border:2px solid #251d45;border-radius:5px;background:#475caf;display:grid;place-items:center}
+.wheel .video::after {content:"";margin-left:5px;border:4px solid transparent;border-left:7px solid #fff6dc;border-right:0}
+
+/* ---- what was won, over the wheel's middle ---- */
+.wheel .won {left:285px;top:110px;width:390px;height:390px;display:grid;place-items:center;pointer-events:none}
+.wheel .won[hidden] {display:none}
+.wheel .won>* {grid-area:1/1}
+.wheel .won .rays {width:390px;height:390px;border-radius:50%;background:repeating-conic-gradient(#ffd96a80 0 12deg,transparent 12deg 30deg);mask-image:radial-gradient(#000 20%,transparent 68%);animation:rays 14s linear infinite}
+@keyframes rays {to {rotate:360deg}}
+.wheel .won .prize {width:140px;height:144px;margin-bottom:34px;border-width:4px;border-radius:20px;padding-bottom:14px;animation:none}
+.wheel .won .prize img {width:98px;height:98px}
+.wheel .won .prize.shard img {width:100%;height:100%;border-radius:12px}
+.wheel .won .prize span {font-size:34px;bottom:-9px}
+.wheel .won strong {margin-top:172px;font:400 23px/1.1 Bungee,sans-serif;white-space:nowrap;color:#fff6dc;-webkit-text-stroke:5px #291831;paint-order:stroke fill}
+.wheel .advert {inset:0;z-index:70;display:grid;place-items:center;background:#17192a;color:#f3ead2;font-size:26px}
+
+nav {display:flex;align-items:center;gap:8px;margin-top:16px;color:#bbb3a4;font:14px "Baloo 2",sans-serif}
+nav>* {padding:4px 10px;background:#33333a;border:1px solid #55555f;border-radius:7px;color:#e9e2d2;font:inherit;cursor:pointer}
+
+/* an item not known yet, and one without a picture */
+.wheel .prize.item b {font:46px/1 Bungee,sans-serif;color:#fdfbe9;-webkit-text-stroke:6px #291831;paint-order:stroke fill;text-shadow:0 3px #291831}
+.wheel .prize.item em {font:800 15px/1.05 "Baloo 2",sans-serif;color:#4a2b1c;text-align:center;padding:0 4px}
+.wheel .won .prize.item em {font-size:28px}

@@ -7,7 +7,6 @@
 .set-dim .pop {--pf:#ffb347;position:relative;width:var(--w,460px);background-color:var(--pf);border:3px solid #643322;padding:5px 5px 8px}
 .set-dim .titlebar {color:#552515;text-align:center;text-transform:uppercase;letter-spacing:1px;font-size:23px;line-height:1;padding:12px 44px 9px}
 .set-dim .inner {border:2px solid #92481d;padding:18px 16px 20px;display:block;min-height:0}
-.set-dim .xbtn {position:absolute;top:7px;right:7px;width:32px;height:32px;padding:0 0 2px;background-color:#f0473c;border:2px solid;color:#fff3f0;font-size:17px;line-height:1;display:grid;place-items:center}
 .set-dim .btn {height:41px;min-width:132px;padding:2px 16px 0;border:3px solid;color:#f3fdea;font-size:18px;line-height:1;background-color:#3fc94a}
 .set-dim .btn.blue {background-color:#4a9cff;color:#f2f7ff}
 .set-rows {display:grid;gap:7px}

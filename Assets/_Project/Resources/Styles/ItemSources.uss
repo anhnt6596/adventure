@@ -2,7 +2,8 @@
 
 .item-sources { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
 .item-sources .item-sources__body { min-height: 0; padding: 28px 28px 32px; align-items: center; font-size: 36px; color: #472518; }
-.item-sources__body ScrollView { max-height: 440px; margin: 20px 0; align-self: stretch; }
+.item-sources__body .item-about { width: 540px; height: 660px; }   /* one size, whatever it shows */
+.item-sources__body .item-about .btn { margin-top: 0; }
 .item-sources__body .btn { margin-top: 16px; }
 .item-sources__icon { width: 150px; height: 150px; margin: 12px 0; -unity-background-scale-mode: scale-to-fit; }
 .item-sources__chest { width: 220px; height: 220px; margin: 12px 0; }

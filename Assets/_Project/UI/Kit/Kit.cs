@@ -290,9 +290,15 @@ public static class Kit
         if (close != null)
         {
             heading.AddToClassList("kit-popup__title--closable");
-            var x = Button("X", Role.Red, Size.Icon, close);
+            var x = Button("", Role.Red, Size.Icon, close);
             x.tooltip = L.Text("kit.close");
             x.AddToClassList("kit-popup__close");
+            for (int i = 0; i < 2; i++)
+            {
+                var bar = new VisualElement { pickingMode = PickingMode.Ignore };
+                bar.AddToClassList("kit-popup__cross");
+                x.Add(bar);
+            }
             frame.Add(x);
         }
         return overlay;
@@ -411,6 +417,7 @@ public sealed class PageHeader : VisualElement
     {
         PrizeKind.DogCoin => _coins,
         PrizeKind.Gems => _gems,
+        PrizeKind.Energy => _energy,
         _ => _menu
     };
 
@@ -453,12 +460,24 @@ public sealed class PageHeader : VisualElement
 
     public string Title { set => _title.text = value; }
 
+    // The numbers stay as they are while a prize already counted in is still to be shown. The next page to fill it lets go.
+    public bool Held
+    {
+        set
+        {
+            _held = value;
+            Refresh();
+        }
+    }
+
+    bool _held;
     VisualElement _icon;
 
     // The one header stands still while the pages change under it: each only says what it reads there. shown: the currencies the page
     // shows, the others hidden. bare: over the lobby, the pills and the menu button alone, in the same places.
     public void Fill(string title, VisualElement icon = null, VisualElement extra = null, Currency shown = Currency.All, bool bare = false)
     {
+        Held = false;
         Title = title;
         _icon?.RemoveFromHierarchy();
         _icon = icon;
@@ -480,7 +499,7 @@ public sealed class PageHeader : VisualElement
 
     public void Refresh()
     {
-        if (_cards == null) return;
+        if (_cards == null || _held) return;
         _energy.text = $"{_cards.Energy}/{_cards.EnergyMax}";
         float next = _cards.NextEnergyIn;
         _next.text = next > 0f ? $"{(int)next / 60}:{(int)next % 60:00}" : "";

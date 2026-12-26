@@ -1,6 +1,11 @@
 (() => {
+  // every page's popups have the one close button, whatever the page's look
+  const cross = document.createElement('link')
+  cross.rel = 'stylesheet'
+  cross.href = 'popup-close.css'
+  document.head.append(cross)
   const initial = new URLSearchParams(location.search).get('skin') ||
-    (/\/(quests|achievements|celebrations|results|stage-map|energy|combat|bag)\.html$/.test(location.pathname) ? 'c' : null)
+    (/\/(quests|achievements|celebrations|results|stage-map|energy|combat|bag|wheel)\.html$/.test(location.pathname) ? 'c' : null)
   const skins = ['a','b','c']
   if (!skins.includes(initial)) return
   const root = document.documentElement
@@ -123,7 +128,7 @@
         'NÂNG LEVEL':['NÂNG CẤP','LEVEL UP'], 'THĂNG BẬC':['THĂNG BẬC','PROMOTE'],
         'CHÓ CẬN CHIẾN':['CÚN PHANG XƯƠNG','BONE BASHER'], 'MŨI TÊN ĐỘC':['MŨI TÊN ĐỘC','POISON ARROW'],
         'BỊ ĐỘNG':['BỊ ĐỘNG','PASSIVE'], 'LẮP':['LẮP','EQUIP'], 'TÌM':['TÌM','FIND'],
-        'Máu':['Máu','Health'], 'Giáp':['Giáp','Armor'], 'Sát thương':['Sát thương','Damage'],
+        'Máu':['Máu','Health'], 'Giáp':['Giáp','Armor'], 'Sát thương vật lý':['Sát thương vật lý','Physical damage'],
         'Tốc chạy':['Tốc chạy','Move speed'], 'Tốc đánh':['Tốc đánh','Attack speed'],
         'Tầm đánh':['Tầm đánh','Range'], 'Số lính':['Số lính','Troops'],
         'Thời gian độc':['Thời gian độc','Poison duration'], 'Độc mỗi giây':['Độc mỗi giây','Poison per second'],

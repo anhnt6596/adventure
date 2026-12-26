@@ -324,7 +324,7 @@ public class CardPopup : BasePopup, IUnderHeader
         if (!owned || _cards.NextRankShards(_card, out _))
         {
             var card = _card;
-            var more = Kit.FlatButton("+", () => _uiSystem.ShowIn(_page, new ItemSources(_uiSystem, _cards, _config, card, Fight(), HomeView.Current == null ? null : () =>
+            var more = Kit.FlatButton("+", () => _uiSystem.ShowIn(_page, new ItemSources(_cards, _config, card, Fight(), HomeView.Current == null ? null : () =>
             {
                 _page.Q("item-sources")?.RemoveFromHierarchy();
                 HomeView.Current?.OpenShop();
@@ -535,7 +535,7 @@ public class CardPopup : BasePopup, IUnderHeader
         _gearActions.Add(promote);
     }
 
-    void ShowSources(string id) => _uiSystem.ShowIn(_page, new ItemSources(_uiSystem, _cards, _config, id, OpenCoins, Fight()));
+    void ShowSources(string id) => _uiSystem.ShowIn(_page, new ItemSources(_cards, _config, id, OpenCoins, Fight()));
 
     // From here to a level on the map; null away from home, where there is no going to one.
     Action<int, string> Fight() => HomeView.Current == null ? null : (level, id) =>
@@ -590,14 +590,19 @@ public class CardPopup : BasePopup, IUnderHeader
     string Effect(CardDef card, List<(string name, string value)> stats)
     {
         int level = Mathf.Max(1, _cards.Level(card.id));
-        float boost = card.StatsAt(level) * (1f + _cards.StarAndGearStats(card));
+        float boost = card.StatsAt(level) * (1f + _cards.RankStats(card));
+        var gear = _cards.Gear(card);
         switch (card.kind)
         {
             case CardKind.Troop:
-                stats.Add((L.Text("cards.health"), $"{card.troop.hp * boost:0}"));
-                stats.Add((L.Text("cards.damage"), $"{card.troop.damage * boost:0}"));
-                stats.Add((L.Text("cards.attackSpeed"), CardFace.Pace(card.troop.attackSpeed)));
+                stats.Add((L.Text("cards.health"), $"{card.troop.hp * boost * (1f + gear.health):0}"));
+                stats.Add((L.Text(card.troop.damageKind == DamageKind.Magic ? "cards.damageMagic" : "cards.damagePhysical"),
+                    $"{card.troop.damage * boost * (1f + gear.damage):0}"));
+                stats.Add((L.Text("cards.attackSpeed"), CardFace.Pace(card.troop.attackSpeed * (1f + gear.attackSpeed))));
                 stats.Add((L.Text("cards.range"), CardFace.Reach(card.troop.range)));
+                if (card.troop.armor + gear.armor > 0f) stats.Add((L.Text("cards.armor"), $"{card.troop.armor + gear.armor:0.#}"));
+                if (card.troop.magicResist > 0f) stats.Add((L.Text("cards.magicResist"), $"{card.troop.magicResist:0.#}"));
+                if (gear.mana > 0f) stats.Add((L.Text("cards.mana"), $"+{gear.mana * 100f:0.#}%"));
                 return null;
             case CardKind.Shooter:
                 stats.Add((L.Text("cards.health"), $"{card.shooter.structure.hp * boost:0}"));

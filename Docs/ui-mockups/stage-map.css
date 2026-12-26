@@ -72,7 +72,7 @@ i.admiral img {width:42px;height:42px}
 
 .loot-sheet .sheet {width:580px;height:auto}
 .loot-sheet .sheet-body {flex-direction:column;align-items:center;gap:34px;padding:26px 16px 20px}
-.loot-sheet .sheet-close {display:none}
+.loot-sheet .sheet-close {display:none!important}
 .loot-sheet .prizes {position:static;gap:16px}
 .loot-sheet .b {width:170px}
 @media (prefers-reduced-motion:reduce) {.map *,.map .sheet {animation-duration:.01s!important;animation-iteration-count:1!important}}

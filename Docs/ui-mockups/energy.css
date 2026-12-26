@@ -21,12 +21,6 @@ html[data-skin] .cur .pill:has(img[src="icons/energy.svg"]) .plus {cursor:pointe
 .refill-heading {font-size:26px;padding:14px 0 11px;text-shadow:0 2px #ffe88c}
 .refill-overlay button {border:3px solid #492439;border-radius:11px;padding:0;cursor:pointer;font:16px/1.2 Bungee,sans-serif;color:white}
 .refill-overlay button:focus-visible {outline:3px solid white;outline-offset:2px}
-.refill-overlay .refill-close {
-  position:absolute;right:-13px;top:-12px;width:45px;height:45px;
-  background:linear-gradient(#ff7973,#ef403e 60%);box-shadow:inset 0 3px #ffa196,inset 0 -5px #bf2436,0 2px #341e31;
-}
-.refill-close::before,.refill-close::after {content:"";position:absolute;width:25px;height:6px;border-radius:5px;left:7px;top:15px;background:white;transform:rotate(45deg)}
-.refill-close::after {transform:rotate(-45deg)}
 .refill-content {background:#fff2cd;border:3px solid #9a5225;border-radius:12px;padding:13px 16px 10px;box-shadow:inset 0 3px #f6d696}
 .refill-wallet,.refill-wallet>div,.refill-prices,.refill-option button {display:flex;align-items:center;justify-content:center}
 .refill-wallet {gap:27px;font-size:19px;letter-spacing:.3px}

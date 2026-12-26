@@ -8,6 +8,8 @@
 .prize span {position:absolute;bottom:-5px;font-size:22px;color:white;-webkit-text-stroke:5px #291831;paint-order:stroke fill;text-shadow:0 3px #291831}
 .prize.gem {background:linear-gradient(145deg,#dcfaff,#71b8ff)}
 .prize.menu-chest {background:linear-gradient(145deg,#ffe0ff,#c593ff)}
+.prize.energy {background:linear-gradient(145deg,#d8fff6,#6fd3ca)}
+.prize.card {background:linear-gradient(145deg,#f3e4ff,#b98bff)}
 .prize.xp {background:linear-gradient(145deg,#d6ffb2,#66d57b)}
 .xp strong {color:#fdfbe9;font:31px Bungee,sans-serif;transform:rotate(-10deg);-webkit-text-stroke:5px #184764;paint-order:stroke fill;text-shadow:0 4px #184764}
 .prize.item {background:linear-gradient(145deg,#d6ffb2,#66d57b)}

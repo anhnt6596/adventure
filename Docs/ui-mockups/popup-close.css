@@ -1,0 +1,10 @@
+/* Every popup's close button: inside the title's band, as far from the top as from the right. */
+.sheet-close.sheet-close,.xbtn.xbtn {
+  position:absolute!important;top:8px;right:8px;left:auto;z-index:3;width:36px!important;height:36px!important;min-width:0;padding:0;box-sizing:border-box;cursor:pointer;font-size:0;
+  border:2px solid #7f252b!important;border-radius:7px!important;background:linear-gradient(#ff7973,#ef403e 60%)!important;
+  box-shadow:inset 0 2px #ffa196,inset 0 -4px #bf2436!important;
+}
+.sheet-close.sheet-close::before,.sheet-close.sheet-close::after,.xbtn.xbtn::before,.xbtn.xbtn::after {
+  content:"";position:absolute;inset:auto;left:5.5px;top:12.5px;width:21px;height:5px;border-radius:3px;background:#fff3f0;transform:rotate(45deg);animation:none;opacity:1;
+}
+.sheet-close.sheet-close::after,.xbtn.xbtn::after {transform:rotate(-45deg)}

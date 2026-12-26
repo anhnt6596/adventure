@@ -36,8 +36,6 @@ async function framed(source,wide=false){                  // wide: the frame as
   got['chapter-stitch']=draw(wrap('0 0 1 1','<circle r="36" fill="none" stroke="#fff1cf" stroke-width="2" stroke-dasharray="4 4"/>'),[-44,-44,88,88],264,264);
   // Four chapters tall, repeating down the sheet.
   got['map-coasts']=draw(wrap('0 0 1 1','<g fill="none" stroke="#8a5228" stroke-linejoin="round" stroke-linecap="round" opacity=".5">'+[-568,0,568].map(y=>'<g transform="translate(0 '+y+')">'+art.isles(0,4)+'</g>').join('')+'</g>'),[0,0,349,568],698,1136);
-  const [x,y]=art.stampAt(0),[u,v]=art.stampAt(1);
-  got['map-course']=draw(wrap('0 0 1 1','<path d="M'+x+' '+y+'H'+(u-60)+'Q'+u+' '+y+' '+u+' '+(y+60)+'V'+(v-60)+'" fill="none" stroke="#a8673a" stroke-width="5" stroke-linecap="round" stroke-dasharray="12 13"/>'),[x,y-4,u-x+4,v-y+4],2*(u-x+4),2*(v-y+4));
   got['map-compass']=draw(wrap('0 0 1 1',art.compass),[-100,-100,200,200],220,220);
   got['menu-ring']=draw(wrap('0 0 1 1','<circle r="127.750" fill="none" stroke="#22213c" stroke-opacity=".94" stroke-width="122.500"/><circle r="67" fill="none" stroke="#2d2c4e" stroke-width="3"/><circle r="190.750" fill="none" stroke="#2d2c4e" stroke-width="3"/>'),[-194,-194,388,388],776,776);
   for(const n in got)got[n]=(await got[n]).toDataURL('image/png');
