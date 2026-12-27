@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 // The picture of a card that puts nothing of its own on the field: a small still life in boxes, built facing the
@@ -184,6 +186,73 @@ public static class CardEmblem
             Box(stage, center + new Vector3(-i * 0.09f, radius, 0f), new Vector3(0.08f, 0.045f, 0.045f), color);
     }
 
+    // The lucky wheel as it stands on the home island (island.js, landmark 'wheel'), its numbers and colours, a fifth as big; its face to the camera.
+    public static void LuckyWheel(Transform stage)
+    {
+        Color red = Hex(0xf45434), gold = Hex(0xffbc32), blue = Hex(0x267cea), cream = Hex(0xffedc0), navy = Hex(0x203f74), wood = Hex(0x98502d);
+        const float up = 3.35f;
+        var whole = Pivot(stage, Vector3.zero, Vector3.zero);
+        whole.localScale = Vector3.one * .2f;
+
+        var stand = new BlockMesh("Wheel stand");
+        stand.Add(new Vector3(0f, .2f, 0f), new Vector3(4.7f, .4f, 2.15f), Quaternion.identity, wood);
+        stand.Add(new Vector3(0f, 2f, .56f), new Vector3(.77f, 3.2f, .5f), Quaternion.identity, red);
+        stand.Apply();
+        Show(whole, stand.Mesh);
+
+        var disc = Pivot(whole, new Vector3(0f, up, 0f), Vector3.zero);
+        disc.gameObject.AddComponent<LuckyDisc>();
+        var points = new List<Vector3>();
+        var normals = new List<Vector3>();
+        var colors = new List<Color>();
+        var triangles = new List<int>();
+        void Quad(Color color, Vector3 normal, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+        {
+            int first = points.Count;
+            points.AddRange(new[] { a, b, c, d });
+            bool turned = Vector3.Dot(Vector3.Cross(b - a, c - a), normal) < 0f;   // clockwise from outside, as Unity draws them
+            for (int i = 0; i < 4; i++) { normals.Add(normal); colors.Add(color); }
+            foreach (int i in turned ? new[] { 0, 2, 1, 0, 3, 2 } : new[] { 0, 1, 2, 0, 2, 3 }) triangles.Add(first + i);
+        }
+        const int parts = 16;
+        const float hub = .32f, face = 2.34f, rim = 2.72f, thin = .195f, thick = .29f;
+        for (int i = 0; i < parts; i++)
+        {
+            float from = i * 2f * Mathf.PI / parts, to = (i + 1) * 2f * Mathf.PI / parts, half = (from + to) / 2f;
+            Vector3 At(float angle, float radius, float z) => new Vector3(Mathf.Sin(angle) * radius, Mathf.Cos(angle) * radius, z);
+            var color = (i % 4) switch { 0 => red, 1 => gold, 2 => blue, _ => cream };
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Vector3 ahead = Vector3.forward * side;
+                Quad(color, ahead, At(from, hub, side * thin), At(from, face, side * thin), At(to, face, side * thin), At(to, hub, side * thin));
+                Quad(gold, ahead, At(from, face, side * thick), At(from, rim, side * thick), At(to, rim, side * thick), At(to, face, side * thick));
+                Quad(gold, -At(half, 1f, 0f), At(from, face, side * thin), At(from, face, side * thick), At(to, face, side * thick), At(to, face, side * thin));
+            }
+            Quad(gold, At(half, 1f, 0f), At(from, rim, -thick), At(from, rim, thick), At(to, rim, thick), At(to, rim, -thick));
+        }
+        var ring = new Mesh { name = "Wheel" };
+        ring.SetVertices(points);
+        ring.SetNormals(normals);
+        ring.SetColors(colors);
+        ring.SetTriangles(triangles, 0);
+        FlatMesh.Weld(ring);
+        Show(disc, ring);
+        var middle = new BlockMesh("Wheel hub");
+        middle.Add(Vector3.zero, new Vector3(1.16f, 1.16f, .84f), Quaternion.Euler(0f, 0f, 45f), navy);
+        middle.Add(new Vector3(0f, 0f, -.54f), new Vector3(.72f, .72f, .28f), Quaternion.identity, gold);
+        middle.Apply();
+        Show(disc, middle.Mesh);
+
+        static Color Hex(int rgb) => ((Color)new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255)).linear;
+        static void Show(Transform on, Mesh mesh)
+        {
+            var part = Pivot(on, Vector3.zero, Vector3.zero).gameObject;
+            part.AddComponent<MeshFilter>().sharedMesh = mesh;
+            part.AddComponent<MeshRenderer>().sharedMaterial = AssetService.Get<Material>("Look/FigureNoShadows");
+            part.AddComponent<OwnMesh>();
+        }
+    }
+
     // One coin: a rounded gold disc in boxes, a lighter face on top, a mark struck in it.
     static void Coin(Transform parent, Vector3 at, Vector3 euler)
     {
@@ -208,4 +277,29 @@ public static class CardEmblem
     static void Box(Transform parent, Vector3 center, Vector3 size, Color color, Vector3 euler = default,
                     bool shadow = false) =>
         BlockFigure.Cube(parent, center, size, color, euler, shadow);
+}
+
+// The part of the lucky wheel that turns: off fast, and running down.
+public sealed class LuckyDisc : MonoBehaviour
+{
+    const float Seconds = 2.8f, Turns = 4f;
+
+    public IEnumerator Spin()
+    {
+        float from = transform.localEulerAngles.z, far = -360f * Turns - Random.Range(0f, 360f);
+        for (float t = 0f; t < Seconds; t += Time.unscaledDeltaTime)
+        {
+            transform.localRotation = Quaternion.Euler(0f, 0f, from + far * (1f - Mathf.Pow(1f - t / Seconds, 3f)));
+            yield return null;
+        }
+    }
+}
+
+// A mesh made for this one alone goes with it.
+public sealed class OwnMesh : MonoBehaviour
+{
+    void OnDestroy()
+    {
+        if (TryGetComponent(out MeshFilter filter)) Destroy(filter.sharedMesh);
+    }
 }

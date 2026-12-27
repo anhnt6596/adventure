@@ -319,9 +319,9 @@ Mockup: `ui-mockups/wheel.html`. A full-screen page in the shared frame. One thi
 hang upright and swing as it gathers speed and stops; a bone at the top is the pointer, knocked by the bulbs on the rim.
 Later the wheel moves to one side, to make room for a picture or other things.
 
-- **Prizes**: gems 50, 100, 150, 250; shards of a card of one, two and three stars; energy 10; two of a random tier-1 item, one random tier-2 item. No coins, no chests. A random item's tile is a "?" in its
+- **Prizes**: gems, card shards, energy and random items, by the colour of the wheel's card ([GAME.md](GAME.md#vòng-quay-may-mắn)). No coins, no chests. A shard tile shows the card's stars, with the number before them when there are several. A random item's tile is a "?" in its
   tier's colour, and what it is shows when it is won; no tier is given that no open stage drops yet.
-- **The button** is the wheel's heart: first the free spin, then the video icon and the ad spins left (see Daily turns), then when they come back. A turn is spent only after a completed ad.
+- **The button** is the wheel's heart: first the free spin (with how many are left, when there are two a day), then the video icon and the ad spins left (see Daily turns), then when they come back. A turn is spent only after a completed ad.
 - **Thrown by hand** too, with the free turn. Without one the wheel only gives a little and comes back.
 - **The prize** is settled and saved as the turn is spent; the wheel only shows it. The tile won jumps to the middle, stays a moment (a tap hurries it), then flies to where it is kept, and only then the number there changes. No result popup and no Claim.
 - Keep the odds internal: no odds button, no percentages.
@@ -422,11 +422,10 @@ depends on the card. Skill effects and combat are outside this HTML preview.
 ## Choosing admirals
 
 Battle in the lobby opens the furthest stage's popup; Battle in a stage's popup goes into the battle. There is no deck to
-pick: the troops are chosen while drawing up. Only the admirals are chosen, in a popup opened from the stage's popup.
+pick: the troops are chosen while drawing up. Only the admiral is chosen, one for a battle, in two places:
 
-- One to three different admirals, all equal. The three seats stand in a row, and those staying home in a row under them that scrolls sideways.
-- Tap one at home to seat it. With every seat taken, tap the seat it is to take; tapping it again cancels.
-- Tap one seated to send it home. The last one stays.
+- His card's own page: a button beside LEVEL UP. On the one chosen it is grey and says so.
+- A popup opened from the stage's popup: the one chosen on top, those staying home in a row under him that scrolls sideways. Tap one of them and he goes instead.
 - Every change is kept at once.
 
 ## Cards page (deck list)
@@ -437,7 +436,7 @@ Mockup: `ui-mockups/deck.html`.
 - **One scrolling list** with room for controls on the left. The right margin keeps
   the list clear of the back button; the list runs down to the bottom edge. No frame or border around it.
 - **Two sections** with left-aligned headings followed by a small diamond and a thin horizontal rule. Keep the headings flat, without a button frame or totals.
-  - **Admirals** (Đô đốc) in their own row at the top, on a slightly darker band.
+  - **Admirals** (Đô đốc) in their own row at the top, on a slightly darker band, the chosen one always first.
   - **Cards** (Thẻ bài) below.
 - Grid view fits six cards per row. List view fits two per row. Use a square portrait with a colored rim,
   grade code or lock on the bottom right. Place the name, level,
@@ -448,7 +447,7 @@ Mockup: `ui-mockups/deck.html`.
   A gold padlock icon (`icons/lock.svg`) sits in the middle, in color over the greyed picture.
 - **Default order** in both sections: owned cards by rank, then color (sub-step counts: B1 above B), then level,
   highest first. Locked cards follow, the one with the fewest shards still missing first.
-- No "in use" mark on Admirals (decks may hold up to 3 Admirals).
+- The admiral chosen for battle wears a green tag on the top edge of his card.
 - Left controls show the default order and grid/list buttons. No filter.
   Keep the selected layout highlighted in gold and remember the selection on return.
 - The list scrolls by drag with momentum, like a finger swipe.
@@ -473,7 +472,8 @@ The HTML previews are the visual reference for all five states.
   battlefield, with the admiral still in view above it.
 - Defeat shows earned rewards and one recommended card with its portrait, name and action. Equip and
   Promote open Gear. Level Up and Rank Up open Level. Opening the popup never spends resources or
-  changes the card. Back returns to the same defeat screen. Both results offer Back and Replay in the
+  changes the card. Back returns to the same defeat screen. For a chest it shows the chest instead, and leads home: a chest
+  won and not opened opens at once, else the chest shop. Both results offer Back and Replay in the
   same positions, with identical energy checks. A defeat costs no energy.
 
 ## Card detail
@@ -516,7 +516,7 @@ Mockup: `ui-mockups/card-detail.html`. Decided. Opened by tapping a card.
     and a few words with no numbers of damage or time ("Commander skill: summons 2 hounds"); what a color unlocks
     (blue: 3 hounds) has its line too, and until then the line says which color it needs. A card that is no troop has what it does under the stats.
     No next level, no "+gain" numbers. This part scrolls when too long; the LEVEL UP button (Dog Coin price) stays
-    at the bottom, not full width, the only button there.
+    at the bottom, not full width, the only button there; on an admiral's page the button to choose him stands beside it.
   - **At the player's level**: the button turns grey but stays tappable; a tap shows a bubble "Card level can't
     exceed player level". "Max level" is only for the game's real cap.
   - **Gear tab**: 4 item slots, the item icon filling the slot. An item not yet in: the slot is

@@ -87,7 +87,11 @@ function setBar(g, a, b) {
 const AtlasCells = { bucketSide: [0, 0], bucketFront: [1, 0], bucketBack: [2, 0], bucketTop: [3, 0],
                      lidFace: [0, 1], lidEdge: [1, 1], crateSide: [2, 1], crateTop: [3, 1],
                      suitHips: [4, 0, 3, 1], suitPatch: [7, 0], suitChest: [4, 1, 2, 1], basketSide: [6, 1], basketTop: [7, 1],
-                     auntFace: [0, 2], auntHair: [1, 2], auntFur: [2, 2], auntLips: [3, 2], auntPale: [4, 2], suitSide: [5, 2, 2, 1] };
+                     auntFace: [0, 2], auntHair: [1, 2], auntFur: [2, 2], auntLips: [3, 2], auntPale: [4, 2], suitSide: [5, 2, 2, 1],
+                     pupFace: [0, 3, 2, 2], pupSide: [2, 3, 2, 2], pupTop: [4, 3], pupBack: [5, 3], pupChest: [6, 3], pupFlank: [7, 3],
+                     pupRump: [4, 4], pupFur: [5, 4],
+                     munFace: [0, 5, 2, 2], munSide: [2, 5, 2, 2], munChest: [4, 5, 2, 2], munVest: [6, 5], munFur: [7, 5],
+                     whalerKnit: [6, 6], whalerWool: [7, 6] };
 const AtlasSize = 256, AtlasCell = 32;
 const srgbHex = c => '#' + c.map(v => Math.round(255 * Math.min(1, v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055))
   .toString(16).padStart(2, '0')).join('');
@@ -112,7 +116,57 @@ function paintPropsAtlas() {
   cell('crateSide', r => { r(WoodMid, 0, 0, C, C); for (const y of [10, 20]) r(WoodDark, 0, y, C, 1); r(WoodDark, 0, 0, C, 3); r(WoodDark, 0, 0, 2, C); r(WoodDark, C - 2, 0, 2, C); });
   cell('crateTop', r => { r(WoodDark, 0, 0, C, C); for (const x of [8, 16, 24]) r([0.22, 0.13, 0.07], x, 0, 1, C); });
   paintAunt(cell);
+  paintPuppy(cell);
+  paintMun(cell);
+  paintWhaler(cell);
   return cv;
+}
+// The village puppy's (PuppyDog.cs): black with a cow's white patches, their edges in steps as everything here is blocks. On its
+// face a blaze, a patch round one eye, and the amber round both.
+function paintPuppy(cell) {
+  const C = AtlasCell, Black = [0.05, 0.045, 0.06], White = [0.93, 0.9, 0.83], Amber = [0.6, 0.27, 0.04];
+  const coat = (name, w, patches, eyes = []) => cell(name, r => {
+    r(Black, 0, 0, w, w);
+    for (const p of patches) r(White, ...p);
+    for (const p of eyes) r(Amber, ...p);
+  });
+  coat('pupFace', C * 2, [[28, 0, 8, 34], [24, 24, 16, 16], [16, 36, 32, 28], [12, 44, 40, 20], [36, 16, 20, 24], [40, 12, 12, 32]], [[10, 25, 14, 20], [40, 25, 14, 20]]);
+  coat('pupSide', C * 2, [[32, 20, 24, 24], [28, 28, 32, 12], [36, 44, 12, 8]]);
+  coat('pupTop', C, [[14, 16, 4, 16], [3, 4, 12, 8], [6, 2, 6, 12]]);
+  coat('pupBack', C, [[14, 6, 12, 14], [10, 10, 20, 6]]);
+  coat('pupChest', C, [[8, 4, 16, 28], [6, 10, 20, 18]]);
+  coat('pupFlank', C, [[8, 8, 14, 14], [12, 4, 12, 14]]);
+  coat('pupRump', C, [[2, 14, 12, 12], [6, 10, 12, 10]]);
+  coat('pupFur', C, []);
+}
+// Lord Mun's (MunCat.cs): one eye and a patch, its string aslant under his head cloth; his chest bare in an open vest.
+function paintMun(cell) {
+  const C = AtlasCell, W = C * 2, Fur = [0.03, 0.025, 0.045], Light = [0.1, 0.085, 0.13], Vest = [0.06, 0.035, 0.12], Edge = [0.2, 0.03, 0.5];
+  const Amber = [1, 0.6, 0.02], Ink = [0.004, 0.004, 0.006], Leather = [0.2, 0.07, 0.022], Cream = [0.93, 0.86, 0.7];
+  cell('munFace', r => {
+    r(Fur, 0, 0, W, W);
+    for (let x = 30; x < W; x++) r(Leather, x, Math.round(x < 46 ? 28 - (46 - x) : 28 + (x - 46) * 0.55) - 2, 1, 5);   // aslant, clear of the good eye
+    r(Leather, 37, 20, 18, 17); r(Leather, 40, 37, 12, 4);
+    r(Amber, 10, 21, 17, 18); r(Ink, 17, 21, 5, 18); r(Cream, 12, 23, 4, 4);
+    for (let i = 0; i < 6; i++) r(Ink, 7 + i * 4, 15 + i, 5, 6);   // a brow come down on it
+  });
+  cell('munSide', r => { r(Fur, 0, 0, W, W); for (let x = 0; x < W; x++) r(Leather, x, Math.round(38 - x * 0.45) - 2, 1, 4); });   // on up to the back, under the cloth
+  cell('munChest', r => {
+    r(Vest, 0, 0, W, W); r(Edge, 13, 0, 38, W); r(Fur, 17, 0, 30, W);
+    r(Light, 24, 12, 16, 10); r(Light, 27, 22, 10, 8); r(Light, 30, 30, 4, 6);   // the tuft on it
+  });
+  cell('munVest', r => r(Vest, 0, 0, C, C));
+  cell('munFur', r => r(Fur, 0, 0, C, C));
+}
+// The whale hunter's (WhaleCat.cs): his jersey, a band of waves knitted into it.
+function paintWhaler(cell) {
+  const C = AtlasCell, Wool = [0.02, 0.085, 0.27], Cream = [0.9, 0.83, 0.68];
+  cell('whalerKnit', r => {
+    r(Wool, 0, 0, C, C);
+    r(Cream, 0, 8, C, 2); r(Cream, 0, 21, C, 2);
+    for (let x = 0; x < C; x += 8) { r(Cream, x, 16, 2, 3); r(Cream, x + 2, 14, 2, 3); r(Cream, x + 4, 12, 2, 3); r(Cream, x + 6, 14, 2, 3); }
+  });
+  cell('whalerWool', r => r(Wool, 0, 0, C, C));
 }
 // The market auntie's (HagglerDog.cs): her suit of loud flowered linen, her basket and face. In the cloth a few blooms are big
 // enough to be made out from the battle's camera; the rest crowd in between.

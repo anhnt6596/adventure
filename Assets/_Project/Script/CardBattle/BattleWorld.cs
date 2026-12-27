@@ -301,9 +301,11 @@ public class BattleWorld
     public FormationGrid DeckFormation => Field.Deck;
 
     // The enemy stands on its own end of the bridge and on the shore behind it, from the moment the island is seen.
-    public void DrawUpEnemy(FormationSpot[] spots)
+    // Returns the last of them.
+    public Troop DrawUpEnemy(FormationSpot[] spots)
     {
         var ground = Field.Enemy;
+        Troop last = null;
         foreach (var spot in spots)
         {
             Vector3 at = ground.At(spot.row, spot.column);
@@ -313,8 +315,9 @@ public class BattleWorld
                 continue;
             }
             var def = TroopById(spot.id);
-            SpawnTroop(def.displayName, at, def.stats, EnemyTeam, TroopRole.Offensive);
+            last = SpawnTroop(def.displayName, at, def.stats, EnemyTeam, TroopRole.Offensive, spot.level);
         }
+        return last;
     }
 
     // The middle of the bridge the two sides meet on; without one, midway between the bases.
@@ -681,7 +684,7 @@ public class BattleWorld
     // An admiral's strike played on a tap: at the enemy troops' thickest spot, the one whose burst would catch the most
     // of them (nearest the player's base among equals); at the enemy's base when none is out. It takes a while to land, so
     // the spot is where they will be by then, not where they are.
-    public void StrikeCrowd(CardDef card)
+    public void StrikeCrowd(CardDef card, bool filmed = true)
     {
         float reach = card.artillery.radius * Tile;
         Vector3 best = EnemyBasePosition;
@@ -704,11 +707,44 @@ public class BattleWorld
             if (caught < most || caught == most && home >= nearest) continue;
             (best, most, nearest) = (at, caught, home);
         }
-        Strike(card, best);
+        Strike(card, best, filmed);
     }
 
     IceRain _frost;
     HoundPack _hounds;
+
+    // The player's admiral, down among his troops for a duel (LevelDef); null while he sits aboard, and once he has fallen.
+    public Troop Champion { get; private set; }
+    // ...his figure, there after his fall too.
+    public BlockFigure ChampionFigure { get; private set; }
+
+    // His skill is cast from there on from where he stands. He walked up to the spot: no puff of smoke.
+    public Troop CallChampion(CardDef card, Vector3 at)
+    {
+        var stats = Leveled(card, card.troop);
+        stats.skill = card.troopSkill;   // an admiral has his skill from the first, whatever his color
+        _championCard = card;
+        Champion = SpawnTroop(card.displayName, at, stats, Teams.Player, TroopRole.Offensive);
+        ChampionFigure = Champion.Figure;
+        Gate(out Vector3 gate, out _, out Vector3 across);
+        SetLane(Champion, at, gate, across);
+        if (ChampionFigure.Moves is AdmiralOnFoot foot && card.kind == CardKind.DragonPalm) _caster = DragonPalmVisual.OnFoot(foot, _root);
+        return Champion;
+    }
+
+    CardDef _championCard;
+
+    // The Guild Master on his feet casts his palm where his foes are thickest, the camera staying where it is. False while the last one is on its way.
+    public bool ChampionPalms()
+    {
+        if (_caster == null || _caster.Casting) return false;
+        StrikeCrowd(_championCard, filmed: false);
+        return true;
+    }
+
+    // Whoever casts the Dragon Palm; null when he is not here.
+    DragonPalmVisual GuildMaster => _caster != null ? _caster : _caster = DragonPalm.Seated(Ship);
+    DragonPalmVisual _caster;
 
     CardDef AdmiralWith(CardKind skill) =>
         System.Array.Find(_config.deck, c => c != null && c.kind == CardKind.Admiral && c.skill == skill);
@@ -720,6 +756,9 @@ public class BattleWorld
         var follow = SkillCamera?.Invoke(null);
         return card.kind == CardKind.IceRain ? _frost != null && _frost.Cast(follow) : _hounds != null && _hounds.Cast(follow);
     }
+
+    // An admiral's skill is under way: what it does may still decide the battle.
+    public bool Casting => _caster != null && _caster.Casting || _frost != null && _frost.Casting || _hounds != null && _hounds.Casting;
 
     // A wind card: it blows from the player's base toward the enemy's for its seconds.
     public void Blow(CardDef card)
@@ -808,24 +847,27 @@ public class BattleWorld
         }
     }
     int _enemyColor;
-    readonly Dictionary<TroopStats, TroopStats> _grown = new Dictionary<TroopStats, TroopStats>();   // by its level-1 stats
+    readonly Dictionary<(TroopStats plain, int level), TroopStats> _grown = new Dictionary<(TroopStats plain, int level), TroopStats>();   // by its level-1 stats and its level
 
     // An enemy troop's stats at that level and color, the same object every time.
-    TroopStats AtEnemyLevel(TroopStats plain)
+    TroopStats AtEnemyLevel(TroopStats plain, int level)
     {
-        if (_grown.TryGetValue(plain, out var grown)) return grown;
+        if (_grown.TryGetValue((plain, level), out var grown)) return grown;
         var open = plain.Opened(_enemyColor, _config.skillGrade);
-        if (_enemyLevel == 1) return _grown[plain] = open;
-        float factor = Mathf.Pow(1f + _config.enemyLevelStats, _enemyLevel - 1);
+        if (level == 1) return _grown[(plain, level)] = open;
+        float factor = Mathf.Pow(1f + _config.enemyLevelStats, level - 1);
         grown = open.Scaled(factor);
         grown.deathBlast *= factor;
-        return _grown[plain] = grown;
+        return _grown[(plain, level)] = grown;
     }
 
-    public Troop SpawnTroop(string name, Vector3 at, TroopStats stats, int team, TroopRole role)
+    // level: an enemy's own; 0 for EnemyLevel.
+    public Troop SpawnTroop(string name, Vector3 at, TroopStats stats, int team, TroopRole role, int level = 0)
     {
-        if (team == EnemyTeam) stats = AtEnemyLevel(stats);
+        if (level <= 0) level = EnemyLevel;
+        if (team == EnemyTeam) stats = AtEnemyLevel(stats, level);
         var troop = Troop.Spawn(name, at, stats, team, role, this, _root);
+        if (team == EnemyTeam) troop.EnemyLevel = level;
         if (team == EnemyTeam)
         {
             _enemiesUp++;
@@ -899,7 +941,8 @@ public class BattleWorld
     }
 
     // How much stronger what a card fields is: its level's, times its stars'.
-    public float Boost(CardDef card) => card.StatsAt(LevelOf(card)) * (1f + (Gear != null ? Gear(card).stars : 0f));
+    public float Boost(CardDef card) => card.StatsAt(LevelOf(card)) * StarBoost(card);
+    public float StarBoost(CardDef card) => 1f + (Gear != null ? Gear(card).stars : 0f);
 
     // A card's troops as they go out: scaled to its level and its gear, tougher and harder on buildings for its
     // colors. They look the same at every level, star and color.
@@ -917,6 +960,7 @@ public class BattleWorld
         var (_, gear, color) = Gear != null ? Gear(card) : default;
         var leveled = stats.Scaled(Boost(card));
         leveled.Wear(gear);
+        leveled.Follow(Team);
         leveled.armor += card.ColorPerk(color, PerkKind.Armor) + (ArmorUp.TryGetValue(card.id, out float up) ? up : 0f);
         leveled.structureDamage *= 1f + card.ColorPerk(color, PerkKind.StructureDamage);
         return leveled;
@@ -928,6 +972,12 @@ public class BattleWorld
     // The camera that goes with a skill's cast, if it is to follow this one, given where the skill lands when it was
     // aimed.
     public System.Func<Vector3?, Camera> SkillCamera { get; set; }
+
+    // What the player's admirals give all of their troops.
+    public TeamGain Team { get; set; }
+
+    // Day or night, for the whole battle: some troops' passives go by it.
+    public BattleHour Hour { get; set; }
 
     // Armor the passive cards add to troop cards' troops, by card id.
     public IReadOnlyDictionary<string, float> ArmorUp { get; set; } = new Dictionary<string, float>();
@@ -1578,18 +1628,23 @@ public class BattleWorld
 
     // Seconds from the play to the blow.
     float StrikeDelay(CardDef card, Vector3 at) =>
-        (card.kind == CardKind.DragonPalm ? DragonPalm.Delay(Ship, at) : null) ?? card.artillery.fallTime;
+        card.kind == CardKind.DragonPalm && GuildMaster is DragonPalmVisual master ? master.Delay(at) : card.artillery.fallTime;
 
-    public void Strike(CardDef card, Vector3 at)
+    // filmed: with the skill's own camera, if the player has it on.
+    public void Strike(CardDef card, Vector3 at, bool filmed = true)
     {
         int color = Gear != null ? Gear(card).color : 0;
         int shrapnel = Mathf.RoundToInt(card.ColorPerk(color, PerkKind.Shrapnel));
-        // The Guild Master casts from his chair, his colors breaking the dragon into small ones as they break a shell
+        float scale = card.kind == CardKind.DragonPalm ? Raised(card, card.troop).damage : Boost(card);
+        // The Guild Master casts from his chair, or on foot once he has left it, his colors breaking the dragon into small ones as they break a shell
         // into shrapnel; on a map without the ship there is nobody to, and the shell falls.
-        if (card.kind == CardKind.DragonPalm && DragonPalm.Cast(Ship, at, card.artillery, shrapnel, Boost(card), Teams.Player, _root,
-                SkillCamera?.Invoke(at)))
+        if (card.kind == CardKind.DragonPalm && GuildMaster is DragonPalmVisual master && DragonPalm.Cast(master, at, card.artillery, shrapnel, scale, Teams.Player, _root,
+                filmed ? SkillCamera?.Invoke(at) : null))
+        {
+            if (Champion != null) Champion.Perform(at);
             return;
-        Artillery.Fire(at, card.artillery, Boost(card), shrapnel, card.ColorPerk(color, PerkKind.Smoke), Teams.Player, _root);
+        }
+        Artillery.Fire(at, card.artillery, scale, shrapnel, card.ColorPerk(color, PerkKind.Smoke), Teams.Player, _root);
     }
 
     // A shooter card's dog, planted where it was dropped. It stands in the way rather than blocking the road: the

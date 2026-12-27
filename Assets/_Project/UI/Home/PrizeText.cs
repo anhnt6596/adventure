@@ -13,6 +13,7 @@ public static class PrizeText
             case PrizeKind.Gems: return L.Text("prep.gems");
             case PrizeKind.Chest: return ChestName(config, prize.chest);
             case PrizeKind.Energy: return L.Text("reward.energy");
+            case PrizeKind.Xp: return L.Text("prep.xp");
             case PrizeKind.Item:
                 return PrizeIcon.ItemOf(prize, config, card) is ItemDef item ? CardFace.ItemName(item.id, item.displayName) : L.Text("prep.randomItem");
         }

@@ -11,6 +11,7 @@ Shader "Game/Figure"
         _Metallic ("Metallic", Range(0, 1)) = 0
         _SideColor ("Side colour", Color) = (1, 1, 1, 1)
         _Flash ("Flash", Range(0, 1)) = 0
+        _Hit ("Just hit", Range(0, 1)) = 0
         _FlashColor ("Flash colour", Color) = (1, 1, 1, 1)
         _Fade ("Fade", Range(0, 1)) = 1
     }
@@ -27,6 +28,7 @@ Shader "Game/Figure"
             half _Metallic;
             half4 _SideColor;
             half _Flash;
+            half _Hit;
             half4 _FlashColor;
             half _Fade;
         CBUFFER_END
@@ -48,6 +50,7 @@ Shader "Game/Figure"
 
         #define GAME_SMOOTHNESS _Smoothness
         #define GAME_METALLIC _Metallic
+        #define GAME_HIT _Hit
         #include "GameLitPasses.hlsl"
         ENDHLSL
 

@@ -17,7 +17,7 @@ public static class StageRewards
         }
         Give(new Prize { kind = PrizeKind.DogCoin, amount = first ? config.FirstWinCoins(level) : config.winDogCoins });
         if (first) Give(new Prize { kind = PrizeKind.Gems, amount = config.firstWinGems });
-        int xp = first ? config.firstWinXp : config.winXp;
+        int xp = first ? config.FirstWinXp(level) : cards.BattleXp(level);
         if (xp > 0) slots.Add(RewardSlot.Xp(xp));
 
         CardDef Card(string id) => Array.Find(config.deck, c => c != null && c.id == id);

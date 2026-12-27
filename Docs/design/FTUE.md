@@ -42,7 +42,7 @@ Tàu đã có người chỉ huy. Khi hoa tiêu hỏi “Đô đốc ơi, giờ 
 - Nút skill Đô đốc chưa hiện từ đầu trận. Con mèo đứng trước ngã xuống, ba con sau vừa tới gần mà chưa kịp đánh thì trận đứng lại, bong bóng "!" bật lên trên đầu Cún Phang Xương rồi nó kêu cứu, Đô đốc đáp một câu theo tính cách của mình, rồi nút skill trượt từ mép phải màn hình vào và hướng dẫn chỉ vào nó.
 - Một kịch bản chung cho cả 3 Đô đốc: chỉ dạy bấm skill. Cả 3 skill đều được thiết kế để dùng được ngay lúc tutorial chỉ tới.
 - Trong trận này chưởng luôn tự ngắm và trúng đám mèo, không kéo để ngắm được.
-- Hạ hết mèo thì camera đứng yên một nhịp nhìn quân thắng, rồi UI chiến thắng.
+- Hạ hết mèo thì đứng yên một nhịp nhìn quân thắng, rồi camera chạy tới căn cứ mèo xem nó nổ sập, xong chuyển sang Đô đốc trên tàu nói một câu "về thôi" theo tính cách. Chạm màn hình là sang đoạn về đảo. Không có UI chiến thắng, không có quà.
 - Thua thì quay lại ngay lúc bắt đầu xếp quân, đánh lại từ đầu, không hiện UI thua.
 
 ### 4. Về đảo
@@ -67,23 +67,30 @@ Tàu đã có người chỉ huy. Khi hoa tiêu hỏi “Đô đốc ơi, giờ 
 
 ### 7. Mở khóa thẻ đầu tiên
 
-- Ngay ở màn hình thắng của màn 2, quà rơi xong (và đóng xong báo lên cấp nếu có) thì hướng dẫn bấm **Trở về**. Lần này về thẳng đảo, không qua bản đồ.
+- Ngay ở màn hình thắng của màn 2, quà rơi xong (và đóng xong báo lên cấp nếu có) thì hướng dẫn bấm **Trở về**.
 - Trên đảo, hướng dẫn bấm nút menu, vào chỗ thẻ bài trong menu, rồi bấm Mở khóa trên thẻ Cún Ăn Vặt.
 - UI chúc mừng unlock thẻ mới. Thẻ mới tự vào deck.
 - Chúc mừng xong, hướng dẫn bấm quay lại, rồi bấm **Đánh**, vào thẳng màn 3.
 
-### 8. Tới màn 5
+### 8. Lắp đồ và lên màu lần đầu
+
+- Bốn màn đầu cho đủ bộ đồ đầu tiên của **Cún Phang Xương**. Thắng màn 4 mà nó chưa lên màu thì màn hình thắng hướng dẫn bấm **Trở về**.
+- Trên đảo, hướng dẫn mở menu, vào chỗ thẻ bài, bấm Cún Phang Xương, mở phần Trang bị, lắp từng món rồi bấm **Thăng bậc**. Nó lên Xanh lá và mở kĩ năng.
+- Thiếu món nào, kể cả do đã lắp cho con khác, thì game bỏ thẳng món đó vào kho đồ.
+- Chúc mừng xong, hướng dẫn bấm quay lại, rồi bấm **Đánh**, vào thẳng màn 5.
+
+### 9. Tới màn 5
 
 - Một số màn rơi mảnh của một thẻ 1★ riêng, để người chơi cày dần ([PROGRESSION.md](PROGRESSION.md#mở-khóa-và-phần-thưởng)).
-- Màn 4 giới thiệu trận hai hiệp ([BATTLE.md](BATTLE.md#dàn-trận)).
+- Màn 4 địch lên Xanh lá, có kĩ năng.
 
-### 9. Màn 6 tới màn 9
+### 10. Màn 6 tới màn 9
 
 Địch và truyện từng màn: [LEVELS.md](LEVELS.md#chapter-1-bến-cá).
 
-- Màn 7 địch lên Xanh lá, ra mắt **Mèo Khiên Thép** ở hiệp hai, một con đứng trước che cho nỏ.
+- Màn 7 giới thiệu trận hai hiệp ([BATTLE.md](BATTLE.md#dàn-trận)), ra mắt **Mèo Khiên Thép** ở hiệp hai, một con đứng trước che cho nỏ.
 - Màn 8 có hai Mèo Khiên Thép, đánh thường rất lâu mới hạ được.
-- Từ màn 4 trở đi, trận nào cũng đánh hai hiệp.
+- Từ màn 7 trở đi, trận nào cũng đánh hai hiệp.
 
 ## Trigger
 
@@ -112,7 +119,7 @@ Tính năng cứng, luôn chạy mỗi lần thua, không chỉ lần đầu.
   - Đã lắp đủ đồ mà chưa lên màu.
   - Đủ mảnh mà chưa nâng sao (xem [PROGRESSION.md](PROGRESSION.md)).
   - Có thẻ mới đủ điều kiện mở khóa, đủ nguyên liệu ghép đồ, bộ bài còn ô trống.
-  - Không gợi ý mở hay mua rương.
+  - Có rương được tặng mà chưa mở, hoặc đủ tiền mở rương ở tiệm (chỉ khi không còn gì khác để làm).
 - Có điểm nâng cấp thì hiện nút dẫn tới đó, không có mũi tên chỉ vào. Không ép bấm.
 - Bấm theo thì tới màn nâng cấp, ở đó mũi tên chỉ vào đúng nút (nâng level, lắp đồ, nâng sao). Không ép bấm. Làm xong thì mũi tên tắt.
 - Các loại điểm nâng cấp có độ ưu tiên riêng để chọn cái nào.

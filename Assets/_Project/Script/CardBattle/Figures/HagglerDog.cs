@@ -69,9 +69,6 @@ sealed class HagglerDog : KeyedMoves
         }, (0.36f, null));
     }
 
-    // A painted box: its sides, front and back, top, and its bottom if that is ever seen.
-    static BlockFigure.AtlasFaces Around(string sides, string front, string back, string top, string bottom = null) =>
-        new BlockFigure.AtlasFaces { px = sides, nx = sides, pz = front, nz = back, py = top, ny = bottom };
 
     static readonly BlockFigure.AtlasFaces Cloth = Around("suitPatch", "suitPatch", "suitPatch", "suitPatch", "suitPatch");
 

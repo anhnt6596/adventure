@@ -275,6 +275,18 @@ MonoBehaviour:
     m_Key: intro.frost
     m_Metadata:
       m_Items: []
+  - m_Id: 1763442152214528
+    m_Key: intro.home.chief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1763442194157568
+    m_Key: intro.home.bang
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1763442194157569
+    m_Key: intro.home.frost
+    m_Metadata:
+      m_Items: []
   - m_Id: 33189668487168
     m_Key: intro.deploy
     m_Metadata:
@@ -351,6 +363,38 @@ MonoBehaviour:
     m_Key: guide.unlock.back
     m_Metadata:
       m_Items: []
+  - m_Id: 1763442194157570
+    m_Key: guide.outfit.leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1763442194157571
+    m_Key: guide.outfit.menu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1763442194157572
+    m_Key: guide.outfit.card
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1763442194157573
+    m_Key: guide.outfit.other
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1763442194157574
+    m_Key: guide.outfit.gear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1763442194157575
+    m_Key: guide.outfit.equip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1763442194157576
+    m_Key: guide.outfit.promote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1763442194157577
+    m_Key: guide.outfit.back
+    m_Metadata:
+      m_Items: []
   - m_Id: 1582684183760897
     m_Key: guide.unlock.fight
     m_Metadata:
@@ -369,6 +413,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1453752369
     m_Key: cards.level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1768836308176896
+    m_Key: cards.about
     m_Metadata:
       m_Items: []
   - m_Id: 1453752370
@@ -465,6 +513,18 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1453752401
     m_Key: cards.fish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1768836350119936
+    m_Key: cards.wheel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1768836350119937
+    m_Key: cards.freeSpins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1768836350119938
+    m_Key: cards.topGems
     m_Metadata:
       m_Items: []
   - m_Id: 718450186420224
@@ -571,6 +631,14 @@ MonoBehaviour:
     m_Key: cards.info
     m_Metadata:
       m_Items: []
+  - m_Id: 1802602846158849
+    m_Key: cards.choose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846162945
+    m_Key: cards.chosen
+    m_Metadata:
+      m_Items: []
   - m_Id: 1453752418
     m_Key: cards.use
     m_Metadata:
@@ -589,10 +657,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1453752433
     m_Key: card.name.melee
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752434
-    m_Key: card.name.mob
     m_Metadata:
       m_Items: []
   - m_Id: 1453752435
@@ -621,6 +685,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1116892037545984
     m_Key: card.name.haggler
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1774314065006592
+    m_Key: card.name.luckywheel
     m_Metadata:
       m_Items: []
   - m_Id: 758828587450385
@@ -685,10 +753,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1453752446
     m_Key: card.name.garrison
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1453752447
-    m_Key: card.name.mobcamp
     m_Metadata:
       m_Items: []
   - m_Id: 1453752451
@@ -947,16 +1011,8 @@ MonoBehaviour:
     m_Key: admirals.home
     m_Metadata:
       m_Items: []
-  - m_Id: 1206486303805442
-    m_Key: admirals.swap
-    m_Metadata:
-      m_Items: []
   - m_Id: 1206486303805443
     m_Key: admirals.none
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1206486303805444
-    m_Key: admirals.last
     m_Metadata:
       m_Items: []
   - m_Id: 1205040179089419
@@ -1273,10 +1329,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1457946693
     m_Key: hud.unlock
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1457946694
-    m_Key: hud.intro
     m_Metadata:
       m_Items: []
   - m_Id: 1457946696
@@ -1711,16 +1763,20 @@ MonoBehaviour:
     m_Key: hud.tip.unlock
     m_Metadata:
       m_Items: []
+  - m_Id: 322623555141656
+    m_Key: hud.tip.chest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1774314123726848
+    m_Key: hud.tip.shop
+    m_Metadata:
+      m_Items: []
   - m_Id: 322623555141655
     m_Key: hud.tip.deck
     m_Metadata:
       m_Items: []
   - m_Id: 350824989884416
     m_Key: card.story.melee
-    m_Metadata:
-      m_Items: []
-  - m_Id: 350825027633152
-    m_Key: card.story.mob
     m_Metadata:
       m_Items: []
   - m_Id: 350825027633153
@@ -1745,6 +1801,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1116892041740288
     m_Key: card.story.haggler
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1774314136309760
+    m_Key: card.story.luckywheel
     m_Metadata:
       m_Items: []
   - m_Id: 1116892041740289
@@ -1839,10 +1899,6 @@ MonoBehaviour:
     m_Key: card.story.garrison
     m_Metadata:
       m_Items: []
-  - m_Id: 350825027633165
-    m_Key: card.story.mobcamp
-    m_Metadata:
-      m_Items: []
   - m_Id: 350825027633166
     m_Key: card.story.gust
     m_Metadata:
@@ -1871,6 +1927,18 @@ MonoBehaviour:
     m_Key: card.story.wheel
     m_Metadata:
       m_Items: []
+  - m_Id: 1802602791604224
+    m_Key: cards.teamHealth
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846130176
+    m_Key: cards.teamDamage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846130177
+    m_Key: cards.teamMana
+    m_Metadata:
+      m_Items: []
   - m_Id: 361918999461888
     m_Key: cards.commanderSkill
     m_Metadata:
@@ -1893,10 +1961,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 761785643073537
     m_Key: hud.round
-    m_Metadata:
-      m_Items: []
-  - m_Id: 761785643073538
-    m_Key: hud.fallen
     m_Metadata:
       m_Items: []
   - m_Id: 761785643073541
@@ -1929,6 +1993,62 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1576748555735043
     m_Key: speaker.boss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846134273
+    m_Key: speaker.muncat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846138369
+    m_Key: fish9.duel.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846142465
+    m_Key: fish9.duel.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846167041
+    m_Key: fish9.beaten.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846171137
+    m_Key: fish9.beaten.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1768836350119939
+    m_Key: card.name.magician
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1768836371091456
+    m_Key: card.story.magician
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1768836371091457
+    m_Key: magician.line1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1768836371091458
+    m_Key: magician.line2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1768836371091459
+    m_Key: magician.line3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1768836371091460
+    m_Key: magician.line4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1768836371091461
+    m_Key: magician.line5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1768836371091462
+    m_Key: magician.line6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1457946694
+    m_Key: hud.intro
     m_Metadata:
       m_Items: []
   - m_Id: 1576748555735044
@@ -1981,6 +2101,22 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1576748555735058
     m_Key: talk.fish-8.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752434
+    m_Key: card.name.mob
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752447
+    m_Key: card.name.mobcamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633152
+    m_Key: card.story.mob
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350825027633165
+    m_Key: card.story.mobcamp
     m_Metadata:
       m_Items: []
   - m_Id: 1576748555735046
@@ -2161,10 +2297,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 317599034802176
     m_Key: reward.slot
-    m_Metadata:
-      m_Items: []
-  - m_Id: 322623555141656
-    m_Key: hud.tip.chest
     m_Metadata:
       m_Items: []
   - m_Id: 366707279822848

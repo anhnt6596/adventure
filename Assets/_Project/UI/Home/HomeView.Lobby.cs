@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Core.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -142,7 +143,13 @@ public partial class HomeView
         });
     }
 
-    void OpenWheel() { if (_cards != null) _ui.Show<LuckyWheel>().Bind(_cards, _config); }
+    // Shut, it shows its card.
+    void OpenWheel()
+    {
+        if (_cards == null) return;
+        if (_cards.WheelOpen) _ui.Show<LuckyWheel>().Bind(_cards, _config);
+        else if (_cards.WheelCard is CardDef card) _ui.Show<CardPopup>().Bind(card, _cards, _config, new List<CardDef> { card });
+    }
 
     void OpenGoals<T>() where T : GoalsPage
     {

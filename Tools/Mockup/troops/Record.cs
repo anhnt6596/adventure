@@ -36,6 +36,7 @@ static class Record
         public string Name;
         public float Length, Speed, Far;   // Speed: how fast the ground goes by; Far: how far ahead there is something to see
         public int Every = 1;
+        public bool Hall;                  // on the throne of the cats' hall, which the page builds round it
         public bool Once;                  // plays to an end, with nothing to join its start to
         public Vector3? Target;
         public Func<Rig, Action<float>> Start;
@@ -83,6 +84,8 @@ static class Record
         // She keeps to the island and never fights.
         Add("dog", "HagglerDog", "Bà Mặc Cả", "Hậu cần, không ra trận", () => Still(TroopFigure.HagglerDog, ModelScales.Of(TroopFigure.HagglerDog)),
             Idle(), new Clip { Name = "Chạm vào: mặc cả", Length = 4f, Start = r => At(0.15f, () => r.Figure.Cast((_, _) => { })) });
+        // The village's, met on the pier: it does not fight.
+        Add("dog", "Puppy", "Cún Con Bến Tàu", "Trong cảnh về đảo, không ra trận", () => Still(TroopFigure.Puppy, ModelScales.Of(TroopFigure.Puppy)), Idle(), Walk(1.4f));
         Soldier("dog", TroopFigure.BoneDog, "Cún Phang Xương", "Cận chiến", melee);
         Soldier("dog", TroopFigure.ThrowingDog, "Cún Liệng Xương", "Ném xa", ranged);
         Soldier("dog", TroopFigure.GuardDog, "Cún Nện Đất", "Hộ pháp", guardian);
@@ -233,6 +236,10 @@ static class Record
         bang.Start = r => { var fall = go(r); return t => { if (t >= 0.3f && t - Dt < 0.3f) ((FuseCat)r.Actor).Light(); fall(t); ((FuseCat)r.Actor).Burn(); }; };
         Add("cat", "FuseCat", "Mèo Đầu Bom Mới", "Bản nháp · thay Mèo Đầu Bom", () => Acted(new FuseCat(), 0.6f),
             Idle(), Walk(1.2f, "Chạy"), Act("Đánh", "Slap", 1f, reach: 0.6f, times: 2), Hurt(), bang);
+        var loaded = Idle(); loaded.Name = "Đầy mana: móc nằm trong nòng"; loaded.Start = r => At(Dt * 1.5f, () => ((WhaleCat)r.Actor).Ready = true);
+        Add("cat", "WhaleCat", "Mèo Săn Cá Voi", "Bản nháp · móc địch gần nhất kéo về", () => Acted(new WhaleCat(), ModelScales.Of("WhaleCat")),
+            Idle(), Walk(1f), Act("Đánh: phang báng súng", "Butt", 1.4f, reach: 0.65f, times: 2), loaded,
+            Act("Kĩ năng: bắn móc, kéo về", "Harpoon", 2.6f, 2.4f, once: true, prepare: a => ((WhaleCat)a).Line()), Hurt(), Death(null));
         Soldier("cat", TroopFigure.BombCat, "Mèo Đầu Bom", "Chết thì nổ", bomber);
         Soldier("cat", TroopFigure.CrossbowCat, "Mèo Nỏ", "Bắn xa", Stats("\n  - id: CrossbowCat"));
 
@@ -245,6 +252,50 @@ static class Record
             Idle(), Walk(2.4f, "Chạy"), Act("Đánh", "Claw", 0.85f, reach: 0.6f, times: 3),
             full, dodge, Hurt(), Death(null));
 
+        // The first chapter's: he sits on the hall's throne, comes down from it, and fights among the troops.
+        var lord = Stats("\n  - id: MunCat");
+        const float HallSize = 1.146f;   // CatFort.Scale where he sits
+        Action<float> Seated(Rig r, bool leaves)
+        {
+            var moves = (MunCat)r.Figure.Moves;
+            moves.Sit();
+            return t =>
+            {
+                const float Sits = 0.3f;
+                float since = leaves ? Mathf.Max(0f, t - Sits) : 0f;
+                if (since > 0f && since <= Dt * 1.5f) moves.Rise();
+                var (high, ahead) = moves.Down(since, HallSize);
+                r.Figure.transform.localPosition = new Vector3(0f, high, ahead);
+                r.Mover.Velocity = since > 0f && !r.Figure.InBlow ? Vector3.forward * moves.Pace : Vector3.zero;
+            };
+        }
+        (lord.skill.mana, lord.gale, lord.galeThrough) = (0f, Number(Block("MunCat"), "gale"), true);
+        var chief = Moves(lord).ToList();
+        chief.Insert(1, new Clip { Name = "Ngồi ngai", Length = 8f, Every = 2, Hall = true, Start = r => Seated(r, false) });
+        chief.Insert(2, new Clip { Name = "Rời ngai, xuống trận", Length = 6f, Once = true, Hall = true, Start = r => Seated(r, true) });
+        var chop = chief[4].Start;
+        (chief[4].Name, chief[4].Start) = ("Đánh: bổ móc, gió chém 3 ô", r =>
+        {
+            CombatWorld.Instance.Bodies.Remove(_dummy);   // the dogs are there to be hit
+            var row = Dogs(false, (0, 1), (0, 2), (0, 3));
+            var drive = chop(r);
+            return t => { drive(t); foreach (var dog in row) dog.Tick(); };
+        });
+        chief.Insert(5, new Clip
+        {
+            Name = "Kĩ năng: quét bán nguyệt 3 ô", Length = 2.6f, Far = 1.8f, Once = true,
+            Start = r =>
+            {
+                var dogs = Dogs(true, (-1, 1), (0, 1), (1, 1), (-1, 2), (0, 2), (2, 0), (0, 3), (3, 0));
+                var cast = At(0.15f, () => r.Figure.Cast((beat, beats) =>
+                {
+                    foreach (var dog in dogs) if (dog.Turn <= -90f + 180f * (beat + 1) / beats) dog.Hit();
+                }));
+                return t => { cast(t); foreach (var dog in dogs) dog.Tick(); };
+            },
+        });
+        chief[^1].Name = "Hết máu: gục xuống";
+        Add("boss", "MunCat", "Lãnh Chúa Mun", "Trùm chapter 1", () => Troop(TroopFigure.MunCat, lord), chief.ToArray());
         Add("boss", "PersianCat", "Mèo Ba Tư", "Boss ngồi thảm bay", Persian,
             new Clip { Name = "Ngồi thảm", Length = 8f, Every = 2, Start = _ => _ => { } },
             new Clip { Name = "Ném búi lông", Length = 4f, Far = 3f, Target = Vector3.forward * 3f, Start = _ => _ => { } },
@@ -369,6 +420,52 @@ static class Record
     }
 
     // ---------- the troops ----------
+    // A dog of the other side to show a blow on: thrown out onto its back by it, or only pushed a step.
+    sealed class Struck
+    {
+        public float Turn;   // which way it is from whoever strikes, degrees
+        public BlockFigure Figure;
+        public Vector3 At;
+        public bool Thrown;
+        float _hit = -1f;
+
+        public void Hit()
+        {
+            if (_hit >= 0f && (Thrown || Time.time - _hit < 0.6f)) return;
+            _hit = Time.time;
+            Figure.Flash();
+            BossFx.Burst(At + Vector3.up * 0.3f, 8, 0.05f, new Color(0.96f, 0.97f, 1f), 1.8f, 0.3f, 4f);
+        }
+
+        public void Tick()
+        {
+            float age = _hit < 0f ? -1f : Time.time - _hit;
+            if (age < 0f) return;
+            var spot = Figure.transform.parent;
+            var away = Quaternion.Euler(0f, Turn, 0f);
+            float t = Mathf.Clamp01(age / 0.35f), lies = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((age - 0.95f) / 0.3f));
+            float back = Mathf.Clamp01(age / 0.08f) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((age - 0.2f) / 0.4f)));
+            spot.position = At + (Thrown ? away * new Vector3(0f, 0f, 0.4f * t) + Vector3.up * (0.8f * t * (1f - t) + 0.07f * t * lies) : away * new Vector3(0f, 0f, 0.1f * back));
+            spot.rotation = away * Quaternion.Euler(0f, 180f, 0f) * Quaternion.Euler(Thrown ? -90f * t * lies : -16f * back, 0f, 0f);
+        }
+    }
+
+    // On the squares so far to the side and ahead of who strikes.
+    static Struck[] Dogs(bool thrown, params (int side, int ahead)[] squares) => squares.Select(s =>
+    {
+        var at = new Vector3(s.side, 0f, s.ahead) * BattleField.Side;
+        var spot = new GameObject("Dog").transform;
+        var body = spot.gameObject.AddComponent<Damageable>();
+        float turn = Mathf.Atan2(at.x, at.z) * Mathf.Rad2Deg;
+        spot.position = at;
+        spot.rotation = Quaternion.Euler(0f, turn + 180f, 0f);
+        var dog = new Struck { At = at, Turn = turn, Thrown = thrown, Figure = BlockFigure.Create(TroopFigure.BoneDog, spot, ModelScales.Of(TroopFigure.BoneDog)) };
+        body.SetHitRadius(0.1f);
+        body.Damaged += _ => dog.Hit();
+        CombatWorld.Instance.Bodies.Add(body);
+        return dog;
+    }).ToArray();
+
     static BattleWorld World = new BattleWorld();
     static Damageable _dummy;
 
@@ -600,21 +697,31 @@ static class Record
         if (stats.skill.mana > 0f)
             clips.Add(new Clip
             {
-                Name = "Kĩ năng", Length = stats.skill.windup + 1f, Target = Vector3.forward * reach,
-                Start = r => Attack(r, stats, skill: true),
+                Name = "Kĩ năng", Length = stats.skill.windup + 2f, Target = Vector3.forward * reach,
+                Start = r => Primed(r, stats),
             });
         clips.Add(Hurt());
         if (given != null) clips.Add(Death(stats));
         return clips.ToArray();
     }
 
+    // Full of mana for a moment, then its skill's blow.
+    static Action<float> Primed(Rig r, TroopStats stats)
+    {
+        var blow = Attack(r, stats, skill: true, landed: () => r.Figure.Primed = false);
+        r.Figure.Primed = stats.skill.kind == SkillKind.HeavyBlow;
+        return t => { if (t >= 1f) blow(t); };
+    }
+
     // The troop's own attack beats (AttackRunner), wired as Troop.Spawn and ArcherHut wire them.
-    static Action<float> Attack(Rig r, TroopStats stats, bool skill = false)
+    static Action<float> Attack(Rig r, TroopStats stats, bool skill = false, Action landed = null)
     {
         var f = r.Figure;
         float speed = stats.timing.projectileSpeed;
         Action<IDamageable> fire = null;
-        if (speed > 0f && f.Fires) fire = t => f.Fire(t, speed, 1f, r.Mover);
+        if (speed > 0f && stats.gale > 0f)   // as Troop.Blow
+            fire = _ => Gale.Launch(r.Mover.transform.position, f.transform.forward, stats.gale * BattleWorld.Tile, stats.galeThrough, 1f, Teams.Player, r.Mover, f.Gale, air: false);
+        else if (speed > 0f && f.Fires) fire = t => f.Fire(t, speed, 1f, r.Mover);
         else if (speed > 0f && stats.splash > 0f)   // as Troop.Lob
             fire = t => BattleShell.Launch(f.Muzzle.position, t.Position, Mathf.Max(0.5f, stats.range * BattleWorld.Tile / speed), 1f,
                 stats.splash * BattleWorld.Tile, Teams.Player, new Color(0.1f, 0.1f, 0.12f), r.Mover, shown: DeathBlast.Show);
@@ -624,6 +731,7 @@ static class Record
         if (skill)   // its mana is full: the next blow is the heavy one (Troop.HeavyBlow)
             runner.Empower(stats.skill.windup, t =>
             {
+                landed?.Invoke();
                 t.TakeDamage(1f, r.Mover);
                 HitSpark.Heavy(t.Position + Vector3.up * (stats.bodyRadius * 1.6f));
                 return true;
@@ -784,6 +892,7 @@ static class Record
                 (e.Shows.Count > 0 ? $",\"v\":[{string.Join(",", e.Shows)}]" : "") +
                 (e.Colours.Count > 2 ? $",\"cs\":[{string.Join(",", e.Colours)}]" : "") + "}");
             written.Add($"{{\"name\":\"{clip.Name}\",\"n\":{n},\"fps\":{60 / clip.Every},\"speed\":{F(clip.Speed)},\"far\":{F(clip.Far)},\"once\":{(clip.Once ? 1 : 0)}" +
+                (clip.Hall ? ",\"hall\":1" : "") +
                 (clip.Target is Vector3 d ? $",\"target\":{F(d.z)}" : "") +
                 $",\"m\":[{string.Join(",", tracks)}],\"v\":{{{Events(shows)}}},\"cs\":{{{Events(colours)}}},\"fade\":[{string.Join(",", fade)}],\n\"fx\":[{string.Join(",\n", fx)}]}}");
             said.Append($"{clip.Name} {n * clip.Every / 60f:0.0}s/{effects.Count}  ");

@@ -28,8 +28,9 @@ public class ThrownProp : MonoBehaviour
         public Hop(Vector3 spot) => (Target, Spot, Height, Damage) = (null, spot, 0f, 0f);
     }
 
-    const float HopTime = 0.32f;         // from one to the next, however far
-    const float HopArc = 0.45f;          // height of its arc's top
+    const float HopTime = 0.45f;         // from one to the next near by
+    const float HopSpeed = 12f;          // ...and no faster than this to one far off
+    const float HopArc = 0.9f;           // height of its arc's top; a long one goes higher, as a throw does
     const float GroundHop = 2.2f;        // how fast it goes up off the ground, a unit a second
 
     static readonly LoosePool<ThrownProp> Pool = new LoosePool<ThrownProp>("Thrown");
@@ -163,8 +164,9 @@ public class ThrownProp : MonoBehaviour
         _grounded = hop.Target == null;
         _aim = _grounded ? hop.Spot : Aim(hop.Target);
         _travelled = 0f;
-        _speed = Mathf.Max(0.5f, Vector3.Distance(_line, _aim)) / HopTime;
-        _arc = HopArc;
+        float far = Vector3.Distance(_line, _aim);
+        _speed = Mathf.Min(HopSpeed, Mathf.Max(0.5f, far) / HopTime);
+        _arc = Mathf.Max(HopArc, far * ArcPerDistance);
         if (_grounded) _next = null;
     }
 

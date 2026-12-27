@@ -1,9 +1,15 @@
 using System;
 using UnityEngine;
 
+// Moves that play an attack in their own way: told as it winds up, the blow to land when duration is up.
+interface IPosedBlows
+{
+    void WindUp(float duration);
+}
+
 // The moves of a troop that is posed by hand: how it stands and strides, and its attack and its skill as poses set at moments of
 // them and blended in between. It is laid over what the figure's own walk and idle do. A species' builder binds one to its figure.
-abstract class KeyedMoves
+abstract class KeyedMoves : IPosedBlows
 {
     // Arms and what the paws hold are turned as Euler angles in the torso's frame: pitch 0 hangs down, -90 points
     // ahead, -180 up; then yaw. Legs left at NaN walk.
@@ -44,6 +50,7 @@ abstract class KeyedMoves
     protected sealed class Move
     {
         public readonly float Length;
+        public bool Loops;             // over and over, until another is played
         public readonly Key[] Keys;
         public readonly (float at, Action show)[] Beats;
         public Move(float length, Key[] keys, params (float at, Action show)[] beats) => (Length, Keys, Beats) = (length, keys, beats);
@@ -129,7 +136,7 @@ abstract class KeyedMoves
     bool Striking => _move != null && (_move == Attack || _move == OtherAttack);
 
     // The blow lands when duration is up, at its own pace.
-    internal void WindUp(float duration)
+    public void WindUp(float duration)
     {
         if (Striking && _age < _move.Beats[^1].at) return;
         var move = _other && OtherAttack != null ? OtherAttack : Attack;
@@ -183,7 +190,9 @@ abstract class KeyedMoves
 
         if (_move == null) return;
         Beat(_move, before, _age, _beat);
-        if (_age >= _move.Length) _move = null;
+        if (_age < _move.Length) return;
+        if (_move.Loops) _age -= _move.Length;
+        else _move = null;
     }
 
     static void Beat(Move move, float before, float age, Action<int, int> told)

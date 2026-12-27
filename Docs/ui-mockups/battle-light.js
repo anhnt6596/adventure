@@ -6,7 +6,7 @@
 //   rain, snow         0 to 1
 const BattleLight = {
   day:       {name:'Nắng',      sun:'#ffffff',sunPower:1.6, sky:'#ffffff',ground:'#88aa77',fill:1.1, fog:'#9fd3ee',from:40,to:100,sea:'#ffffff',glint:1,ripple:1},
-  night:     {name:'Đêm',       sun:'#b9c6ff',sunPower:1.15,sky:'#8b9cf0',ground:'#46568c',fill:.95,fog:'#2c4488',from:40,to:100,sea:'#6f86cf',glint:.8,ripple:0.35},
+  night:     {name:'Đêm',       sun:'#a9baff',sunPower:.8, sky:'#7488e6',ground:'#35447a',fill:.68,fog:'#1d3068',from:40,to:100,sea:'#4f66ac',glint:.8,ripple:0.2},
   fullMoon:  {name:'Trăng tròn',sun:'#dbe3ff',sunPower:1.5, sky:'#a0b2fa',ground:'#56699c',fill:1,   fog:'#3c66bd',from:40,to:100,sea:'#93abe8',glint:1.3,ripple:0.55},
   rain:      {name:'Mưa',       sun:'#b9cbe6',sunPower:.75, sky:'#a9c0e0',ground:'#66788c',fill:1.2,fog:'#7f97ae',from:32,to:85, sea:'#a9b9c8',glint:.15,ripple:0.2,rain:1},
   rainNight: {name:'Mưa đêm',   sun:'#93a9ee',sunPower:.75, sky:'#7b93e0',ground:'#43558c',fill:1,fog:'#33446b',from:32,to:85, sea:'#6277a8',glint:.15,ripple:0.12,rain:1},

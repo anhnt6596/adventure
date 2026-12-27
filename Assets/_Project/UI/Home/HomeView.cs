@@ -62,11 +62,17 @@ public partial class HomeView : UIView
     }
 
     // Battle results reload the scene before the lobby can open the page asked for.
-    static bool _deckAsked, _mapAsked;
+    static bool _deckAsked, _mapAsked, _chestsAsked, _shopAsked;
     static int _levelAsked = -1;
+    static string _wantedAsked;
     internal static void RequestDeckOnReturn() => _deckAsked = true;
+    // A chest won and not opened yet opens at once; with none, the chest shop.
+    internal static void RequestChestsOnReturn() => _chestsAsked = true;
+    internal static void RequestShopOnReturn() => _shopAsked = true;
     // The map turns to the level just opened by itself. level: that one's popup too, its button to fight pointed at.
     internal static void RequestMapOnReturn(int level = -1) => (_mapAsked, _levelAsked) = (true, level);
+    // The map turned to a level, for the item or card it gives.
+    internal static void RequestMapFor(int level, string wanted) => (_mapAsked, _levelAsked, _wantedAsked) = (true, level, wanted);
     // For the editor's stage window: the homecoming plays when the lobby next opens, seen before or not.
     static bool _homecomingAsked;
     internal static void RequestHomecoming() => _homecomingAsked = true;
@@ -85,12 +91,17 @@ public partial class HomeView : UIView
         _dailyOffered = false;
         PlaceHeader();
         if (_deckAsked) OpenCards(editDeck: true);
-        if (_mapAsked) OpenMap();
-        if (_mapAsked && _levelAsked >= 0) _ui.Get<StageMap>().PickToFight(_levelAsked);
-        _deckAsked = _mapAsked = false;
+        if (_mapAsked && _wantedAsked != null) OpenMap(_levelAsked, _wantedAsked);
+        else if (_mapAsked) OpenMap();
+        if (_mapAsked && _wantedAsked == null && _levelAsked >= 0) _ui.Get<StageMap>().PickToFight(_levelAsked);
+        bool chests = _chestsAsked, shop = _shopAsked;
+        _deckAsked = _mapAsked = _chestsAsked = _shopAsked = false;
         _levelAsked = -1;
+        _wantedAsked = null;
         ShowIsland();
         Rebuild();
+        if (chests && _cards.StoredChests > 0) OpenStored();
+        else if (chests || shop) OpenShop();
     }
 
     public override void OnHide()
@@ -134,8 +145,8 @@ public partial class HomeView : UIView
         ShowFreeTags();
         ShowBucket();
         if (_dogIsland) _dogIsland.ShowHaggler(_cards.Had(CardKind.Haggler) != null);
-        var goals = _cards.GoalsOpen ? DisplayStyle.Flex : DisplayStyle.None;
-        _quests.style.display = _achievements.style.display = goals;
+        _quests.style.display = _cards.QuestsOpen ? DisplayStyle.Flex : DisplayStyle.None;
+        _achievements.style.display = _cards.AchievementsOpen ? DisplayStyle.Flex : DisplayStyle.None;
         _questsReady.style.display = _cards.AnyQuestReady ? DisplayStyle.Flex : DisplayStyle.None;
         _achievementsReady.style.display = _cards.AnyAchievementReady ? DisplayStyle.Flex : DisplayStyle.None;
 
@@ -179,7 +190,7 @@ public partial class HomeView : UIView
     bool _guideWaits;
 
     // Once the level-up popup is out of the way and no other guide is running: back from the intro, the guide to
-    // the free chest that gives the first new card, then the one into Level 1; after it, the one to unlocking a card.
+    // the free chest that gives the first new card, then the one into Level 1; after it, the one to unlocking a card, and the one to its items.
     void StartTutorial()
     {
         _guideWaits = FrontPage is StageMap;   // until the player is done with the map
@@ -199,16 +210,19 @@ public partial class HomeView : UIView
             _tutorial = new PlayLevelTutorial(this, _cards);
         else if (UnlockCardTutorial.Due(_cards, _config) is CardDef ready)
             _tutorial = new UnlockCardTutorial(this, _cards, ready);
+        else if (OutfitCardTutorial.Due(_cards, _config) is CardDef bare)
+            _tutorial = new OutfitCardTutorial(this, _cards, bare);
         if (_tutorial != null) Front.Add(_tutorial);
     }
 
-    internal void LeadToBattle() => Front.Add(_tutorial = new NewCardBattleTutorial(this, _cards));
+    internal void LeadToBattle(string backHint) => Front.Add(_tutorial = new NewCardBattleTutorial(this, _cards, backHint));
 
     // What a guide points at, as the page stands now.
     internal bool Celebrating => Front.Q("card-reveal") != null;   // CardFace.Celebrate
     internal bool OnBattlePage => FrontPage == null;
     internal bool OnShopPage => FrontPage is ShopPage;
     internal bool OnCardsPage => FrontPage is CardsPage;
+    internal CardPopup OpenCard => FrontPage as CardPopup;
     internal VisualElement ShopTab => _shopTag;
     internal VisualElement CardsTab => _cardsItem;   // in the lobby's menu: shown only while that is open
     internal VisualElement MenuButtonHere => _header.Q(className: "menu-button");

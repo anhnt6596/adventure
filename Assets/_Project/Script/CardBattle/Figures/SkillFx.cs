@@ -70,6 +70,32 @@ static class SkillFx
     public static Mesh Heptagon => _heptagon ??= Fan(7, "Heptagon");
     public static Mesh Disc => _disc ??= Fan(40, "Disc");
 
+    // A hoop lying flat, radius 1, a tenth of that thick to each side.
+    static Mesh _hoop;
+    public static Mesh Hoop
+    {
+        get
+        {
+            if (_hoop != null) return _hoop;
+            const int Round = 28, Sides = 4;
+            var v = new Vector3[Round * Sides];
+            var tris = new int[Round * Sides * 6];
+            for (int i = 0; i < Round; i++)
+            for (int j = 0; j < Sides; j++)
+            {
+                float a = Mathf.PI * 2f * i / Round, b = Mathf.PI * 2f * j / Sides, r = 1f + .1f * Mathf.Cos(b);
+                int n = i * Sides + j, next = i * Sides + (j + 1) % Sides, on = (i + 1) % Round * Sides, t = n * 6;
+                v[n] = new Vector3(Mathf.Cos(a) * r, .1f * Mathf.Sin(b), Mathf.Sin(a) * r);
+                (tris[t], tris[t + 1], tris[t + 2]) = (n, next, on + j);
+                (tris[t + 3], tris[t + 4], tris[t + 5]) = (on + j, next, on + (j + 1) % Sides);
+            }
+            _hoop = new Mesh { name = "Hoop", vertices = v, triangles = tris };
+            _hoop.RecalculateNormals();
+            _hoop.RecalculateBounds();
+            return _hoop;
+        }
+    }
+
     // A thin ring flat on the ground, radius 1.
     public static Mesh Ring
     {

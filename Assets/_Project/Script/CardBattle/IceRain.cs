@@ -27,12 +27,20 @@ public sealed class IceRain : IFrostTargets
         _skills.BeamEvery = card.frost.beamEvery;
     }
 
+    public bool Casting => _skills.Busy;
     public bool Cast(Camera follow) => _skills.Cast(follow);
 
     // Off until set: a passive works only once unlocked, and from a back seat.
     public bool Beaming { set => _skills.BeamAuto = value; }
 
-    void Freeze(Troop troop, float seconds) => troop.Freeze(seconds * _world.Boost(_card), _card.frost.extraDamage);
+    // Shorter for one of a higher level than hers; her stars lengthen it.
+    void Freeze(Troop troop, float seconds)
+    {
+        var frost = _card.frost;
+        int above = Mathf.Max(0, troop.EnemyLevel - _world.LevelOf(_card));
+        float share = Mathf.Max(frost.leastShare, 1f - frost.lessPerLevel * above);
+        troop.Freeze(seconds * share * _world.StarBoost(_card), frost.extraDamage);
+    }
 
     // Once a cast, however long it stays under the rain.
     public void Rained(Vector3 at, float radius, int cast)

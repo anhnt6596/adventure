@@ -110,6 +110,8 @@ a patch. Remove the cause:
 | Where a troop will be in a moment | `Troop.PositionIn(seconds)` |
 | A troop's skill | a `SkillKind` and its numbers in `TroopSkill`, done in `Troop`; the figure plays its move and tells its beats (`BlockFigure.Cast`) |
 | A troop posed by hand | `KeyedMoves`: poses at moments of its attack and skill |
+| A blow that flies straight on and hits who stands in its way | `TroopStats.gale`, `galeThrough`: `Gale.Launch`, its look the figure's (`BlockFigure.Gale`); the damage `Harm.Strip` |
+| A chief who fights: a boss off his throne, an admiral off his chair | `FormationRound.duel` and `LevelDef.boss`; the way down is `Duel`. A boss's figure is an `IEnthroned`, an admiral's an `AdmiralOnFoot`; `TroopStats.chief` for the bigger bar |
 | A card's or skill's behaviour | its `CardKind` and `BattleWorld`, the same way in as its siblings |
 | One system telling another | an event or a hook the owner sets (`BattleWorld.Gear`), not a static reached from anywhere |
 | Which level comes when, what opens a chapter | `ChapterDef` in the config: its `levels` and the chapters it opens `after`, all by id. Never a level's place in the config's list; what is open or next: `CardCollection` (`LevelOpen`, `NextLevel`, `LevelsWon`) |
@@ -122,6 +124,7 @@ a patch. Remove the cause:
 | A camera angle of the battle | a `CameraView` in the config (`BattleView`), set by eye in DogvsCat/Cheats/Camera, gone to with `EaseCamera` / `HoldCamera` |
 | Damage to one target, or to all in an area | `Harm.Deal`, `Harm.Area` |
 | A mesh of blocks built in code | `BlockMesh`; any other flat-faced mesh calls `FlatMesh.Weld` before upload |
+| Something in the battle no model may hide | the material `Look/Overlay` (`HealthBar`) |
 | A burst, smoke, sparks | `Spray` and the recipes on it (`SpawnSmoke`, `HitSpark`; `Collapse` for a big building coming down), `BossFx`; an admiral's skill shares `SkillFx` |
 | A new effect or shot that belongs to nobody on the field | taken from a `LoosePool` and rested there when done; a rare one is made with `BattleVisual.Loose(name)` |
 | How big a character is, anywhere | its standard scale in `Resources/Models/ModelScales`, read with `ModelScales.Of` |

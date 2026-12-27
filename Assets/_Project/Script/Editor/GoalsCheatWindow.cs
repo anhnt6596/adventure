@@ -26,7 +26,7 @@ public class GoalsCheatWindow : EditorWindow
             return;
         }
 
-        EditorGUILayout.LabelField(cards.GoalsOpen ? "Open" : "Not open yet: win more stage levels",
+        EditorGUILayout.LabelField((cards.QuestsOpen ? "Quests open" : "Quests not open yet: a higher player level") + (cards.AchievementsOpen ? ", achievements open" : ", achievements not open yet: win more stage levels"),
             EditorStyles.boldLabel);
         foreach (GoalStat s in Enum.GetValues(typeof(GoalStat)))
             EditorGUILayout.LabelField(s.ToString(), cards.Lifetime(s).ToString("N0"));

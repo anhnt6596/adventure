@@ -16,6 +16,10 @@ static class DogParts
                   float rx = 0f, float ry = 0f, float rz = 0f) =>
         f.Box(on, new Vector3(x, y, z), new Vector3(w, h, d), c, new Vector3(rx, ry, rz), shadow: Mathf.Min(w, Mathf.Min(h, d)) > 0.025f);
 
+    // A painted box: its sides, front and back, top, and its bottom if that is ever seen.
+    internal static BlockFigure.AtlasFaces Around(string sides, string front, string back, string top, string bottom = null) =>
+        new BlockFigure.AtlasFaces { px = sides, nx = sides, pz = front, nz = back, py = top, ny = bottom };
+
     internal static readonly int[] Sides = { -1, 1 };
 
     internal static Transform Head(BlockFigure f, Color fur)

@@ -20,6 +20,7 @@ public sealed class LuckyWheel : FullPage
     VisualElement _video;
     float _angle, _last, _knock, _swing, _tilt, _lean, _frame;
     bool _busy, _hurried;
+    int _hung = -1;   // the color of its card the prizes hang for
     (float bearing, float from, float pull, float speed, float at)? _hold;
 
     int Places => Config.wheel.Length;
@@ -125,9 +126,9 @@ public sealed class LuckyWheel : FullPage
 
     void Hang(int i)
     {
-        var prize = Config.wheel[i].prize;
-        int stars = prize.kind == PrizeKind.RandomCard ? prize.stars : 0;
-        if (stars > 0) prize.amount = 0;   // its stars stand where the number would
+        var prize = Cards.WheelPrize(i);
+        int stars = prize.kind == PrizeKind.RandomCard ? prize.stars : 0, many = prize.amount;
+        if (stars > 0) prize.amount = 0;   // its stars stand where the number would, the number before them
         var tile = RewardSlot.Of(prize, Config, null, Cards);
         tile.AddToClassList("lucky__tile");
         tile.pickingMode = PickingMode.Ignore;
@@ -135,6 +136,7 @@ public sealed class LuckyWheel : FullPage
         if (stars > 0)
         {
             var row = Part(tile, "lucky__stars");
+            if (many > 1) Words(row, "lucky__many").text = many + "×";
             for (int s = 0; s < stars; s++) Part(row, "icon--prize-star").AddToClassList("lucky__star");
         }
         if (_tiles[i] == null) _stand.Add(tile);
@@ -146,12 +148,16 @@ public sealed class LuckyWheel : FullPage
         _tiles[i] = tile;
     }
 
-    // A tier of items opened since is told by its tile's colour.
+    // A new color of its card changes every prize; a tier of items opened since is told by its tile's colour.
     protected override void Draw()
     {
         if (!_busy)
+        {
+            bool all = _hung != Cards.WheelColor;
+            _hung = Cards.WheelColor;
             for (int i = 0; i < Places; i++)
-                if (Config.wheel[i].prize.kind == PrizeKind.Item) Hang(i);
+                if (all || Cards.WheelPrize(i).kind == PrizeKind.Item) Hang(i);
+        }
         Settle();
         Dress();
     }
@@ -169,7 +175,7 @@ public sealed class LuckyWheel : FullPage
         if (_busy) return;
         _main.text = none ? "" : L.Text("wheel.spin");
         _video.style.display = none || Free ? DisplayStyle.None : DisplayStyle.Flex;
-        _small.text = none ? Kit.ResetsIn() : Free ? L.Text("wheel.free") : $"{Cards.WheelAdsLeft}/{Config.wheelAdsPerDay}";
+        _small.text = none ? Kit.ResetsIn() : Free ? L.Text("wheel.free") + (Cards.WheelFreeDaily > 1 ? $" {Cards.WheelFreeLeft}/{Cards.WheelFreeDaily}" : "") : $"{Cards.WheelAdsLeft}/{Config.wheelAdsPerDay}";
     }
 
     async UniTaskVoid Ask()
@@ -226,7 +232,7 @@ public sealed class LuckyWheel : FullPage
     // The tile comes down to the middle, stays to be seen (a tap hurries it), and goes to where it is kept.
     async UniTask Show(int place, string given)
     {
-        var prize = Config.wheel[place].prize;
+        var prize = Cards.WheelPrize(place);
         _tiles[place].visible = false;
         Page.AddToClassList("lucky--showing");
         _won.Add(Reveal.Rays());

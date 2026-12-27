@@ -21,6 +21,7 @@ public class CatFort : MonoBehaviour
     const float PennantFlap = 12f;
     const float Floor = 0.02f;
     const float StyledFor = 3.6f;
+    const float GrowsBack = 0.46f;
     const float Inset = 0.38f;         // the box wall's middle line, from the square's middle
     const float Box = 0.08f;           // a wall box's side
     const float GateGap = 0.2f;        // wide enough for the troops coming out, no more
@@ -64,10 +65,15 @@ public class CatFort : MonoBehaviour
         public int Number;
         public Color Paint;
         public bool Vacant;   // nobody on its throne
+        public float Size;    // in times its own; 0 as 1
+        public TroopFigure Boss;   // who sits there; Capsule for its own
     }
 
     // Where its boss sits; null in one without a throne.
     public Transform Seat { get; private set; }
+    // The troop's figure that sits there, one that can (IEnthroned); null for the base's own boss, or none.
+    public BlockFigure Boss { get; private set; }
+    public float Scale => _width / StyledFor;   // of the models of cat-forts.js as they stand here
     public float Width => _width;
 
     // Its boss without the base, seated, for a picture of him.
@@ -96,10 +102,13 @@ public class CatFort : MonoBehaviour
     {
         var root = new GameObject("CatFort") { layer = BattleVisual.Layer }.transform;
         root.SetParent(parent, false);
-        root.localScale = Vector3.one * width;
+        float size = style.Number > 0 && style.Size > 0f ? style.Size : 1f;
+        float own = width;
+        root.localScale = Vector3.one * (width *= size);
         // The model's front is -z.
         float yaw = Mathf.Round(Mathf.Atan2(-facing.x, -facing.z) * Mathf.Rad2Deg / 90f) * 90f;
         root.rotation = Quaternion.Euler(0f, yaw, 0f);
+        root.position += root.forward * (own * (size - 1f) * GrowsBack);   // a bigger one keeps its front about where it was
 
         var fort = root.gameObject.AddComponent<CatFort>();
         BlockBake.Begin("CatFort", root, side);
@@ -128,6 +137,7 @@ public class CatFort : MonoBehaviour
         _model = model;
         Seat = model.Part("BossSeat");
         if (style.Vacant && model.Part("Body") is Transform boss) boss.gameObject.SetActive(false);
+        else if (style.Boss != TroopFigure.Capsule) Enthrone(style.Boss);
         var bounds = new Bounds(root.position, Vector3.zero);
         foreach (var r in model.GetComponentsInChildren<Renderer>(true)) bounds.Encapsulate(r.bounds);
         Height = bounds.max.y - root.position.y;
@@ -138,6 +148,20 @@ public class CatFort : MonoBehaviour
             _guardBodies.Add(cat);
         }
         return true;
+    }
+
+    void Enthrone(TroopFigure who)
+    {
+        if (Seat == null) return;
+        if (_model.Part("Body") is Transform own) own.gameObject.SetActive(false);
+        var spot = Pivot("Boss", _root, Vector3.zero);
+        spot.localScale = Vector3.one / _width;
+        spot.rotation = _root.rotation * Quaternion.Euler(0f, 180f, 0f);
+        Boss = BlockFigure.Create(who, spot, ModelScales.Of(who));
+        if (!(Boss.Moves is IEnthroned throned)) { Debug.LogError($"[CatFort] {who} cannot sit on a throne."); return; }
+        Vector3 seat = Seat.position;
+        throned.Sit();
+        spot.position = new Vector3(seat.x, _root.position.y + throned.Down(0f, Scale).high, seat.z);
     }
 
     // A plank floor and balls of yarn in the side's colour lying about it.

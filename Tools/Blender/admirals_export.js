@@ -1,5 +1,6 @@
-// The admirals into the game, in one go: node Tools/Blender/admirals_export.js [--dragon|--hounds|--casts] [<Name> ...]
-// (--dragon: Bang chủ's cast; --hounds: the chief's hounds; --casts: Tù trưởng's and Lady Frost's casts, from dragon-palm.html)
+// The admirals into the game, in one go: node Tools/Blender/admirals_export.js [--dragon|--hounds|--casts|--fight] [<Name> ...]
+// (--dragon: Bang chủ's cast; --hounds: the chief's hounds; --casts: Tù trưởng's and Lady Frost's casts, from dragon-palm.html;
+// --fight: Bang chủ on foot, from bang-fight.html)
 // 1. Docs/ui-mockups/admirals.html?export in headless Chrome (--dump-dom) gives every piece as GLB and each admiral's
 //    stand-up move as JSON (see the export block at the end of that page).
 // 2. The GLBs go to Tools/Blender/admirals/, the moves to the game's folder for them (model_paths.js).
@@ -14,8 +15,9 @@ const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application
 const BLENDER = process.env.BLENDER || 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe';
 
 const hounds = process.argv[2] === '--hounds', casts = process.argv[2] === '--casts';
-const dragon = hounds || casts || process.argv[2] === '--dragon';
-const page = 'file:///' + path.join(ROOT, 'Docs', 'ui-mockups', dragon ? 'dragon-palm.html' : 'admirals.html').replace(/\\/g, '/').replace(/ /g, '%20') + '?export';
+const fight = process.argv[2] === '--fight';
+const dragon = fight || hounds || casts || process.argv[2] === '--dragon';
+const page = 'file:///' + path.join(ROOT, 'Docs', 'ui-mockups', fight ? 'bang-fight.html' : dragon ? 'dragon-palm.html' : 'admirals.html').replace(/\\/g, '/').replace(/ /g, '%20') + '?export';
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'admirals-'));   // a fresh profile: never a cached page
 const html = execFileSync(CHROME, ['--headless=new', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
   '--virtual-time-budget=20000', `--user-data-dir=${profile}`, '--dump-dom', page+(hounds?'&hounds':casts?'&casts':'')], { maxBuffer: 1 << 30, encoding: 'utf8' });

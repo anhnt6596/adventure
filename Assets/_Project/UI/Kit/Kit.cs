@@ -418,6 +418,7 @@ public sealed class PageHeader : VisualElement
         PrizeKind.DogCoin => _coins,
         PrizeKind.Gems => _gems,
         PrizeKind.Energy => _energy,
+        PrizeKind.Xp => null,   // counted on the island, not here
         _ => _menu
     };
 

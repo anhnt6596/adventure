@@ -91,6 +91,13 @@ public class Hand
         Played?.Invoke(slot);
     }
 
+    // Gone without having been played, until MakeReady.
+    public void Spend(int slot)
+    {
+        _spent.Add(slot);
+        Changed?.Invoke();
+    }
+
     // To be played again at once, cooling down or spent.
     public void MakeReady(int slot)
     {

@@ -4,7 +4,7 @@ using UnityEngine;
 // The player's dogs, no clothes. The melee dog is an ordinary floppy-eared dog swinging a bone like a club; the
 // ranged dog is a fox-red hound, a little leaner and taller, that throws them; the guardian is a russet bulldog
 // built like a gorilla, that rears back and drives both great fists into the ground; the archer-hut dogs are the ordinary
-// dog again, levelling crossbows; the mob is a Dalmatian puppy, all head, that pounces with both paws; the bomber
+// dog again, levelling crossbows; the bomber
 // wears the cats' bomb for a head.
 public static class Dog
 {
@@ -130,36 +130,6 @@ public static class Dog
     }
 
     public static void BuildPlain(BlockFigure f) => Mutt(f);
-
-    static readonly Color PupWhite = new Color(0.97f, 0.97f, 0.95f);
-    static readonly Color PupSpot = new Color(0.12f, 0.12f, 0.12f);
-
-    // Short in the body so the head is most of it.
-    public static void BuildPuppy(BlockFigure f)
-    {
-        f.Frame(legs: PupWhite, feet: PupWhite, torso: PupWhite, sleeves: PupWhite, paws: PupWhite, stature: 0.7f);
-        f.Holding = BlockFigure.Hold.Slam;
-        f.Box(f.Torso, new Vector3(0.08f, f.Neck * 0.6f, 0.131f), new Vector3(0.07f, 0.06f, 0.01f), PupSpot, shadow: false);
-        f.Box(f.Torso, new Vector3(-0.181f, f.Neck * 0.4f, 0f), new Vector3(0.01f, 0.07f, 0.08f), PupSpot, shadow: false);
-        f.Box(f.Torso, new Vector3(-0.05f, f.Neck * 0.7f, -0.131f), new Vector3(0.08f, 0.07f, 0.01f), PupSpot, shadow: false);
-        f.Box(f.LegR, new Vector3(0.066f, -0.08f, 0f), new Vector3(0.01f, 0.05f, 0.06f), PupSpot, shadow: false);
-
-        f.Tail = f.Pivot("Tail", f.Torso, new Vector3(0f, 0.06f, -0.13f), new Vector3(50f, 0f, 0f));
-        f.Box(f.Tail, new Vector3(0f, 0f, -0.06f), new Vector3(0.05f, 0.05f, 0.12f), PupWhite);
-        f.Box(f.Tail, new Vector3(0f, 0f, -0.13f), new Vector3(0.055f, 0.055f, 0.03f), PupSpot);
-
-        var head = f.Head = f.Pivot("Head", f.Torso, new Vector3(0f, f.Neck, 0f));
-        f.Box(head, new Vector3(0f, 0.2f, 0.01f), new Vector3(0.52f, 0.42f, 0.44f), PupWhite);
-        f.Box(head, new Vector3(0.12f, 0.3f, 0.231f), new Vector3(0.12f, 0.1f, 0.01f), PupSpot, shadow: false);
-        Eyes(f, head, 0.12f, 0.22f, 0.235f);
-        f.Box(head, new Vector3(0f, 0.1f, 0.27f), new Vector3(0.2f, 0.12f, 0.1f), PupWhite);
-        f.Box(head, new Vector3(0f, 0.14f, 0.325f), new Vector3(0.08f, 0.05f, 0.02f), NoseBlack, shadow: false);
-        for (int side = -1; side <= 1; side += 2)
-        {
-            var ear = f.Pivot("Ear", head, new Vector3(side * 0.29f, 0.36f, 0f), new Vector3(0f, 0f, side * 15f));
-            f.Box(ear, new Vector3(0f, -0.11f, 0f), new Vector3(0.06f, 0.22f, 0.16f), PupSpot);
-        }
-    }
 
     // The ground-slammer as its card paints it: russet, near-black brown ears and brows, cream jowls, belly and fists.
     static readonly Color Russet = new Color(0.62f, 0.17f, 0.05f);

@@ -26,7 +26,7 @@ abstract class DraftCat : Actor
             B(f, e, 0f, 0.12f, 0f, 0.07f, 0.07f, 0.065f, ear);
         }
         B(f, head, 0f, 0.09f, 0.23f, 0.21f, 0.11f, 0.06f, muzzle);
-        B(f, head, 0f, 0.135f, 0.26f, 0.07f, 0.04f, 0.025f, Pink);
+        B(f, head, 0f, 0.135f, 0.272f, 0.07f, 0.04f, 0.04f, Pink);
         return head;
     }
 

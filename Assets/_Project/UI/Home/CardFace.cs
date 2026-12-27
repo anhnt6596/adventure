@@ -22,7 +22,7 @@ public static class CardFace
 
     public enum Reward { Unlock, Rank, Promote }
 
-    static string GradeName(CardDef card, int step)
+    public static string GradeName(CardDef card, int step)
     {
         string suffix = card.ColorCode(step).Substring(1);
         return L.Text("cards.grade" + card.Grade(step)) + (suffix.Length == 0 ? "" : " +" + suffix);
@@ -98,6 +98,14 @@ public static class CardFace
             stage.RemoveFromHierarchy();
             done?.Invoke();
         });
+    }
+
+    // On the top edge of the card of the admiral who goes into battle.
+    public static VisualElement ChosenTag()
+    {
+        var tag = Text(L.Text("cards.chosen"), "tag");
+        tag.AddToClassList("card__chosen");
+        return tag;
     }
 
     public static string NameOf(CardDef card) => LocalizedName("card.name." + card.id, card.displayName);

@@ -95,7 +95,7 @@ public class CardCheatWindow : EditorWindow
         }
         // A card is never below the star it is unlocked at.
         int least = Mathf.Max(1, card.startStars), most = Mathf.Max(least, cards.MaxRank(card));
-        _level = EditorGUILayout.IntSlider("Level", _level, 1, Mathf.Max(_config.playerLevelXp.Length + 1, _level));
+        _level = EditorGUILayout.IntSlider("Level", _level, 1, Mathf.Max(60, _level));
         _star = EditorGUILayout.IntSlider("Star", _star, least, most);
         var colors = new string[card.colors.Length + 1];
         for (int i = 0; i < colors.Length; i++) colors[i] = card.ColorName(i);

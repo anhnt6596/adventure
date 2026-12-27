@@ -574,7 +574,7 @@ public partial class CardBattleHUD : MonoBehaviour
             bool forming = _match.State == MatchState.Forming;
             if (Refused(_match.Hand.Get(slot)) && !(forming && _match.Moving))   // a troop picked up goes back to the cards
             {
-                Toast.Show(_safe, L.Text(forming ? "hud.fallen" : "hud.poor"));
+                if (!forming) Toast.Show(_safe, L.Text("hud.poor"));
                 return;
             }
             _pressSlot = slot;
@@ -605,7 +605,7 @@ public partial class CardBattleHUD : MonoBehaviour
         });
     }
 
-    // No meat for it, or, drawing up, fallen in an earlier round.
+    // No meat for it, or, drawing up, not one to go on the deck.
     bool Refused(CardDef card) => _match.State == MatchState.Forming ? !_match.CanStand(card) : !_match.Economy.CanAfford(_match.CostOf(card));
 
     void ResetDrag()
@@ -761,12 +761,13 @@ public partial class CardBattleHUD : MonoBehaviour
         if (_match.State == MatchState.Won || _match.State == MatchState.Lost)
         {
             if (!_match.FinaleOver) { LeaveField(); return; }
-            if (!_lastWordSaid && (_match.DialogueActive || _match.Retreats || StoryTalk.AfterWin(_match) != null))
+            if (!_lastWordSaid && (_match.DialogueActive || _match.Intro || _match.Retreats || StoryTalk.AfterWin(_match) != null))
             {
                 LeaveField();
                 if (!_match.DialogueActive) SayLastWord(destroyCancellationToken).Forget();
                 return;
             }
+            if (_match.Intro) { Leave(Destination.Home); return; }   // it gives nothing: straight home
             ShowResults();
             _root.RemoveFromClassList("hud--covered");
             _root.style.opacity = 0f;
@@ -783,7 +784,7 @@ public partial class CardBattleHUD : MonoBehaviour
         if (_fight != null)
         {
             _fight.style.display = _match.State == MatchState.Forming ? DisplayStyle.Flex : DisplayStyle.None;
-            _fight.SetEnabled(_match.Placed > 0);
+            _fight.SetEnabled(_match.CanFight);
             if (_match.Rounds > 1) _fight.text = L.Text("hud.round", _match.Round + 1);
         }
         _gold.style.fontSize = _gold.text.Length > 3 ? 36 : 54;
@@ -805,7 +806,7 @@ public partial class CardBattleHUD : MonoBehaviour
             int left = Mathf.CeilToInt(_match.Hand.CooldownLeft(i));
             _seconds[b].text = left > 0 ? left.ToString() : "";
             if (_match.Formation && button != _skill)
-                button.style.display = _match.Standing(card) ? DisplayStyle.None : DisplayStyle.Flex;
+                button.style.display = _match.Standing(card) || _match.Fallen(card) ? DisplayStyle.None : DisplayStyle.Flex;
             button.EnableInClassList("hud-poor", Refused(card));
             button.EnableInClassList("battle-card-selected", i == _match.Selected);
         }

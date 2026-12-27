@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Core.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -92,7 +93,7 @@ public class CardPopup : BasePopup, IUnderHeader
         _page.Add(Kit.CornerBack(Close));
         _previous = AddArrow(-1);
         _next = AddArrow(1);
-        _page.Add(new GuideArrow(TipTarget));
+        _page.Add(_arrow = new GuideArrow(TipTarget));
     }
 
     Button AddArrow(int direction)
@@ -119,10 +120,12 @@ public class CardPopup : BasePopup, IUnderHeader
         Refresh();
     }
 
-    // tip: what the player was sent here to do, its tab open and an arrow over its button until it is done.
+    // tip: what the player was sent here to do, its tab open and an arrow over its button until it is done. fight, shop: the way from
+    // here to a level on the map, for an item or card, and to the chest shop; at home it knows them itself.
     public void Bind(CardDef card, CardCollection cards, CardBattleConfig config, List<CardDef> sequence,
-                     TipKind tip = TipKind.None)
+                     TipKind tip = TipKind.None, Action<int, string> fight = null, Action shop = null)
     {
+        (_fight, _shop) = (fight, shop);
         _levelHold?.Cancel();
         if (_cards != null) _cards.Changed -= Refresh;
         _card = card;
@@ -163,6 +166,9 @@ public class CardPopup : BasePopup, IUnderHeader
     }
 
     TipKind _tip;
+    Action<int, string> _fight;
+    Action _shop;
+    readonly GuideArrow _arrow;
     string _before;   // how the card stood when the tip was given
 
     bool GearTip => _tip is TipKind.Equip or TipKind.Promote or TipKind.Craft;
@@ -180,7 +186,15 @@ public class CardPopup : BasePopup, IUnderHeader
         if (_tip == TipKind.None || _card == null || _page.Q("card-reveal") != null) return null;
         if (_page.Q("item-sources") is VisualElement open)
             return _tip == TipKind.Craft ? open.Q<Button>(className: "btn--green") : null;
-        switch (_tip)
+        return TargetOf(_tip);
+    }
+
+    // For the lesson that leads here, too (OutfitCardTutorial).
+    internal CardDef Card => _card;
+    internal bool OnGear => _gearShown;
+    internal VisualElement TargetOf(TipKind tip)
+    {
+        switch (tip)
         {
             case TipKind.Unlock:
             case TipKind.RankUp: return _rank.Q<Button>(className: "detail__rank-button");
@@ -221,7 +235,7 @@ public class CardPopup : BasePopup, IUnderHeader
         _page.AddToClassList(CardFace.GradeClass(_card, step));
         _grade.text = _card.ColorCode(step);
 
-        _levelTab.text = L.Text("cards.level");
+        _levelTab.text = L.Text(_card.HasLevels ? "cards.level" : "cards.about");
         _gearTab.text = L.Text("cards.gear");
         _levelRow.Q<Label>(className: "detail__level-key").text = _levelTab.text;
         ShowTitle();
@@ -324,11 +338,7 @@ public class CardPopup : BasePopup, IUnderHeader
         if (!owned || _cards.NextRankShards(_card, out _))
         {
             var card = _card;
-            var more = Kit.FlatButton("+", () => _uiSystem.ShowIn(_page, new ItemSources(_cards, _config, card, Fight(), HomeView.Current == null ? null : () =>
-            {
-                _page.Q("item-sources")?.RemoveFromHierarchy();
-                HomeView.Current?.OpenShop();
-            })));
+            var more = Kit.FlatButton("+", () => _uiSystem.ShowIn(_page, new ItemSources(_cards, _config, card, Fight(), Shop())));
             more.AddToClassList("detail__more");
             progress.Add(more);
         }
@@ -369,6 +379,8 @@ public class CardPopup : BasePopup, IUnderHeader
             _stats.Add(row);
         }
         foreach (var perk in _card.starPerks) AddStarPerk(perk, owned);
+        if (_card.kind == CardKind.Admiral)
+            for (int step = 1; step <= _card.colors.Length; step++) AddTeamPerk(step, owned);
 
         if (_levelHold?.IsPressing == true && owned && _cards.CanUpgrade(_card)
             && _cards.NextCost(_card, out int price))
@@ -379,11 +391,33 @@ public class CardPopup : BasePopup, IUnderHeader
         _levelHold?.Cancel();
         _levelHold = null;
         _levelActions.Clear();
-        if (!owned || !_card.HasLevels) return;
-        _levelActions.Add(LevelButton());
+        bool admiral = owned && _card.kind == CardKind.Admiral;
+        _levelActions.EnableInClassList("detail__actions--two", admiral && _card.HasLevels);
+        if (admiral) _levelActions.Add(ChooseButton());
+        if (owned && _card.HasLevels) _levelActions.Add(LevelButton());
     }
 
     // What one star brings, fainter until it is reached. A discount says how much it comes to by then, all told.
+    // What the whole team has of an admiral once he is at a color.
+    void AddTeamPerk(int step, bool owned)
+    {
+        var team = new TeamGain();
+        team.Add(_card, step);
+        string gain = team.health > 0f ? L.Text("cards.teamHealth", $"{team.health * 100f:0.#}%")
+            : team.damage > 0f ? L.Text("cards.teamDamage", $"{team.damage * 100f:0.#}%")
+            : team.mana > 0f ? L.Text("cards.teamMana", $"{team.mana:0.#}") : null;
+        if (gain == null) return;
+        var row = Add(_stats, "detail__stat");
+        row.EnableInClassList("detail__stat--later", !owned || _cards.Color(_card.id) < step);
+        var name = new Label(gain);
+        name.AddToClassList("detail__stat-name");
+        name.AddToClassList("body-text");
+        row.Add(name);
+        var at = new Label(CardFace.GradeName(_card, step));
+        at.AddToClassList("detail__stat-value");
+        row.Add(at);
+    }
+
     void AddStarPerk(StarPerk perk, bool owned)
     {
         var row = Add(_stats, "detail__stat");
@@ -397,6 +431,16 @@ public class CardPopup : BasePopup, IUnderHeader
         var stars = new StarRow(32f, perk.star);
         stars.Show(perk.star);
         row.Add(stars);
+    }
+
+    // An admiral is taken into battle from here; the one who goes already says so.
+    Button ChooseButton()
+    {
+        bool chosen = _cards.Admiral == _card.id;
+        var b = Kit.Button(L.Text(chosen ? "cards.chosen" : "cards.choose"), chosen ? Kit.Role.Grey : Kit.Role.Blue, Kit.Size.Large, () => _cards.SetAdmiral(_card.id));
+        b.AddToClassList("detail__choose");
+        b.SetEnabled(!chosen);
+        return b;
     }
 
     // LEVEL UP with its Dog Coin price. At the player's level it is grey; short of Dog Coin the price turns red. The
@@ -500,12 +544,13 @@ public class CardPopup : BasePopup, IUnderHeader
                     if (stock[id]-- > 0) available++;
                 }
                 view.EnableInClassList("gear-slot--ready", held);
-                view.EnableInClassList("gear-slot--craft", !held && PowerTip.Craftable(_cards, _card, slot));
+                bool makes = !held && PowerTip.Craftable(_cards, _card, slot);
+                view.EnableInClassList("gear-slot--craft", makes);
                 var veil = Add(view, "gear-slot__veil");
                 var mark = Add(veil, "gear-mark");
                 Add(mark, held ? "gear-plus" : "detail__chevron");
                 if (held) Add(mark, "gear-plus-bar");
-                var action = new Label(held ? L.Text("cards.equip") : L.Text("cards.find")) { pickingMode = PickingMode.Ignore };
+                var action = new Label(held ? L.Text("cards.equip") : makes ? L.Text("cards.craft").ToUpperInvariant() : L.Text("cards.find")) { pickingMode = PickingMode.Ignore };
                 action.AddToClassList("gear-slot__action");
                 veil.Add(action);
                 if (held) view.RegisterCallback<ClickEvent>(_ => _cards.Slot(_card, slot));
@@ -535,14 +580,32 @@ public class CardPopup : BasePopup, IUnderHeader
         _gearActions.Add(promote);
     }
 
-    void ShowSources(string id) => _uiSystem.ShowIn(_page, new ItemSources(_cards, _config, id, OpenCoins, Fight()));
-
-    // From here to a level on the map; null away from home, where there is no going to one.
-    Action<int, string> Fight() => HomeView.Current == null ? null : (level, id) =>
+    void ShowSources(string id)
     {
-        _page.Q("item-sources")?.RemoveFromHierarchy();
-        HomeView.Current?.OpenMap(level, id);
-    };
+        _uiSystem.ShowIn(_page, new ItemSources(_cards, _config, id, OpenCoins, Fight()));
+        _arrow.BringToFront();   // it goes on to a button in there
+    }
+
+    // From here to a level on the map, and to the chest shop; null where there is no going there.
+    Action<int, string> Fight()
+    {
+        var go = HomeView.Current != null ? HomeView.Current.OpenMap : _fight;
+        return go == null ? null : (level, id) =>
+        {
+            _page.Q("item-sources")?.RemoveFromHierarchy();
+            go(level, id);
+        };
+    }
+
+    Action Shop()
+    {
+        var go = HomeView.Current != null ? HomeView.Current.OpenShop : _shop;
+        return go == null ? null : () =>
+        {
+            _page.Q("item-sources")?.RemoveFromHierarchy();
+            go();
+        };
+    }
 
     void ShowTab(bool gear)
     {
@@ -565,7 +628,7 @@ public class CardPopup : BasePopup, IUnderHeader
     // What an admiral does as the commander, in a few words: his skills are named, their numbers left out.
     static string CommanderSkill(CardDef admiral) => admiral.skill switch
     {
-        CardKind.Hounds => L.Text("skill.hounds", admiral.troop.count),
+        CardKind.Hounds => L.Text("skill.hounds", admiral.troop.count, admiral.troop.life),
         CardKind.IceRain => L.Text("skill.iceRain"),
         CardKind.DragonPalm => L.Text("skill.dragonPalm"),
         _ => "",
@@ -631,6 +694,11 @@ public class CardPopup : BasePopup, IUnderHeader
                 stats.Add((L.Text("cards.bucket"), L.Text("cards.catches", _cards.BucketSize(card))));
                 return Lines(L.Text("cards.fish"),
                     twice > 0f ? L.Text("cards.double", twice.ToString("P0")) : null);
+            case CardKind.Wheel:
+                stats.Add((L.Text("cards.freeSpins"), _cards.WheelFreeDaily.ToString()));
+                stats.Add((L.Text("cards.topGems"), Enumerable.Range(0, _config.wheel.Length).Select(_cards.WheelPrize)
+                    .Where(p => p.kind == PrizeKind.Gems).Select(p => p.amount).DefaultIfEmpty().Max().ToString()));
+                return L.Text("cards.wheel");
             case CardKind.Passive:
                 if (card.ArmorUpAt(level) > 0)
                     stats.Add((L.Text("cards.armor"), $"+{card.ArmorUpAt(level):0.##}"));

@@ -78,7 +78,7 @@ public sealed class StretcherRun : MonoBehaviour
 
     Transform Spot()
     {
-        var spot = new GameObject("Spot").transform;
+        var spot = new GameObject("Spot") { layer = BattleVisual.Layer }.transform;
         spot.SetParent(transform, false);
         return spot;
     }

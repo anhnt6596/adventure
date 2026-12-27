@@ -128,6 +128,7 @@
 .result-tip { top: 62%; width: 984px; min-height: 180px; padding: 12px 32px 12px 18px; background-color: rgba(23,20,51,0.68); border-radius: 28px; }
 .result-tip .body-text { flex-shrink: 1; color: white; font-size: 40px; white-space: normal; -unity-text-align: middle-center; }
 .tip-picture { width: 126px; height: 154px; border-width: 8px; border-color: #5cb2ff; border-radius: 20px; -unity-background-scale-mode: scale-and-crop; }
+.tip-chest { width: 150px; height: 150px; -unity-background-scale-mode: scale-to-fit; }
 .tip-words { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin: 0 28px; }
 .tip-name { margin: 0; padding: 0; color: #fff1c5; font-size: 36px; white-space: normal; }
 .tip-why { margin: 4px 0 0; padding: 0; color: white; font-size: 30px; white-space: normal; }

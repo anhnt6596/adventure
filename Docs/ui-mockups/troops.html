@@ -36,7 +36,7 @@ footer{left:236px;right:0;bottom:0;padding:10px 16px 12px}
  header{left:12px;top:104px}footer{left:0;padding:8px}.row button{padding:6px 9px}
 }
 </style>
-<script src="troops/index.js"></script><script src="troops/atlas.js"></script><script src="troops/trials.js"></script>
+<script src="cat-forts.js"></script><script src="troops/index.js"></script><script src="troops/atlas.js"></script><script src="troops/trials.js"></script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -93,6 +93,16 @@ const dummy=new T.Group();stage.add(dummy);
 slab(dummy,0x8a5a34,0,.06,0,.05,.12,.05);slab(dummy,0xe2c069,0,.27,0,.15,.3,.13);slab(dummy,0xc4453b,0,.27,0,.155,.05,.135);
 // The ship's side for the fisher.
 const quay=new T.Group();stage.add(quay);
+
+// The cats' hall, for a boss on his throne: the island's own (cat-forts.js), as big as a boss of an admiral's size needs (the battles have it at .6 today).
+const Hall=1.146,SeatAhead=.3;let hall;
+function raiseHall(){
+ const D=Math.PI/180,rgb=h=>new T.Color(h),pivot=(p,at=[0,0,0])=>{const g=new T.Group();g.position.set(...at);p.add(g);return g};
+ const part=(p,at,size,c,turn=[0,0,0])=>{const m=new T.Mesh(shapes.cube,new T.MeshLambertMaterial({color:c}));m.position.set(...at);m.scale.set(...size);
+  m.rotation.set(...turn.map(v=>v*D),'YXZ');m.castShadow=true;p.add(m);return m};
+ hall=CatForts.build({part,pivot,rgb,CatRed:rgb(0xf44936),CatDark:rgb(0x982535),Wall:rgb(0xffebbe),Gold:rgb(0xffbb28),White:rgb(0xfff7dc),kitten(){},box:shapes.cube},stage,[0,0,-SeatAhead*Hall],3,false).root;
+ hall.scale.setScalar(Hall);
+}
 
 // The places of the formation a big one takes up, one behind another.
 const places=new T.Group();stage.add(places);
@@ -220,9 +230,9 @@ function frame(turn){
  // The middle of the picture is the middle of what the panels leave free.
  camera.setViewOffset(innerWidth,h,wide?-118:0,wide?45:-20,innerWidth,h);
  const far=clip?clip.far:0;
- aimAt.set(0,far?top/2:middle,far*.36);   // a flyer and what it shoots at on the ground
+ aimAt.set(0,far?top/2:middle,far*.36);if(clip?.hall)aimAt.set(0,1.75,.9);   // a flyer and what it shoots at on the ground
  camera.fov=battle?20:28;camera.updateProjectionMatrix();
- wantDistance=battle?30:((far?Math.max(size,top):size)*3.5+far*1.5)*Math.max(1,1.25*h/w)*zoom;
+ wantDistance=battle?30:((far?Math.max(size,top):size)*3.5+far*1.5+(clip?.hall?5:0))*Math.max(1,1.25*h/w)*zoom;
  if(turn){
   const yaw=(battle?45:far>1?52:40)*Math.PI/180,pitch=(battle?30:15)*Math.PI/180;
   camera.position.setFromSphericalCoords(wantDistance,Math.PI/2-pitch,yaw).add(aimAt);
@@ -299,11 +309,13 @@ async function choose(id,first=0,swap=false){
  framed=true;
 }
 function play(i){
- const next=troop.clips[i],lookedFar=clip?.far;
+ const next=troop.clips[i],lookedFar=clip?.far,before=clip;
  if(clip)from=parts.map(o=>o.isMesh?null:{q:o.quaternion.clone(),p:o.position.clone()});
  effects=[];air.clear();
  clip=next;at=0;held=0;blend=from.length?BlendTime:0;
  effects=clip.fx.map(e=>{const mesh=skin(e,solid);mesh.visible=false;air.add(mesh);return Object.assign(e,{mesh})});
+ if(clip.hall&&!hall)raiseHall();if(hall)hall.visible=!!clip.hall;
+ if(!!before?.hall!==!!clip.hall)setTimeout(()=>frame(false));
  dummy.visible=clip.target!==undefined;if(dummy.visible)dummy.position.z=-clip.target;
  press($('clips').childNodes,b=>b===$('clips').childNodes[i]);
  $('bar').max=clip.n/clip.fps;

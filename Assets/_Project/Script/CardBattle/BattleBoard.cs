@@ -16,11 +16,14 @@ public sealed class BattleBoard
     readonly Vector3 _origin;                         // the corner of the first square
     readonly int _width, _height;
     readonly Troop[] _ground, _air;
+    readonly Component[] _bodies;                     // the beaten who stay where they fell: nobody walks there, though one may fly over
     readonly Dictionary<int, byte[]> _known = new Dictionary<int, byte[]>();   // by side: 0 not asked yet, 1 open, 2 shut
     int _knownVersion;
 
     readonly int[] _cost, _from, _guess, _seen;
     readonly List<int> _heap = new List<int>();
+    readonly int[] _toldIn;                           // the search a square was last told in to be spoken for
+    readonly float[] _spoken;                         // and when whoever has it will be there
     int _search;
 
     public float Side { get; }
@@ -29,8 +32,8 @@ public sealed class BattleBoard
     {
         (_origin, _width, _height, Side, _open, _version) = (origin, width, height, side, open, version);
         int n = width * height;
-        (_ground, _air) = (new Troop[n], new Troop[n]);
-        (_cost, _from, _guess, _seen) = (new int[n], new int[n], new int[n], new int[n]);
+        (_ground, _air, _bodies) = (new Troop[n], new Troop[n], new Component[n]);
+        (_cost, _from, _guess, _seen, _toldIn, _spoken) = (new int[n], new int[n], new int[n], new int[n], new int[n], new float[n]);
     }
 
     public Vector3 At(int cell) => _origin + new Vector3((cell % _width + 0.5f) * Side, 0f, (cell / _width + 0.5f) * Side);
@@ -62,10 +65,18 @@ public sealed class BattleBoard
         return known[cell] == 1;
     }
 
+    // The square is this body's for as long as it is there.
+    public void Lay(Component body, int cell)
+    {
+        if (cell != None) _bodies[cell] = body;
+    }
+
+    bool Lies(Troop[] layer, int cell) => layer == _ground && _bodies[cell] != null;
+
     public bool Take(Troop who, int cell)
     {
         var layer = Layer(who);
-        if (layer[cell] != null && layer[cell] != who) return false;
+        if (Lies(layer, cell) || layer[cell] != null && layer[cell] != who && !layer[cell].MakesWay(cell, who)) return false;
         layer[cell] = who;
         return true;
     }
@@ -91,7 +102,7 @@ public sealed class BattleBoard
                 {
                     if (Mathf.Max(Mathf.Abs(x - cx), Mathf.Abs(y - cy)) != ring || x < 0 || y < 0 || x >= _width || y >= _height) continue;
                     int cell = y * _width + x;
-                    if (layer[cell] != null && layer[cell] != who || !Open(cell, who.Team)) continue;
+                    if (layer[cell] != null && layer[cell] != who || Lies(layer, cell) || !Open(cell, who.Team)) continue;
                     Vector3 off = At(cell) - near;
                     float sq = off.x * off.x + off.z * off.z;
                     if (sq >= bestSq) continue;
@@ -102,9 +113,11 @@ public sealed class BattleBoard
     }
 
     // The next square on its way to the nearest one that will do (Troop.There), round whoever stands in the way. Those
-    // walking on at its own pace or faster will be gone when it gets there, and are simply followed; unless patience is out. arrives: there is a way; without one it
+    // walking on at its own pace or faster will be gone when it gets there, and are simply followed; unless patience is out. The square a
+    // friend is walking to, to stand there, is that friend's if he gets there first: one further behind goes to another, and round
+    // it, from afar. had: the one it was walking to itself. to: that square, so many seconds away; None when there is no way, and then it
     // is led as near as it can get. The square itself may still be held, or be its own: then there is nothing to do but wait.
-    public int Next(Troop who, int start, Vector3 goal, bool patient, out bool arrives)
+    public int Next(Troop who, int start, Vector3 goal, bool patient, int had, out int to, out float seconds)
     {
         var layer = Layer(who);
         int team = who.Team;
@@ -113,13 +126,21 @@ public sealed class BattleBoard
         _search++;
         _heap.Clear();
         Reach(start, 0, None);
+        foreach (var other in Troop.All)
+        {
+            if (other == null || other == who || other.Team != team || other.Flying != who.Flying || other.Heading == None) continue;
+            int his = other.Heading;
+            _spoken[his] = _toldIn[his] == _search ? Mathf.Min(_spoken[his], other.HeadingAt) : other.HeadingAt;
+            _toldIn[his] = _search;
+        }
+        float pace = Side / (Straight * Mathf.Max(0.01f, who.MoveSpeed)), now = Time.time;   // seconds for one of cost
 
         int best = start, looked = 0;
-        arrives = false;
+        (to, seconds) = (None, 0f);
         while (_heap.Count > 0 && looked++ < MaxLooked)
         {
             int at = Pop();
-            if (who.There(at)) { best = at; arrives = true; break; }
+            if (who.There(at)) { (best, to, seconds) = (at, at, _cost[at] * pace); break; }
             if (_guess[at] < _guess[best] || _guess[at] == _guess[best] && _cost[at] < _cost[best]) best = at;
 
             int ax = at % _width, ay = at / _width;
@@ -138,7 +159,7 @@ public sealed class BattleBoard
                         if (!Open(a, team) || !Open(b, team) || Stands(a) && Stands(b) || layer[a] != null && layer[a] == layer[b]) continue;
                     }
                     int cost = _cost[at] + (dx != 0 && dy != 0 ? Diagonal : Straight) + (Slower(layer[next]) ? Queue : 0);
-                    if (_seen[next] == _search && _cost[next] <= cost) continue;
+                    if (_seen[next] == _search && _cost[next] <= cost || Spoken(next, now + cost * pace)) continue;
                     Reach(next, cost, at);
                 }
         }
@@ -148,8 +169,11 @@ public sealed class BattleBoard
         bool Stands(int cell)
         {
             var other = layer[cell];
-            return other != null && other != who && !(patient && other.Marching);
+            return Lies(layer, cell) || other != null && other != who && !(patient && other.Marching);
         }
+
+        // The one who has it keeps it unless another is there sooner: two do not change about.
+        bool Spoken(int cell, float there) => _toldIn[cell] == _search && (cell == had ? _spoken[cell] < there : _spoken[cell] <= there);
 
         bool Slower(Troop other) => other != null && other != who && other.MoveSpeed < who.MoveSpeed - 0.01f;
 

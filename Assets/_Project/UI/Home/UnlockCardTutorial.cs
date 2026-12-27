@@ -14,7 +14,7 @@ public sealed class UnlockCardTutorial : HomeGuide
     public static CardDef Due(CardCollection cards, CardBattleConfig config) =>
         cards.LevelsWon > 0 && !cards.TutorialDone(Id) ? Array.Find(config.deck, cards.CanUnlock) : null;
 
-    protected override void Finished() => Home.LeadToBattle();
+    protected override void Finished() => Home.LeadToBattle("guide.unlock.back");
 
     protected override bool Done => Cards.Owns(_card.id);
 

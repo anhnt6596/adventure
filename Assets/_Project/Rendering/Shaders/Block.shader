@@ -10,6 +10,7 @@ Shader "Game/Block"
         _Metallic ("Metallic", Range(0, 1)) = 0
         _Fade ("Fade", Range(0, 1)) = 1
         _Flash ("Flash", Range(0, 1)) = 0
+        _Hit ("Just hit", Range(0, 1)) = 0
     }
 
     SubShader
@@ -25,6 +26,7 @@ Shader "Game/Block"
             half _Metallic;
             half _Fade;
             half _Flash;
+            half _Hit;
         CBUFFER_END
 
         struct Attributes
@@ -41,6 +43,7 @@ Shader "Game/Block"
 
         #define GAME_SMOOTHNESS _Smoothness
         #define GAME_METALLIC _Metallic
+        #define GAME_HIT _Hit
         #include "GameLitPasses.hlsl"
         ENDHLSL
 

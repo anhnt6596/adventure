@@ -144,7 +144,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
 
     static readonly Dictionary<Color, Material> Materials = new Dictionary<Color, Material>();
     static readonly Dictionary<Color, Material> NoShadowMaterials = new Dictionary<Color, Material>();
-    static readonly int FadeId = Shader.PropertyToID("_Fade"), FlashId = Shader.PropertyToID("_Flash");
+    static readonly int FadeId = Shader.PropertyToID("_Fade"), HitId = Shader.PropertyToID("_Hit");
     static MaterialPropertyBlock _block;
 
     internal Transform Body, Torso, Head, ArmL, ArmR, LegL, LegR, Tail, Grip;
@@ -156,6 +156,9 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
     internal Transform Muzzle;   // where a shot leaves what it holds
     internal System.Action<Transform> Bolt = PlainBolt;   // the look of what its crossbow shoots, along +z in body heights
 
+    // A model of its own put on it, to flash and fade with it.
+    internal void Wear(FigureModel model) { if (model != null) _models.Add(model); }
+
     // Runs after the figure has posed itself each frame, so whoever owns it can hold a pose of its own over the
     // top: sitting at a winch, fanning, looking about.
     internal System.Action<BlockFigure> Posing;
@@ -163,10 +166,11 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
     // Set by a species with ways of its own: an attack posed by hand; how it takes a jolt (a blow, a landing), told its
     // speed upward; what it does while its fuse runs (0 to 1) in place of heating up; how it goes once dead in place of
     // falling over, told the seconds since and answering whether it is gone.
-    internal KeyedMoves Moves;
+    internal IPosedBlows Moves;
     internal System.Action<float> Jolt;
     internal System.Action<float> Swelling;
     internal System.Func<float, bool> Ending;
+    internal bool Remains;                   // its end leaves it there for good, on a square of its own
     internal float Hangs;                    // seconds one with such an end stays up before it drops
     internal float Dropped { get; private set; }   // how much of the way down it has come, 0 to 1
     // Its skill's move: plays it, calling back at each beat with which it is and out of how many; whether it is in the
@@ -178,10 +182,11 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
     internal bool ThrownStraight;            // what it throws goes point first and at its own size, not tumbling and swollen
     internal System.Action<Transform> Piercing;   // the look of the one it throws through a whole file of them, along +z
     internal float PiercingSize = 1f;
+    internal GaleLook Gale;                   // the wind its ordinary blow sends out
     internal System.Action<BlockFigure, System.Action> Swallow;   // in the middle of its skill: that one goes down, then the callback
     internal System.Action<Transform> Hurled;   // the look of what it throws and must fetch back, its middle the end that sticks
     internal bool Unarmed;                   // ...which is lying out there
-    internal bool Primed;                    // full of mana, for one whose skill waits for a blow
+    internal bool Primed;                    // full of mana, for one whose skill waits for a blow: a bat is big from then on
     internal bool Desperate;                 // badly hurt, and the fiercer for it
     internal bool Downed;                    // brought down, about to get up again
     internal bool Cowering;                  // a foe too near for it: it hides its head until this is off again
@@ -285,7 +290,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
             case TroopFigure.FatCat: Cat.BuildGuardian(figure); break;
             case TroopFigure.ArmoredCat: Cat.BuildArmoredMelee(figure); break;
             case TroopFigure.ArmoredFatCat: Cat.BuildArmoredGuardian(figure); break;
-            case TroopFigure.Puppy: Dog.BuildPuppy(figure); break;
+            case TroopFigure.Puppy: PuppyDog.Build(figure); break;
             case TroopFigure.BombCat: Cat.BuildBomber(figure); break;
             case TroopFigure.BombDog: Dog.BuildBomber(figure); break;
             case TroopFigure.AnnouncerDog: NavigatorDog.Build(figure); break;
@@ -321,6 +326,8 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
             case TroopFigure.PegDog: PegDog.Build(figure); break;
             case TroopFigure.MortarDog: MortarDog.Build(figure); break;
             case TroopFigure.SnackDog: SnackDog.Build(figure); break;
+            case TroopFigure.MunCat: MunCat.Build(figure); break;
+            case TroopFigure.AdmiralBang: AdmiralOnFoot.Build(figure, "Bang"); break;
             case TroopFigure.HagglerDog: HagglerDog.Build(figure); break;
         }
     }
@@ -577,6 +584,10 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
         { "suitHips", (4, 0, 3, 1) }, { "suitPatch", (7, 0, 1, 1) }, { "suitChest", (4, 1, 2, 1) }, { "basketSide", (6, 1, 1, 1) },
         { "basketTop", (7, 1, 1, 1) }, { "auntFace", (0, 2, 1, 1) }, { "auntHair", (1, 2, 1, 1) }, { "auntFur", (2, 2, 1, 1) },
         { "auntLips", (3, 2, 1, 1) }, { "auntPale", (4, 2, 1, 1) }, { "suitSide", (5, 2, 2, 1) },
+        { "pupFace", (0, 3, 2, 2) }, { "pupSide", (2, 3, 2, 2) }, { "pupTop", (4, 3, 1, 1) }, { "pupBack", (5, 3, 1, 1) },
+        { "pupChest", (6, 3, 1, 1) }, { "pupFlank", (7, 3, 1, 1) }, { "pupRump", (4, 4, 1, 1) }, { "pupFur", (5, 4, 1, 1) },
+        { "munFace", (0, 5, 2, 2) }, { "munSide", (2, 5, 2, 2) }, { "munChest", (4, 5, 2, 2) }, { "munVest", (6, 5, 1, 1) },
+        { "munFur", (7, 5, 1, 1) }, { "whalerKnit", (6, 6, 1, 1) }, { "whalerWool", (7, 6, 1, 1) },
     };
     const float AtlasSize = 256f, AtlasCell = 32f;
     static Material _propsMaterial;
@@ -775,15 +786,14 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
 
     bool _heavy;      // the blow under way is a heavy one
     float _swell;     // how far what it holds has swollen for it, 0 to 1
+    float _primed;    // how far of that is for being full of mana, before the blow
+    const float PrimeTime = 0.35f;
     Vector3 _heldSize, _heldAt;
     Bounds _held;     // what it holds, in the grip's frame
     public void HeavyWindUp(Vector3 direction, float duration)
     {
         WindUp(direction, duration);
         _heavy = true;
-        if (Holding != Hold.Bat || _swell > 0f) return;
-        (_heldSize, _heldAt) = (Grip.localScale, Grip.localPosition);
-        _held = Held();
     }
 
     Bounds Held()
@@ -816,16 +826,18 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
 
     float PawAhead => Vector3.Dot(Grip.parent.TransformPoint(_heldAt) - transform.position, transform.forward);
 
-    // What it holds, big for a heavy blow: it grows away from the paw, its near end staying by it, and comes down until it
+    // What it holds, big for a heavy blow, or already while that is its next: it grows away from the paw, its near end staying by it, and comes down until it
     // lies on the ground.
-    void Swell()
+    void Swell(float dt)
     {
-        float grown = 0f, laid = 0f;
-        if (_heavy && Holding == Hold.Bat)
+        if (Holding != Hold.Bat) return;
+        _primed = _heavy && _swing is Swing.Strike or Swing.Recover ? 0f : Mathf.MoveTowards(_primed, Primed ? 1f : 0f, dt / PrimeTime);
+        float grown = Mathf.SmoothStep(0f, 1f, _primed), laid = 0f;
+        if (_heavy)
             switch (_swing)
             {
                 case Swing.WindUp:
-                    grown = Mathf.SmoothStep(0f, 1f, _swingT / (_windTime * HeavyRaise));
+                    grown = Mathf.Max(grown, Mathf.SmoothStep(0f, 1f, _swingT / (_windTime * HeavyRaise)));
                     laid = Mathf.Clamp01((_swingT - _windTime + HeavyFall) / HeavyFall);
                     laid *= laid;
                     break;
@@ -833,6 +845,11 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
                 case Swing.Recover: grown = laid = 1f - Mathf.SmoothStep(0f, 1f, _swingT / RecoverTime); break;
             }
         if (grown == 0f && _swell == 0f) return;
+        if (_swell == 0f)
+        {
+            (_heldSize, _heldAt) = (Grip.localScale, Grip.localPosition);
+            _held = Held();
+        }
         _swell = grown;
         Vector3 size = Vector3.Lerp(Vector3.one, HeavyScale(Mathf.Lerp(HeavyHand * transform.lossyScale.y, PawAhead, laid)), grown);
         float beyond = _held.max.y * (size.y - 1f);
@@ -1075,7 +1092,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
         Body.localPosition = new Vector3(0f, Mathf.Abs(Mathf.Cos(_phase)) * Bob * _walk + pose.Lift, pose.Ahead);
         Torso.localPosition = _torsoRest + Vector3.up * (Mathf.Sin(t * 2.5f) * 0.01f * idle);
         Torso.localRotation = Quaternion.Euler(lean + WalkLean * _walk, pose.Twist, 0f);
-        Swell();
+        Swell(dt);
         // The eyes stay on the foe however the body turns.
         Head.localRotation = Quaternion.Euler(Holding == Hold.Pound ? -lean * 0.75f : butt ? Mathf.Max(0f, lean) * ButtHeadTuck : 0f, -pose.Twist, Mathf.Sin(t * 1.3f) * 3f * idle);
         if (Tail != null) Tail.localRotation = _tailRest * Quaternion.Euler(0f, Mathf.Sin(t * 3f) * 25f, 0f);
@@ -1220,12 +1237,13 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
         float white = FlashWhite * _flash / FlashTime;
         foreach (var model in _models)
         {
-            model.FlashColor = _frozen ? Color.Lerp(IceCrust.Ice, Color.white, white) : Color.white;
-            model.Flash = _frozen ? 1f : white;
+            model.FlashColor = _frozen ? IceCrust.Ice : Color.white;
+            model.Flash = _frozen ? 1f : 0f;
+            model.Hit = white;
         }
         if (_block == null) _block = new MaterialPropertyBlock();
         _block.SetFloat(FadeId, _faded);
-        _block.SetFloat(FlashId, white);
+        _block.SetFloat(HitId, white);
         foreach (var r in _renderers)
             if (r != null) r.SetPropertyBlock(white > 0f || _faded < 1f ? _block : null);
     }

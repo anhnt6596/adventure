@@ -18,9 +18,9 @@ public static class CardPortrait
     const float Fov = 30f;
     // What a picture of any figure takes in, from its feet: the tallest hat and the widest arms, its body in the middle.
     static readonly Bounds FigureFrame = new Bounds(new Vector3(0f, .57f, 0f), new Vector3(1.1f, 1.5f, 1.1f));
-    // What the view of a live one takes in, in the battle's units, each at its standard scale (ModelScales): the biggest
-    // there is, an admiral with his staff or parasol. They stand low in it.
-    static readonly Bounds LifeFrame = new Bounds(new Vector3(0f, .54f, 0f), new Vector3(.9f, 1.16f, .9f));
+    // What the view of a live one takes in, in the battle's units, each at its standard scale (ModelScales). They stand low
+    // in it. An admiral, with his staff or parasol, has a bigger one.
+    static readonly Bounds LifeFrame = new Bounds(new Vector3(0f, .54f, 0f), new Vector3(.9f, 1.16f, .9f)), AdmiralFrame = new Bounds(LifeFrame.center * 1.23f, LifeFrame.size * 1.23f);
     const float ShownRod = .5f;                               // the fisher's rod, cut short to stay in the frame
     const float FisherYaw = 235f;                             // more from the side: his rod reaches ahead of him
     static readonly Vector3 Studio = new Vector3(0f, -500f, 0f);   // out of sight of the battle camera
@@ -79,7 +79,7 @@ public static class CardPortrait
             var admiral = AdmiralFigure.Create(who, parent);
             if (admiral == null) return false;
             admiral.StandHere();
-            bounds = Framed(parent, LifeFrame);
+            bounds = Framed(parent, AdmiralFrame);
             return true;
         }
         if (card.kind is CardKind.Troop or CardKind.Haggler && card.troop.playerFigure != TroopFigure.Capsule)
@@ -173,6 +173,8 @@ public static class CardPortrait
                 return new Setup(s => { AdmiralFigure.Model("DragonHead", Turned(s, 180f)); return All(s); }, 25f, 15f);
             case CardKind.IceRain:
                 return new Setup(s => { AdmiralFigure.Model("AdmiralFrostProp", s); return All(s); }, 25f, 15f);
+            case CardKind.Wheel:
+                return new Setup(s => { CardEmblem.LuckyWheel(s); return All(s); }, 20f, 12f);
             case CardKind.Fishing:
                 return new Setup(s => { Fisher(s, Height); return Framed(s, FigureFrame); }, FisherYaw, FigureRise);
             case CardKind.Passive:

@@ -1,9 +1,12 @@
+using System.Linq;
 using UnityEngine;
 
-// A bar over anything that can be hurt. Hidden at full health; the first hit fades it in. The part just lost
+// A bar over anything that can be hurt. A troop's is there from first to last; any other's is hidden at full health, and the first hit brings it. The part just lost
 // lingers as a pale trail and then drains, so a hit reads even when it was small. On death it empties where its
 // owner fell: its health drops to nothing the usual way while the bar fades out. One with a skill has its mana on a thin
-// bar right under it, and shows both as soon as there is any.
+// bar right under it. One that stays only for a while has a small round dial over
+// the bar, always there, that empties like a clock as its time runs out; its bar is a plain troop's, however big its body.
+// Nothing standing before it hides it (Look/Overlay).
 public class HealthBar : MonoBehaviour
 {
     const float FadeTime = 0.2f;
@@ -18,6 +21,14 @@ public class HealthBar : MonoBehaviour
     const float ManaHeight = 0.6f;     // of the health's
     Transform _back, _trail, _fill, _manaFill;
     System.Func<float> _mana;
+    const float PlainWidth = 0.36f;    // a plain troop's bar
+    const float BigWidth = 0.62f;      // a boss's or an admiral's
+    const float DialSize = 0.07f, DialRim = 0.012f;   // radius
+    const int DialSteps = 32;
+    Mesh _dial, _rim;
+    System.Func<float> _time;
+    bool _steady;
+    int _always = int.MaxValue;        // the parts from here on show whether it is hurt or not
     Renderer[] _renderers;
     Color[] _colors;
     MaterialPropertyBlock _block;
@@ -25,8 +36,10 @@ public class HealthBar : MonoBehaviour
     Camera _view;
 
     // Sized off the object it rides: as wide as its hit circle, just above its tallest renderer.
-    // mana: its share of full, for one that has any.
-    public static void Attach(Damageable health, float gap = DefaultGap, System.Func<float> mana = null)
+    // mana: its share of full, for one that has any. time: the share left of its stay, for one that stays only so long. big: a boss's or an admiral's.
+    // steady: shown for as long as it lives, hurt or not.
+    public static void Attach(Damageable health, float gap = DefaultGap, System.Func<float> mana = null,
+        System.Func<float> time = null, bool big = false, bool steady = false)
     {
         var owner = health.transform;
         float top = owner.position.y;
@@ -38,7 +51,9 @@ public class HealthBar : MonoBehaviour
 
         var bar = go.AddComponent<HealthBar>();
         bar._health = health;
-        bar._width = Mathf.Clamp(health.HitRadius * 1.8f, 0.3f, 1.2f);   // a big body still gets a short bar
+        bar._steady = steady;
+        bar._shown = steady ? 1f : 0f;
+        bar._width = big ? BigWidth : time != null ? PlainWidth : Mathf.Clamp(health.HitRadius * 1.8f, 0.3f, 1.2f);   // a big body still gets a short bar
         float height = Mathf.Clamp(bar._width * 0.1f, 0.035f, 0.08f);
         var fill = health.Team == Teams.Player ? BattleColors.HealthPlayer : BattleColors.HealthEnemy;
 
@@ -59,6 +74,21 @@ public class HealthBar : MonoBehaviour
             parts.Add(bar._manaFill);
             colors.Add(BattleColors.HealthBack);
             colors.Add(BattleColors.Mana);
+        }
+        if (time != null)
+        {
+            bar._time = time;
+            bar._always = parts.Count;
+            var middle = Vector3.up * (height * 1.4f + DialSize + DialRim);
+            var (back, whole) = bar.Round(middle);
+            Sweep(whole, DialSize + DialRim, 1f);
+            var (left, dial) = bar.Round(middle + Vector3.back * Depth);
+            Sweep(bar._dial = dial, DialSize, 1f);
+            bar._rim = whole;
+            parts.Add(back);
+            parts.Add(left);
+            colors.Add(BattleColors.TimeBack);
+            colors.Add(BattleColors.TimeLeft);
         }
         bar._renderers = parts.ConvertAll(p => p.GetComponent<Renderer>()).ToArray();
         // Transparent quads are otherwise sorted by distance, and the scaled trail's centre can come out nearer
@@ -82,9 +112,44 @@ public class HealthBar : MonoBehaviour
         q.transform.localPosition = new Vector3(0f, 0f, z);
         q.transform.localScale = scale;
         var r = q.GetComponent<Renderer>();
-        r.sharedMaterial = BattleVisual.Blended;
+        r.sharedMaterial = AssetService.Get<Material>("Look/Overlay");
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         return q.transform;
+    }
+
+    // A disc facing the camera, its mesh for Sweep to fill.
+    (Transform, Mesh) Round(Vector3 at)
+    {
+        var go = new GameObject("Dial") { layer = BattleVisual.Layer };
+        go.transform.SetParent(transform, false);
+        go.transform.localPosition = at;
+        var mesh = go.AddComponent<MeshFilter>().sharedMesh = new Mesh { name = "Dial" };
+        var r = go.AddComponent<MeshRenderer>();
+        r.sharedMaterial = AssetService.Get<Material>("Look/Overlay");
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        return (go.transform, mesh);
+    }
+
+    // What is left of the disc, by share: its edge goes round clockwise from the top, eating it away.
+    static void Sweep(Mesh mesh, float radius, float share)
+    {
+        for (int i = 0; i <= DialSteps; i++)
+        {
+            float a = Mathf.Lerp(1f - Mathf.Clamp01(share), 1f, i / (float)DialSteps) * 2f * Mathf.PI;
+            Rim[i + 1] = new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0f) * radius;
+        }
+        mesh.SetVertices(Rim);
+        if (mesh.GetIndexCount(0) == 0) mesh.SetTriangles(Fan, 0);
+        mesh.RecalculateBounds();
+    }
+
+    static readonly Vector3[] Rim = new Vector3[DialSteps + 2];   // the middle first
+    static readonly int[] Fan = Enumerable.Range(0, DialSteps).SelectMany(i => new[] { 0, i + 1, i + 2 }).ToArray();
+
+    void OnDestroy()
+    {
+        if (_dial != null) Destroy(_dial);
+        if (_rim != null) Destroy(_rim);
     }
 
     // Its owner is gone: the bar lets go of it, so it outlives the body, and plays out the death on its own.
@@ -92,7 +157,7 @@ public class HealthBar : MonoBehaviour
     {
         if (_dead >= 0f) return;
         _dead = 0f;
-        _shown = 1f;
+        if (_time == null || _time() > 0f) _shown = 1f;   // its time up, it just goes
         transform.SetParent(null, true);
     }
 
@@ -111,7 +176,7 @@ public class HealthBar : MonoBehaviour
             if (_health == null) return;
             float max = _health.MaxHp;
             frac = max > 0f ? Mathf.Clamp01(_health.Hp / max) : 0f;
-            bool hurt = (frac < 0.999f || _mana != null && _mana() > 0f) && _health.IsAlive;
+            bool hurt = (_steady || frac < 0.999f) && _health.IsAlive;
             // Shows at once on the first hit; only the fade-out at full health is gradual.
             _shown = hurt ? 1f : Mathf.MoveTowards(_shown, 0f, Time.deltaTime / FadeTime);
         }
@@ -122,6 +187,7 @@ public class HealthBar : MonoBehaviour
         Span(_fill, frac);
         Span(_trail, _trailFrac);
         if (_mana != null) Span(_manaFill, _dead >= 0f ? 0f : _mana());
+        if (_time != null && _dead < 0f) Sweep(_dial, DialSize, _time());
 
         if (_view == null) _view = Camera.main;
         if (_view != null) transform.rotation = _view.transform.rotation;
@@ -143,9 +209,10 @@ public class HealthBar : MonoBehaviour
     {
         for (int i = 0; i < _renderers.Length; i++)
         {
-            _renderers[i].enabled = _shown > 0f;
+            float shown = i >= _always && _dead < 0f ? 1f : _shown;
+            _renderers[i].enabled = shown > 0f;
             var c = _colors[i];
-            c.a *= _shown;
+            c.a *= shown;
             _block.SetColor(ColorId, c);
             _renderers[i].SetPropertyBlock(_block);
         }

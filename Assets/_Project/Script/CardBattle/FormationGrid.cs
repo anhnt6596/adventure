@@ -29,6 +29,14 @@ public sealed class FormationGrid
 
     public Vector3 At(int place) => At(Of(place).row, Of(place).column);
 
+    // The row someone coming from behind on foot sets foot in first: the rearmost still ahead of him, the front one when none is.
+    public int FirstRow(Vector3 from)
+    {
+        for (int row = Rows - 1; row > 0; row--)
+            if (Vector3.Dot(At(row, 0) - from, _ahead) >= -0.05f) return row;
+        return 0;
+    }
+
     // A row below 0 is that many ahead of the front one.
     public Vector3 At(int row, int column)
     {

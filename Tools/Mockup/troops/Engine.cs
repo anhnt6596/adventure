@@ -250,7 +250,7 @@ namespace UnityEngine
     public static class Debug
     {
         public static void Log(object o) { }
-        public static void LogWarning(object o) => Console.WriteLine("warning: " + o);
+        public static void LogWarning(object o, object on = null) => Console.WriteLine("warning: " + o);
         public static void LogError(object o) => throw new Exception("" + o);
     }
 
@@ -474,7 +474,7 @@ namespace UnityEngine
         public void SetPropertyBlock(MaterialPropertyBlock b)
         {
             Fade = b != null && b.Floats.TryGetValue(Shader.PropertyToID("_Fade"), out float f) ? f : 1f;
-            Flash = b != null && b.Floats.TryGetValue(Shader.PropertyToID("_Flash"), out float w) ? w : 0f;
+            Flash = b != null && b.Floats.TryGetValue(Shader.PropertyToID("_Hit"), out float w) ? w : 0f;
         }
     }
     public class MeshRenderer : Renderer { }

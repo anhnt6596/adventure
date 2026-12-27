@@ -7,6 +7,7 @@ public class FigureModel : MonoBehaviour
 {
     static readonly int SideId = Shader.PropertyToID("_SideColor");
     static readonly int FlashId = Shader.PropertyToID("_Flash");
+    static readonly int HitId = Shader.PropertyToID("_Hit");
     static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
     static readonly int FadeId = Shader.PropertyToID("_Fade");
 
@@ -132,6 +133,13 @@ public class FigureModel : MonoBehaviour
         set { _flash = value; Apply(); }
     }
 
+    // How white a blow has just left it, over its light and shade.
+    public float Hit
+    {
+        set { _hit = value; Apply(); }
+    }
+    float _hit;
+
     // 1 solid, 0 gone, dithered between.
     public float Fade
     {
@@ -143,6 +151,7 @@ public class FigureModel : MonoBehaviour
     {
         _block.SetColor(SideId, _side);
         _block.SetFloat(FlashId, _flash);
+        _block.SetFloat(HitId, _hit);
         _block.SetColor(FlashColorId, _flashColor);
         _block.SetFloat(FadeId, _fade);
         if (_flashOnly != null)

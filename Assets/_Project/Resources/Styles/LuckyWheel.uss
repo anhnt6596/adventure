@@ -18,6 +18,7 @@
 .lucky__tile .reward-slot__picture { width: 90px; height: 90px; }
 .lucky__tile .reward-slot__count { font-size: 38px; }
 .lucky__stars { position: absolute; left: 0; right: 0; bottom: -10px; flex-direction: row; justify-content: center; }
+.lucky__many { margin: 0 2px 0 0; padding: 0; font-size: 32px; color: #fff3cf; -unity-text-outline-width: 2px; -unity-text-outline-color: #291831; -unity-text-align: middle-center; }
 .lucky__star { width: 38px; height: 38px; margin: 0 -2px; }
 
 /* ---- the button at its heart ---- */

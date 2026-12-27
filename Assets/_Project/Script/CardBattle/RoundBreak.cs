@@ -23,7 +23,8 @@ public static class RoundBreak
             await UniTask.Delay(TimeSpan.FromSeconds(Settle), cancellationToken: ct);
             var lines = Lines(match);
             if (lines.Length > 0) await match.Hold(() => DialogueService.Play(level.Overlay, ct, lines), still: false);
-            match.NextRound();
+            if (match.DuelNext) await Duel.Run(level, ct);
+            else match.NextRound();
         }
     }
 

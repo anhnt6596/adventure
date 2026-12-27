@@ -579,95 +579,375 @@ MonoBehaviour:
   wheelFreePerDay: 1
   wheelAdsPerDay: 5
   wheel:
-  - prize:
-      kind: 1
+  - prizes:
+    - kind: 1
+      amount: 20
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 0
+    - kind: 1
+      amount: 30
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 0
+    - kind: 1
+      amount: 40
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 0
+    - kind: 1
       amount: 50
       chest: 
       stars: 1
       card: 
       item: 
       tier: 0
-    weight: 16
-  - prize:
-      kind: 3
+    - kind: 1
+      amount: 60
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 0
+    weight: 15
+  - prizes:
+    - kind: 3
       amount: 1
       chest: 
       stars: 1
       card: 
       item: 
       tier: 0
-    weight: 18
-  - prize:
-      kind: 1
-      amount: 100
+    - kind: 3
+      amount: 2
       chest: 
       stars: 1
       card: 
       item: 
       tier: 0
-    weight: 9
-  - prize:
-      kind: 5
-      amount: 10
+    - kind: 3
+      amount: 3
       chest: 
       stars: 1
       card: 
       item: 
       tier: 0
-    weight: 16
-  - prize:
-      kind: 3
+    - kind: 3
       amount: 1
       chest: 
       stars: 2
       card: 
       item: 
       tier: 0
-    weight: 12
-  - prize:
-      kind: 1
-      amount: 150
+    - kind: 3
+      amount: 2
+      chest: 
+      stars: 2
+      card: 
+      item: 
+      tier: 0
+    weight: 17
+  - prizes:
+    - kind: 1
+      amount: 40
       chest: 
       stars: 1
       card: 
       item: 
       tier: 0
-    weight: 5
-  - prize:
-      kind: 6
+    - kind: 1
+      amount: 60
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 0
+    - kind: 1
+      amount: 80
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 0
+    - kind: 1
+      amount: 100
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 0
+    - kind: 1
+      amount: 120
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 0
+    weight: 9
+  - prizes:
+    - kind: 5
+      amount: 10
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 0
+    - kind: 5
+      amount: 10
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 0
+    - kind: 5
+      amount: 15
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 0
+    - kind: 5
+      amount: 15
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 0
+    - kind: 5
+      amount: 20
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 0
+    weight: 15
+  - prizes:
+    - kind: 3
       amount: 2
       chest: 
       stars: 1
       card: 
       item: 
-      tier: 1
-    weight: 14
-  - prize:
-      kind: 3
+      tier: 0
+    - kind: 3
+      amount: 1
+      chest: 
+      stars: 2
+      card: 
+      item: 
+      tier: 0
+    - kind: 3
+      amount: 2
+      chest: 
+      stars: 2
+      card: 
+      item: 
+      tier: 0
+    - kind: 3
+      amount: 3
+      chest: 
+      stars: 2
+      card: 
+      item: 
+      tier: 0
+    - kind: 3
       amount: 1
       chest: 
       stars: 3
       card: 
       item: 
       tier: 0
+    weight: 11
+  - prizes:
+    - kind: 1
+      amount: 60
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 0
+    - kind: 1
+      amount: 90
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 0
+    - kind: 1
+      amount: 120
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 0
+    - kind: 1
+      amount: 150
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 0
+    - kind: 1
+      amount: 180
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 0
+    weight: 5
+  - prizes:
+    - kind: 6
+      amount: 2
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 1
+    - kind: 6
+      amount: 3
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 1
+    - kind: 6
+      amount: 2
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 2
+    - kind: 6
+      amount: 3
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 2
+    - kind: 6
+      amount: 2
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 3
+    weight: 14
+  - prizes:
+    - kind: 3
+      amount: 1
+      chest: 
+      stars: 2
+      card: 
+      item: 
+      tier: 0
+    - kind: 3
+      amount: 2
+      chest: 
+      stars: 2
+      card: 
+      item: 
+      tier: 0
+    - kind: 3
+      amount: 1
+      chest: 
+      stars: 3
+      card: 
+      item: 
+      tier: 0
+    - kind: 3
+      amount: 2
+      chest: 
+      stars: 3
+      card: 
+      item: 
+      tier: 0
+    - kind: 3
+      amount: 3
+      chest: 
+      stars: 3
+      card: 
+      item: 
+      tier: 0
     weight: 4
-  - prize:
-      kind: 1
+  - prizes:
+    - kind: 1
+      amount: 100
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 0
+    - kind: 1
+      amount: 150
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 0
+    - kind: 1
+      amount: 200
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 0
+    - kind: 1
       amount: 250
       chest: 
       stars: 1
       card: 
       item: 
       tier: 0
+    - kind: 1
+      amount: 300
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 0
     weight: 2
-  - prize:
-      kind: 6
+  - prizes:
+    - kind: 6
+      amount: 3
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 1
+    - kind: 6
       amount: 1
       chest: 
       stars: 1
       card: 
       item: 
       tier: 2
+    - kind: 6
+      amount: 1
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 3
+    - kind: 6
+      amount: 2
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 3
+    - kind: 6
+      amount: 1
+      chest: 
+      stars: 1
+      card: 
+      item: 
+      tier: 4
     weight: 8
   loginLevel: 6
   loginDays:
@@ -827,6 +1107,8 @@ MonoBehaviour:
   - swordsman
   - beaver
   goalsAfterLevels: 1
+  questsLevel: 3
+  questXpGrowth: 0.0667
   quests:
   - icon: sea-chart
     id: login
@@ -839,6 +1121,7 @@ MonoBehaviour:
       chest: 
       stars: 1
       card: 
+    xp: 10
   - icon: menu-chest
     id: chest1
     displayName: goals.quest.chest1
@@ -850,6 +1133,7 @@ MonoBehaviour:
       chest: 
       stars: 1
       card: 
+    xp: 15
   - icon: menu-wheel
     id: spin1
     displayName: goals.quest.spin1
@@ -861,6 +1145,7 @@ MonoBehaviour:
       chest: 
       stars: 1
       card: 
+    xp: 15
   - icon: battle
     id: battles3
     displayName: goals.quest.battles3
@@ -872,6 +1157,7 @@ MonoBehaviour:
       chest: 
       stars: 1
       card: 
+    xp: 25
   - icon: menu-trophy
     id: win3
     displayName: goals.quest.win3
@@ -883,6 +1169,7 @@ MonoBehaviour:
       chest: 
       stars: 1
       card: 
+    xp: 20
   - icon: goal-cat
     id: kill50
     displayName: goals.quest.kill50
@@ -894,6 +1181,7 @@ MonoBehaviour:
       chest: 
       stars: 1
       card: 
+    xp: 25
   - icon: menu-cards
     id: play30
     displayName: goals.quest.play30
@@ -905,6 +1193,7 @@ MonoBehaviour:
       chest: 
       stars: 1
       card: 
+    xp: 20
   - icon: battle
     id: admiral2
     displayName: goals.quest.admiral2
@@ -916,6 +1205,7 @@ MonoBehaviour:
       chest: 
       stars: 1
       card: 
+    xp: 20
   achievements:
   - group: 0
     icon: menu-trophy
@@ -2175,8 +2465,10 @@ MonoBehaviour:
         stars: 1
         card: 
   firstWinXp: 100
-  winXp: 20
-  playerLevelXp: 640000005a00000014000000c8000000fa0000002c0100005e01000090010000c2010000f401000026020000i
+  firstWinXpPerChapter: 20
+  xpPerEnergy: 1
+  playerLevelXp: 96000000dc00000040010000c201000058020000d00200003e030000a2030000fc0300004c040000i
+  playerLevelXpStep: 50
   levelUpPrizes:
   - kind: 1
     amount: 25
@@ -2585,6 +2877,9 @@ MonoBehaviour:
       deathBlastRadius: 1
       splash: 0
       hitsAir: 0
+      hourSpeed: 0.25
+      hour: 0
+      hourGrade: 2
       structureDamage: 1
     troopSkill:
       mana: 50
@@ -2877,13 +3172,13 @@ MonoBehaviour:
       damage: 3
       windup: 0.55
       food: 5
-      reach: 1
+      reach: 0
       heal: 2
       selfHeal: 3
       health: 1.5
       seconds: 6
       bounces: 2
-      bounceDamage: 1.5
+      bounceDamage: 0.8
     load: 1
     camp:
       structure:
@@ -3752,6 +4047,258 @@ MonoBehaviour:
       kind: 20
       value: 1
     colors: []
+  - id: luckywheel
+    displayName: Lucky wheel
+    cost: 0
+    cooldown: 0
+    kind: 17
+    startStars: 2
+    inChests: 1
+    chestLevel: 7
+    troop:
+      troopClass: 0
+      skill:
+        mana: 0
+        damage: 2.5
+        windup: 0.9
+      count: 1
+      hp: 100
+      armor: 0
+      magicResist: 0
+      damage: 10
+      damageKind: 0
+      attackSpeed: 1
+      range: 0.25
+      sight: 2
+      speed: 1
+      bodyRadius: 0.4
+      mass: 1
+      priority: 0
+      color: {r: 1, g: 1, b: 1, a: 1}
+      timing:
+        windup: 0.4
+        projectileSpeed: 0
+      playerFigure: 0
+      enemyFigure: 0
+      flying: 0
+      deathBlast: 0
+      deathBlastRadius: 1
+      splash: 0
+      hitsAir: 0
+      structureDamage: 1
+    troopSkill:
+      mana: 0
+      damage: 2.5
+      windup: 0.9
+    load: 1
+    camp:
+      structure:
+        hp: 250
+        radius: 0.3
+        armor: 0
+        magicResist: 0
+      troop:
+        troopClass: 0
+        skill:
+          mana: 0
+          damage: 2.5
+          windup: 0.9
+        count: 1
+        hp: 30
+        armor: 0
+        magicResist: 0
+        damage: 10
+        damageKind: 0
+        attackSpeed: 1.67
+        range: 0.1
+        sight: 2
+        speed: 1.5
+        bodyRadius: 0.143
+        mass: 1
+        priority: 1
+        color: {r: 0.5, g: 0.75, b: 1, a: 1}
+        timing:
+          windup: 0.25
+          projectileSpeed: 0
+        playerFigure: 9
+        enemyFigure: 0
+        flying: 0
+        deathBlast: 0
+        deathBlastRadius: 1
+        splash: 0
+        hitsAir: 0
+        structureDamage: 1
+      interval: 5
+    roller:
+      damage: 60
+      damageKind: 0
+      speed: 2
+      width: 2
+    shooter:
+      structure:
+        hp: 150
+        radius: 0.3
+        armor: 0
+        magicResist: 0
+      damage: 20
+      charge: 2
+      range: 3.5
+      shotSpeed: 5
+      reach: 5
+    wind:
+      seconds: 5
+      strength: 1.5
+    barrier:
+      structure:
+        hp: 350
+        radius: 0.3
+        armor: 0
+        magicResist: 0
+      length: 3
+      wall: 0.3
+    artillery:
+      damage: 45
+      radius: 0.8
+      fullDamageWithin: 1
+      fallTime: 0.8
+      shrapnelDamage: 15
+      shrapnelRadius: 0.4
+      shrapnelFlight: 0.5
+      smokeDps: 8
+    frost:
+      freeze: 2
+      extraDamage: 1
+      beamEvery: 4
+      beamFreeze: 2
+    fishing:
+      every: 600
+      bucket: 10
+      prizes: []
+    skill: 10
+    startGold: 0
+    giantBone: 0
+    giantBoneDamage: 2
+    baseCamp: 
+    armorFor: []
+    armorUp: 0
+    treasureEvery: 0
+    treasureGoldMin: 0
+    treasureGoldMax: 0
+    poison: 0
+    poisonSeconds: 5
+    garrison: 
+    garrisonCount: 0
+    garrisonAt: []
+    perks: []
+    starPerks: []
+    colors:
+    - grade: 1
+      items:
+      - bone
+      - biscuit
+      - ball
+      - bowl
+      perks: []
+    - grade: 1
+      items:
+      - stick
+      - bell
+      - bone
+      - ball
+      perks: []
+    - grade: 2
+      items:
+      - torch
+      - goggles
+      - frisbee
+      - sausage
+      perks: []
+    - grade: 2
+      items:
+      - compass
+      - whistle
+      - torch
+      - frisbee
+      perks: []
+    - grade: 2
+      items:
+      - torch
+      - goggles
+      - frisbee
+      - sausage
+      perks: []
+    - grade: 3
+      items:
+      - map
+      - key
+      - sword
+      - gloves
+      perks:
+      - kind: 21
+        value: 1
+    - grade: 3
+      items:
+      - sword
+      - horn
+      - gloves
+      - potion
+      perks: []
+    - grade: 3
+      items:
+      - map
+      - key
+      - sword
+      - gloves
+      perks: []
+    - grade: 3
+      items:
+      - sword
+      - horn
+      - gloves
+      - potion
+      perks: []
+    - grade: 3
+      items:
+      - map
+      - key
+      - sword
+      - gloves
+      perks: []
+    - grade: 4
+      items:
+      - silversword
+      - goldbone
+      - cup
+      - gem
+      perks: []
+    - grade: 4
+      items:
+      - medal
+      - spellbook
+      - silversword
+      - cup
+      perks: []
+    - grade: 4
+      items:
+      - silversword
+      - goldbone
+      - cup
+      - gem
+      perks: []
+    - grade: 4
+      items:
+      - medal
+      - spellbook
+      - silversword
+      - cup
+      perks: []
+    - grade: 4
+      items:
+      - silversword
+      - goldbone
+      - cup
+      - gem
+      perks: []
   - id: crossbow
     displayName: Crossbow
     cost: 14
@@ -4355,8 +4902,9 @@ MonoBehaviour:
       structureDamage: 1
     troopSkill:
       kind: 10
-      mana: 100
-      mealHeal: 0.4
+      mana: 160
+      startMana: 60
+      mealHeal: 0.3
     load: 1
     camp:
       structure:
@@ -4884,7 +5432,7 @@ MonoBehaviour:
     inChests: 1
     chestLevel: 1
     troop:
-      troopClass: 0
+      troopClass: 1
       skill:
         mana: 0
         damage: 2.5
@@ -4892,7 +5440,7 @@ MonoBehaviour:
       count: 1
       hp: 300
       armor: 0
-      magicResist: 0
+      magicResist: 15
       damage: 23
       damageKind: 0
       attackSpeed: 0.62
@@ -6027,7 +6575,7 @@ MonoBehaviour:
     cost: 0
     cooldown: 20
     kind: 11
-    startStars: 2
+    startStars: 1
     inChests: 0
     chestLevel: 4
     troop:
@@ -6037,15 +6585,15 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 2
-      hp: 200
+      hp: 130
       armor: 0
       magicResist: 0
-      damage: 15
+      damage: 30
       damageKind: 0
       attackSpeed: 1
       range: 0.175
       sight: 2
-      speed: 2.4
+      speed: 3.2
       bodyRadius: 0.3
       mass: 1
       priority: 1
@@ -6055,6 +6603,7 @@ MonoBehaviour:
         projectileSpeed: 0
       playerFigure: 32
       enemyFigure: 32
+      life: 5
       flying: 0
       deathBlast: 0
       deathBlastRadius: 1
@@ -6192,13 +6741,31 @@ MonoBehaviour:
     - level: 10
       kind: 2
       value: 0.1
-    colors: []
+    colors:
+    - grade: 1
+      items:
+      - bowl
+      - biscuit
+      - leash
+      - slipper
+      perks:
+      - kind: 22
+        value: 0.03
+    - grade: 1
+      items:
+      - bowl
+      - leash
+      - bone
+      - stick
+      perks:
+      - kind: 22
+        value: 0.01
   - id: AdmiralBang
     displayName: Guild Master
     cost: 0
     cooldown: 20
     kind: 11
-    startStars: 2
+    startStars: 1
     inChests: 0
     chestLevel: 4
     troop:
@@ -6208,13 +6775,13 @@ MonoBehaviour:
         damage: 2.5
         windup: 0.9
       count: 1
-      hp: 100
+      hp: 800
       armor: 0
       magicResist: 0
-      damage: 10
+      damage: 50
       damageKind: 0
-      attackSpeed: 1
-      range: 0.25
+      attackSpeed: 0.75
+      range: 0.86
       sight: 2
       speed: 1
       bodyRadius: 0.28
@@ -6222,9 +6789,12 @@ MonoBehaviour:
       priority: 0
       color: {r: 1, g: 1, b: 1, a: 1}
       timing:
-        windup: 0.4
-        projectileSpeed: 0
-      playerFigure: 0
+        windup: 0.42
+        projectileSpeed: 7
+      gale: 1.17
+      galeThrough: 0
+      chief: 1
+      playerFigure: 55
       enemyFigure: 0
       flying: 0
       deathBlast: 0
@@ -6233,7 +6803,9 @@ MonoBehaviour:
       hitsAir: 0
       structureDamage: 1
     troopSkill:
-      mana: 0
+      kind: 12
+      mana: 60
+      startMana: 30
       damage: 2.5
       windup: 0.9
     load: 1
@@ -6303,11 +6875,11 @@ MonoBehaviour:
       length: 3
       wall: 0.3
     artillery:
-      damage: 52
+      damage: 1.5
       radius: 0.65
-      fullDamageWithin: 0.667
+      fullDamageWithin: 0.8
       fallTime: 0.8
-      shrapnelDamage: 10
+      shrapnelDamage: 0
       shrapnelRadius: 0.4
       shrapnelFlight: 0.5
       smokeDps: 20
@@ -6336,9 +6908,6 @@ MonoBehaviour:
     garrisonCount: 0
     garrisonAt: []
     perks:
-    - level: 0
-      kind: 16
-      value: 5
     - level: 2
       kind: 2
       value: 0.1
@@ -6366,13 +6935,31 @@ MonoBehaviour:
     - level: 10
       kind: 2
       value: 0.1
-    colors: []
+    colors:
+    - grade: 1
+      items:
+      - bone
+      - ball
+      - biscuit
+      - slipper
+      perks:
+      - kind: 23
+        value: 0.02
+    - grade: 1
+      items:
+      - bone
+      - stick
+      - ball
+      - leash
+      perks:
+      - kind: 23
+        value: 0.01
   - id: AdmiralFrost
     displayName: Lady Frost
     cost: 0
     cooldown: 20
     kind: 11
-    startStars: 2
+    startStars: 1
     inChests: 0
     chestLevel: 4
     troop:
@@ -6486,7 +7073,9 @@ MonoBehaviour:
       shrapnelFlight: 0.5
       smokeDps: 8
     frost:
-      freeze: 5
+      freeze: 2.5
+      lessPerLevel: 0.1
+      leastShare: 0.2
       extraDamage: 1
       beamEvery: 4
       beamFreeze: 2
@@ -6537,7 +7126,25 @@ MonoBehaviour:
     - level: 10
       kind: 2
       value: 0.1
-    colors: []
+    colors:
+    - grade: 1
+      items:
+      - bell
+      - bowl
+      - ball
+      - biscuit
+      perks:
+      - kind: 24
+        value: 3
+    - grade: 1
+      items:
+      - bell
+      - stick
+      - leash
+      - slipper
+      perks:
+      - kind: 24
+        value: 1
   - id: jelly
     displayName: Jelly
     cost: 10
@@ -7277,8 +7884,7 @@ MonoBehaviour:
     enemyBaseGuards: 0
     itemDrops:
     - bone
-    - stick
-    itemChance: 0.8
+    itemChance: 0.6
     shardDrops: []
     unlockCard: 
     firstWinPrizes:
@@ -7300,16 +7906,10 @@ MonoBehaviour:
       column: 3
     laterRounds: []
     fort: 4
+    fortSize: 1.91
+    boss: 
     bossAway: 1
-    talk:
-    - round: 0
-      won: 0
-      throne: 1
-      lines:
-      - who: melee
-        text: talk.fish-1.1
-      - who: StickCat
-        text: talk.fish-1.2
+    talk: []
     enemyBaseHp: 300
     chests: 0
     chestGold: 15
@@ -7345,8 +7945,7 @@ MonoBehaviour:
     enemyBaseGuards: 0
     itemDrops:
     - slipper
-    - bone
-    itemChance: 0.8
+    itemChance: 0.6
     shardDrops: []
     unlockCard: 
     firstWinPrizes:
@@ -7365,6 +7964,8 @@ MonoBehaviour:
       column: 3
     laterRounds: []
     fort: 4
+    fortSize: 1.91
+    boss: 
     bossAway: 1
     talk: []
     enemyBaseHp: 500
@@ -7402,11 +8003,8 @@ MonoBehaviour:
     enemyBaseGuards: 0
     itemDrops:
     - bowl
-    - leash
-    - stick
-    - bell
-    itemChance: 0.8
-    itemsPerWin: 2
+    itemChance: 0.6
+    itemsPerWin: 1
     shardDrops:
     - card: chef
       chance: 0.3
@@ -7425,16 +8023,10 @@ MonoBehaviour:
       column: 2
     laterRounds: []
     fort: 4
+    fortSize: 1.91
+    boss: 
     bossAway: 1
-    talk:
-    - round: 0
-      won: 0
-      throne: 0
-      lines:
-      - who: StickCat
-        text: talk.fish-3.1
-      - who: melee
-        text: talk.fish-3.2
+    talk: []
     enemyBaseHp: 2500
     chests: 0
     chestGold: 10
@@ -7466,17 +8058,16 @@ MonoBehaviour:
     mapId: CardBattle_L1
     island: bay
     enemyLevel: 1
-    enemyColor: 0
+    enemyColor: 1
     enemyBaseGuards: 0
     itemDrops:
-    - ball
-    - slipper
-    - bone
-    itemChance: 0.8
+    - biscuit
+    itemChance: 0.6
     shardDrops:
     - card: melee
       chance: 0.3
     unlockCard: 
+    outfit: melee
     firstWinPrizes: []
     mode: 3
     formation:
@@ -7486,31 +8077,12 @@ MonoBehaviour:
     - id: StickCat
       row: 0
       column: 3
-    - id: CrossbowCat
-      row: 4
-      column: 2
-    laterRounds:
-    - formation:
-      - id: StickCat
-        row: 0
-        column: 2
-      - id: CrossbowCat
-        row: 4
-        column: 1
-      - id: CrossbowCat
-        row: 4
-        column: 3
+    laterRounds: []
     fort: 4
+    fortSize: 1.91
+    boss: 
     bossAway: 1
-    talk:
-    - round: 0
-      won: 0
-      throne: 0
-      lines:
-      - who: StickCat
-        text: talk.fish-4.1
-      - who: melee
-        text: talk.fish-4.2
+    talk: []
     enemyBaseHp: 2500
     chests: 0
     chestGold: 10
@@ -7542,13 +8114,11 @@ MonoBehaviour:
     mapId: CardBattle_L1
     island: bay
     enemyLevel: 1
-    enemyColor: 0
+    enemyColor: 1
     enemyBaseGuards: 0
     itemDrops:
-    - biscuit
-    - frisbee
-    - bowl
-    itemChance: 0.8
+    - ball
+    itemChance: 0.6
     shardDrops: []
     unlockCard: 
     firstWinPrizes: []
@@ -7556,38 +8126,19 @@ MonoBehaviour:
     formation:
     - id: StickCat
       row: 0
-      column: 2
-    - id: CrossbowCat
-      row: 4
       column: 1
+    - id: StickCat
+      row: 0
+      column: 3
     - id: CrossbowCat
       row: 4
-      column: 3
-    laterRounds:
-    - formation:
-      - id: StickCat
-        row: 0
-        column: 1
-      - id: StickCat
-        row: 0
-        column: 3
-      - id: CrossbowCat
-        row: 4
-        column: 1
-      - id: CrossbowCat
-        row: 4
-        column: 3
+      column: 2
+    laterRounds: []
     fort: 4
+    fortSize: 1.91
+    boss: 
     bossAway: 1
-    talk:
-    - round: 1
-      won: 0
-      throne: 0
-      lines:
-      - who: StickCat
-        text: talk.fish-5.1
-      - who: melee
-        text: talk.fish-5.2
+    talk: []
     enemyBaseHp: 2800
     chests: 0
     chestGold: 10
@@ -7619,16 +8170,12 @@ MonoBehaviour:
     mapId: CardBattle_L1
     island: bay
     enemyLevel: 1
-    enemyColor: 0
+    enemyColor: 1
     enemyBaseGuards: 0
     itemDrops:
-    - stick
-    - bell
     - leash
-    - ball
-    - torch
-    itemChance: 0.8
-    itemsPerWin: 2
+    itemChance: 0.6
+    itemsPerWin: 1
     shardDrops:
     - card: ranged
       chance: 0.3
@@ -7638,42 +8185,19 @@ MonoBehaviour:
     formation:
     - id: StickCat
       row: 0
-      column: 1
-    - id: StickCat
-      row: 0
-      column: 3
+      column: 2
     - id: CrossbowCat
       row: 4
       column: 1
     - id: CrossbowCat
       row: 4
       column: 3
-    laterRounds:
-    - formation:
-      - id: StickCat
-        row: 0
-        column: 0
-      - id: StickCat
-        row: 0
-        column: 2
-      - id: StickCat
-        row: 0
-        column: 4
-      - id: CrossbowCat
-        row: 4
-        column: 1
-      - id: CrossbowCat
-        row: 4
-        column: 3
+    laterRounds: []
     fort: 4
+    fortSize: 1.91
+    boss: 
     bossAway: 1
-    talk:
-    - round: 0
-      won: 1
-      throne: 0
-      lines:
-      - who: StickCat
-        text: talk.fish-6.1
+    talk: []
     enemyBaseHp: 3100
     chests: 0
     chestGold: 10
@@ -7704,14 +8228,11 @@ MonoBehaviour:
     startGold: -1
     mapId: CardBattle_L1
     island: bay
-    enemyLevel: 5
+    enemyLevel: 1
     enemyColor: 1
     enemyBaseGuards: 0
     itemDrops:
-    - leash
-    - slipper
-    - biscuit
-    - boots
+    - stick
     itemChance: 0.5
     shardDrops: []
     unlockCard: 
@@ -7739,16 +8260,10 @@ MonoBehaviour:
         row: 4
         column: 3
     fort: 4
+    fortSize: 1.91
+    boss: MunCat
     bossAway: 0
-    talk:
-    - round: 0
-      won: 0
-      throne: 1
-      lines:
-      - who: StickCat
-        text: talk.fish-7.1
-      - who: boss
-        text: talk.fish-7.2
+    talk: []
     enemyBaseHp: 3400
     chests: 0
     chestGold: 10
@@ -7779,15 +8294,11 @@ MonoBehaviour:
     startGold: -1
     mapId: CardBattle_L1
     island: bay
-    enemyLevel: 5
+    enemyLevel: 1
     enemyColor: 1
     enemyBaseGuards: 0
     itemDrops:
-    - stick
-    - ball
     - bell
-    - frisbee
-    - whistle
     itemChance: 0.5
     shardDrops:
     - card: crossbow
@@ -7815,21 +8326,12 @@ MonoBehaviour:
         column: 3
       - id: CrossbowCat
         row: 4
-        column: 1
-      - id: CrossbowCat
-        row: 4
-        column: 3
+        column: 2
     fort: 4
+    fortSize: 1.91
+    boss: MunCat
     bossAway: 0
-    talk:
-    - round: 0
-      won: 0
-      throne: 1
-      lines:
-      - who: boss
-        text: talk.fish-8.1
-      - who: StickCat
-        text: talk.fish-8.2
+    talk: []
     enemyBaseHp: 3700
     chests: 0
     chestGold: 10
@@ -7860,51 +8362,82 @@ MonoBehaviour:
     startGold: -1
     mapId: CardBattle_L1
     island: bay
-    enemyLevel: 5
+    enemyLevel: 1
     enemyColor: 1
     enemyBaseGuards: 0
     itemDrops:
-    - bowl
-    - biscuit
-    - bell
     - sausage
-    - goggles
     itemChance: 0.5
-    itemsPerWin: 2
+    itemsPerWin: 1
     shardDrops: []
     unlockCard: 
     firstWinPrizes: []
     mode: 3
     formation:
-    - id: MaskCat
+    - id: ShieldSteelCat
       row: 0
-      column: 1
-    - id: StickCat
-      row: 0
-      column: 3
-    - id: SiameseCat
+      column: 2
+    - id: ShieldSteelCat
+      row: 1
+      column: 0
+    - id: CrossbowCat
       row: 4
-      column: 1
-    - id: SiameseCat
-      row: 4
-      column: 3
+      column: 4
     laterRounds:
     - formation:
       - id: ShieldSteelCat
         row: 0
         column: 1
-      - id: StickCat
+      - id: ShieldSteelCat
         row: 0
         column: 3
       - id: CrossbowCat
         row: 4
         column: 1
-      - id: SiameseCat
+      - id: CrossbowCat
         row: 4
         column: 3
+    - formation:
+      - id: MunCat
+        row: 0
+        column: 2
+        level: 5
+      - id: ShieldSteelCat
+        row: 0
+        column: 1
+      - id: ShieldSteelCat
+        row: 0
+        column: 3
+      - id: StickCat
+        row: 2
+        column: 1
+      - id: StickCat
+        row: 2
+        column: 3
+      duel: 1
     fort: 4
+    fortSize: 1.91
+    boss: MunCat
     bossAway: 0
-    talk: []
+    talk:
+    - round: 2
+      won: 0
+      before: 1
+      throne: 0
+      lines:
+      - who: boss
+        text: fish9.duel.1
+      - who: admiral
+        text: fish9.duel.2
+    - round: 0
+      won: 1
+      before: 0
+      throne: 0
+      lines:
+      - who: boss
+        text: fish9.beaten.1
+      - who: boss
+        text: fish9.beaten.2
     enemyBaseHp: 4000
     chests: 0
     chestGold: 10
@@ -7939,10 +8472,6 @@ MonoBehaviour:
     enemyColor: 1
     enemyBaseGuards: 0
     itemDrops:
-    - compass
-    - cap
-    - leash
-    - torch
     - boots
     itemChance: 0.5
     shardDrops:
@@ -8065,7 +8594,7 @@ MonoBehaviour:
     perLife: 70
   - troop: 1
     perHit: 10
-    perLife: 150
+    perLife: 100
   - troop: 2
     perHit: 10
     perLife: 0
@@ -8141,6 +8670,9 @@ MonoBehaviour:
       deathBlastRadius: 1
       splash: 0
       hitsAir: 0
+      hourSpeed: 0.25
+      hour: 1
+      hourGrade: 2
       structureDamage: 1
   - id: ShieldSteelCat
     displayName: "M\xE8o Khi\xEAn Th\xE9p"
@@ -8173,6 +8705,43 @@ MonoBehaviour:
         projectileSpeed: 0
       playerFigure: 47
       enemyFigure: 47
+      flying: 0
+      deathBlast: 0
+      deathBlastRadius: 1
+      splash: 0
+      hitsAir: 0
+      structureDamage: 1
+  - id: MunCat
+    displayName: "L\xE3nh ch\xFAa Mun"
+    stats:
+      troopClass: 0
+      skill:
+        kind: 11
+        mana: 50
+        damage: 2
+        reach: 1.17
+      count: 1
+      hp: 1000
+      armor: 0
+      magicResist: 0
+      damage: 60
+      damageKind: 0
+      attackSpeed: 0.6
+      range: 0.86
+      sight: 2.5
+      speed: 0.9
+      bodyRadius: 0.28
+      mass: 1
+      priority: 0
+      color: {r: 1, g: 1, b: 1, a: 1}
+      timing:
+        windup: 0.56
+        projectileSpeed: 5
+      gale: 1.17
+      galeThrough: 1
+      chief: 1
+      playerFigure: 54
+      enemyFigure: 54
       flying: 0
       deathBlast: 0
       deathBlastRadius: 1
@@ -8267,8 +8836,8 @@ MonoBehaviour:
       troopClass: 0
       skill:
         kind: 5
-        mana: 200
-        startMana: 200
+        mana: 120
+        startMana: 90
         damage: 1
         windup: 0.9
         reach: 2

@@ -22,6 +22,7 @@ Hai trục riêng, không dính nhau.
   trên 1 tăng máu và sát thương thêm một phần so với sao ngay trước. Sao 5 là điều kiện tiến hóa.
 - **Sao khởi điểm**: thẻ mở ra ở luôn mức sao đó. Mở thẻ tốn đúng số mảnh của
   mức sao khởi điểm (không cộng dồn) + Dog Coin.
+- Cả ba Đô đốc khởi điểm **1 sao**.
 - **Không còn rarity**: sao khởi điểm chính là độ hiếm. Rương roll theo sao khởi điểm,
   phần thưởng thẻ ngẫu nhiên theo sao, viền thẻ màu
   theo sao. Đổi từ rarity cũ: Common → 1★, Rare → 2★, Epic → 3★.
@@ -61,7 +62,9 @@ Học theo Disney Heroes. Luật của đồ (chỉ số, chọn đồ cho quân
   nào cũng vậy. Skill không có level riêng, mạnh lên theo chỉ số của thẻ.
 - Mọi thẻ quân đang dùng đều có màu, mỗi con một bộ item riêng. Ngoài kĩ năng ở Xanh lá, **Cún Phang Xương** còn được
   thêm giáp (G, B) và thêm sát thương lên công trình (P).
-- Kinh nghiệm: thắng màn lần đầu được nhiều nhất. Thua màn chưa thắng bao giờ vẫn được kinh nghiệm, ngang với thắng lại màn cũ. Thua màn đã thắng rồi thì không được.
+- Kinh nghiệm của trận: đánh lại, skip, hay thua màn chưa thắng bao giờ đều được **1 kinh nghiệm cho mỗi năng lượng** đã bỏ ra. Thua màn đã thắng rồi thì không được. Mode nào tốn năng lượng cũng theo luật này.
+- Thắng màn lần đầu được nhiều hơn hẳn: 100 ở chapter 1, mỗi chapter sau trên đường đi thêm 20. Đi tới phải lời hơn cày lại.
+- Nhiệm vụ hàng ngày mở ở cấp người chơi 3, ngoài quà còn cho kinh nghiệm: làm hết được 150 một ngày, mỗi cấp sau đó thêm khoảng 10. Càng về sau đây càng là nguồn chính.
 - Thiếu item: bấm ô → nút Tìm → danh sách màn rơi món đó kèm tỉ lệ → vào màn.
 
 **Đã chốt, chưa làm:**
@@ -93,6 +96,7 @@ Học theo Disney Heroes. Luật của đồ (chỉ số, chọn đồ cho quân
 ## Liên quan
 
 - Ô deck: xem [BATTLE.md](BATTLE.md#deck).
+- Cấp sau luôn cần nhiều kinh nghiệm hơn cấp trước, không có cấp tối đa: 150, 220, 320, 450, 600, 720, 830, 930, 1.020, 1.100, từ đó mỗi cấp thêm 50. Đi thẳng không thua thì lên cấp 2 khi thắng màn 2, cấp 3 ở màn 4, cấp 5 trong chapter 2; về sau khoảng 3 cấp một chapter.
 - Lên cấp người chơi: báo lên cấp, tặng năng lượng, một ít kim cương và vàng; có cấp cho tàu thêm sức chứa thì báo luôn ở đó. Cấp là mốc mở tính năng, và có achievement đạt cấp.
 - Năng lượng: bấm Đánh lúc dàn quân xong là mất, thắng hay thua cũng vậy. Bỏ ra trước lúc đó thì không mất. Trận nhiều hiệp chỉ mất một lần.
 - Sao màn và skip: thắng 3 sao (nhà không mất máu) thì được skip màn đó.

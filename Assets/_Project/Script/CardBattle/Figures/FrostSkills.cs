@@ -48,7 +48,7 @@ public sealed class FrostSkills : MonoBehaviour
     Material _glowMat, _frostMat;
     SkillFx.Batch _drops, _burst, _trail, _flakes, _patches;
     IFrostTargets _targets;
-    float _t = -1f, _flyerBase = 1f, _flyerTop = 1f;
+    float _t = -1f, _flyerBase = 1f, _flyerTop = 1f, _held = 1f;   // _held: its size in her paw
     Vector3 _thrownFrom;
     int _castId;
 
@@ -113,6 +113,7 @@ public sealed class FrostSkills : MonoBehaviour
         // Where the umbrella leaves her paw.
         _cast.Pose(_clip, _clip.toss);
         _thrownFrom = Local(_cast.Actor.PropPiece.position);
+        _held = _cast.Actor.PropPiece.lossyScale.x / _fx.lossyScale.x;
         _cast.Pose(_clip, 0f);
         _t = 0f;
         _castId++;
@@ -173,7 +174,7 @@ public sealed class FrostSkills : MonoBehaviour
             float shrink = SkillFx.Smooth(c.glideEnd - .1f, c.gone, t);
             _flyer.localPosition = UmbrellaAt(t) + Vector3.up * HeightAt(t);
             // Out of her paw it opens to full size on the way up; over the cat house it shrinks to nothing, spinning faster.
-            scale = Mathf.Max(1e-3f, Mathf.Lerp(1f, CanopyR / _flyerBase, SkillFx.Smooth(c.toss, c.apex - .1f, t)) * (1f - shrink));
+            scale = Mathf.Max(1e-3f, Mathf.Lerp(_held, CanopyR / _flyerBase, SkillFx.Smooth(c.toss, c.apex - .1f, t)) * (1f - shrink));
             _flyer.localScale = Vector3.one * scale;
             _flyer.localRotation = Quaternion.Euler(0f, -(t * 3f + shrink * shrink * 8f) * Mathf.Rad2Deg, 0f);
         }

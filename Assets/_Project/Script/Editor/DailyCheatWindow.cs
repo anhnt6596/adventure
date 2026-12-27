@@ -35,6 +35,7 @@ public class DailyCheatWindow : EditorWindow
         EditorGUILayout.Space();
         EditorGUILayout.LabelField("Lucky wheel", EditorStyles.boldLabel);
         EditorGUILayout.LabelField($"{cards.WheelFreeLeft} free, {cards.WheelAdsLeft} ad spins left today");
+        if (!cards.WheelOpen) EditorGUILayout.HelpBox("Shut until its card is had (Cheats/Cards).", MessageType.Info);
         if (GUILayout.Button("Spins back", GUILayout.Height(28))) cards.DebugWheelReset();
 
         EditorGUILayout.Space();

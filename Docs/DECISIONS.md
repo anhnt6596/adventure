@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-12-27 — Mỗi màn rơi một loại đồ
+
+Trước đó mỗi màn có 2 tới 5 loại nên bảng quà rối, và muốn đúng một món phải đánh lại rất nhiều. Một loại thì nhớ được màn nào kiếm món gì.
+
+## 2026-12-27 — Kinh nghiệm: đi tới lời hơn cày lại, không có cấp tối đa
+
+Trước đó ba trận đầu trận nào cũng lên cấp, và cấp sau cần ít hơn cấp trước. Đánh lại được 20 một trận nên cày màn cũ nhiều kinh nghiệm hơn đi màn mới, ngày đầu đã có thể lên cấp 6.
+Đổi theo Hero Wars và Heroes Charge (1 năng lượng = 1 kinh nghiệm, nhiệm vụ hàng ngày là nguồn lớn), giữ thêm thưởng lớn cho lần thắng đầu. Bảng cấp chạy theo công thức vì sẽ có cả trăm chapter và nhiều mode.
+
 ## 2026-12-26 — Đồ của mỗi quân đặt sẵn, không cho tự chọn
 
 Đã bàn cho lắp tự do theo cấp của slot, tháo được và hạ màu được. Bỏ, vì game phức tạp lên nhiều và dễ bị phá: một con mỗi đòn gây 4% máu tối đa của địch mà được lắp toàn tốc đánh thì hạ được mọi thứ.

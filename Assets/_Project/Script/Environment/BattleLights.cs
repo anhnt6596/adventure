@@ -11,6 +11,8 @@ public sealed class BattleLights : ScriptableObject
     {
         [Tooltip("The scene's name, as the stage map has it: night, fullMoon, rain, rainNight, snow, snowNight.")]
         public string scene;
+        [Tooltip("It is night there: what some troops' passives go by.")]
+        public bool night;
         [Header("The sun or the moon")]
         public Color sun = Color.white;
         public float sunPower = 0.5f;

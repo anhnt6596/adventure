@@ -124,6 +124,35 @@ public static class Harm
         }
     }
 
+    // The same along a strip, from so far ahead to so far: as Through, or, when it does not go through, only the first it
+    // comes to. How far it gets: to its end, or to that one.
+    public static float Strip(Vector3 at, Vector3 way, float from, float to, float wide, int team, HashSet<IDamageable> struck, Blow amount,
+                              object source, bool air, bool ground, bool through)
+    {
+        if (to <= from) return to;
+        using var pooled = ListPool<IDamageable>.Get(out var met);
+        CombatWorld.Instance.OverlapBox(at + way * ((from + to) * 0.5f), way, wide, (to - from) * 0.5f, team, met);
+        met.RemoveAll(d => d == null || !d.IsAlive || d.Team == Teams.Universal || !(Troop.IsFlying(d) ? air : ground) || struck.Contains(d));
+        if (met.Count == 0) return to;
+        float Along(IDamageable d) => Vector3.Dot(d.Position - at, way);
+        if (!through)
+        {
+            var first = met[0];
+            foreach (var d in met) if (Along(d) < Along(first)) first = d;
+            met.Clear();
+            met.Add(first);
+            to = Mathf.Clamp(Along(first) - first.HitRadius, from, to);
+        }
+        foreach (var d in met)
+        {
+            struck.Add(d);
+            Vector3 body = d.Position;
+            Deal(d, amount, source);
+            HitSpark.Heavy(body + Vector3.up * (ThrownProp.AimHeight + Troop.Lift(d)));
+        }
+        return through ? to : to - 1e-4f;
+    }
+
     // Everything hostile to the team within the radius (world units) takes the blow; hitsAir: flyers too.
     // full: the share of the radius within which it is whole; past it the blow fades (Fade).
     public static void Area(Vector3 at, float radius, int team, float amount, DamageKind kind, object source = null, bool hitsAir = true,

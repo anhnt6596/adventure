@@ -10,6 +10,7 @@ Shader "Game/Cloth"
         _Smoothness ("Smoothness", Range(0, 1)) = 0.2
         _Metallic ("Metallic", Range(0, 1)) = 0
         _Flash ("Flash", Range(0, 1)) = 0
+        _Hit ("Just hit", Range(0, 1)) = 0
         _FlashColor ("Flash colour", Color) = (1, 1, 1, 1)
         _Fade ("Fade", Range(0, 1)) = 1
     }
@@ -30,6 +31,7 @@ Shader "Game/Cloth"
             half _Smoothness;
             half _Metallic;
             half _Flash;
+            half _Hit;
             half4 _FlashColor;
             half _Fade;
         CBUFFER_END
@@ -83,7 +85,7 @@ Shader "Game/Cloth"
             half3 albedo = lerp(GameAuthoredColor(_BaseColor.rgb), picture.rgb, picture.a);
             albedo = lerp(albedo, GameAuthoredColor(_FlashColor.rgb), _Flash);
             half3 color = GameShade(albedo, normalWS, positionWS, input.positionCS, _Smoothness, _Metallic);
-            return half4(GameFog(color, positionWS), 1.0);
+            return half4(lerp(GameFog(color, positionWS), half3(1, 1, 1), _Hit), 1.0);
         }
         ENDHLSL
 

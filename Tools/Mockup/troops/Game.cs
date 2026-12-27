@@ -82,7 +82,20 @@ public class CombatWorld
             if (b.Team != team && d.magnitude <= radius + b.HitRadius) into.Add(b);
         }
     }
+    public void OverlapBox(Vector3 at, Vector3 way, float wide, float half, int team, List<IDamageable> into)
+    {
+        into.Clear();
+        Vector3 aside = Vector3.Cross(Vector3.up, way);
+        foreach (var b in Bodies)
+        {
+            Vector3 d = b.Position - at;
+            if (b.Team != team && Mathf.Abs(Vector3.Dot(d, way)) <= half + b.HitRadius && Mathf.Abs(Vector3.Dot(d, aside)) <= wide + b.HitRadius) into.Add(b);
+        }
+    }
 }
+
+// He is not on this page: his fight has a mockup of its own (bang-fight.html).
+static class AdmiralOnFoot { public static void Build(BlockFigure f, string who) { } }
 
 public class CollisionSystem { public static CollisionSystem Instance => null; public bool IsWalkable(Vector3 at) => true; }
 

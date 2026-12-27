@@ -804,7 +804,8 @@ public partial class DogShip : MonoBehaviour
         return figure != null && figure.gameObject.activeSelf ? figure : null;
     }
 
-    public void SeatOfficers(string commander, string left, string right)
+    // A battle has the commander alone; the gallery fills the chairs beside him too.
+    public void SeatOfficers(string commander, string left = null, string right = null)
     {
         var lineup = new[] { commander, left, right };
         _occupiedSeats = _admirals = 0;

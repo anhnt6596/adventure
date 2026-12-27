@@ -27,7 +27,7 @@ Học từ Disney Heroes: [dữ liệu và những điều đã học](../refere
 
 ## Chọn đồ cho quân
 
-Mỗi bước 4 món, các bước xen kẽ hai bộ để không lặp. Chọn theo vai trò; con nào cũng có cả công lẫn thủ.
+Mỗi bước 4 món. Món được lặp, ở bậc nào cũng được, cả hai món giống nhau trong một bước, chẳng hạn khi muốn con đó nhiều máu hẳn; nhưng chỉ thi thoảng, để bộ đồ vẫn đa dạng. AI tự chọn bộ đồ theo các luật ở đây. Chọn theo vai trò; con nào cũng có cả công lẫn thủ.
 
 | Vai trò | Nghiêng về |
 |---|---|
@@ -49,13 +49,13 @@ Quy ra món bậc 1, một món đáng giá 3^(bậc − 1): 1, 3, 9, 27.
 
 Áp dụng mỗi khi thêm hay sửa màn.
 
-1. **Số món rơi:** màn thường 1 chỗ, màn chốt chặng (3, 6, 9) có 2 chỗ. Mỗi chỗ ra đồ theo **tỉ lệ rơi của màn**: 80% ở sáu màn đầu, 50% từ màn 7; mỗi màn một số riêng, muốn cho dễ hay khó thì chỉnh số này. Lần thắng đầu chắc chắn đủ số chỗ, lấy từ đầu bảng.
-2. **Bậc nào bắt đầu rơi từ màn nào:** bậc sau mở khi đồ chắc chắn nhận được đủ cho một quân chính đi hết các bước của bậc trước, rồi cho sớm vài màn làm mồi.
-   Số món cần = 4 × số bước của bậc: 8, 12, 20. Mỗi màn cho khoảng 1,3 món. Vậy: **bậc 1 từ màn 1, bậc 2 từ màn 5, bậc 3 từ màn 16, bậc 4 từ màn 32.**
-3. **Số loại một màn:** 2 ở màn đầu, sau đó 3–4, màn 2 chỗ thì 4–5. Tỉ lệ ra đúng món cần = tỉ lệ rơi của màn × số chỗ ÷ số loại, không để dưới 10%, tức trung bình không quá 10 trận.
-4. **Pha bậc:** bậc mới vào thì chiếm khoảng một phần tư tới một nửa bảng, tăng dần; phần còn lại là bậc ngay dưới, vì nó là nguyên liệu ghép.
-5. **Không kẹt:** món bậc 1 có ở ít nhất 2 trong 10 màn đầu. Bậc khác: mỗi món ít nhất 1 màn trong khoảng 6 màn đầu từ lúc bậc đó mở, ít nhất 2 màn khi đã được 10 màn.
-6. **Món đầu bảng** là món quân chính đang thiếu ở bước kế. Sáu màn đầu phải đủ cho Cún Phang Xương lên Xanh lá trước màn 7, là lúc địch bắt đầu có kĩ năng.
-7. **Hai màn liền nhau** không trùng quá nửa bảng, để đi tiếp luôn thấy món mới.
+1. **Số món rơi:** mỗi màn 1 món, kể cả màn chốt chặng. Món ra theo **tỉ lệ rơi của màn**: 60% ở sáu màn đầu, 50% từ màn 7; mỗi màn một số riêng, muốn cho dễ hay khó thì chỉnh số này, cao nhất 60%. Lần thắng đầu chắc chắn có.
+2. **Bậc nào bắt đầu rơi từ màn nào:** bậc sau mở khi đồ chắc chắn nhận được đủ cho một quân chính đi hết các bước của bậc trước.
+   Số món cần = 4 × số bước của bậc: 8, 12, 20. Mỗi màn chắc chắn cho 1 món. Vậy: **bậc 1 từ màn 1, bậc 2 từ màn 9, bậc 3 từ màn 21, bậc 4 từ màn 41.**
+3. **Số loại một màn:** đúng 1 loại. Mỗi màn là chỗ kiếm đúng món đó.
+4. **Pha bậc:** đủ tám món bậc 1 rồi mới tới món bậc 2.
+5. **Không kẹt:** tám món bậc 1 đều có trong 8 màn đầu. Món bậc 2 trở lên chưa có màn nào rơi thì ghép từ bậc dưới.
+6. **Chọn món** quân chính đang thiếu ở bước kế. Bốn màn đầu phải đủ cho Cún Phang Xương lên Xanh lá ngay sau màn 4, vì ở đó có phần dạy lắp đồ ([FTUE.md](FTUE.md)).
+7. **Hai màn liền nhau** không trùng món, để đi tiếp luôn thấy món mới.
 
-Xếp xong chạy `node Tools/Items/check_drops.mjs`: in bảng rơi, tỉ lệ từng món, và báo chỗ sai luật 2, 3, 5. Luật 4, 6, 7 tự xem.
+Xếp xong chạy `node Tools/Items/check_drops.mjs`: in bảng rơi, tỉ lệ từng món, và báo chỗ sai luật 1, 2, 3, 5, 7. Luật 4, 6 tự xem.

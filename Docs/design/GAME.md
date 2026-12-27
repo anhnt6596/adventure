@@ -32,7 +32,7 @@ Luật đi kèm: không draw/shuffle, không điều khiển lính, chiến trư
 
 - Đảo mèo nào cũng có nhà chính và đường từ nhà chính ra cầu ở cùng một chỗ. Phần còn lại là cảnh riêng của từng đảo, không có ô xây.
 - Đảo là đảo, tàu là tàu. Đảo vương quốc chó là nhà (sảnh); người chơi ra trận bằng con tàu.
-- Chỗ chưa mở khóa nhìn khác hẳn trên tàu, mở xong tàu đổi theo. Ghế Đô đốc chưa mở thì cửa chỗ ngồi đóng.
+- Chỗ chưa mở khóa nhìn khác hẳn trên tàu, mở xong tàu đổi theo.
 - Bốn con chó chèo tàu: chỉ là animation chuyển màn.
 
 ## Mode chơi
@@ -71,11 +71,40 @@ Mỗi trận khoảng 120 giây.
 - Danh sách thẻ chia ba loại: **Đô đốc**, **Tiền tuyến** (quân ra trận), **Hậu phương** (không ra trận, như các cần thủ và Bà Mặc Cả).
 - Mở khóa Bà Mặc Cả thì bà đứng trước quầy rương trên đảo, chốc chốc lại kỳ kèo phàn nàn giá.
 
+### Ruộng và thẻ Nông Dân
+
+- Mở khóa thẻ **Nông Dân** thì ruộng trên đảo chó trụi hết cây, thành đất trống để trồng.
+- Bấm vào ruộng thì hiện bảng chọn hạt giống để trồng.
+- Mỗi loại hạt có thời gian lớn riêng, và thu hoạch ra một loại tài nguyên riêng: có loại ra tiền, có loại ra kim cương, có loại ra thẻ...
+- Hạt giống kiếm được từ đánh nhau, nằm trong kho đồ cùng các món khác.
+
+### Vòng quay may mắn
+
+- Vòng quay là **một thẻ**: có thẻ Vòng Quay May Mắn thì mới có tính năng này, như ruộng cần thẻ Nông Dân. Thẻ là chính cái vòng quay, không phải nhân vật.
+- Thẻ này lắp đồ và lên màu được. Lên màu thì quà trên vòng quay đáng giá hơn: nhiều kim cương hơn, và có thêm quà xịn như mảnh thẻ 2★, 3★, đồ bậc cao.
+- Vòng quay luôn có **10 ô**, tỉ lệ dừng ở mỗi ô không đổi theo màu. Lên màu thì quà trong từng ô được thay bằng quà tốt hơn, không ô nào kém đi. Con số là điểm xuất phát, chỉnh khi chơi thử:
+
+| Ô | Tỉ lệ | Trắng | Xanh lá | Xanh dương | Tím | Cam |
+|---|---|---|---|---|---|---|
+| Kim cương ít | 15% | 20 | 30 | 40 | 50 | 60 |
+| Kim cương vừa | 9% | 40 | 60 | 80 | 100 | 120 |
+| Kim cương nhiều | 5% | 60 | 90 | 120 | 150 | 180 |
+| Kim cương trúng lớn | 2% | 100 | 150 | 200 | 250 | 300 |
+| Mảnh thẻ thường | 17% | 1 mảnh 1★ | 2 mảnh 1★ | 3 mảnh 1★ | 1 mảnh 2★ | 2 mảnh 2★ |
+| Mảnh thẻ khá | 11% | 2 mảnh 1★ | 1 mảnh 2★ | 2 mảnh 2★ | 3 mảnh 2★ | 1 mảnh 3★ |
+| Mảnh thẻ hiếm | 4% | 1 mảnh 2★ | 2 mảnh 2★ | 1 mảnh 3★ | 2 mảnh 3★ | 3 mảnh 3★ |
+| Đồ thường | 14% | 2 món bậc 1 | 3 món bậc 1 | 2 món bậc 2 | 3 món bậc 2 | 2 món bậc 3 |
+| Đồ xịn | 8% | 3 món bậc 1 | 1 món bậc 2 | 1 món bậc 3 | 2 món bậc 3 | 1 món bậc 4 |
+| Năng lượng | 15% | 10 | 10 | 15 | 15 | 20 |
+
+- Nấc phụ trong một màu chỉ tăng kim cương, chia đều quãng tới màu sau.
+- Mỗi ngày quay miễn phí 1 lần. Thẻ từ màu **Tím** trở lên thì **2 lần**.
+
 ### Bảng nâng cấp
 
 - Người chơi kiếm điểm nâng cấp, tiêu vào các node của bảng nâng cấp. Node xếp theo nhánh: nâng node trước mới mở node sau.
 - Điểm nâng cấp có được khi thắng lần đầu một trận lớn.
 - Bảng chỉ nâng thứ không thuộc thẻ nào. Chỉ số và khả năng của quân, Đô đốc, chó câu cá nâng qua thẻ, không qua bảng.
-- Node đã chốt: thêm máu nhà chính, thêm thịt ban đầu, thêm ô thẻ trong deck, thêm ghế Đô đốc.
+- Node đã chốt: thêm máu nhà chính, thêm thịt ban đầu, thêm ô thẻ trong deck.
 
 Chi tiết: [PROGRESSION.md](PROGRESSION.md).

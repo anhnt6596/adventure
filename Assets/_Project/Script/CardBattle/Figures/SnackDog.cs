@@ -10,6 +10,7 @@ sealed class SnackDog : KeyedMoves
     static readonly Color Shirt = new Color(0.05f, 0.27f, 0.5f);
     static readonly Color Bag = new Color(0.72f, 0.04f, 0.05f), Band = new Color(1f, 0.72f, 0.12f), Biscuit = new Color(0.8f, 0.46f, 0.15f);
     const float Pours = 0.5f, Poured = 1.35f, Eaten = 1.9f, SkillEnds = 2.6f;   // of the skill: biscuits falling, no more, gone down, over
+    const int Mouthfuls = 20;                                      // it is told of, from the first biscuit in to the last gone down
     const float Chews = 24f, CrumbEvery = 0.12f;
     const float PieceEvery = 0.17f, Falls = 0.26f;                 // the biscuits out of the bag, and each one's way down
     const float PeekEvery = 5f, PeekTime = 1.3f;                   // standing about, a look into the bag
@@ -125,7 +126,14 @@ sealed class SnackDog : KeyedMoves
             pour with { T = 0.9f, C = 0.5f }, pour with { T = Poured + 0.05f, C = 1f }, chew with { T = 1.6f }, chew with { T = Eaten - 0.1f },
             chew with { T = Eaten, C = 0f, Head = V(-14f) },
             pat with { T = 2.04f }, pat with { T = 2.14f, L = V(-68f, 4f) }, pat with { T = 2.24f }, pat with { T = 2.34f, L = V(-68f, 4f) }, pat with { T = 2.42f },
-        }, (Eaten, null));
+        }, Meal());
+    }
+
+    static (float, System.Action)[] Meal()
+    {
+        var beats = new (float, System.Action)[Mouthfuls];
+        for (int i = 0; i < Mouthfuls; i++) beats[i] = (Mathf.Lerp(Pours + Falls, Eaten, i / (Mouthfuls - 1f)), null);
+        return beats;
     }
 
     protected override void Also(float lean)

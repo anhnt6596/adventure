@@ -99,6 +99,11 @@
 }
 .reward-slot__word { font-size: 62px; rotate: -10deg; -unity-text-outline-color: #184764; text-shadow: 0 6px 0 #184764; }
 .reward-slot__count { position: absolute; left: -20px; right: -20px; bottom: -8px; font-size: 44px; }
+/* XP as a small picture, in a row of prizes. */
+.prize-xp {
+    margin: 0; padding: 0; font-size: 38px; color: #8ee28d; -unity-text-align: middle-center;
+    -unity-text-outline-width: 4px; -unity-text-outline-color: #184764;
+}
 /* A card's shards: the middle of its picture fills the frame, which has the grade's colour. */
 .reward-slot--shard { padding: 8px 8px 20px 8px; }
 .reward-slot--shard.card--g0 { background-color: #eeeeee; }
@@ -816,6 +821,22 @@
     border-left-width: 4px;
     border-bottom-width: 4px;
     border-bottom-left-radius: 14px;
+}
+
+/* over the top edge, clear of the rank dots under it */
+.tag.card__chosen {
+    position: absolute;
+    left: 50%;
+    top: -30px;
+    height: 44px;
+    margin: 0;
+    font-size: 22px;
+    padding: 2px 16px 0 16px;
+    translate: -50% 0;
+    background-color: rgb(134, 224, 88);
+    border-color: #24501c;
+    color: #1f4a18;
+    -unity-text-align: middle-center;
 }
 
 .card__dot {

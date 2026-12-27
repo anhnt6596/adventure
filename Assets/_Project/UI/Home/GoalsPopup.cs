@@ -97,7 +97,7 @@ public abstract class GoalsPage : FullPage
             }
             return;
         }
-        var quests = Config.quests.Where(q => q != null)
+        var quests = Cards.Quests
             .OrderBy(q => Cards.QuestClaimed(q) ? 2 : Cards.QuestReady(q) ? 0 : 1).ToArray();
         _summary.text = L.Text("goals.completed", quests.Count(q => Cards.QuestProgress(q) >= q.target), quests.Length);
         Countdown();
@@ -106,7 +106,7 @@ public abstract class GoalsPage : FullPage
         {
             var q = quests[i];
             if (i % 2 == 0) pair = Box(_list, "gp-pair");
-            Row(pair, q.icon, Goal(q.displayName, q.target), Cards.QuestProgress(q), q.target, q.prizes,
+            Row(pair, q.icon, Goal(q.displayName, q.target), Cards.QuestProgress(q), q.target, Cards.QuestPrizes(q),
                 Cards.QuestClaimed(q), 0, () => Cards.ClaimQuest(q));
         }
     }

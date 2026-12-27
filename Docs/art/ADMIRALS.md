@@ -79,6 +79,10 @@ chair with a small dip. Sitting down is the same run backwards. What hides the s
 - Rebuild the Dragon Palm preview with `node Tools/Mockup/dragon-palm.js`, then export its pieces with
   `node Tools/Blender/admirals_export.js --dragon`. Keep the shoulder scale above the arm pivots.
   The head stays shared with the regular figure. The cast and flight samples are relative to the seat.
+- Bang chủ fighting on foot (down from his chair, his palm wind, the dragon from a leap, the larger health bar) is drawn
+  in `Docs/ui-mockups/bang-fight.html`, made by the same `node Tools/Mockup/dragon-palm.js` from `bang-fight.js`. Its
+  pieces and moves (stand, walk, blow, leap, fall) reach the game with `node Tools/Blender/admirals_export.js --fight`
+  (`AdmiralBangFight*`); the game plays them in `AdmiralOnFoot`.
 - Tù trưởng's and Bà Sương's casts and passive gestures come from the same page: `node Tools/Blender/admirals_export.js
   --casts` cuts each body where the cast bends it (seat, legs, torso, one arm model) and samples every move (the cast
   for each pack size, the staff thrust, the umbrella toss, the levelled umbrella) relative to the seat. The effects

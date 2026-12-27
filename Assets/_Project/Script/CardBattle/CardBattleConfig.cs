@@ -7,8 +7,9 @@ using UnityEngine;
 // Fishing: never in battle; it fishes near the home island, filling a bucket the player empties (the card's fishing stats).
 // DragonPalm: the Guild Master's skill, a dragon flown from the ship to any spot (the card's artillery stats).
 // IceRain: Lady Frost's skill, her umbrella flown over the lane, freezing whoever its rain touches (the card's frost stats).
+// Wheel: never in battle; it is the lucky wheel on the home island, open once the card is had.
 // Hounds: the Chieftain's skill, a pack of troops called up on the ship's deck (the card's troop stats, three at most).
-public enum CardKind { Troop, Mine, Camp = 3, Roller, Passive = 6, Shooter, Wind, Barrier, Artillery, Admiral, Fishing, DragonPalm, IceRain, Hounds, Haggler }
+public enum CardKind { Troop, Mine, Camp = 3, Roller, Passive = 6, Shooter, Wind, Barrier, Artillery, Admiral, Fishing, DragonPalm, IceRain, Hounds, Haggler, Wheel }
 
 // The lists the player sees the cards in: those who lead, those who go into battle, those who work at home.
 public enum CardGroup { Admiral, FrontLine, HomeFront }
@@ -20,7 +21,7 @@ public enum TowerKind { Arrow, Mortar, Gatling }
 public enum TargetPriority { Nearest, UnitsFirst, StructuresFirst }
 
 // What a troop looks like. Capsule is the placeholder every troop falls back to.
-public enum TroopFigure { Capsule, StickCat, BoneDog, ThrowingDog, CrossbowDog, PlainDog, GuardDog = 7, FatCat, Puppy, BombCat, FlyingCat, CrossbowCat, BombDog, AnnouncerDog, PeaDog, ArmoredCat, ArmoredFatCat, WizardDog, WizardCat = 21, FlyingWizardCat, PersianCat, MonkCat = 25, ZitherCat, NinjaCat = 28, SamuraiCat, RecklessCat, HeraldDog, Hound, SleeperDog, LadyDog, JellyDog, JellyPup, SwordDog, ChefDog, MedicDog, BalloonCat, SiameseCat, MaskCat, StrawDoll, Beaver, Frog, ReaperDog, ShieldSteelCat, DaggerDog, PegDog = 50, MortarDog, SnackDog, HagglerDog }
+public enum TroopFigure { Capsule, StickCat, BoneDog, ThrowingDog, CrossbowDog, PlainDog, GuardDog = 7, FatCat, Puppy, BombCat, FlyingCat, CrossbowCat, BombDog, AnnouncerDog, PeaDog, ArmoredCat, ArmoredFatCat, WizardDog, WizardCat = 21, FlyingWizardCat, PersianCat, MonkCat = 25, ZitherCat, NinjaCat = 28, SamuraiCat, RecklessCat, HeraldDog, Hound, SleeperDog, LadyDog, JellyDog, JellyPup, SwordDog, ChefDog, MedicDog, BalloonCat, SiameseCat, MaskCat, StrawDoll, Beaver, Frog, ReaperDog, ShieldSteelCat, DaggerDog, PegDog = 50, MortarDog, SnackDog, HagglerDog, MunCat, AdmiralBang }
 
 // The beats of one attack: how long the swing takes before the blow lands, and how fast its shot flies
 // (0 = a melee blow that lands at the end of the swing).
@@ -34,6 +35,9 @@ public class AttackTiming
 // What a troop is, which sets how it fills with mana (CardBattleConfig.mana).
 public enum TroopClass { Fighter, Tank, Shooter, Mage }
 
+// Whether a battle is fought by day or at night.
+public enum BattleHour { Day, Night }
+
 // The mana a class of troop gains from each blow of its own that lands, and from losing health: perLife for all of it, and
 // for less its share, in one blow or in many.
 [Serializable]
@@ -46,14 +50,16 @@ public struct ManaRate
 
 // What a troop's skill is. HeavyBlow: its next blow, much heavier, on all it falls across. Feast: a flurry of blows on whoever is before it, food
 // flying out to its friends round about (or, short of them, just round about) that heals who it falls on; it eats too.
-// Growth: it is bigger for a while, with more health and harder blows. Pierce: one great throw, long in the drawing, through whoever it is aimed at and all those
+// Growth: as soon as its mana is full, it is bigger for a while, with more health and harder blows. Pierce: one great throw, long in the drawing, through whoever it is aimed at and all those
 // behind. Bounce: its next throw, harder, that leaps on from whoever it hits onto the heads of others beside them, or onto
 // the bare ground. SlipAway: with its mana full, the next blow it takes hardly hurts: it is standing by whoever struck it,
 // with a doll left in its place for its foes to go on at. Swallow: a great lash of the tongue; whoever has little life left
 // after it is swallowed. Whirl: round and round, each cut hurting every foe round about. Stomp: a leap, and down with all its
-// weight, hurting every foe round about, the near ones most. Meal: it stands and eats, gets much of its health back, and its next blow is a critical one. Feast, Growth, Pierce, Swallow, Whirl, Stomp and Meal take a figure with that move, Bounce one that throws what it holds. Bulwark: for a while it does not leave its
+// weight, hurting every foe round about, the near ones most. Meal: as soon as its mana is full, foes near or not, it stands and eats, gets much of its health back bite by bite, and its next blow is a critical one. Feast, Growth, Pierce, Swallow, Whirl, Stomp and Meal take a figure with that move, Bounce one that throws what it holds. Bulwark: for a while it does not leave its
 // spot, behind an unseen wall as wide as several of it, which cuts the blows of foes beyond it on all of its side behind.
-public enum SkillKind { HeavyBlow, Feast, Growth, Pierce, Bounce, SlipAway, Swallow, Whirl, Bulwark, Stomp, Meal }
+// HalfMoon: one sweep from side to side, hurting every foe in the half circle before it; takes a figure with that move.
+// DragonPalm: the Guild Master's on his feet: as soon as its mana is full, wherever his foes are, the same palm he casts from his chair (the card's artillery).
+public enum SkillKind { HeavyBlow, Feast, Growth, Pierce, Bounce, SlipAway, Swallow, Whirl, Bulwark, Stomp, Meal, HalfMoon, DragonPalm }
 
 // A troop's skill, used by itself once its mana is full, with a foe in reach.
 [Serializable]
@@ -74,7 +80,7 @@ public class TroopSkill
     [Min(0.1f)] public float windup = 0.9f;
     [Tooltip("Feast: bites of food thrown.")]
     [Min(0)] public int food = 5;
-    [Tooltip("Feast: how far the food is thrown, in tiles. Pierce: how far the throw flies. Bounce: how far off the next one may stand. SlipAway: how far it may get. Whirl, Stomp: how far it hurts, from its body. Bulwark: how far its wall goes to each side.")]
+    [Tooltip("Feast: how far the food is thrown, in tiles. Pierce: how far the throw flies. Bounce: how far off the next one may stand; 0: anywhere. SlipAway: how far it may get. Whirl, Stomp: how far it hurts, from its body. Bulwark: how far its wall goes to each side. HalfMoon: how far it hurts, from its middle.")]
     [Min(0f)] public float reach = 1.5f;
     [Tooltip("Feast: health a bite gives back, in times its ordinary blow's damage.")]
     [Min(0f)] public float heal = 2f;
@@ -88,7 +94,7 @@ public class TroopSkill
     [Range(0f, 1f)] public float block = 0.5f;
     [Tooltip("Bounce: how many more it leaps on to at most.")]
     [Min(0)] public int bounces = 2;
-    [Tooltip("Bounce: what it does to each of those, in times its ordinary blow's damage.")]
+    [Tooltip("Bounce: what it does to each of those, in times what it did to the one before.")]
     [Min(0f)] public float bounceDamage = 1f;
     [Tooltip("SlipAway: the creature (its id in Troops) that stands for it where it was.")]
     public string doll;
@@ -98,7 +104,7 @@ public class TroopSkill
     [Range(0f, 1f)] public float swallow = 0.2f;
     [Tooltip("Swallow: health it gets back for finishing its foe, as a share of its own full health.")]
     [Range(0f, 1f)] public float swallowHeal = 0.2f;
-    [Tooltip("Meal: health it gets back, as a share of its own full health.")]
+    [Tooltip("Meal: health it gets back over the whole of it, as a share of its own full health.")]
     [Range(0f, 1f)] public float mealHeal = 0.4f;
 }
 
@@ -134,10 +140,18 @@ public class TroopStats
     public AttackTiming timing = new AttackTiming();
     [Tooltip("What it throws flies on this far, in tiles, through all in its way, and it must fetch it back before it can attack again. 0 for an ordinary throw. Takes a figure with such a thing.")]
     [Min(0f)] public float throwLength;
+    [Tooltip("Its blow is a wind that goes straight ahead this far from its middle, in tiles, whoever it was aimed at. 0 for an ordinary blow. Takes a figure with such a wind, and a projectile speed.")]
+    [Min(0f)] public float gale;
+    [Tooltip("That wind goes on through all it meets; off, the first stops it.")]
+    public bool galeThrough;
+    [Tooltip("A boss or an admiral: its health bar is bigger.")]
+    public bool chief;
     [Tooltip("How this card's troops look on the player's side.")]
     public TroopFigure playerFigure = TroopFigure.Capsule;
     [Tooltip("How this card's troops look when the enemy fields them.")]
     public TroopFigure enemyFigure = TroopFigure.Capsule;
+    [Tooltip("Seconds of fighting it stays for, then it is gone in a puff of smoke; 0 for as long as it lives.")]
+    [Min(0f)] public float life;
     [Tooltip("Flies: drawn up in the air, and out of reach of melee blows and of splash towers' shells.")]
     public bool flying;
     [Tooltip("Damage it does, a moment after it dies, to every hostile within deathBlastRadius; 0 for none.")]
@@ -150,6 +164,8 @@ public class TroopStats
     [Min(1)] public int leavesCount = 2;
     // More mana from every blow landed or taken, as a share: its card's gear's.
     [NonSerialized] public float manaUp;
+    // More mana it comes into the battle with: its admirals'.
+    [NonSerialized] public float startManaUp;
     // Those creatures' numbers when they are not the creature's own: a card's, raised with it.
     [NonSerialized] public TroopStats young;
     [Tooltip("A melee blow that lands hard enough to hurt every hostile on the ground within this many tiles of " +
@@ -172,6 +188,12 @@ public class TroopStats
     [Min(0f)] public float frenzy;
     [Tooltip("The color that passive opens at.")]
     [Range(0, 4)] public int frenzyGrade = 2;
+    [Tooltip("Passive: strikes faster by this share in a battle at its hour.")]
+    [Min(0f)] public float hourSpeed;
+    [Tooltip("That hour. Rain and snow are by day, unless the scene is one at night (Battle Lights).")]
+    public BattleHour hour;
+    [Tooltip("The color that passive opens at.")]
+    [Range(0, 4)] public int hourGrade = 2;
     [Tooltip("Passive: brought down, it gets up again, once, with this share of its full health; 0 for one that stays down.")]
     [Range(0f, 1f)] public float revive;
     [Tooltip("The color that passive opens at.")]
@@ -187,7 +209,7 @@ public class TroopStats
         var copy = Copy();
         copy.skill = new TroopSkill();
         copy.leaves = null;
-        copy.critChance = copy.passiveArmor = copy.frenzy = copy.revive = 0f;
+        copy.critChance = copy.passiveArmor = copy.frenzy = copy.hourSpeed = copy.revive = 0f;
         return copy;
     }
 
@@ -195,11 +217,12 @@ public class TroopStats
     public TroopStats Opened(int color, int usual)
     {
         if (color < usual) return Unskilled();
-        bool skilled = color >= skill.grade, frenzied = color >= frenzyGrade, rises = color >= reviveGrade;
-        if (skilled && (frenzied || frenzy == 0f) && (rises || revive == 0f)) return this;
+        bool skilled = color >= skill.grade, frenzied = color >= frenzyGrade, timely = color >= hourGrade, rises = color >= reviveGrade;
+        if (skilled && (frenzied || frenzy == 0f) && (timely || hourSpeed == 0f) && (rises || revive == 0f)) return this;
         var copy = Copy();
         if (!skilled) copy.skill = new TroopSkill();
         if (!frenzied) copy.frenzy = 0f;
+        if (!timely) copy.hourSpeed = 0f;
         if (!rises) copy.revive = 0f;
         return copy;
     }
@@ -221,6 +244,14 @@ public class TroopStats
         armor += gear.armor;
         attackSpeed *= 1f + gear.attackSpeed;
         manaUp += gear.mana;
+    }
+
+    // Adds what the admirals aboard give every troop of theirs, on top of all else.
+    public void Follow(TeamGain team)
+    {
+        hp *= 1f + team.health;
+        damage *= 1f + team.damage;
+        startManaUp += team.mana;
     }
 }
 
@@ -302,6 +333,13 @@ public class CardDef
     // The main color a card is at after some steps: 0 white, then 1 green on.
     public int Grade(int step) => step <= 0 || colors.Length == 0 ? 0 : colors[Mathf.Min(step, colors.Length) - 1].grade;
 
+    // How far a step is through its main color, toward the next one: 0 at its first, always short of 1.
+    public float ThroughGrade(int step)
+    {
+        int grade = Grade(step);
+        return grade == 0 ? 0f : SubStep(step) / (float)Array.FindAll(colors, c => c.grade == grade).Length;
+    }
+
     // A step's name: its main color, and its place among that color's sub-steps (Blue, Blue +1).
     public string ColorName(int step)
     {
@@ -358,7 +396,7 @@ public class CardDef
     }
 
     // One with no levels grows by its stars alone; one with no colors takes no gear.
-    public bool HasLevels => kind != CardKind.Haggler;
+    public bool HasLevels => kind is not (CardKind.Haggler or CardKind.Wheel);
     public bool HasGear => colors.Length > 0;
 
     // How much stronger what it fields is at a level: each Stats perk reached multiplies on top of the ones before
@@ -379,7 +417,7 @@ public class CardDef
     public CardGroup Group => kind switch
     {
         CardKind.Admiral => CardGroup.Admiral,
-        CardKind.Fishing or CardKind.Haggler => CardGroup.HomeFront,
+        CardKind.Fishing or CardKind.Haggler or CardKind.Wheel => CardGroup.HomeFront,
         _ => CardGroup.FrontLine
     };
 
@@ -409,7 +447,7 @@ public class CardDef
 
 // One color step up, within a main color (1 green, 2 blue, 3 purple, 4 orange): the items to slot, one to each of a card's slots, and what reaching the color brings. Armor: armor
 // added to its troops. StructureDamage: share more damage its troops do to buildings. Cost and Cooldown: added to
-// the card's, as a level's are. Shrapnel: pieces an artillery shell throws off to burst again. Smoke: seconds of
+// the card's, as a level's are. FreeSpins: turns of the lucky wheel more a day. TeamHealth, TeamDamage: an admiral's, a share more for every troop of the player's side. TeamMana: mana each comes into the battle with. Shrapnel: pieces an artillery shell throws off to burst again. Smoke: seconds of
 // smoke an artillery shell leaves on its spot.
 [Serializable]
 public class ColorStep
@@ -424,6 +462,19 @@ public struct ColorPerk
 {
     public PerkKind kind;
     public float value;
+}
+
+// What the admirals aboard give every troop of the player's side, by the colors they have reached.
+public struct TeamGain
+{
+    public float health, damage, mana;
+
+    public void Add(CardDef admiral, int color)
+    {
+        health += admiral.ColorPerk(color, PerkKind.TeamHealth);
+        damage += admiral.ColorPerk(color, PerkKind.TeamDamage);
+        mana += admiral.ColorPerk(color, PerkKind.TeamMana);
+    }
 }
 
 // What items add to a card's troops: shares of what they have, but armor, which is points.
@@ -479,7 +530,7 @@ public struct ItemPart
 // GiantBoneDamage: added to the times an ordinary bone's damage a giant one does. Interval also cuts the time
 // between treasure chests and a home fisher's between catches. BucketSize: catches more its bucket holds.
 // TreasureGold: gold added to both ends of a treasure chest's range.
-public enum PerkKind { Cost, Cooldown, Stats, DoubleYield, Interval, StartGold, GiantBone, Poison, Garrison, BaseHealth, GiantBoneDamage, TreasureGold, Armor = 14, StructureDamage, Shrapnel, Smoke, BucketSize, ChestDiscount, ChestBuys }
+public enum PerkKind { Cost, Cooldown, Stats, DoubleYield, Interval, StartGold, GiantBone, Poison, Garrison, BaseHealth, GiantBoneDamage, TreasureGold, Armor = 14, StructureDamage, Shrapnel, Smoke, BucketSize, ChestDiscount, ChestBuys, FreeSpins, TeamHealth, TeamDamage, TeamMana }
 
 // What a card's star brings, on top of the stars before it. ChestDiscount: share off every shop chest's price. ChestBuys:
 // times more each shop chest can be bought a day.
@@ -531,6 +582,7 @@ public class ShooterStats
 [Serializable]
 public class ArtilleryStats
 {
+    [Tooltip("The Guild Master's, his shrapnel's too: times his ordinary blow's.")]
     [Min(0f)] public float damage = 45f;
     [Tooltip("Tiles.")]
     [Min(0.1f)] public float radius = 0.8f;
@@ -553,8 +605,12 @@ public class ArtilleryStats
 [Serializable]
 public class FrostStats
 {
-    [Tooltip("Seconds an enemy the ice rain touches stays frozen.")]
-    [Min(0f)] public float freeze = 2f;
+    [Tooltip("Seconds an enemy the ice rain touches stays frozen, one of her own level or below.")]
+    [Min(0f)] public float freeze = 2.5f;
+    [Tooltip("Share of the time, the rain's and the beam's, taken off for every level the frozen one is above her.")]
+    [Range(0f, 1f)] public float lessPerLevel = 0.1f;
+    [Tooltip("Share of the time that is left however far above her it is.")]
+    [Range(0f, 1f)] public float leastShare = 0.2f;
     [Tooltip("Share of damage a frozen enemy takes on top of the usual: 1 for twice as much.")]
     [Min(0f)] public float extraDamage = 1f;
     [Tooltip("Passive: seconds from one ice beam to the next.")]
@@ -698,6 +754,8 @@ public struct FormationSpot
     public string id;
     [Range(-3, 4)] public int row;
     [Min(0)] public int column;
+    [Tooltip("Its own level; 0 for the enemy's in this stage level.")]
+    [Min(0)] public int level;
 }
 
 // The enemy of one more round of a formation battle.
@@ -705,9 +763,11 @@ public struct FormationSpot
 public class FormationRound
 {
     public FormationSpot[] formation = new FormationSpot[0];
+    [Tooltip("The level's boss, one of these, comes down from its throne for it, and the player's admiral from his chair.")]
+    public bool duel;
 }
 
-// A few lines the two sides say in a level, the first time only.
+// A few lines the two sides say in a level: the first time only, but every time before a duel and once it is won.
 [Serializable]
 public class LevelTalk
 {
@@ -715,6 +775,8 @@ public class LevelTalk
     [Min(0)] public int round;
     [Tooltip("When the level is won, not at a round.")]
     public bool won;
+    [Tooltip("Before that round is drawn up, a duel's: the camera goes to whoever speaks, and then they come down.")]
+    public bool before;
     [Tooltip("The camera is on the cats' throne meanwhile.")]
     public bool throne;
     public TalkLine[] lines = new TalkLine[0];
@@ -723,8 +785,8 @@ public class LevelTalk
 [Serializable]
 public struct TalkLine
 {
-    public const string Boss = "boss";
-    [Tooltip("Who says it: a card's id, a creature's id, or 'boss', the one of the cats' base.")]
+    public const string Boss = "boss", Admiral = "admiral";
+    [Tooltip("Who says it: a card's id, a creature's id, 'boss', the one of the cats' base, or 'admiral', the player's.")]
     public string who;
     [Tooltip("The text's key.")]
     public string text;
@@ -797,6 +859,8 @@ public class LevelDef
     [Tooltip("A card given the first time this level is won, by id: owned from then on and put straight into the " +
              "deck. Empty for none.")]
     public string unlockCard;
+    [Tooltip("A card, by id: with this level won, home teaches putting items on it and raising its color, unless it has been raised. Empty for none.")]
+    public string outfit;
     [Tooltip("Prizes given the first time this level is won, besides the card above.")]
     public Prize[] firstWinPrizes = new Prize[0];
     [Tooltip("Siege: won by bringing the enemy base down. Defend: won by outlasting the listed waves, every enemy " +
@@ -809,6 +873,10 @@ public class LevelDef
     public FormationRound[] laterRounds = new FormationRound[0];
     [Tooltip("The cats' base here, by its number among the 18 (CatFort01...); 0 for the island's own.")]
     [Range(0, 18)] public int fort;
+    [Tooltip("How big that base stands, in times its own size: the throne of a boss as big as an admiral takes about twice.")]
+    [Min(0.1f)] public float fortSize = 1f;
+    [Tooltip("The creature (its id in Troops) that sits on its throne; empty for the base's own.")]
+    public string boss;
     [Tooltip("The boss is away: its chair in the cats' base stands empty.")]
     public bool bossAway;
     [Tooltip("What the two sides say here, each once ever.")]
@@ -941,15 +1009,15 @@ public struct TroopCount
 }
 
 // A prize handed out outside a match (the lucky wheel, the daily login): Dog Coin, Gems, chests put in the store,
-// shards of a random card of one start star drawn as chests draw from their common pool, shards of one given card, energy, or an
-// item, given or any of one tier. Append only: saves and the config keep these.
-public enum PrizeKind { DogCoin, Gems, Chest, RandomCard, Card, Energy, Item }
+// shards of a random card of one start star drawn as chests draw from their common pool, shards of one given card, energy, an
+// item, given or any of one tier, or XP. Append only: saves and the config keep these.
+public enum PrizeKind { DogCoin, Gems, Chest, RandomCard, Card, Energy, Item, Xp }
 
 [Serializable]
 public struct Prize
 {
     public PrizeKind kind;
-    [Tooltip("Coins, gems, chests, shards, energy, or items.")]
+    [Tooltip("Coins, gems, chests, shards, energy, items, or XP.")]
     [Min(1)] public int amount;
     [Tooltip("Chest prize: the chest, by id.")]
     public string chest;
@@ -1007,6 +1075,8 @@ public class QuestDef
     public GoalStat stat;
     [Min(1)] public int target = 1;
     public Prize[] prizes = new Prize[0];
+    [Tooltip("XP it gives besides, at the player level quests open; more at each level after (Quest Xp Growth).")]
+    [Min(0)] public int xp;
 }
 
 // An achievement: one count over the whole game, with milestones each paying its prizes once, in order.
@@ -1029,13 +1099,25 @@ public struct Milestone
     public Prize[] prizes;
 }
 
-// One place on the lucky wheel: its prize, and how likely the wheel stops on it.
+// One place on the lucky wheel: its prize at each main color of the card that opens the wheel, and how likely the wheel stops on it.
 [Serializable]
 public struct WheelSlice
 {
-    public Prize prize;
+    [Tooltip("At white, green, blue, purple, orange. The steps within a color raise gems only, evenly toward the next.")]
+    public Prize[] prizes;
     [Tooltip("How likely the wheel stops on it, against the other slices' weights.")]
     [Min(0f)] public float weight;
+
+    // At a main color, so far through it. Past the last color gems go on rising as they did up to it.
+    public Prize At(int grade, float through)
+    {
+        int at = Mathf.Clamp(grade, 0, prizes.Length - 1);
+        var prize = prizes[at];
+        if (prize.kind != PrizeKind.Gems || through <= 0f) return prize;
+        int step = at + 1 < prizes.Length ? prizes[at + 1].amount - prize.amount : at > 0 ? prize.amount - prizes[at - 1].amount : 0;
+        prize.amount += Mathf.RoundToInt(step * through);
+        return prize;
+    }
 }
 
 // What a home fisher may pull out of the sea.
@@ -1240,7 +1322,7 @@ public class CardBattleConfig : ScriptableObject
     public CoinPack[] coinPacks = new CoinPack[0];
 
     [Header("Lucky wheel")]
-    [Tooltip("Free spins a day.")]
+    [Tooltip("Free spins a day, before what its card's colors add.")]
     [Min(0)] public int wheelFreePerDay = 1;
     [Tooltip("Spins a day bought by watching an ad, after the free ones.")]
     [Min(0)] public int wheelAdsPerDay = 5;
@@ -1257,19 +1339,26 @@ public class CardBattleConfig : ScriptableObject
     public string[] loginFeatured = new string[0];
 
     [Header("Quests and achievements")]
-    [Tooltip("Stage levels to win before quests and achievements open.")]
+    [Tooltip("Stage levels to win before achievements open.")]
     [Min(0)] public int goalsAfterLevels = 1;
+    [Tooltip("The player level daily quests open at.")]
+    [Min(1)] public int questsLevel = 1;
+    [Tooltip("How much more XP a quest gives for each player level past the one they open at, as a share of its own.")]
+    [Min(0f)] public float questXpGrowth = 0f;
     [Tooltip("Daily quests, every one each day.")]
     public QuestDef[] quests = new QuestDef[0];
     public AchievementDef[] achievements = new AchievementDef[0];
 
     [Header("Player level")]
-    [Tooltip("XP for winning a level the first time.")]
+    [Tooltip("XP for winning a level of the first chapter the first time.")]
     [Min(0)] public int firstWinXp = 100;
-    [Tooltip("XP for winning a level again, and for losing one not won yet.")]
-    [Min(0)] public int winXp = 20;
-    [Tooltip("XP to go from each player level to the next; the top level is one more than the entries.")]
+    [Tooltip("More of it for each chapter on the way before the level's own.")]
+    [Min(0)] public int firstWinXpPerChapter = 0;
+    [Tooltip("XP for each energy a battle costs: winning a level again, skipping it, or losing one not won yet.")]
+    [Min(0)] public int xpPerEnergy = 1;
+    [Tooltip("XP to go from each of the first player levels to the next. There is no top level: each after the last entry takes Player Level Xp Step more than the one before.")]
     public int[] playerLevelXp = new int[0];
+    [Min(0)] public int playerLevelXpStep = 50;
     [Tooltip("What each player level reached gives, besides energy. Dog Coin is times the level reached: what it buys " +
              "costs more by then.")]
     public Prize[] levelUpPrizes = new Prize[0];
@@ -1357,6 +1446,15 @@ public class CardBattleConfig : ScriptableObject
 
     // How many levels the shortest way to this one is, itself counted: what a level's worth goes by, whichever branch it is on.
     public int StepOf(int level) => ChapterOf(level) < 0 ? 1 : ChaptersBefore(ChapterOf(level), chapters.Length) * chapterSize + PlaceOf(level) + 1;
+
+    public int FirstWinXp(int level) => firstWinXp + firstWinXpPerChapter * ((StepOf(level) - 1) / chapterSize);
+
+    // XP from a player level to the next.
+    public int XpFrom(int playerLevel)
+    {
+        int last = playerLevelXp.Length - 1, at = playerLevel - 1;
+        return last < 0 ? 0 : at <= last ? playerLevelXp[at] : playerLevelXp[last] + playerLevelXpStep * (at - last);
+    }
 
     int ChaptersBefore(int chapter, int most)
     {

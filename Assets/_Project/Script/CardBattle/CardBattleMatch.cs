@@ -76,6 +76,7 @@ public partial class CardBattleMatch : IStartable, ITickable
     CardDef _treasure;   // the passive card that rains treasure chests, if the deck has one
     CardDef _fishing;    // the passive Fishing Dog card, if the deck has it
     CardDef _baseCamp;   // the passive card whose troop the base turns out on a timer, if the deck has one
+    TeamGain _team;
     readonly System.Collections.Generic.Dictionary<string, float> _armorUp = new System.Collections.Generic.Dictionary<string, float>();
     CardDef _garrison;   // the passive card whose garrison guards the base, if the deck has one
     float _baseHealth;   // the player's base's extra health from passive cards, as a share of its own
@@ -126,6 +127,7 @@ public partial class CardBattleMatch : IStartable, ITickable
         CardDef garrison = null, treasure = null, fishing = null, baseCamp = null;
         float baseHealth = 0f;
         _armorUp.Clear();
+        _team = default;
         // On the ship the Fishing Dog is played into the fishing row, a card in the hand; elsewhere it stays passive.
         bool shipMap = OnShip(def);
         foreach (var c in _config.deck)
@@ -135,12 +137,10 @@ public partial class CardBattleMatch : IStartable, ITickable
             bool troop = c.kind == CardKind.Troop;
             // A formation battle is drawn up from every troop card the player has, not the deck's; nothing else is placed.
             if (def.mode == LevelMode.Formation && !officer && !troop && c.kind != CardKind.Passive) continue;
-            if (!(def.mode == LevelMode.Formation && troop ? Collection.Owns(c.id) : Collection.InDeck(c.id)) && !(officer &&
-                (c.id == Collection.Officer(Collection.ActiveDeck, CardCollection.Seat.Left) ||
-                 c.id == Collection.Officer(Collection.ActiveDeck, CardCollection.Seat.Right)))) continue;
+            if (!(def.mode == LevelMode.Formation && troop ? Collection.Owns(c.id) : Collection.InDeck(c.id))) continue;
             int cardLevel = Mathf.Max(1, Collection.Level(c.id));
-            // All three seats contribute configured passives. Only the commander gets an active skill.
-            if (officer && c.id == Collection.Admiral) deck.Insert(0, c.AsSkill());
+            if (officer) _team.Add(c, Collection.Color(c.id));
+            if (officer) deck.Insert(0, c.AsSkill());
             if (c.kind == CardKind.Fishing && !shipMap)
             {
                 fishing = c; // Legacy maps without a ship have no fishing row.
@@ -229,6 +229,7 @@ public partial class CardBattleMatch : IStartable, ITickable
         World.FishStray = !Intro && !Formation;   // there is no meat to spend in one
         World.BaseCamp = _baseCamp;
         World.ArmorUp = _armorUp;
+        World.Team = _team;
         if (_treasure != null)
         {
             int lv = Mathf.Max(1, Collection.Level(_treasure.id)), more = _treasure.TreasureGoldAt(lv);
@@ -241,6 +242,7 @@ public partial class CardBattleMatch : IStartable, ITickable
         World.BaseHealthBoost = _baseHealth;
         // The cats' first island in the new 3D look, its ship the player's base (BattleIsland).
         BattleLights.Look light = BattleLights.Of(_config.SceneOf(LevelIndex));
+        World.Hour = light != null && light.night ? BattleHour.Night : BattleHour.Day;
         CatIsland island = BattleIsland.For(MapId) ? BattleIsland.Build(map, Level.island, light) : null;
         World.Ship = island != null ? island.Ship : null;
         World.Field = island != null ? island.Field : null;
@@ -249,12 +251,12 @@ public partial class CardBattleMatch : IStartable, ITickable
             var fort = BattleIsland.Fort(Level.island, light);
             if (Level.fort > 0) fort.Number = Level.fort;
             fort.Vacant = Level.bossAway;
+            fort.Size = Level.fortSize;
+            if (!string.IsNullOrEmpty(Level.boss)) fort.Boss = World.TroopById(Level.boss).stats.enemyFigure;
             World.FortStyle = fort;
         }
         if (World.Ship != null)
-            World.Ship.SeatOfficers(AdmiralFigure.NameOf(Collection.Admiral),
-                AdmiralFigure.NameOf(Collection.Officer(Collection.ActiveDeck, CardCollection.Seat.Left)),
-                AdmiralFigure.NameOf(Collection.Officer(Collection.ActiveDeck, CardCollection.Seat.Right)));
+            World.Ship.SeatOfficers(AdmiralFigure.NameOf(Collection.Admiral));
         if (!World.Build(map, terrain)) return;
         Bounds bounds = default;   // what the camera's view stays on
         if (terrain != null)
@@ -292,11 +294,12 @@ public partial class CardBattleMatch : IStartable, ITickable
             BattleSky.Open(_root, cam, light);
             if (light != null) Downfall.Open(_root, cam, light);
             // Every match but the game's first: the ship sails straight in under the battle camera, which stays where
-            // it is; the Ready comes as it lands (sails in, anchors and plank down).
+            // it is; the Ready comes as it lands (sails in, anchors and plank down), the drawing up once it has.
             if (!Intro)
             {
                 _readyIn = island.SailIn(cam);
                 HeadStart(_readyIn + StartCountdown);
+                if (Formation) _readyIn += DogShip.LandTime;
                 return;
             }
             // The game's first match (the tutorial): the ship sails in with the camera riding it, ending on the battle
@@ -419,13 +422,14 @@ public partial class CardBattleMatch : IStartable, ITickable
 
         if (Formation)
         {
-            if (World.EnemiesStanding == 0)
+            if (World.EnemiesStanding == 0 && !BossComing)
             {
                 if (!RoundSettled()) { }   // a moment on the winners first
                 else if (Round + 1 < Rounds) Rest();
                 else End(MatchState.Won);
             }
-            else if (World.AlliesStanding == 0) Beaten();
+            // Not while an admiral's skill is under way: it may still bring down the last of them, which wins.
+            else if (World.AlliesStanding == 0 && !ChampionComing && !World.Casting) Beaten();
         }
         else if (World.PlayerBase == null) End(MatchState.Lost);
         else if (World.EnemyBase == null || World.Level.mode == LevelMode.Defend && World.Waves.Spent && World.EnemiesStanding == 0)
@@ -531,11 +535,12 @@ public partial class CardBattleMatch : IStartable, ITickable
     // The match is decided and saved; before the results are shown the base that fell is seen coming down.
     const float Aftermath = 1.2f;         // seconds the camera stays on what is left
     const float JoltSize = 0.05f, JoltTime = 0.18f;   // a troop's heavy blow, felt lightly
-    // Won or fallen back, the camera stays as it is; after falling back it then glides over to the admiral.
+    // Won or fallen back, the camera stays as it is; after falling back it then glides over to the admiral. The game's first
+    // battle won, it goes to the cats' base blowing up, and from there to the admiral; a duel won, to the beaten boss, if he has a word to say.
     const float StayFor = 1.4f, StayAfterBlast = 0.5f, GlideToAdmiral = 0.6f, AdmiralSettles = 1.7f;
     float _finale;
     float _blastAt = -1f;       // what is left of the finale as the base that fell goes down; below 0 for none
-    bool _toAdmiral;
+    bool _toAdmiral, _toBeaten;
     public bool FinaleOver => _finale <= 0f;
 
     // Lost, but for a boss's battle: the player's side only falls back, and its admiral has a word to say about it.
@@ -543,17 +548,21 @@ public partial class CardBattleMatch : IStartable, ITickable
 
     void BeginFinale(bool won)
     {
-        bool fell = won ? World.EnemyBase == null : World.PlayerBase == null;
-        _toAdmiral = Formation && Retreats;
-        if (_toAdmiral || Formation && won)
+        bool first = Intro && won;
+        if (first) World.EnemyBase.Health.TakeDamage(World.EnemyBase.Health.MaxHp, null);
+        bool fell = first || (won ? World.EnemyBase == null : World.PlayerBase == null);
+        _toAdmiral = first || Formation && Retreats;
+        _toBeaten = won && HasDuel && Level.talk.Any(t => t.won);
+        if (Formation && !first && (_toAdmiral || won))
         {
             _finale = fell ? Collapse.Crumble + Collapse.Sink + StayAfterBlast : StayFor;
-            if (_toAdmiral) _finale += AdmiralSettles;
+            if (_toAdmiral || _toBeaten) _finale += AdmiralSettles;
             _camera.Stay();
         }
         else
         {
             _finale = fell ? Collapse.Crumble + Collapse.Sink + Aftermath : Aftermath;
+            if (_toAdmiral) _finale += AdmiralSettles;
             if (fell) HoldCamera(BattleView.BaseFalls, won ? LookOf(BattleView.BaseFalls) : World.PlayerBasePosition);
         }
         _blastAt = fell ? _finale - Collapse.Crumble : -1f;
@@ -568,9 +577,10 @@ public partial class CardBattleMatch : IStartable, ITickable
             _blastAt = -1f;
             _camera.Shake(.4f, .8f);
         }
-        if (!_toAdmiral || _finale > AdmiralSettles) return;
-        _toAdmiral = false;
-        FaceAdmiral(GlideToAdmiral);
+        if (_finale > AdmiralSettles) return;
+        if (_toAdmiral) FaceAdmiral(GlideToAdmiral);
+        else if (_toBeaten) FaceBeaten(GlideToAdmiral);
+        _toAdmiral = _toBeaten = false;
     }
 
     int _cardsPlayed;
@@ -601,7 +611,7 @@ public partial class CardBattleMatch : IStartable, ITickable
             DogCoinsWon = Collection.Reward(LevelIndex, won, firstWin, out int gems);
             GemsWon = gems;
             // A level not won yet teaches something even when lost; one won before does not.
-            XpWon = firstWin ? _config.firstWinXp : won || !wonBefore ? _config.winXp : 0;
+            XpWon = firstWin ? _config.FirstWinXp(LevelIndex) : won || !wonBefore ? Collection.BattleXp(LevelIndex) : 0;
             Collection.AddXp(XpWon);
             if (won) Opened = Collection.CompleteLevel(LevelIndex);
             // The first win of a level that gives a card hands it over, into the deck.

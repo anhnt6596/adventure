@@ -29,7 +29,12 @@ public partial class HomeView
     internal void Visit(CardDef card)
     {
         ClosePages();
-        if (_dogIsland) _dogIsland.Focus(card.kind == CardKind.Haggler ? DogIsland.Building.Chests : DogIsland.Building.Fishing);
+        if (_dogIsland) _dogIsland.Focus(card.kind switch
+        {
+            CardKind.Haggler => DogIsland.Building.Chests,
+            CardKind.Wheel => DogIsland.Building.Wheel,
+            _ => DogIsland.Building.Fishing
+        });
     }
 
     void ShowBucket()

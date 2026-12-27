@@ -32,7 +32,19 @@ public partial class CardCollection
         }
     }
 
-    public bool GoalsOpen => LevelsWon >= _config.goalsAfterLevels;
+    public bool AchievementsOpen => LevelsWon >= _config.goalsAfterLevels;
+    public bool QuestsOpen => PlayerLevel >= _config.questsLevel;
+
+    // Today's quests, less those the player has no way to do yet.
+    public IEnumerable<QuestDef> Quests => _config.quests.Where(q => q != null && (q.stat != GoalStat.WheelSpins || WheelOpen));
+
+    // All a quest gives now: its own prizes, and its XP, which grows with the player's level.
+    public Prize[] QuestPrizes(QuestDef quest)
+    {
+        if (quest.xp <= 0) return quest.prizes;
+        float grown = 1f + _config.questXpGrowth * Math.Max(0, PlayerLevel - _config.questsLevel);
+        return quest.prizes.Append(new Prize { kind = PrizeKind.Xp, amount = (int)Math.Round(quest.xp * grown) }).ToArray();
+    }
 
     // Something done, so many times: counted today and for good. Written with whatever the caller writes next.
     void Count(GoalStat stat, long times = 1)
@@ -104,7 +116,7 @@ public partial class CardCollection
         if (!QuestReady(quest)) return given;
         _questsClaimed.Add(quest.id);
         Count(GoalStat.DailyClaims);
-        foreach (var p in quest.prizes) given.Add((p, Give(p)));
+        foreach (var p in QuestPrizes(quest)) given.Add((p, Give(p)));
         Flush();
         return given;
     }
@@ -133,8 +145,8 @@ public partial class CardCollection
         return given;
     }
 
-    public bool AnyQuestReady => GoalsOpen && _config.quests.Any(q => q != null && QuestReady(q));
-    public bool AnyAchievementReady => GoalsOpen && _config.achievements.Any(a => a != null && AchievementReady(a));
+    public bool AnyQuestReady => QuestsOpen && Quests.Any(QuestReady);
+    public bool AnyAchievementReady => AchievementsOpen && _config.achievements.Any(a => a != null && AchievementReady(a));
 
     public void DebugCount(GoalStat stat, long times)
     {

@@ -1559,7 +1559,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 322623555141650
-    m_Localized: You have the parts to craft gear
+    m_Localized: You have the parts to craft {0}
     m_Metadata:
       m_Items: []
   - m_Id: 322623555141651
@@ -1583,7 +1583,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 322623555141656
-    m_Localized: A chest is waiting to be opened
+    m_Localized: You have a chest you never opened
     m_Metadata:
       m_Items: []
   - m_Id: 322623555141657
@@ -1711,7 +1711,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 361919028822016
-    m_Localized: Summons {0} hounds.
+    m_Localized: Summons {0} hounds for {1} seconds.
     m_Metadata:
       m_Items: []
   - m_Id: 361919028822017
@@ -1986,10 +1986,6 @@ MonoBehaviour:
     m_Localized: Round {0}
     m_Metadata:
       m_Items: []
-  - m_Id: 761785643073538
-    m_Localized: 'Hurt: sitting this battle out.'
-    m_Metadata:
-      m_Items: []
   - m_Id: 761785643073539
     m_Localized: Oi, you lot! Two rounds this time, you in?
     m_Metadata:
@@ -2259,23 +2255,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1206486303805440
-    m_Localized: Choose admirals
+    m_Localized: Choose your admiral
     m_Metadata:
       m_Items: []
   - m_Id: 1206486303805441
     m_Localized: At home
     m_Metadata:
       m_Items: []
-  - m_Id: 1206486303805442
-    m_Localized: Who does {0} replace?
-    m_Metadata:
-      m_Items: []
   - m_Id: 1206486303805443
-    m_Localized: Every admiral you have is on board
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1206486303805444
-    m_Localized: At least one admiral must stay
+    m_Localized: You have no other admiral yet
     m_Metadata:
       m_Items: []
   - m_Id: 1214241618038784
@@ -2420,6 +2408,150 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1582684183760897
     m_Localized: Time to try it out! Tap Battle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1763442152214528
+    m_Localized: That's that! Pack, let's go home!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1763442194157568
+    m_Localized: Haha, one palm and it's flat! Let's go home, everyone!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1763442194157569
+    m_Localized: All done here. Let's go home, dears.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1763442194157570
+    m_Localized: Enough gear to upgrade Bone Basher! Tap Back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1763442194157571
+    m_Localized: Enough gear to upgrade Bone Basher! Open the menu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1763442194157572
+    m_Localized: Tap Bone Basher
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1763442194157573
+    m_Localized: Not this one! Go back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1763442194157574
+    m_Localized: Open Equipment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1763442194157575
+    m_Localized: Tap an item to put it on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1763442194157576
+    m_Localized: All on! Tap Promote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1763442194157577
+    m_Localized: Stronger already! Go back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1768836308176896
+    m_Localized: ABOUT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1768836350119936
+    m_Localized: Opens the lucky wheel. The better its color the better its prizes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1768836350119937
+    m_Localized: Free spins a day
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1768836350119938
+    m_Localized: Biggest gem prize
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1768836350119939
+    m_Localized: The Conjurer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1768836371091456
+    m_Localized: Empty hat, empty sleeves. Ask where the prizes come from and he bows.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1768836371091457
+    m_Localized: Step right up! One spin!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1768836371091458
+    m_Localized: Nothing up my sleeves, look!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1768836371091459
+    m_Localized: Pick a card. Or let the wheel pick.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1768836371091460
+    m_Localized: Abra... ca... what will it be?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1768836371091461
+    m_Localized: I can smell luck on you today!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1768836371091462
+    m_Localized: Go on. I'm not looking.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1774314065006592
+    m_Localized: Lucky Wheel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1774314123726848
+    m_Localized: You can pay for another chest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1774314136309760
+    m_Localized: Every spin wins something. No one has ever missed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602791604224
+    m_Localized: 'Whole team: health +{0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846130176
+    m_Localized: 'Whole team: damage +{0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846130177
+    m_Localized: 'Whole team: starting mana +{0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846134273
+    m_Localized: Lord Mun
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846138369
+    m_Localized: Not bad, meow! I shall go out there myself.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846142465
+    m_Localized: All this sitting makes my back ache. Let me come down and meet you.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846167041
+    m_Localized: "Meow, meow... You're a tough one!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846171137
+    m_Localized: "Fight me a few more rounds tonight, and only then will I bow. I've already rung up the rest of the gang!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846158849
+    m_Localized: CHOOSE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846162945
+    m_Localized: CHOSEN
     m_Metadata:
       m_Items: []
   references:

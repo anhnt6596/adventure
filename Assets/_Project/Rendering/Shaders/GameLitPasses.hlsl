@@ -3,7 +3,8 @@
 
 // The passes of a solid, dither-fading GameLit shader. The shader includes this after its Attributes (position,
 // normal), its UnityPerMaterial buffer (holding _Fade) and its Albedo(Attributes). It may define GAME_SMOOTHNESS and
-// GAME_METALLIC to its own properties first, and GAME_SURFACE(albedo, positionWS) to change the colour at each pixel.
+// GAME_METALLIC to its own properties first, and GAME_SURFACE(albedo, positionWS) to change the colour at each pixel,
+// and GAME_HIT to how white a blow still leaves it: over its light and shade, or a pale one, or one at night, would not show it.
 
 #ifndef GAME_SMOOTHNESS
 #define GAME_SMOOTHNESS GAME_DEFAULT_SMOOTHNESS
@@ -48,7 +49,11 @@ half4 LitFrag(Varyings input) : SV_Target
 #endif
     half3 color = GameShade(albedo, normalWS, positionWS, input.positionCS,
         GAME_SMOOTHNESS, GAME_METALLIC);
-    return half4(GameFog(color, positionWS), 1.0);
+    color = GameFog(color, positionWS);
+#ifdef GAME_HIT
+    color = lerp(color, half3(1, 1, 1), GAME_HIT);
+#endif
+    return half4(color, 1.0);
 }
 
 struct DepthVaryings

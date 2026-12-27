@@ -22,8 +22,6 @@ public partial class CardCollection : ISavable
     List<string> Current => _decks[_active];   // the deck in use
     // Each deck's admiral, in its own slot apart from the deck's cards; empty when none was picked for it.
     readonly List<string> _admirals = new List<string>();
-    readonly List<string[]> _supports = new();
-    public enum Seat { Left, Commander, Right }
 
     public string SaveKey => "cards";
     public int DogCoins { get; private set; }   // the permanent currency, kept between matches
@@ -44,12 +42,10 @@ public partial class CardCollection : ISavable
     {
         _decks.Clear();
         _admirals.Clear();
-        _supports.Clear();
         for (int i = 0; i < Mathf.Max(1, _config.deckPresets); i++)
         {
             _decks.Add(new List<string>());
             _admirals.Add("");
-            _supports.Add(new string[2]);
         }
         _active = 0;
     }
@@ -88,8 +84,10 @@ public partial class CardCollection : ISavable
     // The player's level, from XP won in matches; XP counts within the current level.
     public int PlayerLevel { get; private set; } = 1;
     public int Xp { get; private set; }
-    // XP still to win for the next level; 0 at the top.
-    public int XpToNext => PlayerLevel - 1 < _config.playerLevelXp.Length ? _config.playerLevelXp[PlayerLevel - 1] : 0;
+    // XP from this level to the next.
+    public int XpToNext => _config.XpFrom(PlayerLevel);
+    // What a battle gives besides a first win.
+    public int BattleXp(int level) => EnergyCost(level) * _config.xpPerEnergy;
 
     // Things that happen once per player, by id: the tutorials played through.
     readonly HashSet<string> _tutorials = new HashSet<string>();
@@ -166,43 +164,18 @@ public partial class CardCollection : ISavable
     // admiral owned.
     public bool IsAdmiral(string id) => Def(id)?.kind == CardKind.Admiral;
 
-    public string Admiral => Officer(_active, Seat.Commander);
+    public string Admiral => AdmiralOf(_active);
 
-    public string Officer(int deck, Seat seat)
+    string AdmiralOf(int deck)
     {
-        if (deck < 0 || deck >= DeckCount || seat < Seat.Left || seat > Seat.Right) return null;
-        if (seat != Seat.Commander) return _supports[deck][seat == Seat.Left ? 0 : 1];
         string picked = _admirals[deck];
         if (!string.IsNullOrEmpty(picked) && Owns(picked) && IsAdmiral(picked)) return picked;
         return _config.deck.FirstOrDefault(c => c != null && c.kind == CardKind.Admiral && Owns(c.id))?.id;
     }
 
-    public void AssignOfficer(Seat seat, string id)
-    {
-        if (seat < Seat.Left || seat > Seat.Right) return;
-        if (seat == Seat.Commander)
-        {
-            if (id != null) { SetAdmiral(id); return; }
-            // The middle seat is never empty: one from beside it moves in. The last admiral stays.
-            int side = System.Array.FindIndex(_supports[_active], s => !string.IsNullOrEmpty(s));
-            if (side < 0) return;
-            _admirals[_active] = _supports[_active][side];
-            _supports[_active][side] = null;
-            Flush();
-            return;
-        }
-        if (id != null && (!Owns(id) || !IsAdmiral(id) || id == Admiral || _supports[_active].Contains(id))) return;
-        if (Officer(_active, seat) == id || Admiral == null) return;
-        _admirals[_active] = Admiral;
-        _supports[_active][seat == Seat.Left ? 0 : 1] = id;
-        Flush();
-    }
-
     public void SetAdmiral(string id)
     {
         if (string.IsNullOrEmpty(id) || !Owns(id) || !IsAdmiral(id)) return;
-        int side = System.Array.IndexOf(_supports[_active], id);
-        if (side >= 0) _supports[_active][side] = Admiral;
         _admirals[_active] = id;
         Flush();
     }
@@ -214,7 +187,7 @@ public partial class CardCollection : ISavable
         if (!Owns(id)) _owned[id] = (1, Shards(id));
         _tutorials.Add(OpeningSequence.Id);
         for (int i = 0; i < DeckCount; i++)
-            if (string.IsNullOrEmpty(_admirals[i]) && !_supports[i].Contains(id)) _admirals[i] = id;
+            if (string.IsNullOrEmpty(_admirals[i])) _admirals[i] = id;
         SetAdmiral(id);
     }
 
@@ -506,6 +479,8 @@ public partial class CardCollection : ISavable
 
     // The first of a kind the player has: the fisher in his boat, the haggler at the chest shop.
     public CardDef Had(CardKind kind) => _config.deck.FirstOrDefault(c => c != null && c.kind == kind && Owns(c.id));
+    // On the shelf of the chest shop by now.
+    public bool ChestSold(ChestDef chest) => chest != null && chest.inShop && LevelsWon >= chest.shopAfterLevel;
     public bool CanOpenChest(ChestDef chest) => ChestReady(chest) || CanPayChest(chest) && ChestBuysLeft(chest) > 0;
 
     // How often each chest was paid for today; counts start over each local day.
@@ -551,7 +526,7 @@ public partial class CardCollection : ISavable
         return drops;
     }
 
-    // The lucky wheel: so many free spins a day, then so many for watching an ad; counts start over each local day.
+    // The lucky wheel, open once the player has its card, whose colors better the prizes: so many free spins a day, then so many for watching an ad; counts start over each local day.
     int _wheelDay, _wheelFree, _wheelAds;
 
     void WheelToday()
@@ -561,8 +536,21 @@ public partial class CardCollection : ISavable
         _wheelFree = _wheelAds = 0;
     }
 
-    public int WheelFreeLeft { get { WheelToday(); return Mathf.Max(0, _config.wheelFreePerDay - _wheelFree); } }
-    public int WheelAdsLeft { get { WheelToday(); return Mathf.Max(0, _config.wheelAdsPerDay - _wheelAds); } }
+    public CardDef WheelCard => System.Array.Find(_config.deck, c => c != null && c.kind == CardKind.Wheel);
+    public bool WheelOpen => Had(CardKind.Wheel) != null;
+    public int WheelColor => WheelCard is CardDef card ? Color(card.id) : 0;
+    public int WheelFreeDaily =>
+        _config.wheelFreePerDay + (WheelCard is CardDef card ? Mathf.RoundToInt(card.ColorPerk(Color(card.id), PerkKind.FreeSpins)) : 0);
+    public int WheelFreeLeft { get { WheelToday(); return WheelOpen ? Mathf.Max(0, WheelFreeDaily - _wheelFree) : 0; } }
+    public int WheelAdsLeft { get { WheelToday(); return WheelOpen ? Mathf.Max(0, _config.wheelAdsPerDay - _wheelAds) : 0; } }
+
+    // What a slice holds now.
+    public Prize WheelPrize(int slice)
+    {
+        var card = WheelCard;
+        int step = WheelColor;
+        return _config.wheel[slice].At(card?.Grade(step) ?? 0, card?.ThroughGrade(step) ?? 0f);
+    }
 
     // A spin, free while there is one left, else paid for by an ad already watched: the slice it stops on, its
     // prize given, and for a card or item prize which one. Slice -1 when there is no spin of that kind left.
@@ -579,7 +567,7 @@ public partial class CardCollection : ISavable
             if (roll < _config.wheel[i].weight) { slice = i; break; }
             roll -= _config.wheel[i].weight;
         }
-        string given = Give(_config.wheel[slice].prize);
+        string given = Give(WheelPrize(slice));
         Count(GoalStat.WheelSpins);
         Flush();
         return (slice, given);
@@ -704,6 +692,23 @@ public partial class CardCollection : ISavable
         var g = _gear.TryGetValue(card.id, out var had) ? had : (0, 0);
         _gear[card.id] = (g.Item1, g.Item2 | 1 << slot);
         Flush();
+    }
+
+    // The items still wanting for a card's next color, put in the bag: for the lesson that puts them on.
+    public void GiveWanting(CardDef card)
+    {
+        var step = NextColor(card);
+        if (step == null) return;
+        bool gave = false;
+        var open = Enumerable.Range(0, step.items.Length).Where(s => !Slotted(card.id, s)).Select(s => step.items[s]);
+        foreach (var item in open.GroupBy(id => id))
+        {
+            int wanting = item.Count() - Items(item.Key);
+            if (wanting <= 0) continue;
+            AddItem(item.Key, wanting);
+            gave = true;
+        }
+        if (gave) Flush();
     }
 
     public bool CanPromote(CardDef card)
@@ -938,11 +943,12 @@ public partial class CardCollection : ISavable
             items.AddRange(DropItems(_config.levels[level], false));
             foreach (var shard in DropShards(_config.levels[level], false)) Prize.Gather(shards, shard);
         }
-        AddXp(_config.winXp * times);
+        int xp = BattleXp(level) * times;
+        AddXp(xp);
         Count(GoalStat.Skips, times);
         Count(GoalStat.Wins, times);
         Flush();
-        return (coins, _config.winXp * times);
+        return (coins, xp);
     }
 
     public void DebugEnergy(int add)
@@ -1033,6 +1039,7 @@ public partial class CardCollection : ISavable
             case PrizeKind.Gems: Gems += prize.amount; return null;
             case PrizeKind.Chest: for (int i = 0; i < prize.amount; i++) _stored.Add(prize.chest); return null;
             case PrizeKind.Energy: _energy = Energy + prize.amount; return null;   // past the top too
+            case PrizeKind.Xp: AddXp(prize.amount); return null;
             case PrizeKind.Item:
                 string item = prize.item;
                 if (string.IsNullOrEmpty(item))
@@ -1245,7 +1252,6 @@ public partial class CardCollection : ISavable
         if (_legacyDecks != null) bag.Set("legacyDecks", _legacyDecks);
         bag.Set("activeDeck", _active);
         bag.Set("admirals", string.Join("|", _admirals));
-        bag.Set("admiralSupports", string.Join("|", _supports.Select(pair => string.Join(",", pair))));
         bag.Set("chests", string.Join(";", _chestFreeAt.Select(c => $"{c.Key}:{c.Value}")));
         bag.Set("chestBuys", string.Join(";", _chestBuys.Select(c => $"{_chestDay}:{c.Key}:{c.Value}")));
         bag.Set("stored", string.Join(",", _stored));
@@ -1421,18 +1427,7 @@ public partial class CardCollection : ISavable
         for (int d = 0; d < admirals.Length && d < _admirals.Count; d++) _admirals[d] = admirals[d];
         if (TutorialDone(IntroScript.Id) || LevelsWon > 0) GiveStarterAdmiral();
         // Pin legacy fallback choices before another card unlock can change their order.
-        for (int i = 0; i < DeckCount; i++) _admirals[i] = Officer(i, Seat.Commander) ?? "";
-        var supports = bag.Get("admiralSupports", "").Split('|');
-        for (int preset = 0; preset < DeckCount && preset < supports.Length; preset++)
-        {
-            var pair = supports[preset].Split(',');
-            for (int index = 0; index < 2 && index < pair.Length; index++)
-            {
-                var id = pair[index];
-                if (Owns(id) && IsAdmiral(id) && id != Officer(preset, Seat.Commander) && !_supports[preset].Contains(id))
-                    _supports[preset][index] = id;
-            }
-        }
+        for (int i = 0; i < DeckCount; i++) _admirals[i] = AdmiralOf(i) ?? "";
         // A save from before guards went in the deck: its guard slots' cards join the active deck where there is room.
         foreach (var id in bag.Get("guards", "").Split(','))
             if (Owns(id)) IntoDeck(id);

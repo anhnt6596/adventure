@@ -64,6 +64,9 @@ intro.crowd,"Hey, three against one?! Admiral, heeelp!","Ối, 3 đánh 1 à? Đ
 intro.chief,"Ganging up, are we? Nobody does that better than my pack!","Chơi hội đồng à? Trò này bọn ta rành hơn!"
 intro.bang,"Haha! Let me help. Watch this palm!","Haha! Để ta giúp, xem chưởng đây!"
 intro.frost,"Three cats? How about three statues?",Thế 3 bức tượng thì sao?
+intro.home.chief,"That's that! Pack, let's go home!","Xong! Cả đàn, về thôi!"
+intro.home.bang,"Haha, one palm and it's flat! Let's go home, everyone!","Haha, sập rồi! Anh em, về thôi!"
+intro.home.frost,"All done here. Let's go home, dears.","Xong việc rồi. Các cháu, mình về thôi."
 intro.deploy,"Come on, pack! Charge!","Anh em, lên!"
 guide.deploy,Tap the {0} card to send it in,Chạm vào thẻ {0} để gọi quân
 guide.form.card,Tap the {0} card,Chạm vào thẻ {0}
@@ -83,11 +86,20 @@ guide.unlock.cards,Go to the Cards,Vào chỗ thẻ bài nào!
 guide.unlock.tap,Tap Unlock,Bấm Mở khóa
 guide.unlock.leave,You have enough shards for a new card! Tap Back,Đủ mảnh mở thẻ mới rồi! Bấm Trở về
 guide.unlock.back,Your new card is on the team! Go back,Thẻ mới vào đội rồi! Bấm quay lại
+guide.outfit.leave,Enough gear to upgrade Bone Basher! Tap Back,Đủ đồ cho Cún Phang Xương rồi! Bấm Trở về
+guide.outfit.menu,Enough gear to upgrade Bone Basher! Open the menu,Đủ đồ cho Cún Phang Xương rồi! Mở menu nào!
+guide.outfit.card,Tap Bone Basher,Bấm vào Cún Phang Xương
+guide.outfit.other,Not this one! Go back,Không phải bạn này! Bấm quay lại
+guide.outfit.gear,Open Equipment,Mở phần Trang bị
+guide.outfit.equip,Tap an item to put it on,Bấm vào món đồ để lắp
+guide.outfit.promote,All on! Tap Promote,Đủ bộ rồi! Bấm Thăng bậc
+guide.outfit.back,Stronger already! Go back,Mạnh hẳn lên rồi! Bấm quay lại
 guide.unlock.fight,Time to try it out! Tap Battle,Cho nó ra trận thử nào! Bấm Đánh
 cards.rankUp,RANK UP,NÂNG SAO
 cards.promote,PROMOTE,THĂNG BẬC
 cards.gear,GEAR,ĐỒ
 cards.level,LEVEL,CẤP
+cards.about,ABOUT,THÔNG TIN
 cards.cap,Card level can't exceed player level,Cấp thẻ không thể cao hơn cấp người chơi
 cards.passive,PASSIVE,BỊ ĐỘNG
 cards.unlock,UNLOCK,MỞ KHÓA
@@ -112,6 +124,9 @@ cards.roller,Rolls from the base over the bridge.,Lăn từ căn cứ qua cầu.
 cards.shell,"Hit any point on the field, including airborne targets.","Pháo kích một điểm bất kỳ, trúng cả mục tiêu trên không."
 cards.camp,Spawns a troop every {0}s.,Cứ {0} giây sinh một lính.
 cards.fish,Fishes up coins and card shards by the home island.,Ngồi câu xu và mảnh thẻ ở gần đảo nhà.
+cards.wheel,Opens the lucky wheel. The better its color the better its prizes.,Mở vòng quay may mắn. Màu càng cao thì quà càng xịn.
+cards.freeSpins,Free spins a day,Lượt quay miễn phí mỗi ngày
+cards.topGems,Biggest gem prize,Kim cương trúng lớn nhất
 cards.catchEvery,One catch every,Câu một món mất
 cards.minutes,{0} min,{0} phút
 cards.bucket,Bucket holds,Xô chứa
@@ -138,12 +153,13 @@ cards.swap,TAP A CARD IN YOUR DECK TO SWAP IT,CHỌN MỘT THẺ TRONG BỘ Đ�
 cards.cancel,CANCEL,HỦY
 cards.deck,DECK {0} ({1}),BỘ {0} ({1})
 cards.info,INFO,CHI TIẾT
+cards.choose,CHOOSE,CHỌN
+cards.chosen,CHOSEN,ĐANG CHỌN
 cards.use,USE,DÙNG
 cards.slotLevel,UNLOCK AT LV {0},MỞ Ở CẤP {0}
 cards.oneShard,{0}  +{1} shard,{0}  +{1} mảnh
 cards.shards,{0}  +{1} shards,{0}  +{1} mảnh
 card.name.melee,Bone Basher,Cún Phang Xương
-card.name.mob,Spot Squad,Biệt Đội Đốm
 card.name.peadog,Pea Cannon,Pháo Đậu
 card.name.ranged,Bone Slinger,Cún Liệng Xương
 card.name.wizard,Violet Mage,Pháp Sư Tím
@@ -151,6 +167,7 @@ card.name.guardian,Ground Pounder,Cún Nện Đất
 card.name.bomber,Bomb Head,Cún Đầu Bom
 card.name.goldmine,Reel Pup,Cún Giật Cần
 card.name.haggler,Auntie Haggle,Bà Mặc Cả
+card.name.luckywheel,Lucky Wheel,Vòng Quay May Mắn
 card.name.crossbow,Bolt Pup,Cún Bắn Nỏ
 card.name.mortar,Mortar Mutt,Cún Pháo Vồng
 card.name.jelly,Jelly Pup,Cún Thạch
@@ -167,7 +184,6 @@ card.name.treasurerain,Treasure Rain,Mưa Kho Báu
 card.name.armorup,Armor Up,Tăng Giáp
 card.name.poisonarrow,Poison Arrow,Mũi Tên Độc
 card.name.garrison,Garrison,Quân Tiếp Viện
-card.name.mobcamp,Spot Camp,Trại Cún Đốm
 card.name.gust,Gust,Gió Lốc
 card.name.barrier,Barrier,Rào Chắn
 card.name.artillery,Artillery,Pháo Kích
@@ -230,11 +246,9 @@ map.skipStars,3 stars needed to skip,Cần 3 sao để skip
 map.stageShut,Win the stage before it first,Thắng màn trước để mở
 map.chapterShut,Beat the boss to open,Thắng trùm để mở
 map.stageSoon,Coming soon,Sắp ra mắt
-admirals.pick,Choose admirals,Chọn đô đốc
+admirals.pick,Choose your admiral,Chọn đô đốc
 admirals.home,At home,Đang ở nhà
-admirals.swap,Who does {0} replace?,{0} thay ai?
-admirals.none,Every admiral you have is on board,Đô đốc nào cũng lên tàu rồi
-admirals.last,At least one admiral must stay,Phải có ít nhất một đô đốc
+admirals.none,You have no other admiral yet,Chưa có đô đốc nào khác
 map.have,Have {0},Có {0}
 chapter.fish,Fish Pier,Bến Cá
 chapter.moon,Moon Cove,Vịnh Trăng
@@ -314,7 +328,6 @@ hud.replay,Replay,Đánh lại
 hud.stage,Stage {0},Màn {0}
 hud.first,Stage {0} · First win,Màn {0} · Thắng lần đầu
 hud.unlock,Stage {0} unlocked,Đã mở màn {0}
-hud.intro,First battle,Trận đầu
 hud.level,Player level {0},Cấp người chơi {0}
 hud.chest.basic,Basic Chest,Rương thường
 hud.chest.premium,Premium Chest,Rương cao cấp
@@ -418,20 +431,22 @@ hud.leaveSpent,Leave now and you get nothing. The energy is already spent.,Bỏ 
 hud.stay,Stay,Ở lại
 hud.craft,Craft gear,Ghép đồ
 hud.tip.equip,You have gear ready to put on,Có đồ mới chưa lắp kìa
-hud.tip.craft,You have the parts to craft gear,Đủ nguyên liệu ghép đồ rồi
+hud.tip.craft,You have the parts to craft {0},Đủ nguyên liệu ghép {0} rồi
 hud.tip.promote,All gear is on: promote it,Lắp đủ đồ rồi thì lên màu thôi
 hud.tip.rank,Enough shards for another star,Đủ mảnh lên thêm một sao rồi
 hud.tip.level,Enough coins for a level,Đủ xu lên cấp rồi
 hud.tip.unlock,A new card is waiting,Có thẻ mới chờ mở khóa
+hud.tip.chest,You have a chest you never opened,Có rương chưa mở kìa
+hud.tip.shop,You can pay for another chest,Đủ tiền mở thêm rương rồi
 hud.tip.deck,Your deck has room for one more,Bộ bài còn trống một chỗ
 card.story.melee,Buried this bone three times. Dug it up four.,"Chôn cục xương này ba lần, đào lên bốn lần. Hỏi sao dư một lần thì gãi đầu."
-card.story.mob,Nobody knows how many there are. They keep moving during roll call.,"Chưa ai đếm được cả bầy có mấy đứa, vì cứ điểm danh là chúng nó chạy."
 card.story.peadog,Told to eat his greens. Took it out on the cats.,Hồi bé bị ép ăn rau. Giờ có bao nhiêu đậu là nhè hết vào mặt mèo.
 card.story.ranged,Loves throwing bones. Hates that nobody brings them back.,"Mê ném xương lắm, chỉ bực mỗi cái là chẳng đứa nào chịu nhặt về cho."
 card.story.wizard,Learned magic from a book he had half eaten.,Học phép từ quyển sách đã lỡ gặm mất một nửa. Nửa kia toàn phải đoán.
 card.story.guardian,Slams the ground when angry. Also when happy.,"Giận thì nện đất, vui cũng nện đất. Hàng xóm chuyển nhà hết rồi."
 card.story.bomber,"Very calm, for someone with a lit fuse.","Tính hiền khô, mỗi tội hơi nóng đầu. Sinh nhật cấm ai thắp nến gần."
 card.story.haggler,"Asks the price, gasps, walks off. Always looks back.","Hỏi giá xong là giãy nảy, bỏ đi ba bước rồi ngoái lại xem có ai gọi không."
+card.story.luckywheel,"Every spin wins something. No one has ever missed.","Quay là trúng, chưa thấy ai trượt bao giờ."
 haggler.line1,That much for a box?,Có cái rương mà đắt thế?
 haggler.line2,Knock a bit off for me!,Bớt cho bà một ít đi cháu!
 haggler.line3,It's cheaper next door!,Hàng bên kia rẻ hơn nhiều nhé!
@@ -455,7 +470,6 @@ card.story.treasurerain,The weather dog said cloudy with a chance of treasure.,"
 card.story.armorup,Used to be the ship's best soup pot.,Trước là cái nồi nấu canh ngon nhất tàu. Giờ cả tàu ăn đồ nướng.
 card.story.poisonarrow,Dipped in the cook's leftover soup.,Chấm vào nồi canh để quên từ tuần trước. Bếp trưởng thề là vẫn ăn được.
 card.story.garrison,They were napping. Someone knocked.,Đang ngủ trưa thì có đứa gõ cửa. Đứa đấy sắp hối hận.
-card.story.mobcamp,Built for one. Houses the whole family.,Chuồng thiết kế cho một đứa. Họ hàng lên chơi rồi quên về.
 card.story.gust,Also dries the laundry.,Ngày thường dùng để phơi quần áo. Hôm nào mạnh tay là mất luôn quần.
 card.story.barrier,Do not sit. The last dog is still picking splinters.,Cấm ngồi. Đứa ngồi thử hôm trước giờ vẫn đang nhổ dằm.
 card.story.artillery,Aimed with one eye closed. Sometimes both.,Pháo thủ ngắm bằng một mắt. Hôm nào gió to thì nhắm cả hai.
@@ -463,13 +477,15 @@ card.story.AdmiralChief,"His hounds obey his every word, except ""stop"".","Đà
 card.story.AdmiralBang,Trained thirty years for one palm. Still cannot open a jar.,Ba mươi năm khổ luyện một chưởng. Mở nắp lọ mắm vẫn phải nhờ người khác.
 card.story.AdmiralFrost,Her tea has been iced since before it was fashionable.,Pha trà nóng cả đời mà chưa được uống chén nào nóng.
 card.story.wheel,Was a log. Got bored.,"Vốn là khúc gỗ hiền lành. Lăn mãi thành quen, giờ gọi không đứng."
+cards.teamHealth,Whole team: health +{0},Cả đội: máu +{0}
+cards.teamDamage,Whole team: damage +{0},Cả đội: sát thương +{0}
+cards.teamMana,Whole team: starting mana +{0},Cả đội: mana đầu trận +{0}
 cards.commanderSkill,Commander skill,Kĩ năng Thủy sư
-skill.hounds,Summons {0} hounds.,Triệu hồi {0} chó săn.
+skill.hounds,Summons {0} hounds for {1} seconds.,Triệu hồi {0} chó săn trong {1} giây.
 skill.iceRain,An ice rain that freezes enemies.,"Gọi mưa băng, đóng băng quân địch."
 skill.dragonPalm,A dragon palm onto a chosen spot.,Tung Chưởng Rồng vào điểm đã chọn.
 speaker.stickcat,Stick Cat,Mèo Gậy
 hud.round,Round {0},Đánh hiệp {0}
-hud.fallen,Hurt: sitting this battle out.,"Đang băng bó, nghỉ hết trận này."
 round.unhurt,Not a scratch on anyone! Catch your breath and we go again.,Còn nguyên cả lũ! Nghỉ tí rồi làm hiệp hai.
 round.faker,"Two down, and one just pretending. Carry two, no more.","Hai đứa nằm, một đứa giả vờ. Khiêng hai thôi."
 round.rule,"Whoever's down rests. Whoever's standing gets a bandage and is good as new. Line them up again!","Đứa nào nằm rồi thì nghỉ. Đứa nào còn đứng thì băng bó tí là khỏe như thường, xếp lại đội đi!"
@@ -478,16 +494,8 @@ speaker.recklesscat,Reckless Cat,Mèo Liều
 speaker.crossbowcat,Crossbow Cat,Mèo Nỏ
 speaker.shieldsteelcat,Steel Shield Cat,Mèo Khiên Thép
 speaker.boss,Boss Cat,Mèo Trùm
-talk.fish-1.1,"Whoa, whose giant chair is that?",Ghế ai mà to thế?
-talk.fish-1.2,The boss's. No touching!,"Ghế sếp tao, cấm sờ!"
-talk.fish-3.1,We've got a crossbow today. Scared yet?,"Hôm nay tụi tao có thằng bắn nỏ, sợ chưa?"
-talk.fish-3.2,He's holding it backwards.,Nó cầm ngược nỏ kìa.
-talk.fish-4.1,"The last one didn't count! Two rounds this time, you in?","Trận trước không tính! Đánh hai hiệp, chơi không?"
-talk.fish-4.2,You're on! Who's scared of you?,"Chơi thì chơi, sợ gì!"
-talk.fish-5.1,I've called more of the boys out!,Tao gọi thêm anh em ra rồi!
-talk.fish-5.2,Does any of them own a shield?,Đông thế mà không đứa nào có khiên à?
-talk.fish-6.1,You wait right there! I'm getting the boss!,"Chờ đấy, tao đi gọi sếp!"
-talk.fish-7.1,"You're in for it now, dogs. The boss is back!","Bọn chó chờ đấy, sếp tao về rồi!"
-talk.fish-7.2,"Meow, meow. I leave for a few days and you come picking on my boys, meow?","Meo meo, mấy hôm ta đi vắng, các ngươi đến bắt nạt anh em ta sao, meo meo?"
-talk.fish-8.1,"You lost to this lot, meow?","Mấy đứa này mà các ngươi cũng thua à, meo meo?"
-talk.fish-8.2,"Their crew's bigger than it looks, boss...","Tại tụi nó trâu lắm, sếp ơi…"
+speaker.muncat,Lord Mun,Lãnh chúa Mun
+fish9.duel.1,"Not bad, meow! I shall go out there myself.","Khá đấy, meo! Để đích thân ta ra trận."
+fish9.duel.2,All this sitting makes my back ache. Let me come down and meet you.,Ngồi mãi cũng mỏi lưng. Để ta xuống tiếp ngươi.
+fish9.beaten.1,"Meow, meow... You're a tough one!","Meo meo… Mạnh mẽ đấy!"
+fish9.beaten.2,"Fight me a few more rounds tonight, and only then will I bow. I've already rung up the rest of the gang!","Tối đánh thêm vài hiệp nữa ta mới phục. Ta alo gọi thêm anh em về rồi!"

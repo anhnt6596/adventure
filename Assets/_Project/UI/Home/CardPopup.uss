@@ -439,6 +439,10 @@
     font-size: 28px;
 }
 
+/* ...and an admiral's, with the button to choose him beside it */
+.detail__actions--two .btn { width: 396px; }
+.detail__actions--two .btn.detail__choose { width: 244px; }
+
 .detail__actions .btn__price {
     margin-left: 10px;
     padding: 0 10px;

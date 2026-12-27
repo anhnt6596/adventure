@@ -23,6 +23,12 @@ public static class PrizeIcon
     // card: the card a card prize gave, or the item an item prize gave, when known.
     public static VisualElement Of(Prize prize, CardBattleConfig config, string card = null)
     {
+        if (prize.kind == PrizeKind.Xp)
+        {
+            var word = new Label("XP") { pickingMode = PickingMode.Ignore };
+            word.AddToClassList("prize-xp");
+            return word;
+        }
         var icon = new VisualElement { pickingMode = PickingMode.Ignore };
         if (ItemOf(prize, config, card) is ItemDef item && CardFace.HasItemArt(item))
         {

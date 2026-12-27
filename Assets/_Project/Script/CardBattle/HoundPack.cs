@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // The Chieftain in a battle: each hound his staff calls is a troop of the player's like any other, with the card's
-// troop stats, from the moment it appears on the deck. ChiefSkills shows the call.
+// troop stats, from the moment it appears on the deck; it stays only for their life. ChiefSkills shows the call.
 public sealed class HoundPack : IHoundPack
 {
     readonly BattleWorld _world;
@@ -24,6 +24,7 @@ public sealed class HoundPack : IHoundPack
         _skills.Setup(world.Ship.transform.parent, this);
     }
 
+    public bool Casting => _skills.Busy;
     public bool Cast(Camera follow) => _skills.Cast(_card.troop.count, follow);
 
     // On the front row of the deck's squares, spread about its middle.

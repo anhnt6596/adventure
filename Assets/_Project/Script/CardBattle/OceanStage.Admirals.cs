@@ -16,7 +16,7 @@ public sealed partial class OceanStage
         public Transform Body, Root;
         public AdmiralFigure Figure;
         public SmokeBomb Smoke;
-        public float Height;
+        public float Height, Size;
         public bool Here;
     }
 
@@ -46,13 +46,14 @@ public sealed partial class OceanStage
             var body = Pivot(foot, Vector3.zero);
             var root = Pivot(body, Vector3.zero);
             var figure = AdmiralFigure.Create(models[i], root);
-            root.localScale = Vector3.one * (Tall / (AdmiralFigure.Unit * figure.transform.localScale.x));
+            float size = Tall / (AdmiralFigure.Unit * figure.transform.localScale.x);
+            root.localScale = Vector3.one * size;
             figure.StandHere();
             float height = Heights[i] * Tall;
             var smoke = SmokeBomb.Attach(body.gameObject, height);
             _admirals[i] = new Candidate
             {
-                Body = body, Root = root, Figure = figure, Height = height, Smoke = smoke
+                Body = body, Root = root, Figure = figure, Height = height, Size = size, Smoke = smoke
             };
             body.gameObject.SetActive(false);
         }
@@ -74,7 +75,7 @@ public sealed partial class OceanStage
             float away = Mathf.DeltaAngle(0f, i * 120f + _turned);   // those behind look out to the front too
             var (breath, lean) = a.Figure.Idle(_clock);
             a.Root.localRotation = Quaternion.Euler(0f, 180f - away * .85f, lean);
-            a.Root.localScale = new Vector3(1f, 1f + breath, 1f) * (Tall / AdmiralFigure.Unit);
+            a.Root.localScale = new Vector3(1f, 1f + breath, 1f) * a.Size;
         }
     }
 

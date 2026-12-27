@@ -6,28 +6,18 @@ public static class DragonPalm
 {
     static readonly Color Gold = new Color(1f, .65f, .08f);
 
-    // Seconds from the cast until the dragon comes down at the spot; null when no Guild Master sits on the ship.
-    public static float? Delay(DogShip ship, Vector3 at)
-    {
-        var visual = Master(ship);
-        return visual != null ? visual.Delay(at) : (float?)null;
-    }
-
-    static DragonPalmVisual Master(DogShip ship)
+    // The Guild Master in his chair, who casts from it; null when he does not sit on the ship.
+    public static DragonPalmVisual Seated(DogShip ship)
     {
         var actor = ship != null ? ship.Officer("Bang") : null;
         if (actor == null) return null;
         return actor.TryGetComponent(out DragonPalmVisual visual) ? visual : actor.gameObject.AddComponent<DragonPalmVisual>();
     }
 
-    // False when no Guild Master sits on the ship, or he is still at his last cast. follow: a camera to go with the
-    // dragon and come back.
-    public static bool Cast(DogShip ship, Vector3 at, ArtilleryStats stats, int split, float scale, int team, Transform parent,
+    // False when he is still at his last cast. follow: a camera to go with the dragon and come back.
+    public static bool Cast(DragonPalmVisual visual, Vector3 at, ArtilleryStats stats, int split, float scale, int team, Transform parent,
                             Camera follow = null)
     {
-        var visual = Master(ship);
-        if (visual == null) return false;
-
         at.y = 0f;
         float radius = stats.radius * BattleWorld.Tile, small = stats.shrapnelRadius * BattleWorld.Tile;
         LineRenderer mark = null;

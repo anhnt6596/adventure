@@ -138,14 +138,16 @@ public static class BossFx
         bit.Fly(velocity, life, gravity, spin, grow);
     }
 
-    // A bit made of several boxes (a star), built by the caller on the holder.
+    // A bit made of several boxes (a star), built by the caller on the holder. whole: it keeps its size to the end, and is gone then.
     public static Transform Shape(Vector3 at, System.Action<Transform> build, Vector3 velocity, float life, float spin = 0f,
-                                  Quaternion? facing = null)
+                                  Quaternion? facing = null, bool whole = false)
     {
         var t = Holder(at, "FxShape");
         if (facing.HasValue) t.rotation = facing.Value;
         build(t);
-        t.gameObject.AddComponent<FxBit>().Fly(velocity, life, 0f, spin, 0f);
+        var bit = t.gameObject.AddComponent<FxBit>();
+        bit.Whole = whole;
+        bit.Fly(velocity, life, 0f, spin, 0f);
         return t;
     }
 
@@ -188,6 +190,23 @@ public static class BossFx
         beam.Begin(life);
     }
 
+    // The ground torn open along a line: one length of the furrow, its two lips turned up and out, clods rolling off them. at: whose
+    // forward the line runs; x, z: where on it, in its frame; n counts the lengths. Kept for a troop with an axe: nobody uses it yet.
+    static readonly Color Earth = new Color(0.4f, 0.27f, 0.16f), Furrow = new Color(0.13f, 0.08f, 0.05f), Dusty = new Color(0.72f, 0.62f, 0.48f);
+    public static void Tear(Transform at, float x, float z, float length, int n)
+    {
+        void One(float px, float y, float pz, Vector3 size, Color colour, Vector3 way, float life, float gravity = 0f, float spin = 0f, float grow = 0f, Quaternion? turned = null) =>
+            Bit(at.TransformPoint(new Vector3(px, y, pz)), size, colour, at.rotation * way, life, gravity, spin, grow, at.rotation * (turned ?? Quaternion.identity));
+        One(x, 0.006f, z, new Vector3(0.15f, 0.014f, length * 1.25f), Furrow, Vector3.zero, 1.3f);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            float high = Random.Range(0.12f, 0.2f), shade = Random.Range(0.85f, 1.15f);
+            One(x + side * 0.13f, high * 0.3f, z, new Vector3(0.08f, high, length * 1.1f), Earth * shade, new Vector3(side * 0.1f, 0f, 0f), 1.15f, turned: Quaternion.Euler(Random.Range(-12f, 12f), Random.Range(-14f, 14f), side * -38f));
+            One(x + side * 0.1f, 0.07f, z, Vector3.one * Random.Range(0.06f, 0.115f), Earth * (shade * 1.15f), new Vector3(side * Random.Range(0.6f, 1.25f), Random.Range(1f, 1.7f), 0.5f), 0.55f, 5.5f, Random.Range(-300f, 300f));
+            if (n % 2 == 0) One(x + side * 0.16f, 0.06f, z - 0.03f, Vector3.one * Random.Range(0.07f, 0.12f), Dusty, new Vector3(side * Random.Range(0.3f, 0.5f), 0.25f, 0f), 0.45f, 0f, 60f, 0.8f);
+        }
+    }
+
     public static void Ring(Vector3 at, float radius, Color color) => BlastMark.Show(at, radius, color);
 
     // A snake of boxes along a path (u from 0 to 1 over duration), weaving side to side; landed is told where it ends.
@@ -220,6 +239,7 @@ public static class BossFx
     {
         internal static readonly LoosePool<FxBit> Pool = new LoosePool<FxBit>("FxBit");
         internal Renderer Cube;   // its one box; without one it is a shape built once, not used again
+        internal bool Whole;
         Vector3 _velocity, _size;
         float _life, _gravity, _spin, _grow, _t;
 
@@ -238,7 +258,7 @@ public static class BossFx
             transform.position += _velocity * dt;
             if (_spin != 0f) transform.Rotate(Vector3.up, _spin * dt, Space.Self);
             float k = _t / _life;
-            transform.localScale = _size * Mathf.Max(0f, (1f + _grow * k) * (1f - k * k));
+            if (!Whole) transform.localScale = _size * Mathf.Max(0f, (1f + _grow * k) * (1f - k * k));
             if (_t < _life) return;
             if (Cube != null) Pool.Rest(this);
             else Destroy(gameObject);

@@ -64,6 +64,7 @@ public sealed class RewardSlot : VisualElement
     {
         if (PrizeIcon.CardOf(prize, config, card) is CardDef def) return Shards(def, prize.amount, cards);
         if (prize.kind == PrizeKind.Energy) return Energy(prize.amount);
+        if (prize.kind == PrizeKind.Xp) return Xp(prize.amount);
         if (prize.kind == PrizeKind.Item)
         {
             if (PrizeIcon.ItemOf(prize, config, card) is ItemDef item) return Of(item, prize.amount);

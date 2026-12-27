@@ -39,6 +39,62 @@ public partial class CardBattleMatch
     public int Round { get; private set; }   // from 0
     public int Rounds => Formation ? 1 + Level.laterRounds.Length : 1;
     public bool Fallen(CardDef card) => _fell.Contains(card);
+
+    // A duel: the round the level's boss comes down for. The player's admiral gets up for it too, if he is one who fights on
+    // foot (his card has a figure for it). Both set out once the player has the armies charge (Duel), and are in the battle
+    // only from the moment they are down on its first squares; while one is on his way his side has not lost.
+    bool IsDuel(int round) => round > 0 && round < Rounds && Level.laterRounds[round - 1].duel;
+    public bool DuelNext => IsDuel(Round + 1);
+    CardDef Admiral => Hand.Get(Hand.SlotOf(Collection.Admiral));
+    public CardDef Champion => Admiral is CardDef card && card.troop.playerFigure != TroopFigure.Capsule ? card : null;
+    public bool ChampionComing { get; private set; }
+    public bool BossComing { get; private set; }
+
+    // The first square of the deck he comes to: in its back row, the middle one, or beside it when one of his own stands there.
+    public Vector3 ChampionSpot
+    {
+        get
+        {
+            int back = _deck.Rows - 1, middle = _deck.Columns / 2;
+            var squares = Enumerable.Range(0, _deck.Columns).OrderBy(c => Mathf.Abs(c - middle)).Select(c => _deck.At(back, c)).ToArray();
+            int free = Array.FindIndex(squares, at => !World.Allies.Any(a =>
+                Vector3.ProjectOnPlane(a.transform.position - at, Vector3.up).magnitude < BattleField.Side * 0.5f));
+            return squares[Mathf.Max(0, free)];
+        }
+    }
+    // The first square of his column the boss comes to from a spot on the ground.
+    public Vector3 BossSpot(Vector3 from) => World.Field.Enemy.At(BossRow(from), Boss.column);
+    int BossRow(Vector3 from) => World.Field.Enemy.FirstRow(from);
+    FormationSpot Boss => EnemiesOf(Round).First(IsBoss);
+    bool IsBoss(FormationSpot spot) => spot.id == Level.boss;
+    FormationSpot[] EnemiesOf(int round) => round == 0 ? Level.formation : Level.laterRounds[round - 1].formation;
+
+    void DrawUpEnemy()
+    {
+        var spots = EnemiesOf(Round);
+        BossComing = IsDuel(Round) && spots.Any(IsBoss);
+        World.DrawUpEnemy(BossComing ? spots.Where(s => !IsBoss(s)).ToArray() : spots);
+    }
+
+    public void BossLands(Vector3 at)
+    {
+        BossComing = false;
+        var spot = Boss;
+        spot.row = BossRow(at);
+        var boss = World.DrawUpEnemy(new[] { spot });
+        _boss = boss != null ? boss.Figure : null;
+    }
+    BlockFigure _boss;   // on his feet, and on his knees once he is beaten
+    public bool HasDuel => Formation && Level.laterRounds.Any(r => r.duel);
+
+    public void ChampionLands(Vector3 at)
+    {
+        ChampionComing = false;
+        World.CallChampion(Champion, at);
+    }
+
+    // Whether there is anyone to fight with.
+    public bool CanFight => State == MatchState.Forming && (Placed > 0 || ChampionComing);
     readonly HashSet<CardDef> _fell = new HashSet<CardDef>();
     // Those that fell in the round just fought.
     public IReadOnlyList<CardDef> Hurt => _hurt;
@@ -56,13 +112,14 @@ public partial class CardBattleMatch
     // A place to point at: the free one nearest the middle of the front.
     public Vector3? OpenPlace => FirstOpen() is >= 0 and var place ? _deck.At(place) : (Vector3?)null;
 
-    int FirstOpen()
+    int FirstOpen() => FirstOpen(i => _line[i].card != null);
+    int FirstOpen(Func<int, bool> taken)
     {
         int best = -1;
         float nearest = float.MaxValue;
         for (int i = 0; i < _line.Length; i++)
         {
-            if (_line[i].card != null) continue;
+            if (taken(i)) continue;
             var (row, column) = _deck.Of(i);
             float d = row * _deck.Columns + Mathf.Abs(column + 0.5f - _deck.Columns * 0.5f);
             if (d < nearest) (best, nearest) = (i, d);
@@ -94,7 +151,7 @@ public partial class CardBattleMatch
     }
 
     // The round is won: the fallen are counted, everyone stops where they are, and the camera goes back to where they are drawn up. With
-    // nobody left to go on with, the battle is lost.
+    // nobody left standing the battle is lost, though every enemy of the round fell too, unless the next is a duel: the admiral can still go.
     void Rest()
     {
         _hurt.Clear();
@@ -102,8 +159,7 @@ public partial class CardBattleMatch
         foreach (var (card, troop) in _line)
             if (card != null && !standing.Contains(troop)) _hurt.Add(card);
         _fell.UnionWith(_hurt);
-        bool anyLeft = Hand.BarSlots.Select(Hand.Get).Any(c => c.kind == CardKind.Troop && !Fallen(c) && c.load <= Capacity);
-        if (!anyLeft) { End(MatchState.Lost); return; }
+        if (World.AlliesStanding == 0 && !(DuelNext && Champion != null)) { Beaten(); return; }
         StandDown();
     }
 
@@ -128,7 +184,7 @@ public partial class CardBattleMatch
     {
         if (State != MatchState.Resting) return;
         foreach (var troop in World.Allies.Concat(World.Enemies).ToArray()) World.Dismiss(troop);
-        World.DrawUpEnemy(Level.formation);
+        DrawUpEnemy();
         Hand.MakeReady(Hand.SlotOf(Collection.Admiral));
         OpenDeck();
     }
@@ -140,7 +196,7 @@ public partial class CardBattleMatch
         if (State != MatchState.Forming) return;
         World.EnemyColor = color;
         foreach (var troop in World.Enemies.ToArray()) World.Dismiss(troop);
-        World.DrawUpEnemy(Round == 0 ? Level.formation : Level.laterRounds[Round - 1].formation);
+        DrawUpEnemy();
     }
 #endif
 
@@ -152,7 +208,9 @@ public partial class CardBattleMatch
         if (State != MatchState.Resting) return;
         foreach (var troop in World.Allies.ToArray()) World.Dismiss(troop);
         Round++;
-        World.DrawUpEnemy(Level.laterRounds[Round - 1].formation);
+        DrawUpEnemy();
+        ChampionComing = IsDuel(Round) && Champion != null;
+        if (ChampionComing) Hand.Spend(Hand.SlotOf(Champion.id));   // on his feet he has no button for his skill
         var stood = _line;
         OpenDeck();
         for (int i = 0; i < stood.Length; i++)
@@ -162,7 +220,7 @@ public partial class CardBattleMatch
     // Both sides charge.
     public void Fight()
     {
-        if (State != MatchState.Forming || Placed == 0) return;
+        if (!CanFight) return;
         if (Round == 0) KeepLineup();
         LetGo();
         foreach (var mark in _placeMarks) mark.Hide();
@@ -348,7 +406,7 @@ public partial class CardBattleMatch
                 _placeMarks[i].Show(_deck.At(i), open: true, aimed: i == aimed || i == _held, arrow: false);
             else _placeMarks[i].Hide();
         }
-        var card = Dragging ? Hand.Get(Selected) : DraggedOff;
+        var card = Dragging ? Hand.Get(Selected) : _dragged && _held >= 0 ? _line[_held].card : null;
         bool home = _dragged && aimed == _held;   // back over its own place
         bool lands = card != null && aimed >= 0 && (Dragging ? Fits(card, aimed) : _line[aimed].card == null);
         Ghost(Dragging && lands ? _line[aimed].troop : _dragged && !home ? _line[_held].troop : null);

@@ -16,7 +16,7 @@ public sealed class ShotMark : IDamageable
 }
 
 // The moves a card's character shows off on the spot, outside a battle, each the one it makes in battle: a troop walks
-// and strikes or shoots, the Pea Dog swells and spits, the fisher lands a fish, an admiral casts. Never being hurt or
+// and strikes or shoots, the Pea Dog swells and spits, the fisher lands a fish, an admiral casts, the lucky wheel spins. Never being hurt or
 // falling. Play plays one at random, not the last one again.
 public sealed class FigureMoves : MonoBehaviour
 {
@@ -47,6 +47,10 @@ public sealed class FigureMoves : MonoBehaviour
                 break;
             case CardKind.Haggler when figure != null:
                 moves._moves.Add(() => Haggle(figure));
+                break;
+            case CardKind.Wheel:
+                var disc = model.GetComponentInChildren<LuckyDisc>();
+                if (disc != null) moves._moves.Add(disc.Spin);
                 break;
             case CardKind.Admiral:
                 var admiral = model.GetComponentInChildren<AdmiralFigure>();

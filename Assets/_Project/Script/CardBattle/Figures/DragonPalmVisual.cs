@@ -1,6 +1,7 @@
 ﻿using UnityEngine;
 
-// Presentation only. All distances are in the admiral's seat frame (+Z toward the bow).
+// Presentation only. All distances are in the admiral's seat frame (+Z toward the bow), or, cast on foot, in that of the spot
+// he casts from, facing the way he does.
 // Whoever casts supplies the destination and hears of each landing; damage and cooldown are never decided here.
 [DefaultExecutionOrder(100)]   // its shot over the camera rig's
 public sealed class DragonPalmVisual : MonoBehaviour
@@ -15,6 +16,7 @@ public sealed class DragonPalmVisual : MonoBehaviour
 
     static Clip _clip;
     AdmiralFigure _actor;
+    AdmiralOnFoot _foot;   // casting from among the troops, in place of his chair
     Transform _pose, _seat, _legs, _shoulders, _torso, _left, _right;
     Fx _fx;
     Dragon _main, _lane;
@@ -30,6 +32,8 @@ public sealed class DragonPalmVisual : MonoBehaviour
     static readonly Color Gold = new Color(1f, .65f, .08f);
 
     public bool Busy => _cast >= 0 || _pass >= 0 || _handTime >= 0;
+    // From the cast until the dragon and the small ones it breaks into have all come down.
+    public bool Casting => _cast >= 0;
     public bool Repeat { get; set; }
     readonly SkillShot _shot = new SkillShot();
     public bool Following => _shot.On;
@@ -42,10 +46,26 @@ public sealed class DragonPalmVisual : MonoBehaviour
         return t;
     }
 
+    // For one who casts on foot: the leap is his own, only the dragon and its lights are here.
+    internal static DragonPalmVisual OnFoot(AdmiralOnFoot foot, Transform parent)
+    {
+        var go = new GameObject("DragonPalmOnFoot") { layer = BattleVisual.Layer };
+        go.transform.SetParent(parent, false);
+        var visual = go.AddComponent<DragonPalmVisual>();
+        visual._foot = foot;
+        return visual;
+    }
+
+    const float SmallerOnFoot = .62f;
+    float Launch => _foot != null ? _foot.Launch : _clip.launch;
+    float MainScale => _foot != null ? SmallerOnFoot : _clip.mainScale;
+
     void Awake()
     {
         _actor = GetComponent<AdmiralFigure>();
         _clip ??= JsonUtility.FromJson<Clip>(AssetService.Get<TextAsset>(ModelKey.Of("AdmiralBangCast")).text);
+        _fx = new Fx(gameObject.layer);
+        if (_actor == null) return;
         _pose = Pivot("DragonPalm", transform);
         _seat = Pivot("Seated", _pose, "AdmiralBangCastSeat");
         _legs = Pivot("Legs", _pose, "AdmiralBangCastLegs");
@@ -54,13 +74,13 @@ public sealed class DragonPalmVisual : MonoBehaviour
         _left = Pivot("ArmL", _shoulders, "AdmiralBangCastArm");
         _right = Pivot("ArmR", _shoulders, "AdmiralBangCastArm");
         _pose.gameObject.SetActive(false);
-        _fx = new Fx(gameObject.layer);
     }
 
     void OnDestroy() => _fx?.Destroy();
 
     void Pose(float seconds)
     {
+        if (_foot != null) return;
         if (!_pose.gameObject.activeSelf)
         {
             _actor.ShowCast(true);
@@ -85,7 +105,7 @@ public sealed class DragonPalmVisual : MonoBehaviour
 
     void Rest()
     {
-        if (!_pose.gameObject.activeSelf) return;
+        if (_foot != null || !_pose.gameObject.activeSelf) return;
         _pose.gameObject.SetActive(false);
         _actor.ShowCast(false);
     }
@@ -96,7 +116,15 @@ public sealed class DragonPalmVisual : MonoBehaviour
     public bool Cast(Vector3 destination, int fragments, Camera follow = null,
                      System.Action<Vector3, bool> landed = null, float radius = DrawnRadius)
     {
-        if (!_actor.Seated || _cast >= 0) return false;
+        if (_foot == null && !_actor.Seated || _cast >= 0) return false;
+        if (_foot != null)
+        {
+            Vector3 way = destination - _foot.Figure.position;
+            way.y = 0f;
+            transform.SetPositionAndRotation(_foot.Figure.position, way.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(way) : _foot.Figure.rotation);
+            transform.localScale = Vector3.one * (_foot.Figure.lossyScale.y / transform.parent.lossyScale.y);
+            _foot.Leap();
+        }
         _landed = landed;
         _breadth = radius / DrawnRadius;
         _gesture = false;
@@ -106,21 +134,21 @@ public sealed class DragonPalmVisual : MonoBehaviour
         _destination = transform.InverseTransformPoint(destination);
         _shot.Begin(follow);
         _main ??= new Dragon(this, true);
-        Flight(Palms, destination);
+        Flight(PalmsTo(destination), destination);
         _yaw = Mathf.Atan2(_destination.x - _main.Path[0].x, _destination.z - _main.Path[0].z) * Mathf.Rad2Deg;
         Pose(0);
         return true;
     }
 
-    Vector3 Palms => transform.TransformPoint(new Vector3(_clip.flight[0], _clip.flight[1], _clip.flight[2]));
+    Vector3 PalmsTo(Vector3 destination) => _foot != null ? _foot.PalmToward(destination) : transform.TransformPoint(new Vector3(_clip.flight[0], _clip.flight[1], _clip.flight[2]));
     // How far up in his leap he is at this moment, told by his head, and how far below its top.
     const float Leap = 1.15f;
-    float Up => Mathf.Clamp(_actor.HeadPiece.localPosition.y - _clip.head[1], 0f, Leap);
+    float Up => _foot != null ? _foot.Up : Mathf.Clamp(_actor.HeadPiece.localPosition.y - _clip.head[1], 0f, Leap);
     float Under => Leap - Up;
     static float FlightTime(float distance) => .25f + distance * .03f;
 
     // Seconds from a cast until the dragon comes down there.
-    public float Delay(Vector3 destination) => _clip.launch + FlightTime(Vector3.Distance(Palms, destination));
+    public float Delay(Vector3 destination) => Launch + FlightTime(Vector3.Distance(PalmsTo(destination), destination));
 
     // The mockup's flight() in world units: straight at the spot, from the top of his leap, with a slight lift and a slight sway to either side, a centripetal Catmull-Rom through
     // five points.
@@ -161,6 +189,7 @@ public sealed class DragonPalmVisual : MonoBehaviour
     // Turned from the waist to the spot as he winds up, back as he relaxes.
     void Face()
     {
+        if (_foot != null) return;
         float weight = SkillFx.Smooth(.1f, _clip.launch - .12f, _cast) * (1f - SkillFx.Smooth(_clip.launch + .32f, _clip.launch + .93f, _cast));
         var turn = Quaternion.AngleAxis(_yaw * weight, Vector3.up);
         var waist = _shoulders.localPosition;
@@ -174,9 +203,9 @@ public sealed class DragonPalmVisual : MonoBehaviour
     void LateUpdate()
     {
         if (!Following) return;
-        float cut = _clip.launch + SkillShot.CutAfter;
+        float cut = Launch + SkillShot.CutAfter;
         if (_cast >= cut) { EndShot(); return; }
-        _shot.Close(transform, transform.position, new Vector3(0f, .35f + .7f * Up, .1f), new Vector3(1.5f, .5f, 2.9f), new Vector3(.7f, -.1f, 2.9f), _cast / cut);
+        _shot.Close(transform, transform.position, new Vector3(0f, (_foot != null ? .7f : .35f) + .7f * Up, .1f), new Vector3(1.5f, .5f, 2.9f), new Vector3(.7f, -.1f, 2.9f), _cast / cut);
     }
 
     public void EndShot() => _shot.End();
@@ -215,7 +244,7 @@ public sealed class DragonPalmVisual : MonoBehaviour
     void UpdateCast(float dt)
     {
         _cast += dt;
-        float flight = _cast - _clip.launch;
+        float flight = _cast - Launch;
         float age = flight - _duration;
         if (_cast <= _clip.time[_clip.time.Length - 1]) { Pose(_cast); Face(); }
         else Rest();
@@ -226,7 +255,7 @@ public sealed class DragonPalmVisual : MonoBehaviour
         }
         float u = Mathf.Clamp01(flight / _duration);
         float d = _main.Length * (.8f * u + .2f * u * u * u * u + Mathf.Max(0, age) * 1.6f / _duration);
-        _main.Draw(d, .85f * _clip.mainScale);
+        _main.Draw(d, .85f * MainScale);
         Effects(d, age);
         if (age < 0) return;
         if (!_burst) Impact();
@@ -258,8 +287,8 @@ public sealed class DragonPalmVisual : MonoBehaviour
     void Effects(float travel, float age)
     {
         _fx.Hide();
-        float launch = _clip.launch, since = Mathf.Max(0f, age);
-        Vector3 drop = _cast < launch ? Vector3.down * Under : Vector3.zero;   // his hands are still on their way up
+        float launch = Launch, since = Mathf.Max(0f, age);
+        Vector3 drop = _cast >= launch ? Vector3.zero : _foot != null ? transform.InverseTransformPoint(_foot.Palm) - _main.Path[0] : Vector3.down * Under;   // his hands are still on their way up
         Vector3 palms = transform.TransformPoint(_main.Path[0] + drop), target = transform.TransformPoint(_destination);
         float charge = SkillFx.Smooth(0f, .24f, _cast) * (1f - SkillFx.Smooth(launch - .04f, launch + .14f, _cast));
         float burst = SkillFx.Smooth(-.05f, .09f, age) * (1f - SkillFx.Smooth(.09f, .44f, age));
@@ -444,6 +473,7 @@ public sealed class DragonPalmVisual : MonoBehaviour
     {
         readonly Transform[] _pieces;
         readonly bool _large;
+        readonly DragonPalmVisual _owner;
         public readonly Vector3[] Path = new Vector3[101];
         readonly float[] _length = new float[101];
         public float Length => _length[_length.Length - 1];
@@ -452,6 +482,7 @@ public sealed class DragonPalmVisual : MonoBehaviour
         public Dragon(DragonPalmVisual owner, bool large)
         {
             _large = large;
+            _owner = owner;
             _pieces = new Transform[large ? 35 : 13];
             var root = owner.Pivot(large ? "Dragon" : "SmallDragon", owner.transform);
             for (int i = 0; i < _pieces.Length; i++)
@@ -487,7 +518,7 @@ public sealed class DragonPalmVisual : MonoBehaviour
             for (int i = 0; i < _pieces.Length; i++)
             {
                 var p = _pieces[i];
-                float size = _large && i > 0 ? .88f * _clip.mainScale * (1 - .75f * (i - 1) / 34)
+                float size = _large && i > 0 ? .88f * _owner.MainScale * (1 - .75f * (i - 1) / 34)
                     : scale * (1 - .76f * i / _pieces.Length);
                 bool shown = d > 0 && d < Length;
                 if (p.gameObject.activeSelf != shown) p.gameObject.SetActive(shown);
@@ -500,7 +531,7 @@ public sealed class DragonPalmVisual : MonoBehaviour
                     p.localRotation = Quaternion.LookRotation(dir) * Quaternion.AngleAxis(11 * Mathf.Sin(6 * d / Length), Vector3.forward);
                     p.localScale = Vector3.one * size * Mathf.SmoothStep(0, 1, d / (_large ? 1.3f : .42f));
                 }
-                d -= i == 0 ? (_large ? .37f * _clip.mainScale : size * .58f) : size * .28f;
+                d -= i == 0 ? (_large ? .37f * _owner.MainScale : size * .58f) : size * .28f;
             }
         }
     }

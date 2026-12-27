@@ -205,7 +205,7 @@ public sealed partial class CardsPage : FullPage
         var owned = Cards.CardOrder(list.Where(c => Cards.Owns(c.id)));
         var locked = list.Where(c => !Cards.Owns(c.id))
             .OrderBy(c => Cards.UnlockShards(c) - Cards.Shards(c.id));
-        return owned.Concat(locked);
+        return owned.Concat(locked).OrderByDescending(c => c.id == Cards.Admiral);   // the chosen admiral first; the rest stay as they are
     }
 
     void AddToList(VisualElement row, CardDef card)
@@ -215,6 +215,7 @@ public sealed partial class CardsPage : FullPage
         if (!_collectionRows && Cards.CanUnlock(card))
             unlock = () => CardFace.Unlock(Page, card, Cards);
         var face = CardFace.Card(card, Cards, zoom, unlock);
+        if (card.id == Cards.Admiral) face.Q(className: "card__face").Add(CardFace.ChosenTag());
         var cell = _collectionRows ? CollectionRow(card, face) : face;
         if (Cards.CardReady(card)) Kit.Notice(cell);
         cell.RegisterCallback<ClickEvent>(_ =>

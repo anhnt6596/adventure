@@ -50,9 +50,15 @@ public partial class CardBattleMatch
 
     // Stays on the admiral in his chair, seen from ahead and a little to the side. above: where the middle of him is, of the
     // way from the middle of the picture to its top.
-    void FaceAdmiral(float time, float above = 0f)
+    // On his feet since a duel, it is there that he is looked at.
+    public void FaceAdmiral(float time = BattleCamera.GoTime, float above = 0f)
     {
-        const float Aside = 140f, Away = 8.7f;
+        const float Aside = 140f, Away = 8.7f, Chest = 0.55f;
+        if (World.ChampionFigure is BlockFigure walks && walks != null)
+        {
+            Face(walks.transform.position + Vector3.up * (Chest * walks.transform.lossyScale.y), Quaternion.LookRotation(Ways().ahead).eulerAngles.y - Aside, Away, time, above);
+            return;
+        }
         var admiral = World.Ship != null ? World.Ship.Officer(AdmiralFigure.NameOf(Collection.Admiral)) : null;
         if (admiral == null) return;
         float yaw = Quaternion.LookRotation(Ways().ahead).eulerAngles.y - Aside;
@@ -66,6 +72,14 @@ public partial class CardBattleMatch
         var fort = World.Fort;
         if (fort == null || fort.Seat == null) return;
         Face(fort.Seat.position + Vector3.up * (Middle * fort.Width), Quaternion.LookRotation(Ways().ahead).eulerAngles.y - Aside, Away * fort.Width, BattleCamera.GoTime);
+    }
+
+    // Stays on the boss where he was beaten, on his knees, seen from ahead and well to the side; one who never came down, on his throne.
+    void FaceBeaten(float time)
+    {
+        const float Aside = 35f, Away = 7f, Chest = 0.4f;
+        if (_boss == null) { FaceThrone(); return; }
+        Face(_boss.transform.position + Vector3.up * (Chest * _boss.transform.lossyScale.y), Quaternion.LookRotation(Ways().ahead).eulerAngles.y - Aside, Away, time);
     }
 
     // Stays on a spot off the ground, seen from that side. away: from it to the camera, along its look.
