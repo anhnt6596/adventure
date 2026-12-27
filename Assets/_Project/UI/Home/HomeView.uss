@@ -160,7 +160,6 @@
     border-radius: 14px;
 }
 .free-gems__turn--used { background-color: #d9bd8c; }
-.free-gems .free-gems__watch { width: 100%; }
 .free-gems__play {
     width: 50px;
     height: 42px;
@@ -168,7 +167,6 @@
     background-image: url("../Icons/refill-play.svg");
     -unity-background-scale-mode: scale-to-fit;
 }
-.free-gems__label { margin: 0; padding: 0; }
 
 .captain {
     position: absolute;

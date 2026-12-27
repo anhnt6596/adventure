@@ -158,7 +158,7 @@ public class CardPopup : BasePopup, IUnderHeader
 
     PageHeader SpareHeader()
     {
-        var header = new PageHeader("", () => _uiSystem.ShowIn(Root, new EnergyPopup(_cards, _spare, () => Take(_spare))),
+        var header = new PageHeader("", () => _uiSystem.ShowIn(Root, new EnergyPopup(_cards)),
             () => _uiSystem.ShowIn(Root, new CoinPopup(_cards, _config, _uiSystem)),
             () => _uiSystem.ShowIn(Root, new FreeGemsPopup(_cards, _config, _header.Purse)));
         header.Q<Button>(className: "menu-button").style.display = DisplayStyle.None;

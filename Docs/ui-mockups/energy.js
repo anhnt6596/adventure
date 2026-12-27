@@ -35,7 +35,7 @@
         <div class="refill-content">
           <div class="refill-wallet" aria-live="polite">
             <div>${bolt}<span class="refill-energy"></span></div>
-            <div><span class="refill-next">${text('+1 sau 3:24','+1 in 3:24')}</span></div>
+            <div class="refill-next">${text('+1 sau 3:24','+1 in 3:24')}</div>
           </div>
           <div class="refill-options">
             <div class="refill-option">
@@ -46,7 +46,7 @@
             </div>
             <div class="refill-option">
               <div class="refill-art">${bolt.repeat(3)}</div>
-              <div class="refill-reward">${text('Nạp đầy','Full refill')}</div>
+              <div class="refill-reward">+${maximum} ${text('năng lượng','energy')}</div>
               <div class="refill-prices"></div>
               <button class="refill-buy">${gem}<span></span></button>
             </div>
@@ -63,14 +63,14 @@
       const full = energy >= maximum
       const price = prices[tier()]
       find('.refill-energy').textContent = energy+' / '+maximum
-      find('.refill-next').style.visibility = full ? 'hidden' : ''
+      find('.refill-next').style.display = full ? 'none' : ''
       find('.refill-note').textContent = text('Hôm nay còn '+daily.ads+'/'+dailyAds+' lượt',daily.ads+'/'+dailyAds+' left today')
       find('.refill-prices').innerHTML = prices.map((amount,index) =>
         `<span class="${index===tier()?'current':''}">${amount}</span>`).join('<i></i>')
       find('.refill-ad span').textContent = daily.ads ? text('Xem quảng cáo','Watch ad') : text('Hết lượt','No ads left')
       find('.refill-ad').disabled = full || !daily.ads
       find('.refill-buy span').textContent = price
-      find('.refill-buy').disabled = full || balance < price
+      find('.refill-buy').disabled = balance < price
       find('.refill-status').textContent = full ? text('Năng lượng đã đầy','Energy full')
         : balance < price ? text('Thiếu '+(price-balance)+' kim cương', 'Need '+(price-balance)+' more gems')
         : text('Lượt xem và giá nạp đặt lại lúc 0 giờ','Ad views and prices reset at midnight')
@@ -97,10 +97,10 @@
     find('.refill-buy').onclick = () => {
       updateDay()
       const price = prices[tier()]
-      if (balance < price || energy >= maximum) return
+      if (balance < price) return
       balance -= price
       daily.bought++
-      energy = maximum
+      energy += maximum
       render()
     }
     render()

@@ -25,7 +25,7 @@ html[data-skin] .cur .pill:has(img[src="icons/energy.svg"]) .plus {cursor:pointe
 .refill-wallet,.refill-wallet>div,.refill-prices,.refill-option button {display:flex;align-items:center;justify-content:center}
 .refill-wallet {gap:27px;font-size:19px;letter-spacing:.3px}
 .refill-wallet>div {gap:6px}
-.refill-wallet>div+div {border-left:2px solid #dbaf67;padding-left:28px}
+.refill-next {width:95px;white-space:nowrap;font-size:19px;color:#855126}
 .refill-wallet img {width:33px;height:33px}
 .refill-options {display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:12px 0 11px}
 .refill-option {

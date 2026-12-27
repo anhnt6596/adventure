@@ -1291,10 +1291,6 @@ MonoBehaviour:
     m_Key: refill.reward
     m_Metadata:
       m_Items: []
-  - m_Id: 1457946678
-    m_Key: refill.top
-    m_Metadata:
-      m_Items: []
   - m_Id: 1214241618038784
     m_Key: refill.buy
     m_Metadata:

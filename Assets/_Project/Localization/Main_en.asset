@@ -982,10 +982,6 @@ MonoBehaviour:
     m_Localized: +{0} energy
     m_Metadata:
       m_Items: []
-  - m_Id: 1457946678
-    m_Localized: Full refill
-    m_Metadata:
-      m_Items: []
   - m_Id: 1457946679
     m_Localized: '{0}/{1} left today'
     m_Metadata:

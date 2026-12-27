@@ -75,6 +75,8 @@ function check() {
       if (is(m[1], 'BasePopup') || is(m[1], 'UIView')) bad.push(at(m.index) + 'new ' + m[1] + ': open it with UISystem.Show<' + m[1] + '>()');
       if (windows.has(m[1]) && /\b(Add|Insert)\((\w+, *)?(\w+ *= *)?$/.test(line)) bad.push(at(m.index) + m[1] + ' added by hand: UISystem.ShowIn(view, popup)');
     }
+    for (const m of text.matchAll(/\bactions\.Add\(Kit\.Button\(.*Kit\.Size\.(Large|Medium)/g))
+      bad.push(at(m.index) + 'a small button at a popup\'s foot: Kit.Size.HalfAction');
     if (/"kit-dimmer"/.test(text) && !/\/(Kit|LevelUpPopup)\.cs$/.test(file))   // LevelUpPopup: a full-screen moment, no window
       bad.push(file + ' a window with a frame of its own: Kit.Popup(title, body, close)');
     for (const m of text.matchAll(/Kit\.CornerBack\((?!Close\))/g)) bad.push(at(m.index) + 'a back button only closes its page: Kit.CornerBack(Close)');

@@ -982,10 +982,6 @@ MonoBehaviour:
     m_Localized: "+{0} n\u0103ng l\u01B0\u1EE3ng"
     m_Metadata:
       m_Items: []
-  - m_Id: 1457946678
-    m_Localized: "N\u1EA1p \u0111\u1EA7y"
-    m_Metadata:
-      m_Items: []
   - m_Id: 1457946679
     m_Localized: "H\xF4m nay c\xF2n {0}/{1} l\u01B0\u1EE3t"
     m_Metadata:

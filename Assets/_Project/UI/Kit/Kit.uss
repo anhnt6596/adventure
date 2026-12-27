@@ -267,7 +267,7 @@
     font-size: 44px;
     -unity-text-auto-size: best-fit 26px 44px;
 }
-.btn--half-action { width: 370px; }
+.btn--half-action { width: 350px; }   /* two and the gap between them fill a popup */
 .btn--action .btn__label, .btn--half-action .btn__label {
     flex-grow: 1;
     flex-shrink: 1;
@@ -655,16 +655,27 @@
     flex-direction: row;
     align-items: center;
     align-self: stretch;
-    padding: 14px 20px;
+    height: 92px;
+    padding: 0 16px 0 20px;
     margin-bottom: 14px;
     background-color: #ffdf9f;
     border-width: 4px;
     border-color: #c98a4b;
     border-radius: 20px;
 }
-.choice__name { flex-grow: 1; flex-basis: 0; margin: 0; padding: 0; font-size: 34px; color: #552515; white-space: normal; }
+.choice__name { flex-grow: 1; flex-basis: 0; margin: 0; padding: 0; font-size: 38px; color: #552515; white-space: nowrap; }
 .choice__icon { flex-shrink: 0; width: 60px; height: 60px; margin-right: 16px; -unity-background-scale-mode: scale-to-fit; }
-.choice > .btn { min-width: 132px; margin-left: 10px; }
+.pick { flex-shrink: 0; flex-direction: row; height: 68px; border-width: 6px; border-color: #605769; border-radius: 20px; overflow: hidden; background-color: #bbb7af; }
+.pick .pick__side { width: 140px; font-size: 26px; color: #fbf8f0; -unity-text-outline-width: 0; -unity-text-auto-size: best-fit 18px 26px; }
+.pick .pick__side:last-child { border-left-width: 6px; border-color: #605769; }
+.pick .pick__side--on { background-color: #3fc94a; color: #f3fdea; }
+.pick .pick__side:active { scale: 1; background-color: #dcd8cd; }
+.switch { flex-shrink: 0; width: 152px; height: 68px; border-width: 6px; border-color: #605769; border-radius: 20px; background-color: #bbb7af; }
+.switch__knob { position: absolute; left: 0; top: 0; width: 56px; height: 56px; border-right-width: 6px; border-color: #605769; border-radius: 14px; background-color: #fffdf4; transition-property: translate; transition-duration: 0.12s; }
+.switch__word { position: absolute; left: 56px; right: 0; top: 0; bottom: 0; margin: 0; padding: 0; font-size: 26px; color: #f7f4ec; -unity-text-align: middle-center; -unity-text-outline-width: 0; -unity-text-auto-size: best-fit 18px 26px; }
+.switch--on { background-color: #3fc94a; border-color: #24512f; }
+.switch--on .switch__knob { translate: 84px 0; border-right-width: 0; border-left-width: 6px; border-color: #24512f; }
+.switch--on .switch__word { left: 0; right: 56px; }
 
 /* A chest in two parts, the lid over the body (ChestPicture). */
 .chest-picture { width: 300px; height: 300px; }

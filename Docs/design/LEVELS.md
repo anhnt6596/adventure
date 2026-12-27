@@ -50,9 +50,9 @@ Vẫn mèo trùm của chapter 1, đánh **ban đêm**. Mỗi hiệp địch có
 
 | Chặng | Cấp địch | Màu địch | Số hiệp | Điều mới |
 |---|---|---|---|---|
-| 2-1 tới 2-3 | 4 | Xanh lá | 2 | Mèo Xiêm; màn 2-3 ra mắt Mèo Áo Đen |
-| 2-4 tới 2-6 | 6 | Xanh dương | 2 | Địch lên Xanh dương |
-| 2-7 tới 2-9 | 8 | Xanh dương | 3, cả trận trùm 2-9 | Trận **ba hiệp** |
+| 2-1 tới 2-3 | 6 | Xanh lá | 2 | Mèo Xiêm; màn 2-3 ra mắt Mèo Áo Đen |
+| 2-4 tới 2-6 | 8 | Xanh dương | 2 | Địch lên Xanh dương |
+| 2-7 tới 2-9 | 10 | Xanh dương | 3, cả trận trùm 2-9 | Trận **ba hiệp** |
 
 Đồ rơi từ 1-9 tới 2-3 đủ cho Cún Phang Xương lên Xanh dương ngay trước màn 2-4.
 

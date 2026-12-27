@@ -11,7 +11,7 @@ using UnityEngine.UIElements;
 public static class Kit
 {
     public enum Role { Green, Blue, Red, Purple, Grey }
-    // Action: the one thing a page is for (promote, level up, unlock). HalfAction: the same, two side by side. Large: a popup's main button.
+    // Action: the one thing a page is for (promote, level up, unlock). HalfAction: the same, two side by side, and the button or two at a popup's foot. Large: one inside a panel.
     // Medium: in lists. Each is one fixed size, its words shrinking to fit.
     public enum Size { Large, Medium, Icon, SmallIcon, Action, HalfAction }
 
@@ -391,8 +391,8 @@ public static class Kit
 
     static Texture2D _glow, _rise, _shineTexture;
 
-    // A setting with two values: its name, then the two side by side with the one that holds lit.
-    public static VisualElement Choice(string label, string on, string off, Func<bool> get, Action<bool> set, string icon = null)
+    // A setting's row: its icon, its name, then what sets it.
+    static VisualElement Setting(string label, string icon, VisualElement control)
     {
         var row = new VisualElement();
         row.AddToClassList("choice");
@@ -404,21 +404,53 @@ public static class Kit
             row.Add(picture);
         }
         var name = new Label(label) { pickingMode = PickingMode.Ignore };
-        name.AddToClassList("body-text");
+        name.AddToClassList("body-text--strong");
         name.AddToClassList("choice__name");
         row.Add(name);
-        Button first = null, second = null;
+        row.Add(control);
+        return row;
+    }
+
+    // A setting with two values, both in sight in one frame, the one that holds lit.
+    public static VisualElement Choice(string label, string first, string second, Func<bool> get, Action<bool> set, string icon = null)
+    {
+        var pick = new VisualElement();
+        pick.AddToClassList("pick");
+        var sides = new Button[2];
         void Show()
         {
-            SetRole(first, get() ? Role.Green : Role.Grey);
-            SetRole(second, get() ? Role.Grey : Role.Green);
+            for (int i = 0; i < 2; i++) sides[i].EnableInClassList("pick__side--on", get() == (i == 0));
         }
-        first = Button(on, Role.Grey, Size.Medium, () => { set(true); Show(); });
-        second = Button(off, Role.Grey, Size.Medium, () => { set(false); Show(); });
-        row.Add(first);
-        row.Add(second);
+        for (int i = 0; i < 2; i++)
+        {
+            bool value = i == 0;
+            var side = sides[i] = FlatButton(value ? first : second, () => { set(value); Show(); });
+            side.AddToClassList("pick__side");
+            pick.Add(side);
+        }
         Show();
-        return row;
+        return Setting(label, icon, pick);
+    }
+
+    // A setting that is on or off: a block that slides across, green when on.
+    public static VisualElement Switch(string label, string on, string off, Func<bool> get, Action<bool> set, string icon = null)
+    {
+        Button slide = null;
+        var word = new Label { pickingMode = PickingMode.Ignore };
+        void Show()
+        {
+            slide.EnableInClassList("switch--on", get());
+            word.text = get() ? on : off;
+        }
+        slide = FlatButton("", () => { set(!get()); Show(); });
+        slide.AddToClassList("switch");
+        word.AddToClassList("switch__word");
+        slide.Add(word);
+        var knob = new VisualElement { pickingMode = PickingMode.Ignore };
+        knob.AddToClassList("switch__knob");
+        slide.Add(knob);
+        Show();
+        return Setting(label, icon, slide);
     }
 
     // An element's opacity over so many seconds, whatever the game's speed.
@@ -439,6 +471,9 @@ public static class Kit
 public sealed class PageHeader : VisualElement
 {
     [Flags] public enum Currency { Energy = 1, Coins = 2, Gems = 4, All = 7 }
+
+    // A popup that spends something: while it is on top that stands out over its dark, in its usual place (HomeView.PlaceHeader).
+    public interface ISpends { Currency Spends { get; } }
 
     readonly Label _title, _energy, _next, _coins, _gems;
     readonly VisualElement _menuNotice;
@@ -513,10 +548,13 @@ public sealed class PageHeader : VisualElement
     VisualElement _icon;
 
     // The one header stands still while the pages change under it: each only says what it reads there. shown: the currencies the page
-    // shows, the others hidden. bare: over the lobby, the pills and the menu button alone, in the same places. menu: not, the button's place is kept.
-    public void Fill(string title, VisualElement icon = null, VisualElement extra = null, Currency shown = Currency.All, bool bare = false, bool menu = true)
+    // shows, the others hidden. bare: over the lobby, the pills and the menu button alone, in the same places.
+    public void Fill(string title, VisualElement icon = null, VisualElement extra = null, Currency shown = Currency.All, bool bare = false)
     {
-        _menu.style.visibility = menu ? Visibility.Visible : Visibility.Hidden;
+        Lifted = false;
+        _shown = shown;
+        _title.parent.style.visibility = StyleKeyword.Null;
+        _menu.style.visibility = StyleKeyword.Null;
         Held = false;
         Title = title;
         _icon?.RemoveFromHierarchy();
@@ -524,8 +562,36 @@ public sealed class PageHeader : VisualElement
         if (icon != null) _title.parent.Insert(0, icon);
         TitleExtra.Clear();
         if (extra != null) TitleExtra.Add(extra);
+        Pills(shown, shown);
+        Bare(bare);
+    }
+
+    // Over a popup: these alone to be seen, each where it is on the page underneath. Fill ends it.
+    public void Lift(Currency seen)
+    {
+        Lifted = true;
+        Pills(_shown | seen, seen);
+        Bare(true);
+        _title.parent.style.visibility = Visibility.Hidden;
+        _menu.style.visibility = Visibility.Hidden;
+        Refresh();
+    }
+
+    public bool Lifted { get; private set; }
+    Currency _shown = Currency.All;
+
+    // placed: those that take their room; seen: those of them that show.
+    void Pills(Currency placed, Currency seen)
+    {
         foreach (var (value, currency) in new[] { (_energy, Currency.Energy), (_coins, Currency.Coins), (_gems, Currency.Gems) })
-            value.parent.style.display = (shown & currency) != 0 ? DisplayStyle.Flex : DisplayStyle.None;
+        {
+            value.parent.style.display = (placed & currency) != 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            value.parent.style.visibility = (seen & currency) != 0 ? StyleKeyword.Null : Visibility.Hidden;
+        }
+    }
+
+    void Bare(bool bare)
+    {
         EnableInClassList("page-header--bare", bare);
         foreach (var part in new[] { this, _title.parent, TitleExtra, _title, _menu.parent })
             part.pickingMode = bare ? PickingMode.Ignore : PickingMode.Position;

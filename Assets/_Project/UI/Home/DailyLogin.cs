@@ -99,8 +99,7 @@ public sealed class DailyLogin : FullPage
         _clock = null;
         if (ready)
         {
-            var claim = Kit.Button(L.Text("goals.claim"), Kit.Role.Green, Kit.Size.Large, Claim);
-            claim.AddToClassList("dl-claim");
+            var claim = Kit.Button(L.Text("goals.claim"), Kit.Role.Green, Kit.Size.HalfAction, Claim);
             Kit.Invite(claim);
             _today.Add(claim);
         }

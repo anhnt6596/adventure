@@ -234,7 +234,7 @@ public partial class CardBattleHUD
         {
             if (_leaving || _refill != null) return;
             shown = true;
-            _ui.ShowIn(_root, new LevelUpPopup(cards, _config));
+            _ui.ShowIn(_root, new LevelUpPopup(cards));
         }).StartingIn((long)(delay * 1000f)).Every(200).Until(() => shown || _leaving);
     }
 

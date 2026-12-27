@@ -270,6 +270,10 @@ public class BattleWorld
         if (PlayerBase == null) { Debug.LogError("[CardBattle] map has no PlayerBase marker.", map); ok = false; }
         if (EnemyBase == null) { Debug.LogError("[CardBattle] map has no EnemyBase marker.", map); ok = false; }
 
+        // Troops alone win or lose a formation battle: what bursts by a base does it nothing, and brings up no health bar over whoever sits there.
+        if (TroopsOnly)
+            foreach (var side in new[] { PlayerBase, EnemyBase })
+                if (side != null) side.Health.Invulnerable = true;
         BuildBastions(map.GetComponentsInChildren<BattleBridgeArt>());
         if (!TroopsOnly) _bridgeFarEnd = BridgeEntry(bridges, _enemyBaseAt);   // in a formation battle they go for each other, in no lanes
         LayBattlefield();

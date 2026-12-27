@@ -549,7 +549,11 @@ public partial class CardBattleMatch : IStartable, ITickable
     void BeginFinale(bool won)
     {
         bool first = Intro && won;
-        if (first) World.EnemyBase.Health.TakeDamage(World.EnemyBase.Health.MaxHp, null);
+        if (first)
+        {
+            World.EnemyBase.Health.Invulnerable = false;
+            World.EnemyBase.Health.TakeDamage(World.EnemyBase.Health.MaxHp, null);
+        }
         bool fell = first || (won ? World.EnemyBase == null : World.PlayerBase == null);
         _toAdmiral = first || Formation && Retreats;
         _toBeaten = won && HasDuel && Level.talk.Any(t => t.won);
@@ -611,7 +615,7 @@ public partial class CardBattleMatch : IStartable, ITickable
             DogCoinsWon = Collection.Reward(LevelIndex, won, firstWin, out int gems);
             GemsWon = gems;
             // A level not won yet teaches something even when lost; one won before does not.
-            XpWon = firstWin ? _config.FirstWinXp(LevelIndex) : won || !wonBefore ? Collection.BattleXp(LevelIndex) : 0;
+            XpWon = firstWin ? _config.FirstWinXp(LevelIndex) : won ? _config.WinAgainXp(LevelIndex) : wonBefore ? 0 : _config.LossXp(LevelIndex);
             Collection.AddXp(XpWon);
             if (won) Opened = Collection.CompleteLevel(LevelIndex);
             // The first win of a level that gives a card hands it over, into the deck.

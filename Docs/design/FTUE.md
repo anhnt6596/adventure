@@ -85,7 +85,7 @@ Tàu đã có người chỉ huy. Khi hoa tiêu hỏi “Đô đốc ơi, giờ 
 
 ### 9. Tới màn 5
 
-- Một số màn rơi mảnh của một thẻ 1★ riêng, để người chơi cày dần ([PROGRESSION.md](PROGRESSION.md#mở-khóa-và-phần-thưởng)).
+- Màn 3, 6, 9 rơi mảnh của một thẻ 1★ riêng, để người chơi cày dần ([PROGRESSION.md](PROGRESSION.md#mở-khóa-và-phần-thưởng)).
 - Màn 4 địch lên Xanh lá, có kĩ năng.
 
 ### 10. Màn 6 tới màn 9

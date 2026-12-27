@@ -27,10 +27,9 @@ public sealed class FreeGemsPopup : VisualElement
         var turns = Part(body, "free-gems__turns");
         _turns = new VisualElement[config.adGemsPerDay];
         for (int i = 0; i < _turns.Length; i++) _turns[i] = Part(turns, "free-gems__turn");
-        _watch = Kit.Button("", Kit.Role.Purple, Kit.Size.Large, () => Watch().Forget());
-        _watch.AddToClassList("free-gems__watch");
+        _watch = Kit.Button("", Kit.Role.Purple, Kit.Size.Action, () => Watch().Forget());
         _play = Part(_watch, "free-gems__play");
-        _watch.Add(_label = Text("free-gems__label"));
+        _watch.Add(_label = Text("btn__label"));
         body.Add(_watch);
 
         var overlay = Kit.Popup(L.Text("lobby.freeGems"), body, Close);

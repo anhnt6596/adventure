@@ -267,7 +267,7 @@ public class Troop : Unit, IDealsDamage, IDefended
     }
 
     // Mana: every blow it lands adds some, and so does the health it loses, as its class has it. Full, it is using its skill: one that
-    // waits for a blow is ready then (_readied). The mana goes as the skill takes effect (Spend). What it gains until that is over, and what was more than it took, is kept, and only then added; a skill that lasts must run out before it fills once more. A troop with no skill has none.
+    // waits for a blow is ready then (_readied). The mana goes as the skill takes effect (Spend); a shot's as it leaves the hand, the others' at once: the weapon has grown, or it stands ready to slip away. What it gains until that is over, and what was more than it took, is kept, and only then added; a skill that lasts must run out before it fills once more. A troop with no skill has none.
     float _mana, _kept;
     bool _readied;    // the skill goes with its next blow, or the next it takes
     ManaRate _manaRate;
@@ -285,7 +285,9 @@ public class Troop : Unit, IDealsDamage, IDefended
         if (OwnMove || Plants || Palms) return;
         _readied = true;
         if (_stats.skill.kind != SkillKind.SlipAway) _attack.Empower(_stats.skill.windup, _stats.skill.kind switch { SkillKind.Bounce => BouncingThrow, SkillKind.PierceShot => PierceShot, _ => HeavyBlow });
-        if (_stats.skill.kind is not (SkillKind.Bounce or SkillKind.PierceShot) && _figure != null) _figure.Primed = true;
+        if (_stats.skill.kind is SkillKind.Bounce or SkillKind.PierceShot) return;
+        _mana = 0f;
+        if (_figure != null) _figure.Primed = true;
     }
 
     // Its skill takes effect, and only now costs it the mana: held by a foe before that, it has it still.

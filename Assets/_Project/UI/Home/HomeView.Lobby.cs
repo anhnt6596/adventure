@@ -85,15 +85,34 @@ public partial class HomeView
     // The one header goes to the page in front, which says what it reads there; pages come and go under it.
     void PlaceHeader()
     {
-        if (_refill != null) return;   // it has the header
+        // Just above a popup that spends, never in it: closing, that would take the header along.
+        if (_ui?.TopBuilt is PageHeader.ISpends spender && spender is VisualElement { parent: { } host } popup && Front.Contains(popup))
+        {
+            if (_header.parent != host || host.IndexOf(_header) < host.IndexOf(popup))
+            {
+                _header.RemoveFromHierarchy();
+                host.Insert(host.IndexOf(popup) + 1, _header);
+            }
+            _header.Lift(spender.Spends);
+        }
+        else if (_header.Lifted) _root.schedule.Execute(() => { if (_header.Lifted) SettleHeader(); });   // that popup is only now being taken out
+        else SettleHeader();
+    }
+
+    void SettleHeader()
+    {
+        if (_ui?.TopBuilt is PageHeader.ISpends top && Front.Contains((VisualElement)top)) return;   // another has it by now
         if (_lobbyNav.parent != _root && _lobbyNav.parent != Front) CloseLobbyMenu();   // what it stood over is gone
         if (FrontPage is { HasHeader: true } page)
         {
-            if (!page.Root.Contains(_header)) page.Take(_header);
+            if (_header.Lifted || !page.Root.Contains(_header)) page.Take(_header);
             return;
         }
+        bool stays = !_header.Lifted && _header.parent == _island.parent;
         _header.Fill("", bare: true);
-        if (_header.parent != _island.parent) _island.parent.Insert(_island.parent.IndexOf(_island) + 1, _header);
+        if (stays) return;
+        _header.RemoveFromHierarchy();
+        _island.parent.Insert(_island.parent.IndexOf(_island) + 1, _header);
     }
 
     internal void OpenShop()
@@ -109,18 +128,7 @@ public partial class HomeView
     }
 
     void Open(VisualElement popup) => _ui.ShowIn(Front, popup);
-    EnergyPopup _refill;
-    void OpenEnergy()
-    {
-        if (_cards == null || _refill != null) return;
-        _refill = new EnergyPopup(_cards, _header, () =>
-        {
-            _refill = null;
-            PlaceHeader();
-        });
-        _refill.RegisterCallback<DetachFromPanelEvent>(e => { if (e.target == _refill) _refill = null; });   // gone with the page under it
-        Open(_refill);
-    }
+    void OpenEnergy() { if (_cards != null && _ui.TopBuilt is not EnergyPopup) Open(new EnergyPopup(_cards)); }
     void OpenCoins() { if (_cards != null) Open(new CoinPopup(_cards, _config, _ui)); }
     void OpenBag()
     {

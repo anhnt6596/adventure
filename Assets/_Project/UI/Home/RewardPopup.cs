@@ -24,7 +24,7 @@ public sealed class RewardPopup : VisualElement
         }
         var actions = new VisualElement();
         actions.AddToClassList("kit-popup__actions");
-        actions.Add(Kit.Button(L.Text("prep.done"), Kit.Role.Green, Kit.Size.Large, RemoveFromHierarchy));
+        actions.Add(Kit.Button(L.Text("prep.done"), Kit.Role.Green, Kit.Size.HalfAction, RemoveFromHierarchy));
         body.Add(actions);
         Add(Kit.Popup(title, body));
     }

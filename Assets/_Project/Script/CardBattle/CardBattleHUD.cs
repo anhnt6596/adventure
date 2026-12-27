@@ -282,17 +282,18 @@ public partial class CardBattleHUD : MonoBehaviour
     void BuildPause()
     {
         var body = new VisualElement();
-        body.Add(Kit.Choice(L.Text("hud.skillCamera"), L.Text("hud.on"), L.Text("hud.off"),
+        body.Add(Kit.Switch(L.Text("hud.skillCamera"), L.Text("hud.on"), L.Text("hud.off"),
             () => _settings.FollowSkills, on => _settings.FollowSkills = on, "icon--camera"));
         body.Add(Kit.Choice(L.Text("hud.graphics"), L.Text("hud.high"), L.Text("hud.low"),
             () => _settings.HighGraphics, on => _settings.HighGraphics = on, "icon--graphics"));
         if (!_match.Intro)
         {
             var actions = Part(body, "kit-popup__actions");
-            actions.Add(Kit.Button(L.Text("hud.leave"), Kit.Role.Blue, Kit.Size.Large, AskToLeave));
-            actions.Add(Kit.Button(L.Text("hud.restart"), Kit.Role.Green, Kit.Size.Large, () => Leave(Destination.Replay)));
+            actions.Add(Kit.Button(L.Text("hud.leave"), Kit.Role.Blue, Kit.Size.HalfAction, AskToLeave));
+            actions.Add(Kit.Button(L.Text("hud.restart"), Kit.Role.Green, Kit.Size.HalfAction, () => Leave(Destination.Replay)));
         }
         _pauseCover = Kit.Popup(Where(), body, () => SetPaused(false));
+        _pauseCover.AddToClassList("pause-popup");
         _pauseCover.style.display = DisplayStyle.None;
         _root.Add(_pauseCover);
     }
@@ -310,8 +311,8 @@ public partial class CardBattleHUD : MonoBehaviour
         Caption(body, L.Text(_match.EnergySpent ? "hud.leaveSpent" : "hud.leaveNote"), "leave-note");
         var actions = Part(body, "kit-popup__actions");
         var ask = Kit.Popup(L.Text("hud.leaveTitle"), body);
-        actions.Add(Kit.Button(L.Text("hud.leave"), Kit.Role.Blue, Kit.Size.Large, () => Leave(Destination.Home)));
-        actions.Add(Kit.Button(L.Text("hud.stay"), Kit.Role.Green, Kit.Size.Large, ask.RemoveFromHierarchy));
+        actions.Add(Kit.Button(L.Text("hud.leave"), Kit.Role.Blue, Kit.Size.HalfAction, () => Leave(Destination.Home)));
+        actions.Add(Kit.Button(L.Text("hud.stay"), Kit.Role.Green, Kit.Size.HalfAction, ask.RemoveFromHierarchy));
         _root.Add(ask);
     }
 

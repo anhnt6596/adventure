@@ -13,8 +13,7 @@
 .dl-stand > .dl-prize { width: 230px; height: 236px; }
 .dl-prize .reward-slot__picture { width: 156px; height: 156px; }
 .dl-prize .reward-slot__count { font-size: 60px; }
-.dl-claim { width: 100%; }
-.dl-done { height: 82px; flex-direction: row; align-items: center; justify-content: center; }
+.dl-done { height: 110px; flex-direction: row; align-items: center; justify-content: center; }
 .dl-clock { margin: 0 0 0 18px; padding: 0; font-size: 38px; color: #77451f; }
 .dl-featured { margin-top: 22px; padding: 12px 20px 18px; }
 .dl-caption { margin: 0 0 10px; padding: 0; font-size: 26px; color: #77451f; }

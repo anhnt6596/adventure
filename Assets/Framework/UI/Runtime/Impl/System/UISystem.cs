@@ -192,7 +192,8 @@ namespace Core.UI
 
         #region Popup Stack
         public event Action PopupsChanged;
-        private readonly HashSet<VisualElement> _built = new();
+        private readonly List<VisualElement> _built = new();
+        public VisualElement TopBuilt => _built.Count > 0 ? _built[^1] : null;
         public bool AnyPopup => _popupStack.Count > 0 || _built.Count > 0;
         public bool ScreenCovered => _popupStack.Exists(e => e.popup is ICoversScreen);
         private bool _reopening;

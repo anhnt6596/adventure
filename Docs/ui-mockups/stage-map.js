@@ -173,8 +173,6 @@
          <div class="prize xp"><strong>XP</strong><span>100</span></div>`
     const drops = (won ? at.drops : at.drops.slice(0,1)).map(item => itemTile(item,item===wanted?text('Có ','Have ')+items[item].have:'',item===wanted?'wanted':'')).join('')
     const shard = at.shard ? `<button class="prize shard" data-shard><img src="img/${at.shard}.png" alt=""></button>` : ''
-    const many = Math.max(2,Math.min(10,Math.floor(wallet.energy/at.cost)))
-    const times = wallet.energy<at.cost*2 ? 10 : many
     const price = n => `<span class="${wallet.energy<at.cost*n?'lack':''}">${icon('energy')}${at.cost*n}</span>`
     const skip = n => `<button class="b ${canSkip?'blue':'dull'}" data-skip="${n}"><span style="text-align:center">Bỏ qua<br>x${n}</span>${price(n)}</button>`
     const {layer,close} = openSheet(root,{
@@ -187,7 +185,7 @@
           `<i style="background-image:url(../../Assets/_Project/Resources/FigurePortraits/${cat}.png)"></i>`).join('')}</div></div>
         <div><div class="sheet-label">${won?text('Phần thưởng','Rewards'):text('Thưởng thắng lần đầu','First win rewards')}</div>
         <div class="stage-loot">${loot}${drops}${shard}</div></div>
-        <div class="stage-actions">${skip(1)}${skip(times)}
+        <div class="stage-actions">${skip(1)}${skip(5)}
           <button class="b fight">${text('Đánh','Battle')}${price(1)}</button></div></div></div>`
     })
     layer.addEventListener('click',event => {

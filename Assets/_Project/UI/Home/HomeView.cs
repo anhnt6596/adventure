@@ -258,7 +258,7 @@ public partial class HomeView : UIView
     void ShowLevelUp()
     {
         if (_cards.PlayerLevel <= _cards.LevelShown || _levelUp != null && _levelUp.panel != null) return;
-        _levelUp = new LevelUpPopup(_cards, _config);
+        _levelUp = new LevelUpPopup(_cards);
         Open(_levelUp);
     }
 

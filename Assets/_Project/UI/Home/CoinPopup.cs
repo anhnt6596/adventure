@@ -55,7 +55,7 @@ public sealed class CoinPopup : VisualElement
         var art = Part(card, "coin-popup__art");
         Pile(art, "icon--coin", System.Math.Min(index, Piles.Length - 1));
         card.Add(Text("coin-popup__amount", pack.coins.ToString("N0")));
-        var buy = Kit.Button("", Kit.Role.Blue, Kit.Size.Medium, () => Buy(pack, art));
+        var buy = Kit.Button("", Kit.Role.Blue, Kit.Size.HalfAction, () => Buy(pack, art));
         Kit.Price(buy, L.Text("coins.swap"), "icon--gem", pack.gems, false);
         card.Add(buy);
         return buy.Q<Label>(className: "btn__amount");

@@ -1209,10 +1209,31 @@ MonoBehaviour:
   achievements:
   - group: 0
     icon: menu-trophy
-    id: player
+    id: playerLevel
     displayName: goals.record.player
     stat: 15
     milestones:
+    - target: 2
+      prizes:
+      - kind: 1
+        amount: 5
+        chest: 
+        stars: 1
+        card: 
+    - target: 3
+      prizes:
+      - kind: 1
+        amount: 5
+        chest: 
+        stars: 1
+        card: 
+    - target: 4
+      prizes:
+      - kind: 1
+        amount: 5
+        chest: 
+        stars: 1
+        card: 
     - target: 5
       prizes:
       - kind: 1
@@ -1220,12 +1241,63 @@ MonoBehaviour:
         chest: 
         stars: 1
         card: 
-      - kind: 4
+    - target: 6
+      prizes:
+      - kind: 1
         amount: 5
         chest: 
         stars: 1
-        card: crossbow
+        card: 
+    - target: 7
+      prizes:
+      - kind: 1
+        amount: 5
+        chest: 
+        stars: 1
+        card: 
+    - target: 8
+      prizes:
+      - kind: 1
+        amount: 5
+        chest: 
+        stars: 1
+        card: 
+    - target: 9
+      prizes:
+      - kind: 1
+        amount: 5
+        chest: 
+        stars: 1
+        card: 
     - target: 10
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 11
+      prizes:
+      - kind: 1
+        amount: 10
+        chest: 
+        stars: 1
+        card: 
+    - target: 12
+      prizes:
+      - kind: 1
+        amount: 10
+        chest: 
+        stars: 1
+        card: 
+    - target: 13
+      prizes:
+      - kind: 1
+        amount: 10
+        chest: 
+        stars: 1
+        card: 
+    - target: 14
       prizes:
       - kind: 1
         amount: 10
@@ -1235,35 +1307,245 @@ MonoBehaviour:
     - target: 15
       prizes:
       - kind: 1
-        amount: 20
+        amount: 10
+        chest: 
+        stars: 1
+        card: 
+    - target: 16
+      prizes:
+      - kind: 1
+        amount: 10
+        chest: 
+        stars: 1
+        card: 
+    - target: 17
+      prizes:
+      - kind: 1
+        amount: 10
+        chest: 
+        stars: 1
+        card: 
+    - target: 18
+      prizes:
+      - kind: 1
+        amount: 10
+        chest: 
+        stars: 1
+        card: 
+    - target: 19
+      prizes:
+      - kind: 1
+        amount: 10
         chest: 
         stars: 1
         card: 
     - target: 20
       prizes:
       - kind: 1
-        amount: 30
+        amount: 100
+        chest: 
+        stars: 1
+        card: 
+    - target: 21
+      prizes:
+      - kind: 1
+        amount: 20
+        chest: 
+        stars: 1
+        card: 
+    - target: 22
+      prizes:
+      - kind: 1
+        amount: 20
+        chest: 
+        stars: 1
+        card: 
+    - target: 23
+      prizes:
+      - kind: 1
+        amount: 20
+        chest: 
+        stars: 1
+        card: 
+    - target: 24
+      prizes:
+      - kind: 1
+        amount: 20
         chest: 
         stars: 1
         card: 
     - target: 25
       prizes:
       - kind: 1
-        amount: 50
+        amount: 20
+        chest: 
+        stars: 1
+        card: 
+    - target: 26
+      prizes:
+      - kind: 1
+        amount: 20
+        chest: 
+        stars: 1
+        card: 
+    - target: 27
+      prizes:
+      - kind: 1
+        amount: 20
+        chest: 
+        stars: 1
+        card: 
+    - target: 28
+      prizes:
+      - kind: 1
+        amount: 20
+        chest: 
+        stars: 1
+        card: 
+    - target: 29
+      prizes:
+      - kind: 1
+        amount: 20
         chest: 
         stars: 1
         card: 
     - target: 30
       prizes:
       - kind: 1
-        amount: 80
+        amount: 100
+        chest: 
+        stars: 1
+        card: 
+    - target: 31
+      prizes:
+      - kind: 1
+        amount: 20
+        chest: 
+        stars: 1
+        card: 
+    - target: 32
+      prizes:
+      - kind: 1
+        amount: 20
+        chest: 
+        stars: 1
+        card: 
+    - target: 33
+      prizes:
+      - kind: 1
+        amount: 20
+        chest: 
+        stars: 1
+        card: 
+    - target: 34
+      prizes:
+      - kind: 1
+        amount: 20
+        chest: 
+        stars: 1
+        card: 
+    - target: 35
+      prizes:
+      - kind: 1
+        amount: 20
+        chest: 
+        stars: 1
+        card: 
+    - target: 36
+      prizes:
+      - kind: 1
+        amount: 20
+        chest: 
+        stars: 1
+        card: 
+    - target: 37
+      prizes:
+      - kind: 1
+        amount: 20
+        chest: 
+        stars: 1
+        card: 
+    - target: 38
+      prizes:
+      - kind: 1
+        amount: 20
+        chest: 
+        stars: 1
+        card: 
+    - target: 39
+      prizes:
+      - kind: 1
+        amount: 20
         chest: 
         stars: 1
         card: 
     - target: 40
       prizes:
       - kind: 1
-        amount: 100
+        amount: 150
+        chest: 
+        stars: 1
+        card: 
+    - target: 41
+      prizes:
+      - kind: 1
+        amount: 30
+        chest: 
+        stars: 1
+        card: 
+    - target: 42
+      prizes:
+      - kind: 1
+        amount: 30
+        chest: 
+        stars: 1
+        card: 
+    - target: 43
+      prizes:
+      - kind: 1
+        amount: 30
+        chest: 
+        stars: 1
+        card: 
+    - target: 44
+      prizes:
+      - kind: 1
+        amount: 30
+        chest: 
+        stars: 1
+        card: 
+    - target: 45
+      prizes:
+      - kind: 1
+        amount: 30
+        chest: 
+        stars: 1
+        card: 
+    - target: 46
+      prizes:
+      - kind: 1
+        amount: 30
+        chest: 
+        stars: 1
+        card: 
+    - target: 47
+      prizes:
+      - kind: 1
+        amount: 30
+        chest: 
+        stars: 1
+        card: 
+    - target: 48
+      prizes:
+      - kind: 1
+        amount: 30
+        chest: 
+        stars: 1
+        card: 
+    - target: 49
+      prizes:
+      - kind: 1
+        amount: 30
         chest: 
         stars: 1
         card: 
@@ -1274,24 +1556,353 @@ MonoBehaviour:
         chest: 
         stars: 1
         card: 
+    - target: 51
+      prizes:
+      - kind: 1
+        amount: 30
+        chest: 
+        stars: 1
+        card: 
+    - target: 52
+      prizes:
+      - kind: 1
+        amount: 30
+        chest: 
+        stars: 1
+        card: 
+    - target: 53
+      prizes:
+      - kind: 1
+        amount: 30
+        chest: 
+        stars: 1
+        card: 
+    - target: 54
+      prizes:
+      - kind: 1
+        amount: 30
+        chest: 
+        stars: 1
+        card: 
+    - target: 55
+      prizes:
+      - kind: 1
+        amount: 30
+        chest: 
+        stars: 1
+        card: 
+    - target: 56
+      prizes:
+      - kind: 1
+        amount: 30
+        chest: 
+        stars: 1
+        card: 
+    - target: 57
+      prizes:
+      - kind: 1
+        amount: 30
+        chest: 
+        stars: 1
+        card: 
+    - target: 58
+      prizes:
+      - kind: 1
+        amount: 30
+        chest: 
+        stars: 1
+        card: 
+    - target: 59
+      prizes:
+      - kind: 1
+        amount: 30
+        chest: 
+        stars: 1
+        card: 
     - target: 60
       prizes:
       - kind: 1
-        amount: 200
+        amount: 250
+        chest: 
+        stars: 1
+        card: 
+    - target: 61
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 62
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 63
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 64
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 65
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 66
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 67
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 68
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 69
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 70
+      prizes:
+      - kind: 1
+        amount: 250
+        chest: 
+        stars: 1
+        card: 
+    - target: 71
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 72
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 73
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 74
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 75
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 76
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 77
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 78
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 79
+      prizes:
+      - kind: 1
+        amount: 50
         chest: 
         stars: 1
         card: 
     - target: 80
       prizes:
       - kind: 1
-        amount: 300
+        amount: 250
+        chest: 
+        stars: 1
+        card: 
+    - target: 81
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 82
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 83
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 84
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 85
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 86
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 87
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 88
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 89
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 90
+      prizes:
+      - kind: 1
+        amount: 250
+        chest: 
+        stars: 1
+        card: 
+    - target: 91
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 92
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 93
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 94
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 95
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 96
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 97
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 98
+      prizes:
+      - kind: 1
+        amount: 50
+        chest: 
+        stars: 1
+        card: 
+    - target: 99
+      prizes:
+      - kind: 1
+        amount: 50
         chest: 
         stars: 1
         card: 
     - target: 100
       prizes:
       - kind: 1
-        amount: 500
+        amount: 250
         chest: 
         stars: 1
         card: 
@@ -2471,27 +3082,21 @@ MonoBehaviour:
         card: 
   firstWinXp: 100
   firstWinXpPerChapter: 20
-  xpPerEnergy: 1
+  winAgainXp: 0.2
+  lossXp: 0.1
   playerLevelXp: 96000000dc00000040010000c201000058020000d00200003e030000a2030000fc0300004c040000i
   playerLevelXpStep: 50
-  levelUpPrizes:
-  - kind: 1
-    amount: 25
-    chest: 
-    stars: 1
-    card: 
-  - kind: 0
-    amount: 300
-    chest: 
-    stars: 1
-    card: 
   levelCoins: 100
   starShards: 050000000a00000019000000320000004b00000064000000i
+  shardChances:
+  - 0.6
+  - 0.5
+  - 0.4
   rankStats: 0.2
-  winDogCoins: 1000
-  firstWinDogCoins: 1000
+  winAgainCoins: 0.1
+  firstWinBase: 1000
+  firstWinDogCoins: 200
   firstWinGems: 30
-  lossDogCoins: 150
   chests:
   - id: basic
     displayName: Basic Chest
@@ -2501,7 +3106,7 @@ MonoBehaviour:
     coinPrice: 1000
     gemPrice: 0
     priceStep: 500
-    perDay: 5
+    perDay: 10
     cards: 3
     starChances:
     - stars: 1
@@ -2519,7 +3124,7 @@ MonoBehaviour:
     coinPrice: 0
     gemPrice: 100
     priceStep: 0
-    perDay: 5
+    perDay: 10
     cards: 4
     starChances:
     - stars: 1
@@ -2539,7 +3144,7 @@ MonoBehaviour:
     coinPrice: 500
     gemPrice: 0
     priceStep: 250
-    perDay: 5
+    perDay: 10
     itemTier: 1
     cards: 2
     starChances: []
@@ -2572,7 +3177,7 @@ MonoBehaviour:
     cost: 20
     cooldown: 1
     kind: 0
-    startStars: 3
+    startStars: 1
     inChests: 1
     chestLevel: 1
     troop:
@@ -3152,7 +3757,7 @@ MonoBehaviour:
       damage: 30
       damageKind: 0
       attackSpeed: 0.67
-      range: 1.05
+      range: 1.41
       sight: 2.5
       speed: 1
       bodyRadius: 0.171
@@ -3901,7 +4506,7 @@ MonoBehaviour:
     kind: 16
     startStars: 2
     inChests: 1
-    chestLevel: 8
+    chestLevel: 6
     troop:
       troopClass: 0
       skill:
@@ -5170,7 +5775,7 @@ MonoBehaviour:
       hp: 230
       armor: 0
       magicResist: 0
-      damage: 34
+      damage: 31
       damageKind: 0
       attackSpeed: 0.91
       range: 0.125
@@ -5196,7 +5801,7 @@ MonoBehaviour:
     troopSkill:
       kind: 1
       mana: 40
-      damage: 0.4
+      damage: 0.35
       windup: 0.9
       food: 0
       reach: 1.5
@@ -8034,8 +8639,7 @@ MonoBehaviour:
     itemChance: 0.6
     itemsPerWin: 1
     shardDrops:
-    - card: chef
-      chance: 0.3
+    - chef
     unlockCard: 
     firstWinPrizes: []
     mode: 3
@@ -8091,9 +8695,7 @@ MonoBehaviour:
     itemDrops:
     - biscuit
     itemChance: 0.6
-    shardDrops:
-    - card: melee
-      chance: 0.3
+    shardDrops: []
     unlockCard: 
     outfit: melee
     firstWinPrizes: []
@@ -8205,8 +8807,7 @@ MonoBehaviour:
     itemChance: 0.6
     itemsPerWin: 1
     shardDrops:
-    - card: ranged
-      chance: 0.3
+    - ranged
     unlockCard: 
     firstWinPrizes: []
     mode: 3
@@ -8328,9 +8929,7 @@ MonoBehaviour:
     itemDrops:
     - bell
     itemChance: 0.5
-    shardDrops:
-    - card: crossbow
-      chance: 0.3
+    shardDrops: []
     unlockCard: 
     firstWinPrizes: []
     mode: 3
@@ -8400,7 +8999,8 @@ MonoBehaviour:
     - sausage
     itemChance: 0.5
     itemsPerWin: 1
-    shardDrops: []
+    shardDrops:
+    - crossbow
     unlockCard: 
     firstWinPrizes: []
     mode: 3
@@ -8499,7 +9099,7 @@ MonoBehaviour:
     startGold: -1
     mapId: CardBattle_L1
     island: bay
-    enemyLevel: 4
+    enemyLevel: 6
     enemyColor: 1
     enemyBaseGuards: 0
     itemDrops:
@@ -8571,15 +9171,13 @@ MonoBehaviour:
     startGold: -1
     mapId: CardBattle_L1
     island: bay
-    enemyLevel: 4
+    enemyLevel: 6
     enemyColor: 1
     enemyBaseGuards: 0
     itemDrops:
     - goggles
     itemChance: 0.5
-    shardDrops:
-    - card: crossbow
-      chance: 0.3
+    shardDrops: []
     unlockCard: 
     firstWinPrizes: []
     mode: 3
@@ -8645,13 +9243,14 @@ MonoBehaviour:
     startGold: -1
     mapId: CardBattle_L1
     island: bay
-    enemyLevel: 4
+    enemyLevel: 6
     enemyColor: 1
     enemyBaseGuards: 0
     itemDrops:
     - torch
     itemChance: 0.5
-    shardDrops: []
+    shardDrops:
+    - melee
     unlockCard: 
     firstWinPrizes: []
     mode: 3
@@ -8717,7 +9316,7 @@ MonoBehaviour:
     startGold: -1
     mapId: CardBattle_L1
     island: bay
-    enemyLevel: 6
+    enemyLevel: 8
     enemyColor: 2
     enemyBaseGuards: 0
     itemDrops:
@@ -8789,15 +9388,13 @@ MonoBehaviour:
     startGold: -1
     mapId: CardBattle_L1
     island: bay
-    enemyLevel: 6
+    enemyLevel: 8
     enemyColor: 2
     enemyBaseGuards: 0
     itemDrops:
     - whistle
     itemChance: 0.5
-    shardDrops:
-    - card: snack
-      chance: 0.3
+    shardDrops: []
     unlockCard: 
     firstWinPrizes: []
     mode: 3
@@ -8863,13 +9460,14 @@ MonoBehaviour:
     startGold: -1
     mapId: CardBattle_L1
     island: bay
-    enemyLevel: 6
+    enemyLevel: 8
     enemyColor: 2
     enemyBaseGuards: 0
     itemDrops:
     - compass
     itemChance: 0.5
-    shardDrops: []
+    shardDrops:
+    - snack
     unlockCard: 
     firstWinPrizes: []
     mode: 3
@@ -8935,7 +9533,7 @@ MonoBehaviour:
     startGold: -1
     mapId: CardBattle_L1
     island: bay
-    enemyLevel: 8
+    enemyLevel: 10
     enemyColor: 2
     enemyBaseGuards: 0
     itemDrops:
@@ -9020,15 +9618,13 @@ MonoBehaviour:
     startGold: -1
     mapId: CardBattle_L1
     island: bay
-    enemyLevel: 8
+    enemyLevel: 10
     enemyColor: 2
     enemyBaseGuards: 0
     itemDrops:
     - frisbee
     itemChance: 0.5
-    shardDrops:
-    - card: wizard
-      chance: 0.3
+    shardDrops: []
     unlockCard: 
     firstWinPrizes: []
     mode: 3
@@ -9107,13 +9703,14 @@ MonoBehaviour:
     startGold: -1
     mapId: CardBattle_L1
     island: bay
-    enemyLevel: 8
+    enemyLevel: 10
     enemyColor: 2
     enemyBaseGuards: 0
     itemDrops:
     - sausage
     itemChance: 0.5
-    shardDrops: []
+    shardDrops:
+    - wizard
     unlockCard: 
     firstWinPrizes: []
     mode: 3
@@ -9408,8 +10005,9 @@ MonoBehaviour:
       troopClass: 2
       skill:
         kind: 3
-        mana: 50
-        damage: 2.5
+        mana: 40
+        startMana: 20
+        damage: 3
         windup: 0.9
         food: 5
         reach: 3
@@ -9424,7 +10022,7 @@ MonoBehaviour:
       damage: 25
       damageKind: 0
       attackSpeed: 0.67
-      range: 1.05
+      range: 1.41
       sight: 2.5
       speed: 1
       bodyRadius: 0.171

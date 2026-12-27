@@ -6,9 +6,11 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 // One level, over the map or the lobby: who stands there, what winning gives, and into it or skip it. Skipping waits for three stars. Styles: StageMap.uss.
-public sealed class StagePopup : VisualElement
+public sealed class StagePopup : VisualElement, PageHeader.ISpends
 {
-    const int MostSkips = 10;
+    public PageHeader.Currency Spends => PageHeader.Currency.Energy;
+
+    static readonly int[] SkipTimes = { 1, 5 };
 
     readonly CardCollection _cards;
     readonly CardBattleConfig _config;
@@ -105,9 +107,7 @@ public sealed class StagePopup : VisualElement
     void Actions(VisualElement row)
     {
         int cost = _cards.EnergyCost(_level);
-        // The second button skips as many times as the energy allows; without enough for two, it says what it could.
-        int able = cost > 0 ? _cards.Energy / cost : MostSkips;
-        foreach (int times in new[] { 1, able < 2 ? MostSkips : Mathf.Min(able, MostSkips) })
+        foreach (int times in SkipTimes)
         {
             var skip = Kit.Button("", _cards.Skippable(_level) ? Kit.Role.Blue : Kit.Role.Grey, Kit.Size.Large, () => Skip(times));
             skip.AddToClassList("stage-info__skip");

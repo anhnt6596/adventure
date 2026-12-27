@@ -8,6 +8,8 @@
 }
 .hud-speed, .hud-pause { right: 24px; width: 104px; }
 .pause-line { width: 24px; height: 62px; margin: 0 3px; background-color: #fffdf2; border-width: 4px; border-color: #2b1f3a; border-radius: 8px; }
+.pause-popup > .kit-popup { width: 1020px; }
+.pause-popup .kit-popup__body { min-height: 0; padding-top: 36px; }
 /* Left of the pause, and only while they fight. */
 .hud-speed { right: 132px; width: 124px; font-size: 58px; }
 .hud-speed.fast { color: #ffd84a; }

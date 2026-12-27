@@ -43,7 +43,7 @@ public class ChestPopup : BasePopup
         _dimmer.Insert(1, Reveal.Rays());
         _dimmer.Insert(2, Reveal.Weather(false));
         _ok = root.Q<Button>("ok-button");
-        Kit.Dress(_ok, Kit.Role.Green, Kit.Size.Large);
+        Kit.Dress(_ok, Kit.Role.Green, Kit.Size.HalfAction);
         _ok.clicked += Ok;
         _ok.RegisterCallback<ClickEvent>(evt => evt.StopPropagation());
         _dimmer.RegisterCallback<ClickEvent>(_ => Open());

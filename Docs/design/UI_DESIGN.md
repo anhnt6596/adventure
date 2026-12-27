@@ -166,21 +166,21 @@ Four sizes for the whole UI, by what the thing is:
 ## Daily turns
 
 Anything limited to so many times a day (chests, ads) says it on its own button, in as few words as it can: the action
-and the turns left, "Mở 5/5". No line of text beside it. With none left the time to the reset shows instead, "Làm mới sau
+and the turns left, "Mở 10/10". No line of text beside it. With none left the time to the reset shows instead, "Làm mới sau
 05:12:33". Where marks already count the turns (free gems), the button is the action alone.
 
 ## Energy refill
 
 See [V2 energy preview](../UI_HUB_V2.html#energy). Open from the energy plus or when Replay needs
-more energy. The same window as the coin popup: current/maximum energy and how long until the next one comes ("+1 in 3:24") above two choices, each a card with its pile, what it gives and its button.
-The window shows no gem balance: the gems at the top right of the screen stand out over the dark instead, in their own place, and the other resources do not.
+more energy. The same window as the coin popup: current/maximum energy and how long until the next one comes ("+1 in 3:24") on one line in the middle, the energy alone there when full, above two choices, each a card with its pile, what it gives and its button.
+The window shows no gem balance: the gems at the top right of the screen stand out over the dark instead, in their own place, and the other resources do not. The stage popup does the same with energy.
 
 - Each completed ad grants 30 energy, up to three times a day. In this preview, keep any excess over the cap.
-- Gems refill to the cap. Highlight the current price in the sequence 10 → 50 → 100. Further refills cost 100.
-- Reset both counters independently at local midnight. Disable both actions when full, and disable
+- Gems add as much energy as the cap, on top of what is held, past the cap too, and at any time, full or not. Highlight the current price in the sequence 10 → 50 → 100. Further refills cost 100.
+- Reset both counters independently at local midnight. Disable the ad when full, and disable
   individual actions when the player runs out of ad views or cannot afford the current price.
 - The HTML demo simulates ads and purchases. Unity allows three daily +30 ad refills and charges
-  10, 50, then 100 gems for full refills. The last price repeats. The current ad service simulates completion.
+  10, 50, then 100 gems for refills. The last price repeats. The current ad service simulates completion.
 
 ## Buttons
 
@@ -197,8 +197,8 @@ Mockup: `ui-mockups/buttons.html`. Decided. Tabs are not designed yet; they come
 - **Price button**: green, the currency icon then the amount (see Icons). When the player cannot afford it, the
   amount turns red with a dark outline, and the button stays live: a tap shows a bubble over it saying what is short.
   It never opens the Chests.
-- **Sizes** at the mockup's scale: action 55px tall with a 22px label, 240px wide, or 185px where two stand side by side, for the one thing a page is for (promote, level up,
-  rank up, unlock, play again); large 41px tall with an 18px label, for a popup's main button; medium 34px
+- **Sizes** at the mockup's scale: action 55px tall with a 22px label, 240px wide, or 175px where two stand side by side and at a popup's foot, for the one thing a page or popup is for (promote, level up,
+  rank up, unlock, play again); large 41px tall with an 18px label, for one inside a panel; medium 34px
   with a 15px label, for lists; square icon buttons 32px, small ones 28px. Width and height are both fixed by the
   button's kind, never by its label: buttons of one kind on one screen are the same size. A long word shrinks its letters.
 - **Price inside a button** (e.g. Level up + coin): the darker price box is centered on the bright part of the
@@ -219,7 +219,7 @@ A full-screen popup. Mockup: the second part of `ui-mockups/popup.html`.
 - **Background**: belongs to the popup itself, not to the popup system's dimmer. It is a dark full-screen layer
   that the popup fades in first.
 - **Layout**: no frame. From the top: "LÊN CẤP!", then the new level number alone and very large (no frame
-  around it, no second "cấp" label), then one row of reward slots: energy, gems and Dog Coin. At a level where the ship carries one more troop, a line of text under the row says so. A level gives nothing else. "LÊN CẤP!" and the number sit a little higher
+  around it, no second "cấp" label), then one reward slot: energy. At a level where the ship carries one more troop, a line of text under the row says so. A level gives nothing else. "LÊN CẤP!" and the number sit a little higher
   than the reward row. The OK button is anchored to the bottom of the screen.
 - **Confetti**: colored paper pieces burst up from behind the number, spread to both sides and fall off the
   screen. They slow down after the burst, then fall under gravity, swaying and flipping like paper, each at its own speed. They sit above the background and below the text, rewards and button. They play once.
@@ -304,7 +304,7 @@ ship's wheel at the right. Its flat look without outlines is for the map alone.
   with that stage at the top. Where they asked for that very stage its popup is already open, the arrow at Battle, or no arrow when it can be skipped.
 - **Stage popup** ("Stage info"): the chapter and the stage with its stars; its enemies, and how many rounds when more than one;
   what a battle or a skip costs stands beside the button's word (Skip has how many times under it, its letters shrinking to fit the button in any language); its rewards, the first win's until it is won, all of them in sight without scrolling. Tapping an item says its name and how likely it is; the chance is not written on it.
-- **Skip**: one time, or as many as the energy allows, up to ten; everything won is put together in one list. It takes three stars: until then the
+- **Skip**: one time or five, always these two; everything won is put together in one list. It takes three stars: until then the
   buttons are grey, and a tap says why.
 - **Something new**, played once when the map is next opened: a new stage turns the wheel a notch, a little too far and
   back, and lights up; a new chapter's stamp lands where its "?" was, one after the other when several open at once.
@@ -426,7 +426,7 @@ Pause is a popup titled with the chapter's name and the stage ("Bến Cá · Mà
 of the things they differ in), then Leave and Restart. The X closes it and the battle goes on, so there is no
 Resume button. Restart begins the battle again from its first round. Leave asks once more and says nothing is given for it. The first
 battle cannot be left.
-Each setting has an icon before its name.
+Each setting has an icon before its name. One that is on or off is a block that slides, green when on; one with two values shows both in one frame, the one that holds lit green.
 
 ## Choosing admirals
 

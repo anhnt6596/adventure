@@ -35,7 +35,7 @@ sealed class ItemSources : VisualElement
     {
         var panel = Panel(CardFace.NameOf(card), icon => icon.style.backgroundImage = CardPortrait.For(card));
         var all = Enumerable.Range(0, config.levels.Length).Where(i => config.ChapterOf(i) >= 0 && config.levels[i] is LevelDef level
-            && (level.shardDrops != null && level.shardDrops.Any(d => d.card == card.id)
+            && (level.shardDrops != null && level.shardDrops.Contains(card.id)
                 || !cards.Won(i) && level.firstWinPrizes != null
                     && level.firstWinPrizes.Any(p => p.kind == PrizeKind.Card && p.card == card.id))).ToList();
         Levels(panel, all, card.inChests ? null : "cards.noShard");
@@ -81,7 +81,7 @@ sealed class ItemSources : VisualElement
         var picture = new ChestPicture(chest);
         picture.AddToClassList("item-sources__chest");
         panel.Add(picture);
-        if (shop != null) panel.Add(Kit.Button(L.Text("cards.toShop"), Kit.Role.Green, Kit.Size.Large, shop));
+        if (shop != null) panel.Add(Kit.Button(L.Text("cards.toShop"), Kit.Role.Green, Kit.Size.HalfAction, shop));
     }
 
     static Label Text(VisualElement parent, string text)

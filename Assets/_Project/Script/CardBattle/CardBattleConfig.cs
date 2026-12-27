@@ -549,13 +549,6 @@ public class ItemDef
 }
 
 [Serializable]
-public struct ShardDrop
-{
-    public string card;
-    [Range(0f, 1f)] public float chance;
-}
-
-[Serializable]
 public struct ItemPart
 {
     public string item;
@@ -894,7 +887,9 @@ public class LevelDef
     [Tooltip("The most items one win gives.")]
     [Min(1)] public int itemsPerWin = 1;
     [Tooltip("Cards a win of this level may give one shard of: the first win always, every later one at its chance.")]
-    public ShardDrop[] shardDrops = new ShardDrop[0];
+    public string[] shardDrops = new string[0];
+    [Tooltip("That chance in this level; 0 for the usual one of the card's star (Shard Chances).")]
+    [Range(0f, 1f)] public float shardChance;
     [Tooltip("A card given the first time this level is won, by id: owned from then on and put straight into the " +
              "deck. Empty for none.")]
     public string unlockCard;
@@ -1393,31 +1388,34 @@ public class CardBattleConfig : ScriptableObject
     [Min(0)] public int firstWinXp = 100;
     [Tooltip("More of it for each chapter on the way before the level's own.")]
     [Min(0)] public int firstWinXpPerChapter = 0;
-    [Tooltip("XP for each energy a battle costs: winning a level again, skipping it, or losing one not won yet.")]
-    [Min(0)] public int xpPerEnergy = 1;
+    [Tooltip("XP for winning or skipping a level again, as a share of its first win's.")]
+    [Range(0f, 1f)] public float winAgainXp = 0.2f;
+    [Tooltip("XP for losing a level not won yet, as a share of its first win's.")]
+    [Range(0f, 1f)] public float lossXp = 0.1f;
     [Tooltip("XP to go from each of the first player levels to the next. There is no top level: each after the last entry takes Player Level Xp Step more than the one before.")]
     public int[] playerLevelXp = new int[0];
     [Min(0)] public int playerLevelXpStep = 50;
-    [Tooltip("What each player level reached gives, besides energy. Dog Coin is times the level reached: what it buys " +
-             "costs more by then.")]
-    public Prize[] levelUpPrizes = new Prize[0];
     [Tooltip("Dog Coin to raise a card, times the level it reaches. A card's level goes no higher than the player's.")]
     [Min(0)] public int levelCoins = 100;
     [Tooltip("Card shards for each star, the first entry 1 star, the same for every card: a card is unlocked with " +
              "its start star's entry, and each star after costs that star's. The top star is the last entry.")]
     public int[] starShards = new int[0];
+    [Tooltip("Usually, how likely winning or skipping a level again gives a shard of a card it drops, by the star the card starts at: " +
+             "the first entry 1 star. The last goes for any above.")]
+    public float[] shardChances = { 0.6f, 0.5f, 0.4f };
+    public float ShardChance(LevelDef level, CardDef card) => level.shardChance > 0f ? level.shardChance : shardChances.Length == 0 ? 0f : shardChances[Mathf.Clamp(card.startStars, 1, shardChances.Length) - 1];
     [Tooltip("Share stronger a card's troops, walls and wheels are for each star past the first, over the star before.")]
     [Min(0f)] public float rankStats = 0.1f;
-    [Tooltip("Dog Coin, the permanent currency, for winning a level again.")]
-    public int winDogCoins = 100;
-    [Tooltip("Dog Coin for winning a level the first time, on top of a win's own, times the level's number: what it buys " +
-             "costs more by then.")]
-    public int firstWinDogCoins = 500;
-    public int FirstWinCoins(int level) => winDogCoins + firstWinDogCoins * StepOf(level);
+    [Tooltip("Dog Coin, the permanent currency, for winning or skipping a level again, as a share of its first win's.")]
+    [Range(0f, 1f)] public float winAgainCoins = 0.1f;
+    public int WinAgainCoins(int level) => Mathf.RoundToInt(FirstWinCoins(level) * winAgainCoins);
+    [Tooltip("Dog Coin for winning a level the first time, before what its number adds.")]
+    public int firstWinBase = 1000;
+    [Tooltip("Dog Coin on top of that, times the level's number: what it buys costs more by then.")]
+    public int firstWinDogCoins = 200;
+    public int FirstWinCoins(int level) => firstWinBase + firstWinDogCoins * StepOf(level);
     [Tooltip("Gems for winning a level the first time: enough for a few shop chests when a level holds the player up.")]
     [Min(0)] public int firstWinGems = 30;
-    [Tooltip("Dog Coin for losing.")]
-    public int lossDogCoins = 0;
     [Tooltip("What the shop holds, in the order it shows them.")]
     public ChestDef[] chests = new ChestDef[0];
 
@@ -1487,6 +1485,8 @@ public class CardBattleConfig : ScriptableObject
     public int StepOf(int level) => ChapterOf(level) < 0 ? 1 : ChaptersBefore(ChapterOf(level), chapters.Length) * chapterSize + PlaceOf(level) + 1;
 
     public int FirstWinXp(int level) => firstWinXp + firstWinXpPerChapter * ((StepOf(level) - 1) / chapterSize);
+    public int WinAgainXp(int level) => Mathf.RoundToInt(FirstWinXp(level) * winAgainXp);
+    public int LossXp(int level) => Mathf.RoundToInt(FirstWinXp(level) * lossXp);
 
     // XP from a player level to the next.
     public int XpFrom(int playerLevel)

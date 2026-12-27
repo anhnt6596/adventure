@@ -15,9 +15,9 @@ public static class StageRewards
         {
             if (prize.amount > 0) slots.Add(RewardSlot.Of(prize, config, null, cards));
         }
-        Give(new Prize { kind = PrizeKind.DogCoin, amount = first ? config.FirstWinCoins(level) : config.winDogCoins });
+        Give(new Prize { kind = PrizeKind.DogCoin, amount = first ? config.FirstWinCoins(level) : config.WinAgainCoins(level) });
         if (first) Give(new Prize { kind = PrizeKind.Gems, amount = config.firstWinGems });
-        int xp = first ? config.FirstWinXp(level) : cards.BattleXp(level);
+        int xp = first ? config.FirstWinXp(level) : config.WinAgainXp(level);
         if (xp > 0) slots.Add(RewardSlot.Xp(xp));
 
         CardDef Card(string id) => Array.Find(config.deck, c => c != null && c.id == id);
@@ -28,12 +28,12 @@ public static class StageRewards
             if (gift != null && !cards.Owns(gift.id)) slots.Add(RewardSlot.Of(gift));
             foreach (var prize in def.firstWinPrizes) Prize.Gather(sure, prize);
         }
-        foreach (var drop in def.shardDrops ?? new ShardDrop[0])
+        foreach (string id in def.shardDrops ?? new string[0])
         {
-            var card = Card(drop.card);
-            if (card == null || !first && drop.chance <= 0f) continue;
-            if (first) Prize.Gather(sure, new Prize { kind = PrizeKind.Card, amount = 1, card = drop.card });
-            else slots.Add(Chanced(RewardSlot.Shards(card, 1, cards), drop.chance));
+            var card = Card(id);
+            if (card == null) continue;
+            if (first) Prize.Gather(sure, new Prize { kind = PrizeKind.Card, amount = 1, card = id });
+            else slots.Add(Chanced(RewardSlot.Shards(card, 1, cards), config.ShardChance(def, card)));
         }
         foreach (var prize in sure) Give(prize);
 

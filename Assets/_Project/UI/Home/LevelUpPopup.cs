@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 public sealed class LevelUpPopup : VisualElement
 {
     // Several levels gained at once are told as one: the last of them, with the gifts of all.
-    public LevelUpPopup(CardCollection cards, CardBattleConfig config)
+    public LevelUpPopup(CardCollection cards)
     {
         this.StretchToParentSize();
         AddToClassList("kit");
@@ -24,19 +24,16 @@ public sealed class LevelUpPopup : VisualElement
         int energy = Enumerable.Range(cards.LevelShown + 1, cards.PlayerLevel - cards.LevelShown).Sum(cards.EnergyMaxAt);
         var gifts = Part("level-up__gift");
         gifts.AddToClassList("reward-popup__row");
-        float at = 1.45f;
-        foreach (var slot in cards.LevelUpPrizes.Select(prize => RewardSlot.Of(prize, config)).Prepend(RewardSlot.Energy(energy)))
-        {
-            gifts.Add(slot.Explained(this));
-            Reveal.Land(slot, at, .45f);
-            at += .15f;
-        }
+        const float At = 1.45f;
+        var gift = RewardSlot.Energy(energy);
+        gifts.Add(gift.Explained(this));
+        Reveal.Land(gift, At, .45f);
 
         int room = cards.ShipCapacity - cards.ShipCapacityAt(cards.LevelShown);
-        if (room > 0) Reveal.Land(Words(L.Text("reward.shipRoom", room), "level-up__room"), at + .15f, .45f);
+        if (room > 0) Reveal.Land(Words(L.Text("reward.shipRoom", room), "level-up__room"), At + .3f, .45f);
 
         var actions = Part("level-up__actions");
-        actions.Add(Kit.Button(L.Text("prep.done"), Kit.Role.Green, Kit.Size.Large, () =>
+        actions.Add(Kit.Button(L.Text("prep.done"), Kit.Role.Green, Kit.Size.HalfAction, () =>
         {
             RemoveFromHierarchy();
             cards.MarkLevelShown();

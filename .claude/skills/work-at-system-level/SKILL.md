@@ -158,6 +158,7 @@ a patch. Remove the cause:
 | A tap on what is no button, and its feedback | `Kit.Tap`; `Kit.After` for what closes or redraws itself |
 | The one button a page is for | `Kit.Size.Action`, two side by side `HalfAction` |
 | Buttons, panels, popups | `Kit` and its styles; a popup opens only through `UISystem`: `Show<T>()`, or `ShowIn(view, popup)` when built in code; a scrolling list is `Kit.Swipe(view)`, never a bar and never its own pointer handling |
+| A resource standing out over a popup that spends it | the popup is a `PageHeader.ISpends`; `HomeView.PlaceHeader` lifts the shared header over it. Never a count drawn in the popup |
 | A 3D scene that lies under the UI | built and drawn only while `IUISystem.ScreenCovered` is false, asked again at `PopupsChanged` (`HomeView.ShowIsland`); never a list of pages |
 | Showing rewards | `RewardSlot` tiles; a list of what was just given is `RewardPopup`; only the bare picture is `PrizeIcon`. Shards are never drawn as a whole card |
 | A big moment's ribbon, rays, sparks, things landing | `Reveal` |
@@ -181,7 +182,7 @@ a patch. Remove the cause:
 | A popup window | `Kit.Popup`: frame, title, X, dimmer and opening. Only a full-screen moment (`LevelUpPopup`) is made otherwise |
 | Back to the lobby from a battle, on a page | `HomeView.RequestDeckOnReturn`, `RequestMapOnReturn`; the map turns to a level just opened by itself |
 | How fast a drag turns the lobby's island | `DogIsland`: `NearTurn`, `FarTurn` (degrees for the screen's whole width), `MostRunOn` once let go |
-| A two-way setting in a popup | `Kit.Choice` |
+| A setting in a popup | on or off `Kit.Switch`, one of two values `Kit.Choice` |
 | Letting the player skip a scene | `SkipButton`; in one with talk, `new DialogueBox(root, skippable: true)` |
 | A button on screen for the Unity editor only | `EditorUi`, inside `#if UNITY_EDITOR`: crude on purpose, never `Kit` |
 | A view the player drags: running on when let go | `DragGlide`; what turns gives `Drag` the most it may run on, or a quick flick spins it |

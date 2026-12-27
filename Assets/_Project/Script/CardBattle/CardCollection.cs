@@ -86,8 +86,6 @@ public partial class CardCollection : ISavable
     public int Xp { get; private set; }
     // XP from this level to the next.
     public int XpToNext => _config.XpFrom(PlayerLevel);
-    // What a battle gives besides a first win.
-    public int BattleXp(int level) => EnergyCost(level) * _config.xpPerEnergy;
 
     // Things that happen once per player, by id: the tutorials played through.
     readonly HashSet<string> _tutorials = new HashSet<string>();
@@ -114,19 +112,9 @@ public partial class CardCollection : ISavable
     // The highest player level whose level-up the player has been shown; a win's results, or else the home screen, show those above it.
     public int LevelShown { get; private set; } = 1;
 
-    // What the levels not yet shown give, all of them together. Counted in as they are shown.
-    public IEnumerable<Prize> LevelUpPrizes => _config.levelUpPrizes.Select(prize =>
-    {
-        int levels = PlayerLevel - LevelShown;
-        // Dog Coin grows with the level reached: each level not yet shown counts as its own number.
-        prize.amount *= prize.kind == PrizeKind.DogCoin ? levels * (LevelShown + 1 + PlayerLevel) / 2 : levels;
-        return prize;
-    });
-
     public void MarkLevelShown()
     {
         if (LevelShown == PlayerLevel) return;
-        foreach (var prize in LevelUpPrizes) Give(prize);
         LevelShown = PlayerLevel;
         Flush();
     }
@@ -321,10 +309,10 @@ public partial class CardCollection : ISavable
         Flush();
     }
 
-    // A match's reward: Dog Coin, far more for a level's first win, which also gives Gems (how many: gems).
+    // A win's reward (a loss gives XP alone): Dog Coin, far more for a level's first win, which also gives Gems (how many: gems).
     public int Reward(int level, bool won, bool firstWin, out int gems)
     {
-        int dogCoins = !won ? _config.lossDogCoins : firstWin ? _config.FirstWinCoins(level) : _config.winDogCoins;
+        int dogCoins = !won ? 0 : firstWin ? _config.FirstWinCoins(level) : _config.WinAgainCoins(level);
         DogCoins += dogCoins;
         gems = firstWin ? _config.firstWinGems : 0;
         Gems += gems;
@@ -782,10 +770,11 @@ public partial class CardCollection : ISavable
     {
         var got = new List<Prize>();
         if (level?.shardDrops == null) return got;
-        foreach (var drop in level.shardDrops)
+        foreach (string id in level.shardDrops)
         {
-            if (Def(drop.card) == null || !firstWin && Random.value >= drop.chance) continue;
-            var prize = new Prize { kind = PrizeKind.Card, amount = 1, card = drop.card };
+            var card = Def(id);
+            if (card == null || !firstWin && Random.value >= _config.ShardChance(level, card)) continue;
+            var prize = new Prize { kind = PrizeKind.Card, amount = 1, card = id };
             Give(prize);
             got.Add(prize);
         }
@@ -854,13 +843,7 @@ public partial class CardCollection : ISavable
         Flush();
     }
 
-    void FillEnergy()
-    {
-        _energy = Mathf.Max(Energy, EnergyMax);
-        _energyAt = System.DateTime.UtcNow.Ticks;
-    }
-
-    // Gem purchases fill to capacity. Ads add a fixed amount, even past capacity.
+    // Gems add as much as the capacity, at any time; ads a fixed amount, begun below it. Both go past it.
     int _refillDay, _refillsBought, _refillAds;
 
     public int RefillAdReward => _config.energyAdReward;
@@ -889,10 +872,10 @@ public partial class CardCollection : ISavable
     public bool BuyRefill()
     {
         int price = RefillGems;
-        if (Energy >= EnergyMax || RefillTier < 0 || price < 0 || Gems < price) return false;
+        if (RefillTier < 0 || price < 0 || Gems < price) return false;
         Gems -= price;
         _refillsBought++;
-        FillEnergy();
+        _energy = Energy + EnergyMax;
         Flush();
         return true;
     }
@@ -943,7 +926,7 @@ public partial class CardCollection : ISavable
             items.AddRange(DropItems(_config.levels[level], false));
             foreach (var shard in DropShards(_config.levels[level], false)) Prize.Gather(shards, shard);
         }
-        int xp = BattleXp(level) * times;
+        int xp = _config.WinAgainXp(level) * times;
         AddXp(xp);
         Count(GoalStat.Skips, times);
         Count(GoalStat.Wins, times);
@@ -1133,8 +1116,10 @@ public partial class CardCollection : ISavable
 
     string RollCard(ChestDef chest)
     {
-        var pool = ChestPool(chest, RollStars(chest));
-        if (pool.Count == 0) pool = ChestPool(chest, 1);
+        // No card of that star let out yet: one of the next star down that has any.
+        int stars = RollStars(chest);
+        var pool = ChestPool(chest, stars);
+        while (pool.Count == 0 && stars > 1) pool = ChestPool(chest, --stars);
         return pool.Count == 0 ? null : pool[Random.Range(0, pool.Count)].id;
     }
 
