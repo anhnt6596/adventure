@@ -50,7 +50,7 @@ public sealed class AdmiralPicker : VisualElement
         {
             var place = Box(row, "admirals__spare");
             place.Add(CardFace.Card(card, _cards, HomeZoom));
-            place.RegisterCallback<ClickEvent>(_ => _cards.SetAdmiral(card.id));
+            Kit.Tap(place, () => _cards.SetAdmiral(card.id));
         }
         if (row.childCount > 0) return;
         var none = new Label(L.Text("admirals.none"));

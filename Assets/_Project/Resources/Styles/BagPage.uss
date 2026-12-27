@@ -5,7 +5,6 @@
 .bag__list { position: absolute; left: 290px; right: 0; top: 116px; bottom: 0; }
 .bag__list .unity-scroll-view__content-container { flex-direction: row; flex-wrap: wrap; padding: 28px 0 170px 0; }
 .bag__cell { margin: 0 14px 28px 14px; }
-.bag__cell:active { scale: 0.95; }
 .bag__none { position: absolute; left: 290px; right: 40px; top: 380px; font-size: 38px; color: #77451f; -unity-text-align: middle-center; }
 .bag-page .reward-slot { width: 168px; height: 172px; background-color: #f8e9c9; }
 .reward-slot__name { margin: 0; padding: 0 6px; font-size: 28px; color: #4a2b1c; -unity-text-align: middle-center; }

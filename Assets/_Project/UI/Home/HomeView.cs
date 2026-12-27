@@ -71,7 +71,7 @@ public partial class HomeView : UIView
     internal static void RequestShopOnReturn() => _shopAsked = true;
     // The map turns to the level just opened by itself. level: that one's popup too, its button to fight pointed at.
     internal static void RequestMapOnReturn(int level = -1) => (_mapAsked, _levelAsked) = (true, level);
-    // The map turned to a level, for the item or card it gives.
+    // The map turned to a level, its popup open, for the item or card it gives.
     internal static void RequestMapFor(int level, string wanted) => (_mapAsked, _levelAsked, _wantedAsked) = (true, level, wanted);
     // For the editor's stage window: the homecoming plays when the lobby next opens, seen before or not.
     static bool _homecomingAsked;
@@ -93,7 +93,12 @@ public partial class HomeView : UIView
         if (_deckAsked) OpenCards(editDeck: true);
         if (_mapAsked && _wantedAsked != null) OpenMap(_levelAsked, _wantedAsked);
         else if (_mapAsked) OpenMap();
-        if (_mapAsked && _wantedAsked == null && _levelAsked >= 0) _ui.Get<StageMap>().PickToFight(_levelAsked);
+        if (_mapAsked && _wantedAsked == null && _levelAsked >= 0) 
+        {
+            bool lead = NextLevelTutorial.Due(_cards);
+            var stage = _ui.Get<StageMap>().PickToFight(_levelAsked, urge: !lead);
+            if (lead) Front.Add(_tutorial = new NextLevelTutorial(this, _cards, stage));
+        }
         bool chests = _chestsAsked, shop = _shopAsked;
         _deckAsked = _mapAsked = _chestsAsked = _shopAsked = false;
         _levelAsked = -1;
@@ -131,7 +136,9 @@ public partial class HomeView : UIView
         }
         else if (_dogIsland.gameObject.activeSelf != seen) _dogIsland.gameObject.SetActive(seen);
         else return;
-        if (seen) Rebuild();
+        if (!seen) return;
+        Rebuild();
+        if (_dogIsland) _dogIsland.Look();   // in sight in the very frame the page goes
     }
 
     void Rebuild()
@@ -144,7 +151,11 @@ public partial class HomeView : UIView
         StartTutorial();
         ShowFreeTags();
         ShowBucket();
-        if (_dogIsland) _dogIsland.ShowHaggler(_cards.Had(CardKind.Haggler) != null);
+        if (_dogIsland)
+        {
+            _dogIsland.ShowHaggler(_cards.Had(CardKind.Haggler) != null);
+            _dogIsland.ShowWheel(_cards.WheelOpen);
+        }
         _quests.style.display = _cards.QuestsOpen ? DisplayStyle.Flex : DisplayStyle.None;
         _achievements.style.display = _cards.AchievementsOpen ? DisplayStyle.Flex : DisplayStyle.None;
         _questsReady.style.display = _cards.AnyQuestReady ? DisplayStyle.Flex : DisplayStyle.None;
@@ -212,30 +223,29 @@ public partial class HomeView : UIView
             _tutorial = new UnlockCardTutorial(this, _cards, ready);
         else if (OutfitCardTutorial.Due(_cards, _config) is CardDef bare)
             _tutorial = new OutfitCardTutorial(this, _cards, bare);
-        else if (GiftCardTutorial.Due(_cards, _config) is { } gift)
-            _tutorial = new GiftCardTutorial(this, _cards, gift);
         if (_tutorial != null) Front.Add(_tutorial);
     }
 
     internal void LeadToBattle(string backHint) => Front.Add(_tutorial = new NewCardBattleTutorial(this, _cards, backHint));
 
+    // A guide has been followed to its end: the next one, if one is due.
+    internal void GuideOver() => StartTutorial();
+
     // What a guide points at, as the page stands now.
+    internal bool PopupOver => _ui.GetTopPopup() is { } top && top is not IUnderHeader;   // it hides the page guided on
     internal bool Celebrating => Front.Q("card-reveal") != null;   // CardFace.Celebrate
     internal bool OnBattlePage => FrontPage == null;
     internal bool OnShopPage => FrontPage is ShopPage;
     internal bool OnCardsPage => FrontPage is CardsPage;
-    internal bool OnAchievementsPage => FrontPage is AchievementsPage;
     internal CardPopup OpenCard => FrontPage as CardPopup;
     internal VisualElement ShopTab => _shopTag;
     internal VisualElement CardsTab => _cardsItem;   // in the lobby's menu: shown only while that is open
-    internal VisualElement AchievementsTab => _achievements;
     internal VisualElement MenuButtonHere => _header.Q(className: "menu-button");
     internal VisualElement BackButtonHere => FrontPage?.Root.Q(className: "corner-back");
     internal VisualElement PlayButton => _battleButton;
     internal VisualElement CollectionFace(string id) => _ui.Get<CardsPage>()?.CollectionFace(id);
     internal VisualElement OpenButtonOf(string chestId) => _ui.Get<ShopPage>()?.OpenButtonOf(chestId);
     internal VisualElement UnlockButtonOf(CardDef card) => CollectionFace(card.id)?.Q<Button>(className: "card__unlock");
-    internal VisualElement ClaimButtonOf(AchievementDef a) => _ui.Get<AchievementsPage>()?.ClaimButtonOf(a);
     internal void Reveal(VisualElement e)
     {
         _ui.Get<CardsPage>()?.Reveal(e);

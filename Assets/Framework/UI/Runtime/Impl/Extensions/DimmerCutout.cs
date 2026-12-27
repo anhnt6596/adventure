@@ -9,8 +9,9 @@ namespace Core.UI
         private Color _dimColor = new(0f, 0f, 0f, 0.5f);
         private float _cornerRadius;
 
-        private Rect _cutout;
+        private Rect _cutout;      // what can be touched through the dark
         private bool _hasCutout;
+        private float _dark = 1f;  // how far the dark has come up, see CutAround
 
         public DimmerCutout()
         {
@@ -27,14 +28,21 @@ namespace Core.UI
         {
             if (cornerRadius < 0f) cornerRadius = _cornerRadius;
             // Asked every frame by what follows a button: the whole dark is drawn again only when the hole has moved.
-            if (_hasCutout && _cutout == rect && Mathf.Approximately(_cornerRadius, cornerRadius)) return;
+            if (_hasCutout && _cutout == rect && Mathf.Approximately(_cornerRadius, cornerRadius) && _dark >= 1f) return;
             _cutout = rect;
             _cornerRadius = cornerRadius;
             _hasCutout = true;
+            _dark = 1f;
             MarkDirtyRepaint();
         }
 
-        // Cut close round an element, following its own corners: a round button gets a round hole. The dark runs a hair
+        // The dark comes up round the element, which stays lit where it stands: the hole never moves or changes size on its way.
+        // Another one lit after it is so at once. ClearCutout begins again.
+        private const float DarkenTime = 0.3f;
+        private float _since = -1f;
+        public bool Dark { get; private set; }
+
+        // Asked every frame. Cut close round an element, following its own corners: a round button gets a round hole. The dark runs a hair
         // over its edge, or a bright line would show between the two. Returns the element's rect here.
         const float Overlap = 1f;
         public Rect CutAround(VisualElement target)
@@ -43,7 +51,17 @@ namespace Core.UI
             var drawn = Outline(target, target.worldBound);
             float scale = drawn?.layout.width > 0f ? this.WorldToLocal(drawn.worldBound).width / drawn.layout.width : 1f;
             float radius = drawn != null ? Mathf.Max(1f, drawn.resolvedStyle.borderTopRightRadius * scale - Overlap) : 12f;
-            SetCutout(new Rect(local.x + Overlap, local.y + Overlap, local.width - Overlap * 2f, local.height - Overlap * 2f), radius);
+            var close = new Rect(local.x + Overlap, local.y + Overlap, local.width - Overlap * 2f, local.height - Overlap * 2f);
+            if (Dark)
+            {
+                SetCutout(close, radius);
+                return local;
+            }
+            if (_since < 0f) _since = Time.unscaledTime;
+            _dark = Mathf.SmoothStep(0f, 1f, (Time.unscaledTime - _since) / DarkenTime);
+            Dark = _dark >= 1f;
+            (_cutout, _cornerRadius, _hasCutout) = (close, radius, true);
+            MarkDirtyRepaint();
             return local;
         }
 
@@ -60,7 +78,9 @@ namespace Core.UI
 
         public void ClearCutout()
         {
-            _hasCutout = false;
+            _hasCutout = Dark = false;
+            _since = -1f;
+            _dark = 1f;
             MarkDirtyRepaint();
         }
 
@@ -76,7 +96,7 @@ namespace Core.UI
             var painter = mgc.painter2D;
             var size = contentRect;
 
-            painter.fillColor = _dimColor;
+            painter.fillColor = new Color(_dimColor.r, _dimColor.g, _dimColor.b, _dimColor.a * _dark);
             painter.BeginPath();
 
             painter.MoveTo(new Vector2(0, 0));

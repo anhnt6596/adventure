@@ -11,9 +11,9 @@
     padding: 24px 4% 0;
 }
 
-/* The bubble stands in the middle of the screen whichever side the face is on: the empty side is as wide as the face. */
-.dialogue--story { bottom: 7%; padding-left: 24px; padding-right: 314px; }
-.dialogue--right { flex-direction: row-reverse; padding-left: 314px; padding-right: 24px; }
+/* Face and bubble balance about the middle of the screen, the bubble weighing more: it stands 48px past it, away from the face. */
+.dialogue--story { bottom: 7%; padding-left: 24px; padding-right: 202px; }
+.dialogue--right { flex-direction: row-reverse; padding-left: 202px; padding-right: 24px; }
 
 /* Dark at the foot of the screen only, so the scene stays in sight; gone as soon as nobody speaks. */
 .dialogue-shade {
@@ -35,7 +35,7 @@
     width: 206px;
     height: 206px;
     flex-shrink: 0;
-    margin: 0 42px;
+    margin: 0 34px;
     border-radius: 120px;
     border-width: 9px;
     border-color: #ffbb39;
@@ -59,7 +59,8 @@
 
 /* A guide's box is as wide as its text. */
 .dialogue-bubble {
-    max-width: 920px;
+    max-width: 1080px;
+    align-items: center;
     justify-content: center;
     padding: 22px 44px;
     background-color: #fff7df;
@@ -71,8 +72,8 @@
 .dialogue--story .dialogue-bubble {
     width: 1130px;
     max-width: none;
-    min-height: 206px;
-    padding: 42px 78px 24px 44px;
+    min-height: 220px;
+    padding: 34px 48px;
 }
 
 .dialogue-tail {
@@ -103,27 +104,32 @@
 .dialogue-name {
     position: absolute;
     left: 36px;
-    top: -32px;
+    top: -48px;
+    font-size: 38px;
     rotate: -2deg;
 }
 
 .dialogue--right .dialogue-name { left: auto; right: 36px; rotate: 2deg; }
 
 .dialogue-text {
-    font-size: 35px;
+    font-size: 42px;
     white-space: normal;
     color: #302335;
     -unity-text-align: middle-center;
 }
 
-.dialogue--story .dialogue-text { -unity-text-align: upper-left; }
+.dialogue--story .dialogue-text { font-size: 48px; }
 
+/* Half on the bubble's lower edge, in its middle; hops while it waits for a tap. */
 .dialogue-next {
     position: absolute;
-    right: 32px;
-    bottom: 22px;
-    color: #bb592e;
-    font-size: 32px;
+    left: 50%;
+    bottom: -28px;
+    width: 64px;
+    height: 52px;
+    margin-left: -32px;
+    background-image: url("../../UI/Icons/talk-next.svg");
+    -unity-background-scale-mode: scale-to-fit;
 }
 
 .dialogue-actions {
@@ -276,3 +282,4 @@
 .opening-button--turn { padding: 14px 27px; }
 .opening-button--main { min-width: 288px; background-color: #ffbf35; color: #302335; }
 .opening-button--sure { background-color: #5fc24a; color: white; }
+

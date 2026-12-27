@@ -211,14 +211,8 @@
     font-size: 28px;
 }
 
-.detail__rank-button {
-    min-width: 360px;
-    margin-top: 16px;
-}
-
-.detail__rank-button.detail__rank-up {
-    min-width: 324px;
-}
+/* where UNLOCK or RANK UP comes: kept free, so that the stars and the bar stay where they are */
+.detail__rank-place { height: 110px; margin-top: 16px; }
 
 /* the LEVEL and GEAR tabs, standing on their panel */
 .detail__tabs {
@@ -430,27 +424,14 @@
     flex-shrink: 0;
 }
 
-/* One fixed size for the pane's action button, whatever its text or price: LEVEL UP, MAX, PROMOTE. */
-.detail__actions .btn {
-    width: 480px;
-    margin: 0 8px;
-    flex-shrink: 0;
-    padding: 2px 14px;
-    font-size: 28px;
-}
+.detail__actions .btn { margin: 0 8px; }
+
+/* the gear tab's foot: what is still missing, or PROMOTE in its place. Always as high, so that nothing above it moves */
+.detail__foot { height: 130px; flex-shrink: 0; justify-content: center; }
 
 /* ...and an admiral's, with the button to choose him beside it */
 .detail__actions--two .btn { width: 396px; }
 .detail__actions--two .btn.detail__choose { width: 244px; }
-
-.detail__actions .btn__price {
-    margin-left: 10px;
-    padding: 0 10px;
-}
-
-.detail__actions .btn__amount {
-    font-size: 28px;
-}
 
 /* the bubble over a button that does nothing (placed there in code): why, fading out by itself */
 .detail__bubble {
@@ -585,7 +566,7 @@
 }
 
 .detail__note {
-    margin: 20px 0;
+    margin: 0;
     padding: 14px;
     border-radius: 20px;
     background-color: #ffebbf;

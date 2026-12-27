@@ -85,6 +85,7 @@ public partial class HomeView
     // The one header goes to the page in front, which says what it reads there; pages come and go under it.
     void PlaceHeader()
     {
+        if (_refill != null) return;   // it has the header
         if (_lobbyNav.parent != _root && _lobbyNav.parent != Front) CloseLobbyMenu();   // what it stood over is gone
         if (FrontPage is { HasHeader: true } page)
         {
@@ -108,7 +109,18 @@ public partial class HomeView
     }
 
     void Open(VisualElement popup) => _ui.ShowIn(Front, popup);
-    void OpenEnergy() { if (_cards != null) Open(new EnergyPopup(_cards)); }
+    EnergyPopup _refill;
+    void OpenEnergy()
+    {
+        if (_cards == null || _refill != null) return;
+        _refill = new EnergyPopup(_cards, _header, () =>
+        {
+            _refill = null;
+            PlaceHeader();
+        });
+        _refill.RegisterCallback<DetachFromPanelEvent>(e => { if (e.target == _refill) _refill = null; });   // gone with the page under it
+        Open(_refill);
+    }
     void OpenCoins() { if (_cards != null) Open(new CoinPopup(_cards, _config, _ui)); }
     void OpenBag()
     {
@@ -194,7 +206,7 @@ public partial class HomeView
         _battle?.Invoke(level);
     }
 
-    // The stage map; with a level, turned to it. wanted: the item or card the player goes there for.
+    // The stage map; with a level, turned to it and its popup open, the button to fight pointed at unless it can be skipped. wanted: the item or card the player goes there for.
     internal void OpenMap(int level = -1, string wanted = null)
     {
         if (_cards == null) return;
@@ -203,7 +215,7 @@ public partial class HomeView
         _stage = null;
         var map = _ui.Show<StageMap>();
         map.Bind(_cards, _config, StartMatch, OpenEnergy);
-        if (level >= 0 && level < _config.levels.Length && _cards.LevelOpen(level)) map.Pick(level, wanted);
+        if (level >= 0 && level < _config.levels.Length && _cards.LevelOpen(level)) map.PickToFight(level, wanted, urge: !_cards.Skippable(level));
     }
 
     void Close<T>() where T : class, IUIView

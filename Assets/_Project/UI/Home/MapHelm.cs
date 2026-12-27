@@ -83,20 +83,29 @@ public sealed class MapHelm : VisualElement
         Wheel.Top = Mathf.Round(Wheel.Top);
     }
 
-    // Brings a level to the top the short way round, then tells. The boss is in the middle: nothing to turn.
-    public void Bring(int place, Action done)
+    // Brings a level to the top the short way round, and tells as soon as it is there: the wheel still has to come back from a little
+    // past it. The boss is in the middle: nothing to turn.
+    const float There = .5f;   // of the turn's time
+    public void Bring(int place, Action there)
     {
         float way = place >= _ring ? 0f : Mathf.Repeat(place - Wheel.Top + _ring * .5f, _ring) - _ring * .5f;
         if (Mathf.Abs(way) < .01f)
         {
             Stop();
-            done?.Invoke();
+            there?.Invoke();
+            return;
         }
-        else TurnTo(Wheel.Top + way, SnapTime + NotchTime * Mathf.Abs(way), Past, done: done);
+        bool told = false;
+        TurnTo(Wheel.Top + way, SnapTime + NotchTime * Mathf.Abs(way), Past, k =>
+        {
+            if (told || k < There) return;
+            told = true;
+            there?.Invoke();
+        });
     }
 
     // past: how far it goes beyond, before it comes back. on: how far along it is, 0 to 1. A newer turn, or a hand, ends it without a word.
-    public void TurnTo(float to, float seconds, float past, Action<float> on = null, Action done = null)
+    public void TurnTo(float to, float seconds, float past, Action<float> on = null)
     {
         Stop();
         float from = Wheel.Top, start = Time.unscaledTime;
@@ -106,9 +115,7 @@ public sealed class MapHelm : VisualElement
             float k = Mathf.Clamp01((Time.unscaledTime - start) / seconds), p = k - 1f;
             Turn(from + (to - from) * (1f + (past + 1f) * p * p * p + past * p * p));
             on?.Invoke(k);
-            if (k < 1f || _turning != mine) return;
-            Stop();
-            done?.Invoke();
+            if (k >= 1f && _turning == mine) Stop();
         }
         _turning = mine = schedule.Execute(Step).Every(Kit.EachFrame);
     }

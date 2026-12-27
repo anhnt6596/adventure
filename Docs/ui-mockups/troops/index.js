@@ -9,7 +9,7 @@ window.TROOPS=[
 {"id":"SnackDog","side":"dog","name":"Cún Ăn Vặt","role":"Đỡ đòn, ăn bánh hồi máu"},
 {"id":"JellyDog","side":"dog","name":"Cún Thạch","role":"Chết thì tách đôi"},
 {"id":"JellyPup","side":"dog","name":"Cún Thạch Nhỏ","role":"Chết là hết"},
-{"id":"MedicDog","side":"dog","name":"Cún Bác Sĩ Cục","role":"Bản nháp · tự tiêm rồi to lên"},
+{"id":"MedicDog","side":"dog","name":"Bác Sĩ Cục","role":"Đỡ đòn, tự tiêm rồi to tới hết trận"},
 {"id":"MortarDog","side":"dog","name":"Cún Pháo Vồng","role":"Bắn xa, nổ lan"},
 {"id":"SwordDog","side":"dog","name":"Độc Cô Cầu Bại","role":"Bản nháp · nhanh, đánh đau, máu ít"},
 {"id":"BarrelDog","side":"dog","name":"Cún Thùng Gỗ","role":"Bản nháp · đỡ đòn, trốn trong thùng"},

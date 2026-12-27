@@ -70,6 +70,21 @@ piece that draws the same thing on another screen. The chest and the daily gifts
 while `RewardSlot`, made from the demo, was already on the results screen. When you correct one screen, check every other
 that shows the same kind of thing in the same pass.
 
+### Before a part of the UI appears, goes or changes its words
+
+The user has had to say this many times: **changing what is in the UI must never move or resize it**
+(UI_DESIGN, "Fixed frames"). For each part you touch:
+
+- List its states (none owned, some, all in, ready, maximum; both languages; the longest number) and look at them side by side.
+  Every neighbour must stand on the same pixel in all of them.
+- What comes and goes has its place kept (a parent of fixed height), or takes the place of what it replaces. Never `display` on
+  and off in a column whose other parts would shift.
+- A button takes a `Kit.Size`, and nothing else sets its height or letters. None fits: ask whether the Kit lacks a size, and add it there.
+- Words fit the frame (`-unity-text-auto-size: best-fit`), never the frame the words.
+- Whatever can be tapped answers the finger: `Kit.Button`, or `Kit.Tap` for a slot or picture. What closes or redraws itself goes through `Kit.After`.
+
+`.claude/hooks/ui-check.js` stops a new button size in a screen's style sheet and a bare `ClickEvent`.
+
 ## Bad code you come across
 
 While working, you will meet code that is patched, copied, or in the wrong layer (rules inside a view, content written
@@ -116,6 +131,7 @@ a patch. Remove the cause:
 | One system telling another | an event or a hook the owner sets (`BattleWorld.Gear`), not a static reached from anywhere |
 | Which level comes when, what opens a chapter | `ChapterDef` in the config: its `levels` and the chapters it opens `after`, all by id. Never a level's place in the config's list; what is open or next: `CardCollection` (`LevelOpen`, `NextLevel`, `LevelsWon`) |
 | The hour and weather of a chapter, on the map and in its battles | `ChapterDef.scene`; the battle's light for it: `BattleLights` (asset in `Resources/DayLights`), rain and snow `Downfall` |
+| A square of the deck lit while a troop is held; the number painted on it | `DeckSquare`; `DeckCount` |
 | Which island a level is fought on | `LevelDef.island`, an island's name in the island kit (`CatIslandKit.Preset`) |
 | Stopping a troop in ice | `Troop.Freeze(seconds, extraDamage)`; the look is `BlockFigure.Frozen` and `IceCrust` |
 | A skill's own camera shot | `SkillShot` |
@@ -136,15 +152,18 @@ a patch. Remove the cause:
 | What the two sides say in a level | `LevelDef.talk` in the config, played once by `StoryTalk`; the cats' base and whether its boss is on the throne: `LevelDef.fort`, `bossAway` |
 | Text the player reads | `Core.UI.L` and `Script/Editor/Dialogue.csv`, both languages |
 | A prize shown as a picture | `PrizeIcon.Of` |
+| A small bubble over a thing tapped, saying what it is | `RewardSlot.Explained`; over anything else `RewardSlot.Say` |
 | A card's shard progress | `CardFace.ShardBar(card, cards)` |
 | Several lines of body text | `Kit.Lines` |
+| A tap on what is no button, and its feedback | `Kit.Tap`; `Kit.After` for what closes or redraws itself |
+| The one button a page is for | `Kit.Size.Action`, two side by side `HalfAction` |
 | Buttons, panels, popups | `Kit` and its styles; a popup opens only through `UISystem`: `Show<T>()`, or `ShowIn(view, popup)` when built in code; a scrolling list is `Kit.Swipe(view)`, never a bar and never its own pointer handling |
 | A 3D scene that lies under the UI | built and drawn only while `IUISystem.ScreenCovered` is false, asked again at `PopupsChanged` (`HomeView.ShowIsland`); never a list of pages |
 | Showing rewards | `RewardSlot` tiles; a list of what was just given is `RewardPopup`; only the bare picture is `PrizeIcon`. Shards are never drawn as a whole card |
 | A big moment's ribbon, rays, sparks, things landing | `Reveal` |
 | The stage map's scenes (sky, weather, sea behind the wheel) | drawn and coloured in the mockup, taken over by `Tools/Mockup/map_scene.mjs`; `MapScene.Show(name)`, the wheel with it `MapHelm`: Docs/art/MAP_SCENE.md |
 | Teaching a step in battle, the game stopped and one thing lit | `GuideStage` (`TapCardGuide`, `HutLesson`); in the lobby `HomeGuide` |
-| Pointing at a button without forcing it | `GuideArrow` |
+| Pointing at a button without forcing it | `GuideArrow`; quieter, from the right: `GuideArrow.Aside` |
 | What the player could do now to be stronger | `PowerTip.Best`; `CardPopup.Bind(tip:)` opens on it |
 | A 3D model inside the UI | `ModelView` for a card, turned by dragging; `ModelStudio` for any other picture filmed live |
 | A prize just won going to where it is kept (its count, else the menu) | `PrizeFlight.Go(host, config, prize, …)`; in a page the store is `PageHeader.StoreOf`. Never a toast |

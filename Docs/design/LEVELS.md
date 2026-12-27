@@ -39,7 +39,7 @@ Hầu hết các chapter, mèo trùm ngồi sẵn trên ngai từ màn đầu. R
 | 1-5 | 2 Gậy, 1 Nỏ | Đông hơn; quân mình vừa có kĩ năng | |
 | 1-6 | 1 Gậy, 2 Nỏ | Khó nhất chặng địch Xanh lá | |
 | 1-7 | 2 Gậy, 1 Nỏ; rồi 1 Khiên Gỗ, 2 Nỏ | Trận **hai hiệp** đầu tiên; **Mèo Khiên Gỗ**; mèo trùm về ghế | |
-| 1-8 | 1 Khiên Gỗ, 1 Gậy, 1 Nỏ; rồi 2 Khiên Gỗ, 1 Nỏ | Hai Khiên Gỗ cùng lúc | |
+| 1-8 | 1 Khiên Gỗ, 1 Gậy, 1 Nỏ; rồi 2 Khiên Gỗ, 2 Nỏ | Hai Khiên Gỗ cùng lúc | |
 | 1-9 | 2 Khiên Gỗ, 1 Nỏ; rồi 2 Khiên Gỗ, 2 Nỏ; rồi lãnh chúa Mun **cấp 5**, 2 Khiên Gỗ đứng trước, 2 Mèo Gậy đứng sau, cách một hàng trống | Hiệp ba là **hiệp sếp**: hết hiệp hai Mun khen khá đấy, đòi đích thân ra trận, Đô đốc đáp lại, mỗi bên một câu, lần nào đánh cũng nói. Xếp quân xong ấn đánh thì Mun mới rời ngai, Đô đốc mới rời ghế đi xuống; chân chạm đất, tới ô đầu tiên của sân mới tính là quân trên sân. Hiệp Đô đốc tự xuống đánh thì không có nút skill của Đô đốc, hai hiệp đầu vẫn dùng được như mọi trận | Thua thì Mun quỳ tại chỗ, camera lại gần, Mun nói: "Meo meo… Mạnh mẽ đấy!", rồi "Tối đánh thêm vài hiệp nữa ta mới phục. Ta alo gọi thêm anh em về rồi!". Lần nào thắng cũng nói |
 
 Thoại mỗi trận chỉ hiện một lần. Câu nào nói về cái ghế hay của mèo trùm thì camera nhìn vào ngai.

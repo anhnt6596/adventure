@@ -26,20 +26,20 @@ abstract class TwoBladesDog : KeyedMoves
         Attack = Blow(left, right);
         OtherAttack = Blow(right, left);
 
-        var keys = new List<Key> { Rest with { T = 0.35f, Low = 0.11f, At = V(0f, 0f, -0.1f), R = V(40f, 0f, 20f), L = V(40f, 0f, -20f), Held = V(-80f), HeldL = V(-80f) } };
+        var keys = new List<Key> { Rest with { T = 0.13f, Low = 0.11f, At = V(0f, 0f, -0.1f), R = V(40f, 0f, 20f), L = V(40f, 0f, -20f), Held = V(-80f), HeldL = V(-80f) } };
         var beats = new List<(float, System.Action)>();
         for (int i = 0; i < Blows; i++)
         {
-            float t = 0.45f + i * 0.09f;
+            float t = 0.2f + i * 0.09f;
             keys.Add((i % 2 == 0 ? right : left) with { T = t });
             beats.Add((t, Streak));
         }
-        keys.Add(Rest with { T = 1.32f, Torso = V(-12f), R = V(-140f, 10f), L = V(-140f, -10f), Held = V(-190f), HeldL = V(-190f), At = V(0f, 0.08f, 0.05f) });
-        var both = Rest with { T = 1.42f, Torso = V(28f), R = V(-74f, -8f), L = V(-74f, 8f), Held = V(-72f, -8f), HeldL = V(-72f, 8f), At = V(0f, 0f, 0.16f), Snap = true };
+        keys.Add(Rest with { T = 1.07f, Torso = V(-12f), R = V(-140f, 10f), L = V(-140f, -10f), Held = V(-190f), HeldL = V(-190f), At = V(0f, 0.08f, 0.05f) });
+        var both = Rest with { T = 1.17f, Torso = V(28f), R = V(-74f, -8f), L = V(-74f, 8f), Held = V(-72f, -8f), HeldL = V(-72f, 8f), At = V(0f, 0f, 0.16f), Snap = true };
         keys.Add(both);
-        keys.Add(both with { T = 1.62f, Snap = false });
-        beats.Add((1.41f, Burst));
-        Skill = new Move(1.95f, keys.ToArray(), beats.ToArray());
+        keys.Add(both with { T = 1.37f, Snap = false });
+        beats.Add((1.16f, Burst));
+        Skill = new Move(1.7f, keys.ToArray(), beats.ToArray());
     }
 
     void Streak()

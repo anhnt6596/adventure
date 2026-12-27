@@ -98,7 +98,6 @@ public sealed class ShopPage : FullPage
             free.style.display = ready ? DisplayStyle.Flex : DisplayStyle.None;
             pay.style.display = ready ? DisplayStyle.None : DisplayStyle.Flex;
             pay.SetEnabled(left > 0);
-            timer.style.display = timer.text == "" ? DisplayStyle.None : DisplayStyle.Flex;
             pay.EnableInClassList("offer__wait", left <= 0);
             pay.Q<Label>(className: "btn__label").text = chest.perDay > 0
                 ? Kit.Turns(L.Text("shop.open"), left, Cards.ChestBuysDaily(chest)) : L.Text("shop.open");

@@ -29,11 +29,11 @@ public abstract class HomeGuide : VisualElement
         _dim = new DimmerCutout { pickingMode = PickingMode.Position };
         _dim.style.position = Position.Absolute;
         _dim.style.left = _dim.style.right = _dim.style.top = _dim.style.bottom = 0;
-        _dim.SetAlpha(0.6f);
+        _dim.SetAlpha(GuideStage.Dark);
         Add(_dim);
         _speaker = new GuideSpeaker();
         Add(_speaker);
-        _arrow = new GuideArrow();
+        _arrow = new GuideArrow { Shown = false };
         Add(_arrow);
 
         schedule.Execute(Step).Every(Kit.EachFrame);
@@ -55,14 +55,18 @@ public abstract class HomeGuide : VisualElement
             RemoveFromHierarchy();
             Cards.MarkTutorial(_id);
             Finished();
+            Home.GuideOver();
             return;
         }
 
         var (target, hintKey) = Next();
-        if (target == null || target.panel == null || !(target.worldBound.width > 0f))
+        if (target == null || target.panel == null || !(target.worldBound.width > 0f) || Home.PopupOver)
         {
-            // Nothing to point at this frame (a page still laying out, or the target hidden): out of the way, never a wall.
-            _dim.style.display = _speaker.style.display = _arrow.style.display = DisplayStyle.None;
+            // Nothing to point at this frame (a page still laying out, the target hidden, a popup over it all): out of the way,
+            // never a wall.
+            _dim.ClearCutout();
+            _dim.style.display = _speaker.style.display = DisplayStyle.None;
+            _arrow.Shown = false;
             return;
         }
         if (target != _shown)
@@ -72,7 +76,9 @@ public abstract class HomeGuide : VisualElement
         }
 
         Rect local = _dim.CutAround(target);
-        _dim.style.display = _speaker.style.display = _arrow.style.display = DisplayStyle.Flex;
+        _dim.style.display = DisplayStyle.Flex;
+        _speaker.style.display = _dim.Dark ? DisplayStyle.Flex : DisplayStyle.None;   // once it is dark all round
+        _arrow.Shown = _dim.Dark;
         if (_hintKey != hintKey)
         {
             _speaker.Text = L.Text(hintKey);
@@ -81,7 +87,7 @@ public abstract class HomeGuide : VisualElement
         // The hint stands in the half of the screen the target is not in.
         _speaker.Place(top: local.center.y > layout.height * 0.5f);
         // The arrow above the target, or below it when it sits too near the top.
-        bool below = local.y < 110f;
+        bool below = local.y < GuideArrow.Height + 26f;
         float gap = 8f + GuideArrow.Bob;
         _arrow.PointAt(new Vector2(local.center.x, below ? local.yMax + gap : local.y - gap), up: below);
     }

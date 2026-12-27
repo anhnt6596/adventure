@@ -28,6 +28,8 @@
 .icon--energy { background-image: url("../Icons/energy.svg"); }
 .icon--filter { background-image: url("../Icons/filter.svg"); }
 .icon--gem { background-image: url("../Icons/gem.svg"); }
+.icon--camera { background-image: url("../Icons/set-camera.svg"); }
+.icon--graphics { background-image: url("../Icons/set-graphics.svg"); }
 .icon--gift { background-image: url("../Icons/gift.png"); }
 .icon--goal-cat { background-image: url("../Icons/goal-cat.svg"); }
 .icon--lock { background-image: url("../Icons/lock.svg"); }
@@ -156,8 +158,13 @@
     text-shadow: 0 9px 0 #49203a;
 }
 .rays { position: absolute; left: 50%; top: 50%; width: 2148px; height: 2148px; translate: -50% -50%; background-image: url("Rays.png"); -unity-background-image-tint-color: rgba(255, 249, 207, 0.26); -unity-background-scale-mode: stretch-to-fill; }
-.guide-arrow { position: absolute; width: 72px; height: 84px; translate: -50% -100%; background-image: url("../Icons/guide-arrow.png"); -unity-background-scale-mode: scale-to-fit; }
-.guide-arrow--up { translate: -50% 0; rotate: 180deg; }
+.guide-arrow { position: absolute; }
+.guide-arrow--up { rotate: 180deg; }
+.guide-arrow--aside { left: 0; top: 0; rotate: 90deg; background-image: url("../Icons/guide-arrow.png"); -unity-background-scale-mode: scale-to-fit; }
+.guide-arrow__body, .guide-arrow__glow { position: absolute; -unity-background-scale-mode: scale-to-fit; }
+.guide-arrow__body { left: 0; top: 0; right: 0; bottom: 0; background-image: url("../Icons/guide-arrow-gold.png"); }
+/* A picture of its own, reaching past the arrow. */
+.guide-arrow__glow { left: -33.3%; top: -28.6%; width: 166.6%; height: 157.2%; background-image: url("../Icons/guide-arrow-glow.png"); }
 .weather__spark { position: absolute; background-image: url("Spark.png"); -unity-background-scale-mode: stretch-to-fill; -unity-background-image-tint-color: #fff9a1; }
 .weather__paper { position: absolute; width: 26px; height: 11px; background-color: #ffe767; rotate: 25deg; }
 .weather__drop { position: absolute; width: 4px; height: 40px; background-color: rgba(180, 217, 255, 0.47); rotate: 23deg; }
@@ -231,6 +238,9 @@
     display: none;
 }
 
+/* what is tapped and is no button (Kit.Tap), and a square button, too small for its drop alone to be seen */
+.tap--down, .btn--icon:active:enabled, .btn--small-icon:active:enabled { scale: 0.88; }
+
 .btn-flat {
     flex-direction: row;
     align-items: center;
@@ -246,6 +256,29 @@
     -unity-text-outline-color: #2b1f3a;
 }
 .btn-flat:active { scale: 0.88; }
+
+/* the one thing a page is for; its words take the room the price leaves, and shrink to it */
+.btn--action, .btn--half-action {
+    width: 480px;
+    min-width: 0;
+    height: 110px;
+    flex-shrink: 0;
+    padding: 2px 20px 8px;
+    font-size: 44px;
+    -unity-text-auto-size: best-fit 26px 44px;
+}
+.btn--half-action { width: 370px; }
+.btn--action .btn__label, .btn--half-action .btn__label {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    height: 88px;
+    -unity-text-align: middle-center;
+    -unity-text-auto-size: best-fit 26px 44px;
+}
+.btn--action .btn__price, .btn--half-action .btn__price { height: 68px; flex-shrink: 0; margin-left: 10px; padding: 0 12px 0 6px; }
+.btn--action .btn__icon, .btn--half-action .btn__icon { width: 50px; height: 50px; }
+.btn--action .btn__amount, .btn--half-action .btn__amount { font-size: 38px; }
 
 .btn--medium {
     height: 68px;
@@ -578,9 +611,10 @@
 .kit-popup__title {
     margin: 0;
     padding: 0 16px;
-    min-height: 88px;
-    white-space: normal;
+    height: 88px;   /* a long title shrinks, the frame never grows */
+    white-space: nowrap;
     -unity-text-align: middle-center;
+    -unity-text-auto-size: best-fit 26px 46px;
     color: #552515;
     font-size: 46px;
     letter-spacing: 2px;
@@ -629,6 +663,7 @@
     border-radius: 20px;
 }
 .choice__name { flex-grow: 1; flex-basis: 0; margin: 0; padding: 0; font-size: 34px; color: #552515; white-space: normal; }
+.choice__icon { flex-shrink: 0; width: 60px; height: 60px; margin-right: 16px; -unity-background-scale-mode: scale-to-fit; }
 .choice > .btn { min-width: 132px; margin-left: 10px; }
 
 /* A chest in two parts, the lid over the body (ChestPicture). */

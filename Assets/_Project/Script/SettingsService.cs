@@ -8,7 +8,7 @@ public sealed class SettingsService : ISavable
     public string SaveKey => "settings";
 
     readonly SaveService _save;
-    bool _followSkills = true, _collectionRows, _languageChosen, _highGraphics = true;
+    bool _followSkills, _collectionRows, _languageChosen, _highGraphics = true;
 
     // After any setting was changed.
     public event Action Changed;
@@ -49,7 +49,7 @@ public sealed class SettingsService : ISavable
 
     public void Load(SaveBag bag)
     {
-        _followSkills = bag.Get("followSkills", true);
+        _followSkills = bag.Get("followSkills", false);
         _collectionRows = bag.Get("collectionRows", false);
         _languageChosen = bag.Get("languageChosen", false);
         _highGraphics = bag.Get("highGraphics", true);

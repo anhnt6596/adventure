@@ -57,7 +57,7 @@ static class DogParts
     {
         var head = Head(f, fur);
         B(f, head, 0f, 0.31f, -0.01f, 0.53f, 0.16f, 0.45f, hood);
-        B(f, head, 0f, 0.16f, -0.14f, 0.52f, 0.3f, 0.2f, hood);
+        B(f, head, 0f, 0.16f, -0.14f, 0.51f, 0.3f, 0.214f, hood);
         B(f, head, 0f, 0.42f, -0.07f, 0.34f, 0.08f, 0.3f, hood);
         B(f, head, 0f, 0.37f, -0.27f, 0.17f, 0.15f, 0.12f, hood, rx: 20f);   // its point, fallen back
         B(f, head, 0f, 0.07f, 0.03f, 0.485f, 0.17f, 0.375f, mask);

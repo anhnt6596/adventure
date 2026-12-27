@@ -45,8 +45,10 @@
                                     <ui:Label name="gear-count" class="gear-count" />
                                 </ui:VisualElement>
                                 <ui:VisualElement name="slots" class="detail__slots" />
-                                <ui:Label name="gear-note" class="detail__note body-text" />
-                                <ui:VisualElement name="gear-actions" class="detail__actions" />
+                                <ui:VisualElement class="detail__foot">
+                                    <ui:Label name="gear-note" class="detail__note body-text" />
+                                    <ui:VisualElement name="gear-actions" class="detail__actions" />
+                                </ui:VisualElement>
                             </ui:VisualElement>
                         </ui:VisualElement>
                         <ui:VisualElement class="detail__tabs">

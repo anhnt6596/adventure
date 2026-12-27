@@ -395,6 +395,14 @@ MonoBehaviour:
     m_Key: guide.outfit.back
     m_Metadata:
       m_Items: []
+  - m_Id: 1802602846191617
+    m_Key: guide.next.level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846195713
+    m_Key: guide.next.fight
+    m_Metadata:
+      m_Items: []
   - m_Id: 1582684183760897
     m_Key: guide.unlock.fight
     m_Metadata:
@@ -1299,6 +1307,10 @@ MonoBehaviour:
     m_Key: refill.full
     m_Metadata:
       m_Items: []
+  - m_Id: 1802602846199809
+    m_Key: refill.next
+    m_Metadata:
+      m_Items: []
   - m_Id: 1457946683
     m_Key: refill.need
     m_Metadata:
@@ -1369,10 +1381,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1457946704
     m_Key: hud.poor
-    m_Metadata:
-      m_Items: []
-  - m_Id: 466364834811904
-    m_Key: hud.full
     m_Metadata:
       m_Items: []
   - m_Id: 1457946705
@@ -1688,7 +1696,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1457946685
-    m_Key: hud.resume
+    m_Key: hud.restart
     m_Metadata:
       m_Items: []
   - m_Id: 322623555141638
@@ -2013,22 +2021,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1802602846171137
     m_Key: fish9.beaten.2
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1802602846175233
-    m_Key: guide.gift.leave
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1802602846179329
-    m_Key: guide.gift.menu
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1802602846183425
-    m_Key: guide.gift.achievements
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1802602846187521
-    m_Key: guide.gift.claim
     m_Metadata:
       m_Items: []
   - m_Id: 1768836350119939

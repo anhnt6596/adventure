@@ -61,6 +61,13 @@ namespace Core.UI
             Rest();
         }
 
+        // Something else inside takes the finger: the list stops where it is and moves no more until the next press.
+        public void LetGo()
+        {
+            Release(false);
+            _speed = Vector2.zero;
+        }
+
         // Eases the list to an offset.
         public void EaseTo(Vector2 offset)
         {

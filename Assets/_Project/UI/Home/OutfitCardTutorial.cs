@@ -1,7 +1,7 @@
 using System;
 using UnityEngine.UIElements;
 
-// Once a level that asks for it is won (LevelDef.outfit): Back on its results (CardBattleHUD.LeadBack), the menu, the Cards page in it,
+// Once a level that asks for it is won (LevelDef.outfit): Back on its results (CardBattleHUD.Lead), the menu, the Cards page in it,
 // the card, each of its items put on, and PROMOTE; then NewCardBattleTutorial. An item the player has not got, or has put on another
 // card, is given.
 public sealed class OutfitCardTutorial : HomeGuide

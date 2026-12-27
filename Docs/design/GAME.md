@@ -80,7 +80,7 @@ Mỗi trận khoảng 120 giây.
 
 ### Vòng quay may mắn
 
-- Vòng quay là **một thẻ**: có thẻ Vòng Quay May Mắn thì mới có tính năng này, như ruộng cần thẻ Nông Dân. Thẻ là chính cái vòng quay, không phải nhân vật.
+- Vòng quay là **một thẻ**: có thẻ Vòng Quay May Mắn thì mới có tính năng này, như ruộng cần thẻ Nông Dân. Thẻ là chính cái vòng quay, không phải nhân vật. Chưa có thẻ thì trên đảo chỉ có cái móng chờ sẵn, có thẻ rồi vòng quay mới dựng lên ở đó.
 - Thẻ này lắp đồ và lên màu được. Lên màu thì quà trên vòng quay đáng giá hơn: nhiều kim cương hơn, và có thêm quà xịn như mảnh thẻ 2★, 3★, đồ bậc cao.
 - Vòng quay luôn có **10 ô**, tỉ lệ dừng ở mỗi ô không đổi theo màu. Lên màu thì quà trong từng ô được thay bằng quà tốt hơn, không ô nào kém đi. Con số là điểm xuất phát, chỉnh khi chơi thử:
 

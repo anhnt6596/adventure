@@ -12,7 +12,8 @@ public partial class CardBattleMatch
 {
     FormationGrid _deck;
     (CardDef card, Troop troop)[] _line = new (CardDef, Troop)[0];
-    readonly List<SlotMark> _placeMarks = new List<SlotMark>();
+    readonly List<DeckSquare> _squares = new List<DeckSquare>();
+    DeckCount _count;
     int _held = -1;        // the place whose troop is picked up; -1 for none
     int _pressed = -1;     // the place whose troop the finger came down on
     bool _dragged;         // ...and has since dragged off
@@ -96,6 +97,7 @@ public partial class CardBattleMatch
     // Whether there is anyone to fight with.
     public bool CanFight => State == MatchState.Forming && (Placed > 0 || ChampionComing);
     readonly HashSet<CardDef> _fell = new HashSet<CardDef>();
+    readonly HashSet<CardDef> _grown = new HashSet<CardDef>();   // whose troop has used a skill that lasts the whole battle
     // Those that fell in the round just fought.
     public IReadOnlyList<CardDef> Hurt => _hurt;
     readonly List<CardDef> _hurt = new List<CardDef>();
@@ -105,9 +107,6 @@ public partial class CardBattleMatch
     public bool HasRoom(CardDef card) => CanStand(card) && Placed < _deck.Count && Carried + card.load <= Capacity;
     // Whether the ship still carries them all with this one on that place, whoever stands there gone.
     bool Fits(CardDef card, int place) => Carried - (_line[place].card?.load ?? 0) + card.load <= Capacity;
-
-    // Told when a card is let go on a place the ship has no room for.
-    public Action ShipFull { get; set; }
 
     // A place to point at: the free one nearest the middle of the front.
     public Vector3? OpenPlace => FirstOpen() is >= 0 and var place ? _deck.At(place) : (Vector3?)null;
@@ -183,6 +182,7 @@ public partial class CardBattleMatch
     public void StartOver()
     {
         if (State != MatchState.Resting) return;
+        _grown.Clear();
         foreach (var troop in World.Allies.Concat(World.Enemies).ToArray()) World.Dismiss(troop);
         DrawUpEnemy();
         Hand.MakeReady(Hand.SlotOf(Collection.Admiral));
@@ -206,6 +206,8 @@ public partial class CardBattleMatch
     public void NextRound()
     {
         if (State != MatchState.Resting) return;
+        foreach (var (card, troop) in _line)
+            if (troop != null && troop.Grown) _grown.Add(card);
         foreach (var troop in World.Allies.ToArray()) World.Dismiss(troop);
         Round++;
         DrawUpEnemy();
@@ -223,9 +225,9 @@ public partial class CardBattleMatch
         if (!CanFight) return;
         if (Round == 0) KeepLineup();
         LetGo();
-        foreach (var mark in _placeMarks) mark.Hide();
+        foreach (var square in _squares) square.Hide();
+        _count.Show(CountText, Color.clear);
         PoseTroop(null);
-        Ghost(null);
         EaseCamera(BattleView.Fight);
         BeginPlay();
     }
@@ -254,6 +256,7 @@ public partial class CardBattleMatch
 
     void LetGo()
     {
+        Foresee(-1, -1);
         Selected = _held = _pressed = -1;
         _dragged = Dragging = false;
     }
@@ -270,7 +273,9 @@ public partial class CardBattleMatch
 
     void Place(CardDef card, int place)
     {
-        _line[place] = (card, World.CallTroop(card, _deck.At(place)));
+        var troop = World.CallTroop(card, _deck.At(place));
+        if (_grown.Contains(card)) troop.StayGrown();
+        _line[place] = (card, troop);
         Carried += card.load;
         Placed++;
     }
@@ -279,7 +284,7 @@ public partial class CardBattleMatch
     void PutCard(CardDef card, int place)
     {
         if (!CanStand(card)) return;
-        if (!Fits(card, place)) { ShipFull?.Invoke(); return; }
+        if (!Fits(card, place)) { _count.Refuse(); return; }
         TakeBack(place);
         Place(card, place);
     }
@@ -370,6 +375,7 @@ public partial class CardBattleMatch
             {
                 if (_dragged)
                 {
+                    Foresee(-1, -1);
                     if (overUi) TakeBack(_held);
                     else if (place >= 0) Swap(_held, place);
                     _held = -1;
@@ -382,38 +388,60 @@ public partial class CardBattleMatch
         ShowPlaces(place, overUi);
     }
 
-    // The troop dragged off its place, left there see-through until it is put down.
-    const float GhostFade = 0.4f;
-    Troop _ghost;
-    void Ghost(Troop troop)
+    // What a drop here would do, shown before it is done: the troop lifted off its place is gone from it, the one it would
+    // change places with stands there instead, and one a card would replace is gone. Nobody is made or removed for it, only
+    // hidden or set aside, and all are back as they were the moment the finger moves on. -1: none lifted, none under it.
+    Troop _hidden, _moved;
+    int _movedFrom;
+    void Foresee(int lifted, int over)
     {
-        if (_ghost == troop) return;
-        if (_ghost != null) _ghost.Fade = 1f;
-        _ghost = troop;
-        if (troop != null) troop.Fade = GhostFade;
+        Troop up = lifted >= 0 ? _line[lifted].troop : null, there = over >= 0 ? _line[over].troop : null;
+        Troop hidden = up != null ? up : there, moved = up != null ? there : null;
+        if (_hidden != hidden)
+        {
+            if (_hidden != null) _hidden.gameObject.SetActive(true);
+            _hidden = hidden;
+            if (hidden != null) hidden.gameObject.SetActive(false);
+        }
+        if (_moved == moved) return;
+        if (_moved != null) _moved.PutAt(_deck.At(_movedFrom));
+        (_moved, _movedFrom) = (moved, over);
+        if (moved != null) moved.PutAt(_deck.At(lifted));
     }
 
-    // While something is picked, every place it can go is marked; while it is dragged it is seen standing in the one under
-    // the finger, whose own troop turns see-through for a card, or else under the finger itself.
+    // While a troop is held, every square it can go to is seen, those of the row it does best in brighter, the one under the
+    // finger gold. Dragged, it is at the finger, and stands in a square only to show whose place it would take.
+    const float UnderFinger = 0.055f;   // its feet, below the finger: a share of the screen's height
     void ShowPlaces(int aimed, bool overUi)
     {
-        const float Share = 0.9f, Fill = 0.45f;
-        bool picking = Selected >= 0, moving = _held >= 0;
-        while (_placeMarks.Count < _deck.Count) _placeMarks.Add(SlotMark.Create(_root, _deck.Place * Share, 1f, _view.transform, Fill));
+        var card = Selected >= 0 ? Hand.Get(Selected) : _held >= 0 ? _line[_held].card : null;
+        int lifted = _dragged ? _held : -1;
+        bool Open(int place) => _held >= 0 || Fits(card, place);
+        while (_squares.Count < _deck.Count) _squares.Add(DeckSquare.Create(_root, _deck.Place.x));
+        int best = card != null ? _deck.BestRow(card.troop.troopClass) : -1;
         for (int i = 0; i < _deck.Count; i++)
         {
-            if (moving || picking && Fits(Hand.Get(Selected), i))
-                _placeMarks[i].Show(_deck.At(i), open: true, aimed: i == aimed || i == _held, arrow: false);
-            else _placeMarks[i].Hide();
+            if (card == null || !Open(i)) _squares[i].Hide();
+            else _squares[i].Show(_deck.At(i), i == aimed || i == _held && !_dragged ? DeckSquare.Look.Aimed
+                : _deck.Of(i).row == best ? DeckSquare.Look.Best : DeckSquare.Look.Open);
         }
-        var card = Dragging ? Hand.Get(Selected) : _dragged && _held >= 0 ? _line[_held].card : null;
-        bool home = _dragged && aimed == _held;   // back over its own place
-        bool lands = card != null && aimed >= 0 && (Dragging ? Fits(card, aimed) : _line[aimed].card == null);
-        Ghost(Dragging && lands ? _line[aimed].troop : _dragged && !home ? _line[_held].troop : null);
-        Vector3 at = default;
-        bool shown = card != null && !home && !overUi;
-        if (shown && lands) at = _deck.At(aimed);
-        else if (shown) shown = Pointer.current != null && Ground(Pointer.current.position.ReadValue(), out at);
+
+        bool dragging = Dragging || _dragged;
+        bool swaps = dragging && card != null && aimed >= 0 && aimed != lifted && _line[aimed].card != null && Open(aimed);
+        Foresee(lifted, swaps ? aimed : -1);
+        Vector3 at = swaps ? _deck.At(aimed) : default;
+        bool shown = swaps || dragging && card != null && !overUi && Pointer.current != null
+            && Ground(Pointer.current.position.ReadValue() + Vector2.down * (UnderFinger * Screen.height), out at);
         PoseTroop(shown ? card : null, at);
+        ShowCount(card != null);
+    }
+
+    // Gone once the ship is full, until a troop is held again.
+    static readonly Color Cream = new Color32(255, 246, 216, 166), Full = new Color32(255, 220, 74, 204);
+    string CountText => $"{Carried}/{Capacity}";
+    void ShowCount(bool held)
+    {
+        if (_count == null) _count = DeckCount.Create(_root, _deck.Middle, _deck.Ahead, _deck.Place.x);
+        _count.Show(CountText, Carried < Capacity ? Cream : held ? Full : Color.clear);
     }
 }

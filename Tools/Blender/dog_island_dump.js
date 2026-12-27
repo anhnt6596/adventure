@@ -23,4 +23,5 @@ for(const key of ['castle','wheel','chests','ship','balloon','lighthouse','fishi
 word(id(mooring));   // the ship at her berth, for the homecoming
 for(const part of [scout,...scoutWings]) word(id(part));   // the gull that leads it, and her wings
 word(id(landmarks.elder));   // who meets it on the pier
+for(const part of [wheel.up,wheel.footing]) word(id(part));   // the one or the other stands there
 });

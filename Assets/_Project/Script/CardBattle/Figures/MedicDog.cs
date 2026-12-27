@@ -2,7 +2,7 @@ using UnityEngine;
 using static DogParts;
 
 // The gruff surgeon. He fights with his syringe as a club; for his skill he empties it into his own arm and is a brute for
-// a while (Troop.Grow), then shrinks back.
+// the rest of the battle (Troop.Grow).
 sealed class MedicDog
 {
     static readonly Color Scrubs = new Color(0.02f, 0.36f, 0.42f), ScrubsDark = new Color(0.01f, 0.2f, 0.25f);
@@ -12,13 +12,12 @@ sealed class MedicDog
     static readonly Color Rage = new Color(1f, 0.12f, 0.04f);
 
     const float BigBody = 1.5f, BigArms = 1.45f, BigHead = 0.83f;   // how much of him grows: all of him, arms over that, head less
-    // The moments of the skill, in seconds.
-    const float AimAt = 0.25f, RaiseAt = 0.45f, StabAt = 0.58f, PressAt = 1f, OutAt = 1.12f, GrowAt = 1.3f, GrownAt = 2f, ReadyAt = 2.35f;
-    const float ShrinkTime = 0.7f, RefillTime = 0.4f;
+    // The moments of the skill, in seconds. It works the moment the needle is in; the swelling only follows.
+    const float AimAt = 0.14f, RaiseAt = 0.25f, StabAt = 0.32f, PressAt = 0.45f, OutAt = 0.51f, GrowAt = 0.58f, GrownAt = 1f, ReadyAt = 1.15f;
 
     readonly Transform[] _eyes = new Transform[2];   // calm, raging
     Transform _dose, _plunger;
-    float _skill = -1f, _shrink = -1f, _grown, _full = 1f;
+    float _skill = -1f, _grown, _full = 1f;
     System.Action<int, int> _beat;
 
     public static void Build(BlockFigure f) => new MedicDog().Lay(f);
@@ -65,8 +64,8 @@ sealed class MedicDog
         f.Posing = Pose;
         f.BigSize = BigBody;
         f.Busy = () => _skill >= 0f;
-        f.Cast = beat => { _beat = beat; _skill = 0f; _shrink = -1f; };
-        f.WearOff = () => _shrink = 0f;
+        f.Cast = beat => { _beat = beat; _skill = 0f; };
+        f.Swollen = () => (_skill, _grown, _full) = (-1f, 1f, 0f);
     }
 
     static float Ease(float t, float from, float to) => Mathf.SmoothStep(0f, 1f, (t - from) / (to - from));
@@ -85,16 +84,8 @@ sealed class MedicDog
             _grown = k <= 0f ? 0f : (Mathf.Floor(k * 2.999f) + Mathf.SmoothStep(0f, 1f, Mathf.Repeat(k * 2.999f, 1f) * 2f)) / 3f;
             puff = k > 0f && k < 1f ? Mathf.Sin(k * 3f * Mathf.PI) * Mathf.Sin(k * 3f * Mathf.PI) * 0.09f : 0f;
             flex = Ease(_skill, GrowAt, GrowAt + 0.25f) * (1f - Ease(_skill, GrownAt, ReadyAt));
-            if (before < GrowAt && _skill >= GrowAt) _beat?.Invoke(0, 1);
+            if (before < StabAt && _skill >= StabAt) _beat?.Invoke(0, 1);
             if (_skill >= ReadyAt) { _skill = -1f; _grown = 1f; }
-        }
-        if (_shrink >= 0f)
-        {
-            _shrink += dt;
-            float k = Mathf.Clamp01(_shrink / ShrinkTime);
-            _grown = (1f - k) * (1f + 0.25f * Mathf.Sin(k * 22f) * k);
-            _full = Mathf.Clamp01((_shrink - ShrinkTime) / RefillTime);
-            if (_full >= 1f) _shrink = -1f;
         }
 
         f.Body.localScale = Vector3.one * (Mathf.Lerp(1f, BigBody, _grown) + puff);

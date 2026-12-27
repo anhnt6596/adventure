@@ -49,6 +49,7 @@ sealed class JellyDog
             Block(f, f.Torso, new Vector3(0.94f, 0.88f, 0.74f), eyes: 0.54f);
             f.Swelling = Burst;
             f.Busy = () => _leap >= 0f;
+            f.CallOff = () => _leap = -1f;
             f.Cast = beat =>
             {
                 (_beat, _leap) = (beat, 0f);

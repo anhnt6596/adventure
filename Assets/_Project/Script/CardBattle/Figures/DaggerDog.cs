@@ -24,7 +24,7 @@ sealed class DaggerDog : TwoBladesDog
             B(f, paw, 0f, 0.005f, 0f, 0.045f, 0.13f, 0.045f, Night);
             B(f, paw, 0f, -0.065f, 0f, 0.13f, 0.03f, 0.062f, Brass);
             B(f, paw, 0f, -0.08f - Blade * 0.5f, 0f, 0.06f, Blade, 0.024f, Steel);
-            B(f, paw, 0f, -0.09f - Blade, 0f, 0.035f, 0.04f, 0.02f, Steel);
+            B(f, paw, 0f, -0.09f - Blade, 0f, 0.035f, 0.04f, 0.01f, Steel);
         }
     }
 }

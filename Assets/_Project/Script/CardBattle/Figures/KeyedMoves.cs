@@ -91,6 +91,7 @@ abstract class KeyedMoves : IPosedBlows
         f.Moves = this;
         f.Posing = _ => Pose();
         f.Busy = () => _move != null;
+        f.CallOff = () => { if (Striking || Playing(Skill)) _move = null; };
         if (Skill != null) f.Cast = beat => Play(Skill, 1f, beat);
     }
 

@@ -50,10 +50,10 @@ nav button {white-space:nowrap;padding:8px 11px;font-size:14px}
 .drop-tip::after {content:"";position:absolute;top:100%;left:50%;margin-left:-8px;border:8px solid transparent;border-top-color:#2b2140;border-bottom:0}
 .drop-tip b {display:block;font-size:19px;font-weight:400;color:#ffd23a}
 .stage-actions {display:flex;margin-top:auto;gap:9px}
-.stage-actions .b {flex:none;width:88px;flex-direction:column;gap:3px;height:75px;padding:2px 4px 5px;font-size:15px;line-height:1.15}
+.stage-actions .b {flex:none;gap:5px;height:75px;padding:1px 7px 4px;font-size:14px;line-height:1.15;white-space:nowrap}
 .stage-actions .b span {font-size:15px}
 .stage-actions .b span img {width:19px;height:19px}
-.stage-actions .fight {flex:1;font-size:28px}
+.stage-actions .fight {flex:1;font-size:25px}
 .stage-actions .fight span {font-size:18px}
 .stage-actions .fight span img {width:22px;height:22px}
 

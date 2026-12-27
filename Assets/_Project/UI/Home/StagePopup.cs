@@ -19,6 +19,7 @@ public sealed class StagePopup : VisualElement
     readonly Action _energy;
     readonly VisualElement _body = new VisualElement();
     Button _go;
+    internal VisualElement FightButton => _cards.CanAffordLevel(_level) ? _go : null;   // for a guide; null short of the energy
 
     // urge: an arrow at the button to fight, while there is the energy for it.
     public StagePopup(CardCollection cards, CardBattleConfig config, IUISystem ui, int level, string wanted,
@@ -37,7 +38,7 @@ public sealed class StagePopup : VisualElement
         var overlay = Kit.Popup(L.Text("map.info"), _body, RemoveFromHierarchy);
         overlay.RegisterCallback<ClickEvent>(e => { if (e.target == overlay) RemoveFromHierarchy(); });
         Add(overlay);
-        if (urge) Add(new GuideArrow(() => _cards.CanAffordLevel(_level) ? _go : null));
+        if (urge) Add(new GuideArrow(() => FightButton));
         focusable = true;
         RegisterCallback<KeyDownEvent>(e =>
         {
@@ -110,7 +111,7 @@ public sealed class StagePopup : VisualElement
         {
             var skip = Kit.Button("", _cards.Skippable(_level) ? Kit.Role.Blue : Kit.Role.Grey, Kit.Size.Large, () => Skip(times));
             skip.AddToClassList("stage-info__skip");
-            Kit.Price(skip, L.Text("map.skip", times), "icon--energy", cost * times, _cards.Energy < cost * times);
+            Kit.Price(skip, $"{L.Text("map.skip")}\nx{times}", "icon--energy", cost * times, _cards.Energy < cost * times);
             row.Add(skip);
         }
         var fight = _go = Kit.Button("", Kit.Role.Green, Kit.Size.Large, () => _fight(_level));

@@ -2,7 +2,7 @@ using System;
 using UnityEngine.UIElements;
 
 // The first time a card has the shards to be unlocked, once Level 1 is won (its prize): Back on the results of the win that gave
-// them (CardBattleHUD.LeadBack), the menu, the Cards page in it, and UNLOCK on the card; then NewCardBattleTutorial.
+// them (CardBattleHUD.Lead), the menu, the Cards page in it, and UNLOCK on the card; then NewCardBattleTutorial.
 public sealed class UnlockCardTutorial : HomeGuide
 {
     public const string Id = "unlockCard";

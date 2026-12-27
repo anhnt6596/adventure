@@ -218,7 +218,7 @@ public sealed partial class DogIsland : MonoBehaviour
         int clips=r.ReadUInt16();
         for(int i=0;i<clips;i++) _clips.Add(new Clip(r,all));
         foreach(var clip in _clips) clip.Play(0);
-        if(_eye) { ReadSpots(r,all); ShowFisher(null); _berth=all[r.ReadUInt16()]; ReadScout(r,all); _elder=all[r.ReadUInt16()]; }
+        if(_eye) { ReadSpots(r,all); ShowFisher(null); _berth=all[r.ReadUInt16()]; ReadScout(r,all); _elder=all[r.ReadUInt16()]; ReadWheel(r,all); }
     }
 
     // Gallery owns the camera, floor and lighting. Use the same mesh reader and
@@ -399,6 +399,13 @@ public sealed partial class DogIsland : MonoBehaviour
             _nextPose=_time+.04f;
             foreach(var clip in _clips) clip.Play(_time);
         }
+        Look();
+    }
+
+    // Sets the camera and its picture for this frame. Called by itself when the island has just been woken: without it the page
+    // over it is gone a frame before there is a picture, as the camera has none until the next Update.
+    public void Look()
+    {
         if(_page==null || _page.panel==null || _page.layout.width<=0 || _page.layout.height<=0) return;
         float aspect=_page.layout.width/_page.layout.height;
         if(!float.IsFinite(aspect)) return;

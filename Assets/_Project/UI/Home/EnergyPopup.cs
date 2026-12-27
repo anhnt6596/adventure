@@ -6,14 +6,19 @@ using UnityEngine.UIElements;
 public sealed class EnergyPopup : VisualElement
 {
     readonly CardCollection _cards;
-    readonly Label _held, _gems, _status, _cost;
+    readonly Label _held, _next, _status, _cost;
+    readonly PageHeader _header;
+    readonly System.Action _handBack;
     readonly Button _buy, _ad;
     readonly Label[] _prices;
     bool _waiting;
 
-    public EnergyPopup(CardCollection cards)
+    // header: the resources at the top of the screen, taken over this window for as long as it is open, the gems alone showing; handBack puts
+    // it where it was. None there: it has its own.
+    public EnergyPopup(CardCollection cards, PageHeader header = null, System.Action handBack = null)
     {
         _cards = cards;
+        _handBack = handBack;
         styleSheets.Add(Kit.Style("CoinPopup"));
         styleSheets.Add(Kit.Style("EnergyPopup"));
         AddToClassList("coin-popup");
@@ -23,8 +28,8 @@ public sealed class EnergyPopup : VisualElement
         var wallet = Part(body, "coin-popup__held");
         Part(wallet, "icon--energy");
         _held = Text(wallet, "coin-popup__count");
-        Part(wallet, "icon--gem");
-        _gems = Text(wallet, "coin-popup__count");
+        _next = Text(wallet, "energy-popup__next");
+        _next.AddToClassList("body-text--strong");
 
         var row = Part(body, "coin-popup__packs");
         var free = Offer(row, 0, L.Text("refill.reward", cards.RefillAdReward));
@@ -49,6 +54,15 @@ public sealed class EnergyPopup : VisualElement
 
         var overlay = Kit.Popup(L.Text("refill.title"), body, Close);
         Add(overlay);
+        _header = header;
+        if (header == null)
+        {
+            _header = new PageHeader("", null, null, null);
+            _header.Q<Button>(className: "menu-button").style.display = DisplayStyle.None;
+            _header.Show(cards);
+        }
+        _header.Fill("", shown: PageHeader.Currency.Gems, bare: true, menu: false);
+        Add(_header);
         overlay.RegisterCallback<ClickEvent>(e => { if (e.target == overlay) Close(); });
         focusable = true;
         RegisterCallback<NavigationCancelEvent>(e => { Close(); e.StopPropagation(); });
@@ -59,7 +73,10 @@ public sealed class EnergyPopup : VisualElement
 
     void Close()
     {
-        if (!_waiting) RemoveFromHierarchy();
+        if (_waiting) return;
+        _header.RemoveFromHierarchy();
+        _handBack?.Invoke();
+        RemoveFromHierarchy();
     }
 
     static VisualElement Offer(VisualElement row, int pile, string gives)
@@ -93,7 +110,9 @@ public sealed class EnergyPopup : VisualElement
         int price = _cards.RefillGems;
         int ads = _cards.RefillAdsLeft;
         _held.text = $"{held}/{_cards.EnergyMax}";
-        _gems.text = _cards.Gems.ToString("N0");
+        float next = _cards.NextEnergyIn;
+        _next.text = next > 0f ? L.Text("refill.next", $"{(int)next / 60}:{(int)next % 60:00}") : "";
+        _header.Refresh();
         _ad.text = $"{L.Text("refill.watch")} {ads}/{_cards.RefillAdsDaily}";
         _cost.text = price.ToString();
         _cost.EnableInClassList("btn__amount--short", _cards.Gems < price);

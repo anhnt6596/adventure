@@ -12,6 +12,17 @@ browser. They need internet for the fonts, and the lobby needs it for three.js.
 - Reference screenshots show qualities to aim for. Express them in this game's own style rather than copying
   a reference's layout.
 
+## Fixed frames
+
+Holds for every page, popup, button and slot. Everything stands in a hard frame: its size and its place are set once, by what kind of thing
+it is, and nothing that happens afterwards changes them.
+
+- Other words, another language, a longer number: the letters shrink, or the list scrolls. The frame does not grow.
+- A thing that comes and goes (a button, a note, a timer, a badge) has its own place, kept empty while it is away, or it takes the place of
+  what it replaces. Its neighbours never move.
+- Before a screen is done it is compared in all its states, side by side: empty, partly filled, full, ready, at the maximum, in both languages.
+  A part that is in two of them stands on the same spot in both.
+
 ## Font
 
 - **Bungee** for the UI. It is free under the SIL Open Font License, so it can ship in a commercial game. Keep its
@@ -61,9 +72,7 @@ The card face is the same in the collection and in the battle hand. Mockup: `ui-
   - Where the meat lies over the card, its outline is the thin inner one. Where it sticks out past the card, it
     is part of the card's outer outline and takes the outer outline's weight.
   - The digits are white with a dark outline. Two-digit costs still fit on the meat.
-- **Hand**: the cards stand on a wooden board along the bottom center of the screen, a ship's rail running on past the
-  screen's edge; about its lower half is behind the cards. The meat is a dark plate set in the board's left end: the icon
-  and its amount side by side, both inside it. When meat lands there, the whole meat part squashes once and springs back.
+- **Hand**: see [Combat HUD](#combat-hud).
 
 ## Portraits
 
@@ -163,7 +172,8 @@ and the turns left, "Mở 5/5". No line of text beside it. With none left the ti
 ## Energy refill
 
 See [V2 energy preview](../UI_HUB_V2.html#energy). Open from the energy plus or when Replay needs
-more energy. The same window as the coin popup: current/maximum energy and gem balance above two choices, each a card with its pile, what it gives and its button.
+more energy. The same window as the coin popup: current/maximum energy and how long until the next one comes ("+1 in 3:24") above two choices, each a card with its pile, what it gives and its button.
+The window shows no gem balance: the gems at the top right of the screen stand out over the dark instead, in their own place, and the other resources do not.
 
 - Each completed ad grants 30 energy, up to three times a day. In this preview, keep any excess over the cap.
 - Gems refill to the cap. Highlight the current price in the sequence 10 → 50 → 100. Further refills cost 100.
@@ -187,15 +197,17 @@ Mockup: `ui-mockups/buttons.html`. Decided. Tabs are not designed yet; they come
 - **Price button**: green, the currency icon then the amount (see Icons). When the player cannot afford it, the
   amount turns red with a dark outline, and the button stays live: a tap shows a bubble over it saying what is short.
   It never opens the Chests.
-- **Sizes** at the mockup's scale: large 41px tall with an 18px label, for a popup's main button; medium 34px
+- **Sizes** at the mockup's scale: action 55px tall with a 22px label, 240px wide, or 185px where two stand side by side, for the one thing a page is for (promote, level up,
+  rank up, unlock, play again); large 41px tall with an 18px label, for a popup's main button; medium 34px
   with a 15px label, for lists; square icon buttons 32px, small ones 28px. Width and height are both fixed by the
-  button's kind, never by its label: buttons of one kind on one screen are the same size.
+  button's kind, never by its label: buttons of one kind on one screen are the same size. A long word shrinks its letters.
 - **Price inside a button** (e.g. Level up + coin): the darker price box is centered on the bright part of the
   face, above the bottom strip, not on the whole button. It may sit 1px lower, toward the strip, so it moves
   little when the button is pressed.
 - **Label placement**: the label sits 2px below the center of the button face. Its size is set so Vietnamese
   stacked accents (Ể, Ẫ, Ổ, which rise 0.58em above Bungee's capitals) stay inside the outline.
-- **Pressed**: the face drops 2px onto the bottom strip, and the strip disappears.
+- **Pressed**: the face drops 2px onto the bottom strip, and the strip disappears. Square buttons, slots and pictures that can be tapped also shrink
+  to 88%. However short the tap, it is seen before anything closes or changes.
 - **Invite** (free special actions: unlock, rank up, promote): the same button, with a white light sweeping across
   the face every 1.76 s, with a 0.44 s pause and a 0.88 s sweep. No bounce, no glow halo. Paid buttons never
   use it.
@@ -274,7 +286,7 @@ ship's wheel at the right. Its flat look without outlines is for the map alone.
   chapter and shows its stars.
 - **Stages**: nine to a chapter, eight round the wheel and the boss in the middle. A stage won has the chapter's colour and
   its stars. The one to play is larger, cream with a rim in the chapter's colour and a dark number, with no stars. The rest are grey with a lock. The wheel stands with the stage to play at the top.
-- **Turning the wheel**: a tap on a stage brings it to the top the short way round, and only then its popup opens. The wheel is also turned
+- **Turning the wheel**: a tap on a stage brings it to the top the short way round, and its popup opens the moment it gets there, while the wheel is still settling. The wheel is also turned
   by hand, held anywhere from the boss's edge out to the handles' ends; let go, the nearest stage comes to the top, and no popup opens.
 - **The scene behind** goes by as if the wheel turned the ship: the other way, all the way round in one turn. The higher a thing is, the slower
   it goes and the longer it is in view: the sun two thirds of a turn, one island and one mountain at the horizon half of it, clouds in between
@@ -289,9 +301,9 @@ ship's wheel at the right. Its flat look without outlines is for the map alone.
   5 snow, lying on islands and rail; 6 snow by night; 7 a full moon, much brighter; 9 dusk, the sun low and large; 10 aurora in a sky without clouds;
   11 the land of fire, with a volcano and a burnt island of its own, smoke and sparks, no fish and no gulls. 8 and 12 are open.
 - **The arrow** shows only when something led the player to a stage: one just opened, or one that gives an item or shards they went to find. The wheel stands
-  with that stage at the top, no popup open; the arrow goes at the first tap on a stage.
+  with that stage at the top. Where they asked for that very stage its popup is already open, the arrow at Battle, or no arrow when it can be skipped.
 - **Stage popup** ("Stage info"): the chapter and the stage with its stars; its enemies, and how many rounds when more than one;
-  its rewards, the first win's until it is won, all of them in sight without scrolling. Tapping an item says its name and how likely it is; the chance is not written on it.
+  what a battle or a skip costs stands beside the button's word (Skip has how many times under it, its letters shrinking to fit the button in any language); its rewards, the first win's until it is won, all of them in sight without scrolling. Tapping an item says its name and how likely it is; the chance is not written on it.
 - **Skip**: one time, or as many as the energy allows, up to ten; everything won is put together in one list. It takes three stars: until then the
   buttons are grey, and a tap says why.
 - **Something new**, played once when the map is next opened: a new stage turns the wheel a notch, a little too far and
@@ -399,25 +411,22 @@ Mockups: `ui-mockups/quests.html` and `ui-mockups/achievements.html`.
 - Put claimable rewards first, ongoing tasks next and finished entries last. Use a green Claim button
   only when the player can collect a reward. A claimed reward flies from its row to its count at the top right. The menu dot clears once no feature has an action available.
 
-## Combat HUD preview
+## Combat HUD
 
-[V2 combat](../UI_HUB_V2.html#combat) uses a static battlefield to review HUD spacing. The HUD
-appears at Ready. Siege shows both base health bars. Defense shows wave progress and major waves.
-Keep the middle clear for combat. The hand shares card faces with the deck editor, with meat on
-the left of the same board (see Hand) and the commander's skill centered vertically on the right. Dim unaffordable cards and show cooldowns over used slots.
-Pause is a popup: the settings (the camera following skills on or off, graphics **high or low**, anti-aliasing being one
-of the things they differ in), then Leave and Resume. Leave asks once more and says nothing is given for it. The first
+Demo: [combat.html](../ui-mockups/combat.html). The middle stays clear for the battle, and the controls stay inside the safe area.
+
+- **Fight**: one big button, bottom right, that says only Fight. Green with a gold rim, a face of its own. It leaves to the right as the battle starts, and the admiral's skill, a round portrait, takes its corner.
+- **Round**: a small tab of dark, see-through glass on the top edge: "Round 2/3" in one line and one look, a thin bar for each round under it. Rounds won are solid gold; the one being fought is a little longer and blinks between empty and gold; those to come are faint. It is let down while drawing up and drawn in during the fight. A battle of one round has none.
+- **Pause**: top right. **×1/×2**: to its left, only during the fight, lit yellow at ×2. Both are flat, with no button face. Each battle starts at ×1.
+- **Troop cards**: the card faces, small, standing up out of the screen's bottom edge with no board or frame, on a dark shade that thins out just over them. A long row runs off the left edge and fades before Fight. They go below the screen, shade and all, during the fight.
+- **Squares**: nothing marks them until a troop is held. Then they are see-through cream tiles with round corners, the suggested row a step brighter, not more. The one aimed at is solid gold and breathes.
+- **Room**: the number painted on the deck lies over the squares and under the troops, cream; gold when the ship is full and a troop is held; red only when a drop is refused.
+
+Pause is a popup titled with the chapter's name and the stage ("Bến Cá · Màn 5"), the game's first battle, which has none, with Settings. It holds the settings (the camera following skills on or off, graphics **high or low**, anti-aliasing being one
+of the things they differ in), then Leave and Restart. The X closes it and the battle goes on, so there is no
+Resume button. Restart begins the battle again from its first round. Leave asks once more and says nothing is given for it. The first
 battle cannot be left.
-
-Omit the numbered wave label for now. Pause and the ×1/×2 toggle share the top left
-corner, as flat icons with no button face; ×2 is lit yellow. Start
-each battle at ×1. Speed affects battle timers and cooldowns. Keep intro and UI timing independent.
-
-The preview starts with eight cards. Test 6, 8 and 10 cards in 16:9 and both simulated iPhone
-orientations. Keep the controls within the device safe area while the battlefield fills the screen.
-Catch simulates a successful fishing event.
-The prototype uses the same deck landing zone for every card to test drag feedback. Real targeting
-depends on the card. Skill effects and combat are outside this HTML preview.
+Each setting has an icon before its name.
 
 ## Choosing admirals
 
@@ -522,7 +531,7 @@ Mockup: `ui-mockups/card-detail.html`. Decided. Opened by tapping a card.
   - **Gear tab**: 4 item slots, the item icon filling the slot. An item not yet in: the slot is
     covered by a dark veil with, centered on it, a flat light "+" and EQUIP when the player has it, or a flat light
     arrow and FIND when not. FIND shows the item and the two furthest stages open that drop it, as circles; a tap on a
-    circle raises a small "Go" over it, which opens the map turned to that stage, the arrow over it; its popup marks the item among the rewards. Tap EQUIP to put it in. No auto-equip button. With all 4 in, a PROMOTE button appears
+    circle raises a small "Go" over it, which opens the map turned to that stage with its popup open, the item marked among the rewards. Tap EQUIP to put it in. A tap on an item already in raises a small bubble over it: its name, then what it adds, a line for each number. No auto-equip button. With all 4 in, a PROMOTE button appears
     at the bottom.
 - **RANK UP and PROMOTE** use the Invite button (see Buttons).
 

@@ -175,10 +175,11 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
     internal float Hangs;                    // seconds one with such an end stays up before it drops
     internal float Dropped { get; private set; }   // how much of the way down it has come, 0 to 1
     // Its skill's move: plays it, calling back at each beat with which it is and out of how many; whether it is in the
-    // middle of a move of its own; the end of a skill that lasts, and how many times its size it is meanwhile.
+    // middle of a move of its own; as it stands once it has grown, without the move, and how many times its size it is then.
     internal System.Action<System.Action<int, int>> Cast;
     internal System.Func<bool> Busy;
-    internal System.Action WearOff;
+    internal System.Action Swollen;
+    internal System.Action CallOff;   // the skill or blow it is in the middle of is broken off
     internal float BigSize = 1f;
     internal bool ThrownStraight;            // what it throws goes point first and at its own size, not tumbling and swollen
     internal System.Action<Transform> Piercing;   // the look of the one it throws through a whole file of them, along +z

@@ -537,7 +537,7 @@ public partial class CardBattleMatch : IStartable, ITickable
     const float JoltSize = 0.05f, JoltTime = 0.18f;   // a troop's heavy blow, felt lightly
     // Won or fallen back, the camera stays as it is; after falling back it then glides over to the admiral. The game's first
     // battle won, it goes to the cats' base blowing up, and from there to the admiral; a duel won, to the beaten boss, if he has a word to say.
-    const float StayFor = 1.4f, StayAfterBlast = 0.5f, GlideToAdmiral = 0.6f, AdmiralSettles = 1.7f;
+    const float StayFor = 1.4f, StayWon = 0.6f /* on top of WinnersFor */, StayAfterBlast = 0.5f, GlideToAdmiral = 0.6f, AdmiralSettles = 1.7f;
     float _finale;
     float _blastAt = -1f;       // what is left of the finale as the base that fell goes down; below 0 for none
     bool _toAdmiral, _toBeaten;
@@ -555,7 +555,7 @@ public partial class CardBattleMatch : IStartable, ITickable
         _toBeaten = won && HasDuel && Level.talk.Any(t => t.won);
         if (Formation && !first && (_toAdmiral || won))
         {
-            _finale = fell ? Collapse.Crumble + Collapse.Sink + StayAfterBlast : StayFor;
+            _finale = fell ? Collapse.Crumble + Collapse.Sink + StayAfterBlast : won ? StayWon : StayFor;
             if (_toAdmiral || _toBeaten) _finale += AdmiralSettles;
             _camera.Stay();
         }

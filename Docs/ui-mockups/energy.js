@@ -35,7 +35,7 @@
         <div class="refill-content">
           <div class="refill-wallet" aria-live="polite">
             <div>${bolt}<span class="refill-energy"></span></div>
-            <div>${gem}<span class="refill-gems"></span></div>
+            <div><span class="refill-next">${text('+1 sau 3:24','+1 in 3:24')}</span></div>
           </div>
           <div class="refill-options">
             <div class="refill-option">
@@ -63,7 +63,7 @@
       const full = energy >= maximum
       const price = prices[tier()]
       find('.refill-energy').textContent = energy+' / '+maximum
-      find('.refill-gems').textContent = balance
+      find('.refill-next').style.visibility = full ? 'hidden' : ''
       find('.refill-note').textContent = text('Hôm nay còn '+daily.ads+'/'+dailyAds+' lượt',daily.ads+'/'+dailyAds+' left today')
       find('.refill-prices').innerHTML = prices.map((amount,index) =>
         `<span class="${index===tier()?'current':''}">${amount}</span>`).join('<i></i>')

@@ -158,7 +158,7 @@ public class CardPopup : BasePopup, IUnderHeader
 
     PageHeader SpareHeader()
     {
-        var header = new PageHeader("", () => _uiSystem.ShowIn(Root, new EnergyPopup(_cards)),
+        var header = new PageHeader("", () => _uiSystem.ShowIn(Root, new EnergyPopup(_cards, _spare, () => Take(_spare))),
             () => _uiSystem.ShowIn(Root, new CoinPopup(_cards, _config, _uiSystem)),
             () => _uiSystem.ShowIn(Root, new FreeGemsPopup(_cards, _config, _header.Purse)));
         header.Q<Button>(className: "menu-button").style.display = DisplayStyle.None;
@@ -308,7 +308,7 @@ public class CardPopup : BasePopup, IUnderHeader
             bar = CardFace.ShardBar(have, need);
             if (have >= need)
             {
-                button = Kit.Button(L.Text("cards.unlock"), Kit.Role.Green, Kit.Size.Large, () =>
+                button = Kit.Button(L.Text("cards.unlock"), Kit.Role.Green, Kit.Size.Action, () =>
                 {
                     if (_cards.CanUnlock(_card)) CardFace.Unlock(_page, _card, _cards);
                     else OpenCoins();
@@ -320,7 +320,7 @@ public class CardPopup : BasePopup, IUnderHeader
         else if (_cards.NextRankShards(_card, out int need))
         {
             bar = CardFace.ShardBar(have, need);
-            if (_cards.CanRankUp(_card)) button = Kit.Button(L.Text("cards.rankUp"), Kit.Role.Green, Kit.Size.Large, () =>
+            if (_cards.CanRankUp(_card)) button = Kit.Button(L.Text("cards.rankUp"), Kit.Role.Green, Kit.Size.Action, () =>
             {
                 if (!_cards.CanRankUp(_card)) return;
                 _cards.RankUp(_card);
@@ -343,11 +343,11 @@ public class CardPopup : BasePopup, IUnderHeader
             progress.Add(more);
         }
         _rank.Add(progress);
+        var place = Add(_rank, "detail__rank-place");
         if (button == null) return;
         button.AddToClassList("detail__rank-button");
-        if (owned) button.AddToClassList("detail__rank-up");
         Kit.Invite(button);
-        _rank.Add(button);
+        place.Add(button);
     }
 
     void ShowLevel(bool owned)
@@ -437,7 +437,7 @@ public class CardPopup : BasePopup, IUnderHeader
     Button ChooseButton()
     {
         bool chosen = _cards.Admiral == _card.id;
-        var b = Kit.Button(L.Text(chosen ? "cards.chosen" : "cards.choose"), chosen ? Kit.Role.Grey : Kit.Role.Blue, Kit.Size.Large, () => _cards.SetAdmiral(_card.id));
+        var b = Kit.Button(L.Text(chosen ? "cards.chosen" : "cards.choose"), chosen ? Kit.Role.Grey : Kit.Role.Blue, Kit.Size.Action, () => _cards.SetAdmiral(_card.id));
         b.AddToClassList("detail__choose");
         b.SetEnabled(!chosen);
         return b;
@@ -449,14 +449,14 @@ public class CardPopup : BasePopup, IUnderHeader
     {
         if (!_cards.LevelCost(_card, out int coins))
         {
-            var max = Kit.Button(L.Text("cards.maxLevel"), Kit.Role.Grey, Kit.Size.Large);
+            var max = Kit.Button(L.Text("cards.maxLevel"), Kit.Role.Grey, Kit.Size.Action);
             max.SetEnabled(false);
             return max;
         }
         bool capped = !_cards.NextCost(_card, out _);
         if (!capped && _cards.CanUpgrade(_card))
         {
-            var upgrade = Kit.Button("", Kit.Role.Green, Kit.Size.Large);
+            var upgrade = Kit.Button("", Kit.Role.Green, Kit.Size.Action);
             Kit.Price(upgrade, L.Text("cards.levelUp"), "icon--coin", coins, false);
             _levelHold = new RepeatClickManipulator(() =>
             {
@@ -471,7 +471,7 @@ public class CardPopup : BasePopup, IUnderHeader
             return upgrade;
         }
         Button b = null;
-        b = Kit.Button("", capped ? Kit.Role.Grey : Kit.Role.Green, Kit.Size.Large, () =>
+        b = Kit.Button("", capped ? Kit.Role.Grey : Kit.Role.Green, Kit.Size.Action, () =>
         {
             if (capped) ShowBubble(b, "cards.cap");
             else if (_cards.CanUpgrade(_card)) _cards.Upgrade(_card);
@@ -553,9 +553,11 @@ public class CardPopup : BasePopup, IUnderHeader
                 var action = new Label(held ? L.Text("cards.equip") : makes ? L.Text("cards.craft").ToUpperInvariant() : L.Text("cards.find")) { pickingMode = PickingMode.Ignore };
                 action.AddToClassList("gear-slot__action");
                 veil.Add(action);
-                if (held) view.RegisterCallback<ClickEvent>(_ => _cards.Slot(_card, slot));
-                else view.RegisterCallback<ClickEvent>(_ => ShowSources(id));
+                Kit.Tap(view, () => { if (held) _cards.Slot(_card, slot); else ShowSources(id); });
             }
+            else if (itemDef != null)   // worn, or of a card not owned yet: what it is and what it adds
+                Kit.Tap(view, () => RewardSlot.Say(_page, view,
+                    string.Join("\n", ItemAbout.Gains(itemDef.gain).Prepend(CardFace.ItemName(id, itemDef.displayName)))));
             _slots.Add(view);
         }
 
@@ -570,7 +572,7 @@ public class CardPopup : BasePopup, IUnderHeader
             _gearNote.style.display = DisplayStyle.Flex;
             return;
         }
-        var promote = Kit.Button(L.Text("cards.promote"), Kit.Role.Green, Kit.Size.Large, () =>
+        var promote = Kit.Button(L.Text("cards.promote"), Kit.Role.Green, Kit.Size.Action, () =>
         {
             if (!_cards.CanPromote(_card)) return;
             _cards.Promote(_card);

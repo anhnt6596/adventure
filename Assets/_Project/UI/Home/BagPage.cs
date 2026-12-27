@@ -72,7 +72,7 @@ public sealed class BagPage : FullPage
     {
         var cell = RewardSlot.Named(item, Cards.Items(item.id).ToString("N0"));
         cell.AddToClassList("bag__cell");
-        cell.RegisterCallback<ClickEvent>(_ => Over(new ItemSources(Cards, Config, item.id, _coins, _goTo)));
+        Kit.Tap(cell, () => Over(new ItemSources(Cards, Config, item.id, _coins, _goTo)));
         return cell;
     }
 }

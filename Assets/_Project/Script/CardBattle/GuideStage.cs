@@ -16,7 +16,8 @@ public sealed class GuideStage : IDisposable
     readonly bool _still;
 
     // still: the world stops meanwhile; not needed before a fight, when nothing moves of itself.
-    public GuideStage(CardBattleMatch match, VisualElement root, float dim = 0.6f, bool still = true)
+    public const float Dark = 0.87f;   // how dark all but the thing to tap is, in every lesson
+    public GuideStage(CardBattleMatch match, VisualElement root, float dim = Dark, bool still = true)
     {
         _still = still;
         _match = match;
@@ -27,7 +28,7 @@ public sealed class GuideStage : IDisposable
         // The hint stands at the top of the screen, clear of the hand bar and of the field's build ground.
         _hint = new GuideSpeaker();
         _hint.Place(top: true);
-        _arrow = new GuideArrow();
+        _arrow = new GuideArrow { Shown = false };
         root.Add(_dim);
         root.Add(_hint);
         root.Add(_arrow);
@@ -37,19 +38,31 @@ public sealed class GuideStage : IDisposable
 
     public string Text { set => _hint.Text = value; }
 
-    // Only what is under the face can be touched. Answers where it is on the screen.
+    // Only what is under the face can be touched. Answers where it is on the screen. The arrow and the line come once
+    // it is dark all round.
     public Rect Light(VisualElement face)
     {
         _dim.style.display = DisplayStyle.Flex;
-        return _dim.CutAround(face);
+        var at = _dim.CutAround(face);
+        _hint.style.display = _dim.Dark ? DisplayStyle.Flex : DisplayStyle.None;
+        _lit = _dim.Dark;
+        return at;
     }
 
+    bool _lit = true;   // the light is on what is pointed at, or nothing is dimmed
+
     // The field takes touches again, with nothing dimmed.
-    public void Clear() => _dim.style.display = _arrow.style.display = DisplayStyle.None;
+    public void Clear()
+    {
+        _dim.ClearCutout();
+        _dim.style.display = DisplayStyle.None;
+        _hint.style.display = DisplayStyle.Flex;
+        _lit = true;
+    }
 
     public void PointAt(Vector2 at)
     {
-        _arrow.style.display = DisplayStyle.Flex;
+        _arrow.Shown = _lit;
         _arrow.PointAt(at);
     }
 

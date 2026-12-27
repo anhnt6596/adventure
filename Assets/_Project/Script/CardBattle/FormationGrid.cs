@@ -22,12 +22,21 @@ public sealed class FormationGrid
         Place = place;
     }
 
+    public Vector3 Ahead => _ahead;
     public Vector3 Middle => _front - _ahead * (Rows * Place.y * 0.5f);
 
     public int Index(int row, int column) => row >= 0 && row < Rows && column >= 0 && column < Columns ? row * Columns + column : -1;
     public (int row, int column) Of(int place) => (place / Columns, place % Columns);
 
     public Vector3 At(int place) => At(Of(place).row, Of(place).column);
+
+    // The row this kind does best in: the front one for a tank, the rear one for who strikes from afar, the middle one for a fighter.
+    public int BestRow(TroopClass kind) => kind switch
+    {
+        TroopClass.Tank => 0,
+        TroopClass.Fighter => (Rows - 1) / 2,
+        _ => Rows - 1
+    };
 
     // The row someone coming from behind on foot sets foot in first: the rearmost still ahead of him, the front one when none is.
     public int FirstRow(Vector3 from)

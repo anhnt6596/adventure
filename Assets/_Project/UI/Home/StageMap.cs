@@ -115,7 +115,7 @@ public sealed class StageMap : FullPage
     }
 
     // Leads to a level: it stands at the top under the arrow. wanted: the item or card the player came for, marked among its rewards.
-    public void Pick(int level, string wanted = null)
+    void Pick(int level, string wanted)
     {
         if (_playing) Seen();
         Draw(Config.ChapterOf(level));
@@ -124,11 +124,11 @@ public sealed class StageMap : FullPage
         Seek(level, wanted);
     }
 
-    // As Pick, its popup open at once with an arrow at the button to fight.
-    public void PickToFight(int level)
+    // As Pick, its popup open at once with an arrow at the button to fight, unless a guide is about to point there itself.
+    public StagePopup PickToFight(int level, string wanted = null, bool urge = true)
     {
-        Pick(level);
-        Popup(level, urge: true);
+        Pick(level, wanted);
+        return Popup(level, wanted, urge);
     }
 
     void Seek(int level, string wanted = null)
@@ -143,9 +143,11 @@ public sealed class StageMap : FullPage
 
     IEnumerable<int> OpenChapters() => Enumerable.Range(0, Config.chapters.Length).Where(Cards.ChapterOpen);
 
-    void Popup(int level, string wanted = null, bool urge = false)
+    StagePopup Popup(int level, string wanted = null, bool urge = false)
     {
-        Over(new StagePopup(Cards, Config, _uiSystem, level, wanted, _fight, _energy, urge));
+        var popup = new StagePopup(Cards, Config, _uiSystem, level, wanted, _fight, _energy, urge);
+        Over(popup);
+        return popup;
     }
 
     protected override void Draw()

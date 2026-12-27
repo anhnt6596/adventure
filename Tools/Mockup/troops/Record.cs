@@ -27,7 +27,6 @@ static class Record
         public Damageable Self;
         public DynamicUnit Mover;
         public Action Catch, Gust;
-        public Medic Medic;
         public Actor Actor;
     }
 
@@ -101,24 +100,7 @@ static class Record
         var pup = Card("melee"); pup.skill.mana = 0f;
         Soldier("dog", TroopFigure.JellyPup, "Cún Thạch Nhỏ", "Chết là hết", pup);
 
-        var plain = Card("melee"); plain.skill.mana = 0f;
-        Rig MedicRig()
-        {
-            var medic = new Medic();
-            var rig = Draft(medic.Build, plain, 0.58f);
-            rig.Medic = medic;
-            return rig;
-        }
-        Clip Grown(Clip c) { var start = c.Start; c.Start = r => { r.Medic.StartBig(); return start(r); }; return c; }
-        var medicMoves = Moves(plain).ToList();
-        var bigBlow = Moves(plain).First(c => c.Name == "Đánh"); bigBlow.Name = "Đánh lúc to";
-        medicMoves.InsertRange(3, new[]
-        {
-            new Clip { Name = "Tự tiêm, to lên", Length = 3.4f, Once = true, Start = r => At(0.3f, r.Medic.Inject) },
-            Grown(bigBlow),
-            Grown(new Clip { Name = "Hết thuốc", Length = 2.4f, Once = true, Start = r => At(0.6f, r.Medic.WearOff) }),
-        });
-        Add("dog", "MedicDog", "Cún Bác Sĩ Cục", "Bản nháp · tự tiêm rồi to lên", MedicRig, medicMoves.ToArray());
+        Mover("dog", TroopFigure.MedicDog, "Bác Sĩ Cục", "Đỡ đòn, tự tiêm rồi to tới hết trận", Card("medic"), "Kĩ năng: tự tiêm, to lên", 2.4f, far: 0f);
 
         var mortar = Card("mortar");
         var gunnery = Moves(mortar).ToList();

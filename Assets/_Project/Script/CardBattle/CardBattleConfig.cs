@@ -50,7 +50,7 @@ public struct ManaRate
 
 // What a troop's skill is. HeavyBlow: its next blow, much heavier, on all it falls across. Feast: a flurry of blows on whoever is before it, food
 // flying out round about that heals the first hurt friend it hits, or who comes to where it lies; it eats too.
-// Growth: as soon as its mana is full, it is bigger for a while, with more health and harder blows. Pierce: one great throw, long in the drawing, through whoever it is aimed at and all those
+// Growth: as soon as its mana is full, it is bigger for the rest of the battle, with more health and harder blows. Pierce: one great throw, long in the drawing, through whoever it is aimed at and all those
 // behind. Bounce: its next throw, harder, that leaps on from whoever it hits onto the heads of others beside them, or onto
 // the bare ground. SlipAway: with its mana full, the next blow it takes hardly hurts: it is standing by whoever struck it,
 // with a doll left in its place for its foes to go on at. Swallow: a great lash of the tongue; whoever has little life left
@@ -89,7 +89,7 @@ public class TroopSkill
     [Min(0f)] public float selfHeal = 3f;
     [Tooltip("Growth: times its full health; what it gains is given to it at once.")]
     [Min(1f)] public float health = 1.5f;
-    [Tooltip("Growth, Bulwark: seconds it lasts.")]
+    [Tooltip("Bulwark: seconds it lasts.")]
     [Min(0f)] public float seconds = 6f;
     [Tooltip("Bulwark: the share of a blow it keeps off.")]
     [Range(0f, 1f)] public float block = 0.5f;

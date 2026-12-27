@@ -1,10 +1,12 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 
+// Blocks of smoke that burst round a figure, hide it while it is shown or taken away, and drift off.
 // Keep the effect outside the visual so the last puffs survive a dismissal.
 // Pass a presentation object rooted at its feet, never the gameplay controller.
 public sealed class SmokeBomb : MonoBehaviour
 {
+    const float Side = 1.6f;   // a block's, to its puff's reach: enough to hide who stands inside
     readonly Transform[] _puffs = new Transform[24];
     GameObject _visual;
     bool _show;
@@ -16,12 +18,12 @@ public sealed class SmokeBomb : MonoBehaviour
         fx._visual = visual;
         fx.transform.localScale = Vector3.one * worldHeight;
         fx.transform.SetParent(visual.transform.parent, true);
-        var sphere = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
+        var block = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
         for (int i = 0; i < fx._puffs.Length; i++)
         {
             var puff = new GameObject("Puff") { layer = visual.layer };
             puff.transform.SetParent(fx.transform, false);
-            puff.AddComponent<MeshFilter>().sharedMesh = sphere;
+            puff.AddComponent<MeshFilter>().sharedMesh = block;
             var renderer = puff.AddComponent<MeshRenderer>();
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
@@ -61,7 +63,7 @@ public sealed class SmokeBomb : MonoBehaviour
             float radius = band == 0 ? .32f : band == 1 ? .36f : .083f;
             float y = (band == 0 ? .19f : band == 1 ? .56f : .08f) + .105f * (k % 2);
             _puffs[i].localPosition = new Vector3(r * Mathf.Cos(a), y * pop + u * u * (band == 2 ? .23f : .82f), r * Mathf.Sin(a));
-            _puffs[i].localScale = Vector3.one * (2f * radius * pop * fade);
+            _puffs[i].localScale = Vector3.one * (Side * radius * pop * fade);
         }
     }
 }

@@ -6,40 +6,72 @@ using UnityEngine;
 // is off, out of the story. All of it a matter of the second alone.
 public static class GullFlight
 {
-    public const float Seconds = 28.4f;
-    const float Perched = 24.5f;      // the second the gull is on her pole and the camera still
-    const float Off = 27f;            // the second she leaves it: the ship is in
-    const float Berthed = 27f;        // the second the ship is in: the last of her way is seen from the harbour
+    public const float Seconds = 24.7f;
+    const float Perched = 20.8f;      // the second the gull is on her pole and the camera still
+    const float Off = 23.3f;          // the second she leaves it: the ship is in
+    const float Berthed = 23.3f;      // the second the ship is in: the last of her way is seen from the harbour
     const float Run = 150f;           // how far out she starts
-    const float Behind = 7.5f, Above = 2.1f;   // the camera, after the gull
-    static readonly Vector3 Castle = new(0f, 14f, 0f), Isle = new(4f, 5f, -3f);
+    const float Behind = 7.5f, Above = 2.1f, Ahead = 6f;   // the camera, after the gull, looking along her way
+    const float Wheeling = .34f;      // her pace over the island, against that over the sea
 
     // How far out the ship is: she loses way as she nears the pier.
     public static float Away(float s) => Run * Mathf.Pow(1f - Mathf.Clamp01(s / Berthed), 1.4f);
     static float Ship(float s) => 27.75f + Away(s);
 
-    static readonly Track Gull = new(
-        (0f, new Vector3(Ship(0f) + 75f, 15f, -15f)),
-        (2.2f, new Vector3(Ship(2.2f) + 24f, 12f, -11f)),
-        (3.8f, new Vector3(Ship(3.8f) - 4f, 12f, -10f)),   // over the ship
-        (6.2f, new Vector3(75f, 25f, -9f)),                // high, the whole island ahead
-        (8.6f, new Vector3(45f, 24f, -15f)),
-        (11f, new Vector3(17f, 13f, -21f)),                // past the lighthouse
-        (13f, new Vector3(1f, 7.6f, -19f)),                // the pedestal, the castle's front
-        (15f, new Vector3(-13f, 8.4f, -13f)),              // the practice yard
-        (17f, new Vector3(-20.5f, 11f, -1f)),              // the balloon
-        (19f, new Vector3(-13f, 12f, 10f)),                // the school
-        (21f, new Vector3(3f, 8.6f, 10.5f)),               // the market road
-        (22.7f, new Vector3(17f, 8.5f, 4.5f)),
-        (Perched, new Vector3(30f, 3.62f, 5f)));           // the flagpole
+    static readonly Way Gull = new(
+        new(300f, 14f, -13f),   // far out, behind the ship
+        new(262f, 13.5f, -12.5f),
+        new(225f, 13f, -12f),
+        new(188f, 13f, -11.5f),
+        new(150f, 14f, -11.5f),
+        new(118f, 16.5f, -12.5f),
+        new(88f, 19f, -14.5f),
+        new(62f, 20f, -17f),   // high, the whole island ahead
+        new(40f, 19f, -19.2f),
+        new(22f, 16.6f, -20.8f),
+        new(7f, 14.2f, -21.4f),   // before the castle
+        new(-4f, 12.5f, -20.7f),
+        new(-13.7f, 11.5f, -17.5f),   // one even turn: the fields, the balloon, the orchard, the school
+        new(-19.7f, 11.1f, -9.3f),
+        new(-19.7f, 11f, 0.9f),
+        new(-13.7f, 10.8f, 9.1f),
+        new(-4f, 10.6f, 12f),
+        new(5f, 10f, 9.8f),   // the market road
+        new(12.5f, 9f, 6.4f),
+        new(19.5f, 7.6f, 4.4f),
+        new(25.5f, 5.6f, 4.3f),
+        new(30f, 3.62f, 5f),   // the flagpole, and at rest there
+        new(30f, 3.62f, 5f),
+        new(30f, 3.62f, 5f));
 
-    // From her pole out to sea, by the seconds since.
-    static readonly Track Leaving = new(
-        (0f, new Vector3(30f, 3.62f, 5f)),
-        (.9f, new Vector3(35f, 7.5f, 11f)),
-        (2.4f, new Vector3(62f, 20f, 44f)));
+    // From her pole out to sea, faster and faster.
+    static readonly Way Leaving = new(
+        new(30f, 3.62f, 5f), new(30f, 3.62f, 5f), new(30f, 3.62f, 5f), new(35f, 7.5f, 11f), new(46f, 13f, 24f),
+        new(62f, 20f, 44f), new(80f, 27f, 66f));
 
-    static Vector3 Bird(float s) => s < Off ? Gull.At(s) : Leaving.At(s - Off);
+    // Her pace at a second, against that over the sea: slower by degrees as she comes over the island, then down to rest.
+    static float Pace(float s) => Mathf.Lerp(1f, Wheeling, Ease(4f, 11.4f, s)) * (1f - Ease(Perched - 4.2f, Perched, s));
+
+    // The share of her way behind her at a second.
+    static readonly float[] Gone = Sum(600);
+
+    static float[] Sum(int steps)
+    {
+        var gone = new float[steps + 1];
+        for (int i = 1; i <= steps; i++) gone[i] = gone[i - 1] + Pace((i - .5f) * Perched / steps);
+        float whole = gone[steps];
+        for (int i = 0; i <= steps; i++) gone[i] /= whole;
+        return gone;
+    }
+
+    static float Far(float s)
+    {
+        float at = Mathf.Clamp01(s / Perched) * (Gone.Length - 1);
+        int i = Mathf.Min((int)at, Gone.Length - 2);
+        return Gull.Length * Mathf.Lerp(Gone[i], Gone[i + 1], at - i);
+    }
+
+    static Vector3 Bird(float s) => s < Off ? Gull.Along(Far(s)) : Leaving.Along(12f * (s - Off) * (s - Off));
 
     // Where it ends: over the harbour steps, the ship at her berth.
     public static readonly DogIsland.View Harbour =
@@ -54,14 +86,13 @@ public static class GullFlight
 
     static DogIsland.View Camera(float s)
     {
-        float along = Gull.Run(s);
-        var eye = Gull.Along(along - Behind) + Vector3.up * Above;
-        var look = Vector3.Lerp(Gull.Along(along + 3f), Gull.Along(along + 9f), .5f);
-        look = Vector3.Lerp(look, Isle, .6f * Ease(4f, 6.5f, s) * (1f - Ease(8.6f, 11f, s)));
-        look = Vector3.Lerp(look, Castle, .42f * Ease(9.5f, 12.5f, s) * (1f - Ease(14f, 16.5f, s)));
+        // It keeps to her way and looks where she is heading, never aside: a glance off her way and back is felt as a sway.
+        float gone = Far(s);
+        var eye = Gull.Along(gone - Behind) + Vector3.up * Above;
+        var look = Gull.Along(gone + Ahead);
 
         // From the ship to the gull, rising as they part, and from the gull to the harbour.
-        float ship = Ship(s), rise = Ease(0f, 4.5f, s), after = Soft(2.2f, 5.2f, s), home = Soft(19.6f, Perched, s);
+        float ship = Ship(s), rise = Ease(0f, 4.3f, s), after = Soft(2.2f, 5.2f, s), home = Soft(Perched - 6.2f, Perched, s);
         eye = Vector3.Lerp(new Vector3(ship + 17f + 7f * rise, 3.6f + 6f * rise, -11.5f + 1.5f * rise), eye, after);
         look = Vector3.Lerp(new Vector3(ship - 9f, 5.5f, -2.5f), look, after);
         return DogIsland.View.From(Vector3.Lerp(eye, Harbour.Eye, home), Vector3.Lerp(look, Harbour.Aim, home),
@@ -86,7 +117,7 @@ public static class GullFlight
             _turn = s < Perched ? turn : Quaternion.Slerp(_turn, turn, Ease(Off - .05f, Off + .5f, s));
         }
         float beat = s < Perched ? Ease(-.2f, .6f, Mathf.Sin(s * 1.1f + 1f)) * Mathf.Sin(s * 9f) : Mathf.Sin(s * 15f);
-        island.Scout(at, _turn, beat, Ease(24f, Perched, s) * (1f - Ease(Off - .15f, Off + .1f, s)));
+        island.Scout(at, _turn, beat, Ease(Perched - .5f, Perched, s) * (1f - Ease(Off - .15f, Off + .1f, s)));
     }
 
     static Quaternion _turn = Quaternion.identity;   // kept once she is still
@@ -105,66 +136,34 @@ public static class GullFlight
         return k * k * k * (k * (6f * k - 15f) + 10f);
     }
 
-    // A way through points, each at its second, with no corner in its pace (a cubic spline), at rest at its end; and the
-    // same by the distance gone.
-    sealed class Track
+    // A way led by points, with no corner in its turning (a cubic B-spline: it runs close by them, not through them, but for
+    // a point given three times), told by the distance along it.
+    sealed class Way
     {
-        const int PerSecond = 30;
-        readonly (float at, Vector3 point)[] _stops;
-        readonly Vector3[] _pace;
+        const int Steps = 32;   // between two points
         readonly Vector3[] _points;
         readonly float[] _gone;
 
-        public Track(params (float at, Vector3 point)[] stops)
+        public float Length => _gone[^1];
+
+        public Way(params Vector3[] led)
         {
-            _stops = stops;
-            int last = stops.Length - 1;
-            _pace = new Vector3[last + 1];
-            var carry = new float[last + 1];
-            _pace[0] = (stops[1].point - stops[0].point) / (stops[1].at - stops[0].at);
-            // The pace through each stop that keeps the acceleration unbroken, by elimination down the stops and back.
-            for (int i = 1; i < last; i++)
+            int count = (led.Length - 3) * Steps;
+            _points = new Vector3[count + 1];
+            _gone = new float[count + 1];
+            for (int n = 0; n <= count; n++)
             {
-                float before = 1f / (stops[i].at - stops[i - 1].at), after = 1f / (stops[i + 1].at - stops[i].at);
-                var pull = 3f * ((stops[i].point - stops[i - 1].point) * (before * before)
-                    + (stops[i + 1].point - stops[i].point) * (after * after));
-                float whole = 2f * (before + after) - before * carry[i - 1];
-                carry[i] = after / whole;
-                _pace[i] = (pull - before * _pace[i - 1]) / whole;
+                int i = Mathf.Min(n / Steps, led.Length - 4);
+                float k = n / (float)Steps - i, k2 = k * k, k3 = k2 * k, left = 1f - k;
+                _points[n] = (led[i] * (left * left * left) + led[i + 1] * (3f * k3 - 6f * k2 + 4f)
+                    + led[i + 2] * (-3f * k3 + 3f * k2 + 3f * k + 1f) + led[i + 3] * k3) / 6f;
+                if (n > 0) _gone[n] = _gone[n - 1] + Vector3.Distance(_points[n - 1], _points[n]);
             }
-            for (int i = last - 1; i > 0; i--) _pace[i] -= carry[i] * _pace[i + 1];
-
-            int steps = Mathf.RoundToInt(stops[last].at * PerSecond);
-            _points = new Vector3[steps + 1];
-            _gone = new float[steps + 1];
-            for (int i = 0; i <= steps; i++)
-            {
-                _points[i] = At(stops[last].at * i / steps);
-                if (i > 0) _gone[i] = _gone[i - 1] + Vector3.Distance(_points[i - 1], _points[i]);
-            }
-        }
-
-        public Vector3 At(float s)
-        {
-            int last = _stops.Length - 1, i = 0;
-            s = Mathf.Clamp(s, 0f, _stops[last].at);
-            while (i < last - 1 && s >= _stops[i + 1].at) i++;
-            float span = _stops[i + 1].at - _stops[i].at, k = (s - _stops[i].at) / span, k2 = k * k, k3 = k2 * k;
-            return _stops[i].point * (2f * k3 - 3f * k2 + 1f) + _pace[i] * ((k3 - 2f * k2 + k) * span)
-                + _stops[i + 1].point * (3f * k2 - 2f * k3) + _pace[i + 1] * ((k3 - k2) * span);
-        }
-
-        // The distance gone by a second, and the point after a distance.
-        public float Run(float s)
-        {
-            float f = Mathf.Clamp01(s / _stops[^1].at) * (_gone.Length - 1);
-            int i = Mathf.Min((int)f, _gone.Length - 2);
-            return Mathf.Lerp(_gone[i], _gone[i + 1], f - i);
         }
 
         public Vector3 Along(float gone)
         {
-            int i = System.Array.BinarySearch(_gone, Mathf.Clamp(gone, 0f, _gone[^1]));
+            int i = System.Array.BinarySearch(_gone, Mathf.Clamp(gone, 0f, Length));
             if (i >= 0) return _points[i];
             i = Mathf.Clamp(~i, 1, _gone.Length - 1);
             return Vector3.Lerp(_points[i - 1], _points[i], Mathf.InverseLerp(_gone[i - 1], _gone[i], gone));

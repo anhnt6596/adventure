@@ -24,8 +24,11 @@ Luật trong trận. Vì sao luật như vậy: [GAME.md](GAME.md). Các con s�
 - Danh sách thẻ khi dàn trận là mọi thẻ quân đang có. Mỗi thẻ là một con: xếp lên boong thì thẻ rời danh sách, cất lại thì thẻ trở về.
 - Lúc dàn trận camera đứng yên ở một góc thấy rõ cả hai bên, boong nằm bên trái, địch nằm bên phải, không bị dãy thẻ che. Người chơi không kéo, không phóng to thu nhỏ được. Bấm Đánh thì camera chuyển sang nhìn vào cầu, vừa đủ gần để thấy trọn cả hai bên.
 - Hai cách xếp, dùng cách nào cũng được: kéo thẻ vào ô; hoặc bấm thẻ rồi bấm ô. Ô đã có quân thì thế chỗ: con cũ về lại dãy thẻ.
-- Tàu đầy vẫn kéo thẻ mới lên được. Thả vào ô trống thì mới báo tàu đầy; thả vào ô có quân thì thế chỗ con đó.
-- Quân đã xếp kéo được sang ô khác, hoặc kéo về dãy thẻ để thành thẻ lại. Trong lúc kéo, chỗ cũ còn hình con quân trong suốt.
+- Dãy thẻ dài hơn màn hình thì vuốt ngang để xem. Mới vuốt mà hướng lên, lệch không quá 60 độ so với thẳng đứng, là nhấc quân và dãy thẻ đứng yên; các hướng khác là vuốt dãy thẻ. Đang vuốt dở mà ngón tay ra khỏi mép trên dãy thẻ thì nhấc luôn con đang nằm dưới tay.
+- Quân đã xếp kéo được sang ô khác, hoặc kéo về dãy thẻ để thành thẻ lại: vừa chạm vùng thẻ là hiện thành thẻ.
+- Lúc cầm một con, các ô nó vào được hiện lên. Hàng hợp với loại của nó sáng hơn: đỡ đòn hàng trước, đấu sĩ hàng giữa, xạ thủ và pháp sư hàng sau. Đó chỉ là gợi ý, ô nào cũng thả được. Ô đang trỏ tới sáng vàng.
+- Trỏ tới ô trống thì con quân vẫn theo tay. Trỏ tới ô có quân thì thấy trước kết quả: kéo quân trên boong thì con kia hiện ở ô cũ của nó, kéo thẻ lên thì ô đó chỉ còn quân của thẻ. Thả tay mới đổi thật.
+- Tàu đầy vẫn kéo thẻ mới lên được, lúc đó chỉ các ô có quân hiện lên. Thả vào ô có quân thì thế chỗ con đó. Thả vào ô trống thì bị từ chối: số sức chứa chuyển đỏ, rung nhẹ tại chỗ rồi tan.
 - Có những trận chia thành 2 đến 5 **hiệp**, mỗi hiệp một đội địch riêng:
   - Hạ hết địch của một hiệp thì quay về màn xếp quân. Quân còn đứng được hồi đầy máu, đứng sẵn ở chỗ cũ và xếp lại được. Quân đã gục thì nghỉ hết trận, thẻ của nó không hiện ở màn xếp quân nữa, người chơi thế thẻ khác vào.
   - Đô đốc hay mèo trùm bị hạ thì quỳ lại tại chỗ và vẫn chiếm ô đó: quân đi bộ hai bên phải đi vòng, quân bay thì bay qua được.
@@ -34,7 +37,7 @@ Luật trong trận. Vì sao luật như vậy: [GAME.md](GAME.md). Các con s�
   - Giữa hai hiệp có cảnh hai thủy thủ khiêng cáng đưa con bị thương về đuôi tàu. Chỉ có một cái cáng, đứa thứ hai trở đi bị nắm chân lôi về. Hiệp nào không ai gục thì không có cảnh này. Cảnh chỉ để trang trí: chạy bên mép boong trong lúc người chơi xếp quân, không ai phải chờ.
   - Trận nhiều hiệp đầu tiên: hết hiệp đầu hoa tiêu giải thích luật. Chỉ một lần.
 - Đô đốc chỉ tung kĩ năng **một lần cả trận**, trận nhiều hiệp cũng vậy: đã dùng ở hiệp trước thì hiệp sau không còn, chưa dùng thì còn nguyên.
-- Giữa nền đội hình hiện sức chứa đang dùng trên tổng, ví dụ 4/5.
+- Giữa nền đội hình có số sức chứa đang dùng trên tổng, ví dụ 4/5: chữ to, mờ, như vẽ trên mặt boong, quân đứng đè lên. Tàu đầy và không cầm con nào thì số ẩn đi.
 - Lần xếp gần nhất được nhớ: trận sau quân đứng sẵn như vậy, khỏi xếp lại.
 - Ở sảnh, bấm **Đánh** thì hiện popup thông tin của trận lớn nhất đang mở, bấm **Đánh** trong đó mới vào trận. Muốn đánh lại trận cũ thì mở bản đồ, chọn trận rồi bấm **Đánh**.
 
@@ -44,6 +47,10 @@ Luật trong trận. Vì sao luật như vậy: [GAME.md](GAME.md). Các con s�
 - **Tốc đánh** là số đòn đánh thường trong một giây. Tốc đánh thay đổi được giữa trận; khi đổi thì động tác và lúc đòn trúng nhanh chậm theo.
 - Kĩ năng dùng **mana**. Đánh trúng được mana, có loại mất máu cũng được mana. Mana khi mất máu tính theo phần máu mất trên cả cây máu, không theo số đòn, nên đòn rả rích không làm đầy nhanh hơn; mỗi đòn có mức tối đa. Đầy thì tung kĩ năng ngay, chỉ chờ nốt động tác đang dở, không chờ tới nhịp đánh kế tiếp. Kĩ năng nào không cần đánh trúng ai (ăn bánh, to lên, dựng khiên) thì đang đi cũng tung luôn, chưa có địch ở gần cũng được, miễn trận còn địch; kĩ năng cần tầm thì đợi địch vào tầm. Đầy mana là tính như đã dùng kĩ năng, mana về 0 ngay, kể cả con còn chờ đòn kế tiếp (Cún Phang Xương) hay chờ bị đánh (Mèo Áo Đen). Mana nhận thêm trong lúc đó, và phần thừa của lần nhận làm đầy cây, được để dành, dùng xong kĩ năng mới cộng vào và hiện lên.
 - Mỗi đòn đánh thường trúng được **10 mana**, con nào cũng vậy. Mất hết cả cây máu thì **Đấu sĩ** được **70 mana**, **Đỡ đòn** được **100**, mất ít thì được theo phần; **Xạ thủ, Pháp sư** không được mana khi mất máu. Đây là số quy ước cho con mới, con nào cần thì đặt mức riêng. Bác Sĩ Cục tính là Đỡ đòn; Bang chủ và lãnh chúa Mun tính là Đấu sĩ.
+- **Mana chỉ bị trừ khi kĩ năng có tác dụng** (nhát đầu trúng, đạn bay ra), không trừ lúc lấy đà.
+- **Khống chế làm mất kĩ năng**: kĩ năng đã có tác dụng mà bị đóng băng hay choáng thì đứt giữa chừng, phần còn lại mất, mana tích lại từ đầu. Mới đang lấy đà thì chưa tính là đã dùng: đứng khựng ở tư thế đó, mana còn nguyên, hết khống chế thì tung tiếp. Bị đẩy lùi thì không mất. Ngoại lệ:
+  - Khiên đã dựng thì vẫn đứng nguyên, không bị mất (Mèo Khiên Gỗ).
+  - Bác Sĩ Cục từ lúc thuốc có tác dụng, to lên, tới hết hiệp thì không bị khống chế, không bị đẩy. Trước đó, lúc chuẩn bị tiêm, vẫn bị như mọi con.
 - **Chí mạng**: con nào cũng có thể có. Đòn đánh thường trúng tỉ lệ thì đau hơn; kĩ năng không chí mạng, trừ phát bắn xuyên của Cún Bắn Nỏ và Mèo Nỏ. Đòn chí mạng nào cũng lóe sáng và tóe tia vàng ở chỗ trúng; đạn chí mạng to hơn và kéo vệt vàng.
 - Chưa mở khóa kĩ năng thì không hiện thanh mana.
 - Kĩ năng và nội tại chỉ mở khi quân lên màu **Xanh lá**. Luật này cho mọi con, cả hai phe. Chưa tới Xanh lá thì chỉ có đánh thường. Có kĩ năng, nội tại mở muộn hơn, ở màu ghi riêng cho con đó.
@@ -132,8 +139,8 @@ Quân mình:
 | **Cún Pháo Vồng** | Bắn xa nhất, sát thương to, lan quanh chỗ đạn rơi, bắn chậm. Có địch lại gần trong 3 ô thì ôm đầu trốn, không bắn nữa cho tới khi hết địch ở gần | |
 | **Độc Cô Cầu Bại** | Di chuyển nhanh, đánh nhanh, sát thương to, máu ít | |
 | **Cún Thạch** | Đỡ đòn. Kĩ năng: nhún nhảy lên rồi dập cả thân xuống, gây sát thương quanh chỗ dập. Chết thì nổ, văng ra 2 con nhỏ. Con nhỏ chết là hết, không tách nữa; con nhỏ không có kĩ năng, nhìn là biết không tách thêm được | |
-| **Chó bác sĩ cục** | Kĩ năng: tự tiêm vào tay, tăng kích cỡ, máu tối đa và sát thương trong một thời gian. Máu tối đa tăng bao nhiêu thì máu hiện tại tăng thêm bấy nhiêu; hết thời gian, máu hiện tại không bị giảm. Từ Xanh dương, lúc to thêm 20 giáp và 10 kháng phép | |
-| **Chó đầu bếp** | Hai tay hai dao. Kĩ năng: chém liên tiếp và tự hồi máu. Từ Xanh dương, trong lúc đó còn văng 5 miếng đồ ăn ra xung quanh, nằm lại trên đất 4 giây; đồng minh đang mất máu nào bị bay trúng hoặc đi vào thì ăn, hồi 25% máu đã mất | |
+| **Chó bác sĩ cục** | Kĩ năng: tự tiêm vào tay, tăng kích cỡ, máu tối đa và sát thương tới hết trận, qua cả các hiệp sau. Kim vừa cắm là có tác dụng ngay. Máu tối đa tăng bao nhiêu thì máu hiện tại tăng thêm bấy nhiêu. Tiêm rồi thì không tích mana nữa, thanh mana ẩn đi. Từ Xanh dương, lúc to thêm 20 giáp và 10 kháng phép | |
+| **Chó đầu bếp** | Hai tay hai dao. Kĩ năng: chém liên tiếp 9 nhát, mỗi nhát bằng 0,4 đòn thường, và tự hồi máu. Đầy mana là vào chiêu ngay: chưa có ai trong tầm chém thì lướt nhanh tới địch gần nhất, xa mấy cũng tới. Đang chém dở mà mục tiêu không còn thì cũng lướt như vậy, chém nốt các nhát còn lại. Từ Xanh dương, trong lúc đó còn văng 5 miếng đồ ăn ra xung quanh, nằm lại trên đất 4 giây; đồng minh đang mất máu nào bị bay trúng hoặc đi vào thì ăn, hồi 25% máu đã mất | |
 | **Cún Ăn Vặt** | Đỡ đòn cơ bản, máu nhiều, đánh nhẹ và chậm. Tay phải ôm gói bánh trước bụng, tay trái đấm. Kĩ năng: đầy mana là đứng lại ăn ngay, không đợi tới gần địch; dốc gói bánh vào mồm, diễn hơi chậm nhưng hồi rất nhiều máu, máu lên dần suốt lúc ăn; đòn đánh thường ngay sau đó chắc chắn chí mạng. Từ Xanh dương, đang ăn thì chịu ít hơn 50% sát thương | |
 | **Cún Thùng Gỗ** | Đỡ đòn, đánh tầm gần. Nhút nhát, vào trận là trốn kín trong thùng, thò ống tre qua lỗ thùng thổi phi tiêu; chỉ lúc dàn trận và trên trang thẻ mới đội nắp ngó ra. Đi thì thò chân qua đáy thùng. Xanh lá: thùng cho thêm giáp. Máu xuống dưới một nửa thì vỡ thùng, mất phần giáp đó tới hết hiệp, có hồi máu cũng không có lại thùng; con chó bên trong vẫn thổi tiếp. Xanh dương: phi tiêu có độc, mất thùng rồi vẫn có | |
 | **Lão Chân Gỗ** | Thủy thủ già chân gỗ, vác mỏ neo. Càng gần chết càng dữ. Không có kĩ năng, chỉ có nội tại: Xanh lá có chí mạng; Xanh dương mất càng nhiều máu đánh càng nhanh, máu dưới một nửa thì thở dốc, phì khói; Tím bị hạ thì gục xuống một lúc rồi đứng dậy với một phần máu, mỗi hiệp một lần. Lúc đang gục không ai đánh được nó | |
@@ -209,7 +216,7 @@ Quân dùng được cho cả hai phe, là động vật không phải chó mèo
 - Các Đô đốc ngang nhau, không ai là chính. Mỗi con cho một kĩ năng để bấm. Nội tại phải mở khóa mới có.
 - Trong bảng kĩ năng, dùng hai nhãn **Nội tại** và **Kĩ năng**.
 - Skill không tốn thịt, số lần dùng theo [luật dàn trận](#dàn-trận). Ngoài trận dàn quân thì dùng lại được, chỉ có thời gian init và cooldown.
-- Mỗi lần Đô đốc ra chiêu có cảnh quay cận Đô đốc. Người chơi bật tắt được bằng cài đặt "Camera theo chiêu", mặc định bật; riêng trận mở đầu của game thì luôn có. Trong lúc camera theo chiêu, cả trận tua chậm cùng nhịp. Khi tắt thì camera giữ nguyên góc nhìn trận, tốc độ bình thường. Chiêu xong thì camera về thẳng góc nhìn trận, không quay lại chỗ Đô đốc. Chỗ nổ nằm ngoài khung hình thì góc nhìn trận dời tới cho thấy được. Với chiêu của cả ba Đô đốc, camera nhìn thấp và sát Đô đốc lúc bật dậy ra chiêu, nhích nhẹ quanh Đô đốc chứ không đứng im, thấy chiêu vừa bay ra một chút (rồng ra khoảng một phần ba con) thì cắt thẳng về góc nhìn trận, không lướt.
+- Mỗi lần Đô đốc ra chiêu có cảnh quay cận Đô đốc. Người chơi bật tắt được bằng cài đặt "Camera theo chiêu", mặc định tắt; riêng trận mở đầu của game thì luôn có. Trong lúc camera theo chiêu, cả trận tua chậm cùng nhịp. Khi tắt thì camera giữ nguyên góc nhìn trận, tốc độ bình thường. Chiêu xong thì camera về thẳng góc nhìn trận, không quay lại chỗ Đô đốc. Chỗ nổ nằm ngoài khung hình thì góc nhìn trận dời tới cho thấy được. Với chiêu của cả ba Đô đốc, camera nhìn thấp và sát Đô đốc lúc bật dậy ra chiêu, nhích nhẹ quanh Đô đốc chứ không đứng im, thấy chiêu vừa bay ra một chút (rồng ra khoảng một phần ba con) thì cắt thẳng về góc nhìn trận, không lướt.
 - Skill không nằm trong danh sách thẻ đánh mà ở riêng góc phải màn hình.
 - Đô đốc lắp đồ và lên màu như quân. Lên màu thì **cả đội** được thêm một chỉ số, mỗi Đô đốc một loại:
 

@@ -112,8 +112,6 @@ public abstract class GoalsPage : FullPage
         }
     }
 
-    // For the lesson that leads here (GiftCardTutorial).
-    internal VisualElement ClaimButtonOf(AchievementDef a) => _list?.Q(a.id)?.Q(className: "gp-claim");
     internal void Reveal(VisualElement e)
     {
         if (e != null && _list != null && _list.contentContainer.Contains(e)) _list.ScrollTo(e);

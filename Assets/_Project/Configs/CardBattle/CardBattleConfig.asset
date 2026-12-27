@@ -23,7 +23,7 @@ MonoBehaviour:
     pitch: 36
     yaw: -45
     distance: 18.5
-    look: {x: 0.1, y: -1.45}
+    look: {x: 0.33, y: -1.68}
   fightView:
     pitch: 36
     yaw: -45
@@ -5195,13 +5195,13 @@ MonoBehaviour:
       structureDamage: 1
     troopSkill:
       kind: 1
-      mana: 100
-      damage: 0.3
+      mana: 40
+      damage: 0.4
       windup: 0.9
       food: 0
       reach: 1.5
       heal: 0
-      selfHeal: 5
+      selfHeal: 2
       health: 1.5
       seconds: 6
       betterGrade: 2
@@ -5491,7 +5491,7 @@ MonoBehaviour:
       heal: 2
       selfHeal: 3
       health: 1.6
-      seconds: 8
+      seconds: 0
       betterGrade: 2
       grownArmor: 20
       grownMagicResist: 10
@@ -8354,7 +8354,10 @@ MonoBehaviour:
         column: 3
       - id: CrossbowCat
         row: 4
-        column: 2
+        column: 1
+      - id: CrossbowCat
+        row: 4
+        column: 3
     fort: 4
     fortSize: 1.91
     boss: MunCat
@@ -9368,14 +9371,14 @@ MonoBehaviour:
       troopClass: 0
       skill:
         kind: 11
-        mana: 50
+        mana: 65
         damage: 2
         reach: 1.17
       count: 1
       hp: 1000
       armor: 0
       magicResist: 0
-      damage: 60
+      damage: 58
       damageKind: 0
       attackSpeed: 0.6
       range: 0.86

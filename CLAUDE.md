@@ -40,6 +40,7 @@ Trước khi làm, chọn skill theo bảng này và đọc nó trước (hook `
 - **Không vá.** Nghiên cứu code có sẵn trước, làm ở mức hệ thống, tái sử dụng: dùng luôn → thêm tham số (mặc định giữ như cũ) → thêm phương thức mới cạnh cái cũ → mới làm hệ thống mới.
 - **Thứ lặp lại nhiều** (hiệu ứng, đạn, quân) đi qua pool của hệ thống, không tạo rồi hủy liên tục.
 - **Trang và popup** đều nằm trên một chồng của `UISystem`; sảnh chỉ là lớp dưới cùng. Back = đóng cái trên cùng; header, tài nguyên, menu là một cái dùng chung, đổi trang chỉ đổi nội dung. Không tự viết lịch sử, cache hay header riêng. Hook `.claude/hooks/ui-check.js` kiểm tra cuối mỗi lượt.
+- **UI là khung cứng:** kích thước và vị trí mọi khung, nút, ô cố định theo loại, không đổi theo nội dung hay khi có thứ hiện ra, mất đi. Chữ dài thì co chữ. Luật: [UI_DESIGN.md](Docs/design/UI_DESIGN.md), mục "Fixed frames". Sửa UI thì so mọi trạng thái cạnh nhau trước khi báo xong.
 - **UI chỉ có trong Unity Editor** (nút bỏ qua cốt truyện, nút thử) làm bằng `EditorUi`, trong `#if UNITY_EDITOR`, nhìn thô sơ để biết ngay là của editor. Cheat không đặt trên màn hình game mà nằm ở cửa sổ DogvsCat/Cheats.
 - **Gặp code vá, trùng lặp, sai tầng:** dễ sửa thì sửa ngay rồi báo; phức tạp thì báo người dùng để quyết, không im lặng bỏ qua.
 

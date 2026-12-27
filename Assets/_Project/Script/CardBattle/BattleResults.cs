@@ -125,17 +125,17 @@ public partial class CardBattleHUD
             Part(open, "chart");
             Caption(open, L.Text("hud.unlock", string.Join(", ", _match.Opened.Select(_config.LevelCode))), "body-text");
             unlocked.Add(open);
+            if (_match.Opened.Count == 1 && NextLevelTutorial.Due(cards)) Lead(open, "guide.next.level", destroyCancellationToken).Forget();
         }
 
         var actions = Part(_endScreen, "result-actions");
-        // Back to the island; to unlock the first card, to put its first items on one or to claim the one a level gives, the newcomer is led on there.
+        // Back to the island; to unlock the first card, or to put its first items on one, the newcomer is led on there.
         string hint = !won ? null : UnlockCardTutorial.Due(cards, _config) != null ? "guide.unlock.leave"
-            : OutfitCardTutorial.Due(cards, _config) != null ? "guide.outfit.leave"
-            : GiftCardTutorial.Due(cards, _config) != null ? "guide.gift.leave" : null;
-        var back = Kit.Button(L.Text("hud.back"), Kit.Role.Blue, Kit.Size.Large, () => Leave(Destination.Home));
+            : OutfitCardTutorial.Due(cards, _config) != null ? "guide.outfit.leave" : null;
+        var back = Kit.Button(L.Text("hud.back"), Kit.Role.Blue, Kit.Size.HalfAction, () => Leave(Destination.Home));
         actions.Add(back);
-        if (hint != null) LeadBack(back, hint, destroyCancellationToken).Forget();
-        var replay = Kit.Button(L.Text("hud.replay"), Kit.Role.Green, Kit.Size.Large, () => Leave(Destination.Replay));
+        if (hint != null) Lead(back, hint, destroyCancellationToken).Forget();
+        var replay = Kit.Button(L.Text("hud.replay"), Kit.Role.Green, Kit.Size.HalfAction, () => Leave(Destination.Replay));
         actions.Add(replay);
         Kit.Price(replay, L.Text("hud.replay"), "icon--energy", cards.EnergyCost(_match.LevelIndex), false);
         var price = replay.Q<Label>(className: "btn__amount");
@@ -151,17 +151,17 @@ public partial class CardBattleHUD
         held.schedule.Execute(Refresh).Every(500);
     }
 
-    // There is something to learn at home: Back is the one thing to tap, once the rewards have landed and any level-up is closed.
-    async UniTaskVoid LeadBack(Button back, string hint, CancellationToken ct)
+    // There is something to learn next: the button that leads there is the one thing to tap, once the rewards have landed and any level-up is closed.
+    async UniTaskVoid Lead(Button button, string hint, CancellationToken ct)
     {
         var cards = _match.Collection;
         await UniTask.Delay(System.TimeSpan.FromSeconds(_prizesLanded), ignoreTimeScale: true, cancellationToken: ct);
         await UniTask.WaitUntil(() => cards.PlayerLevel <= cards.LevelShown && _refill == null, cancellationToken: ct);
         using var stage = new GuideStage(_match, _root, still: false);
         stage.Text = L.Text(hint);
-        while (!_leaving && back.panel != null)
+        while (!_leaving && button.panel != null)
         {
-            Rect lit = stage.Light(back);
+            Rect lit = stage.Light(button);
             stage.PointAt(new Vector2(lit.center.x, lit.y - 8f - GuideArrow.Bob));
             await UniTask.Yield(PlayerLoopTiming.Update, ct);
         }
@@ -272,7 +272,7 @@ public partial class CardBattleHUD
         var words = Part(panel, "tip-words");
         Caption(words, tip.Card != null ? CardFace.NameOf(tip.Card) : L.Text("lobby.chests"), "tip-name");
         Caption(words, tip.Item == null ? L.Text(why) : L.Text(why, CardFace.ItemName(tip.Item, cards.Item(tip.Item).displayName)), "tip-why");
-        panel.Add(Kit.Button(L.Text(action), Kit.Role.Blue, Kit.Size.Large, () =>
+        var go = Kit.Button(L.Text(action), Kit.Role.Blue, Kit.Size.Large, () =>
         {
             if (tip.Kind == TipKind.Deck) Leave(Destination.Deck);
             else if (tip.Card == null) Leave(Destination.Chests);
@@ -284,14 +284,23 @@ public partial class CardBattleHUD
                     fight: (level, wanted) => { popup.Close(); Leave(Destination.Map, (level, wanted)); },
                     shop: () => { popup.Close(); Leave(Destination.Shop); });
             }
-        }));
+        });
+        panel.Add(go);
+        panel.Add(GuideArrow.Aside(() => go));
     }
 
     void Refill()
     {
         if (_refill != null) return;
         _refill = new EnergyPopup(_match.Collection);
-        _refill.RegisterCallback<DetachFromPanelEvent>(_ => _refill = null);
+        var held = _endScreen.Q(className: "result-energy");
+        held.style.visibility = Visibility.Hidden;   // the gems stand in its place meanwhile
+        _refill.RegisterCallback<DetachFromPanelEvent>(e =>
+        {
+            if (e.target != _refill) return;
+            _refill = null;
+            held.style.visibility = StyleKeyword.Null;
+        });
         _ui.ShowIn(_root, _refill);
     }
 }

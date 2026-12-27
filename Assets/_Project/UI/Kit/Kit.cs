@@ -11,10 +11,12 @@ using UnityEngine.UIElements;
 public static class Kit
 {
     public enum Role { Green, Blue, Red, Purple, Grey }
-    public enum Size { Large, Medium, Icon, SmallIcon }
+    // Action: the one thing a page is for (promote, level up, unlock). HalfAction: the same, two side by side. Large: a popup's main button.
+    // Medium: in lists. Each is one fixed size, its words shrinking to fit.
+    public enum Size { Large, Medium, Icon, SmallIcon, Action, HalfAction }
 
     static readonly string[] RoleClasses = { "btn--green", "btn--blue", "btn--red", "btn--purple", "btn--grey" };
-    static readonly string[] SizeClasses = { "btn--large", "btn--medium", "btn--icon", "btn--small-icon" };
+    static readonly string[] SizeClasses = { "btn--large", "btn--medium", "btn--icon", "btn--small-icon", "btn--action", "btn--half-action" };
 
     // A screen's style sheet, by its name in Resources/Styles.
     public static StyleSheet Style(string name) => AssetService.Get<StyleSheet>("Styles/" + name);
@@ -43,6 +45,34 @@ public static class Kit
     // A text of several lines in the body font (.body-text), its lines at a reading distance: the font's own is wide
     // apart, and a style sheet has no line height.
     public static string Lines(string text) => string.IsNullOrEmpty(text) ? text : "<line-height=76%>" + text;
+
+    // Anything tapped that is no Button (a slot, a picture): it gives under the finger. Never a bare ClickEvent, which says nothing back.
+    public static void Tap(VisualElement v, Action act)
+    {
+        void Down(bool on) => v.EnableInClassList("tap--down", on);
+        v.RegisterCallback<PointerDownEvent>(_ =>
+        {
+            Down(true);
+            v.schedule.Execute(() => { if (!v.ClassListContains("tap--done")) Down(false); }).StartingIn(300);   // a swipe that began here
+        });
+        v.RegisterCallback<PointerLeaveEvent>(_ => Down(false));
+        v.RegisterCallback<ClickEvent>(_ => After(v, act));
+    }
+
+    // Does it once the thing has been seen pressed, however short the tap: for what closes or redraws the thing itself.
+    const long PressMs = 90;
+    public static void After(VisualElement v, Action act)
+    {
+        if (v.ClassListContains("tap--done")) return;
+        v.AddToClassList("tap--done");
+        v.AddToClassList("tap--down");
+        v.schedule.Execute(() =>
+        {
+            v.RemoveFromClassList("tap--done");
+            v.RemoveFromClassList("tap--down");
+            act();
+        }).StartingIn(PressMs);
+    }
 
     // The red dot over the thing's corner: something can be done there now. A button as wide as its text needs the text in
     // a Label of its own: with a child, a button no longer measures its own text.
@@ -290,7 +320,8 @@ public static class Kit
         if (close != null)
         {
             heading.AddToClassList("kit-popup__title--closable");
-            var x = Button("", Role.Red, Size.Icon, close);
+            Button x = null;
+            x = Button("", Role.Red, Size.Icon, () => After(x, close));
             x.tooltip = L.Text("kit.close");
             x.AddToClassList("kit-popup__close");
             for (int i = 0; i < 2; i++)
@@ -361,10 +392,17 @@ public static class Kit
     static Texture2D _glow, _rise, _shineTexture;
 
     // A setting with two values: its name, then the two side by side with the one that holds lit.
-    public static VisualElement Choice(string label, string on, string off, Func<bool> get, Action<bool> set)
+    public static VisualElement Choice(string label, string on, string off, Func<bool> get, Action<bool> set, string icon = null)
     {
         var row = new VisualElement();
         row.AddToClassList("choice");
+        if (icon != null)
+        {
+            var picture = new VisualElement { pickingMode = PickingMode.Ignore };
+            picture.AddToClassList("choice__icon");
+            picture.AddToClassList(icon);
+            row.Add(picture);
+        }
         var name = new Label(label) { pickingMode = PickingMode.Ignore };
         name.AddToClassList("body-text");
         name.AddToClassList("choice__name");
@@ -475,9 +513,10 @@ public sealed class PageHeader : VisualElement
     VisualElement _icon;
 
     // The one header stands still while the pages change under it: each only says what it reads there. shown: the currencies the page
-    // shows, the others hidden. bare: over the lobby, the pills and the menu button alone, in the same places.
-    public void Fill(string title, VisualElement icon = null, VisualElement extra = null, Currency shown = Currency.All, bool bare = false)
+    // shows, the others hidden. bare: over the lobby, the pills and the menu button alone, in the same places. menu: not, the button's place is kept.
+    public void Fill(string title, VisualElement icon = null, VisualElement extra = null, Currency shown = Currency.All, bool bare = false, bool menu = true)
     {
+        _menu.style.visibility = menu ? Visibility.Visible : Visibility.Hidden;
         Held = false;
         Title = title;
         _icon?.RemoveFromHierarchy();

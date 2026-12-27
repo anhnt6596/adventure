@@ -13,7 +13,7 @@ Việc sắp làm và câu hỏi còn mở. Xong việc nào thì **xóa** khỏ
    - Bộ [icon mô tả](../design/BATTLE.md#icon-mô-tả) cho chỉ số và nội tại chung.
    - Kĩ năng và nội tại của Cún Giật Cần, Cún Phù Thủy; nội tại của Cún Liệng Xương.
    - Bậc màu cho các thẻ (mới có Cún Phang Xương). Thẻ chưa có bậc màu thì kĩ năng tạm mở sẵn; có rồi thì mở theo màu.
-   - Hiện sức chứa giữa nền đội hình (đang nằm ở dãy thẻ).
+   - Hướng dẫn kéo thẻ lên boong: thay mũi tên bằng hình khác hợp với động tác kéo, người dùng đưa ảnh.
    - Màn hình thua trận boss dùng hình lui quân thay cho hình con tàu tả tơi. Cảnh rút quân trong trận chưa chốt cách làm.
    - **Đo tổng lực một trận** của hai bên, vẽ đường cong sức mạnh qua các màn, chọn màn nào làm tường khó. Dùng để cân bằng cho nhanh.
    - Đo thời gian vào trận trên điện thoại.
@@ -37,9 +37,9 @@ Việc sắp làm và câu hỏi còn mở. Xong việc nào thì **xóa** khỏ
    - **Port lại UI từ mockup** theo luật kích thước trong [UI_DESIGN.md](../design/UI_DESIGN.md) (nút và khung có cỡ cố định, không co giãn theo nội dung). Bản port hiện tại chép máy móc từng màn, nên cùng loại nút mà mỗi màn một cỡ. **Quyết định mới đã làm trong game thì giữ nguyên**, mockup cũ hơn thì cập nhật mockup theo game, không kéo game về bản cũ. Làm lần lượt:
      0. **Lập danh sách chỗ game khác mockup**, chia hai loại: quyết định mới (giữ, cập nhật ngược vào mockup) và port lệch (sửa game).
      1. **Bộ dùng chung (Kit):** chốt vài cỡ nút và cỡ khung, bỏ kiểu nút rộng theo chữ, khung cao theo ruột. Chữ dài thì thu nhỏ chữ, danh sách dài thì cuộn. Chỗ nào theo màn hình (nền, trang full màn, thanh trên và dưới) thì ghi rõ là theo màn hình.
-     2. **Bỏ cỡ nút đặt riêng ở từng màn**, chuyển về cỡ của Kit: kết quả trận, nạp năng lượng, vòng quay, cửa hàng, chi tiết thẻ, trang thẻ.
+     2. **Bỏ cỡ nút đặt riêng ở từng màn**, chuyển về cỡ của Kit: nút gợi ý lúc thua, popup trận, sảnh, nạp năng lượng, vòng quay, cửa hàng, nhiệm vụ, chi tiết đồ, trang thẻ, trang đô đốc (danh sách còn nợ nằm trong hook `ui-check.js`).
      3. **Khung còn cao theo ruột:** popup chung, nạp năng lượng, vòng quay, thoại chọn, bảng bản đồ, menu thẻ.
-     4. **HUD trận:** đưa kích thước đang đặt trong code về stylesheet.
+     4. **HUD trận:** thêm tiếng "è" nhẹ lúc từ chối quân vì tàu đầy, người dùng chọn tiếng trước; đưa kích thước đang đặt trong code về stylesheet.
      5. Từng màn đặt cạnh mockup, so ở 16:9, 19.5:9 và 4:3, cả tiếng Việt lẫn tiếng Anh. Lệch thì sửa ở Kit trước, ở màn sau.
 5. Xóa thẻ Giant Bone, thành skill 2 của chó ném xương ([PROGRESSION.md](../design/PROGRESSION.md)).
 6. **Thiết kế lại hệ thẻ**: thẻ Setup và thẻ xây tháp đã bỏ.

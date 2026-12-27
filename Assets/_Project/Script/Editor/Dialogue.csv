@@ -80,7 +80,7 @@ guide.place,Tap a free spot on the grid to build it,Chạm vào một ô trống
 guide.chest.open,Open your free chest,Mở rương miễn phí
 guide.chest.shop,A free chest is waiting! Go to the Chests,Có rương miễn phí đấy! Vào chỗ rương nào!
 guide.level.play,Play Level 1,Vào màn 1
-guide.level.battle,Off to battle! Tap Battle.,Đến lúc ra trận rồi! Chạm vào Đánh.
+guide.level.battle,Off to battle! Go back,Đến lúc ra trận rồi! Bấm quay lại
 guide.unlock.menu,You have enough shards for a new card! Open the menu,Đủ mảnh mở thẻ mới rồi! Mở menu nào!
 guide.unlock.cards,Go to the Cards,Vào chỗ thẻ bài nào!
 guide.unlock.tap,Tap Unlock,Bấm Mở khóa
@@ -94,10 +94,8 @@ guide.outfit.gear,Open Equipment,Mở phần Trang bị
 guide.outfit.equip,Tap an item to put it on,Bấm vào món đồ để lắp
 guide.outfit.promote,All on! Tap Promote,Đủ bộ rồi! Bấm Thăng bậc
 guide.outfit.back,Stronger already! Go back,Mạnh hẳn lên rồi! Bấm quay lại
-guide.gift.leave,"You've got a level-up gift: a new card! Tap Back","Có quà lên cấp là thẻ mới! Bấm Trở về"
-guide.gift.menu,"You've got a level-up gift: a new card! Open the menu","Có quà lên cấp là thẻ mới! Mở menu nào!"
-guide.gift.achievements,"Go to the Achievements","Vào chỗ Thành tựu nào!"
-guide.gift.claim,"Tap Claim","Bấm Nhận"
+guide.next.level,"Level 2 is open! Tap here","Màn 2 mở rồi! Bấm vào đây"
+guide.next.fight,"Tap Battle!","Bấm Đánh, vào trận thôi!"
 guide.unlock.fight,Time to try it out! Tap Battle,Cho nó ra trận thử nào! Bấm Đánh
 cards.rankUp,RANK UP,NÂNG SAO
 cards.promote,PROMOTE,THĂNG BẬC
@@ -245,7 +243,7 @@ map.rounds,{0} rounds,{0} hiệp
 map.rewards,Rewards,Phần thưởng
 map.firstRewards,First win rewards,Thưởng thắng lần đầu
 map.admirals,Admirals,Đô đốc
-map.skip,Skip x{0},Skip x{0}
+map.skip,Skip,Bỏ qua
 map.skipStars,3 stars needed to skip,Cần 3 sao để skip
 map.stageShut,Win the stage before it first,Thắng màn trước để mở
 map.chapterShut,Beat the boss to open,Thắng trùm để mở
@@ -324,6 +322,7 @@ refill.top,Full refill,Nạp đầy
 refill.buy,Refill,Nạp
 refill.watch,Watch ad,Xem QC
 refill.full,Energy full,Năng lượng đã đầy
+refill.next,+1 in {0},+1 sau {0}
 refill.need,Need {0} more gems,Thiếu {0} kim cương
 hud.victory,Victory!,Chiến thắng!
 hud.defeat,Defeat,Thất bại
@@ -342,7 +341,6 @@ hud.aim,Aim at groups of cats to hit them all with one shell.,Nhắm vào nhóm 
 hud.group,Send your dogs into battle together.,Cho các chú cún cùng xông lên tấn công.
 hud.upgrade,Use Dog Coins to level up your cards.,Dùng Xu Cún để nâng cấp thẻ.
 hud.poor,Not enough meat,Thiếu thịt
-hud.full,The ship is full,Tàu đầy rồi
 cards.sort,Sort by,Sắp xếp
 cards.defaultOrder,Default,Mặc định
 cards.view,View,Hiển thị
@@ -420,8 +418,8 @@ shop.items,{0} items,{0} món đồ
 shop.free,Free,Miễn phí
 shop.open,Open,Mở
 shop.wait,Free in {0},Miễn phí sau {0}
-hud.paused,Paused,Tạm dừng
-hud.resume,Resume,Chơi tiếp
+hud.paused,Settings,Cài đặt
+hud.restart,Restart,Chơi lại
 hud.skillCamera,Camera follows skills,Camera theo chiêu
 hud.on,On,Bật
 hud.off,Off,Tắt
@@ -489,7 +487,7 @@ skill.hounds,Summons {0} hounds for {1} seconds.,Triệu hồi {0} chó săn tro
 skill.iceRain,An ice rain that freezes enemies.,"Gọi mưa băng, đóng băng quân địch."
 skill.dragonPalm,A dragon palm onto a chosen spot.,Tung Chưởng Rồng vào điểm đã chọn.
 speaker.stickcat,Stick Cat,Mèo Gậy
-hud.round,Round {0},Đánh hiệp {0}
+hud.round,Round {0}/{1},Hiệp {0}/{1}
 round.unhurt,Not a scratch on anyone! Catch your breath and we go again.,Còn nguyên cả lũ! Nghỉ tí rồi làm hiệp hai.
 round.faker,"Two down, and one just pretending. Carry two, no more.","Hai đứa nằm, một đứa giả vờ. Khiêng hai thôi."
 round.rule,"Whoever's down rests. Whoever's standing gets a bandage and is good as new. Line them up again!","Đứa nào nằm rồi thì nghỉ. Đứa nào còn đứng thì băng bó tí là khỏe như thường, xếp lại đội đi!"

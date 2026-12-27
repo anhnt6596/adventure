@@ -1,11 +1,11 @@
 // The settings popup (the lobby's avatar opens it) and the pause popup (combat). One list of settings feeds both.
-// settings.lobby(stage) and settings.pause(stage, {first, resume, leave}) put one up; settings.english(bool) sets the language shown.
+// settings.lobby(stage) and settings.pause(stage, {first, resume, leave, again}) put one up; settings.english(bool) sets the language shown.
 const settings = (() => {
   const sheet = document.createElement('link')
   sheet.rel = 'stylesheet'
   sheet.href = 'settings.css'
   document.head.append(sheet)
-  const state = Object.assign({music:true,sounds:true,camera:true,high:true,english:false},JSON.parse(localStorage.demoSettings||'{}'))
+  const state = Object.assign({music:true,sounds:true,camera:false,high:true,english:false},JSON.parse(localStorage.demoSettings||'{}'))
   const text = (vi,en) => state.english ? en : vi
   const make = (tag,cls,parent,words) => {
     const e = document.createElement(tag)
@@ -18,8 +18,10 @@ const settings = (() => {
     localStorage.demoSettings = JSON.stringify(state)
     document.dispatchEvent(new CustomEvent('settings-changed',{detail:{...state}}))
   }
-  function row(parent,name,control) {
+  function row(parent,icon,name,control) {
     const r = make('div','set-row',parent)
+    make('img','',r).src = 'icons/set-'+icon+'.svg'
+    r.firstChild.alt = ''
     make('span','',r,name)
     control.setAttribute('aria-label',name)
     r.append(control)
@@ -83,23 +85,24 @@ const settings = (() => {
     make('i','',xp)
     make('span','',xp,'1240/2000')
     const rows = make('div','set-rows',two)
-    row(rows,text('Nhạc','Music'),toggle('music'))
-    row(rows,text('Hiệu ứng','Sound effects'),toggle('sounds'))
-    row(rows,camera(),toggle('camera'))
-    row(rows,text('Đồ họa','Graphics'),quality())
-    row(rows,text('Ngôn ngữ','Language'),pick('english',[[false,'Tiếng Việt'],[true,'English']],() => lobby(stage,close)))
+    row(rows,'music',text('Nhạc','Music'),toggle('music'))
+    row(rows,'sound',text('Hiệu ứng','Sound effects'),toggle('sounds'))
+    row(rows,'camera',camera(),toggle('camera'))
+    row(rows,'graphics',text('Đồ họa','Graphics'),quality())
+    row(rows,'language',text('Ngôn ngữ','Language'),pick('english',[[false,'Tiếng Việt'],[true,'English']],() => lobby(stage,close)))
   }
-  function pause(stage,{first = false,resume,leave}) {
-    const {dim,body} = open(stage,text('Tạm dừng','Paused'),480,resume)
+  function pause(stage,{first = false,resume,leave,again}) {   // titled by where the player is
+    const {dim,body} = open(stage,first ? text('Cài đặt','Settings') : text('Bến Cá · Màn 5','Fish Pier · Stage 5'),510,resume)
     const rows = make('div','set-rows',body)
     const pair = make('div','set-pair',rows)
-    row(pair,text('Nhạc','Music'),toggle('music'))
-    row(pair,text('Hiệu ứng','Sounds'),toggle('sounds'))
-    row(rows,camera(),toggle('camera'))
-    row(rows,text('Đồ họa','Graphics'),quality())
+    row(pair,'music',text('Nhạc','Music'),toggle('music'))
+    row(pair,'sound',text('Hiệu ứng','Sounds'),toggle('sounds'))
+    row(rows,'camera',camera(),toggle('camera'))
+    row(rows,'graphics',text('Đồ họa','Graphics'),quality())
+    if (first) return   // the game's first battle is neither left nor begun again
     const acts = make('div','set-acts',body)
-    if (!first) button(acts,text('Rời trận','Leave'),'blue',() => ask(stage,{resume,leave}))
-    button(acts,text('Chơi tiếp','Resume'),'',() => { dim.remove(); resume() })
+    button(acts,text('Rời trận','Leave'),'blue',() => ask(stage,{resume,leave,again}))
+    button(acts,text('Chơi lại','Restart'),'',() => { dim.remove(); again() })
   }
   // Leaving is asked once more; staying goes back to the pause.
   function ask(stage,on) {

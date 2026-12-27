@@ -38,7 +38,8 @@ Tàu đã có người chỉ huy. Khi hoa tiêu hỏi “Đô đốc ơi, giờ 
 - Giữ màn hình sạch khi camera theo tàu cập bến. Trận đầu không hiện Ready/Go. Camera ổn định thì dãy thẻ trượt vào.
 - Hướng dẫn xếp quân: bấm thẻ Cún Phang Xương, bấm ô trên boong. Kéo thẻ vào ô cũng được. Lúc này người chơi mới có một thẻ quân nên chỉ xếp một con. Xếp xong thì chỉ vào nút **Đánh**.
 - Bấm Đánh: dãy thẻ trượt xuống, Đô đốc hô "Anh em, lên!", hai bên cùng lao lên. Camera nhìn vào cầu, thấy cả trận.
-- Mọi hướng dẫn chơi, trong trận và ngoài sảnh, chỉ là một ô chữ kèm mũi tên chỉ chỗ cần bấm, không có người dẫn chuyện. Nhân vật chỉ nói trong hội thoại.
+- Mọi hướng dẫn chơi, trong trận và ngoài sảnh, chỉ là một ô chữ kèm mũi tên chỉ chỗ cần bấm, không có người dẫn chuyện. Mũi tên to, màu vàng, phát sáng, trong trận và ngoài sảnh giống nhau. Cả màn hình tối hẳn, chỉ chỗ cần bấm sáng: xung quanh tối dần đi, chỗ sáng đứng yên từ đầu, rồi mũi tên rơi xuống và ô chữ hiện ra. Sang bước sau thì chỗ mới sáng ngay. Nhân vật chỉ nói trong hội thoại.
+- Bong bóng hội thoại nằm gần giữa màn hình, lệch nhẹ về phía không có mặt nhân vật để cả cụm cân nhau. Chữ to, nằm chính giữa bong bóng; tên người nói to; mũi tên vàng nhún ở mép dưới là chạm để đọc tiếp ([mẫu](../ui-mockups/dialogue.html)).
 - Nút skill Đô đốc chưa hiện từ đầu trận. Con mèo đứng trước ngã xuống, ba con sau vừa tới gần mà chưa kịp đánh thì trận đứng lại, bong bóng "!" bật lên trên đầu Cún Phang Xương rồi nó kêu cứu, Đô đốc đáp một câu theo tính cách của mình, rồi nút skill trượt từ mép phải màn hình vào và hướng dẫn chỉ vào nó.
 - Một kịch bản chung cho cả 3 Đô đốc: chỉ dạy bấm skill. Cả 3 skill đều được thiết kế để dùng được ngay lúc tutorial chỉ tới.
 - Trong trận này chưởng luôn tự ngắm và trúng đám mèo, không kéo để ngắm được.
@@ -47,7 +48,7 @@ Tàu đã có người chỉ huy. Khi hoa tiêu hỏi “Đô đốc ơi, giờ 
 
 ### 4. Về đảo
 
-- Một cú máy liền, không cắt cảnh, khoảng 28 giây, ánh sáng đúng như sảnh từ đầu tới cuối. Camera theo sau tàu đang về; một con hải âu bay vượt qua tàu và camera bám sau lưng nó: từ trên cao thấy toàn đảo, chao xuống lướt trước lâu đài (camera ngoái nhìn), liệng quanh làng, rồi ra cảng đậu lên cột cờ, tàu cập bến thì bay đi mất. Camera đứng lại ở cảng nhìn tàu vẫn đang trôi vào rồi cập bến, sau đuôi còn vệt sóng nơi tàu đã đi qua. Đi từ tổng quan tới chi tiết. Không bay vòng ngoài quanh đảo, vì người chơi tự xoay được ở sảnh. Có nút Bỏ qua ([STORY.md](STORY.md)).
+- Một cú máy liền, không cắt cảnh, khoảng 25 giây, ánh sáng đúng như sảnh từ đầu tới cuối. Camera theo sau tàu đang về; một con hải âu bay vượt qua tàu và camera bám sau lưng nó, luôn nhìn theo hướng nó bay, không lắc, không ngoái: từ trên cao thấy toàn đảo, chao xuống lướt trước lâu đài, liệng một vòng đều quanh làng, rồi ra cảng đậu lên cột cờ, tàu cập bến thì bay đi mất. Camera đứng lại ở cảng nhìn tàu vẫn đang trôi vào rồi cập bến, sau đuôi còn vệt sóng nơi tàu đã đi qua. Đi từ tổng quan tới chi tiết. Không bay vòng ngoài quanh đảo, vì người chơi tự xoay được ở sảnh. Có nút Bỏ qua ([STORY.md](STORY.md)).
 - Bô lão và vài con chó đã đứng chờ sẵn ở cảng, vẫy tay. Tàu cập bến xong, hoa tiêu, lái tàu và Đô đốc người chơi đã chọn nhảy từ tàu xuống cầu cảng, đi lại chỗ mọi người. Đứng yên rồi mới vào hội thoại.
 - Chào hỏi trước: cún con đòi quà, bô lão hỏi thăm, mỗi Đô đốc đáp một câu theo tính cách. Lặng một nhịp, hoa tiêu mới hỏi Đốm đâu.
 - Chỉ chuyển cảnh khi đổi chủ đề, không theo từng câu. Chuyển bằng cách tối màn hình rồi sáng dần ở chỗ mới; sáng hẳn mới nói tiếp: cảng (chào hỏi, chuyện Đốm), rồi xóm ngập (rạn đá, thềm nhà, chuyện quân Mun). Ở xóm ngập, mọi người, cả bô lão, cùng đứng trên bờ cỏ phía trên nói chuyện xuống xóm. Bô lão kể xong thì quan truyền lệnh của đức vua chạy từ phía lâu đài xuống chỗ mọi người, camera cùng lúc trôi từ xóm ngập lên, lấy chỗ mọi người đứng làm trung tâm, nhìn từ phía thấy mặt quan. Mọi người đều quay sang nhìn quan từ lúc quan chạy tới. Không kể lại tội của Mun, chỉ truyền lệnh vua: cho Mun một bài học. Lái tàu hưởng ứng, rồi về đúng góc nhìn của sảnh. Suốt cảnh này các nút của sảnh ẩn đi.
@@ -58,11 +59,13 @@ Tàu đã có người chỉ huy. Khi hoa tiêu hỏi “Đô đốc ơi, giờ 
 - Hướng dẫn bấm vào model trên đảo là nơi mở rương (model sẽ design sau).
 - Mua rương thường miễn phí. Mở ra thẻ **chó ném xương**, tặng luôn cả thẻ, không kèm mảnh.
 - UI chúc mừng unlock thẻ mới. Thẻ mới tự vào deck.
+- Chúc mừng xong, hướng dẫn bấm quay lại.
 
 ### 6. Trận thứ hai
 
 - Hướng dẫn bấm vào Đánh, vào thẳng trận.
 - Lúc dàn trận, nếu thẻ **chó ném xương** còn nằm trong danh sách thì hướng dẫn kéo nó lên boong. Đã đứng trên boong rồi thì thôi. Chỉ dạy một lần.
+- Thắng màn 1, quà rơi xong (và đóng xong báo lên cấp nếu có) thì hướng dẫn bấm vào chỗ báo **mở màn 2**. Bản đồ hiện ra với bảng màn 2 mở sẵn, hướng dẫn bấm **Đánh**, vào trận.
 - Thắng lần đầu được 3 mảnh thẻ **Cún Ăn Vặt**, chưa đủ mở khóa. Thắng lần đầu màn 2 được 3 mảnh nữa, đủ mở và dư 1.
 
 ### 7. Mở khóa thẻ đầu tiên
@@ -71,6 +74,7 @@ Tàu đã có người chỉ huy. Khi hoa tiêu hỏi “Đô đốc ơi, giờ 
 - Trên đảo, hướng dẫn bấm nút menu, vào chỗ thẻ bài trong menu, rồi bấm Mở khóa trên thẻ Cún Ăn Vặt.
 - UI chúc mừng unlock thẻ mới. Thẻ mới tự vào deck.
 - Chúc mừng xong, hướng dẫn bấm quay lại, rồi bấm **Đánh**, vào thẳng màn 3.
+- Lúc dàn trận, nếu thẻ **Cún Ăn Vặt** còn nằm trong danh sách và tàu còn chỗ thì hướng dẫn kéo nó lên boong, như chó ném xương. Chỉ dạy một lần.
 
 ### 8. Lắp đồ và lên màu lần đầu
 
@@ -100,12 +104,6 @@ Những thứ xảy ra khi đạt điều kiện.
 
 - Hiện tutorial kéo quân tay dài thả lên chòi để thành quân thủ thành (luật: [BATTLE.md](BATTLE.md#quân-thủ-thành-trên-chòi)).
 
-### Lên cấp 5: nhận thẻ Cún Bắn Nỏ
-
-- Lên cấp 5 trong trận thì màn hình thắng hướng dẫn bấm **Trở về**; lên cấp ở đảo thì hướng dẫn luôn.
-- Trên đảo, hướng dẫn mở menu, vào Thành tựu, bấm **Nhận** ở mốc cấp 5, rồi vào chỗ thẻ bài bấm **Mở khóa** trên thẻ Cún Bắn Nỏ.
-- Chúc mừng xong, hướng dẫn bấm quay lại, rồi bấm **Đánh**. Đã có Cún Bắn Nỏ từ trước thì bỏ qua.
-
 ### Lần đầu sở hữu nhiều thẻ hơn số ô deck
 
 - Thẻ mới tự vào deck.
@@ -126,6 +124,6 @@ Tính năng cứng, luôn chạy mỗi lần thua, không chỉ lần đầu.
   - Đủ mảnh mà chưa nâng sao (xem [PROGRESSION.md](PROGRESSION.md)).
   - Có thẻ mới đủ điều kiện mở khóa, đủ nguyên liệu ghép đồ, bộ bài còn ô trống.
   - Có rương được tặng mà chưa mở, hoặc đủ tiền mở rương ở tiệm (chỉ khi không còn gì khác để làm).
-- Có điểm nâng cấp thì hiện nút dẫn tới đó, không có mũi tên chỉ vào. Không ép bấm.
+- Có điểm nâng cấp thì hiện nút dẫn tới đó, bên phải nút có mũi tên nhỏ chỉ sang: loại chìm, màu đỏ, không phát sáng. Không ép bấm.
 - Bấm theo thì tới màn nâng cấp, ở đó mũi tên chỉ vào đúng nút (nâng level, lắp đồ, nâng sao). Không ép bấm. Làm xong thì mũi tên tắt.
 - Các loại điểm nâng cấp có độ ưu tiên riêng để chọn cái nào.

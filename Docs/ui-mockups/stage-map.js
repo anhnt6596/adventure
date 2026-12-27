@@ -176,7 +176,7 @@
     const many = Math.max(2,Math.min(10,Math.floor(wallet.energy/at.cost)))
     const times = wallet.energy<at.cost*2 ? 10 : many
     const price = n => `<span class="${wallet.energy<at.cost*n?'lack':''}">${icon('energy')}${at.cost*n}</span>`
-    const skip = n => `<button class="b ${canSkip?'blue':'dull'}" data-skip="${n}">Skip x${n}${price(n)}</button>`
+    const skip = n => `<button class="b ${canSkip?'blue':'dull'}" data-skip="${n}"><span style="text-align:center">Bỏ qua<br>x${n}</span>${price(n)}</button>`
     const {layer,close} = openSheet(root,{
       name:'stage-sheet',back:overLobby && (() => leave('lobby')),
       title:text('Thông tin trận','Stage info'),

@@ -10,18 +10,25 @@ using UnityEngine.UIElements;
 // Finishes when the fight is on.
 public static class FormationGuide
 {
-    const string Added = "formation.add", Second = "ranged";
+    // The troops shown being dragged onto the deck, each the first time it can be, and what that is remembered by.
+    static readonly (string card, string mark)[] Dragged = { ("ranged", "formation.add"), ("snack", "formation.add.snack") };
     const float Trip = 1.4f;   // seconds the arrow takes from the card to its place
 
-    // The first time the player has a second troop to draw up and it is still among the cards, whichever battle that is:
-    // shown being dragged onto the deck. It is over as soon as it stands there, however it got there.
-    public static async UniTask AddAnother(LevelContext level, CancellationToken ct)
+    // The first battle a new troop is still among the cards in, whichever that is: shown being dragged onto the deck. It is
+    // over as soon as it stands there, however it got there.
+    public static async UniTask AddNew(LevelContext level, CancellationToken ct)
+    {
+        foreach (var (card, mark) in Dragged)
+            if (!level.Match.Collection.TutorialDone(mark)) await Drag(level, card, mark, ct);
+    }
+
+    static async UniTask Drag(LevelContext level, string id, string mark, CancellationToken ct)
     {
         var match = level.Match;
-        if (match.Collection.TutorialDone(Added)) return;
+        if (match.Hand.SlotOf(id) < 0) return;
         await UniTask.WaitUntil(() => match.State == MatchState.Forming && !match.DialogueActive, cancellationToken: ct);
-        var card = match.Hand.Get(match.Hand.SlotOf(Second));
-        var face = level.CardFace(Second);
+        var card = match.Hand.Get(match.Hand.SlotOf(id));
+        var face = level.CardFace(id);
         if (card == null || face == null) return;
         if (!match.Standing(card))
         {
@@ -44,7 +51,7 @@ public static class FormationGuide
                 await UniTask.Yield(PlayerLoopTiming.Update, ct);
             }
         }
-        if (match.Standing(card)) match.Collection.MarkTutorial(Added);
+        if (match.Standing(card)) match.Collection.MarkTutorial(mark);
     }
 
     public static async UniTask Run(LevelContext level, string cardId, CancellationToken ct)

@@ -9,7 +9,8 @@ public sealed class GuideSpeaker : VisualElement
     readonly Label _text;
     readonly Label _name;
     readonly Image _face;
-    readonly Label _next;
+    readonly VisualElement _next;
+    readonly IVisualElementScheduledItem _hop;
 
     public GuideSpeaker(bool story = false)
     {
@@ -45,14 +46,22 @@ public sealed class GuideSpeaker : VisualElement
         _text.AddToClassList("dialogue-text");
         bubble.Add(_text);
         if (!story) return;
-        _next = new Label("▼") { pickingMode = PickingMode.Ignore };
+        _next = new VisualElement { pickingMode = PickingMode.Ignore, usageHints = UsageHints.DynamicTransform };
         _next.AddToClassList("dialogue-next");
         bubble.Add(_next);
+        _hop = _next.schedule.Execute(() => _next.style.translate = new Translate(0f, -GuideArrow.Bob)).Every(Kit.EachFrame);
         ShowNext = false;
     }
 
     public string Text { set => _text.text = value; }
-    public bool ShowNext { set => _next.style.display = value ? DisplayStyle.Flex : DisplayStyle.None; }
+    public bool ShowNext
+    {
+        set
+        {
+            _next.style.display = value ? DisplayStyle.Flex : DisplayStyle.None;
+            if (value) _hop.Resume(); else _hop.Pause();
+        }
+    }
 
     public void SetSpeaker(Speaker who)
     {

@@ -19,46 +19,28 @@ button[aria-pressed=true]{background:#ffca52;color:#272033}
 footer{color:#bec5d6}
 #stage{position:relative;container-type:inline-size;aspect-ratio:16/9;overflow:hidden;isolation:isolate;background:#68caf5;cursor:pointer;user-select:none;--ink:#302335;--paper:#fff7df}
 svg{width:100%;height:100%;position:absolute}
-.crew{position:absolute;left:57%;bottom:33%;width:12%;image-rendering:pixelated;filter:drop-shadow(0 .6cqw #61363055)}
-#controls{position:absolute;right:2%;top:4%;display:flex;gap:1cqw;z-index:2}
-#controls button{font:1.3cqw Bungee;padding:.45cqw 1.1cqw;border:.22cqw solid var(--ink);background:#24334cc9;box-shadow:0 .28cqw #30233588;border-radius:.6cqw}
-#controls button[aria-pressed=true]{background:#ffca52}
-#box{position:absolute;inset:auto 4% 5%;height:13.5cqw;background:var(--paper);border:.36cqw solid var(--ink);border-radius:1.2cqw;box-shadow:inset 0 -.6cqw #e9c792,0 .65cqw #30233599;color:var(--ink);padding:2.9cqw 6cqw 1cqw 26cqw;font:550 2.35cqw/1.23 Baloo}
-#name{position:absolute;top:-2.1cqw;left:25cqw;background:#ffbf35;box-shadow:inset 0 -.35cqw #ed8e26;transform:rotate(-2deg);font:1.7cqw Bungee;padding:.45cqw 1.6cqw;border:.3cqw solid var(--ink);border-radius:.6cqw}
-#portrait{position:absolute;left:-1%;bottom:0;width:26cqw;height:26cqw;overflow:hidden}
-#face{position:absolute;width:135%;left:-21%;top:0;image-rendering:pixelated;transform:scaleX(-1);filter:drop-shadow(.3cqw .4cqw #38233e55)}
-.right #face{transform:none;left:-10%}
-.story.right #portrait{left:auto;right:-1%}
-.story.right #box{padding-left:3cqw;padding-right:29cqw}
-.story.right #name{left:auto;right:25cqw;transform:rotate(2deg)}
-.story.right #next{right:25cqw}
-#next{position:absolute;bottom:1.7cqw;right:2cqw;border:1cqw solid transparent;border-bottom:0;border-top:1.2cqw solid #bb592e;animation:bob .65s ease-in-out infinite alternate}
-@keyframes bob{to{translate:0 .38cqw}}
-.bubble #box,.guide #box{left:19%;right:16%;height:12cqw;padding:2.6cqw 5cqw 1cqw 3cqw;font-size:2cqw;border-radius:2cqw;bottom:8%}
-.bubble.right #box{left:16%;right:19%}
-.bubble #portrait,.guide #portrait{width:14cqw;height:14cqw;left:-17cqw;bottom:-1cqw;border-radius:50%;background:#ffdd82;border:.55cqw solid #ffbb39;box-shadow:0 0 0 .32cqw var(--ink),0 .7cqw #30233588}
-.bubble.right #portrait{left:auto;right:-17cqw}
-.bubble #name,.guide #name{left:2cqw}
-.bubble.right #name{left:auto;right:2cqw;transform:rotate(2deg)}
-.bubble #box:before,.guide #box:before{content:"";position:absolute;left:-1.3cqw;top:40%;width:2cqw;height:2cqw;background:var(--paper);border:solid var(--ink);border-width:0 0 .36cqw .36cqw;transform:rotate(45deg)}
-.bubble.right #box:before{left:auto;right:-1.3cqw;transform:rotate(225deg)}
-.guide #box{top:11%;right:30%;font-size:1.85cqw;height:13cqw}
-.guide .crew{filter:drop-shadow(0 0 .8cqw gold)}
-.guide svg{filter:brightness(.55)}
-.guide #arrow{position:absolute;left:61%;bottom:53%;font:5cqw Bungee;color:#ffce43;-webkit-text-stroke:.25cqw var(--ink);animation:bob .5s infinite alternate}
-#arrow{display:none}.guide #arrow{display:block}
+#shade{position:absolute;inset:50% 0 0;background:linear-gradient(transparent,#0a0e1ecc)}
+/* The game's own pixels, on a stage 1920 wide. */
+#talk{position:absolute;left:0;bottom:7%;width:1920px;zoom:calc(100cqw/1920px);display:flex;align-items:center;justify-content:center;padding:24px 202px 0 24px}
+.right #talk{flex-direction:row-reverse;padding:24px 24px 0 202px}
+#portrait{position:relative;flex:none;width:206px;height:206px;margin:0 34px;border:9px solid #ffbb39;border-radius:50%;background:#ffdd82;overflow:hidden}
+#face{position:absolute;width:135%;top:0;left:-21%;transform:scaleX(-1)}
+.right #face{left:-10%;transform:none}
+#box{position:relative;display:flex;align-items:center;justify-content:center;width:1130px;min-height:220px;padding:34px 48px;background:var(--paper);border:5px solid var(--ink);border-radius:28px;color:var(--ink);font:500 48px/1.6 Baloo;text-align:center}
+#box:before{content:"";position:absolute;left:-20px;top:50%;width:34px;height:34px;translate:0 -50%;rotate:45deg;background:var(--paper);border:solid var(--ink);border-width:0 0 5px 5px}
+.right #box:before{left:auto;right:-20px;rotate:225deg}
+#name{position:absolute;left:36px;top:-48px;rotate:-2deg;padding:7px 24px;border:5px solid var(--ink);border-radius:14px;background:#ffbf35;font:38px/1.2 Bungee}
+.right #name{left:auto;right:36px;rotate:2deg}
+#next{position:absolute;left:50%;bottom:-28px;width:64px;margin-left:-32px;animation:hop .39s ease-out infinite alternate}
+@keyframes hop{to{translate:0 -12px}}
 #line{text-wrap:balance;display:block}
+#line i{font-style:normal;opacity:0}
+[hidden]{display:none!important}
 #stage:focus-visible{outline:2px solid #ffca52}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <main>
-  <header><strong>Boong tàu · Hội thoại</strong>
-    <nav aria-label="Kiểu hội thoại">
-      <button data-mode="story">A · Chân dung lớn</button>
-      <button data-mode="bubble">B · Đối đáp</button>
-      <button data-mode="guide">C · Hướng dẫn</button>
-    </nav>
-  </header>
+  <header><strong>Hội thoại</strong></header>
   <section id="stage" tabindex="0" aria-label="Chạm để đọc tiếp">
     <svg viewBox="0 0 1280 720" aria-hidden="true">
       <defs>
@@ -92,12 +74,10 @@ svg{width:100%;height:100%;position:absolute}
         <rect x="-29" width="58" height="32" rx="12"/><circle cx="-33" cy="-12" r="10"/><circle cy="-23" r="11"/><circle cx="33" cy="-12" r="10"/>
       </g>
     </svg>
-    <img class="crew" alt="Thủy thủ" src="../../Assets/_Project/Resources/FigurePortraits/GuardDog.png">
-    <div id="arrow">▼</div>
-    <div id="controls"><button id="auto">Tự đọc</button><button id="skip">Bỏ qua »</button></div>
-    <div id="box">
+    <div id="shade"></div>
+    <div id="talk">
       <div id="portrait"><img id="face" alt=""></div>
-      <span id="name"></span><span id="line"></span><span id="next"></span>
+      <div id="box"><span id="name"></span><span id="line"></span><img id="next" src="../../Assets/_Project/UI/Icons/talk-next.svg" alt=""></div>
     </div>
   </section>
   <footer>
@@ -108,86 +88,43 @@ svg{width:100%;height:100%;position:absolute}
 <script>
 const find = id => document.getElementById(id);
 const stage = find("stage");
-const speakers = [["Đài Vương Quốc Chó","AnnouncerDog"],["Thủy thủ","GuardDog"]];
-const story = [
-  [0,"A lô, a lô! Đài Vương Quốc Chó xin chào toàn thể thủy thủ đoàn!"],
-  [1,"Nghe rõ rồi! Nhưng… ai sẽ chỉ huy con tàu này đây?"],
-  [0,"Ba vị Đô đốc đang chờ ở mũi tàu. Cùng đến gặp họ nào!"]
+const lines = [
+  ["Hoa tiêu","AnnouncerDog",false,"Anh em ơi, pháo bắn từ đảo mèo ở hướng 1 rưỡi!"],
+  ["Lái tàu","GuardDog",true,"Lại là lũ mèo, ông nào gọi đô đốc hộ cái!"],
+  ["Hoa tiêu","AnnouncerDog",false,"Á đù, hết đạn rồi!"],
+  ["Bô lão","PlainDog",true,"Đất nhà mình mỗi năm một hẹp. Giờ nước lên tận thềm nhà ta rồi, đêm nằm còn nghe cá quẫy dưới gầm giường."]
 ];
-const guide = [[0,"Chạm vào chú chó đang đứng trên boong để hỏi đường đến mũi tàu."]];
-let mode = "story", index = 0, automatic = false, timer, writing = false;
-const lines = () => mode === "guide" ? guide : story;
-function finishLine() {
+let index = 0, timer, writing = false, turned = false;
+function uncover(count) {
+  const text = lines[index][3], rest = document.createElement("i");
+  rest.textContent = text.slice(count);
+  find("line").replaceChildren(text.slice(0, count), rest);
+  writing = count < text.length;
+  find("next").hidden = writing;
   clearTimeout(timer);
-  writing = false;
-  find("line").textContent = lines()[index][1];
-  find("next").hidden = mode === "guide";
-  if (automatic) timer = setTimeout(advance, 2400);
+  if (writing) timer = setTimeout(uncover, 26, count + 1);
 }
-function render() {
-  clearTimeout(timer);
-  const finished = index >= lines().length;
-  const guiding = mode === "guide";
-  const [speaker, message] = lines()[index] || [];
-  find("swap").hidden = finished || mode !== "story";
-  const swapped = mode === "story" && find("swap").getAttribute("aria-pressed") === "true";
-  stage.className = finished ? "" : mode + (Boolean(speaker) !== swapped ? " right" : "");
-  find("box").hidden = finished;
-  find("controls").style.display = finished || guiding ? "none" : "flex";
-  find("auto").setAttribute("aria-pressed", automatic);
-  document.querySelectorAll("[data-mode]").forEach(button => button.setAttribute("aria-pressed", button.dataset.mode === mode));
-  find("hint").textContent = finished ? "Hết đoạn mẫu · Tiếp theo là chọn Đô đốc" :
-    guiding ? "Chạm vào thủy thủ để hoàn thành hướng dẫn" : (index+1)+" / "+story.length+" · Chạm hoặc nhấn Space để tiếp tục";
-  if (finished) return;
-  find("name").textContent = speakers[speaker][0];
-  find("face").src = "../../Assets/_Project/Resources/FigurePortraits/"+speakers[speaker][1]+".png";
-  find("next").hidden = true;
-  writing = true;
-  let count = 0;
-  function type() {
-    find("line").textContent = message.slice(0, ++count);
-    if (count < message.length) timer = setTimeout(type, 26);
-    else finishLine();
-  }
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches || guiding) finishLine();
-  else type();
+function say() {
+  const [name, face, right] = lines[index];
+  stage.className = right !== turned ? "right" : "";
+  find("name").textContent = name;
+  find("face").src = "../../Assets/_Project/Resources/FigurePortraits/" + face + ".png";
+  find("hint").textContent = (index + 1) + " / " + lines.length + " · Chạm hoặc nhấn Space để tiếp tục";
+  uncover(matchMedia("(prefers-reduced-motion: reduce)").matches ? 1e3 : 0);
 }
 function advance() {
-  if (index >= lines().length) return;
-  if (writing) return finishLine();
-  index++;
-  render();
+  if (writing) return uncover(1e3);
+  index = (index + 1) % lines.length;
+  say();
 }
-stage.onclick = event => {
-  if (event.target.closest("button")) return;
-  if (mode !== "guide" || event.target.matches(".crew,#arrow")) advance();
-};
+stage.onclick = advance;
 document.onkeydown = event => {
-  if (event.code === "Space" && mode !== "guide" && !event.target.closest("button")) {
-    event.preventDefault();
-    if (!event.repeat) advance();
-  }
+  if (event.code !== "Space" || event.target.closest("button")) return;
+  event.preventDefault();
+  if (!event.repeat) advance();
 };
-find("auto").onclick = () => {
-  automatic = !automatic;
-  find("auto").setAttribute("aria-pressed", automatic);
-  if (!writing) finishLine();
-};
-find("skip").onclick = () => { index = lines().length; render(); };
-find("swap").onclick = event => {
-  const button = event.currentTarget;
-  button.setAttribute("aria-pressed", button.getAttribute("aria-pressed") !== "true");
-  stage.classList.toggle("right");
-  stage.focus();
-};
-find("restart").onclick = () => { index = 0; render(); stage.focus(); };
-document.querySelectorAll("[data-mode]").forEach(button => button.onclick = () => {
-  if (mode === "guide" || button.dataset.mode === "guide" || index >= lines().length) index = 0;
-  mode = button.dataset.mode;
-  automatic = false;
-  render();
-  stage.focus();
-});
-render();
+find("swap").onclick = event => { turned = !turned; event.currentTarget.setAttribute("aria-pressed", turned); say(); };
+find("restart").onclick = () => { index = 0; say(); };
+say();
 </script>
 </html>

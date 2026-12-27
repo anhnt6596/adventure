@@ -199,7 +199,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1453752357
-    m_Localized: Off to battle! Tap Battle.
+    m_Localized: Off to battle! Go back
     m_Metadata:
       m_Items: []
   - m_Id: 1453752358
@@ -1011,7 +1011,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1457946685
-    m_Localized: Resume
+    m_Localized: Restart
     m_Metadata:
       m_Items: []
   - m_Id: 1457946687
@@ -1507,7 +1507,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 322623555141637
-    m_Localized: Paused
+    m_Localized: Settings
     m_Metadata:
       m_Items: []
   - m_Id: 322623555141638
@@ -1794,10 +1794,6 @@ MonoBehaviour:
     m_Localized: All set! Tap Battle
     m_Metadata:
       m_Items: []
-  - m_Id: 466364834811904
-    m_Localized: The ship is full
-    m_Metadata:
-      m_Items: []
   - m_Id: 494823715934208
     m_Localized: Premium Chest
     m_Metadata:
@@ -1983,7 +1979,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 761785643073537
-    m_Localized: Round {0}
+    m_Localized: Round {0}/{1}
     m_Metadata:
       m_Items: []
   - m_Id: 761785643073539
@@ -2167,7 +2163,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1205040179089414
-    m_Localized: Skip x{0}
+    m_Localized: Skip
     m_Metadata:
       m_Items: []
   - m_Id: 1205040179089415
@@ -2539,27 +2535,23 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1802602846167041
-    m_Localized: "Meow, meow... You're a tough one!"
+    m_Localized: Meow, meow... You're a tough one!
     m_Metadata:
       m_Items: []
   - m_Id: 1802602846171137
-    m_Localized: "Fight me a few more rounds tonight, and only then will I bow. I've already rung up the rest of the gang!"
+    m_Localized: Fight me a few more rounds tonight, and only then will I bow. I've already rung up the rest of the gang!
     m_Metadata:
       m_Items: []
-  - m_Id: 1802602846175233
-    m_Localized: "You've got a level-up gift: a new card! Tap Back"
+  - m_Id: 1802602846191617
+    m_Localized: Level 2 is open! Tap here
     m_Metadata:
       m_Items: []
-  - m_Id: 1802602846179329
-    m_Localized: "You've got a level-up gift: a new card! Open the menu"
+  - m_Id: 1802602846199809
+    m_Localized: +1 in {0}
     m_Metadata:
       m_Items: []
-  - m_Id: 1802602846183425
-    m_Localized: "Go to the Achievements"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1802602846187521
-    m_Localized: "Tap Claim"
+  - m_Id: 1802602846195713
+    m_Localized: Tap Battle!
     m_Metadata:
       m_Items: []
   - m_Id: 1802602846158849

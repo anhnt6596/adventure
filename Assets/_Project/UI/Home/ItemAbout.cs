@@ -69,7 +69,8 @@ public sealed class ItemAbout : VisualElement
         if (made) Recipe(item);
     }
 
-    static IEnumerable<string> Gains(GearGain gain)
+    // What it adds, a line for each number.
+    public static IEnumerable<string> Gains(GearGain gain)
     {
         if (gain.health > 0f) yield return $"{L.Text("cards.health")} +{gain.health * 100f:0.##}%";
         if (gain.damage > 0f) yield return $"{L.Text("cards.damage")} +{gain.damage * 100f:0.##}%";
@@ -88,7 +89,7 @@ public sealed class ItemAbout : VisualElement
             int step = i;
             var slot = RewardSlot.Named(item);
             slot.EnableInClassList("item-about__here", i == _way.Count - 1);
-            slot.RegisterCallback<ClickEvent>(_ =>
+            Kit.Tap(slot, () =>
             {
                 _way.RemoveRange(step + 1, _way.Count - step - 1);
                 Draw();
@@ -114,7 +115,7 @@ public sealed class ItemAbout : VisualElement
             if (_cards.Item(part.item) is not ItemDef of) continue;
             var slot = RewardSlot.Named(of, $"{_cards.Items(part.item)}/{part.count}");
             slot.EnableInClassList("item-about__part--short", _cards.Items(part.item) < part.count);
-            slot.RegisterCallback<ClickEvent>(_ =>
+            Kit.Tap(slot, () =>
             {
                 _way.Add(part.item);
                 Draw();

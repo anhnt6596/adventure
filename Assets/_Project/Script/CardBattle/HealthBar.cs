@@ -19,7 +19,7 @@ public class HealthBar : MonoBehaviour
 
     Damageable _health;
     const float ManaHeight = 0.6f;     // of the health's
-    Transform _back, _trail, _fill, _manaFill;
+    Transform _back, _trail, _fill, _manaBack, _manaFill;
     System.Func<float> _mana;
     const float PlainWidth = 0.36f;    // a plain troop's bar
     const float BigWidth = 0.62f;      // a boss's or an admiral's
@@ -36,7 +36,7 @@ public class HealthBar : MonoBehaviour
     Camera _view;
 
     // Sized off the object it rides: as wide as its hit circle, just above its tallest renderer.
-    // mana: its share of full, for one that has any. time: the share left of its stay, for one that stays only so long. big: a boss's or an admiral's.
+    // mana: its share of full, for one that has any; below 0 once it takes no more, and that bar goes. time: the share left of its stay, for one that stays only so long. big: a boss's or an admiral's.
     // steady: shown for as long as it lives, hurt or not.
     public static void Attach(Damageable health, float gap = DefaultGap, System.Func<float> mana = null,
         System.Func<float> time = null, bool big = false, bool steady = false)
@@ -66,7 +66,7 @@ public class HealthBar : MonoBehaviour
         {
             bar._mana = mana;
             float thin = height * ManaHeight, below = -(height * 1.4f + thin) * 0.5f;
-            var back = bar.Quad(new Vector3(bar._width + height * 0.4f, thin + height * 0.4f, 1f), 0f);
+            var back = bar._manaBack = bar.Quad(new Vector3(bar._width + height * 0.4f, thin + height * 0.4f, 1f), 0f);
             bar._manaFill = bar.Quad(new Vector3(bar._width, thin, 1f), -Depth);
             back.localPosition += Vector3.up * below;
             bar._manaFill.localPosition += Vector3.up * below;
@@ -186,7 +186,17 @@ public class HealthBar : MonoBehaviour
 
         Span(_fill, frac);
         Span(_trail, _trailFrac);
-        if (_mana != null) Span(_manaFill, _dead >= 0f ? 0f : _mana());
+        if (_mana != null)
+        {
+            float full = _dead >= 0f ? 0f : _mana();
+            if (full < 0f)
+            {
+                _mana = null;
+                _manaBack.gameObject.SetActive(false);
+                _manaFill.gameObject.SetActive(false);
+            }
+            else Span(_manaFill, full);
+        }
         if (_time != null && _dead < 0f) Sweep(_dial, DialSize, _time());
 
         if (_view == null) _view = Camera.main;

@@ -5,6 +5,8 @@
 .energy-popup .coin-popup__pack { width: 392px; }
 .energy-popup .coin-popup__amount { font-size: 38px; }
 .energy-popup .coin-popup__pack > .btn { margin-top: auto; }
+.energy-popup .coin-popup__count { width: 180px; }
+.energy-popup__next { width: 250px; margin: 0; padding: 0; font-size: 34px; color: #855126; white-space: nowrap; -unity-text-align: middle-left; }   /* its place kept when full */
 .energy-popup__prices { flex-direction: row; align-items: center; margin: -6px 0 14px; }
 .energy-popup__price { margin: 0; padding: 0; font-size: 28px; color: #855126; }
 .energy-popup__price--now { color: #1459ba; }

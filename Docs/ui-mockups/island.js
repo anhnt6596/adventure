@@ -359,7 +359,16 @@ function buildDogIsland(T, OrbitControls) {
   mooring.rotation.y=-pi/2;
 
   // Fortune wheel, village market, postbox and treasure chests.
+  // Until the player has its card only the footing is there: a stone rim, sand, and the foot of the post.
+  const wheel={up:new T.Group(),footing:new T.Group()};
   landmark('wheel',-16,knoll,6,-.3,()=>{
+    for(const k of [-1,1]){
+      wall(0,0,.9*k,4.6,.34,.3,stone);
+      wall(2.15*k,0,0,.3,.34,1.5,stone);
+    }
+    wall(0,0,0,4,.2,1.5,0xd9bf8c);
+    box(0,.2,.36,.77,.5,.68,wood);
+    flush(wheel.footing);
     wall(0,0,0,4.7,.4,2.15,wood);
     box(0,.4,.36,.77,3.2,.68,red);
     for(let i=0;i<16;i++){
@@ -378,7 +387,10 @@ function buildDogIsland(T, OrbitControls) {
     }
     box(0,2.76,0,1.16,1.16,.84,navy,'prop',pi/4);
     box(0,2.99,-.54,.72,.72,.28,gold);
+    flush(wheel.up);
   },.72);
+  landmarks.wheel.add(wheel.up,wheel.footing);
+  wheel.footing.visible=false;
   function fruitCrate(x,y,z,c){
     box(x,y,z,1.13,.53,.84,wood);
     for(const i of [-1,0,1]) for(const k of [-1,1])

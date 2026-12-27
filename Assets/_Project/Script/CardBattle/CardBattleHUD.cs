@@ -15,16 +15,20 @@ public partial class CardBattleHUD : MonoBehaviour
 
     VisualElement _screen, _root, _header;
     bool _hudShown;
-    const float HandZoom = 96f / CardFace.Width;
+    const float RowZoom = 144f / CardFace.Width, HeldZoom = 161f / CardFace.Width;   // a card in the row, and one carried
     VisualElement _skill;   // the admiral's, among the cards
-    Button _fight;          // a formation battle's: both sides charge
+    Button _fight;          // both sides charge
     bool _handAway;
     // One to each of the hand's bar slots.
     VisualElement[] _cards = new VisualElement[0];
     CooldownPie[] _cooldowns = new CooldownPie[0];
-    VisualElement _hand;
+    ScrollView _row;             // the troops still to be put out, standing up out of the foot of the screen
+    DragScrollManipulator _swipe;
     Label _gold;
-    VisualElement _dock;         // the board along the foot of the screen, with the purse and the hand on it
+    VisualElement _dock, _shade; // what the row and the purse are in, and the shade it stands on
+    VisualElement _round;        // which round it is, let down from the top edge while drawing up
+    Label _roundText;
+    VisualElement[] _roundBars = new VisualElement[0];
     VisualElement _food, _meat;  // the purse, and its icon, where meat made on the field flies to
     VisualElement _ghost;
     CardDef _ghostCard;
@@ -71,6 +75,8 @@ public partial class CardBattleHUD : MonoBehaviour
     int _pressSlot = -1;
     Vector3 _pressAt;
     bool _dragging;
+    int _rowPointer = -1;   // the pointer down on the row; -1 for none
+    bool _rowMoves;         // it has begun to move the row
 
     SettingsService _settings;
 
@@ -174,13 +180,12 @@ public partial class CardBattleHUD : MonoBehaviour
         BuildCountdown();
         BuildPause();
         _match.IsOverUi = OverUi;
-        _match.ShipFull = () => Toast.Show(_safe, L.Text("hud.full"));
         var level = new LevelContext(_match, _match.LevelIndex,
             !_match.Intro && _match.Collection.Won(_match.LevelIndex), FaceOf, _screen, RevealHud, RevealSkill, _fight);
         LevelScripts.Run(_match.Level.script, level, destroyCancellationToken).Forget();
         if (!_match.Intro) StoryTalk.Run(level, destroyCancellationToken).Forget();   // before the lessons: they wait for it
         if (!_match.Intro && !_match.Formation) HutLesson.Run(level, destroyCancellationToken).Forget();
-        if (!_match.Intro && _match.Formation) FormationGuide.AddAnother(level, destroyCancellationToken).Forget();
+        if (!_match.Intro && _match.Formation) FormationGuide.AddNew(level, destroyCancellationToken).Forget();
         if (_match.Rounds > 1) RoundBreak.Run(level, destroyCancellationToken).Forget();
     }
 
@@ -198,7 +203,7 @@ public partial class CardBattleHUD : MonoBehaviour
             float progress = Mathf.SmoothStep(0f, 1f, elapsed / 0.3f);
             _header.style.translate = new Translate(0, -90f * (1f - progress));
             _header.style.opacity = progress;
-            _dock.style.translate = new Translate(Length.Percent(-50), HandDrop * (1f - progress));
+            _dock.style.translate = new Translate(0, HandDrop * (1f - progress));
             for (int index = 0; index < count; index++)
             {
                 if (_cards[index] == _skill) continue;
@@ -217,14 +222,14 @@ public partial class CardBattleHUD : MonoBehaviour
         for (float start = Time.unscaledTime, k = 0f; k < 1f;)
         {
             k = Mathf.Clamp01((Time.unscaledTime - start) / 0.3f);
-            _dock.style.translate = new Translate(Length.Percent(-50), HandDrop * (away ? k * k : (1f - k) * (1f - k)));
+            _dock.style.translate = new Translate(0, HandDrop * (away ? k * k : (1f - k) * (1f - k)));
             await UniTask.Yield(PlayerLoopTiming.Update, token);
         }
         if (away) _dock.style.display = DisplayStyle.None;
     }
 
     // The admiral's skill comes in from off the right edge.
-    const float SkillSlide = 260f, SkillSlideTime = 0.45f;
+    const float SkillSlide = 340f, SkillSlideTime = 0.45f;
     async UniTask RevealSkill(System.Threading.CancellationToken token)
     {
         if (_skill == null || _match.SkillShown) return;
@@ -258,25 +263,45 @@ public partial class CardBattleHUD : MonoBehaviour
         _safe.style.height = (max.y - min.y) / scale;
         _safe.style.transformOrigin = new TransformOrigin(0, 0);
         _safe.style.scale = new Scale(new Vector3(scale, scale, 1));
+        // The row and its shade come up from the screen's own edges, wherever the safe area ends.
+        float left = min.x / scale, right = (_root.contentRect.width - max.x) / scale, foot = (_root.contentRect.height - max.y) / scale;
+        _dock.style.left = _shade.style.left = -left;
+        _shade.style.right = -right;
+        _dock.style.bottom = -RowSunk - foot;
+        _shade.style.bottom = -foot;
+        _row.contentContainer.style.paddingLeft = RowStart + left;
     }
 
     bool CanControl => _match.TakesCards && !_match.DialogueActive
         && !_match.Paused && Time.timeScale > 0 && _pressSlot < 0;
 
-    // The pause popup: the settings, then leave or play on. Leaving asks once more; the first battle cannot be left.
+    const float RowSunk = 8f, RowStart = 28f;   // how far the row's foot is past the edge, and where its first card stands
+
+    // The pause popup: the settings, then leave or fight it over from the first round; its X plays on. Leaving asks once more.
+    // The first battle can be neither left nor begun again.
     void BuildPause()
     {
         var body = new VisualElement();
         body.Add(Kit.Choice(L.Text("hud.skillCamera"), L.Text("hud.on"), L.Text("hud.off"),
-            () => _settings.FollowSkills, on => _settings.FollowSkills = on));
+            () => _settings.FollowSkills, on => _settings.FollowSkills = on, "icon--camera"));
         body.Add(Kit.Choice(L.Text("hud.graphics"), L.Text("hud.high"), L.Text("hud.low"),
-            () => _settings.HighGraphics, on => _settings.HighGraphics = on));
-        var actions = Part(body, "kit-popup__actions");
-        if (!_match.Intro) actions.Add(Kit.Button(L.Text("hud.leave"), Kit.Role.Red, Kit.Size.Large, AskToLeave));
-        actions.Add(Kit.Button(L.Text("hud.resume"), Kit.Role.Green, Kit.Size.Large, () => SetPaused(false)));
-        _pauseCover = Kit.Popup(L.Text("hud.paused"), body, () => SetPaused(false));
+            () => _settings.HighGraphics, on => _settings.HighGraphics = on, "icon--graphics"));
+        if (!_match.Intro)
+        {
+            var actions = Part(body, "kit-popup__actions");
+            actions.Add(Kit.Button(L.Text("hud.leave"), Kit.Role.Blue, Kit.Size.Large, AskToLeave));
+            actions.Add(Kit.Button(L.Text("hud.restart"), Kit.Role.Green, Kit.Size.Large, () => Leave(Destination.Replay)));
+        }
+        _pauseCover = Kit.Popup(Where(), body, () => SetPaused(false));
         _pauseCover.style.display = DisplayStyle.None;
         _root.Add(_pauseCover);
+    }
+
+    // The chapter and the stage being fought; the first battle is in none.
+    string Where()
+    {
+        int level = _match.LevelIndex, chapter = _match.Intro ? -1 : _config.ChapterOf(level);
+        return chapter < 0 ? L.Text("hud.paused") : $"{L.Text("chapter." + _config.chapters[chapter].id)} · {L.Text("map.stage", 1 + _config.PlaceOf(level))}";
     }
 
     void AskToLeave()
@@ -285,7 +310,7 @@ public partial class CardBattleHUD : MonoBehaviour
         Caption(body, L.Text(_match.EnergySpent ? "hud.leaveSpent" : "hud.leaveNote"), "leave-note");
         var actions = Part(body, "kit-popup__actions");
         var ask = Kit.Popup(L.Text("hud.leaveTitle"), body);
-        actions.Add(Kit.Button(L.Text("hud.leave"), Kit.Role.Red, Kit.Size.Large, () => Leave(Destination.Home)));
+        actions.Add(Kit.Button(L.Text("hud.leave"), Kit.Role.Blue, Kit.Size.Large, () => Leave(Destination.Home)));
         actions.Add(Kit.Button(L.Text("hud.stay"), Kit.Role.Green, Kit.Size.Large, ask.RemoveFromHierarchy));
         _root.Add(ask);
     }
@@ -330,6 +355,7 @@ public partial class CardBattleHUD : MonoBehaviour
         });
         _speed.AddToClassList("hud-speed");
         _header.Add(_speed);
+        if (_match.Rounds > 1) BuildRound(_match.Rounds);
 
         var level = _match.Level;
         if (level.mode == LevelMode.Defend)
@@ -355,6 +381,35 @@ public partial class CardBattleHUD : MonoBehaviour
         vs.AddToClassList("combat-number");
         vs.style.width = 88;
         _enemyBar = MakeBaseBar(strip, new Color32(237, 72, 55, 255), false);
+    }
+
+    // A small tab of dark glass on the top edge: the round, and a bar for each.
+    void BuildRound(int rounds)
+    {
+        _round = Part(_header, "hud-round");
+        var tab = Part(_round, "hud-round__tab");
+        _roundText = Caption(tab, "", "hud-round__text");
+        var bars = Part(tab, "hud-round__bars");
+        _roundBars = Enumerable.Range(0, rounds).Select(_ => Part(bars, "hud-round__bar")).ToArray();
+    }
+
+    // Won ones solid gold, the one being fought blinking between empty and gold.
+    static readonly Color Empty = new Color32(223, 232, 255, 64), Blink = new Color32(255, 213, 102, 217);
+    const float BlinkTime = 0.8f;
+    void ShowRound()
+    {
+        if (_round == null) return;
+        _round.EnableInClassList("hud-round--away", _match.State != MatchState.Forming);
+        _roundText.text = L.Text("hud.round", _match.Round + 1, _match.Rounds);
+        for (int i = 0; i < _roundBars.Length; i++)
+        {
+            bool now = i == _match.Round;
+            _roundBars[i].EnableInClassList("hud-round__bar--won", i < _match.Round);
+            _roundBars[i].EnableInClassList("hud-round__bar--now", now);
+            _roundBars[i].style.backgroundColor = now
+                ? Color.Lerp(Empty, Blink, Mathf.SmoothStep(0f, 1f, Mathf.PingPong(Time.unscaledTime / BlinkTime, 1f)))
+                : StyleKeyword.Null;
+        }
     }
 
     const float WaveTrackWidth = 740f, FlagRaise = 12f, FlagRaiseTime = 0.35f;
@@ -457,17 +512,9 @@ public partial class CardBattleHUD : MonoBehaviour
 
     void BuildHand()
     {
-        VisualElement Part(VisualElement parent, string look, PickingMode picking = PickingMode.Ignore)
-        {
-            var part = new VisualElement { pickingMode = picking };
-            part.AddToClassList(look);
-            parent.Add(part);
-            return part;
-        }
+        _shade = Part(_safe, "hud-shade");
+        _shade.style.backgroundImage = Kit.Rise;
         _dock = Part(_safe, "hud-dock");
-        var board = Part(_dock, "hud-board", PickingMode.Position);   // a tap between two cards is not one on the sea behind
-        Part(board, "hud-board__rail");
-        Part(board, "hud-board__seam");
         _food = Part(_dock, "hud-food");
         _meat = MeatIcon();
         _food.Add(_meat);
@@ -476,21 +523,26 @@ public partial class CardBattleHUD : MonoBehaviour
         _gold.AddToClassList("hud-food__count");
         if (_match.Formation)
         {
-            // In place of the purse, how much of the ship's room is taken.
-            _meat.style.display = DisplayStyle.None;
-            _fight = Kit.Button(L.Text("lobby.battle"), Kit.Role.Green, Kit.Size.Large, _match.Fight);
+            _food.style.display = DisplayStyle.None;   // nothing is paid for in one
+            _fight = Kit.FlatButton("", _match.Fight);
             _fight.AddToClassList("hud-fight");
+            Part(_fight, "hud-fight__face");
+            Caption(_fight, L.Text("lobby.battle"), "hud-fight__text");
             _safe.Add(_fight);
         }
 
-        _hand = Part(_dock, "hud-hand");
+        _row = new ScrollView(ScrollViewMode.Horizontal);
+        _row.AddToClassList("hud-hand");
+        _dock.Add(_row);
+        WireRow();
+        _swipe = Kit.Swipe(_row);   // after WireRow: which has the finger, a card or the row, is settled first
         FillHand();
         _match.Hand.Dealt += () => { ResetDrag(); FillHand(); };
     }
 
     void FillHand()
     {
-        _hand.Clear();
+        _row.Clear();
         _skill?.RemoveFromHierarchy();
         _skill = null;
         var slots = _match.Hand.BarSlots;
@@ -498,59 +550,49 @@ public partial class CardBattleHUD : MonoBehaviour
         _cooldowns = new CooldownPie[slots.Count];
         _seconds = new Label[slots.Count];
         string commander = _match.Collection.Admiral;
-        int count = slots.Count(i => _match.Hand.Get(i).id != commander);
-        int columns = Mathf.Max(1, count > 10 ? (count + 1) / 2 : count);
-        float gap = columns >= 10 ? 16 : 22;
-        float width = Mathf.Min(count > 10 ? 124 : 181, (1408 - gap * (columns - 1)) / columns);
-        _hand.style.width = columns * (width + gap) + 1;
-        for (int i = 0; i < slots.Count && i < _cards.Length; i++)
+        for (int i = 0; i < slots.Count; i++)
         {
             var def = _match.Hand.Get(slots[i]);
             bool skill = def.id == commander;
-            var card = BattleCard(def, out _cooldowns[i], width / CardFace.Width, skill);
+            var card = BattleCard(def, out _cooldowns[i], skill);
             if (skill)
             {
                 _skill = card;
                 if (!_match.SkillShown) card.style.display = DisplayStyle.None;   // until RevealSkill
+                WireDrag(card, slots[i]);
                 _safe.Add(card);
             }
-            else
-            {
-                card.style.marginLeft = card.style.marginRight = gap / 2;
-                _hand.Add(card);
-            }
+            else _row.Add(card);
             _seconds[i] = AddLabel(_cooldowns[i].parent, 42);
             _seconds[i].AddToClassList("combat-number");
             _seconds[i].StretchToParentSize();
-            WireDrag(card, slots[i]);
             _cards[i] = card;
         }
     }
 
-    VisualElement SharedFace(CardDef card)
+    // A row too long for the screen fades out before the Fight button.
+    const float FadeOver = 100f;
+    float InSight(VisualElement card)
     {
-        return CardFace.Card(card, _match.Collection, HandZoom, priced: !_match.Formation);
+        float width = _row.contentViewport.layout.width, middle = card.layout.center.x - _row.scrollOffset.x;
+        return float.IsNaN(width) || float.IsNaN(middle) ? 1f : Mathf.Clamp01((width - middle) / FadeOver);
     }
 
-    VisualElement BattleCard(CardDef card, out CooldownPie cooldown, float zoom = HandZoom, bool skill = false)
+    VisualElement BattleCard(CardDef card, out CooldownPie cooldown, bool skill)
     {
-        var face = skill ? new VisualElement() : CardFace.Card(card, _match.Collection, zoom, priced: !_match.Formation);
+        var face = skill ? new VisualElement() : CardFace.Card(card, _match.Collection, RowZoom, priced: !_match.Formation);
         if (skill)
         {
             face.AddToClassList("hud-skill");
             face.Add(new Image { image = CardPortrait.For(card), scaleMode = ScaleMode.ScaleToFit,
-                pickingMode = PickingMode.Ignore, style = { width = 148, height = 148 } });
+                pickingMode = PickingMode.Ignore });
+            Part(face, "hud-skill__rim");
             if (_match.CostOf(card) > 0)
             {
                 var price = AddLabel(face, 32);
                 price.AddToClassList("skill-cost");
                 price.text = _match.CostOf(card).ToString();
             }
-        }
-        else
-        {
-            face.style.marginLeft = face.style.marginRight = 4;
-            face.style.marginTop = 12;
         }
         var overlay = new VisualElement { pickingMode = PickingMode.Ignore };
         overlay.StretchToParentSize();
@@ -565,18 +607,103 @@ public partial class CardBattleHUD : MonoBehaviour
         return face;
     }
 
-    // Tap a card to pick it, then tap the ground; or drag it straight onto the ground.
+    bool MayPress(int slot)
+    {
+        if (!_match.TakesCards || _match.DialogueActive || _match.Paused || _pressSlot >= 0) return false;
+        bool forming = _match.State == MatchState.Forming;
+        if (!Refused(_match.Hand.Get(slot)) || forming && _match.Moving) return true;   // a troop picked up goes back to the cards
+        if (!forming) Toast.Show(_safe, L.Text("hud.poor"));
+        return false;
+    }
+
+    // The slot of the card of the row at a place on the panel; -1 for none.
+    int RowSlotAt(Vector2 at)
+    {
+        for (int b = 0; b < _cards.Length; b++)
+            if (_cards[b] != _skill && _cards[b].resolvedStyle.display != DisplayStyle.None && _cards[b].worldBound.Contains(at)) return _match.Hand.BarSlots[b];
+        return -1;
+    }
+
+    // A finger on the row either takes a troop or moves the row, and which is known once it has moved. Setting off upward, within
+    // LiftAngle of straight up, it takes the card it came down on and the row stays put; any other way it moves the row,
+    // until it goes out over the row's top: then it takes along the card it was last on. Not moved at all, it is a tap.
+    const float LiftAngle = 60f;
+    void WireRow()
+    {
+        _row.RegisterCallback<PointerDownEvent>(e =>
+        {
+            if (_rowPointer >= 0 || !_match.TakesCards || _match.DialogueActive || _match.Paused || _pressSlot >= 0) return;
+            _rowPointer = e.pointerId;
+            _pressAt = e.position;
+            _rowMoves = _dragging = false;
+            int slot = RowSlotAt(e.position);
+            if (slot >= 0 && MayPress(slot)) _pressSlot = slot;
+            _row.CapturePointer(e.pointerId);
+        }, TrickleDown.TrickleDown);
+        _row.RegisterCallback<PointerMoveEvent>(e =>
+        {
+            if (e.pointerId != _rowPointer) return;
+            if (!_dragging)
+            {
+                Vector2 way = e.position - _pressAt;
+                if (!_rowMoves)
+                {
+                    if (way.sqrMagnitude < DragThreshold * DragThreshold) return;
+                    if (_pressSlot < 0 || Vector2.Angle(Vector2.down, way) > LiftAngle || !Lift()) _rowMoves = true;   // down: up the panel
+                }
+                else
+                {
+                    int slot = RowSlotAt(e.position);
+                    if (slot >= 0) _pressSlot = slot;
+                    if (_pressSlot >= 0 && e.position.y < _dock.worldBound.yMin && Lift()) _rowMoves = false;
+                }
+            }
+            if (!_dragging) return;
+            MoveGhost(_match.Hand.Get(_match.Selected), e.position);
+            e.StopImmediatePropagation();
+        }, TrickleDown.TrickleDown);
+        _row.RegisterCallback<PointerUpEvent>(e =>
+        {
+            if (e.pointerId != _rowPointer) return;
+            if (_dragging) _match.EndDrag();
+            else if (!_rowMoves && !_swipe.IsDragging && _pressSlot >= 0) _match.Select(_pressSlot);
+            LeaveRow();
+        }, TrickleDown.TrickleDown);
+        _row.RegisterCallback<PointerCancelEvent>(e => { if (e.pointerId == _rowPointer) DropRow(); });
+        _row.RegisterCallback<PointerCaptureOutEvent>(e =>
+        {
+            if (e.target == _row && e.pointerId == _rowPointer && !_row.HasPointerCapture(e.pointerId)) DropRow();
+        });
+
+        // The row lets go of the finger, and the card has it.
+        bool Lift()
+        {
+            _dragging = _match.BeginDrag(_pressSlot);
+            if (!_dragging) return false;
+            _swipe.LetGo();
+            _row.CapturePointer(_rowPointer);
+            return true;
+        }
+        void DropRow()
+        {
+            if (_dragging) _match.Select(-1);
+            LeaveRow();
+        }
+        void LeaveRow()
+        {
+            int pointer = _rowPointer;
+            _rowPointer = -1;
+            ResetDrag();
+            if (!_swipe.IsDragging && _row.HasPointerCapture(pointer)) _row.ReleasePointer(pointer);   // one still moving the row is let go by it
+        }
+    }
+
+    // The admiral's skill: tapped to pick it, then the ground tapped; or dragged straight onto the ground.
     void WireDrag(VisualElement card, int slot)
     {
         card.RegisterCallback<PointerDownEvent>(e =>
         {
-            if (!_match.TakesCards || _match.DialogueActive || _match.Paused || _pressSlot >= 0) return;
-            bool forming = _match.State == MatchState.Forming;
-            if (Refused(_match.Hand.Get(slot)) && !(forming && _match.Moving))   // a troop picked up goes back to the cards
-            {
-                if (!forming) Toast.Show(_safe, L.Text("hud.poor"));
-                return;
-            }
+            if (!MayPress(slot)) return;
             _pressSlot = slot;
             _pressAt = e.position;
             _dragging = false;
@@ -626,12 +753,13 @@ public partial class CardBattleHUD : MonoBehaviour
         {
             _ghostCard = card;
             _ghost.Clear();
-            var face = SharedFace(card);
+            var face = CardFace.Card(card, _match.Collection, HeldZoom, priced: !_match.Formation);
             face.pickingMode = PickingMode.Ignore;
             _ghost.Add(face);
         }
-        _ghost.style.left = panelPos.x - CardFace.Width * HandZoom * 0.5f;
-        _ghost.style.top = panelPos.y - CardFace.Height * HandZoom * 0.5f;
+        Vector2 at = _safe.WorldToLocal(panelPos);
+        _ghost.style.left = at.x - CardFace.Width * HeldZoom * 0.5f;
+        _ghost.style.top = at.y - CardFace.Height * HeldZoom * 0.5f;
     }
 
     // A troop dragged off the deck is a card again over the HUD, and goes back to the cards when let go there.
@@ -647,13 +775,11 @@ public partial class CardBattleHUD : MonoBehaviour
 
     void BuildGhost()
     {
-
         _ghost = new VisualElement();
         _ghost.pickingMode = PickingMode.Ignore;
         _ghost.style.position = Position.Absolute;
-        _ghost.style.opacity = 0.85f;
         _ghost.style.display = DisplayStyle.None;
-        _root.Add(_ghost);
+        _safe.Add(_ghost);
     }
 
     // Big in the middle before the fight: Ready while it waits, then Go! for a moment once it is on.
@@ -779,14 +905,16 @@ public partial class CardBattleHUD : MonoBehaviour
 
         var world = _match.World;
         UpdateGoldPops(world);
-        _gold.text = _match.Formation ? $"{_match.Carried}/{_match.Capacity}"
-            : Mathf.FloorToInt(Mathf.Max(0f, eco.Gold - _meatInAir)).ToString();
+        _gold.text = Mathf.FloorToInt(Mathf.Max(0f, eco.Gold - _meatInAir)).ToString();
+        bool forming = _match.State == MatchState.Forming;
         if (_fight != null)
         {
-            _fight.style.display = _match.State == MatchState.Forming ? DisplayStyle.Flex : DisplayStyle.None;
+            _fight.EnableInClassList("hud-fight--away", !forming);
             _fight.SetEnabled(_match.CanFight);
-            if (_match.Rounds > 1) _fight.text = L.Text("hud.round", _match.Round + 1);
         }
+        _speed.style.display = _match.State == MatchState.Playing ? DisplayStyle.Flex : DisplayStyle.None;
+        _shade.EnableInClassList("hud-shade--away", _match.Formation && !forming);
+        ShowRound();
         _gold.style.fontSize = _gold.text.Length > 3 ? 36 : 54;
         ShowCountdown();
         if (world != null)
@@ -808,7 +936,9 @@ public partial class CardBattleHUD : MonoBehaviour
             if (_match.Formation && button != _skill)
                 button.style.display = _match.Standing(card) || _match.Fallen(card) ? DisplayStyle.None : DisplayStyle.Flex;
             button.EnableInClassList("hud-poor", Refused(card));
-            button.EnableInClassList("battle-card-selected", i == _match.Selected);
+            bool carried = i == _match.Selected && _match.Dragging;
+            button.EnableInClassList("battle-card-selected", i == _match.Selected && !carried);
+            if (button != _skill) button.style.opacity = carried ? 0.35f : InSight(button);
         }
         DragTroop();
         UpdateStructureTags(world);

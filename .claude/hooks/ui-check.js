@@ -18,6 +18,18 @@ function corners(file, text, bad) {
   }
 }
 
+// A button's size is its Kit.Size (UI_DESIGN, Sizes). These screens set their own from before the rule: owed, to go one by one
+// (ROADMAP, "Port lại UI từ mockup"). Never add to it.
+const OWED = /^\.(card-menu|collection-modes|coin-popup|result-tip|opening-button|gp-action|item-about__|lucky|stage-info__|detail__actions--two|lobby-actions|offer|result-unlock)/;
+function sizes(file, text, bad) {
+  for (const m of text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g))
+    for (const sel of m[1].split(',').map(s => s.trim()))
+      if (/\.btn(--\w[\w-]*|__label)?(:[\w-]+)*$/.test(sel) && !OWED.test(sel) && /(?:^|[;\s])(min-)?(height|width|font-size):/.test(m[2]))
+        bad.push(file + ' ' + sel + ' sets a button\'s own size: use a Kit.Size, or add one to the Kit');
+}
+// Taps that are no button's: the dimmer round a popup, the story's screen, a card with a menu or a drag of its own.
+const TAPS = /\/(Kit|DialogueBox|OpeningSequence|BucketTag|CardFace|CardsPage|ChestPopup|DeckDrag|HomeView\.Lobby|ItemSources|ShipWheel|StageMap)\.cs$/;
+
 function check() {
   const files = [];
   (function walk(dir) {
@@ -50,12 +62,15 @@ function check() {
   for (const [file, text] of files) {
     const at = i => file + ':' + text.slice(0, i).split('\n').length + ' ';
     if (file.endsWith('/HomeView.uxml') && /class="[^"]*\bfull-page\b/.test(text)) bad.push(file + ' a page inside the lobby: make it a FullPage of its own');
-    if (file.endsWith('.uss')) { corners(file, text, bad); continue; }
+    if (file.endsWith('.uss')) { corners(file, text, bad); if (!file.endsWith('/Kit.uss')) sizes(file, text, bad); continue; }
     if (!file.endsWith('.cs')) continue;
+    if (!TAPS.test(file))
+      for (const m of text.matchAll(/RegisterCallback<ClickEvent>\((.*)/g))
+        if (!/target == overlay|StopPropagation\(\)\);/.test(m[1])) bad.push(at(m.index) + 'a tap with no feedback: Kit.Tap(element, action)');
     for (const m of text.matchAll(/\bnew (\w+)\(/g)) {
       const line = text.slice(text.lastIndexOf('\n', m.index) + 1, m.index);
       if (line.includes('//')) continue;
-      if (m[1] === 'PageHeader' && !/\/(HomeView|CardPopup)\.cs$/.test(file))   // CardPopup: opened after a battle, where there is no lobby
+      if (m[1] === 'PageHeader' && !/\/(HomeView|CardPopup|EnergyPopup)\.cs$/.test(file))   // the last two: opened after a battle, where there is no lobby
         bad.push(at(m.index) + 'a second header: the lobby\'s one is handed to the page in front (FullPage.Title, Shown)');
       if (is(m[1], 'BasePopup') || is(m[1], 'UIView')) bad.push(at(m.index) + 'new ' + m[1] + ': open it with UISystem.Show<' + m[1] + '>()');
       if (windows.has(m[1]) && /\b(Add|Insert)\((\w+, *)?(\w+ *= *)?$/.test(line)) bad.push(at(m.index) + m[1] + ' added by hand: UISystem.ShowIn(view, popup)');
