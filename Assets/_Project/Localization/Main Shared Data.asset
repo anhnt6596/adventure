@@ -1988,7 +1988,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1576748555735042
-    m_Key: speaker.shieldsteelcat
+    m_Key: speaker.shieldwoodcat
     m_Metadata:
       m_Items: []
   - m_Id: 1576748555735043
@@ -2013,6 +2013,22 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1802602846171137
     m_Key: fish9.beaten.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846175233
+    m_Key: guide.gift.leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846179329
+    m_Key: guide.gift.menu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846183425
+    m_Key: guide.gift.achievements
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846187521
+    m_Key: guide.gift.claim
     m_Metadata:
       m_Items: []
   - m_Id: 1768836350119939

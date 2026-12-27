@@ -42,9 +42,9 @@ Luật trong trận. Vì sao luật như vậy: [GAME.md](GAME.md). Các con s�
 
 - Mỗi loại quân có đánh thường, một kĩ năng và một nội tại. Kĩ năng hoặc nội tại có thể trống.
 - **Tốc đánh** là số đòn đánh thường trong một giây. Tốc đánh thay đổi được giữa trận; khi đổi thì động tác và lúc đòn trúng nhanh chậm theo.
-- Kĩ năng dùng **mana**. Đánh trúng được mana, có loại mất máu cũng được mana. Mana khi mất máu tính theo phần máu mất trên cả cây máu, không theo số đòn, nên đòn rả rích không làm đầy nhanh hơn; mỗi đòn có mức tối đa. Đầy thì tung kĩ năng ngay, chỉ chờ nốt động tác đang dở, không chờ tới nhịp đánh kế tiếp. Kĩ năng nào không cần đánh trúng ai (ăn bánh, to lên, dựng khiên) thì đang đi cũng tung luôn, chưa có địch ở gần cũng được, miễn trận còn địch; kĩ năng cần tầm thì đợi địch vào tầm. Đầy mana là tính như đã dùng kĩ năng, mana về 0 ngay, kể cả con còn chờ đòn kế tiếp (Cún Phang Xương) hay chờ bị đánh (Mèo Thoát Xác). Mana nhận thêm trong lúc đó, và phần thừa của lần nhận làm đầy cây, được để dành, dùng xong kĩ năng mới cộng vào và hiện lên.
+- Kĩ năng dùng **mana**. Đánh trúng được mana, có loại mất máu cũng được mana. Mana khi mất máu tính theo phần máu mất trên cả cây máu, không theo số đòn, nên đòn rả rích không làm đầy nhanh hơn; mỗi đòn có mức tối đa. Đầy thì tung kĩ năng ngay, chỉ chờ nốt động tác đang dở, không chờ tới nhịp đánh kế tiếp. Kĩ năng nào không cần đánh trúng ai (ăn bánh, to lên, dựng khiên) thì đang đi cũng tung luôn, chưa có địch ở gần cũng được, miễn trận còn địch; kĩ năng cần tầm thì đợi địch vào tầm. Đầy mana là tính như đã dùng kĩ năng, mana về 0 ngay, kể cả con còn chờ đòn kế tiếp (Cún Phang Xương) hay chờ bị đánh (Mèo Áo Đen). Mana nhận thêm trong lúc đó, và phần thừa của lần nhận làm đầy cây, được để dành, dùng xong kĩ năng mới cộng vào và hiện lên.
 - Mỗi đòn đánh thường trúng được **10 mana**, con nào cũng vậy. Mất hết cả cây máu thì **Đấu sĩ** được **70 mana**, **Đỡ đòn** được **100**, mất ít thì được theo phần; **Xạ thủ, Pháp sư** không được mana khi mất máu. Đây là số quy ước cho con mới, con nào cần thì đặt mức riêng. Bác Sĩ Cục tính là Đỡ đòn; Bang chủ và lãnh chúa Mun tính là Đấu sĩ.
-- **Chí mạng**: con nào cũng có thể có. Đòn đánh thường trúng tỉ lệ thì đau hơn; kĩ năng không chí mạng. Đòn chí mạng nào cũng lóe sáng và tóe tia vàng ở chỗ trúng; đạn chí mạng to hơn và kéo vệt vàng.
+- **Chí mạng**: con nào cũng có thể có. Đòn đánh thường trúng tỉ lệ thì đau hơn; kĩ năng không chí mạng, trừ phát bắn xuyên của Cún Bắn Nỏ và Mèo Nỏ. Đòn chí mạng nào cũng lóe sáng và tóe tia vàng ở chỗ trúng; đạn chí mạng to hơn và kéo vệt vàng.
 - Chưa mở khóa kĩ năng thì không hiện thanh mana.
 - Kĩ năng và nội tại chỉ mở khi quân lên màu **Xanh lá**. Luật này cho mọi con, cả hai phe. Chưa tới Xanh lá thì chỉ có đánh thường. Có kĩ năng, nội tại mở muộn hơn, ở màu ghi riêng cho con đó.
 - Quân mèo cũng có kĩ năng, theo cùng luật mana. Mèo Liều và Mèo Bóng Bay không có kĩ năng.
@@ -58,13 +58,13 @@ Luật trong trận. Vì sao luật như vậy: [GAME.md](GAME.md). Các con s�
 ### Cún Liệng Xương
 
 - Xạ thủ. Đánh thường: ném xương từ xa.
-- Kĩ năng: ném một cú đau hơn, xương nảy tiếp vào đầu tối đa 2 con khác, mỗi lần chọn con gần nhất chưa trúng, xa mấy cũng tới, con sau chịu ít hơn con trước 20%. Không còn con nào khác thì xương nảy xuống đất trống.
+- Kĩ năng: ném một cú đau hơn, xương nảy tiếp vào đầu tối đa 2 con khác, mỗi lần chọn con gần nhất chưa trúng, xa mấy cũng tới, con sau chịu ít hơn con trước 20%. Từ Xanh dương nảy thêm 1 con nữa. Không còn con nào khác thì xương nảy xuống đất trống.
 
 ### Cún Bắn Nỏ
 
 - Xạ thủ. Đánh thường: bắn nỏ từ rất xa, chậm mà đau.
 - Nội tại: đòn đánh thường có tỉ lệ **chí mạng**.
-- Kĩ năng: trống.
+- Kĩ năng (Xanh dương): bắn một phát mạnh hơn, có thể chí mạng. Mũi tên như bắn thường nhưng kéo vệt dài và bay xuyên qua địch tới hết sân; cứ trúng một con thì con sau chịu ít đi 30%, giảm tới 60% thì không giảm nữa.
 
 ## Tài nguyên trong trận
 
@@ -132,9 +132,9 @@ Quân mình:
 | **Cún Pháo Vồng** | Bắn xa nhất, sát thương to, lan quanh chỗ đạn rơi, bắn chậm. Có địch lại gần trong 3 ô thì ôm đầu trốn, không bắn nữa cho tới khi hết địch ở gần | |
 | **Độc Cô Cầu Bại** | Di chuyển nhanh, đánh nhanh, sát thương to, máu ít | |
 | **Cún Thạch** | Đỡ đòn. Kĩ năng: nhún nhảy lên rồi dập cả thân xuống, gây sát thương quanh chỗ dập. Chết thì nổ, văng ra 2 con nhỏ. Con nhỏ chết là hết, không tách nữa; con nhỏ không có kĩ năng, nhìn là biết không tách thêm được | |
-| **Chó bác sĩ cục** | Kĩ năng: tự tiêm vào tay, tăng kích cỡ, máu tối đa và sát thương trong một thời gian. Máu tối đa tăng bao nhiêu thì máu hiện tại tăng thêm bấy nhiêu; hết thời gian, máu hiện tại không bị giảm | |
-| **Chó đầu bếp** | Hai tay hai dao. Kĩ năng: chém liên tiếp, văng đồ ăn ra vài chỗ quanh đó, ưu tiên chỗ có đồng minh; đồ ăn rơi trúng đồng minh nào thì hồi máu cho con đó. Trong lúc đó đầu bếp cũng tự hồi máu | |
-| **Cún Ăn Vặt** | Đỡ đòn cơ bản, máu nhiều, đánh nhẹ và chậm. Tay phải ôm gói bánh trước bụng, tay trái đấm. Kĩ năng: đầy mana là đứng lại ăn ngay, không đợi tới gần địch; dốc gói bánh vào mồm, diễn hơi chậm nhưng hồi rất nhiều máu, máu lên dần suốt lúc ăn; đòn đánh thường ngay sau đó chắc chắn chí mạng | |
+| **Chó bác sĩ cục** | Kĩ năng: tự tiêm vào tay, tăng kích cỡ, máu tối đa và sát thương trong một thời gian. Máu tối đa tăng bao nhiêu thì máu hiện tại tăng thêm bấy nhiêu; hết thời gian, máu hiện tại không bị giảm. Từ Xanh dương, lúc to thêm 20 giáp và 10 kháng phép | |
+| **Chó đầu bếp** | Hai tay hai dao. Kĩ năng: chém liên tiếp và tự hồi máu. Từ Xanh dương, trong lúc đó còn văng 5 miếng đồ ăn ra xung quanh, nằm lại trên đất 4 giây; đồng minh đang mất máu nào bị bay trúng hoặc đi vào thì ăn, hồi 25% máu đã mất | |
+| **Cún Ăn Vặt** | Đỡ đòn cơ bản, máu nhiều, đánh nhẹ và chậm. Tay phải ôm gói bánh trước bụng, tay trái đấm. Kĩ năng: đầy mana là đứng lại ăn ngay, không đợi tới gần địch; dốc gói bánh vào mồm, diễn hơi chậm nhưng hồi rất nhiều máu, máu lên dần suốt lúc ăn; đòn đánh thường ngay sau đó chắc chắn chí mạng. Từ Xanh dương, đang ăn thì chịu ít hơn 50% sát thương | |
 | **Cún Thùng Gỗ** | Đỡ đòn, đánh tầm gần. Nhút nhát, vào trận là trốn kín trong thùng, thò ống tre qua lỗ thùng thổi phi tiêu; chỉ lúc dàn trận và trên trang thẻ mới đội nắp ngó ra. Đi thì thò chân qua đáy thùng. Xanh lá: thùng cho thêm giáp. Máu xuống dưới một nửa thì vỡ thùng, mất phần giáp đó tới hết hiệp, có hồi máu cũng không có lại thùng; con chó bên trong vẫn thổi tiếp. Xanh dương: phi tiêu có độc, mất thùng rồi vẫn có | |
 | **Lão Chân Gỗ** | Thủy thủ già chân gỗ, vác mỏ neo. Càng gần chết càng dữ. Không có kĩ năng, chỉ có nội tại: Xanh lá có chí mạng; Xanh dương mất càng nhiều máu đánh càng nhanh, máu dưới một nửa thì thở dốc, phì khói; Tím bị hạ thì gục xuống một lúc rồi đứng dậy với một phần máu, mỗi hiệp một lần. Lúc đang gục không ai đánh được nó | |
 | **Chó thợ gặt** | Một lưỡi hái dài, đánh lan phía trước. Kĩ năng: xoáy lưỡi hái nhiều vòng, chém mọi địch xung quanh | |
@@ -145,13 +145,13 @@ Quân địch:
 
 | Quân | Đặc điểm |
 | --- | --- |
-| **Mèo Khiên Gỗ** | Bản yếu của Mèo Khiên Thép |
-| **Mèo Khiên Thép** | Đỡ đòn: máu trâu, đánh yếu. Nội tại (Xanh lá): thêm giáp. Kĩ năng (Xanh dương): chống khiên. Trong một lúc nó không di chuyển, trước mặt có một tấm khiên vô hình, là bản phóng to của khiên nó cầm. Đòn của quân địch từ phía bên kia đánh qua khiên bị giảm một phần sát thương, che cho cả đồng đội đứng sau |
-| **Mèo Thoát Xác** (sát thủ) | Chạy nhanh. Vào trận còn thiếu 30 mana nữa là đầy, nhưng cây mana dài hơn con khác. Kĩ năng: đầy mana là sẵn sàng nhảy, đòn kế tiếp trúng nó chỉ gây 1 sát thương; nó biến trong một đám khói rồi lao vụt sang chỗ mới, để lại vệt khói dọc đường, về phía kẻ vừa đánh nó, không quá một khoảng cách tối đa. Chỗ cũ để lại một hình nộm rơm đứng yên tại chỗ, máu bằng một phần máu của con mèo; ai đang nhắm con mèo thì chuyển sang nhắm hình nộm |
+| **Mèo Khiên Thép** | Bản mạnh của Mèo Khiên Gỗ |
+| **Mèo Khiên Gỗ** | Đỡ đòn: máu trâu, đánh yếu. Nội tại (Xanh lá): thêm giáp. Kĩ năng (Xanh dương): chống khiên. Trong một lúc nó đứng yên, không di chuyển và không đánh thường, trước mặt hiện một tấm khiên ảo trong suốt, là bản phóng to của khiên nó cầm, rộng đúng bằng chỗ nó che. Đòn của quân địch từ phía bên kia đánh qua khiên bị giảm một phần sát thương, che cho cả đồng đội đứng sau |
+| **Mèo Áo Đen** (sát thủ) | Chạy nhanh. Vào trận còn thiếu 30 mana nữa là đầy, nhưng cây mana dài hơn con khác. Kĩ năng: đầy mana là sẵn sàng nhảy, đòn kế tiếp trúng nó chỉ gây 1 sát thương; nó biến trong một đám khói rồi lao vụt sang chỗ mới, để lại vệt khói dọc đường, về phía kẻ vừa đánh nó, không quá một khoảng cách tối đa. Chỗ cũ để lại một hình nộm rơm đứng yên tại chỗ, máu bằng 45% máu tối đa của con mèo; ai đang nhắm con mèo thì chuyển sang nhắm hình nộm. Nội tại (Xanh dương): trận ban đêm thì sát thương +25%. Nội tại (Tím): kẻ địch cứ mất 1% máu thì đánh vào đau thêm 1%, không giới hạn |
 | **Mèo Liều** | Lính đảo đầu, không có kĩ năng |
 | **Mèo Gậy** | Cận chiến. Kĩ năng: đập một phát nặng hơn trúng cả hàng trước mặt, như Cún Phang Xương. Nội tại (Xanh dương): trận ban đêm thì tốc đánh +25% |
-| **Mèo Xiêm** | Phóng lao xương cá từ xa. Kĩ năng: xương to lên ngay lúc lấy đà, ném một phát mạnh hơn vào kẻ địch, xuyên qua và trúng cả những con phía sau. Tự ném lệch một chút nếu nhờ vậy xuyên thêm được địch, vẫn phải trúng con đang nhắm |
-| **Mèo Nỏ** | Bắn nỏ từ rất xa. Nội tại chí mạng, như Cún Bắn Nỏ |
+| **Mèo Xiêm** | Phóng lao xương cá từ xa. Kĩ năng: xương to lên ngay lúc lấy đà, ném một phát mạnh hơn vào kẻ địch, xuyên qua và trúng cả những con phía sau. Tự ném lệch một chút nếu nhờ vậy xuyên thêm được địch, vẫn phải trúng con đang nhắm. Nội tại (Xanh dương): tốc đánh +15% |
+| **Mèo Nỏ** | Bắn nỏ từ rất xa. Nội tại chí mạng và kĩ năng bắn xuyên (Xanh dương), như Cún Bắn Nỏ |
 | **Mèo Săn Cá Voi** | Vào trận là đầy mana. Kĩ năng: bắn một móc sắt vào kẻ địch gần nhất, kéo nó về ô ngay trước mặt mình. Trong lúc bị kéo, con đó bất động. Đủ mana mới thấy móc nằm trong nòng súng, chưa đủ thì nòng trống |
 | **Mèo bom** | Chết thì nổ |
 | **Mèo bóng bay** | Bay, ném xương cá từ xa, không có kĩ năng |

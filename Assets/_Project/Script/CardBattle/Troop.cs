@@ -129,8 +129,8 @@ public class Troop : Unit, IDealsDamage, IDefended
         }
     }
     public DamageKind DamageKind => _stats != null ? _stats.damageKind : DamageKind.Physical;
-    public float Armor => _stats != null ? _stats.armor + _stats.passiveArmor : 0f;
-    public float MagicResist => _stats != null ? _stats.magicResist : 0f;
+    public float Armor => _stats != null ? _stats.armor + _stats.passiveArmor + (_grown > 0f ? _stats.skill.grownArmor : 0f) : 0f;
+    public float MagicResist => _stats != null ? _stats.magicResist + (_grown > 0f ? _stats.skill.grownMagicResist : 0f) : 0f;
 
     public BlockFigure Figure => _figure;
     public TroopStats Stats => _stats;
@@ -253,7 +253,11 @@ public class Troop : Unit, IDealsDamage, IDefended
             troop._self.Damaged += _ => troop.GainMana(Mathf.Min(world.HurtManaCap, troop._manaRate.perLife * lost / troop._self.MaxHp));
             troop.GainMana(stats.skill.startMana + stats.startManaUp);
         }
-        if (world != null && stats.hourSpeed > 0f && world.Hour == stats.hour) troop.AttackSpeed = troop._usualSpeed = 1f + stats.hourSpeed;
+        if (world != null && (stats.hour == BattleHour.Always || world.Hour == stats.hour))
+        {
+            if (stats.hourSpeed > 0f) troop.AttackSpeed = troop._usualSpeed = 1f + stats.hourSpeed;
+            troop._attack.Power = troop._usualPower = 1f + stats.hourDamage;
+        }
         if (stats.frenzy > 0f) troop._self.HealthChanged += troop.Rage;
         troop._self.Spared = source => troop.DiesLanding(source) || stats.revive > 0f && troop.Drop();
         troop._self.Died += _ => Destroy(go);
@@ -281,8 +285,8 @@ public class Troop : Unit, IDealsDamage, IDefended
         if (OwnMove || Plants || Palms) return;
         _readied = true;
         _mana = 0f;
-        if (_stats.skill.kind != SkillKind.SlipAway) _attack.Empower(_stats.skill.windup, _stats.skill.kind == SkillKind.Bounce ? BouncingThrow : HeavyBlow);
-        if (_stats.skill.kind != SkillKind.Bounce && _figure != null) _figure.Primed = true;
+        if (_stats.skill.kind != SkillKind.SlipAway) _attack.Empower(_stats.skill.windup, _stats.skill.kind switch { SkillKind.Bounce => BouncingThrow, SkillKind.PierceShot => PierceShot, _ => HeavyBlow });
+        if (_stats.skill.kind is not (SkillKind.Bounce or SkillKind.PierceShot) && _figure != null) _figure.Primed = true;
     }
 
     // Its skill is over: what it gained meanwhile is added.
@@ -301,7 +305,7 @@ public class Troop : Unit, IDealsDamage, IDefended
 
     // The more health it has lost, the faster it strikes.
     const float DesperateBelow = 0.5f;   // share of its health left from which it shows
-    float _usualSpeed = 1f;   // unhurt: more at the hour its passive is for
+    float _usualSpeed = 1f, _usualPower = 1f;   // unhurt: more at the hour its passive is for
     void Rage()
     {
         float left = Mathf.Clamp01(_self.Hp / _self.MaxHp);
@@ -341,8 +345,8 @@ public class Troop : Unit, IDealsDamage, IDefended
 
     public void FillMana() => GainMana(HasSkill ? _stats.skill.mana - _mana : 0f);
 
-    // Its shield driven into the ground toward its foe: until it is taken up again it does not leave the spot, though it
-    // still strikes whoever comes in reach, and the wall stands ahead of it (Bulwark).
+    // Its shield driven into the ground toward its foe: until it is taken up again it neither leaves the spot nor strikes, and
+    // the wall stands ahead of it (Bulwark).
     Bulwark _wall;
     float _planted;   // seconds left
     bool Plants => HasSkill && _stats.skill.kind == SkillKind.Bulwark;
@@ -428,7 +432,7 @@ public class Troop : Unit, IDealsDamage, IDefended
         _skilling = true;
         var skill = _stats.skill;
         float beside = skill.reach > 0f ? skill.reach * BattleWorld.Tile : float.MaxValue, does = AttackPower * skill.damage;
-        int left = skill.bounces, team = Team;
+        int left = skill.bounces + skill.moreBounces, team = Team;
         Vector3 from = transform.position;
         var struck = new List<IDamageable>();
         _figure.ThrowSize = BounceSize;
@@ -446,6 +450,17 @@ public class Troop : Unit, IDealsDamage, IDefended
             return new ThrownProp.Hop(new Vector3(at.x, 0.05f, at.z) + Quaternion.Euler(0f, turn, 0f) * back * (hit.HitRadius + BounceAside));
         });
         _figure.ThrowSize = 1f;
+        return true;
+    }
+
+    // The harder shot, through its target and on.
+    bool PierceShot(IDamageable target)
+    {
+        if (target == null && (target = Nearby()) == null) return false;
+        _readied = false;
+        _skilling = true;
+        var skill = _stats.skill;
+        _figure.PierceShot(target, PierceLong, _stats.timing.projectileSpeed, _attack.Special(skill.damage), Team, this, skill.pierceLoss, skill.pierceLossMost);
         return true;
     }
 
@@ -505,7 +520,6 @@ public class Troop : Unit, IDealsDamage, IDefended
     {
         _mana = 0f;
         _skilling = true;
-        _fed.Clear();
         _swept.Clear();
         _aiming = _stats.skill.kind is SkillKind.Pierce or SkillKind.Swallow;
         _figure.Cast(_stats.skill.kind switch
@@ -752,10 +766,8 @@ public class Troop : Unit, IDealsDamage, IDefended
         _locked = _onBuilding = false;
     }
 
-    // Food: thrown to the friends in reach who need it most, one bite each, and what is left over anywhere round about.
-    // Whoever stands where a bite falls has it.
-    const float FoodSize = 0.2f, BiteReach = 0.35f;
-    readonly List<Troop> _fed = new List<Troop>();
+    // Food: thrown all round about. The first hurt friend it hits on its way, or who comes to where it lies, has it.
+    const float FoodSize = 0.2f, BiteReach = 0.2f;
 
     void Serve(int beat, int beats)
     {
@@ -764,48 +776,45 @@ public class Troop : Unit, IDealsDamage, IDefended
         if (foe != null) Harm.Deal(foe, AttackPower * skill.damage, this);
         _self.Heal(AttackPower * skill.selfHeal / beats);
         if (beat % 3 == 0) HitSpark.Healed(transform.position, Height);
-        for (int i = beat * skill.food / beats; i < (beat + 1) * skill.food / beats; i++)
+        int food = skill.food + skill.moreFood;
+        if (beat == 0) _foodTurn = Random.Range(0f, 360f);
+        for (int i = beat * food / beats; i < (beat + 1) * food / beats; i++)
         {
-            float heal = AttackPower * skill.heal;
+            float heal = AttackPower * skill.heal, lost = skill.healLost;
             int team = Team;
-            ThrownFood.Toss(transform.position + Vector3.up * (Height * 0.8f), FoodSpot(skill.reach * BattleWorld.Tile), FoodSize,
-                at => Feed(at, heal, team, this));
+            ThrownFood.Toss(transform.position + Vector3.up * (Height * 0.8f), FoodSpot(_foodTurn + 360f * i / food, 360f / food, skill.reach * BattleWorld.Tile), FoodSize,
+                at => Feed(at, heal, lost, team, this));
         }
     }
+    float _foodTurn;   // where the first bite goes: the rest evenly round from there
 
-    Vector3 FoodSpot(float reach)
+    // Somewhere about that way, on the field if it can be.
+    Vector3 FoodSpot(float turn, float apart, float reach)
     {
-        Troop hungriest = null;
-        float least = float.MaxValue;
-        foreach (var t in All)
+        Vector3 at = transform.position;
+        for (int i = 0; i < 8; i++)
         {
-            if (t == null || t == this || t.Team != Team || !t._self.IsAlive || _fed.Contains(t)) continue;
-            float share = t._self.Hp / t._self.MaxHp;
-            if (share >= least || (t.transform.position - transform.position).sqrMagnitude > reach * reach) continue;
-            (hungriest, least) = (t, share);
+            at = transform.position + Quaternion.Euler(0f, turn + Random.Range(-0.4f, 0.4f) * apart, 0f) * Vector3.forward * (reach * Random.Range(0.3f, 0.8f));
+            if (_world.Field == null || _world.Field.Contains(at)) return at;
+            if (i == 3) apart = 900f;   // that way is off the field: any other
         }
-        if (hungriest != null)
-        {
-            _fed.Add(hungriest);
-            return hungriest.PositionIn(ThrownFood.Flight);
-        }
-        return transform.position + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * (reach * Random.Range(0.4f, 0.9f));
+        return transform.position;
     }
 
-    static bool Feed(Vector3 at, float heal, int team, Troop cook)
+    static bool Feed(Vector3 at, float heal, float lost, int team, Troop cook)
     {
-        bool eaten = false;
         foreach (var t in All)
         {
-            if (t == null || t == cook || t.Team != team || !t._self.IsAlive) continue;
+            if (t == null || t == cook || t.Team != team || !t._self.IsAlive || t._self.Hp >= t._self.MaxHp) continue;
             Vector3 off = t.transform.position - at;
+            if (-off.y > t.Height) continue;   // still over its head
             off.y = 0f;
             if (off.magnitude > BiteReach + t.BodyRadius) continue;
-            t._self.Heal(heal);
+            t._self.Heal(heal + lost * (t._self.MaxHp - t._self.Hp));
             HitSpark.Healed(t.transform.position, t.Height);
-            eaten = true;
+            return true;
         }
-        return eaten;
+        return false;
     }
 
     // Grown for a while: more health, the extra given to it at once, harder blows and a bigger body. When it wears off it
@@ -828,7 +837,7 @@ public class Troop : Unit, IDealsDamage, IDefended
     void Resize(float size, float health, float power)
     {
         _maxHp.BaseValue = _stats.hp * health;
-        _attack.Power = power;
+        _attack.Power = _usualPower * power;
         _self.SetHitRadius(_stats.bodyRadius * size);
         BodyRadius = _stats.bodyRadius * size;
     }
@@ -850,7 +859,8 @@ public class Troop : Unit, IDealsDamage, IDefended
     public float Fade { set { if (_figure != null) _figure.Fade = value; } }
 
     // How much of a blow it takes, before its defences.
-    public float HurtShare => Frozen ? 1f + _frozenHurt : 1f;
+    public float HurtShare => (Frozen ? 1f + _frozenHurt : 1f) * (Eating ? 1f - _stats.skill.mealGuard : 1f);
+    bool Eating => HasSkill && _stats.skill.kind == SkillKind.Meal && InSkill;
 
     void Thaw(float dt)
     {
@@ -947,6 +957,11 @@ public class Troop : Unit, IDealsDamage, IDefended
         }
 
         if (SkillAtOnce()) return;
+        if (Planted)
+        {
+            _attack.Tick(null, false, dt);
+            return;
+        }
 
         // Until its first blow the troop keeps choosing again, flyers it can reach first, then the nearest, out of
         // what it sees and whatever hit it from beyond its sight. Once it strikes a troop, it keeps that troop to the
@@ -967,9 +982,9 @@ public class Troop : Unit, IDealsDamage, IDefended
 
         if (_target != null)
         {
-            bool inReach = _perched || Planted ? InReach(_target) : Close(_target, dt);
+            bool inReach = _perched ? InReach(_target) : Close(_target, dt);
 
-            if (inReach && !Planted) AimAt(_target);
+            if (inReach) AimAt(_target);
             if (inReach && SkillReady)
             {
                 UseSkill();
@@ -984,7 +999,7 @@ public class Troop : Unit, IDealsDamage, IDefended
             return;
         }
         _attack.Tick(null, false, dt);
-        if (_perched || Planted) return;   // a defender stays on its hut
+        if (_perched) return;   // a defender stays on its hut
 
         if (_role == TroopRole.Offensive)
         {

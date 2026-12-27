@@ -33,7 +33,7 @@ Mỗi bước 4 món. Món được lặp, ở bậc nào cũng được, cả h
 |---|---|
 | Đỡ đòn | máu, giáp, máu + giáp; ít sát thương, không tốc đánh |
 | Cận chiến | cân bằng máu và sát thương, thêm giáp |
-| Bắn xa, sát thủ | sát thương, tốc đánh; một món thủ mỗi bước hoặc cách bước |
+| Bắn xa, sát thủ | sát thương, tốc đánh; thỉnh thoảng có một món thủ, hai ba màu mới có một món cũng được |
 | Phép | sát thương, máu + sát thương; tốc đánh chỉ có từ món sát thương + tốc đánh |
 | Sống nhờ kĩ năng | mana nhận ở mọi bước |
 | Không có kĩ năng | không bao giờ có món mana nhận |

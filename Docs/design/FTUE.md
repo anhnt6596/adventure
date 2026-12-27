@@ -88,9 +88,9 @@ Tàu đã có người chỉ huy. Khi hoa tiêu hỏi “Đô đốc ơi, giờ 
 
 Địch và truyện từng màn: [LEVELS.md](LEVELS.md#chapter-1-bến-cá).
 
-- Màn 7 giới thiệu trận hai hiệp ([BATTLE.md](BATTLE.md#dàn-trận)), ra mắt **Mèo Khiên Thép** ở hiệp hai, một con đứng trước che cho nỏ.
-- Màn 8 có hai Mèo Khiên Thép, đánh thường rất lâu mới hạ được.
-- Từ màn 7 trở đi, trận nào cũng đánh hai hiệp.
+- Màn 7 giới thiệu trận hai hiệp ([BATTLE.md](BATTLE.md#dàn-trận)), ra mắt **Mèo Khiên Gỗ** ở hiệp hai, một con đứng trước che cho nỏ.
+- Màn 8 có hai Mèo Khiên Gỗ, đánh thường rất lâu mới hạ được.
+- Từ màn 7 trở đi, trận nào cũng đánh hai hiệp, màn 9 thêm hiệp sếp.
 
 ## Trigger
 
@@ -99,6 +99,12 @@ Những thứ xảy ra khi đạt điều kiện.
 ### Lần đầu mang quân tay dài vào trận
 
 - Hiện tutorial kéo quân tay dài thả lên chòi để thành quân thủ thành (luật: [BATTLE.md](BATTLE.md#quân-thủ-thành-trên-chòi)).
+
+### Lên cấp 5: nhận thẻ Cún Bắn Nỏ
+
+- Lên cấp 5 trong trận thì màn hình thắng hướng dẫn bấm **Trở về**; lên cấp ở đảo thì hướng dẫn luôn.
+- Trên đảo, hướng dẫn mở menu, vào Thành tựu, bấm **Nhận** ở mốc cấp 5, rồi vào chỗ thẻ bài bấm **Mở khóa** trên thẻ Cún Bắn Nỏ.
+- Chúc mừng xong, hướng dẫn bấm quay lại, rồi bấm **Đánh**. Đã có Cún Bắn Nỏ từ trước thì bỏ qua.
 
 ### Lần đầu sở hữu nhiều thẻ hơn số ô deck
 

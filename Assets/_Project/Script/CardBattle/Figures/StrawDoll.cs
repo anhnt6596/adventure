@@ -1,21 +1,25 @@
 using System;
 using UnityEngine;
 
-// The straw double a cat leaves standing in its place (MaskCat). It only stands there, shaking and shedding straw as it is hit.
+// The straw double a cat leaves standing in its place (BlackCat). It only stands there, shaking and shedding straw as it is hit.
 sealed class StrawDoll
 {
     static readonly Color Straw = new Color(0.89f, 0.42f, 0.025f), Dark = new Color(0.39f, 0.13f, 0.012f), Rope = new Color(0.73f, 0.025f, 0.016f), Ink = new Color(0.02f, 0.018f, 0.02f);
     const float Shakes = 0.5f, Tips = 0.35f, Lies = 0.5f, Fades = 0.4f;
+    const float Fine = 0.055f;
     float _hit = Shakes;
     bool _fell;
     BlockFigure _figure;
 
     public static void Build(BlockFigure f) => new StrawDoll().Lay(f);
 
-    // Its boxes, at one body height: where, how big, what colour, turned by.
-    internal static void Boxes(Action<Vector3, Vector3, Color, float> box)
+    // Its boxes, at one body height: where, how big, what colour, turned by. plain: without what is too fine to be seen on a small one.
+    internal static void Boxes(Action<Vector3, Vector3, Color, float> box, bool plain = false)
     {
-        void Box(float x, float y, float z, float w, float h, float d, Color c, float rz = 0f) => box(new Vector3(x, y, z), new Vector3(w, h, d), c, rz);
+        void Box(float x, float y, float z, float w, float h, float d, Color c, float rz = 0f)
+        {
+            if (!plain || Mathf.Min(h, d) >= Fine) box(new Vector3(x, y, z), new Vector3(w, h, d), c, rz);
+        }
         Box(0f, 0.3f, 0f, 0.28f, 0.5f, 0.2f, Straw);
         Box(0f, 0.3f, 0f, 0.3f, 0.05f, 0.22f, Rope);
         Box(0f, 0.45f, 0f, 0.66f, 0.11f, 0.11f, Straw);

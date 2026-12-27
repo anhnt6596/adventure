@@ -2331,7 +2331,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1576748555735042
-    m_Localized: "M\xE8o Khi\xEAn Th\xE9p"
+    m_Localized: "M\xE8o Khi\xEAn G\u1ED7"
     m_Metadata:
       m_Items: []
   - m_Id: 1576748555735043
@@ -2544,6 +2544,22 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1802602846171137
     m_Localized: "T\u1ED1i \u0111\u00E1nh th\u00EAm v\u00E0i hi\u1EC7p n\u1EEFa ta m\u1EDBi ph\u1EE5c. Ta alo g\u1ECDi th\u00EAm anh em v\u1EC1 r\u1ED3i!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846175233
+    m_Localized: "C\u00F3 qu\u00E0 l\u00EAn c\u1EA5p l\u00E0 th\u1EBB m\u1EDBi! B\u1EA5m Tr\u1EDF v\u1EC1"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846179329
+    m_Localized: "C\u00F3 qu\u00E0 l\u00EAn c\u1EA5p l\u00E0 th\u1EBB m\u1EDBi! M\u1EDF menu n\u00E0o!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846183425
+    m_Localized: "V\u00E0o ch\u1ED7 Th\u00E0nh t\u1EF1u n\u00E0o!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846187521
+    m_Localized: "B\u1EA5m Nh\u1EADn"
     m_Metadata:
       m_Items: []
   - m_Id: 1802602846158849

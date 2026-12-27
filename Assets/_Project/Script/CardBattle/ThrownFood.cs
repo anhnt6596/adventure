@@ -1,12 +1,11 @@
 using System;
 using UnityEngine;
 
-// A bite of food tossed through the air to a spot on the ground (the chef's skill). Down there, it is asked whether anyone
-// got it: then it is gone at once, else it lies a moment and shrinks away. It then rests for the next one thrown.
+// A bite of food tossed through the air to a spot on the ground (the chef's skill), where it lies a while and shrinks away. All
+// that time it is asked whether anyone got it: then it is gone at once. It then rests for the next one thrown.
 public class ThrownFood : MonoBehaviour
 {
-    public const float Flight = 0.55f;
-    const float High = 0.9f, Spin = 540f, Lies = 0.6f, Shrinks = 0.25f;
+    const float Flight = 0.55f, High = 0.9f, Spin = 540f, Lies = 4f, Shrinks = 0.25f;
 
     static readonly Color Rice = new Color(0.97f, 0.96f, 0.92f), Seaweed = new Color(0.04f, 0.1f, 0.05f);
     static readonly Color Crust = new Color(0.8f, 0.42f, 0.12f), Crumb = new Color(1f, 0.8f, 0.45f), Sausage = new Color(0.72f, 0.14f, 0.06f);
@@ -38,11 +37,11 @@ public class ThrownFood : MonoBehaviour
     Vector3 _from, _to;
     float _age, _size;
     bool _down;
-    Func<Vector3, bool> _landed;
+    Func<Vector3, bool> _eaten;
 
     static void Box(Transform on, Vector3 at, Vector3 size, Color color) => BlockFigure.Cube(on, at, size, color, solo: true);
 
-    public static void Toss(Vector3 from, Vector3 to, float size, Func<Vector3, bool> landed)
+    public static void Toss(Vector3 from, Vector3 to, float size, Func<Vector3, bool> eaten)
     {
         var dish = Dishes[UnityEngine.Random.Range(0, Dishes.Length)];
         var food = Pool.Take(out bool fresh, dish);
@@ -51,7 +50,7 @@ public class ThrownFood : MonoBehaviour
         food._from = from;
         food._to = new Vector3(to.x, size * 0.3f, to.z);
         food._size = size;
-        food._landed = landed;
+        food._eaten = eaten;
         food._age = 0f;
         food._down = false;
         food.transform.SetPositionAndRotation(from, Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f));
@@ -66,13 +65,14 @@ public class ThrownFood : MonoBehaviour
             float k = Mathf.Clamp01(_age / Flight);
             transform.position = Vector3.Lerp(_from, _to, k) + Vector3.up * (4f * k * (1f - k) * High);
             transform.Rotate(Spin * Time.deltaTime, 0f, 0f, Space.Self);
+            if (_eaten(transform.position)) { Rest(); return; }
             if (k < 1f) return;
             _down = true;
             _age = 0f;
             transform.rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
-            if (_landed(_to)) Rest();
             return;
         }
+        if (_eaten(_to)) { Rest(); return; }
         float gone = (_age - Lies) / Shrinks;
         if (gone >= 1f) Rest();
         else if (gone > 0f) transform.localScale = Vector3.one * (_size * (1f - gone));
@@ -80,7 +80,7 @@ public class ThrownFood : MonoBehaviour
 
     void Rest()
     {
-        _landed = null;
+        _eaten = null;
         Pool.Rest(this, _dish);
     }
 }

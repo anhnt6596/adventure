@@ -190,7 +190,7 @@ public partial class HomeView : UIView
     bool _guideWaits;
 
     // Once the level-up popup is out of the way and no other guide is running: back from the intro, the guide to
-    // the free chest that gives the first new card, then the one into Level 1; after it, the one to unlocking a card, and the one to its items.
+    // the free chest that gives the first new card, then the one into Level 1; after it, the one to unlocking a card, the one to its items, and the one to a card a player level gives.
     void StartTutorial()
     {
         _guideWaits = FrontPage is StageMap;   // until the player is done with the map
@@ -212,6 +212,8 @@ public partial class HomeView : UIView
             _tutorial = new UnlockCardTutorial(this, _cards, ready);
         else if (OutfitCardTutorial.Due(_cards, _config) is CardDef bare)
             _tutorial = new OutfitCardTutorial(this, _cards, bare);
+        else if (GiftCardTutorial.Due(_cards, _config) is { } gift)
+            _tutorial = new GiftCardTutorial(this, _cards, gift);
         if (_tutorial != null) Front.Add(_tutorial);
     }
 
@@ -222,15 +224,23 @@ public partial class HomeView : UIView
     internal bool OnBattlePage => FrontPage == null;
     internal bool OnShopPage => FrontPage is ShopPage;
     internal bool OnCardsPage => FrontPage is CardsPage;
+    internal bool OnAchievementsPage => FrontPage is AchievementsPage;
     internal CardPopup OpenCard => FrontPage as CardPopup;
     internal VisualElement ShopTab => _shopTag;
     internal VisualElement CardsTab => _cardsItem;   // in the lobby's menu: shown only while that is open
+    internal VisualElement AchievementsTab => _achievements;
     internal VisualElement MenuButtonHere => _header.Q(className: "menu-button");
     internal VisualElement BackButtonHere => FrontPage?.Root.Q(className: "corner-back");
     internal VisualElement PlayButton => _battleButton;
     internal VisualElement CollectionFace(string id) => _ui.Get<CardsPage>()?.CollectionFace(id);
     internal VisualElement OpenButtonOf(string chestId) => _ui.Get<ShopPage>()?.OpenButtonOf(chestId);
-    internal void Reveal(VisualElement e) => _ui.Get<CardsPage>()?.Reveal(e);
+    internal VisualElement UnlockButtonOf(CardDef card) => CollectionFace(card.id)?.Q<Button>(className: "card__unlock");
+    internal VisualElement ClaimButtonOf(AchievementDef a) => _ui.Get<AchievementsPage>()?.ClaimButtonOf(a);
+    internal void Reveal(VisualElement e)
+    {
+        _ui.Get<CardsPage>()?.Reveal(e);
+        _ui.Get<AchievementsPage>()?.Reveal(e);
+    }
 
     // Player levels reached and not shown yet: the level-up popup, once.
     LevelUpPopup _levelUp;

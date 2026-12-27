@@ -170,6 +170,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
     internal System.Action<float> Jolt;
     internal System.Action<float> Swelling;
     internal System.Func<float, bool> Ending;
+    internal System.Action<float> Settling;  // falling over as most do: what else of it goes limp, by this share of what is left each frame
     internal bool Remains;                   // its end leaves it there for good, on a square of its own
     internal float Hangs;                    // seconds one with such an end stays up before it drops
     internal float Dropped { get; private set; }   // how much of the way down it has come, 0 to 1
@@ -317,11 +318,12 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
             case TroopFigure.ReaperDog: ReaperDog.Build(figure); break;
             case TroopFigure.ChefDog: ChefDog.Build(figure); break;
             case TroopFigure.MedicDog: MedicDog.Build(figure); break;
-            case TroopFigure.MaskCat: MaskCat.Build(figure); break;
+            case TroopFigure.BlackCat: BlackCat.Build(figure); break;
             case TroopFigure.StrawDoll: StrawDoll.Build(figure); break;
             case TroopFigure.Beaver: Beaver.Build(figure); break;
             case TroopFigure.Frog: Frog.Build(figure); break;
             case TroopFigure.ShieldSteelCat: ShieldSteelCat.Build(figure); break;
+            case TroopFigure.ShieldWoodCat: ShieldWoodCat.Build(figure); break;
             case TroopFigure.DaggerDog: DaggerDog.Build(figure); break;
             case TroopFigure.PegDog: PegDog.Build(figure); break;
             case TroopFigure.MortarDog: MortarDog.Build(figure); break;
@@ -712,6 +714,12 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
             ThrownProp.Launch(Muzzle.position, target, speed, damage, source, Bolt, transform.lossyScale.x,
                 tumble: false, grow: BoltGrow * (damage.Critical ? CritSize : 1f), trail: damage.Critical ? CritTrail : ThrowTrail);
     }
+
+    // Its bolt as ever, but through all it meets, with a long trail.
+    public void PierceShot(IDamageable at, float length, float speed, Blow damage, int team, object source, float loss, float lossMost) =>
+        PiercingSpear.Launch(Muzzle.position, at, length, damage, team, source, Bolt, transform.lossyScale.x * BoltGrow * (damage.Critical ? CritSize : 1f),
+            speed: speed, loss: loss, lossMost: lossMost, trail: (damage.Critical ? CritTrail : ThrowTrail, LongTrail));
+    const float LongTrail = 0.4f;   // seconds
 
     const float BoltGrow = 2.5f;   // a bolt swells to this many times its size in the crossbow as it flies off, to read in flight
     static readonly Color BoltShaft = new Color(0.7f, 0.55f, 0.35f), BoltHead = new Color(0.45f, 0.48f, 0.52f);
@@ -1197,6 +1205,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
         foreach (var joint in new[] { Torso, Head, ArmL, ArmR, LegL, LegR })
             if (joint != null) joint.localRotation = Quaternion.Slerp(joint.localRotation, Quaternion.identity, k);
         Body.localPosition = Vector3.Lerp(Body.localPosition, Vector3.zero, k);
+        Settling?.Invoke(k);
         // Lying down, half the body's depth would be under the ground: lift it as it tips.
         transform.position = _fallPos + Vector3.up * (LieLift * _height * k - Mathf.Max(0f, drop));
 

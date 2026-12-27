@@ -161,15 +161,24 @@ static class Record
             if (death != null) moves[moves.Count - 1] = death;
             Add(side, kind.ToString(), name, role, () => Troop(kind, stats), moves.ToArray());
         }
-        // Planted behind his steel shield, he strikes on for a while, then takes it up.
-        var knight = Stats("\n  - id: ShieldSteelCat"); knight.skill.mana = 0f;
+        // Planted behind his shield he does nothing else for a while, then takes it up.
+        var knight = Stats("\n  - id: ShieldWoodCat"); knight.skill.mana = 0f;
         Clip[] Guarded()
         {
             var moves = Moves(knight).ToList();
-            var planted = Moves(knight).First(c => c.Name == "Đánh");
-            var cutting = planted.Start;
-            (planted.Name, planted.Length, planted.Once) = ("Kĩ năng: chống khiên", 5f, true);
-            planted.Start = r => { var cut = cutting(r); return t => { r.Figure.Planted = t >= 0.2f && t < 4f; if (t < 3.6f) cut(t); }; };
+            var planted = new Clip { Name = "Kĩ năng: chống khiên", Length = 5f, Far = 0.6f, Once = true };
+            planted.Start = r =>
+            {
+                Bulwark wall = null;
+                int blows = 0;
+                return t =>
+                {
+                    if (t >= 0.2f && t < 4f && wall == null) wall = new Bulwark(Vector3.forward * knight.bodyRadius, Vector3.forward, Number(Block("ShieldWoodCat"), "reach") * BattleWorld.Tile, 0.5f, Teams.Enemy);
+                    if (wall != null && blows < 3 && t >= 1.4f + blows * 0.8f) wall.Struck(new Vector3(-0.5f + 0.5f * blows++, 0.45f, knight.bodyRadius));
+                    if (t >= 4f && r.Figure.Planted) wall.Lower();
+                    r.Figure.Planted = t >= 0.2f && t < 4f;
+                };
+            };
             moves.Insert(3, planted);
             return moves.ToArray();
         }
@@ -243,14 +252,51 @@ static class Record
         Soldier("cat", TroopFigure.BombCat, "Mèo Đầu Bom", "Chết thì nổ", bomber);
         Soldier("cat", TroopFigure.CrossbowCat, "Mèo Nỏ", "Bắn xa", Stats("\n  - id: CrossbowCat"));
 
-        Add("cat", "ShieldWoodCat", "Mèo Khiên Gỗ", "Bản nháp · khiên yếu", () => Acted(new ShieldCat(), 0.58f),
-            Idle(), Walk(1f), Act("Đánh", "Hit", 1.3f, reach: 0.65f, times: 2), Act("Đỡ đòn", "Block", 1.1f, times: 2), Hurt(), Death(null));
-        Add("cat", "ShieldSteelCat", "Mèo Khiên Thép", "Khiên mạnh", () => Troop(TroopFigure.ShieldSteelCat, knight), Guarded());
-        var full = Idle(); full.Name = "Đầy mana: sẵn sàng né"; full.Start = r => At(Dt * 1.5f, () => ((MaskCat)r.Actor).Ready = true);
-        var dodge = Act("Kĩ năng: thoát xác", null, 4.9f, 1.9f, once: true, start: a => ((MaskCat)a).Ambush()); dodge.Target = null;
-        Add("cat", "MaskCat", "Mèo Thoát Xác", "Bản nháp · sát thủ", () => Acted(new MaskCat(), 0.54f),
-            Idle(), Walk(2.4f, "Chạy"), Act("Đánh", "Claw", 0.85f, reach: 0.6f, times: 3),
-            full, dodge, Hurt(), Death(null));
+        Add("cat", "ShieldWoodCat", "Mèo Khiên Gỗ", "Đỡ đòn", () => Troop(TroopFigure.ShieldWoodCat, knight), Guarded());
+        Add("cat", "ShieldSteelCat", "Mèo Khiên Thép", "Chưa vào màn nào", () => Troop(TroopFigure.ShieldSteelCat, knight), Guarded());
+        // Struck while his mana is full, he is gone from there to whoever threw, and fights him; the straw one stays.
+        var black = Stats("\n  - id: BlackCat"); black.skill.mana = 0f;
+        Action<float> Slips(Rig r)
+        {
+            const float Aims = 0.7f, Winds = 0.35f, Shoots = 0.2f;
+            Vector3 there = new Vector3(1.35f, 0f, 1.9f), way = there.normalized, near = there - way * 0.55f;
+            var spot = new GameObject("Thrower").transform;
+            spot.position = there;
+            spot.rotation = Quaternion.LookRotation(-way);
+            var thrower = BlockFigure.Create(TroopFigure.ThrowingDog, spot, ModelScales.Of(TroopFigure.ThrowingDog));
+            float slipped = -1f, next = 0.45f;
+            bool wound = false;
+            r.Self.Damaged += _ =>
+            {
+                if (slipped >= 0f) return;
+                slipped = 0f;
+                r.Figure.Primed = false;
+                var left = new GameObject("Straw").transform;
+                BlockFigure.Create(TroopFigure.StrawDoll, left, ModelScales.Of(TroopFigure.StrawDoll));
+                BossFx.Puff(Vector3.up * 0.25f, 0.24f, 18);
+                r.Mover.transform.rotation = Quaternion.LookRotation(way);
+                r.Figure.Cast(null);
+            };
+            Action<float> winds = At(Aims, () => thrower.WindUp(-way, Winds)), throws = At(Aims + Winds, () => { thrower.Strike(-way); thrower.Throw(r.Self, 7f, 1f, thrower); });
+            return t =>
+            {
+                if (slipped < 0f) r.Figure.Primed = true;
+                winds(t);
+                throws(t);
+                if (slipped < 0f) return;
+                slipped += Dt;
+                r.Mover.transform.position = Vector3.Lerp(Vector3.zero, near, slipped / Shoots);
+                if (!wound && slipped >= next) { wound = true; r.Figure.WindUp(way, black.timing.windup); }
+                if (!wound || slipped < next + black.timing.windup) return;
+                (wound, next) = (false, next + 1f / black.attackSpeed);
+                r.Figure.Strike(way);
+                thrower.Flash();
+            };
+        }
+        var shadow = Moves(black).ToList();
+        shadow.Insert(3, new Clip { Name = "Đầy mana: sẵn sàng né", Length = 8f, Every = 2, Start = r => At(Dt * 1.5f, () => r.Figure.Primed = true) });
+        shadow.Insert(4, new Clip { Name = "Kĩ năng: để lại hình nộm, nhảy tới", Length = 4.9f, Far = 1.9f, Once = true, Start = Slips });
+        Add("cat", "BlackCat", "Mèo Áo Đen", "Sát thủ", () => Troop(TroopFigure.BlackCat, black), shadow.ToArray());
 
         // The first chapter's: he sits on the hall's throne, comes down from it, and fights among the troops.
         var lord = Stats("\n  - id: MunCat");
@@ -593,7 +639,7 @@ static class Record
 
     static Clip Walk(float speed, string name = "Đi") => new Clip
     {
-        Name = name, Length = 4f, Every = 2, Speed = speed,
+        Name = name, Length = 4f, Every = speed > 2f ? 1 : 2, Speed = speed,   // quick feet need every frame
         Start = r =>
         {
             if (r.Mover != null) r.Mover.Velocity = Vector3.forward * speed;

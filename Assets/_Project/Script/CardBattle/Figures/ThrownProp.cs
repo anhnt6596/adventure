@@ -84,21 +84,23 @@ public class ThrownProp : MonoBehaviour
 
         if (trail.HasValue)
         {
-            var t = p._trail;
-            if (t == null)
-            {
-                t = p._trail = p.gameObject.AddComponent<TrailRenderer>();
-                t.sharedMaterial = BattleVisual.LineMaterial;
-                t.time = TrailTime;
-                t.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            }
-            t.startWidth = scale * grow * 0.08f;
-            t.endWidth = 0f;
-            t.startColor = trail.Value;
-            t.endColor = new Color(trail.Value.r, trail.Value.g, trail.Value.b, 0f);
-            t.Clear();   // nothing of its last flight
+            if (p._trail == null) p._trail = p.gameObject.AddComponent<TrailRenderer>();
+            Trail(p._trail, trail.Value, scale * grow, TrailTime);
         }
         if (p._trail != null) p._trail.enabled = trail.HasValue;
+    }
+
+    // A fresh trail behind something of that size, so many seconds long.
+    internal static void Trail(TrailRenderer t, Color color, float size, float time)
+    {
+        t.sharedMaterial = BattleVisual.LineMaterial;
+        t.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        t.time = time;
+        t.startWidth = size * 0.08f;
+        t.endWidth = 0f;
+        t.startColor = color;
+        t.endColor = new Color(color.r, color.g, color.b, 0f);
+        t.Clear();   // nothing of its last flight
     }
 
     void Rest()

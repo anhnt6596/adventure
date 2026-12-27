@@ -21,7 +21,7 @@ public enum TowerKind { Arrow, Mortar, Gatling }
 public enum TargetPriority { Nearest, UnitsFirst, StructuresFirst }
 
 // What a troop looks like. Capsule is the placeholder every troop falls back to.
-public enum TroopFigure { Capsule, StickCat, BoneDog, ThrowingDog, CrossbowDog, PlainDog, GuardDog = 7, FatCat, Puppy, BombCat, FlyingCat, CrossbowCat, BombDog, AnnouncerDog, PeaDog, ArmoredCat, ArmoredFatCat, WizardDog, WizardCat = 21, FlyingWizardCat, PersianCat, MonkCat = 25, ZitherCat, NinjaCat = 28, SamuraiCat, RecklessCat, HeraldDog, Hound, SleeperDog, LadyDog, JellyDog, JellyPup, SwordDog, ChefDog, MedicDog, BalloonCat, SiameseCat, MaskCat, StrawDoll, Beaver, Frog, ReaperDog, ShieldSteelCat, DaggerDog, PegDog = 50, MortarDog, SnackDog, HagglerDog, MunCat, AdmiralBang }
+public enum TroopFigure { Capsule, StickCat, BoneDog, ThrowingDog, CrossbowDog, PlainDog, GuardDog = 7, FatCat, Puppy, BombCat, FlyingCat, CrossbowCat, BombDog, AnnouncerDog, PeaDog, ArmoredCat, ArmoredFatCat, WizardDog, WizardCat = 21, FlyingWizardCat, PersianCat, MonkCat = 25, ZitherCat, NinjaCat = 28, SamuraiCat, RecklessCat, HeraldDog, Hound, SleeperDog, LadyDog, JellyDog, JellyPup, SwordDog, ChefDog, MedicDog, BalloonCat, SiameseCat, BlackCat, StrawDoll, Beaver, Frog, ReaperDog, ShieldSteelCat, DaggerDog, PegDog = 50, MortarDog, SnackDog, HagglerDog, MunCat, AdmiralBang, ShieldWoodCat }
 
 // The beats of one attack: how long the swing takes before the blow lands, and how fast its shot flies
 // (0 = a melee blow that lands at the end of the swing).
@@ -36,7 +36,7 @@ public class AttackTiming
 public enum TroopClass { Fighter, Tank, Shooter, Mage }
 
 // Whether a battle is fought by day or at night.
-public enum BattleHour { Day, Night }
+public enum BattleHour { Day, Night, Always }
 
 // The mana a class of troop gains from each blow of its own that lands, and from losing health: perLife for all of it, and
 // for less its share, in one blow or in many.
@@ -49,17 +49,18 @@ public struct ManaRate
 }
 
 // What a troop's skill is. HeavyBlow: its next blow, much heavier, on all it falls across. Feast: a flurry of blows on whoever is before it, food
-// flying out to its friends round about (or, short of them, just round about) that heals who it falls on; it eats too.
+// flying out round about that heals the first hurt friend it hits, or who comes to where it lies; it eats too.
 // Growth: as soon as its mana is full, it is bigger for a while, with more health and harder blows. Pierce: one great throw, long in the drawing, through whoever it is aimed at and all those
 // behind. Bounce: its next throw, harder, that leaps on from whoever it hits onto the heads of others beside them, or onto
 // the bare ground. SlipAway: with its mana full, the next blow it takes hardly hurts: it is standing by whoever struck it,
 // with a doll left in its place for its foes to go on at. Swallow: a great lash of the tongue; whoever has little life left
 // after it is swallowed. Whirl: round and round, each cut hurting every foe round about. Stomp: a leap, and down with all its
-// weight, hurting every foe round about, the near ones most. Meal: as soon as its mana is full, foes near or not, it stands and eats, gets much of its health back bite by bite, and its next blow is a critical one. Feast, Growth, Pierce, Swallow, Whirl, Stomp and Meal take a figure with that move, Bounce one that throws what it holds. Bulwark: for a while it does not leave its
-// spot, behind an unseen wall as wide as several of it, which cuts the blows of foes beyond it on all of its side behind.
+// weight, hurting every foe round about, the near ones most. Meal: as soon as its mana is full, foes near or not, it stands and eats, gets much of its health back bite by bite, and its next blow is a critical one. Feast, Growth, Pierce, Swallow, Whirl, Stomp and Meal take a figure with that move, Bounce one that throws what it holds. Bulwark: for a while it neither leaves its
+// spot nor strikes, behind a see-through wall as wide as several of it, which cuts the blows of foes beyond it on all of its side behind.
 // HalfMoon: one sweep from side to side, hurting every foe in the half circle before it; takes a figure with that move.
 // DragonPalm: the Guild Master's on his feet: as soon as its mana is full, wherever his foes are, the same palm he casts from his chair (the card's artillery).
-public enum SkillKind { HeavyBlow, Feast, Growth, Pierce, Bounce, SlipAway, Swallow, Whirl, Bulwark, Stomp, Meal, HalfMoon, DragonPalm }
+// PierceShot: its next shot, harder and trailing far behind it, through whoever it hits and on, less to each than to the one before; it may be a critical one. Takes a figure with a crossbow.
+public enum SkillKind { HeavyBlow, Feast, Growth, Pierce, Bounce, SlipAway, Swallow, Whirl, Bulwark, Stomp, Meal, HalfMoon, DragonPalm, PierceShot }
 
 // A troop's skill, used by itself once its mana is full, with a foe in reach.
 [Serializable]
@@ -80,7 +81,7 @@ public class TroopSkill
     [Min(0.1f)] public float windup = 0.9f;
     [Tooltip("Feast: bites of food thrown.")]
     [Min(0)] public int food = 5;
-    [Tooltip("Feast: how far the food is thrown, in tiles. Pierce: how far the throw flies. Bounce: how far off the next one may stand; 0: anywhere. SlipAway: how far it may get. Whirl, Stomp: how far it hurts, from its body. Bulwark: how far its wall goes to each side. HalfMoon: how far it hurts, from its middle.")]
+    [Tooltip("Feast: how far the food is thrown, in tiles. Pierce, PierceShot: how far it flies. Bounce: how far off the next one may stand; 0: anywhere. SlipAway: how far it may get. Whirl, Stomp: how far it hurts, from its body. Bulwark: how far its wall goes to each side. HalfMoon: how far it hurts, from its middle.")]
     [Min(0f)] public float reach = 1.5f;
     [Tooltip("Feast: health a bite gives back, in times its ordinary blow's damage.")]
     [Min(0f)] public float heal = 2f;
@@ -106,6 +107,36 @@ public class TroopSkill
     [Range(0f, 1f)] public float swallowHeal = 0.2f;
     [Tooltip("Meal: health it gets back over the whole of it, as a share of its own full health.")]
     [Range(0f, 1f)] public float mealHeal = 0.4f;
+    [Tooltip("PierceShot: the share of its damage it loses with each it goes through.")]
+    [Range(0f, 1f)] public float pierceLoss;
+    [Tooltip("PierceShot: the most it loses in all.")]
+    [Range(0f, 1f)] public float pierceLossMost = 1f;
+
+    [Header("Better from a later color on")]
+    [Tooltip("The color all of these open at: 2 blue, 3 purple, 4 orange.")]
+    [Range(0, 4)] public int betterGrade = 2;
+    [Tooltip("Bounce: how many more it leaps on to, on top of its Bounces.")]
+    [Min(0)] public int moreBounces;
+    [Tooltip("Feast: bites of food thrown, on top of its Food.")]
+    [Min(0)] public int moreFood;
+    [Tooltip("Feast: health a bite gives back on top of its Heal, as a share of what whoever eats it has lost.")]
+    [Range(0f, 1f)] public float healLost;
+    [Tooltip("Meal: the share of every blow it is spared while it eats.")]
+    [Range(0f, 1f)] public float mealGuard;
+    [Tooltip("Growth: armor on top of its own while it is grown.")]
+    [Min(0f)] public float grownArmor;
+    [Tooltip("Growth: magic resistance on top of its own while it is grown.")]
+    [Min(0f)] public float grownMagicResist;
+
+    // What it is at a color, its better part closed until its own.
+    public TroopSkill At(int color)
+    {
+        if (color >= betterGrade || moreBounces == 0 && moreFood == 0 && healLost == 0f && mealGuard == 0f && grownArmor == 0f && grownMagicResist == 0f) return this;
+        var copy = (TroopSkill)MemberwiseClone();
+        copy.moreBounces = copy.moreFood = 0;
+        copy.healLost = copy.mealGuard = copy.grownArmor = copy.grownMagicResist = 0f;
+        return copy;
+    }
 }
 
 [Serializable]
@@ -190,10 +221,16 @@ public class TroopStats
     [Range(0, 4)] public int frenzyGrade = 2;
     [Tooltip("Passive: strikes faster by this share in a battle at its hour.")]
     [Min(0f)] public float hourSpeed;
-    [Tooltip("That hour. Rain and snow are by day, unless the scene is one at night (Battle Lights).")]
+    [Tooltip("Passive: strikes harder by this share in a battle at its hour, its skill too.")]
+    [Min(0f)] public float hourDamage;
+    [Tooltip("That hour. Rain and snow are by day, unless the scene is one at night (Battle Lights). Always: in every battle.")]
     public BattleHour hour;
     [Tooltip("The color that passive opens at.")]
     [Range(0, 4)] public int hourGrade = 2;
+    [Tooltip("Passive: the worse whoever it strikes is hurt, the harder the blow: by this share more with no health left, half that at half.")]
+    [Min(0f)] public float cruelty;
+    [Tooltip("The color that passive opens at.")]
+    [Range(0, 4)] public int crueltyGrade = 3;
     [Tooltip("Passive: brought down, it gets up again, once, with this share of its full health; 0 for one that stays down.")]
     [Range(0f, 1f)] public float revive;
     [Tooltip("The color that passive opens at.")]
@@ -209,7 +246,7 @@ public class TroopStats
         var copy = Copy();
         copy.skill = new TroopSkill();
         copy.leaves = null;
-        copy.critChance = copy.passiveArmor = copy.frenzy = copy.hourSpeed = copy.revive = 0f;
+        copy.critChance = copy.passiveArmor = copy.frenzy = copy.hourSpeed = copy.hourDamage = copy.cruelty = copy.revive = 0f;
         return copy;
     }
 
@@ -217,12 +254,14 @@ public class TroopStats
     public TroopStats Opened(int color, int usual)
     {
         if (color < usual) return Unskilled();
-        bool skilled = color >= skill.grade, frenzied = color >= frenzyGrade, timely = color >= hourGrade, rises = color >= reviveGrade;
-        if (skilled && (frenzied || frenzy == 0f) && (timely || hourSpeed == 0f) && (rises || revive == 0f)) return this;
+        bool skilled = color >= skill.grade, frenzied = color >= frenzyGrade, timely = color >= hourGrade, rises = color >= reviveGrade, cruel = color >= crueltyGrade;
+        var at = skilled ? skill.At(color) : new TroopSkill();
+        if (at == skill && (frenzied || frenzy == 0f) && (timely || hourSpeed == 0f && hourDamage == 0f) && (cruel || cruelty == 0f) && (rises || revive == 0f)) return this;
         var copy = Copy();
-        if (!skilled) copy.skill = new TroopSkill();
+        copy.skill = at;
         if (!frenzied) copy.frenzy = 0f;
-        if (!timely) copy.hourSpeed = 0f;
+        if (!timely) copy.hourSpeed = copy.hourDamage = 0f;
+        if (!cruel) copy.cruelty = 0f;
         if (!rises) copy.revive = 0f;
         return copy;
     }

@@ -19,7 +19,7 @@ public sealed class UnlockCardTutorial : HomeGuide
     protected override bool Done => Cards.Owns(_card.id);
 
     protected override (VisualElement, string) Next() => Home.OnCardsPage
-        ? (Home.CollectionFace(_card.id)?.Q<Button>(className: "card__unlock"), "guide.unlock.tap")
+        ? (Home.UnlockButtonOf(_card), "guide.unlock.tap")
         : Home.LobbyMenuOpen ? (Home.CardsTab, "guide.unlock.cards")
         : (Home.MenuButtonHere, "guide.unlock.menu");
 }

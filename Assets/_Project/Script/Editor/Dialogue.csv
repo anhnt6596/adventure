@@ -94,6 +94,10 @@ guide.outfit.gear,Open Equipment,Mở phần Trang bị
 guide.outfit.equip,Tap an item to put it on,Bấm vào món đồ để lắp
 guide.outfit.promote,All on! Tap Promote,Đủ bộ rồi! Bấm Thăng bậc
 guide.outfit.back,Stronger already! Go back,Mạnh hẳn lên rồi! Bấm quay lại
+guide.gift.leave,"You've got a level-up gift: a new card! Tap Back","Có quà lên cấp là thẻ mới! Bấm Trở về"
+guide.gift.menu,"You've got a level-up gift: a new card! Open the menu","Có quà lên cấp là thẻ mới! Mở menu nào!"
+guide.gift.achievements,"Go to the Achievements","Vào chỗ Thành tựu nào!"
+guide.gift.claim,"Tap Claim","Bấm Nhận"
 guide.unlock.fight,Time to try it out! Tap Battle,Cho nó ra trận thử nào! Bấm Đánh
 cards.rankUp,RANK UP,NÂNG SAO
 cards.promote,PROMOTE,THĂNG BẬC
@@ -492,7 +496,7 @@ round.rule,"Whoever's down rests. Whoever's standing gets a bandage and is good 
 round.dragged,"Hey, where's MY stretcher?","Ơ, thế cáng của tao đâu?"
 speaker.recklesscat,Reckless Cat,Mèo Liều
 speaker.crossbowcat,Crossbow Cat,Mèo Nỏ
-speaker.shieldsteelcat,Steel Shield Cat,Mèo Khiên Thép
+speaker.shieldwoodcat,Wooden Shield Cat,Mèo Khiên Gỗ
 speaker.boss,Boss Cat,Mèo Trùm
 speaker.muncat,Lord Mun,Lãnh chúa Mun
 fish9.duel.1,"Not bad, meow! I shall go out there myself.","Khá đấy, meo! Để đích thân ta ra trận."

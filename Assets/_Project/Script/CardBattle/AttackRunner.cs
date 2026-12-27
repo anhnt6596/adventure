@@ -75,6 +75,18 @@ public class AttackRunner
     // The ordinary blow it is striking.
     public Blow Blow => new Blow(_damage * Power * (_critical ? CritDamage : 1f), _critical);
     bool _critical;
+    // A skill's shot, so many times its damage, that may be a critical one as an ordinary blow may.
+    public Blow Special(float times)
+    {
+        bool critical = RollCritical();
+        return new Blow(_damage * Power * times * (critical ? CritDamage : 1f), critical);
+    }
+    bool RollCritical()
+    {
+        bool critical = SureCritical || CritChance > 0f && UnityEngine.Random.value < CritChance;
+        SureCritical = false;
+        return critical;
+    }
     // The next ordinary blow is a critical one for sure.
     public bool SureCritical { get; set; }
 
@@ -186,8 +198,7 @@ public class AttackRunner
             return;
         }
         if (!there) return;
-        _critical = SureCritical || CritChance > 0f && UnityEngine.Random.value < CritChance;
-        SureCritical = false;
+        _critical = RollCritical();
         Landed?.Invoke();
         if (_fire != null) { _fire(target); return; }
         if (_timing.projectileSpeed > 0f)

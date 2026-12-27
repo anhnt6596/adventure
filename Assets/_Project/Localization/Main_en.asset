@@ -2331,7 +2331,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1576748555735042
-    m_Localized: Steel Shield Cat
+    m_Localized: Wooden Shield Cat
     m_Metadata:
       m_Items: []
   - m_Id: 1576748555735043
@@ -2544,6 +2544,22 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1802602846171137
     m_Localized: "Fight me a few more rounds tonight, and only then will I bow. I've already rung up the rest of the gang!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846175233
+    m_Localized: "You've got a level-up gift: a new card! Tap Back"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846179329
+    m_Localized: "You've got a level-up gift: a new card! Open the menu"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846183425
+    m_Localized: "Go to the Achievements"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1802602846187521
+    m_Localized: "Tap Claim"
     m_Metadata:
       m_Items: []
   - m_Id: 1802602846158849

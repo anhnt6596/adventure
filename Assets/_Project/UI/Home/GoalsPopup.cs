@@ -92,8 +92,9 @@ public abstract class GoalsPage : FullPage
             foreach (var a in tracks.Where(a => !_filter.HasValue || _filter == a.group))
             {
                 var m = Cards.NextMilestone(a).Value;
-                Row(_list, a.icon, Goal(a.displayName, m.target), Math.Min(Cards.Lifetime(a.stat), m.target),
+                var row = Row(_list, a.icon, Goal(a.displayName, m.target), Math.Min(Cards.Lifetime(a.stat), m.target),
                     m.target, m.prizes, false, Cards.MilestonesClaimed(a), () => Cards.ClaimAchievement(a));
+                row.name = a.id;
             }
             return;
         }
@@ -111,6 +112,13 @@ public abstract class GoalsPage : FullPage
         }
     }
 
+    // For the lesson that leads here (GiftCardTutorial).
+    internal VisualElement ClaimButtonOf(AchievementDef a) => _list?.Q(a.id)?.Q(className: "gp-claim");
+    internal void Reveal(VisualElement e)
+    {
+        if (e != null && _list != null && _list.contentContainer.Contains(e)) _list.ScrollTo(e);
+    }
+
     static string Goal(string key, long target) => key.StartsWith("goals.")
         ? L.Text(key, target.ToString("N0")) : key.Replace("{n}", target.ToString("N0"));
 
@@ -125,7 +133,7 @@ public abstract class GoalsPage : FullPage
         _tabs.Add(tab);
     }
 
-    void Row(VisualElement parent, string icon, string title, long progress, long target, Prize[] prizes,
+    VisualElement Row(VisualElement parent, string icon, string title, long progress, long target, Prize[] prizes,
         bool claimed, int tier, Func<List<(Prize prize, string card)>> claim)
     {
         bool ready = progress >= target && !claimed;
@@ -159,6 +167,7 @@ public abstract class GoalsPage : FullPage
             Box(action, "gp-tick");
             Caption(action, L.Text("goals.claimed"), "gp-check");
         }
+        return row;
     }
 
     VisualElement PrizeView(VisualElement parent, Prize prize)

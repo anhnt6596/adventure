@@ -128,9 +128,10 @@ public partial class CardBattleHUD
         }
 
         var actions = Part(_endScreen, "result-actions");
-        // Back to the island; to unlock the first card or to put its first items on one, the newcomer is led on there.
+        // Back to the island; to unlock the first card, to put its first items on one or to claim the one a level gives, the newcomer is led on there.
         string hint = !won ? null : UnlockCardTutorial.Due(cards, _config) != null ? "guide.unlock.leave"
-            : OutfitCardTutorial.Due(cards, _config) != null ? "guide.outfit.leave" : null;
+            : OutfitCardTutorial.Due(cards, _config) != null ? "guide.outfit.leave"
+            : GiftCardTutorial.Due(cards, _config) != null ? "guide.gift.leave" : null;
         var back = Kit.Button(L.Text("hud.back"), Kit.Role.Blue, Kit.Size.Large, () => Leave(Destination.Home));
         actions.Add(back);
         if (hint != null) LeadBack(back, hint, destroyCancellationToken).Forget();
