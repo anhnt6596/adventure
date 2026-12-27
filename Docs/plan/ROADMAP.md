@@ -5,6 +5,8 @@ Việc sắp làm và câu hỏi còn mở. Xong việc nào thì **xóa** khỏ
 ## Đang làm / làm tiếp
 
 0. **Lối đánh dàn trận** ([BATTLE.md](../design/BATTLE.md#dàn-trận)). Còn lại:
+   - **28/12/2026: cân bằng chapter 2**, đang chạy cấp địch 6 / 8 / 10. Xem cả đội hình Mèo Áo Đen, đang chán (2-3 và 2-6 gần giống nhau, lần nào cũng tới hiệp cuối mới ra).
+   - **28/12/2026: chơi lại từ đầu, xem tiến trình vàng và kinh nghiệm** theo mức mới ([PROGRESSION.md](../design/PROGRESSION.md)): vàng có còn thừa không, có đủ mua rương khi giá rương tăng dần không, lên cấp có đều không.
    - **27/12/2026: màn 1-9, trận trùm.** Hiệp ba với lãnh chúa Mun và Bang chủ đã vào game ([LEVELS.md](../design/LEVELS.md)), chưa chơi thử trong Unity. Còn lại: dáng đánh của Tù trưởng và Bà Sương (chọn họ thì hiện vẫn ngồi ghế); đảo hai, ba chúa đấu một Đô đốc; câu 18 bên dưới.
    - Chơi thử sân mới và camera mới ở trận đầu, màn 1 đến 5; chỉnh góc camera bằng mắt.
    - **Chỉnh từng đảo mèo theo sân mới**, làm sau khi chốt cỡ và vị trí nhà chính (chờ tới vòng có boss): chừa chỗ cho cầu to ra (bờ, đá, cây sát cầu) và chỗ cho nhà chính. Rà mọi đảo.
@@ -48,6 +50,7 @@ Việc sắp làm và câu hỏi còn mở. Xong việc nào thì **xóa** khỏ
 9. **Cho người chơi đổi hoa tiêu.** Đang dùng Cô Áo Mưa. Sáu mẫu để đổi: Cô Ngủ Gật, Tiểu Thư Xù, Cụ Râu Bạc, Nhóc Loa To, Thầy Gió, Lão Chột, xem trên [troops.html](../ui-mockups/troops.html).
 10. **Hình trên thẻ quân: vẽ art**, thay ảnh chụp từ model. Làm sau.
 11. **Chó khiên**: bản chó của Mèo Khiên Gỗ ([BATTLE.md](../design/BATTLE.md)), cùng kĩ năng chống khiên đứng yên. Người chơi xếp nó đứng hẳn phía trước để ăn đòn lấy mana rồi bật khiên. Làm sau, chưa cần sớm.
+12. **28/12/2026: chế độ phụ**, sau khi cân bằng chapter 2: **trồng cây** ([GAME.md](../design/GAME.md#ruộng-và-thẻ-nông-dân), câu 20 bên dưới) và **endless mode** (câu 23 bên dưới).
 
 ## Cảnh cần dựng
 
@@ -94,3 +97,4 @@ Trước khi dựng chi tiết, chạy thử chuỗi 01–04 theo hai đường 
 20. **Thẻ Nông Dân** ([GAME.md](../design/GAME.md#ruộng-và-thẻ-nông-dân)): thẻ mấy sao, rương ra từ cấp nào, có phải thẻ Hậu phương không? Nâng thẻ thì được gì? Có mấy ô ruộng trồng cùng lúc? Danh sách hạt: mỗi loại lớn bao lâu, ra bao nhiêu, rơi ở màn nào? Chín mà chưa thu thì có hỏng không?
 21. **Thẻ mở vòng quay may mắn** ([GAME.md](../design/GAME.md#vòng-quay-may-mắn)): đang để tạm 2★, rương ra từ cấp người chơi 7, có chịu không? Nâng sao thì được gì (đang chưa được gì)? Chưa có thẻ thì chỗ vòng quay trên đảo trông thế nào (đang để vòng quay đứng không, bấm vào ra thẻ)?
 22. **Hiệu ứng xé đất** (rãnh mở ra, hai mép lật lên, đất văng) đã làm sẵn, để dành cho một con cầm rìu: con nào?
+23. **Endless mode**: chế độ phụ để kẹt màn chính thì vào cày thêm đội hình, kiếm thẻ. Luật leo thế nào, độ khó tăng bằng gì, tốn năng lượng hay có lượt riêng, thưởng gì, mở ở cấp nào, bao lâu làm mới?
