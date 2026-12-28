@@ -1,0 +1,69 @@
+/* Truy Quét: one wide row per chapter's ring of ten rounds, its chapter's map scene standing still in the middle, its buttons at the right. */
+.stage.endless {background:#ffe2a8;cursor:default}
+.stage.endless::before,.stage.endless::after {display:none}
+
+.hunts {position:absolute;inset:59px 0 0;display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 0 86px;overflow:hidden auto;scrollbar-width:none}
+
+/* Three zones that never overlap: the chapter's plate, the scene, the prizes and buttons. Words never on the scene. */
+.hunt {
+  position:relative;flex:none;display:flex;width:912px;height:128px;padding:0;overflow:hidden;
+  border:4px solid #352640;border-radius:20px;background:#352640;box-shadow:0 6px #1d142a55;font:16px/1.1 Bungee,sans-serif;text-align:left;
+}
+.hunt .view {flex:1;min-width:0;height:100%}
+.view {position:relative;overflow:hidden}
+.view > svg {position:absolute;inset:0;width:100%;height:100%;display:block}
+.view .mast {display:none}
+
+.crest,.loot {position:relative;z-index:1;flex:none;filter:drop-shadow(4px 0 #352640)}
+.loot {filter:drop-shadow(-4px 0 #352640)}
+.crest > div,.loot > div {height:100%}
+.crest {width:338px;margin-right:-28px}
+.crest > div {
+  display:flex;align-items:center;gap:12px;padding:0 40px 0 12px;
+  background:linear-gradient(#ffffff3d,transparent 55%) var(--c);clip-path:polygon(0 0,100% 0,calc(100% - 28px) 100%,0 100%);
+}
+.crest .stamp {flex:none;width:96px;height:98px}
+.crest-text {display:flex;flex-direction:column;gap:5px;min-width:0}
+.crest h3,.crest .count {margin:0;color:#fff5d6;font:23px/1.05 Bungee,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;paint-order:stroke fill;-webkit-text-stroke:4px #352640}
+.crest .count {font-size:20px;color:#ffd23a}
+.crest .count.all {color:#fff5d6}
+
+/* The next round's prizes over the buttons. */
+.loot {width:306px;margin-left:-28px}
+.loot > div {
+  display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:8px;padding:0 12px 0 40px;
+  background:#fff2cd;clip-path:polygon(28px 0,100% 0,100% 100%,0 100%);box-shadow:inset 0 3px #ffffff;
+}
+.loot b {font-size:14px;font-weight:400;color:#855126}
+.loot .row {display:flex;align-items:center;gap:7px;height:52px}
+.loot .row b {margin-right:3px;font-size:16px;color:#855126}
+.loot .prize {width:44px;height:44px;padding:0 0 6px;border-width:3px;border-radius:11px;animation:none}
+.loot .prize img {width:27px;height:27px}
+.loot .prize.shard {padding:3px 3px 7px}
+.loot .prize.shard img {width:100%;height:100%}
+.loot .prize span {font-size:13px;bottom:-6px;-webkit-text-stroke-width:3.500px}
+.loot .prize em {font-size:9px}
+.acts {display:flex;gap:8px;height:44px}
+.acts .b {flex:1;min-width:0;height:44px;gap:6px;padding:0 8px 2px;font-size:17px;-webkit-text-stroke-width:3.500px;white-space:nowrap}
+.acts .skip {flex:none;width:108px}
+.acts .wait {font-size:13px;-webkit-text-stroke-width:3px;cursor:default}
+.acts .b.dull {background-color:#a59eaa;border-color:#5b5364;-webkit-text-stroke-color:#5b5364}
+.acts .ad {width:28px;height:23px;flex:none}
+
+/* Cleared to the top: a rubber stamp where the prizes were. */
+.loot.done .seal {align-self:center;height:52px;display:grid;place-items:center}
+.seal {
+  padding:4px 12px 6px;border:4px double #c0392b;border-radius:10px;color:#c0392b;font:21px/1 Bungee,sans-serif;white-space:nowrap;
+  opacity:.88;mask-image:repeating-linear-gradient(115deg,#000 0 7px,#000c 7px 9px);
+}
+
+/* Not open yet: the scene dim and grey, the plate grey, the lock where the prizes go. */
+.hunt.shut {cursor:pointer}
+.hunt.shut .view > svg {filter:grayscale(.85) brightness(.5)}
+.hunt.shut .crest > div {background:linear-gradient(#ffffff2a,transparent 55%) #8f8899}
+.hunt.shut .crest .stamp {filter:saturate(.2)}
+.hunt.shut .loot > div {align-items:center;justify-content:flex-start;flex-direction:row;gap:10px;background:#e6dccb}
+.hunt.shut .loot img {width:38px;height:38px}
+.hunt.shut .loot b {font-size:15px;line-height:1.2}
+
+nav button {white-space:nowrap;padding:8px 11px;font-size:14px}

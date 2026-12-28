@@ -227,286 +227,166 @@ sealed class MagicDog : SmokeDog
     }
 }
 
-// The one who lives in a ship's barrel. While the troops are drawn up his head is out of it, the lid for a hat; a coward,
-// he stays down in it for the whole fight, blows his darts through the hole in its front, and only his feet come out below to
-// walk. Below half his health the barrel breaks for good, and he goes on in his drawers, one paw held before them.
-sealed class BarrelDog : Actor
+// A mermaid pug: a coral and pearl comb, a curling sea-green tail and a winged harp.
+sealed class MermaidDog : Actor
 {
-    static readonly Color Fur = new Color(0.86f, 0.55f, 0.24f), Ear = new Color(0.33f, 0.13f, 0.045f), Blush = new Color(1f, 0.3f, 0.28f);
-    static readonly Color Wood = new Color(0.58f, 0.24f, 0.07f), WoodDark = new Color(0.27f, 0.1f, 0.03f), LidWood = new Color(0.7f, 0.34f, 0.11f);
-    static readonly Color Iron = new Color(0.5f, 0.56f, 0.64f), Dark = new Color(0.012f, 0.01f, 0.012f);
-    static readonly Color Bamboo = new Color(0.72f, 0.74f, 0.2f), Knot = new Color(0.36f, 0.42f, 0.07f), Point = new Color(0.8f, 0.84f, 0.9f);
-    static readonly Color Tuft = new Color(1f, 0.16f, 0.1f), Venom = new Color(0.3f, 1f, 0.08f), VenomDark = new Color(0.08f, 0.5f, 0.03f);
-    const float High = 0.64f, Carry = 0.28f;   // the barrel; off the ground on the march
-    const float Up = 0.17f, Down = -0.19f, Ducks = 9f;      // where he stands in it, against on the ground; how fast from one to the other
-    const float Hole = 0.32f, Slide = 0.4f, Fires = 0.55f;   // its height; how far the pipe comes out of it; when the dart goes
-    static readonly Action<Transform> Dart = on => Darts(on, false), Poisoned = on => Darts(on, true);
-    const float Breaks = 0.5f, Lies = 1.7f;                  // into its move; how long what is left of it lies there
-    const float Reach = 23.3f, Lift = 0.07f, Apart = 0.15f;   // of a leg on the march, in degrees; a foot off the ground; from the middle
-    const int Staves = 10;
+    static readonly Color Fur = new Color(1f, 0.49f, 0.105f), Brown = new Color(0.115f, 0.041f, 0.028f);
+    static readonly Color Shell = new Color(1f, 0.078f, 0.13f), Scales = new Color(0.006f, 0.31f, 0.34f);
+    static readonly Color Surf = new Color(0.008f, 0.61f, 0.54f), Fin = new Color(0.16f, 0.96f, 0.74f);
+    static readonly Color Gold = new Color(1f, 0.64f, 0.055f);
+    static readonly Color Note = new Color(1f, 0.85f, 0.3f), Song = new Color(0.5f, 1f, 0.85f);
+    const float Hop = 0.14f;            // how high she hops on her tail as she goes, in body heights
+    const float Reach = 1.5f * 0.72f;   // her tune's, a square and a half (BattleField.Side), in the world
 
-    public bool InFight;
-
-    Transform _barrel, _lid, _blush, _pipe, _held, _blown, _cheeks;
-    readonly Transform[] _staves = new Transform[Staves], _hoops = new Transform[2];
-    float _carried, _settle = 1f, _since, _up = 1f, _pace;
-    bool _bare;
-    K _bareRest, _bareStride;
+    readonly Transform[] _tail = new Transform[5];
+    Transform _harp;
 
     protected override void Lay(BlockFigure f)
     {
-        f.Frame(legs: Fur, feet: White, torso: Fur, sleeves: Fur, paws: White, girth: 1.05f, stature: 0.8f, paw: 1.25f);
-        B(f, f.Torso, 0f, 0.05f, 0f, 0.396f, 0.13f, 0.291f, White);   // his drawers, dotted
-        foreach (var (x, y) in new[] { (-0.12f, 0.07f), (0f, 0.03f), (0.12f, 0.07f) })
-            foreach (int s in Sides) B(f, f.Torso, x, y, s * 0.146f, 0.04f, 0.04f, 0.012f, Red);
-        Tail(f, Fur, White);
-        f.Tail.localPosition = V(0f, 0.13f, -0.13f);
-        var head = Head(f, Fur);
-        foreach (int s in Sides) { Eye(f, head, s, 0.19f, 0.09f, 0.11f); Floppy(f, head, s, Ear, 0.22f); }
-        B(f, head, 0f, 0.08f, 0.25f, 0.25f, 0.13f, 0.12f, White);
-        B(f, head, 0f, 0.13f, 0.315f, 0.1f, 0.06f, 0.04f, Black);
-        _blush = f.Pivot("Blush", head, Vector3.zero);
-        foreach (int s in Sides) B(f, _blush, s * 0.18f, 0.105f, 0.205f, 0.085f, 0.05f, 0.02f, Blush);
-        _cheeks = f.Pivot("Cheeks", head, V(0f, 0.075f, 0.24f));
-        foreach (int s in Sides) B(f, _cheeks, s * 0.13f, 0f, 0f, 0.13f, 0.13f, 0.13f, White);
-        _held = f.Pivot("Held", f.Grip, V(0f, -0.05f), V(90f));      // in his paw, its mouth away from him
-        _blown = f.Pivot("Blown", head, V(0f, 0.065f, 0.44f));       // and at his lips
-        foreach (var pipe in new[] { _held, _blown }) Pipe(f, pipe);
+        const float seat = 0.3f, neck = 0.34f, sleeve = 0.19f;   // seat: so the bend of her tail rests on the ground
+        f.Body = f.Pivot("Body", null, Vector3.zero);
+        f.LegL = f.Pivot("LegL", f.Body, V(-0.1f, seat)); f.LegR = f.Pivot("LegR", f.Body, V(0.1f, seat));
+        f.Torso = f.Pivot("Torso", f.Body, V(0f, seat));
+        f.Neck = neck;
+        // Round and fawn, the shells on her chest.
+        B(f, f.Torso, 0f, 0.185f, 0f, 0.46f, 0.29f, 0.36f, Fur);
+        foreach (int s in Sides)
+            B(f, f.Torso, s * 0.09f, 0.235f, 0.19f, 0.17f, 0.135f, 0.09f, Shell, rz: s * -14f);
+        B(f, f.Torso, 0f, 0.2f, 0.24f, 0.065f, 0.065f, 0.06f, White, rz: 45f);
 
-        _barrel = f.Pivot("Barrel", f.Body, Vector3.zero);
-        Round(f, _barrel, 0.335f, 0.09f, 0.18f, Wood);
-        Round(f, _barrel, 0.385f, 0.32f, 0.3f, Wood);
-        Round(f, _barrel, 0.335f, High - 0.09f, 0.18f, Wood);
-        foreach (float y in new[] { 0.165f, 0.475f }) Round(f, _barrel, 0.402f, y, 0.055f, Iron);
-        for (int i = 0; i < 4; i++)
+        // The second joint turns the tail out past the shoulder. The flukes face the audience.
+        Transform on = f.Torso;
+        float[] wide = { 0.49f, 0.31f, 0.22f, 0.15f }, high = { 0.17f, 0.235f, 0.24f, 0.18f };
+        for (int i = 0; i < high.Length; i++)
         {
-            var face = f.Pivot("Face", _barrel, Vector3.zero, V(0f, 90f * i));
-            foreach (float x in new[] { -0.115f, 0.115f }) B(f, face, x, 0.32f, 0.382f, 0.016f, 0.25f, 0.016f, WoodDark);
+            on = _tail[i] = f.Pivot("Tail" + i, on, i == 0 ? V(0f, 0.055f) : V(0f, -high[i - 1]));
+            B(f, on, 0f, -high[i] * 0.5f, 0f, wide[i], high[i] + 0.045f, wide[i] * 0.78f, i < 2 ? Scales : Surf);
         }
-        foreach (int side in Sides)   // the ship's mark
+        on = _tail[4] = f.Pivot("Fin", on, V(0f, -high[3]));
+        foreach (int s in Sides)
         {
-            var mark = f.Pivot("Mark", _barrel, V(0f, Hole), V(0f, side * 90f));
-            B(f, mark, 0f, 0f, 0.388f, 0.14f, 0.05f, 0.026f, White);
-            foreach (int s in Sides) foreach (int u in Sides) B(f, mark, s * 0.07f, u * 0.028f, 0.39f, 0.05f, 0.052f, 0.03f, White);
-        }
-        B(f, _barrel, 0f, Hole, 0.388f, 0.2f, 0.2f, 0.026f, Iron);
-        B(f, _barrel, 0f, Hole, 0.394f, 0.145f, 0.145f, 0.026f, Dark);
-        _pipe = f.Pivot("Pipe", _barrel, V(0f, Hole));
-        Pipe(f, _pipe);
-
-        _lid = f.Pivot("Lid", f.Body, V(0f, High));
-        Round(f, _lid, 0.345f, 0.03f, 0.06f, LidWood);
-        B(f, _lid, 0f, 0.07f, 0f, 0.5f, 0.045f, 0.1f, WoodDark);
-
-        for (int i = 0; i < Staves; i++)
-        {
-            float turn = 360f * i / Staves;
-            _staves[i] = f.Pivot("Stave", f.Body, Quaternion.Euler(0f, turn, 0f) * V(0f, 0.02f, 0.33f), V(0f, turn));
-            B(f, _staves[i], 0f, High * 0.5f, 0f, 0.17f, High, 0.045f, i % 2 == 0 ? Wood : LidWood);
-        }
-        for (int i = 0; i < 2; i++)
-        {
-            _hoops[i] = f.Pivot("Hoop", f.Body, Vector3.zero);
-            for (int k = 0; k < 8; k++)
-            {
-                var part = f.Pivot("Part", _hoops[i], Vector3.zero, V(0f, 45f * k));
-                B(f, part, 0f, 0f, 0.385f, 0.33f, 0.05f, 0.03f - k % 2 * 0.004f, Iron);
-            }
+            B(f, on, s * 0.098f, -0.105f, 0f, 0.156f, 0.248f, s < 0 ? 0.093f : 0.075f, Fin, rz: s * 39f);
+            B(f, on, s * 0.184f, -0.224f, 0f, 0.088f, 0.132f, 0.054f, Fin, rz: s * 16f);
         }
 
-        // A: how far up out of it he is, or, with no barrel, the pipe at his lips.
-        Rest = Rest with { A = 1f };
-        Stride = Rest with { A = 0f, Low = -0.1f };
-        Swing = 0f;
-        K duck = Rest with { A = 0f, LegL = 0f, LegR = 0f };
-        foreach (bool poison in new[] { false, true })
-            Define(poison ? "Poison" : "Blow", new[] { Rest, duck with { T = 0.01f }, duck with { T = 0.99f }, Rest with { T = 1f } }, (Fires, () => Blow(poison)));
-        Define("Duck", new[] { Rest with { T = 0.2f }, duck with { T = 0.21f }, duck with { T = 0.9f }, Rest with { T = 0.91f } }, (0.3f, () => Clap()));
-
-        // Bare: the pipe on his shoulder, the other paw where it is most needed.
-        _bareRest = Still with { R = V(-46f, 0f, 24f), HR = V(-192f, 0f, 20f), L = V(-34f, 48f), Torso = V(6f), Head = V(8f, 14f), Low = 0.02f };
-        _bareStride = _bareRest with { Torso = V(16f), Head = V(-6f), Low = 0f };
-        K lips = _bareRest with { R = V(-108f, -38f), L = V(-104f, 38f), HR = V(-90f), Torso = V(-4f), Head = V(0f), A = 1f, LegL = -10f, LegR = 10f };
-        K spit = lips with { Torso = V(12f), Head = V(-10f), At = V(0f, 0f, -0.03f), Snap = true };
-        foreach (bool poison in new[] { false, true })
-            Define(poison ? "BarePoison" : "BareBlow", new[]
-            {
-                _bareRest, lips with { T = 0.2f }, lips with { T = Fires - 0.04f, Torso = V(-14f), Head = V(6f) }, spit with { T = Fires + 0.02f },
-                spit with { T = 0.7f, Snap = false }, lips with { T = 0.8f }, _bareRest with { T = 1.1f },
-            }, (Fires, () => Blow(poison)));
-        K cower = _bareRest with { R = V(-140f, -34f), L = V(-140f, 34f), HR = V(-215f, 0f, 30f), Torso = V(14f), Head = V(22f), Low = 0.08f, LegL = 0f, LegR = 0f };
-        Define("BareDuck", new[] { _bareRest with { T = 0.2f }, cower with { T = 0.27f, At = V(0f, 0f, -0.1f), Snap = true }, cower with { T = 0.8f, At = V(0f, 0f, -0.1f) }, _bareRest with { T = 1.15f } });
-
-        K shock = _bareRest with { R = V(-150f, 0f, 40f), L = V(-150f, 0f, -40f), HR = V(-170f, 0f, 60f), Torso = V(-8f), Head = V(-10f), LegL = 0f, LegR = 0f };
-        Define("Burst", new[]
+        f.ArmL = f.Pivot("ArmL", f.Torso, V(-0.26f, neck - 0.06f, 0.06f)); f.ArmR = f.Pivot("ArmR", f.Torso, V(0.26f, neck - 0.06f, 0.06f));   // a little forward, so short arms reach round her front
+        foreach (var arm in new[] { f.ArmL, f.ArmR })
         {
-            Rest, duck with { T = 0.2f }, duck with { T = Breaks }, shock with { T = Breaks + 0.05f }, shock with { T = 1.1f },
-            _bareRest with { T = 1.4f, Head = V(16f, 26f) }, _bareRest with { T = 1.9f, Head = V(16f, 26f) },
-            _bareRest with { T = 2.15f, Head = V(16f, -26f) }, _bareRest with { T = 2.7f, Head = V(16f, -26f) }, _bareRest with { T = 3f },
-        }, (Breaks, () =>
-        {
-            Break(false);
-            BossFx.Burst(World(0f, 0.4f, 0f), 16, 0.09f, Wood, 2.2f, 0.45f, 6f);
-            BossFx.Puff(World(0f, 0.15f, 0f), 0.2f, 10);
-        }));
-    }
-
-    static void Pipe(BlockFigure f, Transform on)
-    {
-        B(f, on, 0f, 0f, 0.1f, 0.09f, 0.09f, 0.52f, Bamboo);
-        foreach (float z in new[] { -0.1f, 0.06f, 0.2f, 0.345f }) B(f, on, 0f, 0f, z, 0.108f, 0.108f, 0.035f, Knot);
-        B(f, on, 0f, 0f, 0.36f, 0.056f, 0.056f, 0.012f, Dark);
-    }
-
-    // The barrel gone for good; long ago, and nothing of it lies about any more.
-    public void Break(bool longAgo)
-    {
-        _bare = true;
-        _since = longAgo ? 99f : 0f;
-        Rest = _bareRest;
-        Stride = _bareStride;
-        Swing = 9f;
-        LegSwing = 1f;
-    }
-
-    // A drum of three boxes across one another, middle at y.
-    static void Round(BlockFigure f, Transform on, float radius, float y, float high, Color c)
-    {
-        B(f, on, 0f, y, 0f, radius * 2f, high, radius * 0.9f, c);
-        B(f, on, 0f, y, 0f, radius * 1.56f, high - 0.008f, radius * 1.56f, c);
-        B(f, on, 0f, y, 0f, radius * 0.9f, high - 0.016f, radius * 2f, c);
-    }
-
-    // A point, a shaft and a bright tuft, along +z; the poisoned one green, and dripping.
-    static void Darts(Transform on, bool poison)
-    {
-        BlockFigure.Cube(on, V(0f, 0f, 0.02f), V(0.03f, 0.03f, 0.2f), poison ? VenomDark : WoodDark);
-        BlockFigure.Cube(on, V(0f, 0f, 0.14f), V(0.05f, 0.05f, 0.07f), poison ? Venom : Point, shadow: false);
-        BlockFigure.Cube(on, V(0f, 0f, -0.09f), V(0.1f, 0.1f, 0.07f), poison ? Venom : Tuft, shadow: false);
-        BlockFigure.Cube(on, V(0f, 0f, -0.14f), V(0.14f, 0.14f, 0.045f), poison ? Venom : Tuft, shadow: false);
-        if (!poison) return;
-        BlockFigure.Cube(on, V(0f, -0.06f, 0.13f), V(0.03f, 0.07f, 0.03f), Venom, shadow: false);
-        BlockFigure.Cube(on, V(0f, -0.09f, 0.02f), V(0.035f, 0.045f, 0.035f), Venom, shadow: false);
-    }
-
-    void Blow(bool poison)
-    {
-        Vector3 mouth = (_bare ? _blown : _pipe).TransformPoint(V(0f, 0f, 0.4f));
-        BossFx.Puff(mouth, 0.09f, 8);
-        if (poison) BossFx.Burst(mouth, 6, 0.045f, Venom, 0.8f, 0.35f, 5f);
-        ThrownProp.Launch(mouth, Foe, 8f, 1f, F, poison ? Poisoned : Dart, Tall * 1.3f, tumble: false,
-            trail: poison ? new Color(0.3f, 1f, 0.08f, 0.6f) : new Color(1f, 1f, 1f, 0.5f));
-    }
-
-    // Short quick steps under the barrel: the foot on the ground goes back just as fast as the ground does, the other comes
-    // forward through the air.
-    float March(float dt)
-    {
-        if (_carried <= 0f) return 0f;
-        F.Body.localPosition = Vector3.zero;
-        float leg = F.LegL.localPosition.y;
-        _pace = Mathf.Repeat(_pace + F.Moving.magnitude * dt / (4f * leg * Mathf.Sin(Reach * Mathf.Deg2Rad) * Tall), 1f);
-        for (int i = 0; i < 2; i++)
-        {
-            var one = i == 0 ? F.LegL : F.LegR;
-            float p = Mathf.Repeat(_pace + i * 0.5f, 1f) * 2f, back = p < 1f ? p * 2f - 1f : 1f - 2f * Mathf.SmoothStep(0f, 1f, p - 1f);
-            one.localPosition = V((i * 2 - 1) * Apart, leg + (p < 1f ? 0f : Lift * Mathf.Sin((p - 1f) * Mathf.PI)), 0f);
-            one.localRotation = Quaternion.Euler(Reach * back * _carried, 0f, 0f);
+            B(f, arm, 0f, -sleeve * 0.5f, 0f, 0.12f, sleeve, 0.13f, Fur);
+            B(f, arm, 0f, -sleeve - 0.035f, 0.01f, 0.143f, 0.095f, 0.12f, Cream);
         }
-        return -Mathf.Sin(_pace * Mathf.PI * 2f);
+        f.Grip = f.Pivot("Grip", f.ArmR, V(0f, -sleeve - 0.04f), V(-50f, 0f, 0f));
+        LeftGrip();
+
+        // A pug's head: big round eyes, the short dark muzzle flat on her face, brown ears folded over at the corners.
+        var head = f.Head = f.Pivot("Head", f.Torso, V(0f, neck, 0.02f));
+        B(f, head, 0f, 0.2f, 0f, 0.54f, 0.4f, 0.42f, Fur);
+        B(f, head, 0f, 0.067f, 0.233f, 0.088f, 0.095f, 0.057f, Shell);
+        foreach (int s in Sides)
+        {
+            B(f, head, s * 0.058f, 0.118f, 0.242f, 0.126f, 0.104f, s < 0 ? 0.088f : 0.101f, Brown, rz: s * -8f);
+            B(f, head, s * 0.142f, 0.237f, 0.217f, 0.128f, 0.138f, 0.036f, White);
+            B(f, head, s * 0.14f, 0.24f, 0.236f, 0.105f, 0.114f, 0.048f, Black);
+            B(f, head, s * 0.14f - 0.021f, 0.265f, 0.26f, 0.039f, 0.039f, 0.019f, Shine);
+            B(f, head, s * 0.277f, 0.312f, 0.064f, 0.125f, 0.208f, 0.21f, Brown, rz: s * 19f);
+        }
+        B(f, head, 0f, 0.166f, 0.302f, 0.097f, 0.065f, 0.054f, Black);
+
+        // A scallop fan with a pearl at the hinge, tucked above one ear.
+        var comb = f.Pivot("Comb", head, V(0.21f, 0.422f, 0.161f), V(0f, 0f, -23f));
+        B(f, comb, 0f, 0.055f, 0f, 0.079f, 0.179f, 0.08f, Shell);
+        foreach (int s in Sides)
+            B(f, comb, s * 0.062f, 0.042f, 0f, 0.073f, 0.146f, 0.06f, Shell, rz: s * -38f);
+        B(f, comb, 0f, 0f, 0.055f, 0.085f, 0.085f, 0.075f, White, rz: 45f);
+
+        // The angel harp, hugged to her front: a gold frame, white strings, a pair of little wings on its pillar.
+        _harp = f.Pivot("Harp", GripL, V(-0.025f, -0.161f, 0.026f));
+        B(f, _harp, 0f, 0.08f, 0f, 0.045f, 0.46f, 0.05f, Gold);
+        B(f, _harp, 0.13f, 0.28f, 0f, 0.27f, 0.05f, 0.03f, Gold, rz: -12f);
+        B(f, _harp, 0.13f, 0.035f, 0f, 0.065f, 0.43f, 0.065f, Gold, rz: -31f);
+        float[] at = { 0.05f, 0.085f, 0.12f, 0.155f, 0.19f };
+        foreach (float x in at)
+        {
+            float low = -0.15f + (x - 0.02f) * 1.68f, top = 0.27f - x * 0.2f;
+            B(f, _harp, x, (low + top) * 0.5f, 0f, 0.014f, top - low, 0.014f, White);
+        }
+        foreach (int s in Sides)
+        {
+            B(f, _harp, s * 0.08f, 0.35f, -0.015f, 0.14f, 0.055f, 0.025f, White, rz: s * 25f);
+            B(f, _harp, s * 0.065f, 0.306f, -0.015f, 0.1f, 0.045f, 0.036f, White, rz: s * 12f);
+        }
+
+        B(f, _harp, 0f, 0.315f, 0.032f, 0.075f, 0.075f, 0.06f, Surf, rz: 45f);
+
+        Level = true;
+        Swing = 6f;
+        var held = Still with { L = V(-65f, 20f), HL = V(0f, -14f), R = V(-80f, -18f), HR = V(-40f), Head = V(-4f, -8f, 4f) };
+        Rest = held;
+        Stride = held with { Torso = V(8f) };
+
+        var pluck = held with { R = V(-78f, -54f), HR = V(-40f), Snap = true };
+        Define("Pluck", new[] { held, held with { T = 0.22f, R = V(-72f, -8f) }, pluck with { T = 0.3f }, held with { T = 0.7f } },
+            (0.3f, () => Shoot()));
+
+        var lifted = held with { L = V(-89f, 18f), HL = V(-10f, -14f), R = V(-100f, -15f), HR = V(-60f), Torso = V(-12f), Head = V(-20f, -6f), At = V(0f, 0.08f) };
+        Define("Tune", new[]
+        {
+            held, lifted with { T = 0.45f },
+            lifted with { T = 0.6f, R = V(-88f, -54f), Snap = true }, lifted with { T = 0.8f, R = V(-92f, -8f) },
+            lifted with { T = 1f, R = V(-88f, -54f), Snap = true }, lifted with { T = 1.2f, R = V(-92f, -8f) },
+            lifted with { T = 1.4f, R = V(-88f, -54f), Snap = true }, held with { T = 2.1f },
+        }, (0.6f, () => Tune()), (1f, () => Notes(6)), (1.4f, () => Notes(6)));
     }
 
-    // As in the middle of a fight, standing or on the march.
-    public void Fight(bool marching = false)
+    // One note flown from the strings at whoever she fights: her own blow is a light one.
+    void Shoot() => ThrownProp.Launch(_harp.TransformPoint(V(0.1f, 0.1f, 0.04f)), Foe, 6f, 1f, F, NoteLook, Tall * 0.6f, tumble: false,
+        trail: new Color(1f, 0.95f, 0.6f, 0.5f));
+    static readonly Action<Transform> NoteLook = t => NoteShape(t, Note);
+
+    static void NoteShape(Transform t, Color c)
     {
-        InFight = true;
-        _up = 0f;
-        _carried = marching ? 1f : 0f;
+        BlockFigure.Cube(t, V(0f, 0f, 0f), V(0.1f, 0.08f, 0.04f), c, V(0f, 0f, 20f), false);
+        BlockFigure.Cube(t, V(0.04f, 0.1f, 0f), V(0.025f, 0.2f, 0.03f), c, Vector3.zero, false);
+        BlockFigure.Cube(t, V(0.075f, 0.18f, 0f), V(0.07f, 0.025f, 0.03f), c, V(0f, 0f, -30f), false);
     }
 
-    static float Ramp(float from, float to, float t) => Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - from) / (to - from)));
-
-    void Clap()
+    // The tune's reach, a ring on the ground widening to a square and a half, and her notes rising all over it.
+    void Tune()
     {
-        _settle = 0f;
-        BossFx.Puff(World(0f, High, 0.1f), 0.07f, 6);
+        Vector3 at = F.transform.position;
+        at.y = 0.02f;
+        const int bits = 28;
+        for (int i = 0; i < bits; i++)
+        {
+            Vector3 way = Quaternion.Euler(0f, i * 360f / bits, 0f) * Vector3.forward;
+            BossFx.Bit(at + way * 0.2f, V(0.09f, 0.02f, 0.05f), Song, way * ((Reach - 0.2f) / 0.35f), 0.35f, 0f, 0f, 0f, Quaternion.LookRotation(way));
+            BossFx.Bit(at + way * Reach, V(0.09f, 0.02f, 0.05f), Song, Vector3.zero, 1.6f, 0f, 0f, 0f, Quaternion.LookRotation(way));
+        }
+        Notes(8);
+    }
+
+    void Notes(int count)
+    {
+        Vector3 at = F.transform.position;
+        for (int i = 0; i < count; i++)
+        {
+            Vector3 spot = Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f) * Vector3.forward * (Reach * Mathf.Sqrt(UnityEngine.Random.Range(0f, 1f)));
+            BossFx.Shape(at + spot + V(0f, 0.15f), t => NoteShape(t, i % 2 == 0 ? Note : Song), V(0f, 0.9f), 1.1f, 0f, F.transform.rotation);
+        }
     }
 
     protected override void Also(K now)
     {
-        float dt = Time.deltaTime, t = Time.time;
-        bool marching = Walking > 0f, blowing = Playing("Blow") || Playing("Poison") || Playing("BareBlow") || Playing("BarePoison");
-        float was = _carried;
-        _carried = marching ? Mathf.MoveTowards(_carried, 1f, dt * 8f) : Mathf.MoveTowards(_carried, 0f, dt * 12f);
-        if (!_bare && was > 0f && _carried <= 0f)
-        {
-            _settle = 0f;
-            BossFx.Puff(F.transform.position + V(0f, 0.04f), 0.13f, 9);
-        }
-        _settle += dt;
-        float shake = Mathf.Sin(_settle * 42f) * Mathf.Max(0f, 1f - _settle / 0.35f);
-        float side = _bare ? 0f : March(dt);   // -1 to 1: over which foot it is
-
-        float slid = blowing ? Ramp(0.08f, 0.22f, Age) - Ramp(0.8f, 0.95f, Age) : 0f;
-        float breath = blowing ? Ramp(0.2f, Fires - 0.04f, Age) - Ramp(Fires - 0.02f, Fires + 0.05f, Age) : 0f;
-        float kick = blowing ? Ramp(Fires - 0.02f, Fires + 0.03f, Age) - Ramp(Fires + 0.05f, Fires + 0.22f, Age) : 0f;
-
-        _barrel.localPosition = V(0f, (Carry + 0.03f * Mathf.Abs(side)) * _carried);
-        _barrel.localRotation = Quaternion.Euler(5f * _carried - kick * 7f, 0f, side * -3.5f * _carried + shake * 4f);
-        _barrel.localScale = V(1f + shake * 0.03f + breath * 0.13f, 1f - shake * 0.04f + breath * 0.04f, 1f + shake * 0.03f + breath * 0.13f);
-        _pipe.gameObject.SetActive(!_bare && slid > 0f);
-        _pipe.localPosition = V(0f, Hole, Slide * slid - 0.06f * kick);
-        _barrel.gameObject.SetActive(!_bare);
-
-        bool lying = _bare && _since < Lies + 0.3f;
-        _lid.gameObject.SetActive(!_bare || lying);
-        if (lying) Fly(_since += dt);
-        else if (!_bare)
-        {
-            // The lid lies on the barrel till his head comes up under it.
-            _up = Mathf.MoveTowards(_up, now.A > 0.5f && !InFight && _carried <= 0f ? 1f : 0f, dt * Ducks);
-            F.Torso.localPosition = V(0f, Hip + Carry * _carried + Mathf.Lerp(Down, Up, Mathf.SmoothStep(0f, 1f, _up)), -0.08f * (1f - _up));
-            F.Torso.localRotation = _barrel.localRotation;
-            F.Head.localRotation *= Quaternion.Euler(0f, 38f * _up * Mathf.Clamp(Mathf.Sin(t * Mathf.PI / 4f) * 1.8f, -1f, 1f), 0f);
-            Vector3 rim = _barrel.localPosition + _barrel.localRotation * V(0f, High * _barrel.localScale.y);
-            Vector3 crown = F.Body.InverseTransformPoint(F.Head.TransformPoint(V(0f, 0.36f, 0.01f)));
-            bool worn = _up > 0f && crown.y > rim.y;
-            _lid.localPosition = worn ? crown : rim;
-            _lid.localRotation = worn ? F.Torso.localRotation * F.Head.localRotation : _barrel.localRotation;
-        }
-        foreach (var stave in _staves) stave.gameObject.SetActive(lying);
-        foreach (var hoop in _hoops) hoop.gameObject.SetActive(lying);
-        bool lips = _bare && now.A > 0.9f;
-        _held.gameObject.SetActive(!lips);
-        _blown.gameObject.SetActive(lips);
-        _blush.gameObject.SetActive(_bare);
-        _cheeks.gameObject.SetActive(_bare && breath > 0.02f);
-        _cheeks.localScale = V(1f, 1f, 1f) * (0.7f + 0.75f * breath);
-        F.Head.gameObject.SetActive(_bare || _up > 0f);
-        foreach (var part in new[] { F.ArmL, F.ArmR, F.Tail }) part.gameObject.SetActive(_bare);
-    }
-
-    // The staves fall open like a flower, the hoops drop round his feet and the lid comes down behind him.
-    void Fly(float since)
-    {
-        float fall = Mathf.Clamp01(since / 0.4f), k = Mathf.Clamp01(since / 0.6f);
-        Vector3 left = V(1f, 1f, 1f) * Mathf.Clamp(1f - (since - Lies) / 0.3f, 0.01f, 1f);
-        foreach (var part in _staves) part.localScale = left;
-        foreach (var part in _hoops) part.localScale = left;
-        _lid.localScale = left;
-        for (int i = 0; i < Staves; i++)
-        {
-            float turn = 360f * i / Staves;
-            _staves[i].localPosition = Quaternion.Euler(0f, turn, 0f) * V(0f, 0.025f + i % 2 * 0.012f, 0.33f + 0.1f * fall);
-            _staves[i].localRotation = Quaternion.Euler(0f, turn, 0f) * Quaternion.Euler(90f * fall * fall, 0f, 0f);
-        }
-        for (int i = 0; i < 2; i++)
-        {
-            float drop = Mathf.Clamp01(since / (0.2f + i * 0.12f));
-            _hoops[i].localPosition = V(0f, Mathf.Lerp(0.165f + i * 0.31f, 0.075f + i * 0.055f, drop * drop));
-            _hoops[i].localRotation = Quaternion.Euler(0f, i * 20f, i * 5f * drop);
-        }
-        _lid.localPosition = V(0.15f * k, Mathf.Lerp(High, 0.05f, k * k) + 2.6f * k * (1f - k), -0.75f * k);
-        _lid.localRotation = Quaternion.Euler(-360f * k, 0f, 0f);
+        // At rest on her tail, the fin waving slowly behind; on the move she hops, the tail flicking as she springs.
+        float t = Time.time, walk = Walking, wave = Mathf.Sin(t * 2.2f) * (1f - walk);
+        float hop = Mathf.Abs(Mathf.Sin(t * 7f)), spring = Mathf.Cos(t * 7f) * (Mathf.Sin(t * 7f) >= 0f ? 1f : -1f);
+        F.Body.localPosition += V(0f, hop * Hop * walk);
+        _tail[0].localRotation = Quaternion.Euler(8f, 0f, 0f);
+        _tail[1].localRotation = Quaternion.Euler(80f, 48f, 0f);
+        _tail[2].localRotation = Quaternion.Euler(31f - 6f * spring * walk, 0f, 0f);
+        _tail[3].localRotation = Quaternion.Euler(36f + wave * 8f, 0f, 0f);
+        _tail[4].localRotation = Quaternion.Euler(25f - 20f * spring * walk, 48f, wave * 12f);
+        if (Playing("Pluck") || Playing("Tune")) return;
+        F.ArmR.localRotation *= Quaternion.Euler(Mathf.Sin(t * 7f) * 5f, 0f, 0f);   // idly running a paw over the strings
     }
 }

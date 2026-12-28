@@ -12,7 +12,7 @@ public interface IUnderHeader : ICoversScreen
 
 // A full-screen page (UI_DESIGN, full-screen pages), shown by UISystem.Show<T>() and fed with Bind like any view of it: built once,
 // kept when closed, and drawn again only when what it shows has changed since. Its UXML holds the page itself, named "popup". The header
-// is not its own: the lobby has one for all, which it hands to the page in front (HomeView.PlaceHeader).
+// is not its own: one serves every page, in the lobby and after a battle alike, handed to the page in front (Pages).
 public abstract class FullPage : BasePopup, IUnderHeader
 {
     protected override EffectType AppearFx => EffectType.None;   // it opens by Kit.OpenPage

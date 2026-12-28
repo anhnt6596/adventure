@@ -66,12 +66,12 @@ public partial class CardBattleMatch
     }
 
     // Stays on the throne in the cats' base, seen from ahead and a little to the side, the boss in it or not; a base without one is left.
-    public void FaceThrone()
+    public void FaceThrone(float time = BattleCamera.GoTime)
     {
         const float Aside = 14f, Away = 2.8f, Middle = .1f;   // the last two in widths of the base
         var fort = World.Fort;
         if (fort == null || fort.Seat == null) return;
-        Face(fort.Seat.position + Vector3.up * (Middle * fort.Width), Quaternion.LookRotation(Ways().ahead).eulerAngles.y - Aside, Away * fort.Width, BattleCamera.GoTime);
+        Face(fort.Seat.position + Vector3.up * (Middle * fort.Width), Quaternion.LookRotation(Ways().ahead).eulerAngles.y - Aside, Away * fort.Width, time);
     }
 
     // Stays on the boss where he was beaten, on his knees, seen from ahead and well to the side; one who never came down, on his throne.

@@ -51,9 +51,10 @@ public sealed class GuideStage : IDisposable
 
     bool _lit = true;   // the light is on what is pointed at, or nothing is dimmed
 
-    // The field takes touches again, with nothing dimmed.
+    // The field takes touches again, with nothing dimmed and nothing pointed at until PointAt.
     public void Clear()
     {
+        _arrow.Shown = false;
         _dim.ClearCutout();
         _dim.style.display = DisplayStyle.None;
         _hint.style.display = DisplayStyle.Flex;

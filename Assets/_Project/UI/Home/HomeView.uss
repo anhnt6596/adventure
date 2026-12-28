@@ -100,6 +100,7 @@
 #daily-login { left: 17.19%; top: 55.56%; }
 #lucky-wheel { left: 83.33%; top: 61.11%; }
 #ad-gems { left: 71.88%; top: 74.07%; }
+#hunt { left: 60%; top: 45%; }
 #stored-chests { left: 26.04%; top: 80%; }
 #tab-shop { left: 33%; top: 37%; }
 .menu-wheel { background-image: url("../Icons/menu-wheel.svg"); }

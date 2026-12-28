@@ -134,6 +134,8 @@ function islandFeatures(T,host,canvas,camera,world,landmarks,{hit:gemAt,earn},pl
       for(const b of panel.querySelectorAll('[data-page]')) b.onclick=()=>{fromMenu=true;page(b.dataset.page)};
     },
     wheel(){show('page','<div class="stage-only"><iframe title="Vòng quay" src="wheel.html"></iframe></div>')},
+    // The harbour lookout: Truy Quét.
+    lookout(){page('endless')},
     chests(){
       // Names, prices and counts are the shop's in the game.
       const chest=(id,name,cards,price,free)=>`<article class="${id}"><h3>${name}</h3>

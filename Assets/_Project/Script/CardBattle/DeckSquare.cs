@@ -15,7 +15,7 @@ public sealed class DeckSquare : MonoBehaviour
     // rim and glow: how wide, as shares of the square.
     static readonly (Color fill, Color edge, float rim, Color glow, float reach)[] Looks =
     {
-        (Tint(0xfff6d8, 0.19f), Tint(0xfff6d8, 0.56f), 0.04f, default, 0f),
+        (Tint(0xfff6d8, 0.3f), Tint(0xfff6d8, 0.8f), 0.04f, default, 0f),
         (Tint(0xfff3c8, 0.46f), Tint(0xfffae6, 1f), 0.04f, Tint(0xffedaa, 0.3f), 0.1f),
         (Tint(0xffb80f, 0.94f), Tint(0xfff0b0, 1f), 0.07f, Tint(0xffb80f, 0.75f), 0.34f),
     };

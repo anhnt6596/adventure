@@ -89,6 +89,25 @@ public partial class CardBattleMatch : IStartable, ITickable
 
     // The game's first match, outside the stage; won, it is not played again.
     public bool Intro { get; private set; }
+
+    // A hunt's ring being run, outside the stage (LevelIndex -1); null in any other match.
+    public HuntDef Hunt { get; private set; }
+    // Its rounds still to come are fought on in the same run: how many were cleared.
+    public int HuntCleared => State == MatchState.Won ? Rounds : Round;
+
+    // A run of a hunt's ring, while it has a run left today: that run goes once its first fight is on.
+    public void BeginHunt(int ring)
+    {
+        if (State != MatchState.Lobby || ring < 0 || ring >= _config.hunts.Length) return;
+        var hunt = _config.hunts[ring];
+        if (!Collection.HuntOpen(hunt) || Collection.HuntTurnsLeft(hunt) <= 0 || hunt.rounds.Length == 0) return;
+        Hunt = hunt;
+        Begin(hunt.Level(_config), -1);
+        if (Hand == null) Hunt = null;
+    }
+
+    // The hour and weather fought in: the chapter's.
+    string Scene => Hunt != null ? _config.chapters[Hunt.Chapter(_config)].scene : _config.SceneOf(LevelIndex);
     public bool DialogueActive { get; set; }
 
     // The world stands still and takes no orders while something is said or shown.
@@ -135,6 +154,7 @@ public partial class CardBattleMatch : IStartable, ITickable
             if (c == null) continue;
             bool officer = c.kind == CardKind.Admiral;
             bool troop = c.kind == CardKind.Troop;
+            if (officer && Hunt != null) continue;   // a hunt is fought without the admiral: no skill, nothing of his team
             // A formation battle is drawn up from every troop card the player has, not the deck's; nothing else is placed.
             if (def.mode == LevelMode.Formation && !officer && !troop && c.kind != CardKind.Passive) continue;
             if (!(def.mode == LevelMode.Formation && troop ? Collection.Owns(c.id) : Collection.InDeck(c.id))) continue;
@@ -241,7 +261,7 @@ public partial class CardBattleMatch : IStartable, ITickable
         World.Garrison = _garrison;
         World.BaseHealthBoost = _baseHealth;
         // The cats' first island in the new 3D look, its ship the player's base (BattleIsland).
-        BattleLights.Look light = BattleLights.Of(_config.SceneOf(LevelIndex));
+        BattleLights.Look light = BattleLights.Of(Scene);
         World.Hour = light != null && light.night ? BattleHour.Night : BattleHour.Day;
         CatIsland island = BattleIsland.For(MapId) ? BattleIsland.Build(map, Level.island, light) : null;
         World.Ship = island != null ? island.Ship : null;
@@ -256,7 +276,7 @@ public partial class CardBattleMatch : IStartable, ITickable
             World.FortStyle = fort;
         }
         if (World.Ship != null)
-            World.Ship.SeatOfficers(AdmiralFigure.NameOf(Collection.Admiral));
+            World.Ship.SeatOfficers(Hunt != null ? null : AdmiralFigure.NameOf(Collection.Admiral));   // his chair stands empty in a hunt
         if (!World.Build(map, terrain)) return;
         Bounds bounds = default;   // what the camera's view stays on
         if (terrain != null)
@@ -345,7 +365,7 @@ public partial class CardBattleMatch : IStartable, ITickable
     float _readyIn = -1f;      // seconds until the Ready; -1: none
 
     // The match is on: the enemy's waves, the towers, the cards' cooldowns.
-    // The level's energy goes the moment its first fight is on, however it ends; until then the player may still turn back.
+    // The level's energy, or the hunt's run, goes the moment its first fight is on, however it ends; until then the player may still turn back.
     public bool EnergySpent { get; private set; }
 
     void BeginPlay()
@@ -353,7 +373,8 @@ public partial class CardBattleMatch : IStartable, ITickable
         if (!Intro && !EnergySpent)
         {
             EnergySpent = true;
-            Collection.SpendEnergy(Collection.EnergyCost(LevelIndex));
+            if (Hunt != null) Collection.SpendHuntTurn(Hunt);
+            else Collection.SpendEnergy(Collection.EnergyCost(LevelIndex));
         }
         SetOut();
         State = MatchState.Playing;
@@ -544,7 +565,7 @@ public partial class CardBattleMatch : IStartable, ITickable
     public bool FinaleOver => _finale <= 0f;
 
     // Lost, but for a boss's battle: the player's side only falls back, and its admiral has a word to say about it.
-    public bool Retreats => State == MatchState.Lost && Level.mode != LevelMode.Boss;
+    public bool Retreats => State == MatchState.Lost && Level.mode != LevelMode.Boss && Hunt == null;   // the admiral calls his side back; a hunt has none
 
     void BeginFinale(bool won)
     {
@@ -600,8 +621,16 @@ public partial class CardBattleMatch : IStartable, ITickable
         StarsWon = 0;
         ItemsWon.Clear();
         if (Intro && won) Collection.MarkTutorial(IntroScript.Id);
+        // A hunt gives for the rounds cleared, and opens nothing.
+        if (Hunt != null)
+        {
+            foreach (var prize in Collection.EndHunt(Hunt, HuntCleared))
+                if (prize.kind == PrizeKind.Gems) GemsWon += prize.amount;
+                else Prize.Gather(PrizesWon, prize);
+            Collection.CountBattle(won, World.EnemiesDowned, _cardsPlayed);
+        }
         // The intro gives nothing and opens nothing.
-        if (!Intro)
+        else if (!Intro)
         {
             bool wonBefore = Collection.Won(LevelIndex), firstWin = won && !wonBefore;
             // Winning is starred by how much of its health the base kept.

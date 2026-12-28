@@ -91,6 +91,12 @@ shapes.octagon.computeVertexNormals();
 // What gets hit: a straw post.
 const dummy=new T.Group();stage.add(dummy);
 slab(dummy,0x8a5a34,0,.06,0,.05,.12,.05);slab(dummy,0xe2c069,0,.27,0,.15,.3,.13);slab(dummy,0xc4453b,0,.27,0,.155,.05,.135);
+dummy.children.forEach(m=>m.userData.own=m.material.color.clone());
+// Poisoned (clip.venom, from the game's PoisonLook): its colours cast over to the venom's while it lasts.
+function venom(){
+ const v=clip?.venom,on=v&&v.t.filter(t=>t<=at).length%2===1,c=new T.Color(v?v.c:0);
+ dummy.children.forEach(m=>m.material.color.copy(m.userData.own).lerp(c,on?v.k:0));
+}
 // The ship's side for the fisher.
 const quay=new T.Group();stage.add(quay);
 
@@ -194,6 +200,7 @@ function drawTrail(mesh,e,i){
  p.needsUpdate=c.needsUpdate=true;mesh.geometry.setDrawRange(0,back*6);mesh.frustumCulled=false;
 }
 function pose(){
+ venom();
  const f=Math.min(at*clip.fps,clip.n-1),i=Math.floor(f),k=f-i;
  parts.forEach((o,j)=>{
   put(o,clip.m[j],i,k);
@@ -201,7 +208,8 @@ function pose(){
   if(blend>0&&j&&from[j]){const w=blend/BlendTime;o.quaternion.slerp(from[j].q,w);o.position.lerp(from[j].p,w)}
   if(!o.isMesh)return;
   o.visible=!!noted(clip.v[j],i,1);
-  if(troop.nodes[j].k!=='atlas'){const n=troop.nodes[j],c=noted(clip.cs[j],i,n.c);o.material=n.a<1?jellied(c,n.a):paint(figure,c)}
+  // A part fading by itself (clip.fs, hundredths) is drawn see-through, under the whole figure's fade.
+  if(troop.nodes[j].k!=='atlas'){const n=troop.nodes[j],c=noted(clip.cs[j],i,n.c),a=n.a*noted(clip.fs?.[j],i,100)/100;o.material=a<1?jellied(c,a):paint(figure,c)}
  });
  const fade=noted(clip.fade,i,1);
  for(const m of figure.values()){const t=fade<1;if(m.transparent!==t){m.transparent=t;m.needsUpdate=true}m.opacity=fade}

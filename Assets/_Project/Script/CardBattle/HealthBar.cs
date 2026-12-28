@@ -6,6 +6,7 @@ using UnityEngine;
 // owner fell: its health drops to nothing the usual way while the bar fades out. One with a skill has its mana on a thin
 // bar right under it. One that stays only for a while has a small round dial over
 // the bar, always there, that empties like a clock as its time runs out; its bar is a plain troop's, however big its body.
+// What lasts on it shows as a mark at the bar's left end while it lasts: poison, a green drop.
 // Nothing standing before it hides it (Look/Overlay).
 public class HealthBar : MonoBehaviour
 {
@@ -38,7 +39,7 @@ public class HealthBar : MonoBehaviour
     // Sized off the object it rides: as wide as its hit circle, just above its tallest renderer.
     // mana: its share of full, for one that has any; below 0 once it takes no more, and that bar goes. time: the share left of its stay, for one that stays only so long. big: a boss's or an admiral's.
     // steady: shown for as long as it lives, hurt or not.
-    public static void Attach(Damageable health, float gap = DefaultGap, System.Func<float> mana = null,
+    public static HealthBar Attach(Damageable health, float gap = DefaultGap, System.Func<float> mana = null,
         System.Func<float> time = null, bool big = false, bool steady = false)
     {
         var owner = health.transform;
@@ -90,6 +91,21 @@ public class HealthBar : MonoBehaviour
             colors.Add(BattleColors.TimeBack);
             colors.Add(BattleColors.TimeLeft);
         }
+        {
+            float r = height * 1.3f;
+            var at = new Vector3(-(bar._width + height * 0.4f) * 0.5f - r * 1.2f, 0f, 0f);
+            var (rim, rimMesh) = bar.Round(at);
+            Drop(rimMesh, r * 1.25f);
+            var (drop, dropMesh) = bar.Round(at + Vector3.back * Depth);
+            Drop(dropMesh, r);
+            bar._rim2 = rimMesh;
+            bar._drop = dropMesh;
+            bar._poisonAt = parts.Count;
+            parts.Add(rim);
+            parts.Add(drop);
+            colors.Add(BattleColors.MarkRim);
+            colors.Add(BattleColors.Poisoned);
+        }
         bar._renderers = parts.ConvertAll(p => p.GetComponent<Renderer>()).ToArray();
         // Transparent quads are otherwise sorted by distance, and the scaled trail's centre can come out nearer
         // than the fill's, drawing the trail over the whole bar. Fixed order: back, trail, fill.
@@ -101,6 +117,27 @@ public class HealthBar : MonoBehaviour
         // since a child still attached when the owner's destroy is called never updates again, even once let go.
         health.HealthChanged += () => { if (bar != null && !health.IsAlive) bar.Orphan(); };
         health.Died += _ => { if (bar != null) bar.Orphan(); };
+        return bar;
+    }
+
+    // Poison lasting on its owner (Poison).
+    public bool Poisoned { get; set; }
+    int _poisonAt = int.MaxValue;
+    Mesh _drop, _rim2;
+
+    // A drop facing the camera, its point up: round below, radius r.
+    static void Drop(Mesh mesh, float r)
+    {
+        var points = new System.Collections.Generic.List<Vector3> { Vector3.zero, new Vector3(0f, r * 1.45f, 0f) };
+        for (int i = 0; i <= DialSteps; i++)
+        {
+            float a = Mathf.Lerp(35f, 325f, i / (float)DialSteps) * Mathf.Deg2Rad;
+            points.Add(new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0f) * r);
+        }
+        points.Add(points[1]);
+        mesh.SetVertices(points);
+        mesh.SetTriangles(Enumerable.Range(0, points.Count - 2).SelectMany(i => new[] { 0, i + 1, i + 2 }).ToArray(), 0);
+        mesh.RecalculateBounds();
     }
 
     Transform Quad(Vector3 scale, float z)
@@ -150,6 +187,8 @@ public class HealthBar : MonoBehaviour
     {
         if (_dial != null) Destroy(_dial);
         if (_rim != null) Destroy(_rim);
+        if (_drop != null) Destroy(_drop);
+        if (_rim2 != null) Destroy(_rim2);
     }
 
     // Its owner is gone: the bar lets go of it, so it outlives the body, and plays out the death on its own.
@@ -220,6 +259,7 @@ public class HealthBar : MonoBehaviour
         for (int i = 0; i < _renderers.Length; i++)
         {
             float shown = i >= _always && _dead < 0f ? 1f : _shown;
+            if (i >= _poisonAt && i < _poisonAt + 2 && (!Poisoned || _dead >= 0f)) shown = 0f;
             _renderers[i].enabled = shown > 0f;
             var c = _colors[i];
             c.a *= shown;

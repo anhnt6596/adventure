@@ -11,9 +11,9 @@
     padding: 24px 4% 0;
 }
 
-/* Face and bubble balance about the middle of the screen, the bubble weighing more: it stands 48px past it, away from the face. */
-.dialogue--story { bottom: 7%; padding-left: 24px; padding-right: 202px; }
-.dialogue--right { flex-direction: row-reverse; padding-left: 202px; padding-right: 24px; }
+/* Reserve the same space on either side when the speaker changes. */
+.dialogue--story { bottom: 6%; padding-left: 24px; padding-right: 196px; }
+.dialogue--right { flex-direction: row-reverse; padding-left: 196px; padding-right: 24px; }
 
 /* Dark at the foot of the screen only, so the scene stays in sight; gone as soon as nobody speaks. */
 .dialogue-shade {
@@ -31,15 +31,24 @@
 
 .dialogue-shade--on { opacity: 1; transition-duration: 0.25s; }
 
-.dialogue-portrait {
-    width: 206px;
-    height: 206px;
+.dialogue-rim {
+    width: 308px;
+    height: 308px;
     flex-shrink: 0;
-    margin: 0 34px;
-    border-radius: 120px;
-    border-width: 9px;
-    border-color: #ffbb39;
-    background-color: #ffdd82;
+    margin: 0 32px;
+    border-radius: 154px;
+    border-width: 7px;
+    border-color: #302335;
+    padding: 10px;
+    background-color: #ffbe35;
+}
+
+.dialogue-portrait {
+    flex-grow: 1;
+    border-radius: 137px;
+    border-width: 4px;
+    border-color: #302335;
+    background-color: #ffdf87;
     overflow: hidden;
 }
 
@@ -54,7 +63,7 @@
 
 .dialogue--right .dialogue-portrait > Image { left: -10%; scale: 1 1; }
 /* Drawn art, 1122 x 1402, all in one framing: as wide as the frame, head and shoulders, turned to the bubble. */
-.dialogue--card .dialogue-portrait > Image { width: 100%; height: 125%; left: 0; scale: 1 1; }
+.dialogue--card .dialogue-portrait > Image { width: 100%; height: 125%; top: -4%; left: 0; scale: 1 1; }
 .dialogue--card.dialogue--right .dialogue-portrait > Image { left: 0; scale: -1 1; }
 
 /* A guide's box is as wide as its text. */

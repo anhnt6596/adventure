@@ -10,6 +10,7 @@ sealed class PegDog : LastStandDog
     {
         Color fur = new Color(0.42f, 0.4f, 0.4f), beard = new Color(0.9f, 0.9f, 0.87f), stripe = new Color(0.03f, 0.11f, 0.4f), iron = new Color(0.1f, 0.11f, 0.13f), wood = new Color(0.42f, 0.2f, 0.07f);
         f.Frame(legs: Black, feet: Black, torso: White, sleeves: fur, paws: fur, girth: 1.2f, stature: 1f, paw: 1.3f);
+        f.Gale = MunCat.Cleave;
         for (int i = 0; i < 3; i++) B(f, f.Torso, 0f, 0.07f + i * 0.095f, 0f, 0.445f, 0.045f, 0.325f, stripe);
         B(f, f.Torso, 0f, 0.0f, 0f, 0.455f, 0.07f, 0.335f, Black);
         B(f, f.Torso, 0f, 0.0f, 0.165f, 0.1f, 0.085f, 0.025f, Brass);

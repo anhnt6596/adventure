@@ -579,6 +579,12 @@ namespace UnityEngine
     public class SpaceAttribute : Attribute { public SpaceAttribute(float h = 0f) { } }
     public class TextAreaAttribute : Attribute { public TextAreaAttribute(int a = 0, int b = 0) { } }
     public class CreateAssetMenuAttribute : Attribute { public string menuName, fileName; public int order; }
+    // A level copied for a hunt: never in the demo.
+    public static class JsonUtility
+    {
+        public static string ToJson(object value) => throw new NotSupportedException();
+        public static T FromJson<T>(string json) => throw new NotSupportedException();
+    }
 }
 
 namespace UnityEngine.Rendering

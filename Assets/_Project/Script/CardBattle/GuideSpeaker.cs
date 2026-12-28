@@ -21,11 +21,14 @@ public sealed class GuideSpeaker : VisualElement
 
         if (story)
         {
+            var rim = new VisualElement { pickingMode = PickingMode.Ignore };
+            rim.AddToClassList("dialogue-rim");
+            Add(rim);
             var portrait = new VisualElement { pickingMode = PickingMode.Ignore };
             portrait.AddToClassList("dialogue-portrait");
             _face = new Image { scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
             portrait.Add(_face);
-            Add(portrait);
+            rim.Add(portrait);
         }
 
         var bubble = new VisualElement { pickingMode = PickingMode.Ignore };

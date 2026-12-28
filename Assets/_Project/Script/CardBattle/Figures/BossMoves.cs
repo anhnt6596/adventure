@@ -191,7 +191,7 @@ public static class BossFx
     }
 
     // The ground torn open along a line: one length of the furrow, its two lips turned up and out, clods rolling off them. at: whose
-    // forward the line runs; x, z: where on it, in its frame; n counts the lengths. Kept for a troop with an axe: nobody uses it yet.
+    // forward the line runs; x, z: where on it, in its frame; n counts the lengths.
     static readonly Color Earth = new Color(0.4f, 0.27f, 0.16f), Furrow = new Color(0.13f, 0.08f, 0.05f), Dusty = new Color(0.72f, 0.62f, 0.48f);
     public static void Tear(Transform at, float x, float z, float length, int n)
     {

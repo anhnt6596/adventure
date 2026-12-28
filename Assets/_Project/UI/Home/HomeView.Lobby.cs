@@ -60,6 +60,7 @@ public partial class HomeView
         _dogIsland.Hang(DogIsland.Building.Chests, _shopTag);
         _dogIsland.Hang(DogIsland.Building.Balloon, _adGems, point: 7.6f);   // the middle of the balloon
         _dogIsland.Hang(DogIsland.Building.Lighthouse, _dailyTag);
+        _dogIsland.Hang(DogIsland.Building.Lookout, _huntTag);
         RaiseFisher();
         _dogIsland.Tapped += building =>
         {
@@ -73,63 +74,41 @@ public partial class HomeView
                 case DogIsland.Building.Lighthouse: OpenDaily(); break;
                 case DogIsland.Building.Fishing: TapBucket(); break;
                 case DogIsland.Building.Market: OpenCoins(); break;
+                case DogIsland.Building.Lookout: OpenHunts(); break;
             }
         };
     }
 
     // The full page in front; null over the bare lobby.
-    IUnderHeader FrontPage => _ui.GetTopPopup<IUnderHeader>();
+    IUnderHeader FrontPage => _pages?.FrontPage;
     // Over whatever is up: that page, or the lobby.
     VisualElement Front => FrontPage?.Root ?? _root;
 
-    // The one header goes to the page in front, which says what it reads there; pages come and go under it.
-    void PlaceHeader()
+    // With no page in front the header stands on the lobby, just over the island: the pills and the menu button alone.
+    void RestHeader(PageHeader header)
     {
-        // Just above a popup that spends, never in it: closing, that would take the header along.
-        if (_ui?.TopBuilt is PageHeader.ISpends spender && spender is VisualElement { parent: { } host } popup && Front.Contains(popup))
-        {
-            if (_header.parent != host || host.IndexOf(_header) < host.IndexOf(popup))
-            {
-                _header.RemoveFromHierarchy();
-                host.Insert(host.IndexOf(popup) + 1, _header);
-            }
-            _header.Lift(spender.Spends);
-        }
-        else if (_header.Lifted) _root.schedule.Execute(() => { if (_header.Lifted) SettleHeader(); });   // that popup is only now being taken out
-        else SettleHeader();
-    }
-
-    void SettleHeader()
-    {
-        if (_ui?.TopBuilt is PageHeader.ISpends top && Front.Contains((VisualElement)top)) return;   // another has it by now
-        if (_lobbyNav.parent != _root && _lobbyNav.parent != Front) CloseLobbyMenu();   // what it stood over is gone
-        if (FrontPage is { HasHeader: true } page)
-        {
-            if (_header.Lifted || !page.Root.Contains(_header)) page.Take(_header);
-            return;
-        }
-        bool stays = !_header.Lifted && _header.parent == _island.parent;
-        _header.Fill("", bare: true);
+        bool stays = !header.Lifted && header.parent == _island.parent;
+        header.Fill("", bare: true);
         if (stays) return;
-        _header.RemoveFromHierarchy();
-        _island.parent.Insert(_island.parent.IndexOf(_island) + 1, _header);
+        header.RemoveFromHierarchy();
+        _island.parent.Insert(_island.parent.IndexOf(_island) + 1, header);
     }
 
     internal void OpenShop()
     {
         CloseLobbyMenu();
-        if (_cards != null && FrontPage is not ShopPage) _ui.Show<ShopPage>().Bind(_cards, _config, OpenCoins, OpenFreeGems);
+        _pages?.OpenShop();
     }
 
     void OpenCards(bool editDeck = false)
     {
         CloseLobbyMenu();
-        if (_cards != null && FrontPage is not CardsPage) _ui.Show<CardsPage>().Bind(_cards, _config, OpenCoins, editDeck);
+        _pages?.OpenCards(editDeck);
     }
 
     void Open(VisualElement popup) => _ui.ShowIn(Front, popup);
-    void OpenEnergy() { if (_cards != null && _ui.TopBuilt is not EnergyPopup) Open(new EnergyPopup(_cards)); }
-    void OpenCoins() { if (_cards != null) Open(new CoinPopup(_cards, _config, _ui)); }
+    void OpenEnergy() => _pages?.OpenEnergy();
+    void OpenCoins() => _pages?.OpenCoins();
     void OpenBag()
     {
         CloseLobbyMenu();
@@ -178,16 +157,12 @@ public partial class HomeView
         if (FrontPage is not T) _ui.Show<T>().Bind(_cards, _config);
     }
 
-    void OpenFreeGems()
-    {
-        if (_cards == null) return;
-        Open(new FreeGemsPopup(_cards, _config, _header.Purse));
-    }
+    void OpenFreeGems() => _pages?.OpenFreeGems();
 
     // A popup or a page has come over the lobby, or gone.
     void MakeWay()
     {
-        PlaceHeader();
+        if (_lobbyNav.parent != _root && _lobbyNav.parent != Front) CloseLobbyMenu();   // what it stood over is gone
         if (_tutorial != null && _tutorial.panel != null && _tutorial.parent != Front) Front.Add(_tutorial);   // it lies over the page it guides on
         ShowIsland();
         if (_guideWaits && FrontPage == null && Current == this) StartTutorial();
@@ -226,6 +201,19 @@ public partial class HomeView
         if (level >= 0 && level < _config.levels.Length && _cards.LevelOpen(level)) map.PickToFight(level, wanted, urge: !_cards.Skippable(level));
     }
 
+    // Truy Quét, once a chapter has been finished: a ring opens with its chapter.
+    void OpenHunts()
+    {
+        if (_cards == null) return;
+        CloseLobbyMenu();
+        if (!Array.Exists(_config.hunts, _cards.HuntOpen))
+        {
+            Toast.Show(_root, L.Text("hunt.shut", 1 + (_config.hunts.Length > 0 ? _config.hunts[0].Chapter(_config) : 0)));
+            return;
+        }
+        if (FrontPage is not HuntPage) _ui.Show<HuntPage>().Bind(_cards, _config, ring => _hunt?.Invoke(ring));
+    }
+
     void Close<T>() where T : class, IUIView
     {
         if (_ui?.Get<T>() is T page) _ui.Hide(page);
@@ -239,6 +227,7 @@ public partial class HomeView
         Close<ShopPage>();
         Close<StageMap>();
         Close<BagPage>();
+        Close<HuntPage>();
         Close<QuestsPage>();
         Close<AchievementsPage>();
         Close<DailyLogin>();
@@ -294,11 +283,11 @@ public partial class HomeView
         Caption("daily-login-label", "lobby.daily");
         Caption("stored-chests-label", "lobby.stored");
         Caption("lucky-wheel-label", "lobby.spin");
+        Caption("hunt-label", "hunt.title");
         _root.Q<Label>("ad-gems-label").text = $"+{_config.adGems}";
         int next = _cards.NextLevel;
         _root.Q<Label>("stage-title").text = next < 0 ? "-" : _config.LevelCode(next);
         _battleButton.SetEnabled(next >= 0);
-        if (_tutorial != null) Close<StageMap>();
 
         CloseLobbyMenu();
     }

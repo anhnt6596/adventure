@@ -50,14 +50,6 @@ public sealed class EnergyPopup : VisualElement, PageHeader.ISpends
 
         var overlay = Kit.Popup(L.Text("refill.title"), body, Close);
         Add(overlay);
-        if (HomeView.Current == null)   // after a battle, with no lobby's header to lift
-        {
-            var header = new PageHeader("", null, null, null);
-            header.Q<Button>(className: "menu-button").style.display = DisplayStyle.None;
-            header.Show(cards);
-            header.Lift(Spends);
-            Add(header);
-        }
         overlay.RegisterCallback<ClickEvent>(e => { if (e.target == overlay) Close(); });
         focusable = true;
         RegisterCallback<NavigationCancelEvent>(e => { Close(); e.StopPropagation(); });

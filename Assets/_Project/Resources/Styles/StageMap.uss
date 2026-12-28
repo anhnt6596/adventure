@@ -6,6 +6,7 @@
 /* ---- the scene and the wheel, round one middle ---- */
 .map__sea { position: absolute; left: 732px; right: 0; top: 116px; bottom: 0; overflow: hidden; }
 .map__scene { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.map__picture { overflow: hidden; }
 .map__world { position: absolute; left: 50%; top: 0; width: 0; height: 0; }
 .map__board { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
 .wheel { position: absolute; left: -480px; top: -480px; width: 960px; height: 960px; }

@@ -69,7 +69,7 @@ UI Toolkit. Two separate paths, on purpose:
 
 - with a UXML of its own (a `BasePopup`): `Show<T>()`;
 - a full-screen page: a `FullPage`, also `Show<T>()` then `Bind`. It is built once and kept, and drawn again only when the data
-  changed (`CardCollection.Version`). It has no header of its own: `HomeView.PlaceHeader` hands the lobby's one to the page in front;
+  changed (`CardCollection.Version`). It has no header of its own: `Pages` (one a scene, made by the battle HUD) hands its one to the page in front, over the lobby and over a battle alike;
 - a small window built in code (`Kit.Popup`, or a class made of elements): `ShowIn(view, popup)`. It stands in that view, under its
   styles, and is over when it is taken out of the hierarchy.
 
@@ -126,6 +126,7 @@ game moves to Addressables.
 | `Resources/Models/ModelScales` | every character's standard scale, the one table | |
 | `Resources/Textures/` | textures code looks up | what it shows |
 | `Resources/CardArt/` | a card's drawn art, used first | the card's id |
+| `Resources/SpeakerArt/` | dialogue illustrations for characters without a card | crew speaker id or enemy figure name |
 | `Resources/CardPortraits/`, `FigurePortraits/` | pictures shot from the models | the card's id, the figure's name |
 | `Resources/Flags/` | flag and sail pictures | the flag's id |
 | `Resources/Styles/` | a screen's style sheet (`Kit.Style`) | the screen's class |

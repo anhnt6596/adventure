@@ -36,7 +36,7 @@ public class CameraCheatWindow : EditorWindow
 
     void OnGUI()
     {
-        var hud = EditorApplication.isPlaying ? FindFirstObjectByType<CardBattleHUD>() : null;
+        var hud = EditorApplication.isPlaying ? FindAnyObjectByType<CardBattleHUD>() : null;
         _match = hud != null ? hud.Match : null;
         if (_match == null || !_match.CameraFree)
         {

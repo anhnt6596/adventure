@@ -51,6 +51,17 @@ Mỗi trận khoảng 120 giây.
 - Mỗi chapter có 9 màn riêng, chơi lần lượt, chia 3 chặng: màn 1, 4, 7 chuyển pha, đưa ra điều mới; màn 3, 6, 9 chốt chặng, màn 9 là trùm. Từng màn: [LEVELS.md](LEVELS.md).
 - Mỗi chapter ghi rõ nó mở sau chapter nào. Xong một chapter có thể mở ra nhiều chapter cùng lúc, chơi chapter nào trước cũng được.
 
+## Truy Quét
+
+Chế độ phụ (endless mode): leo vòng để cày thêm thẻ và đồ khi kẹt màn chính.
+
+- Mỗi chapter có một vòng. Xong chapter thì vòng của nó mới mở.
+- Một vòng có **10 round**. Đảo, ánh sáng, thời tiết và quân mèo giống hệt chapter tương ứng. Cả vòng một cấp địch; round sau khó hơn vì quân mèo đông hơn.
+- Thuần dàn trận tự đánh: không có Đô đốc, không có mèo trùm.
+- Mỗi vòng có **2 lượt** đánh riêng mỗi ngày, xem quảng cáo thì được thêm 2 lượt nữa.
+- Quà: mỗi round **mới** qua trong lần đánh đó cho mảnh thẻ, đồ và kim cương. Thắng lại round đã qua từ trước thì chỉ được 1 mảnh thẻ hoặc 1 món đồ.
+- Vòng đã qua đủ 10 round có thêm nút **Bỏ qua**: bấm là nhận quà luôn, không phải đánh.
+
 ## Meta
 
 - Hòm cho mảnh thẻ. Đủ mảnh và tiền thì mở khóa hoặc nâng cấp thẻ.

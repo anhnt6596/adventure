@@ -577,12 +577,16 @@ public partial class CardCollection : ISavable
         if (days == 0 || !LoginOpen) return;
         int since = _loginStart == 0 ? -1 : (System.DateTime.Today - new System.DateTime(_loginStart)).Days;
         if (since >= 0 && since < days) return;
+        bool first = _loginStart == 0;
         _loginStart = System.DateTime.Today.Ticks;
         _loginClaimed = 0;
-        _loginCard = RollFeatured(_loginCard);
+        _loginCard = first ? FirstFeatured() : RollFeatured(_loginCard);
         // Kept at once, without a Changed: this runs while the screens read the board.
         _save.Save(SaveKey);
     }
+
+    // The player's first cycle features the first card of the list, the same for everyone; later ones are drawn.
+    string FirstFeatured() => _config.loginFeatured.FirstOrDefault(id => Def(id) != null);
 
     string RollFeatured(string last)
     {
@@ -1261,6 +1265,7 @@ public partial class CardCollection : ISavable
         bag.Set("login", $"{_loginStart}:{_loginClaimed}:{_loginCard}");
         SaveGoals(bag);
         SaveFishing(bag);
+        SaveHunts(bag);
     }
 
     // Cards renamed since a save may have been written: every id in it, whatever list it stands in, takes the new name.
@@ -1375,6 +1380,7 @@ public partial class CardCollection : ISavable
             (_loginStart, _loginClaimed, _loginCard) = (start, claimed, _config.loginFeatured.Contains(login[2]) && Def(login[2]) != null ? login[2] : RollFeatured(null));
         LoadGoals(bag);
         LoadFishing(bag);
+        LoadHunts(bag);
         DogCoins = bag.Get("coins", 0);
         Gems = bag.Get("gems", 0);
         string owned = bag.Get("owned", "");

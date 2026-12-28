@@ -35,7 +35,7 @@ Hầu hết các chapter, mèo trùm ngồi sẵn trên ngai từ màn đầu. R
 | 1-1 | 1 Gậy, 2 Liều | Làm quen, luôn thắng mà không cần làm gì thêm | |
 | 1-2 | 2 Gậy | Vẫn dễ như màn 1 | |
 | 1-3 | 2 Gậy, 1 Nỏ | Địch bắn xa | |
-| 1-4 | 2 Gậy | Địch lên **Xanh lá**, có kĩ năng; thắng xong được dạy lắp đồ cho Cún Phang Xương lên Xanh lá theo | |
+| 1-4 | 2 Gậy | Địch lên **Xanh lá**, có kĩ năng; thắng xong được dạy lắp đồ cho Cún Phang Xương lên Xanh lá theo | Vào trận, Mèo Gậy: "Anh em ta vừa đột phá Xanh lá, bọn ta biết dùng chiêu rồi!" |
 | 1-5 | 2 Gậy, 1 Nỏ | Đông hơn; quân mình vừa có kĩ năng | |
 | 1-6 | 1 Gậy, 2 Nỏ | Khó nhất chặng địch Xanh lá | |
 | 1-7 | 2 Gậy, 1 Nỏ; rồi 1 Khiên Gỗ, 2 Nỏ | Trận **hai hiệp** đầu tiên; **Mèo Khiên Gỗ**; mèo trùm về ghế | |
@@ -46,12 +46,12 @@ Thoại mỗi trận chỉ hiện một lần. Câu nào nói về cái ghế ha
 
 ## Chapter 2: Vịnh Trăng
 
-Vẫn mèo trùm của chapter 1, đánh **ban đêm**. Mỗi hiệp địch có 4 con.
+Vẫn mèo trùm của chapter 1, đánh **ban đêm**. Mỗi hiệp địch có 4 con, riêng hiệp đầu màn 2-7 có 3.
 
 | Chặng | Cấp địch | Màu địch | Số hiệp | Điều mới |
 |---|---|---|---|---|
-| 2-1 tới 2-3 | 6 | Xanh lá | 2 | Mèo Xiêm; màn 2-3 ra mắt Mèo Áo Đen |
-| 2-4 tới 2-6 | 8 | Xanh dương | 2 | Địch lên Xanh dương |
+| 2-1 tới 2-3 | 6 | Xanh lá | 2 | Mèo Xiêm; màn 2-3 ra mắt Mèo Áo Đen, từ đó nó ra ở hầu hết các màn |
+| 2-4 tới 2-6 | 6 ở 2-4, 8 ở 2-5 và 2-6 | Xanh dương | 2 | Địch lên Xanh dương |
 | 2-7 tới 2-9 | 10 | Xanh dương | 3, cả trận trùm 2-9 | Trận **ba hiệp** |
 
 Đồ rơi từ 1-9 tới 2-3 đủ cho Cún Phang Xương lên Xanh dương ngay trước màn 2-4.
@@ -61,9 +61,9 @@ Vẫn mèo trùm của chapter 1, đánh **ban đêm**. Mỗi hiệp địch có
 | 2-1 | 2 Gậy, 2 Xiêm; rồi 1 Khiên Gỗ, 1 Gậy, 2 Xiêm | Mèo Xiêm; Mun ngồi sẵn trên ngai |
 | 2-2 | 1 Khiên Gỗ, 1 Gậy, 1 Xiêm, 1 Nỏ; rồi 2 Khiên Gỗ, 2 Xiêm |  |
 | 2-3 | 1 Khiên Gỗ, 2 Gậy, 1 Nỏ; rồi 1 Khiên Gỗ, 1 Áo Đen, 2 Xiêm | **Mèo Áo Đen** |
-| 2-4 | 3 Gậy, 1 Xiêm; rồi 1 Khiên Gỗ, 2 Gậy, 1 Xiêm | Địch lên **Xanh dương** |
-| 2-5 | 1 Khiên Gỗ, 2 Gậy, 1 Nỏ; rồi 2 Khiên Gỗ, 2 Xiêm |  |
-| 2-6 | 2 Khiên Gỗ, 2 Xiêm; rồi 1 Khiên Gỗ, 1 Áo Đen, 2 Nỏ |  |
-| 2-7 | 3 Gậy, 1 Xiêm; rồi 2 Gậy, 2 Xiêm; rồi 1 Khiên Gỗ, 2 Gậy, 1 Nỏ | Trận **ba hiệp** |
-| 2-8 | 1 Khiên Gỗ, 1 Gậy, 2 Xiêm; rồi 2 Khiên Gỗ, 2 Xiêm; rồi 1 Khiên Gỗ, 2 Áo Đen, 1 Nỏ | Hai Mèo Áo Đen cùng lúc |
-| 2-9 | 2 Khiên Gỗ, 2 Xiêm; rồi 2 Khiên Gỗ, 2 Nỏ; rồi lãnh chúa Mun **cấp 10**, 2 Khiên Gỗ, 1 Xiêm | Hiệp ba là hiệp sếp, luật như màn 1-9 |
+| 2-4 | 3 Gậy, 1 Xiêm; rồi 1 Khiên Gỗ, 1 Gậy, 1 Áo Đen, 1 Xiêm | Địch lên **Xanh dương** |
+| 2-5 | 1 Khiên Gỗ, 1 Gậy, 1 Áo Đen, 1 Nỏ; rồi 1 Khiên Gỗ, 1 Gậy, 2 Xiêm |  |
+| 2-6 | 2 Khiên Gỗ, 1 Xiêm, 1 Nỏ; rồi 4 Áo Đen | Một hiệp toàn Mèo Áo Đen |
+| 2-7 | 2 Gậy, 1 Xiêm; rồi 1 Gậy, 1 Áo Đen, 2 Xiêm; rồi 1 Khiên Gỗ, 2 Gậy, 1 Nỏ | Trận **ba hiệp** |
+| 2-8 | 1 Khiên Gỗ, 1 Gậy, 1 Áo Đen, 1 Xiêm; rồi 1 Khiên Gỗ, 1 Gậy, 1 Xiêm, 1 Nỏ; rồi 1 Khiên Gỗ, 2 Áo Đen, 1 Nỏ | Hai Mèo Áo Đen cùng lúc |
+| 2-9 | 1 Khiên Gỗ, 1 Áo Đen, 2 Xiêm; rồi 1 Khiên Gỗ, 1 Áo Đen, 1 Gậy, 1 Nỏ; rồi lãnh chúa Mun **cấp 10**, 2 Khiên Gỗ, 1 Xiêm | Hiệp ba là hiệp sếp, luật như màn 1-9 |

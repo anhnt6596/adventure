@@ -522,7 +522,7 @@ sealed class Frog : Beast
         foreach (var arm in new[] { f.ArmL, f.ArmR })
         {
             B(f, arm, 0f, -0.11f, 0f, 0.12f, 0.24f, 0.13f, Skin);
-            B(f, arm, 0f, -0.25f, 0.04f, 0.2f, 0.055f, 0.2f, Spot);
+            B(f, arm, 0f, -0.25f, 0.04f, 0.2f, 0.03f, 0.2f, Spot);
         }
         f.Grip = f.Pivot("Grip", f.ArmR, V(0f, -0.24f));
         var head = f.Head = f.Pivot("Head", f.Torso, V(0f, 0.32f, 0.04f));

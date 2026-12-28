@@ -13,7 +13,7 @@ public class MatchCheatWindow : EditorWindow
 
     void OnGUI()
     {
-        var hud = EditorApplication.isPlaying ? FindFirstObjectByType<CardBattleHUD>() : null;
+        var hud = EditorApplication.isPlaying ? FindAnyObjectByType<CardBattleHUD>() : null;
         var match = hud != null ? hud.Match : null;
         if (match == null || match.World == null)
         {

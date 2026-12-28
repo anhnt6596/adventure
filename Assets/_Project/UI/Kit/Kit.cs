@@ -472,7 +472,7 @@ public sealed class PageHeader : VisualElement
 {
     [Flags] public enum Currency { Energy = 1, Coins = 2, Gems = 4, All = 7 }
 
-    // A popup that spends something: while it is on top that stands out over its dark, in its usual place (HomeView.PlaceHeader).
+    // A popup that spends something: while it is on top that stands out over its dark, in its usual place (Pages).
     public interface ISpends { Currency Spends { get; } }
 
     readonly Label _title, _energy, _next, _coins, _gems;

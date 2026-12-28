@@ -5,7 +5,7 @@ Việc sắp làm và câu hỏi còn mở. Xong việc nào thì **xóa** khỏ
 ## Đang làm / làm tiếp
 
 0. **Lối đánh dàn trận** ([BATTLE.md](../design/BATTLE.md#dàn-trận)). Còn lại:
-   - **28/12/2026: cân bằng chapter 2**, đang chạy cấp địch 6 / 8 / 10. Xem cả đội hình Mèo Áo Đen, đang chán (2-3 và 2-6 gần giống nhau, lần nào cũng tới hiệp cuối mới ra).
+   - **28/12/2026: cân bằng chapter 2**, đang chạy cấp địch 6 / 8 / 10.
    - **28/12/2026: chơi lại từ đầu, xem tiến trình vàng và kinh nghiệm** theo mức mới ([PROGRESSION.md](../design/PROGRESSION.md)): vàng có còn thừa không, có đủ mua rương khi giá rương tăng dần không, lên cấp có đều không.
    - **27/12/2026: màn 1-9, trận trùm.** Hiệp ba với lãnh chúa Mun và Bang chủ đã vào game ([LEVELS.md](../design/LEVELS.md)), chưa chơi thử trong Unity. Còn lại: dáng đánh của Tù trưởng và Bà Sương (chọn họ thì hiện vẫn ngồi ghế); đảo hai, ba chúa đấu một Đô đốc; câu 18 bên dưới.
    - Chơi thử sân mới và camera mới ở trận đầu, màn 1 đến 5; chỉnh góc camera bằng mắt.
@@ -15,7 +15,6 @@ Việc sắp làm và câu hỏi còn mở. Xong việc nào thì **xóa** khỏ
    - Bộ [icon mô tả](../design/BATTLE.md#icon-mô-tả) cho chỉ số và nội tại chung.
    - Kĩ năng và nội tại của Cún Giật Cần, Cún Phù Thủy; nội tại của Cún Liệng Xương.
    - Bậc màu cho các thẻ (mới có Cún Phang Xương). Thẻ chưa có bậc màu thì kĩ năng tạm mở sẵn; có rồi thì mở theo màu.
-   - Hướng dẫn kéo thẻ lên boong: thay mũi tên bằng hình khác hợp với động tác kéo, người dùng đưa ảnh.
    - Màn hình thua trận boss dùng hình lui quân thay cho hình con tàu tả tơi. Cảnh rút quân trong trận chưa chốt cách làm.
    - **Đo tổng lực một trận** của hai bên, vẽ đường cong sức mạnh qua các màn, chọn màn nào làm tường khó. Dùng để cân bằng cho nhanh.
    - Đo thời gian vào trận trên điện thoại.
@@ -46,11 +45,12 @@ Việc sắp làm và câu hỏi còn mở. Xong việc nào thì **xóa** khỏ
 5. Xóa thẻ Giant Bone, thành skill 2 của chó ném xương ([PROGRESSION.md](../design/PROGRESSION.md)).
 6. **Thiết kế lại hệ thẻ**: thẻ Setup và thẻ xây tháp đã bỏ.
 7. **Dọn nốt bộ bài còn sót**: chỗ sửa bộ bài trong trang Thẻ và gợi ý "thêm thẻ vào bộ" khi thua.
-8. **Design lại lính chó.** Đang có trong game: Cún Phang Xương, Cún Liệng Xương, Cún Giật Cần, Cún Phù Thủy, Cún Bắn Nỏ, Độc Cô Cầu Bại, Cún Đầu Bếp, Bác Sĩ Cục, Cún Thợ Gặt, Lão Chân Gỗ, Cún Thạch, Cún Pháo Vồng (chưa có kĩ năng, nội tại). Đang vẽ nháp: Cún Thùng Gỗ (Tím và Cam có gì: chưa chốt). Cún Nện Đất tạm khóa, chờ design lại. Cún Thạch: về sau, màu cao thì cú dập đẩy lùi địch một chút. Các lính chó còn lại phải design lại. Thẻ cũ đã xóa; code và hình còn sót của chúng dọn dần. Xem và duyệt trên [troops.html](../ui-mockups/troops.html).
+8. **Design lại lính chó.** Đang có trong game: Cún Phang Xương, Cún Liệng Xương, Cún Giật Cần, Cún Phù Thủy, Cún Bắn Nỏ, Cún Đầu Bếp, Bác Sĩ Cục, Lão Chân Gỗ, Cún Thạch, Cún Pháo Vồng (có bom cháy; nội tại chưa có), Cún Thùng Gỗ (chưa có kĩ năng; Tím, Cam có gì: chưa chốt). Cún Nện Đất, Cún Thợ Gặt, Độc Cô Cầu Bại tạm khóa (không rơi trong rương), chờ design lại. Cún Thạch: về sau, màu cao thì cú dập đẩy lùi địch một chút. Các lính chó còn lại phải design lại. Thẻ cũ đã xóa; code và hình còn sót của chúng dọn dần. Xem và duyệt trên [troops.html](../ui-mockups/troops.html).
 9. **Cho người chơi đổi hoa tiêu.** Đang dùng Cô Áo Mưa. Sáu mẫu để đổi: Cô Ngủ Gật, Tiểu Thư Xù, Cụ Râu Bạc, Nhóc Loa To, Thầy Gió, Lão Chột, xem trên [troops.html](../ui-mockups/troops.html).
 10. **Hình trên thẻ quân: vẽ art**, thay ảnh chụp từ model. Làm sau.
 11. **Chó khiên**: bản chó của Mèo Khiên Gỗ ([BATTLE.md](../design/BATTLE.md)), cùng kĩ năng chống khiên đứng yên. Người chơi xếp nó đứng hẳn phía trước để ăn đòn lấy mana rồi bật khiên. Làm sau, chưa cần sớm.
-12. **28/12/2026: chế độ phụ**, sau khi cân bằng chapter 2: **trồng cây** ([GAME.md](../design/GAME.md#ruộng-và-thẻ-nông-dân), câu 20 bên dưới) và **endless mode** (câu 23 bên dưới).
+12. **28/12/2026: chế độ phụ**, sau khi cân bằng chapter 2: **trồng cây** ([GAME.md](../design/GAME.md#ruộng-và-thẻ-nông-dân), câu 20 bên dưới). Truy Quét đã vào game, còn câu 23 bên dưới.
+13. **Lính chó nữ tính, kiểu hỗ trợ (buff)**: vài con trông nữ tính một chút; đội chó chưa có quân buff nào. Mỗi con một trường phái riêng. Con đầu tiên: **chó tiên cá đánh đàn hạc thiên thần**, kĩ năng: tiếng đàn buff cả vùng tròn bán kính 1,5 ô quanh cô, đồng đội trong vùng được cộng tốc độ đánh trong một lúc và hồi chút máu; không cộng mana. Ngoại hình: nửa trên là chó, nửa dưới đuôi cá, tóc dài, một tay ôm đàn một tay gảy. Lơ lửng hơi cao, đuôi cuộn dưới thân: bản nháp đang đặt thế, chưa chốt. Bản nháp xem ở troops.html; lượng tốc độ đánh, lượng máu và số giây: để lúc cân bằng.
 
 ## Cảnh cần dựng
 
@@ -97,4 +97,4 @@ Trước khi dựng chi tiết, chạy thử chuỗi 01–04 theo hai đường 
 20. **Thẻ Nông Dân** ([GAME.md](../design/GAME.md#ruộng-và-thẻ-nông-dân)): thẻ mấy sao, rương ra từ cấp nào, có phải thẻ Hậu phương không? Nâng thẻ thì được gì? Có mấy ô ruộng trồng cùng lúc? Danh sách hạt: mỗi loại lớn bao lâu, ra bao nhiêu, rơi ở màn nào? Chín mà chưa thu thì có hỏng không?
 21. **Thẻ mở vòng quay may mắn** ([GAME.md](../design/GAME.md#vòng-quay-may-mắn)): đang để tạm 2★, rương ra từ cấp người chơi 7, có chịu không? Nâng sao thì được gì (đang chưa được gì)? Chưa có thẻ thì chỗ vòng quay trên đảo trông thế nào (đang để vòng quay đứng không, bấm vào ra thẻ)?
 22. **Hiệu ứng xé đất** (rãnh mở ra, hai mép lật lên, đất văng) đã làm sẵn, để dành cho một con cầm rìu: con nào?
-23. **Endless mode**: chế độ phụ để kẹt màn chính thì vào cày thêm đội hình, kiếm thẻ. Luật leo thế nào, độ khó tăng bằng gì, tốn năng lượng hay có lượt riêng, thưởng gì, mở ở cấp nào, bao lâu làm mới?
+23. **Truy Quét** ([GAME.md](../design/GAME.md#truy-quét)): mỗi lần đánh bắt đầu từ round 1 hay từ round cao nhất đã qua? Thua một round là hết lần đó? Xem quảng cáo một lần được cả 2 lượt, hay mỗi quảng cáo một lượt? Bỏ qua có tốn lượt không, quà bằng đánh lại cả 10 round không? Mỗi round mới cho bao nhiêu mảnh, đồ bậc mấy, bao nhiêu kim cương? Game đang làm: đánh từ round 1, thua là hết lần đó, mỗi quảng cáo một lượt, Bỏ qua tốn một lượt và cho như đánh lại cả 10 round; quà mỗi round và cấp mèo mỗi vòng là số đặt tạm trong config.

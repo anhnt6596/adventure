@@ -22,7 +22,7 @@ public static class StoryTalk
         }
     }
 
-    // Before the next round, a duel, is drawn up, and every time, for it belongs to the fight: the camera goes from one to the other as they speak. An admiral who stays in his chair says nothing.
+    // Before the next round, a duel, is drawn up, and every time, for it belongs to the fight: the camera cuts from one to the other as they speak. An admiral who stays in his chair says nothing.
     public static async UniTask BeforeDuel(LevelContext level, CancellationToken ct)
     {
         var match = level.Match;
@@ -32,8 +32,8 @@ public static class StoryTalk
         await match.Hold(() => DialogueService.Play(level.Overlay, ct, lines.Select(l => (Who(match, l.who), l.text)).ToArray(), i =>
         {
             if (i > 0 && lines[i].who == lines[i - 1].who) return;
-            if (lines[i].who == TalkLine.Admiral) match.FaceAdmiral();
-            else match.FaceThrone();
+            if (lines[i].who == TalkLine.Admiral) match.FaceAdmiral(0f);
+            else match.FaceThrone(0f);
         }), still: false);
     }
 
@@ -53,7 +53,7 @@ public static class StoryTalk
         : id == TalkLine.Boss && string.IsNullOrEmpty(match.Level.boss) ? Speaker.Boss(match.World.FortStyle)
         : id == TalkLine.Boss ? Speaker.Cat(match.World.TroopById(match.Level.boss))
         : match.World.Troops.FirstOrDefault(t => t.id == id) is TroopDef cat ? Speaker.Cat(cat)
-        : Speaker.Card(id);
+        : Speaker.Character(id);
 
     static bool Said(CardBattleMatch match, LevelTalk talk) => match.Collection.TutorialDone(Mark(match, talk));
 

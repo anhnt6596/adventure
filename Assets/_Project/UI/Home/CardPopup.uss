@@ -362,6 +362,8 @@
     padding: 12px 24px 8px 24px;
 }
 
+.detail__skill--later { opacity: 0.5; }
+
 .detail__skill-title {
     margin: 0;
     padding: 0;

@@ -129,10 +129,11 @@ public class Troop : Unit, IDealsDamage, IDefended
         }
     }
     public DamageKind DamageKind => _stats != null ? _stats.damageKind : DamageKind.Physical;
-    public float Armor => _stats != null ? _stats.armor + _stats.passiveArmor + (_grown ? _stats.skill.grownArmor : 0f) : 0f;
-    public float MagicResist => _stats != null ? _stats.magicResist + (_grown ? _stats.skill.grownMagicResist : 0f) : 0f;
+    public float Armor => _stats != null ? _stats.armor + _stats.passiveArmor + (_grown ? _stats.skill.grownArmor : 0f) + (_cracked ? 0f : _stats.shell + _stats.shellGuard) : 0f;
+    public float MagicResist => _stats != null ? _stats.magicResist + (_grown ? _stats.skill.grownMagicResist : 0f) + (_cracked ? 0f : _stats.shellGuard) : 0f;
 
     public BlockFigure Figure => _figure;
+    public HealthBar Bar { get; private set; }
     public TroopStats Stats => _stats;
     public bool Flying => _stats != null && _stats.flying;
     // In a fight: striking its target, or mid-swing.
@@ -259,9 +260,11 @@ public class Troop : Unit, IDealsDamage, IDefended
             troop._attack.Power = troop._usualPower = 1f + stats.hourDamage;
         }
         if (stats.frenzy > 0f) troop._self.HealthChanged += troop.Rage;
+        if (stats.shell > 0f) troop._self.HealthChanged += troop.Crack;
+        if (troop._figure != null) troop._figure.Venomous = stats.poison > 0f;
         troop._self.Spared = source => troop.DiesLanding(source) || stats.revive > 0f && troop.Drop();
         troop._self.Died += _ => Destroy(go);
-        HealthBar.Attach(troop._self, mana: troop.HasSkill ? () => troop._grown ? -1f : troop.ManaShare : null,
+        troop.Bar = HealthBar.Attach(troop._self, mana: troop.HasSkill ? () => troop._grown ? -1f : troop.ManaShare : null,
             time: stats.life > 0f ? () => 1f - troop._stayed / stats.life : null, big: stats.chief, steady: true);
         return troop;
     }
@@ -284,8 +287,8 @@ public class Troop : Unit, IDealsDamage, IDefended
         if (_mana < _stats.skill.mana) return;
         if (OwnMove || Plants || Palms) return;
         _readied = true;
-        if (_stats.skill.kind != SkillKind.SlipAway) _attack.Empower(_stats.skill.windup, _stats.skill.kind switch { SkillKind.Bounce => BouncingThrow, SkillKind.PierceShot => PierceShot, _ => HeavyBlow });
-        if (_stats.skill.kind is SkillKind.Bounce or SkillKind.PierceShot) return;
+        if (_stats.skill.kind != SkillKind.SlipAway) _attack.Empower(_stats.skill.windup, _stats.skill.kind switch { SkillKind.Bounce => BouncingThrow, SkillKind.PierceShot => PierceShot, SkillKind.Rift => Rift, SkillKind.FireBomb => FireBomb, _ => HeavyBlow });
+        if (_stats.skill.kind is SkillKind.Bounce or SkillKind.PierceShot or SkillKind.FireBomb) return;
         _mana = 0f;
         if (_figure != null) _figure.Primed = true;
     }
@@ -321,6 +324,36 @@ public class Troop : Unit, IDealsDamage, IDefended
         float left = Mathf.Clamp01(_self.Hp / _self.MaxHp);
         AttackSpeed = _usualSpeed + _stats.frenzy * (1f - left);
         if (_figure != null) _figure.Desperate = left < DesperateBelow;
+    }
+
+    // Down to its shell's share of health the shell breaks for good, healed or not, and the armor it gave with it: no blow takes it
+    // past there while the shell holds, and whoever was after it loses it in the burst.
+    bool _cracked;
+    float ShellFloor => _self.MaxHp * _stats.shellLeft;
+
+    // What a blow of amount comes to, its shell still whole.
+    public float Shelled(float amount) =>
+        _stats == null || _stats.shell <= 0f || _cracked ? amount : Mathf.Min(amount, Mathf.Max(0f, _self.Hp - ShellFloor));
+
+    void Crack()
+    {
+        if (_cracked || _self.Hp > ShellFloor + 1e-3f) return;
+        _cracked = true;
+        _figure?.Breaks?.Invoke();
+        ShakeOff();
+    }
+
+    // Every foe that was after it loses it and looks again.
+    void ShakeOff()
+    {
+        foreach (var t in All)
+        {
+            if (t == null || t.Team == Team || !ReferenceEquals(t._target, _self)) continue;
+            t._target = null;
+            t._locked = t._onBuilding = false;
+            t._rescan = t._ask = 0f;
+            t._attack.Break();
+        }
     }
 
     // Brought down for the first time: it lies there a moment, out of everyone's reach, and gets up again.
@@ -429,6 +462,20 @@ public class Troop : Unit, IDealsDamage, IDefended
         Crush(way, reach, AttackPower * _stats.skill.damage);
         Vector3 feet = transform.position;
         _world.LandHeavyBlow(feet + way * (reach * 0.6f) + Vector3.up * (BodyRadius * 1.6f), feet + way * (BodyRadius * 1.4f), feet + way * reach);
+        return true;
+    }
+
+    // Brought down into the ground toward whoever it was at: the ground splits straight on as far as its skill reaches, and all on it are struck.
+    bool Rift(IDamageable target)
+    {
+        Spend();
+        _skilling = true;
+        if (_figure != null) _figure.Primed = false;
+        Vector3 from = transform.position, way = target != null && !IsFlying(target) ? target.Position - from : FacingDir;
+        way.y = 0f;
+        way = way.sqrMagnitude > 1e-6f ? way.normalized : FacingDir;
+        float length = _stats.skill.reach * BattleWorld.Tile;
+        Gale.Launch(from, way, length, true, AttackPower * _stats.skill.damage, Team, this, _figure != null ? _figure.Gale : null, air: false);
         return true;
     }
 
@@ -665,20 +712,20 @@ public class Troop : Unit, IDealsDamage, IDefended
         return true;
     }
 
-    // Its mana full, the next blow finds only a doll (Harm.Deal): it is by whoever struck, as far as it can get, and whoever
-    // was after it is after the doll now.
+    // Its mana full, the next blow finds only a doll (Harm.Deal): it shoots on the way it faces, past whoever it was at, and
+    // looks for a new foe there; whoever was after it is after the doll now.
     const float SlipRoom = 0.6f;     // nearer its old place than this it would stand in its own doll
     const float SlipTime = 0.2f;     // its body is there at once; its figure is seen to shoot across
     float _slip = -1f;
     Vector3 _slipOff;
     public bool Slips => HasSkill && _stats.skill.kind == SkillKind.SlipAway && _readied && !Frozen && !_perched;
 
-    public void SlipAway(object source)
+    public void SlipAway()
     {
         if (!_self.IsAlive) return;
         Spend();
         if (_figure != null) _figure.Primed = false;
-        Vector3 from = transform.position, to = SlipSpot(source, out Vector3 at);
+        Vector3 from = transform.position, to = SlipSpot(), at = to + FacingDir;
         if (_cell != BattleBoard.None)
         {
             to = Settled(to);
@@ -752,20 +799,12 @@ public class Troop : Unit, IDealsDamage, IDefended
 
     // Up to whoever struck, or, with that one gone, the nearest foe; past him, to his back, when he is so near that there is
     // no room before him. at: where he stands.
-    Vector3 SlipSpot(object source, out Vector3 at)
+    // Skill Reach tiles on the way it faces (to the foe it fights, wherever it stands), or the furthest ground short of that it
+    // may stand on; where it was, with none clear of its doll.
+    Vector3 SlipSpot()
     {
-        Vector3 from = transform.position;
-        var foe = source as Component != null ? ((Component)source).GetComponentInParent<Damageable>() : null;
-        if (foe == null || foe.Team == Team) foe = NearestFoe()?._self;
-        at = foe != null ? foe.Position : from + FacingDir;
-        if (foe == null) return from;
-        Vector3 way = at - from;
-        way.y = 0f;
-        float off = way.magnitude, beside = Apart(foe.HitRadius);
-        if (off < 1e-3f) return from;
-        way /= off;
-        float go = off - beside < SlipRoom ? off + beside : off - beside;
-        for (go = Mathf.Min(go, _stats.skill.reach * BattleWorld.Tile); go > 0f; go -= 0.1f)
+        Vector3 from = transform.position, way = FacingDir;
+        for (float go = _stats.skill.reach * BattleWorld.Tile; go >= SlipRoom; go -= 0.1f)
             if (BattleWorld.Stands(from + way * go, Team)) return from + way * go;
         return from;
     }
@@ -984,6 +1023,9 @@ public class Troop : Unit, IDealsDamage, IDefended
         _figure.transform.localPosition = Vector3.up * (t < 0f ? step : Mathf.Sin(t * Mathf.PI) * _world.BarrierHeight);
     }
 
+    // The battle it is in is being fought: not drawn up for it, nor resting between rounds.
+    public bool InPlay => _world != null && _world.Playing;
+
     // Stands where it was drawn up, the fight not yet its own, until told otherwise.
     public bool Waiting { get; set; }
 
@@ -1157,13 +1199,33 @@ public class Troop : Unit, IDealsDamage, IDefended
     // A shell in a high arc, to burst where its target will be by the time it is down.
     const float ShortestLob = 0.5f;
     static readonly Color Shell = new Color(0.1f, 0.1f, 0.12f);
-    void Lob(IDamageable target)
+    void Lob(IDamageable target) => Lob(target, DeathBlast.Show);
+
+    // burst: shown where it comes down.
+    void Lob(IDamageable target, System.Action<Vector3, float> burst)
     {
         Vector3 from = _figure != null && _figure.Muzzle != null ? _figure.Muzzle.position : transform.position + Vector3.up * Height;
         float flight = Mathf.Max(ShortestLob, Off(from, target.Position) / _stats.timing.projectileSpeed);
         Vector3 at = target is Component c && c.TryGetComponent(out Troop troop) ? troop.PositionIn(flight) : target.Position;
-        BattleShell.Launch(from, at, flight, _attack.Blow.Damage, _stats.splash * BattleWorld.Tile, Team, Shell, this,
-            hitsAir: _stats.hitsAir, shown: DeathBlast.Show);
+        BattleShell.Launch(from, at, flight, _attack.Blow.Damage, _stats.splash * (1f + _stats.wideBlast) * BattleWorld.Tile, Team, Shell, this,
+            hitsAir: _stats.hitsAir, shown: burst);
+    }
+
+    // Its next shell, the ground burning after it where it bursts.
+    bool FireBomb(IDamageable target)
+    {
+        if (target == null) return false;
+        Spend();
+        _skilling = true;
+        var skill = _stats.skill;
+        float perSecond = AttackPower * skill.damage, radius = skill.reach * (1f + _stats.wideBlast) * BattleWorld.Tile;
+        int team = Team;
+        Lob(target, (at, r) =>
+        {
+            DeathBlast.Show(at, r);
+            Blaze.Start(at, radius, skill.seconds, perSecond, team, this);
+        });
+        return true;
     }
 
     // Whether a foe is so near that it can only hide its head.
@@ -1487,7 +1549,33 @@ public class Troop : Unit, IDealsDamage, IDefended
         ? Gap(target, transform.position) - BodyRadius <= Range
         : _left == BattleBoard.None && Reaches(target, (target as Component)?.GetComponent<Troop>(), RectHalf(target), _cell);
 
-    float Range => _stats.range * BattleWorld.Tile;
+    // One that poisons, its blow landed, turns to another in its reach not poisoned yet, the nearest such; with none, it keeps
+    // the one it struck, or, that one gone or out of reach, chooses as it always does.
+    public void Spread()
+    {
+        Troop best = null;
+        float nearest = float.MaxValue;
+        foreach (var t in All)
+        {
+            if (t == null || t.Team == Team || !t._self.IsAlive || !Reachable(t._self) || Poison.On(t._self) || !InReach(t._self)) continue;
+            float d = Off(t.transform.position, transform.position);
+            if (d < nearest) (best, nearest) = (t, d);
+        }
+        if (best != null)
+        {
+            if (!ReferenceEquals(best._self, _target)) { _ask = 0f; _onBuilding = false; }
+            _target = best._self;
+            _locked = true;
+        }
+        else if (!Valid(_target) || !InReach(_target))
+        {
+            _locked = false;
+            _rescan = 0f;
+        }
+    }
+
+    // Readied, a split in the ground reaches as far as it runs.
+    float Range => (_readied && HasSkill && _stats.skill.kind == SkillKind.Rift ? _stats.skill.reach : _stats.range) * BattleWorld.Tile;
 
     bool Reaches(IDamageable target, Troop troop, Vector2 half, int cell)
     {

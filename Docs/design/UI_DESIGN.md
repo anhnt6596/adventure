@@ -238,16 +238,16 @@ the middle of a turn, it runs on only a little and slows down by itself.
 
 - **Layout**: currencies and the menu button at the top-right, player info at the bottom-left, the Battle button
   at the bottom-right. Cards, Quests and Achievements have no lobby button and are reached from
-  the menu (see Menu). Daily things (daily gift, spin, free gems, chest) are labels on island objects.
-  The daily gift, the spin and the free gems show their label only while something is free to take there (a gift not yet
-  taken, a free spin, a turn of free gems), and carry no red dot: the label itself is the notice. A spin for an ad does
+  the menu (see Menu). Daily things (daily gift, spin, free gems, chest, Truy Quét) are labels on island objects.
+  The daily gift, the spin, the free gems and Truy Quét show their label only while something is free to take there (a gift not yet
+  taken, a free spin, a turn of free gems, a free run in a ring that is open), and carry no red dot: the label itself is the notice. A spin for an ad does
   not count. Without its label the building still opens its feature.
   A label stands over its object, never on it, except the free gems: that one points at the middle of the balloon.
   The view goes only a tenth further out than it opens; near that limit the labels are their icons alone. The place chests are bought is called
   Chests, not Shop.
 - **Tapping a building**: the castle opens the menu, the lucky wheel opens the wheel, the chest shop opens the
-  chests, the ship at the pier opens the map, the balloon opens the free gems, and the lighthouse
-  opens the daily gift. The building squashes and glows
+  chests, the ship at the pier opens the map, the balloon opens the free gems, the lighthouse
+  opens the daily gift, and the harbour lookout opens Truy Quét (with no ring open yet, a short message says which chapter opens it). The building squashes and glows
   under the finger and the feature opens at once; the camera stays where it is. A drag that starts on a building
   only rotates the island. Holding a building instead flies the camera to it and frames it, and opens nothing; only its
   own label stays up. A drag or zooming out draws the camera back, the island then seen from the side the camera was looking from, so it does not swing round. Mockup: `ui-mockups/island.html`.
@@ -308,6 +308,20 @@ ship's wheel at the right. Its flat look without outlines is for the map alone.
   buttons are grey, and a tap says why.
 - **Something new**, played once when the map is next opened: a new stage turns the wheel a notch, a little too far and
   back, and lights up; a new chapter's stamp lands where its "?" was, one after the other when several open at once.
+
+## Truy Quét
+
+Mockup: `ui-mockups/endless.html`. A full-screen page, its header showing gems: one wide row a ring, one under the other. Each row has three
+zones that never overlap, and no words stand on the scene:
+
+- **Left**: the chapter's stamp, its name, and the rounds cleared under it ("6/10").
+- **Middle**: the chapter's map scene, standing still, in its light; the two sides are cut on the slant over it.
+- **Right**: "Next" and the prizes of the next round to clear, over the buttons. A ring cleared to the end has a red "Hoàn thành" stamp, lying flat, where
+  the prizes were.
+- **Buttons**: Battle with the runs left ("Đánh 2/2"). With none left but ads, the buttons turn blue with the ad's mark in front and count the ads left;
+  with neither, one grey button with the time to the reset. A ring cleared to the end has Skip in front of Battle: it takes a run the same way and shows
+  what it gave at once.
+- **Not open yet**: the scene dimmed, the chapter's side grey, a lock and "Xong chương N để mở" where the prizes go; a tap says it again.
 
 ## Short messages
 

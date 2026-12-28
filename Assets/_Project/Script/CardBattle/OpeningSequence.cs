@@ -96,7 +96,7 @@ public static class OpeningSequence
     static async UniTask UnderFire(OceanStage stage, DialogueBox box, CancellationToken token)
     {
         Speaker navigator = Speaker.Navigator, helmsman = Speaker.Helmsman;
-        var gunner = new Speaker(CardPortrait.Of("CatGunner", OceanStage.BuildKitten, -24f, 2.3f, 1.25f), "speaker.gunner", right: true);
+        var gunner = Speaker.Gunner;
 
         await stage.Later(1f, token);   // a breath of open sea before anyone speaks
         await box.Say(navigator, "opening.weather", token);

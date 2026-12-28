@@ -100,8 +100,13 @@ public static class Harm
         Bulwark.Through(target, source, out Bulwark wall, out Vector3 met);
         wall?.Struck(met);
         target.TakeDamage(slips ? Mathf.Min(SlippedBlow, Of(target, amount, kind, source)) : Of(target, amount, kind, source), source);
-        if (slips) struck.SlipAway(source);
+        if (slips) struck.SlipAway();
         if (source is Watchtower tower && tower != null) tower.Landed(target);
+        if (source is Troop venomous && venomous != null && venomous.Stats != null && venomous.Stats.poison > 0f)
+        {
+            Poison.Apply(target, venomous.Stats.poisonSeconds, venomous.Stats.poison);
+            venomous.Spread();
+        }
     }
 
     const float SlippedBlow = 1f;   // what a blow does to one that slips away from it
@@ -118,8 +123,10 @@ public static class Harm
             amount *= troop.Stats.structureDamage;
         if (source is Troop cruel && cruel != null && cruel.Stats != null && cruel.Stats.cruelty > 0f && target is Component hurt && hurt.TryGetComponent(out Damageable life))
             amount *= 1f + cruel.Stats.cruelty * (1f - Mathf.Clamp01(life.Hp / life.MaxHp));
-        if (target is Component body && body.TryGetComponent(out Troop struck)) amount *= struck.HurtShare;
-        return amount * Taken(defence) * Bulwark.Through(target, source, out _, out _);
+        Troop struck = target is Component body && body.TryGetComponent(out Troop troopHit) ? troopHit : null;
+        if (struck != null) amount *= struck.HurtShare;
+        amount *= Taken(defence) * Bulwark.Through(target, source, out _, out _);
+        return struck != null ? struck.Shelled(amount) : amount;
     }
 
     // Something flying through them: every foe it touches here and has not struck yet takes the blow. air, ground: which
@@ -167,16 +174,16 @@ public static class Harm
         return through ? to : to - 1e-4f;
     }
 
-    // Everything hostile to the team within the radius (world units) takes the blow; hitsAir: flyers too.
+    // Everything hostile to the team within the radius (world units) takes the blow; hitsAir: flyers too; troopsOnly: no buildings.
     // full: the share of the radius within which it is whole; past it the blow fades (Fade).
     public static void Area(Vector3 at, float radius, int team, float amount, DamageKind kind, object source = null, bool hitsAir = true,
-                            float full = 1f)
+                            float full = 1f, bool troopsOnly = false)
     {
         // Its own list: a blow may set off another area before this one is done.
         using var pooled = ListPool<IDamageable>.Get(out var caught);
         CombatWorld.Instance.Overlap(at, radius, team, caught);
         foreach (var d in caught)
-            if (d != null && d.Team != Teams.Universal && (hitsAir || !Troop.IsFlying(d)))
+            if (d != null && d.Team != Teams.Universal && (hitsAir || !Troop.IsFlying(d)) && (!troopsOnly || d is Component c && c.TryGetComponent(out Troop _)))
                 Deal(d, amount * Fade(d, at, radius, full), kind, source);
     }
 

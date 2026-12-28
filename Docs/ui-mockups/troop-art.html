@@ -33,7 +33,7 @@ p{color:#c7edfe;font-size:15px}
 .rank:before{content:"";width:5.36cqw;height:5.36cqw;background:#ffd23a;border:1.79cqw solid var(--ink);border-radius:50%;margin-top:-2.23cqw}
 .level{bottom:0;left:0;width:18cqw;height:17cqw;background:#aaa;color:white;font:650 12.5cqw/1 Baloo;border-width:1.79cqw 1.79cqw 0 0;border-color:#838383;border-top-right-radius:3cqw}
 .grade{bottom:7.14cqw;right:6.25cqw;width:15.18cqw;height:15.18cqw;border-width:1.79cqw 0 0 1.79cqw;border-top-left-radius:3.57cqw}
-.hand{margin-top:12px;gap:12px;padding:22px 0 14px;background:linear-gradient(165deg,#90cd70,#65b268)}
+.hand{margin-top:12px;gap:18px 12px;flex-wrap:wrap;padding:22px 0 14px;background:linear-gradient(165deg,#90cd70,#65b268)}
 .hand.sea{background:linear-gradient(160deg,#56d6e4,#2283be)}
 .hand .slot{width:96px;margin:0}
 .controls{margin-top:18px;color:#bad1eb}
@@ -48,7 +48,13 @@ dialog img{display:block;max-height:88vh;max-width:92vw}
 .admirals .face:before,.admirals .level,.admirals .grade,.admirals .rank,.admirals .cost{display:none}
 .admirals .hand{gap:1vw}
 .admirals .hand .slot{width:min(96px,29vw)}
-body:not(.admirals) #gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding-inline:12px}
+.speakers .rank,.speakers .level,.speakers .grade{display:none}
+.speakers .frame{padding:0;border-radius:12cqw;background:#ffbe35;box-shadow:none}
+.speakers .art{border:3cqw solid #ffbe35;border-radius:10cqw}
+.speakers .hand .slot{aspect-ratio:1}
+.speakers .hand .frame,.speakers .hand .art{border-radius:50%}
+.speakers .hand img{object-position:center 16%}
+body:not(.admirals) #gallery{display:grid;grid-template-columns:repeat(4,1fr);align-items:start;gap:12px;padding-inline:12px}
 body:not(.admirals) #gallery .slot{width:min(100%,186px)}
 body:not(.admirals) h2{font-size:clamp(16px,2.5vw,21px)}
 .free .face:before,.free .cost{display:none}
@@ -65,6 +71,9 @@ body:not(.admirals) h2{font-size:clamp(16px,2.5vw,21px)}
 <main>
   <header><h1>Đội quân Cún</h1><nav>
     <button id="admirals" aria-pressed="false">Đô đốc</button>
+    <button id="cats" aria-pressed="false">Mèo thường</button>
+    <button id="crew" aria-pressed="false">NPC phe chó</button>
+    <button id="speakers" aria-pressed="false">Tất cả NPC</button>
     <button id="newArt" aria-pressed="true">Tranh mới</button>
     <button id="oldArt" aria-pressed="false">Ảnh cũ</button>
   </nav></header>
@@ -77,28 +86,61 @@ body:not(.admirals) h2{font-size:clamp(16px,2.5vw,21px)}
 </main>
 <script>
 const cards = [
-  {id:'bone_basher', previous:'melee', name:'Cún Phang Xương', role:'Cận chiến', cost:10},
-  {id:'bone_slinger', previous:'ranged', name:'Cún Liệng Xương', role:'Tầm xa', cost:12, focus:48},
-  {id:'ground_slam', previous:'guardian', name:'Cún Nện Đất', role:'Hộ pháp', cost:20, stars:3, count:1},
-  {id:'wizard_pup', previous:'wizard', name:'Cún Phù Thủy', role:'Phép', cost:15, stars:2, focus:50},
-  {id:'reel_pup', previous:'goldmine', name:'Cún Giật Cần', role:'Câu cá', count:1}
+  {id:'melee', name:'Cún Phang Xương', role:'Cận chiến', cost:10},
+  {id:'ranged', name:'Cún Liệng Xương', role:'Tầm xa', cost:12, focus:48},
+  {id:'guardian', name:'Cún Nện Đất', role:'Hộ pháp', cost:20, stars:3, count:1},
+  {id:'wizard', name:'Cún Phù Thủy', role:'Phép', cost:15},
+  {id:'goldmine', name:'Cún Giật Cần', role:'Câu cá', count:1},
+  {id:'haggler',name:'Bà Mặc Cả',stars:2},
+  {id:'luckywheel',name:'Vòng Quay May Mắn',stars:2},
+  {id:'crossbow',name:'Cún Bắn Nỏ',cost:14},
+  {id:'swordsman',name:'Độc Cô Cầu Bại',cost:16,stars:2},
+  {id:'snack',name:'Cún Ăn Vặt',cost:15},
+  {id:'chef',name:'Cún Đầu Bếp',cost:15},
+  {id:'medic',name:'Bác Sĩ Cục',cost:16,stars:2},
+  {id:'reaper',name:'Cún Thợ Gặt',cost:16},
+  {id:'desperate',name:'Lão Chân Gỗ',cost:16,stars:2},
+  {id:'beaver',name:'Hải Ly',cost:20,stars:3},
+  {id:'jelly',name:'Cún Thạch',cost:10},
+  {id:'mortar',name:'Cún Pháo Vồng',cost:16},
+  {id:'barrel',name:'Cún Thùng Gỗ',cost:14}
 ]
 const admirals = [
-  {id:'admiral_bang',name:'Bang chủ'},
-  {id:'admiral_frost',name:'Bà Sương'},
-  {id:'admiral_chief',name:'Tù trưởng'}
+  {id:'AdmiralBang',name:'Bang chủ'},
+  {id:'AdmiralFrost',name:'Bà Sương'},
+  {id:'AdmiralChief',name:'Tù trưởng'}
 ]
+const cats = Object.entries({
+  StickCat:'Mèo Gậy',RecklessCat:'Mèo Liều · Pháo thủ',CrossbowCat:'Mèo Nỏ',ShieldWoodCat:'Mèo Khiên Gỗ',
+  SiameseCat:'Mèo Xiêm',
+  BlackCat:'Mèo Áo Đen',
+  BalloonCat:'Mèo Bóng Bay',
+  ShieldSteelCat:'Mèo Khiên Thép',
+  WizardCat:'Mèo Phù Thủy',
+  FlyingWizardCat:'Mèo Cưỡi Chổi'
+}).map(([id,name]) => ({id,name}))
+const speakers = Object.entries({
+  elder:'Bô lão',spot:'Đốm',navigator:'Hoa tiêu',herald:'Quan truyền lệnh',
+  deckhand:'Thủy thủ',helmsman:'Lái tàu',pup:'Cún con',MunCat:'Lãnh chúa Mun',
+  PersianCat:'Mèo Ba Tư',MonkCat:'Mèo Đại Sư',ZitherCat:'Mèo Cầm Ma',
+  NinjaCat:'Mèo Ninja',SamuraiCat:'Mèo Samurai'
+}).map(([id,name]) => ({id,name})).concat(cats)
 const element = id => document.getElementById(id)
 function render(mode) {
   const leaders = mode === 'admirals'
+  const dialogue = mode === 'cats' || mode === 'speakers' || mode === 'crew'
   const old = mode === 'oldArt'
   document.body.classList.toggle('admirals',leaders)
-  element('sizeLabel').textContent = 'Xem thẻ thu nhỏ'
+  document.body.classList.toggle('speakers',dialogue)
+  document.querySelector('h1').textContent = dialogue ? 'Nhân vật hội thoại' : 'Đội quân Cún'
+  element('sizeLabel').textContent = dialogue ? 'Khung hội thoại' : 'Xem thẻ thu nhỏ'
   for (const button of document.querySelectorAll('nav button')) button.setAttribute('aria-pressed',button.id === mode)
   element('gallery').replaceChildren()
   element('hand').replaceChildren()
-  for (const card of leaders ? admirals : cards) {
-    const file = old ? '../../Assets/_Project/Resources/CardPortraits/'+card.previous+'.png' : 'img/'+card.id+'.png'
+  const folder = dialogue ? 'SpeakerArt' : old ? 'CardPortraits' : 'CardArt'
+  const characters = mode === 'cats' ? cats : mode === 'crew' ? speakers.filter(c => !c.id.endsWith('Cat')) : speakers
+  for (const card of dialogue ? characters : leaders ? admirals : old ? cards.filter(c => c.role) : cards) {
+    const file = '../../Assets/_Project/Resources/'+folder+'/'+card.id+'.png'
     const slot = document.createElement('div')
     slot.className = card.cost ? 'slot' : 'slot free'
     slot.style.setProperty('--focus',(card.focus ?? 50)+'%')
@@ -108,7 +150,7 @@ function render(mode) {
     element('hand').append(slot.cloneNode(true))
     const article = document.createElement('article')
     article.innerHTML = `<h2>${card.name}</h2>`
-    if (!leaders) article.insertAdjacentHTML('beforeend',`<p>${card.role} · ${card.count ?? 2} cún</p>`)
+    if (old) article.insertAdjacentHTML('beforeend',`<p>${card.role} · ${card.count ?? 2} cún</p>`)
     slot.tabIndex = 0
     slot.setAttribute('role','button')
     slot.setAttribute('aria-label','Xem ảnh gốc '+card.name)
@@ -132,9 +174,14 @@ function toggle(first,second,update) {
     update(id===second)
   }
 }
-for (const button of document.querySelectorAll('nav button')) button.onclick = () => render(button.id)
+for (const button of document.querySelectorAll('nav button')) button.onclick = () => { location.hash = button.id }
 toggle('grass','sea',enabled => element('hand').classList.toggle('sea',enabled))
 element('zoom').onclick = () => element('zoom').close()
-render(location.hash === '#admirals' ? 'admirals' : 'newArt')
+function showTab() {
+  const id = location.hash.slice(1)
+  render(['admirals','speakers','crew','cats','oldArt'].includes(id) ? id : 'newArt')
+}
+addEventListener('hashchange',showTab)
+showTab()
 </script>
 </html>

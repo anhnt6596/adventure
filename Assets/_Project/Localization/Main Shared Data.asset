@@ -19,6 +19,10 @@ MonoBehaviour:
     m_Key: speaker.helmsman
     m_Metadata:
       m_Items: []
+  - m_Id: 1445363712
+    m_Key: speaker.deckhand
+    m_Metadata:
+      m_Items: []
   - m_Id: 1189955928064
     m_Key: speaker.navigator
     m_Metadata:
@@ -29,6 +33,54 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1449558016
     m_Key: speaker.elder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2897527114293504
+    m_Key: speaker.spot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2897527114293505
+    m_Key: speaker.persiancat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2897527114293506
+    m_Key: speaker.monkcat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2897527114293507
+    m_Key: speaker.zithercat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2897527114293508
+    m_Key: speaker.ninjacat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2897527114293509
+    m_Key: speaker.samuraicat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2897527114293600
+    m_Key: speaker.siamesecat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2897527114293601
+    m_Key: speaker.blackcat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2897527114293602
+    m_Key: speaker.ballooncat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2897527114293603
+    m_Key: speaker.shieldsteelcat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2897527114293604
+    m_Key: speaker.wizardcat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2897527114293605
+    m_Key: speaker.flyingwizardcat
     m_Metadata:
       m_Items: []
   - m_Id: 287915341414400
@@ -707,6 +759,10 @@ MonoBehaviour:
     m_Key: card.name.mortar
     m_Metadata:
       m_Items: []
+  - m_Id: 2113284147150848
+    m_Key: card.name.barrel
+    m_Metadata:
+      m_Items: []
   - m_Id: 758828587450386
     m_Key: card.name.jelly
     m_Metadata:
@@ -957,6 +1013,42 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1453752500
     m_Key: lobby.spin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2099165117448192
+    m_Key: hunt.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2099165159391232
+    m_Key: hunt.next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2099165159391233
+    m_Key: hunt.done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2099165159391234
+    m_Key: hunt.fight
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2099165159391235
+    m_Key: hunt.skip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2099165159391236
+    m_Key: hunt.shut
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2099165159391237
+    m_Key: hunt.result
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2099165159391238
+    m_Key: hunt.leaveNote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2099165159391239
+    m_Key: hunt.leaveSpent
     m_Metadata:
       m_Items: []
   - m_Id: 1453752501
@@ -1847,6 +1939,10 @@ MonoBehaviour:
     m_Key: card.story.mortar
     m_Metadata:
       m_Items: []
+  - m_Id: 2113284180705280
+    m_Key: card.story.barrel
+    m_Metadata:
+      m_Items: []
   - m_Id: 758828600033281
     m_Key: card.story.jelly
     m_Metadata:
@@ -2017,6 +2113,66 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1802602846171137
     m_Key: fish9.beaten.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2099165167779840
+    m_Key: fish4.green.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2103750154420224
+    m_Key: cards.passiveAt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2103750183780352
+    m_Key: passive.when.Day
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2103750183780353
+    m_Key: passive.when.Night
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2103750183780354
+    m_Key: passive.when.Always
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2103750183780355
+    m_Key: passive.armor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2103750183780356
+    m_Key: passive.crit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2103750183780357
+    m_Key: passive.hourSpeed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2103750183780358
+    m_Key: passive.hourDamage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2103750183780359
+    m_Key: passive.frenzy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2103750183780360
+    m_Key: passive.cruelty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2103750183780361
+    m_Key: passive.revive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2119260581560320
+    m_Key: passive.shellGuard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2141021276635136
+    m_Key: passive.wideBlast
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2113284184899584
+    m_Key: passive.poison
     m_Metadata:
       m_Items: []
   - m_Id: 1768836350119939
@@ -2385,10 +2541,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 322623555141665
     m_Key: card.info.bomber
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1445363712
-    m_Key: speaker.deckhand
     m_Metadata:
       m_Items: []
   - m_Id: 1453752350

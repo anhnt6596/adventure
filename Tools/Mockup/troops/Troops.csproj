@@ -18,6 +18,6 @@
     <Compile Include="$(Game)../Art/ModelKey.cs" />
     <Compile Include="$(Game)Figures/*Dog.cs" Exclude="$(Game)Figures/Dog.cs" />
     <Compile Include="$(Tried)Dog.cs;$(Game)Figures/DogParts.cs;$(Tried)Cat.cs;$(Game)Figures/SwordCats.cs;$(Game)Figures/WuxiaCats.cs;$(Game)Figures/ArcherHut.cs" />
-    <Compile Include="$(Tried)BoneProp.cs;$(Game)Figures/FishBone.cs;$(Game)Figures/ThrownProp.cs;$(Game)Figures/Spray.cs" />
+    <Compile Include="$(Tried)BoneProp.cs;$(Game)Figures/FishBone.cs;$(Game)Figures/ThrownProp.cs;$(Game)Figures/Spray.cs;$(Game)PoisonLook.cs" />
   </ItemGroup>
 </Project>

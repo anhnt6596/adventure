@@ -1,8 +1,21 @@
 Key,en,vi
 speaker.helmsman,Helmsman,Lái tàu
+speaker.deckhand,Deckhand,Thủy thủ
 speaker.navigator,Navigator,Hoa tiêu
 speaker.gunner,Cat Gunner,Pháo thủ mèo
 speaker.elder,Elder,Bô lão
+speaker.spot,Spot,Đốm
+speaker.persiancat,Persian Cat,Mèo Ba Tư
+speaker.monkcat,Master Cat,Mèo Đại Sư
+speaker.zithercat,Zither Cat,Mèo Cầm Ma
+speaker.ninjacat,Ninja Cat,Mèo Ninja
+speaker.samuraicat,Samurai Cat,Mèo Samurai
+speaker.siamesecat,Siamese Cat,Mèo Xiêm
+speaker.blackcat,Black Clad Cat,Mèo Áo Đen
+speaker.ballooncat,Balloon Cat,Mèo Bóng Bay
+speaker.shieldsteelcat,Steel Shield Cat,Mèo Khiên Thép
+speaker.wizardcat,Wizard Cat,Mèo Phù Thủy
+speaker.flyingwizardcat,Flying Wizard Cat,Mèo Cưỡi Chổi
 speaker.pup,Puppy,Cún con
 speaker.herald,Royal Herald,Quan truyền lệnh
 homecoming.pup,The ship's back! Did you bring me anything?,"A, tàu về rồi! Có quà cho em không ạ?"
@@ -172,6 +185,7 @@ card.name.haggler,Auntie Haggle,Bà Mặc Cả
 card.name.luckywheel,Lucky Wheel,Vòng Quay May Mắn
 card.name.crossbow,Bolt Pup,Cún Bắn Nỏ
 card.name.mortar,Mortar Mutt,Cún Pháo Vồng
+card.name.barrel,Barrel Pup,Cún Thùng Gỗ
 card.name.jelly,Jelly Pup,Cún Thạch
 card.name.swordsman,The Undefeated,Độc Cô Cầu Bại
 card.name.snack,Snack Pup,Cún Ăn Vặt
@@ -235,6 +249,15 @@ lobby.opensAt,Opens at level {0},Lên cấp {0} mới mở
 daily.featured,Card of this round,Thẻ của đợt này
 lobby.chests,Chests,Rương
 lobby.spin,Spin,Vòng quay
+hunt.title,Hunt,Truy Quét
+hunt.next,Next,Next
+hunt.done,Complete,Hoàn thành
+hunt.fight,Fight,Đánh
+hunt.skip,Skip,Bỏ qua
+hunt.shut,Finish chapter {0} to open,Xong chương {0} để mở
+hunt.result,{0} · {1}/{2},{0} · {1}/{2}
+hunt.leaveNote,Leave now and you get nothing. The run is not spent.,Bỏ giữa chừng thì không có quà. Lượt đánh vẫn còn nguyên.
+hunt.leaveSpent,Leave now and you get nothing. The run is already spent.,Bỏ giữa chừng thì không có quà. Lượt đánh cũng đã mất rồi.
 lobby.freeGems,Free gems,Kim cương miễn phí
 map.info,Stage info,Thông tin trận
 map.stage,Stage {0},Màn {0}
@@ -457,6 +480,7 @@ haggler.line6,It was cheaper yesterday!,Hôm qua còn rẻ hơn cơ mà!
 card.story.goldmine,Says the big one got away. Says it every day.,Hôm nào cũng kể vừa sổng mất con cá to bằng cái tàu.
 card.story.crossbow,Closes one eye to aim. Sometimes naps with the other.,"Nhắm một mắt để ngắm cho chuẩn. Mắt còn lại thỉnh thoảng cũng nhắm nốt."
 card.story.mortar,Fears nobody eight steps away. Closer than that is another story.,"Địch ở xa thì chẳng ngán thằng nào. Lại gần là lại chuyện khác."
+card.story.barrel,"Brave as anything, from inside his barrel.","Gan to lắm, miễn là được ngồi trong thùng."
 card.story.jelly,Keep in a cool place. Do not poke.,"Để nơi thoáng mát, đừng chọc. Chọc vỡ là phải trông thêm hai đứa."
 card.story.swordsman,Spent his life looking for a defeat. Lost his glasses instead.,"Cả đời đi tìm một lần thua mà không thấy. Giờ đang tìm cái kính."
 card.story.snack,Will fight for you. Will not share the biscuits.,"Đánh nhau thì đỡ đòn hộ anh em được, chứ xin miếng bánh thì không."
@@ -500,3 +524,18 @@ fish9.duel.1,"Not bad, meow! I shall go out there myself.","Khá đấy, meo! Đ
 fish9.duel.2,All this sitting makes my back ache. Let me come down and meet you.,Ngồi mãi cũng mỏi lưng. Để ta xuống tiếp ngươi.
 fish9.beaten.1,"Meow, meow... You're a tough one!","Meo meo… Mạnh mẽ đấy!"
 fish9.beaten.2,"Fight me a few more rounds tonight, and only then will I bow. I've already rung up the rest of the gang!","Tối đánh thêm vài hiệp nữa ta mới phục. Ta alo gọi thêm anh em về rồi!"
+fish4.green.1,"We just broke through to Green, mates. Now we know our moves!","Anh em ta vừa đột phá Xanh lá, bọn ta biết dùng chiêu rồi!"
+cards.passiveAt,Passive · {0},Nội tại · {0}
+passive.when.Day,In a day battle,Trận ban ngày
+passive.when.Night,In a night battle,Trận ban đêm
+passive.when.Always,In every battle,Mọi trận
+passive.armor,+{0} armor.,Giáp +{0}.
+passive.crit,Its normal attacks have a {0} chance to crit for x{1} damage.,"Đòn đánh thường có {0} cơ hội chí mạng, gây x{1} sát thương."
+passive.hourSpeed,{0}: attack speed +{1}.,{0}: tốc đánh +{1}.
+passive.hourDamage,"{0}: damage +{1}, its skill too.","{0}: sát thương +{1}, cả kĩ năng."
+passive.frenzy,"The more health it loses, the faster it attacks, up to +{0}.","Càng mất máu đánh càng nhanh, tới +{0}."
+passive.cruelty,"The more health its target has lost, the harder it hits, up to +{0}.","Kẻ địch càng mất máu thì đánh càng đau, tới +{0}."
+passive.revive,"Once brought down, it gets up again once with {0} of its health.",Bị hạ thì đứng dậy lại một lần với {0} máu.
+passive.shellGuard,"While its barrel holds: +{0} armor and +{0} magic resist.","Còn thùng: +{0} giáp và +{0} kháng phép."
+passive.wideBlast,"Its shells and fire bombs burst {0} wider.","Đạn và bom cháy nổ rộng thêm {0}."
+passive.poison,"Its blows poison for {0}s, each second taking {1} of the target's health.","Đánh trúng thì gây độc {0} giây, mỗi giây mất {1} máu."

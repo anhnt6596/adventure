@@ -8,7 +8,7 @@ using UnityEngine.UIElements;
 public partial class CardBattleHUD
 {
     // Restart recreates the scene and match. Consume the request once, after injection.
-    static int? _replayLevel;
+    static int? _replayLevel, _replayHunt;
     bool _leaving;
     VisualElement _refill;
 
@@ -86,7 +86,8 @@ public partial class CardBattleHUD
             _endScreen.Add(ribbon);
             Reveal.Land(ribbon, 0f, .42f);
         }
-        if (won)
+        var hunt = _match.Hunt;
+        if (won && hunt == null)
         {
             var stars = Part(_endScreen, "result-stars");
             for (int i = 0; i < 3; i++)
@@ -103,7 +104,9 @@ public partial class CardBattleHUD
             boat.schedule.Execute(() => boat.style.translate = new Translate(0, 9 * Mathf.Sin(Time.unscaledTime * 2))).Every(Kit.EachFrame);
         }
 
-        string title = L.Text(_match.FirstClear ? "hud.first" : "hud.stage", _config.LevelCode(_match.LevelIndex));
+        string title = hunt != null
+            ? L.Text("hunt.result", L.Text("chapter." + _config.chapters[hunt.Chapter(_config)].id), _match.HuntCleared, _match.Rounds)
+            : L.Text(_match.FirstClear ? "hud.first" : "hud.stage", _config.LevelCode(_match.LevelIndex));
         if (!retreat) Caption(_endScreen, title, "result-stage");
         ShowPrizes();
         if (!won)
@@ -135,6 +138,12 @@ public partial class CardBattleHUD
         var back = Kit.Button(L.Text("hud.back"), Kit.Role.Blue, Kit.Size.HalfAction, () => Leave(Destination.Home));
         actions.Add(back);
         if (hint != null) Lead(back, hint, destroyCancellationToken).Forget();
+        // A hunt's run again takes another of today's.
+        if (hunt != null)
+        {
+            actions.Add(new HuntButton(cards, _config, hunt, L.Text("hud.replay"), true, Kit.Size.HalfAction, () => Leave(Destination.Replay)));
+            return;
+        }
         var replay = Kit.Button(L.Text("hud.replay"), Kit.Role.Green, Kit.Size.HalfAction, () => Leave(Destination.Replay));
         actions.Add(replay);
         Kit.Price(replay, L.Text("hud.replay"), "icon--energy", cards.EnergyCost(_match.LevelIndex), false);
@@ -167,23 +176,23 @@ public partial class CardBattleHUD
         }
     }
 
-    enum Destination { Home, Replay, Deck, Map, Chests, Shop }
+    enum Destination { Home, Replay, Map }
 
     // On the map the level just opened comes up, ready to fight; where the way forks the player picks.
     // goal: a level of the map instead, and the item or card gone there for.
     void Leave(Destination destination, (int level, string wanted)? goal = null)
     {
         if (_leaving || _refill != null) return;
-        if (destination == Destination.Replay && !_match.Collection.CanAffordLevel(_match.LevelIndex))
+        var hunt = _match.Hunt;
+        if (destination == Destination.Replay && hunt == null && !_match.Collection.CanAffordLevel(_match.LevelIndex))
         {
             Refill();
             return;
         }
         _leaving = true;
-        if (destination == Destination.Replay) _replayLevel = _match.LevelIndex;
-        if (destination == Destination.Deck) HomeView.RequestDeckOnReturn();
-        if (destination == Destination.Chests) HomeView.RequestChestsOnReturn();
-        if (destination == Destination.Shop) HomeView.RequestShopOnReturn();
+        if (destination == Destination.Replay && hunt != null) _replayHunt = System.Array.IndexOf(_config.hunts, hunt);
+        else if (destination == Destination.Replay) _replayLevel = _match.LevelIndex;
+        else if (hunt != null && destination == Destination.Home && goal == null) HomeView.RequestHuntsOnReturn();
         if (goal is var (level, wanted)) HomeView.RequestMapFor(level, wanted);
         else if (destination == Destination.Map) HomeView.RequestMapOnReturn(_match.Opened.Count == 1 ? _match.Opened[0] : -1);
         _match.Restart();
@@ -274,15 +283,17 @@ public partial class CardBattleHUD
         Caption(words, tip.Item == null ? L.Text(why) : L.Text(why, CardFace.ItemName(tip.Item, cards.Item(tip.Item).displayName)), "tip-why");
         var go = Kit.Button(L.Text(action), Kit.Role.Blue, Kit.Size.Large, () =>
         {
-            if (tip.Kind == TipKind.Deck) Leave(Destination.Deck);
-            else if (tip.Card == null) Leave(Destination.Chests);
+            // Over these results, as anywhere else: Back comes back to them.
+            if (tip.Kind == TipKind.Deck) _pages.OpenCards(editDeck: true);
+            else if (tip.Card == null && cards.StoredChests > 0) _pages.OpenStored();
+            else if (tip.Card == null) _pages.OpenShop();
             else
             {
                 var popup = _ui.Show<CardPopup>();
                 popup?.Bind(tip.Card, cards, _config,
                     deck.Contains(tip.Card) ? deck : new System.Collections.Generic.List<CardDef> { tip.Card }, tip.Kind,
                     fight: (level, wanted) => { popup.Close(); Leave(Destination.Map, (level, wanted)); },
-                    shop: () => { popup.Close(); Leave(Destination.Shop); });
+                    shop: _pages.OpenShop);
             }
         });
         panel.Add(go);

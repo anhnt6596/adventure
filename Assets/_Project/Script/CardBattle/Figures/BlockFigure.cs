@@ -145,6 +145,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
     static readonly Dictionary<Color, Material> Materials = new Dictionary<Color, Material>();
     static readonly Dictionary<Color, Material> NoShadowMaterials = new Dictionary<Color, Material>();
     static readonly int FadeId = Shader.PropertyToID("_Fade"), HitId = Shader.PropertyToID("_Hit");
+    static readonly int FlashId = Shader.PropertyToID("_Flash"), FlashColorId = Shader.PropertyToID("_FlashColor");
     static MaterialPropertyBlock _block;
 
     internal Transform Body, Torso, Head, ArmL, ArmR, LegL, LegR, Tail, Grip;
@@ -184,18 +185,21 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
     internal bool ThrownStraight;            // what it throws goes point first and at its own size, not tumbling and swollen
     internal System.Action<Transform> Piercing;   // the look of the one it throws through a whole file of them, along +z
     internal float PiercingSize = 1f;
-    internal GaleLook Gale;                   // the wind its ordinary blow sends out
+    internal GaleLook Gale;                   // the wind its ordinary blow sends out, or the split its skill sends through the ground (SkillKind.Rift)
     internal System.Action<BlockFigure, System.Action> Swallow;   // in the middle of its skill: that one goes down, then the callback
     internal System.Action<Transform> Hurled;   // the look of what it throws and must fetch back, its middle the end that sticks
     internal bool Unarmed;                   // ...which is lying out there
     internal bool Primed;                    // full of mana, for one whose skill waits for a blow: a bat is big from then on
     internal bool Desperate;                 // badly hurt, and the fiercer for it
+    internal System.Action Breaks;           // the shell it hides in breaks (TroopStats.shell)
+    internal bool Venomous;                  // its blows poison (TroopStats.poison): what it shoots may look it
     internal bool Downed;                    // brought down, about to get up again
     internal bool Cowering;                  // a foe too near for it: it hides its head until this is off again
     internal bool Planted;                   // its shield driven into the ground: it stays behind it until this is off again
     internal float TargetOff = 1f;           // how far off the one it is fighting stands, in the world
     const float HalfBody = 0.12f;            // and about how far its front is from its middle
     internal float Walking => _walk;   // 0 standing, 1 on the move
+    internal bool InPlay => _unit != null && _unit.InPlay;   // its troop in a battle being fought, not drawn up nor resting
     internal float Pace { get; private set; }   // how fast it goes, world units a second
     // The side it is built for; the player's when it belongs to none.
     internal bool ForCats => GetComponentInParent<Unit>() is Unit unit && unit.Team != Teams.Player;
@@ -332,6 +336,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
             case TroopFigure.MunCat: MunCat.Build(figure); break;
             case TroopFigure.AdmiralBang: AdmiralOnFoot.Build(figure, "Bang"); break;
             case TroopFigure.HagglerDog: HagglerDog.Build(figure); break;
+            case TroopFigure.BarrelDog: BarrelDog.Build(figure); break;
         }
     }
 
@@ -590,6 +595,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
         { "pupFace", (0, 3, 2, 2) }, { "pupSide", (2, 3, 2, 2) }, { "pupTop", (4, 3, 1, 1) }, { "pupBack", (5, 3, 1, 1) },
         { "pupChest", (6, 3, 1, 1) }, { "pupFlank", (7, 3, 1, 1) }, { "pupRump", (4, 4, 1, 1) }, { "pupFur", (5, 4, 1, 1) },
         { "munFace", (0, 5, 2, 2) }, { "munSide", (2, 5, 2, 2) }, { "munChest", (4, 5, 2, 2) }, { "munVest", (6, 5, 1, 1) },
+        { "munSilk", (2, 7, 1, 1) }, { "munEar", (3, 7, 1, 1) },
         { "munFur", (7, 5, 1, 1) }, { "whalerKnit", (6, 6, 1, 1) }, { "whalerWool", (7, 6, 1, 1) },
     };
     const float AtlasSize = 256f, AtlasCell = 32f;
@@ -1153,7 +1159,7 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
             case Swing.Strike when Holding == Hold.Crossbow:
             {
                 float k = Mathf.Clamp01(_swingT / RecoilTime);
-                pose = Pose.Lerp(rest, new Pose(RecoilArm, rest.L, 0f, RecoilLean), k);
+                pose = Pose.Lerp(rest, new Pose(RecoilArm, rest.L, 0f, RecoilLean).Over(rest), k);
                 if (k >= 1f) Recover(pose);
                 return;
             }
@@ -1241,21 +1247,53 @@ public class BlockFigure : MonoBehaviour, IHeavySwingView
         Tint();
     }
 
-    // How far it has faded, and how white the last hit still leaves it.
+    // A colour cast over all of it while something lasts on it (poison), share 0 for none; ice goes over it.
+    internal void Stain(Color color, float share)
+    {
+        if (_stain == color && _stainShare == share) return;
+        (_stain, _stainShare) = (color, share);
+        Tint();
+    }
+
+    Color _stain = Color.white;
+    float _stainShare;
+
+    // One part of it fading on its own (pieces it sheds), 1 solid, 0 gone; the whole figure's fade goes over it.
+    internal void FadePart(Transform part, float fade)
+    {
+        foreach (var r in _renderers)
+            if (r != null && r.transform.IsChildOf(part))
+            {
+                if (fade >= 1f) _partFade.Remove(r);
+                else _partFade[r] = fade;
+            }
+        Tint();
+    }
+
+    readonly Dictionary<Renderer, float> _partFade = new Dictionary<Renderer, float>();
+
+    // How far it has faded, how white the last hit still leaves it, and what colour is cast over it.
     void Tint()
     {
         float white = FlashWhite * _flash / FlashTime;
         foreach (var model in _models)
         {
-            model.FlashColor = _frozen ? IceCrust.Ice : Color.white;
-            model.Flash = _frozen ? 1f : 0f;
+            model.FlashColor = _frozen ? IceCrust.Ice : _stain;
+            model.Flash = _frozen ? 1f : _stainShare;
             model.Hit = white;
         }
+        float stain = _frozen ? 0f : _stainShare;
         if (_block == null) _block = new MaterialPropertyBlock();
-        _block.SetFloat(FadeId, _faded);
         _block.SetFloat(HitId, white);
+        _block.SetFloat(FlashId, stain);
+        _block.SetColor(FlashColorId, _stain);
         foreach (var r in _renderers)
-            if (r != null) r.SetPropertyBlock(white > 0f || _faded < 1f ? _block : null);
+        {
+            if (r == null) continue;
+            float fade = _partFade.TryGetValue(r, out float part) ? _faded * part : _faded;
+            _block.SetFloat(FadeId, fade);
+            r.SetPropertyBlock(white > 0f || fade < 1f || stain > 0f ? _block : null);
+        }
     }
 
     // The colour a box material was made for.

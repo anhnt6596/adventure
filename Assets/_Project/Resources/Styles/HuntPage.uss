@@ -1,0 +1,60 @@
+/* Truy Quét (HuntPage.cs): Docs/ui-mockups/endless.html at twice its size. */
+.hunts { flex-grow: 1; }
+/* A row is as wide as the mockup's, and never closer to the screen's sides than its gap to the next row: on a narrower screen only its scene narrows. */
+.hunts .unity-scroll-view__content-container { align-items: center; padding: 28px 48px 172px 48px; }
+
+/* Three zones that never overlap: the chapter's, the scene, the prizes and buttons. Words never on the scene. */
+.hunt {
+    flex-direction: row; flex-shrink: 0; width: 100%; max-width: 1824px; height: 256px; margin-bottom: 24px; overflow: hidden;
+    border-width: 8px; border-color: #352640; border-radius: 28px; background-color: #352640;
+}
+.hunt__crest { flex-shrink: 0; width: 676px; padding: 0 80px 0 24px; flex-direction: row; align-items: center; }
+.hunt__stamp { flex-shrink: 0; width: 192px; height: 196px; align-items: center; justify-content: center; }
+.hunt__stamp > .stamp { flex-shrink: 0; scale: 0.873 0.873; }
+.hunt__words { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-left: 24px; }
+.hunt__name, .hunt__count {
+    margin: 0; padding: 0; height: 56px; font-size: 46px; color: #fff5d6; white-space: nowrap; overflow: hidden;
+    -unity-text-auto-size: best-fit 24px 46px; -unity-text-outline-width: 8px; -unity-text-outline-color: #352640;
+}
+.hunt__count { height: 50px; margin-top: 10px; font-size: 40px; color: #ffd23a; }
+.hunt--done .hunt__count { color: #fff5d6; }
+
+.hunt__view { position: absolute; left: 620px; right: 556px; top: 0; bottom: 0; }   /* under the cuts of the sides */
+.hunt__gap { flex-grow: 1; }
+.hunt__dim { display: none; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(29, 20, 42, 0.62); }
+
+/* The next round's prizes over the buttons. */
+.hunt__loot { flex-shrink: 0; width: 612px; padding: 0 24px 0 80px; justify-content: center; }
+.hunt__top { height: 104px; justify-content: center; }
+.hunt__next { flex-direction: row; align-items: center; }
+.hunt__next-word { margin: 0 6px 0 0; padding: 0; font-size: 32px; color: #855126; }
+.hunt__prizes { flex-direction: row; align-items: center; }
+.hunt__prizes .reward-slot { width: 88px; height: 88px; margin-right: 14px; padding-bottom: 12px; border-width: 6px; border-radius: 20px; }
+.hunt__prizes .reward-slot--shard { padding: 6px 6px 14px 6px; }
+.hunt__prizes .reward-slot__picture { width: 54px; height: 54px; }
+.hunt__prizes .reward-slot--shard .reward-slot__picture { width: 100%; height: 100%; }
+.hunt__prizes .reward-slot__word { font-size: 34px; }
+.hunt__prizes .reward-slot__count { bottom: -12px; font-size: 26px; }
+.hunt__acts { flex-direction: row; height: 68px; margin-top: 16px; }
+.hunt__fight { flex-grow: 1; min-width: 0; }
+.hunt__skip { display: none; margin-right: 16px; }
+.hunt--done .hunt__skip { display: flex; }
+.hunt-button__ad { width: 52px; height: 42px; margin-right: 10px; flex-shrink: 0; }
+
+/* Cleared to the top: a rubber stamp where the prizes were. */
+.hunt__seal {
+    display: none; align-self: center; margin: 0; padding: 4px 24px 8px 24px; font-size: 42px; color: #c0392b; opacity: 0.88;
+    border-width: 6px; border-color: #c0392b; border-radius: 20px;
+}
+.hunt--done .hunt__next { display: none; }
+.hunt--done .hunt__seal { display: flex; }
+
+/* Not open yet: the scene dim, the chapter's side grey, the lock where the prizes go. */
+.hunt__shut { display: none; flex-direction: row; align-items: center; }
+.hunt__lock { flex-shrink: 0; width: 76px; height: 76px; margin-right: 20px; }
+.hunt__shut-word { flex-shrink: 1; margin: 0; padding: 0; font-size: 30px; color: #855126; white-space: normal; }
+.hunt__cover { display: none; position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.hunt--shut .hunt__shut, .hunt--shut .hunt__dim, .hunt--shut .hunt__cover { display: flex; }
+.hunt--shut .hunt__top, .hunt--shut .hunt__acts { display: none; }
+.hunt--shut .hunt__count { display: none; }
+.hunt--shut .hunt__stamp { opacity: 0.6; }

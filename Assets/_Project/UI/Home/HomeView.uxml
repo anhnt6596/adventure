@@ -13,6 +13,11 @@
                 <ui:VisualElement class="island-icon menu-wheel" />
                 <ui:Label name="lucky-wheel-label" class="island-text" />
             </ui:Button>
+            <ui:Button name="hunt" class="island-tag">
+                <ui:VisualElement class="island-tail" />
+                <ui:VisualElement class="island-icon icon--battle" />
+                <ui:Label name="hunt-label" class="island-text" />
+            </ui:Button>
             <ui:Button name="ad-gems" class="island-tag">
                 <ui:VisualElement class="island-tail" />
                 <ui:VisualElement class="island-icon icon--gem" />

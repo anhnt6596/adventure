@@ -44,9 +44,18 @@ public class Troop : DynamicUnit, IDealsDamage
     public static bool IsFlying(IDamageable d) => false;
     public static float Lift(IDamageable d) => 0f;
     public float HurtShare => 1f;
+    public float Shelled(float amount) => amount;
+    public void Spread() { }
     public bool Slips => false;
-    public void SlipAway(object source) { }
+    public void SlipAway() { }
+    public bool InPlay => false;
     public void Shove(Vector3 by) { }
+}
+
+// Nobody is poisoned in the demo.
+public static class Poison
+{
+    public static void Apply(IDamageable target, float seconds, float share) { }
 }
 
 // Nothing is frozen in the demo.

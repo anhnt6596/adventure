@@ -34,8 +34,7 @@ public class CardPopup : BasePopup, IUnderHeader
     readonly Button _visit;   // to the card at work on the island
     readonly Image _picture, _face;
     readonly ModelView _model;
-    PageHeader _header;   // the lobby's
-    PageHeader _spare;    // after a battle, where there is no lobby to have it from
+    PageHeader _header;   // the one shared (Pages)
     IVisualElementScheduledItem _bubbleHide;
     bool _gearShown;
 
@@ -134,7 +133,6 @@ public class CardPopup : BasePopup, IUnderHeader
         _levelScroll.scrollOffset = Vector2.zero;
         _cards = cards;
         _config = config;
-        if (HomeView.Current == null) Take(_spare ??= SpareHeader());
         _tip = tip;
         _before = Standing();
         _gearShown = GearTip;
@@ -148,21 +146,11 @@ public class CardPopup : BasePopup, IUnderHeader
 
     public void Take(PageHeader header)
     {
-        if (header != _spare) _spare?.RemoveFromHierarchy();
         _header = header;
         header.Fill("");
         _page.Add(header);
         _page.Query<GuideArrow>().ForEach(arrow => arrow.BringToFront());
         if (_cards != null && _card != null) ShowTitle();
-    }
-
-    PageHeader SpareHeader()
-    {
-        var header = new PageHeader("", () => _uiSystem.ShowIn(Root, new EnergyPopup(_cards)),
-            () => _uiSystem.ShowIn(Root, new CoinPopup(_cards, _config, _uiSystem)),
-            () => _uiSystem.ShowIn(Root, new FreeGemsPopup(_cards, _config, _header.Purse)));
-        header.Q<Button>(className: "menu-button").style.display = DisplayStyle.None;
-        return header;
     }
 
     TipKind _tip;
@@ -378,6 +366,7 @@ public class CardPopup : BasePopup, IUnderHeader
             row.Add(v);
             _stats.Add(row);
         }
+        if (_card.kind == CardKind.Troop) AddPassives(owned);
         foreach (var perk in _card.starPerks) AddStarPerk(perk, owned);
         if (_card.kind == CardKind.Admiral)
             for (int step = 1; step <= _card.colors.Length; step++) AddTeamPerk(step, owned);
@@ -636,10 +625,37 @@ public class CardPopup : BasePopup, IUnderHeader
         _ => "",
     };
 
-    void AddSkill(string title, string text)
+    // A troop's passives, each in a few words under the color it opens at, fainter until the card is there. None opens before
+    // the color skills do (TroopStats.Opened).
+    void AddPassives(bool owned)
+    {
+        var troop = _card.troop;
+        int now = owned ? _card.Grade(_cards.Color(_card.id)) : -1;
+        void Passive(bool has, int grade, string text)
+        {
+            if (!has) return;
+            grade = Mathf.Max(grade, _config.skillGrade);
+            AddSkill(L.Text("cards.passiveAt", L.Text("cards.grade" + grade)), text, later: now < grade);
+        }
+        string when = L.Text("passive.when." + troop.hour);
+        Passive(troop.passiveArmor > 0f, 0, L.Text("passive.armor", troop.passiveArmor.ToString("0.#")));
+        Passive(troop.critChance > 0f, 0, L.Text("passive.crit", troop.critChance.ToString("P0"), troop.critDamage.ToString("0.#")));
+        Passive(troop.hourSpeed > 0f, troop.hourGrade, L.Text("passive.hourSpeed", when, troop.hourSpeed.ToString("P0")));
+        Passive(troop.hourDamage > 0f, troop.hourGrade, L.Text("passive.hourDamage", when, troop.hourDamage.ToString("P0")));
+        Passive(troop.frenzy > 0f, troop.frenzyGrade, L.Text("passive.frenzy", troop.frenzy.ToString("P0")));
+        Passive(troop.cruelty > 0f, troop.crueltyGrade, L.Text("passive.cruelty", troop.cruelty.ToString("P0")));
+        Passive(troop.revive > 0f, troop.reviveGrade, L.Text("passive.revive", troop.revive.ToString("P0")));
+        Passive(troop.shellGuard > 0f, troop.shellGuardGrade, L.Text("passive.shellGuard", troop.shellGuard.ToString("0.#")));
+        Passive(troop.poison > 0f, troop.poisonGrade, L.Text("passive.poison", troop.poisonSeconds.ToString("0.#"), troop.poison.ToString("P0")));
+        Passive(troop.wideBlast > 0f, troop.wideBlastGrade, L.Text("passive.wideBlast", troop.wideBlast.ToString("P0")));
+    }
+
+    // later: what the card has not reached yet, drawn fainter.
+    void AddSkill(string title, string text, bool later = false)
     {
         var row = new VisualElement();
         row.AddToClassList("detail__skill");
+        row.EnableInClassList("detail__skill--later", later);
         var head = new Label(title);
         head.AddToClassList("detail__skill-title");
         row.Add(head);

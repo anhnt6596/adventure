@@ -2,12 +2,13 @@ using UnityEngine;
 
 // Poison on a troop: so many seconds of it, eating a share of its full health every second, dealt in even small
 // bites a few times a second. Poisoned again, it only starts its seconds over. Structures do not take it.
+// Seen on any troop as PoisonLook draws it.
 public class Poison : MonoBehaviour
 {
     const int BitesPerSecond = 4;
-    const float Tint = 0.6f;   // how green the sparks of a bite are drawn
 
     Damageable _body;
+    Troop _troop;
     float _left, _share, _bite;
 
     // share: the part of its full health a second of poison takes.
@@ -19,15 +20,38 @@ public class Poison : MonoBehaviour
         if (body == null || !body.IsAlive) return;
         var poison = c.GetComponent<Poison>() ?? c.gameObject.AddComponent<Poison>();
         poison._body = body;
+        poison._troop = c.GetComponent<Troop>();
         poison._left = seconds;
         poison._share = Mathf.Max(poison._share, share);
+        poison.Show(true);
     }
+
+    void Show(bool on)
+    {
+        if (_troop == null) return;
+        if (_troop.Figure != null) _troop.Figure.Stain(PoisonLook.Venom, on ? PoisonLook.Cast : 0f);
+        if (_troop.Bar != null) _troop.Bar.Poisoned = on;
+    }
+
+    void Bubbles()
+    {
+        if (_troop != null) PoisonLook.Bubbles(_troop.transform.position, _troop.Height);
+    }
+
+    void OnDisable() => Show(false);
 
     public bool Active => _left > 0f;
 
+    public static bool On(IDamageable target) => target is Component c && c != null && c.TryGetComponent(out Poison p) && p.Active;
+
     void Update()
     {
-        if (_left <= 0f || _body == null || !_body.IsAlive) { _left = 0f; return; }
+        if (_left <= 0f || _body == null || !_body.IsAlive)
+        {
+            if (_left > 0f) Show(false);
+            _left = 0f;
+            return;
+        }
         float dt = Mathf.Min(Time.deltaTime, _left);
         _left -= dt;
         _bite += dt;
@@ -36,7 +60,8 @@ public class Poison : MonoBehaviour
         {
             _bite -= every;
             Harm.Deal(_body, _body.MaxHp * _share / BitesPerSecond, DamageKind.Magic, null);
+            Bubbles();
         }
-        if (_left <= 0f) { _share = 0f; _bite = 0f; }
+        if (_left <= 0f) { _share = 0f; _bite = 0f; Show(false); }
     }
 }

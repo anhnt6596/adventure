@@ -16,6 +16,7 @@
 .body-text--strong { -unity-font-style: bold; }
 
 /* Use icon--<filename> at the size set by the caller. */
+.icon--ad { background-image: url("../Icons/refill-play.svg"); }
 .icon--arrow-right { background-image: url("../Icons/arrow-right.svg"); }
 .icon--back { background-image: url("../Icons/back.png"); }
 .icon--ball { background-image: url("../Icons/ball.svg"); }
@@ -49,7 +50,7 @@
 .icon--slipper { background-image: url("../Icons/slipper.svg"); }
 .icon--sort { background-image: url("../Icons/sort.svg"); }
 
-.icon--arrow-right, .icon--back, .icon--ball,
+.icon--ad, .icon--arrow-right, .icon--back, .icon--ball,
 .icon--battle, .icon--bone, .icon--bucket, .icon--card-shards, .icon--coin,
 .icon--commander, .icon--energy, .icon--filter, .icon--gem,
 .icon--gift, .icon--goal-cat, .icon--lock, .icon--map, .icon--meat,

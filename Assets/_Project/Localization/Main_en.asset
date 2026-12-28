@@ -1406,6 +1406,54 @@ MonoBehaviour:
     m_Localized: One day they trample the fields, the next they run off with all our dried fish. I'll bet it was his lot that shot at your ship, too.
     m_Metadata:
       m_Items: []
+  - m_Id: 2897527114293504
+    m_Localized: Spot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2897527114293505
+    m_Localized: Persian Cat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2897527114293506
+    m_Localized: Master Cat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2897527114293507
+    m_Localized: Zither Cat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2897527114293508
+    m_Localized: Ninja Cat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2897527114293509
+    m_Localized: Samurai Cat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2897527114293600
+    m_Localized: Siamese Cat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2897527114293601
+    m_Localized: Black Clad Cat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2897527114293602
+    m_Localized: Balloon Cat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2897527114293603
+    m_Localized: Steel Shield Cat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2897527114293604
+    m_Localized: Wizard Cat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2897527114293605
+    m_Localized: Flying Wizard Cat
+    m_Metadata:
+      m_Items: []
   - m_Id: 287915341414400
     m_Localized: Puppy
     m_Metadata:
@@ -2556,6 +2604,110 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1802602846162945
     m_Localized: CHOSEN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2099165117448192
+    m_Localized: Hunt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2099165159391232
+    m_Localized: Next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2099165159391233
+    m_Localized: Complete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2099165159391234
+    m_Localized: Fight
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2099165159391235
+    m_Localized: Skip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2099165159391236
+    m_Localized: Finish chapter {0} to open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2099165159391237
+    m_Localized: "{0} \xB7 {1}/{2}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2099165159391238
+    m_Localized: Leave now and you get nothing. The run is not spent.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2099165159391239
+    m_Localized: Leave now and you get nothing. The run is already spent.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2099165167779840
+    m_Localized: We just broke through to Green, mates. Now we know our moves!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2103750154420224
+    m_Localized: "Passive \xB7 {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2103750183780352
+    m_Localized: In a day battle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2103750183780353
+    m_Localized: In a night battle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2103750183780354
+    m_Localized: In every battle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2103750183780355
+    m_Localized: +{0} armor.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2103750183780356
+    m_Localized: Its normal attacks have a {0} chance to crit for x{1} damage.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2103750183780357
+    m_Localized: '{0}: attack speed +{1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2103750183780358
+    m_Localized: '{0}: damage +{1}, its skill too.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2103750183780359
+    m_Localized: The more health it loses, the faster it attacks, up to +{0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2103750183780360
+    m_Localized: The more health its target has lost, the harder it hits, up to +{0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2103750183780361
+    m_Localized: Once brought down, it gets up again once with {0} of its health.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2113284147150848
+    m_Localized: Barrel Pup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2113284180705280
+    m_Localized: Brave as anything, from inside his barrel.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2113284184899584
+    m_Localized: Its blows poison for {0}s, each second taking {1} of the target's health.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2119260581560320
+    m_Localized: 'While its barrel holds: +{0} armor and +{0} magic resist.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2141021276635136
+    m_Localized: Its shells and fire bombs burst {0} wider.
     m_Metadata:
       m_Items: []
   references:

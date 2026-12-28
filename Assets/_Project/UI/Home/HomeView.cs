@@ -15,21 +15,21 @@ public partial class HomeView : UIView
 
     readonly VisualElement _root;
     readonly VisualElement _island;
-    readonly PageHeader _header;   // the one there is, for the lobby and every full page: PlaceHeader
     readonly Button _battleButton, _stored;
     readonly VisualElement _playerXp;
     readonly Button _quests, _achievements;
     readonly Label _questsReady, _achievementsReady;
     readonly Label _playerLevel, _cardsNotice;
-    readonly Button _adGems, _wheelTag, _dailyTag, _shopTag, _cardsItem;
+    readonly Button _adGems, _wheelTag, _dailyTag, _shopTag, _huntTag, _cardsItem;
     readonly Label _storedCount;
 
     CardCollection _cards;
     CardBattleConfig _config;
     IUISystem _ui;
-    Action<int> _battle;
+    Action<int> _battle, _hunt;
     DogIsland _dogIsland;
     HomeGuide _tutorial;
+    Pages _pages;   // the header and the shared pages: the lobby is their base while it is up
 
     public HomeView(VisualElement root) : base(root)
     {
@@ -50,34 +50,33 @@ public partial class HomeView : UIView
         _achievements.clicked += OpenGoals<AchievementsPage>;
         (_dailyTag = root.Q<Button>("daily-login")).clicked += OpenDaily;
         (_wheelTag = root.Q<Button>("lucky-wheel")).clicked += OpenWheel;
+        (_huntTag = root.Q<Button>("hunt")).clicked += OpenHunts;
         _island = root.Q<VisualElement>("page-battle");
         (_shopTag = root.Q<Button>("tab-shop")).clicked += OpenShop;
         (_cardsItem = root.Q<Button>("tab-cards")).clicked += () => OpenCards();
         _battleButton = root.Q<Button>("battle-button");
         _battleButton.clicked += BattleNow;
-        _header = new PageHeader("", OpenEnergy, OpenCoins, OpenFreeGems);
-        _header.Q<Button>(className: "menu-button").clicked += OpenLobbyMenu;
         root.schedule.Execute(() => { if (_cards != null) ShowFreeTags(); }).Every(1000);   // they come with the clock
         SetupLobby();
     }
 
     // Battle results reload the scene before the lobby can open the page asked for.
-    static bool _deckAsked, _mapAsked, _chestsAsked, _shopAsked;
+    static bool _mapAsked;
     static int _levelAsked = -1;
     static string _wantedAsked;
-    internal static void RequestDeckOnReturn() => _deckAsked = true;
-    // A chest won and not opened yet opens at once; with none, the chest shop.
-    internal static void RequestChestsOnReturn() => _chestsAsked = true;
-    internal static void RequestShopOnReturn() => _shopAsked = true;
     // The map turns to the level just opened by itself. level: that one's popup too, its button to fight pointed at.
     internal static void RequestMapOnReturn(int level = -1) => (_mapAsked, _levelAsked) = (true, level);
     // The map turned to a level, its popup open, for the item or card it gives.
     internal static void RequestMapFor(int level, string wanted) => (_mapAsked, _levelAsked, _wantedAsked) = (true, level, wanted);
+    // Back from a hunt's run: Truy Quét opens again.
+    static bool _huntsAsked;
+    internal static void RequestHuntsOnReturn() => _huntsAsked = true;
     // For the editor's stage window: the homecoming plays when the lobby next opens, seen before or not.
     static bool _homecomingAsked;
     internal static void RequestHomecoming() => _homecomingAsked = true;
 
-    public void Bind(CardCollection cards, CardBattleConfig config, IUISystem ui, Action<int> battle)
+    // battle: a stage level, by its index; hunt: a run of a hunt's ring, by its place in the config's hunts.
+    public void Bind(CardCollection cards, CardBattleConfig config, IUISystem ui, Pages pages, Action<int> battle, Action<int> hunt = null)
     {
         if (_cards != null) _cards.Changed -= Rebuild;
         if (_ui != null) _ui.PopupsChanged -= MakeWay;
@@ -86,11 +85,13 @@ public partial class HomeView : UIView
         _ui = ui;
         _ui.PopupsChanged += MakeWay;
         _battle = battle;
+        _hunt = hunt;
         _cards.Changed += Rebuild;
         Current = this;
         _dailyOffered = false;
-        PlaceHeader();
-        if (_deckAsked) OpenCards(editDeck: true);
+        _pages = pages;
+        _pages.Menu(OpenLobbyMenu);
+        _pages.Base(_root, RestHeader);
         if (_mapAsked && _wantedAsked != null) OpenMap(_levelAsked, _wantedAsked);
         else if (_mapAsked) OpenMap();
         if (_mapAsked && _wantedAsked == null && _levelAsked >= 0) 
@@ -99,14 +100,13 @@ public partial class HomeView : UIView
             var stage = _ui.Get<StageMap>().PickToFight(_levelAsked, urge: !lead);
             if (lead) Front.Add(_tutorial = new NextLevelTutorial(this, _cards, stage));
         }
-        bool chests = _chestsAsked, shop = _shopAsked;
-        _deckAsked = _mapAsked = _chestsAsked = _shopAsked = false;
+        if (_huntsAsked) OpenHunts();
+        _huntsAsked = false;
+        _mapAsked = false;
         _levelAsked = -1;
         _wantedAsked = null;
         ShowIsland();
         Rebuild();
-        if (chests && _cards.StoredChests > 0) OpenStored();
-        else if (chests || shop) OpenShop();
     }
 
     public override void OnHide()
@@ -122,6 +122,8 @@ public partial class HomeView : UIView
         _levelUp = null;
         if (_ui != null) _ui.PopupsChanged -= MakeWay;
         if (_cards != null) _cards.Changed -= Rebuild;
+        _pages?.Menu(null);
+        _pages = null;
         base.OnHide();
     }
 
@@ -161,7 +163,6 @@ public partial class HomeView : UIView
         _questsReady.style.display = _cards.AnyQuestReady ? DisplayStyle.Flex : DisplayStyle.None;
         _achievementsReady.style.display = _cards.AnyAchievementReady ? DisplayStyle.Flex : DisplayStyle.None;
 
-        _header.Show(_cards);
         RefreshLobby();
         OfferDaily();
     }
@@ -174,6 +175,7 @@ public partial class HomeView : UIView
         Show(_wheelTag, _cards.WheelFreeLeft > 0);   // a turn for an ad does not count
         Show(_adGems, _cards.AdGemsLeft > 0);
         Show(_dailyTag, _cards.LoginReady);
+        Show(_huntTag, _cards.AnyHuntFree);
     }
 
     const string HomecomingId = "story.homecoming";
@@ -240,7 +242,7 @@ public partial class HomeView : UIView
     internal CardPopup OpenCard => FrontPage as CardPopup;
     internal VisualElement ShopTab => _shopTag;
     internal VisualElement CardsTab => _cardsItem;   // in the lobby's menu: shown only while that is open
-    internal VisualElement MenuButtonHere => _header.Q(className: "menu-button");
+    internal VisualElement MenuButtonHere => _pages?.Header.Q(className: "menu-button");
     internal VisualElement BackButtonHere => FrontPage?.Root.Q(className: "corner-back");
     internal VisualElement PlayButton => _battleButton;
     internal VisualElement CollectionFace(string id) => _ui.Get<CardsPage>()?.CollectionFace(id);
@@ -270,13 +272,7 @@ public partial class HomeView : UIView
         _storedCount.text = n.ToString();
     }
 
-    // Opens the oldest; the popup's OK goes on to the next while there are more.
-    void OpenStored()
-    {
-        var opened = _cards?.OpenStored();
-        if (opened == null) return;
-        _ui?.Show<ChestPopup>()?.Bind(opened.Value.chest, opened.Value.drops, _cards, _config, fromStore: true);
-    }
+    void OpenStored() => _pages?.OpenStored();
 
     // Test cheat, from the editor's chest window: opens a chest whatever its timer, with the same opening as the shop.
     public static HomeView Current { get; private set; }

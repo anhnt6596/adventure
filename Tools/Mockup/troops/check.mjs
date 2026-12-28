@@ -33,7 +33,10 @@ const solid=n=>n.k==='cube'||n.k==='octagon'||n.k==='atlas';
 
 export const load=(id,from=recorded)=>{let t;new Function('TROOP',readFileSync(new URL(id+'.js',from),'utf8'))(x=>t=x);return t};
 
-// Every part's place, turn and size in the world, at a dozen moments of each clip.
+// A part's value at frame f, from its clip's events: frame, value, frame, value... (as troops.html reads them).
+const noted=(list,f,usual)=>{let v=usual;if(list)for(let j=0;j<list.length&&list[j]<=f;j+=2)v=list[j+1];return v};
+
+// Every part's place, turn and size in the world, at a dozen moments of each clip; a part not shown then is left out (hid).
 function* moments(t){
  const bin=new Int16Array(Uint8Array.from(Buffer.from(t.data,'base64')).buffer);
  for(const c of t.clips)for(let f=0;f<c.n;f+=Math.max(1,Math.floor(c.n/12))){
@@ -42,18 +45,18 @@ function* moments(t){
    const m=c.m[i],get=(j,w,u)=>{const o=m[j]+Math.min(f,m[j+1]-1)*w;return [...bin.subarray(o,o+w)].map(v=>v/u)};
    let p=get(0,3,t.unit),q=get(2,4,32767),s=get(4,3,t.unit);const l=Math.hypot(...q);q=q.map(v=>v/l);
    if(n.p>=0){const o=at[n.p];p=add(o.p,turn(o.q,p.map((v,k)=>v*o.s[k])));q=mul(o.q,q);s=s.map((v,k)=>v*o.s[k])}
-   at.push({p,q,s});
+   at.push({p,q,s,hid:!noted(c.v?.[i],f,1)});
   });
   yield {clip:c.name,at};
  }
 }
 const back=(o,w)=>turn([-o.q[0],-o.q[1],-o.q[2],o.q[3]],add(w,o.p,-1));
-const buried=(t,at,w,...but)=>t.nodes.some((n,i)=>(n.k==='cube'||n.k==='atlas')&&!but.includes(i)&&back(at[i],w).every((x,k)=>Math.abs(x)<at[i].s[k]/2));
+const buried=(t,at,w,...but)=>t.nodes.some((n,i)=>(n.k==='cube'||n.k==='atlas')&&!at[i].hid&&!but.includes(i)&&back(at[i],w).every((x,k)=>Math.abs(x)<at[i].s[k]/2));
 
 function near(t,at,clip_,found){
  const faces=[];
  t.nodes.forEach((n,i)=>{
-  if(!solid(n))return;
+  if(!solid(n)||at[i].hid)return;
   const {p,q,s}=at[i];
   if(n.k==='octagon'){
    const corner=(j,y)=>{const a=(j+.5)*Math.PI/4,r=.5/Math.cos(Math.PI/8);return add(p,turn(q,[Math.sin(a)*r*s[0],y*s[1],Math.cos(a)*r*s[2]]))};

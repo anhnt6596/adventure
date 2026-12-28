@@ -5,7 +5,7 @@
   cross.href = 'popup-close.css'
   document.head.append(cross)
   const initial = new URLSearchParams(location.search).get('skin') ||
-    (/\/(quests|achievements|celebrations|results|stage-map|energy|combat|bag|wheel)\.html$/.test(location.pathname) ? 'c' : null)
+    (/\/(quests|achievements|celebrations|results|stage-map|endless|energy|combat|bag|wheel)\.html$/.test(location.pathname) ? 'c' : null)
   const skins = ['a','b','c']
   if (!skins.includes(initial)) return
   const root = document.documentElement

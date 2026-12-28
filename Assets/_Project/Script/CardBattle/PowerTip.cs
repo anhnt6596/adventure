@@ -27,7 +27,8 @@ public sealed class PowerTip
             return null;
         }
 
-        return For(TipKind.Unlock, config.deck.FirstOrDefault(cards.CanUnlock))
+        // A home-front card does not fight: unlocking it makes no battle easier.
+        return For(TipKind.Unlock, config.deck.FirstOrDefault(c => c != null && c.Group != CardGroup.HomeFront && cards.CanUnlock(c)))
             ?? (cards.StoredChests > 0 ? new PowerTip { Kind = TipKind.StoredChest } : null)
             ?? For(TipKind.Equip, deck.FirstOrDefault(c => Slot(cards, c, cards.CanSlot) >= 0))
             ?? For(TipKind.Promote, deck.FirstOrDefault(cards.CanPromote))

@@ -56,6 +56,7 @@
     ["lobby", "Lobby"],
     ["wheel", "Vòng quay"],
     ["stage-map", "Bản đồ"],
+    ["endless", "Truy Quét"],
     ["combat", "HUD combat"],
     ["settings", "Cài đặt"],
     ["dialogue", "Hội thoại"],
@@ -97,7 +98,7 @@
     for (const mode of modes) mode.setAttribute('aria-pressed',mode.dataset.skin===skin);
     open.href = url;
     document.getElementById('original').href = 'UI_HUB.html#'+id;
-    document.getElementById('original').hidden = ['quests','achievements','energy','combat','wheel','settings','stage-map'].includes(id);
+    document.getElementById('original').hidden = ['quests','achievements','energy','combat','wheel','settings','stage-map','endless'].includes(id);
     for (const a of nav.children) a.classList.toggle("active", a.dataset.id === id);
     nav.querySelector('.active').scrollIntoView({block:'nearest',inline:'nearest'});
   }

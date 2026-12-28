@@ -30,7 +30,7 @@ public class StageCheatWindow : EditorWindow
 
     void OnGUI()
     {
-        var hud = EditorApplication.isPlaying ? FindFirstObjectByType<CardBattleHUD>() : null;
+        var hud = EditorApplication.isPlaying ? FindAnyObjectByType<CardBattleHUD>() : null;
         bool ready = !EditorApplication.isPlayingOrWillChangePlaymode || hud != null && hud.Match != null;
         if (!ready) EditorGUILayout.HelpBox("Wait for the game scene to load.", MessageType.Info);
         using var scroll = new EditorGUILayout.ScrollViewScope(_scroll);

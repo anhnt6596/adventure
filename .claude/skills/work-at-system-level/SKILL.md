@@ -134,6 +134,7 @@ a patch. Remove the cause:
 | A square of the deck lit while a troop is held; the number painted on it | `DeckSquare`; `DeckCount` |
 | Which island a level is fought on | `LevelDef.island`, an island's name in the island kit (`CatIslandKit.Preset`) |
 | Stopping a troop in ice | `Troop.Freeze(seconds, extraDamage)`; the look is `BlockFigure.Frozen` and `IceCrust` |
+| Poisoning a troop, and how any poisoned troop looks | `Poison.Apply` (again: its seconds start over); a troop's blows that poison: `TroopStats.poison`. A colour cast over a whole figure while something lasts: `BlockFigure.Stain` |
 | A skill's own camera shot | `SkillShot` |
 | Where the battle's camera looks | `BattleCamera`, the only thing that places it: `Go` (the player may take over), `Hold` / `Release`, `Shake`. Nothing else moves it, bar a `SkillShot` |
 | The squares a battle is on, where each side is drawn up | `BattleField` |
@@ -158,11 +159,12 @@ a patch. Remove the cause:
 | A tap on what is no button, and its feedback | `Kit.Tap`; `Kit.After` for what closes or redraws itself |
 | The one button a page is for | `Kit.Size.Action`, two side by side `HalfAction` |
 | Buttons, panels, popups | `Kit` and its styles; a popup opens only through `UISystem`: `Show<T>()`, or `ShowIn(view, popup)` when built in code; a scrolling list is `Kit.Swipe(view)`, never a bar and never its own pointer handling |
-| A resource standing out over a popup that spends it | the popup is a `PageHeader.ISpends`; `HomeView.PlaceHeader` lifts the shared header over it. Never a count drawn in the popup |
+| A resource standing out over a popup that spends it | the popup is a `PageHeader.ISpends`; `Pages` lifts the shared header over it, in the lobby and in a battle. Never a count drawn in the popup |
 | A 3D scene that lies under the UI | built and drawn only while `IUISystem.ScreenCovered` is false, asked again at `PopupsChanged` (`HomeView.ShowIsland`); never a list of pages |
 | Showing rewards | `RewardSlot` tiles; a list of what was just given is `RewardPopup`; only the bare picture is `PrizeIcon`. Shards are never drawn as a whole card |
 | A big moment's ribbon, rays, sparks, things landing | `Reveal` |
-| The stage map's scenes (sky, weather, sea behind the wheel) | drawn and coloured in the mockup, taken over by `Tools/Mockup/map_scene.mjs`; `MapScene.Show(name)`, the wheel with it `MapHelm`: Docs/art/MAP_SCENE.md |
+| The stage map's scenes (sky, weather, sea behind the wheel) | drawn and coloured in the mockup, taken over by `Tools/Mockup/map_scene.mjs`; `MapScene.Show(name)`, the wheel with it `MapHelm`: Docs/art/MAP_SCENE.md; a chapter's scene as a still picture in a frame: `MapScene.Picture(name)` |
+| A match outside the stage: Truy Quét's rings | `HuntDef` in the config (its battle is the chapter's boss level with the ring's rounds, `HuntDef.Level`); runs and rounds cleared `CardCollection` (`HuntTurnsLeft`, `EndHunt`); `CardBattleMatch.BeginHunt`, `Hunt`; a button that takes a run, ad first when need be, `HuntButton` |
 | Teaching a step in battle, the game stopped and one thing lit | `GuideStage` (`TapCardGuide`, `HutLesson`); in the lobby `HomeGuide` |
 | Pointing at a button without forcing it | `GuideArrow`; quieter, from the right: `GuideArrow.Aside` |
 | What the player could do now to be stronger | `PowerTip.Best`; `CardPopup.Bind(tip:)` opens on it |
@@ -177,7 +179,8 @@ a patch. Remove the cause:
 | Choosing the admirals taken along | `AdmiralPicker` |
 | Anything else that plays once as it opens | `Kit.Play(on, seconds, step)`: seen from its start even when the screen is slow to come up |
 | A full-screen page | `FullPage` with its UXML, opened with `UISystem.Show<T>()`: kept once built. Never `new` each time, never its own header |
-| The resources and the menu button at the top | the lobby's one `PageHeader`; a page only tells it what it reads (`Title`, `Shown`...). Never `new PageHeader` |
+| The resources and the menu button at the top | the one `PageHeader` of `Pages` (one a scene), over the lobby and over a battle; a page only tells it what it reads (`Title`, `Shown`...). Never `new PageHeader` |
+| Opening the shop, the cards, a stored chest, energy, coins or free gems from anywhere | `Pages.OpenShop`, `OpenCards`, `OpenStored`, `OpenEnergy`... over what is in front: from a battle's results too, Back comes back to them. Never reload the scene to open a page |
 | A corner's radius | 8, 14, 20 or 28 by the thing's size (UI_DESIGN, "Corners"); inside a border: the outer less the border |
 | A popup window | `Kit.Popup`: frame, title, X, dimmer and opening. Only a full-screen moment (`LevelUpPopup`) is made otherwise |
 | Back to the lobby from a battle, on a page | `HomeView.RequestDeckOnReturn`, `RequestMapOnReturn`; the map turns to a level just opened by itself |

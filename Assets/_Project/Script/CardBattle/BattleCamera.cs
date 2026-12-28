@@ -108,11 +108,17 @@ public class BattleCamera : MonoBehaviour
         Held = true;
     }
 
+    // time 0: there at once, a cut.
     public void Hold(Vector3 at, CameraView angle, float time = GoTime, bool pastEdge = false)
     {
         Hold(() => at, angle.distance, time);
         FaceSoon(angle.pitch, angle.yaw);
         _pastEdge = pastEdge;
+        if (time > 0f) return;
+        Face(angle.pitch, angle.yaw);
+        _distance = angle.distance;
+        _at = pastEdge ? new Vector3(at.x, 0f, at.z) : Framed(at);
+        Cut();
     }
 
     // Kept as it is, whatever it was on the way to.

@@ -40,6 +40,7 @@ static class Record
         public Vector3? Target;
         public Func<Rig, Action<float>> Start;
         public Func<bool> Done;            // ends it before Length
+        public List<float> Venom;          // the dummy poisoned: the seconds it starts and stops, by turns (PoisonLook)
     }
 
     static readonly List<short> Data = new List<short>();
@@ -108,32 +109,61 @@ static class Record
         Add("dog", "MortarDog", "Cún Pháo Vồng", "Bắn xa, nổ lan", () => Troop(TroopFigure.MortarDog, mortar), gunnery.ToArray());
         Add("dog", "SwordDog", "Độc Cô Cầu Bại", "Bản nháp · nhanh, đánh đau, máu ít", () => Acted(new SwordDog(), 0.66f),
             Idle(), Walk(2.2f), Act("Đánh", "Cuts", 0.9f, reach: 0.75f, times: 3), Act("Kĩ năng: một bước", "Step", 3.2f, 2.7f, 1.35f, once: true), Hurt(), Death(null));
-        Clip Barrelled(Clip c, string name, Action<BarrelDog> first)
+        Add("dog", "MermaidDog", "Chó Tiên Cá", "Bản nháp · hỗ trợ, đàn cho đồng đội đánh nhanh", () => Acted(new MermaidDog(), ModelScales.Of("MermaidDog")),
+            Idle(), Walk(1.2f, "Bơi"), Act("Đánh", "Pluck", 1f, 1.8f, 1.8f, times: 2), Act("Kĩ năng: dạo đàn", "Tune", 2.4f, once: true), Hurt(), Death(null));
+        // Down in his barrel in a fight, his head out of it while drawn up; each poisoned dart that lands poisons the dummy,
+        // as Poison does a troop: its seconds start over, a bite's bubbles each quarter second.
+        var barrel = Card("barrel");
+        Clip Barrelled(Clip c, string name, Action<BarrelDog, BlockFigure> first)
         {
             var start = c.Start;
             c.Name = name;
-            c.Start = r => { first((BarrelDog)r.Actor); return start(r); };
+            c.Start = r => { first((BarrelDog)r.Figure.Moves, r.Figure); return start(r); };
             return c;
         }
-        Clip Bared(Clip c, string name) => Barrelled(c, name, d => d.Break(true));
-        Clip Fighting(Clip c, string name, bool marching = false) => Barrelled(c, name, d => d.Fight(marching));
-        Clip BarrelHit(string move) => Act("", move, 1.8f, start: a =>
+        Clip Fighting(Clip c, string name) => Barrelled(c, name, (d, _) => d.InFight = true);
+        Clip Bared(Clip c, string name) => Barrelled(c, name, (d, _) => { d.InFight = true; d.Break(true); });
+        Clip Venomous(Clip c)
         {
-            a.Play(move);
-            return At(0.2f, () => a.Self.TakeDamage(1f, Striker()));
-        });
-        Clip Darts(string move) => Act("", move, 1.6f, reach: 1.7f, times: 2);
-        Add("dog", "BarrelDog", "Cún Thùng Gỗ", "Bản nháp · đỡ đòn, trốn trong thùng", () => Acted(new BarrelDog(), 0.74f),
-            Barrelled(Idle(), "Xếp quân", _ => { }), Fighting(Idle(), "Trong trận: đứng"), Fighting(Walk(0.9f), "Đi", true), Fighting(new Clip
+            var start = c.Start;
+            c.Venom = new List<float>();
+            c.Length = 3f * c.Length;   // dart after dart, the poison kept on
+            c.Start = r =>
+            {
+                r.Figure.Venomous = true;
+                var drive = start(r);
+                Damageable hooked = null;
+                float now = 0f, left = 0f, bite = 0f;
+                return t =>
+                {
+                    drive(t);
+                    if (_dummy != null && hooked != _dummy)
+                    {
+                        hooked = _dummy;
+                        hooked.Damaged += _ => { if (left <= 0f) c.Venom.Add(now); left = barrel.poisonSeconds; };
+                    }
+                    float dt = t - now;
+                    now = t;
+                    if (left <= 0f || hooked == null) return;
+                    left -= dt;
+                    for (bite += dt; bite >= 0.25f; bite -= 0.25f) PoisonLook.Bubbles(hooked.transform.position, 0.42f);
+                    if (left <= 0f) { c.Venom.Add(now); bite = 0f; }
+                };
+            };
+            return c;
+        }
+        Clip Darts() => Moves(barrel)[2];
+        Add("dog", "BarrelDog", "Cún Thùng Gỗ", "Đỡ đòn, thổi phi tiêu", () => Troop(TroopFigure.BarrelDog, barrel),
+            Barrelled(Idle(), "Xếp quân", (_, _) => { }), Fighting(Idle(), "Trong trận: đứng"), Fighting(Walk(barrel.speed), "Đi"), Fighting(new Clip
             {
                 Length = 2.4f, Once = true,
-                Start = r => t => r.Figure.Moving = t < 1f ? Vector3.forward * 0.9f : Vector3.zero,
-            }, "Dừng, thả thùng", true),
-            Fighting(Darts("Blow"), "Đánh"), Fighting(Darts("Poison"), "Đánh: tẩm độc"), Fighting(BarrelHit("Duck"), "Trúng đòn"),
-            Fighting(Act("", "Burst", 3.4f, once: true), "Nửa máu: vỡ thùng"),
-            Bared(Idle(), "Hết thùng: đứng"), Bared(Walk(0.9f), "Hết thùng: đi"),
-            Bared(Darts("BareBlow"), "Hết thùng: đánh"), Bared(Darts("BarePoison"), "Hết thùng: tẩm độc"),
-            Bared(BarrelHit("BareDuck"), "Hết thùng: trúng đòn"), Bared(Death(null), "Chết"));
+                Start = r => t => r.Figure.Moving = t < 1f ? Vector3.forward * barrel.speed : Vector3.zero,
+            }, "Dừng, thả thùng"),
+            Fighting(Darts(), "Đánh"), Fighting(Venomous(Darts()), "Đánh: tẩm độc"), Fighting(Hurt(), "Trúng đòn"),
+            Barrelled(new Clip { Length = 3.4f, Once = true, Start = _ => _ => { } }, "Mất 3/4 máu: vỡ thùng", (d, _) => { d.InFight = true; d.Burst(); }),
+            Bared(Idle(), "Hết thùng: đứng"), Bared(Walk(barrel.speed), "Hết thùng: đi"),
+            Bared(Darts(), "Hết thùng: đánh"), Bared(Venomous(Darts()), "Hết thùng: tẩm độc"),
+            Bared(Hurt(), "Hết thùng: trúng đòn"), Bared(Death(barrel), "Chết"));
         // One in the game whose skill is a move of his own: stats, for his pace.
         void Mover(string side, TroopFigure kind, string name, string role, TroopStats stats, string skill, float length, Clip death = null, float far = 0.65f, Action<Rig> beat = null)
         {
@@ -441,7 +471,8 @@ static class Record
         if (at < 0) return new TroopSkill();
         string text = own.Substring(at);
         // A kind that strikes no blow of its own may write neither: those stay as the class has them.
-        var skill = new TroopSkill { mana = Number(text, "mana") };
+        var skill = new TroopSkill { mana = Number(text, "mana"), kind = Regex.IsMatch(text, @"\n\s*kind: ") ? (SkillKind)(int)Number(text, "kind") : SkillKind.HeavyBlow };
+        if (Regex.IsMatch(text, @"\n\s*reach: ")) skill.reach = Number(text, "reach");
         if (Regex.IsMatch(text, @"\n\s*damage: ")) skill.damage = Number(text, "damage");
         if (Regex.IsMatch(text, @"\n\s*windup: ")) skill.windup = Number(text, "windup");
         return skill;
@@ -725,7 +756,8 @@ static class Record
         if (stats.skill.mana > 0f)
             clips.Add(new Clip
             {
-                Name = "Kĩ năng", Length = stats.skill.windup + 2f, Target = Vector3.forward * reach,
+                Name = stats.skill.kind == SkillKind.Rift ? "Kĩ năng: bổ mỏ neo rẽ đất 3 ô" : "Kĩ năng", Length = stats.skill.windup + 2f,
+                Far = stats.skill.kind == SkillKind.Rift ? stats.skill.reach * BattleWorld.Tile : 0f, Target = Vector3.forward * reach,
                 Start = r => Primed(r, stats),
             });
         clips.Add(Hurt());
@@ -760,6 +792,11 @@ static class Record
             runner.Empower(stats.skill.windup, t =>
             {
                 landed?.Invoke();
+                if (stats.skill.kind == SkillKind.Rift)   // as Troop.Rift
+                {
+                    Gale.Launch(r.Mover.transform.position, f.transform.forward, stats.skill.reach * BattleWorld.Tile, true, 1f, Teams.Player, r.Mover, f.Gale, air: false);
+                    return true;
+                }
                 t.TakeDamage(1f, r.Mover);
                 HitSpark.Heavy(t.Position + Vector3.up * (stats.bodyRadius * 1.6f));
                 return true;
@@ -869,6 +906,7 @@ static class Record
             var q = all.Select(_ => new List<short>()).ToArray();
             var s = all.Select(_ => new List<short>()).ToArray();
             var colours = all.Select(_ => new List<int>()).ToArray();
+            var parts = all.Select(_ => new List<int>()).ToArray();
             var shows = all.Select(_ => new List<int>()).ToArray();
             var fade = new List<string>();
             float faded = 1f;
@@ -882,6 +920,10 @@ static class Record
                 Scene.Frame(Dt);
                 if (clip.Done != null && clip.Done()) break;
                 if (frame % clip.Every != 0) continue;
+                float whole = 0f;   // the figure's own fade: its most solid part; a part fading by itself shows as its share of that
+                for (int i = 0; i < all.Length; i++) if (skins[i] is Renderer o && Shown(o)) whole = MathF.Max(whole, o.Fade);
+                if (whole <= 0f) whole = faded;
+                if (whole != faded) { faded = whole; fade.Add($"{n},{F(faded)}"); }
                 for (int i = 0; i < all.Length; i++)
                 {
                     var t = all[i];
@@ -891,7 +933,7 @@ static class Record
                     if (skins[i] is not Renderer r) continue;
                     Change(shows[i], n, Shown(r) ? 1 : 0, 1);
                     Change(colours[i], n, Paint(r), -1);
-                    if (r.Fade != faded) { faded = r.Fade; fade.Add($"{n},{F(faded)}"); }
+                    Change(parts[i], n, (int)MathF.Round(100f * (faded > 0f ? MathF.Min(1f, r.Fade / faded) : 1f)), 100);
                 }
                 foreach (var r in Scene.All())
                 {
@@ -922,7 +964,8 @@ static class Record
             written.Add($"{{\"name\":\"{clip.Name}\",\"n\":{n},\"fps\":{60 / clip.Every},\"speed\":{F(clip.Speed)},\"far\":{F(clip.Far)},\"once\":{(clip.Once ? 1 : 0)}" +
                 (clip.Hall ? ",\"hall\":1" : "") +
                 (clip.Target is Vector3 d ? $",\"target\":{F(d.z)}" : "") +
-                $",\"m\":[{string.Join(",", tracks)}],\"v\":{{{Events(shows)}}},\"cs\":{{{Events(colours)}}},\"fade\":[{string.Join(",", fade)}],\n\"fx\":[{string.Join(",\n", fx)}]}}");
+                (clip.Venom is { Count: > 0 } v ? $",\"venom\":{{\"c\":{Hex(PoisonLook.Venom)},\"k\":{F(PoisonLook.Cast)},\"t\":[{string.Join(",", v.Select(F))}]}}" : "") +
+                $",\"m\":[{string.Join(",", tracks)}],\"v\":{{{Events(shows)}}},\"cs\":{{{Events(colours)}}},\"fs\":{{{Events(parts)}}},\"fade\":[{string.Join(",", fade)}],\n\"fx\":[{string.Join(",\n", fx)}]}}");
             said.Append($"{clip.Name} {n * clip.Every / 60f:0.0}s/{effects.Count}  ");
         }
         seen = said.ToString();

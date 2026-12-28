@@ -91,6 +91,7 @@ const AtlasCells = { bucketSide: [0, 0], bucketFront: [1, 0], bucketBack: [2, 0]
                      pupFace: [0, 3, 2, 2], pupSide: [2, 3, 2, 2], pupTop: [4, 3], pupBack: [5, 3], pupChest: [6, 3], pupFlank: [7, 3],
                      pupRump: [4, 4], pupFur: [5, 4],
                      munFace: [0, 5, 2, 2], munSide: [2, 5, 2, 2], munChest: [4, 5, 2, 2], munVest: [6, 5], munFur: [7, 5],
+                     munSilk: [2, 7], munEar: [3, 7],
                      whalerKnit: [6, 6], whalerWool: [7, 6] };
 const AtlasSize = 256, AtlasCell = 32;
 const srgbHex = c => '#' + c.map(v => Math.round(255 * Math.min(1, v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055))
@@ -142,15 +143,28 @@ function paintPuppy(cell) {
 // Lord Mun's (MunCat.cs): one eye and a patch, its string aslant under his head cloth; his chest bare in an open vest.
 function paintMun(cell) {
   const C = AtlasCell, W = C * 2, Fur = [0.03, 0.025, 0.045], Light = [0.1, 0.085, 0.13], Vest = [0.06, 0.035, 0.12], Edge = [0.2, 0.03, 0.5];
-  const Amber = [1, 0.6, 0.02], Ink = [0.004, 0.004, 0.006], Leather = [0.2, 0.07, 0.022], Cream = [0.93, 0.86, 0.7];
+  const Amber = [1, 0.46, 0.009], Ink = [0.005, 0.003, 0.009], Leather = [0.125, 0.042, 0.028], Stitch = [0.37, 0.14, 0.05];
+  const Silk = [0.34, 0.018, 0.54];
+  // +Z is seen from the other side of the texture. The strap passes up across the band.
   cell('munFace', r => {
     r(Fur, 0, 0, W, W);
-    for (let x = 30; x < W; x++) r(Leather, x, Math.round(x < 46 ? 28 - (46 - x) : 28 + (x - 46) * 0.55) - 2, 1, 5);   // aslant, clear of the good eye
-    r(Leather, 37, 20, 18, 17); r(Leather, 40, 37, 12, 4);
-    r(Amber, 10, 21, 17, 18); r(Ink, 17, 21, 5, 18); r(Cream, 12, 23, 4, 4);
-    for (let i = 0; i < 6; i++) r(Ink, 7 + i * 4, 15 + i, 5, 6);   // a brow come down on it
+    for (let x = 28; x < W; x++) r(Leather, x, Math.round(x < 46 ? x - 17 : 29 + (x - 46) * 0.48) - 3, 1, 6);
+    r(Ink, 35, 17, 23, 21); r(Ink, 38, 37, 17, 5);
+    r(Leather, 36, 18, 21, 18); r(Leather, 39, 36, 15, 4);
+    for (let x = 40; x < 54; x += 5) r(Stitch, x, 36, 3, 1);
+    r(Stitch, 37, 22, 1, 9);
+    // Amber eye, looking down from under a sloping lid.
+    for (let x = 7; x < 29; x++) {
+      const y = 20 + Math.floor((x - 7) * 0.37);
+      r(Ink, x, y - 5, 1, 44 - y);
+      r(Amber, x, y + 1, 1, 36 - y);
+      if (x > 9 && x < 26) r([1, 0.76, 0.055], x, 33, 1, 4);
+    }
+    r(Ink, 18, 23, 5, 13); r([1, 1, 0.84], 17, 26, 3, 3);
   });
-  cell('munSide', r => { r(Fur, 0, 0, W, W); for (let x = 0; x < W; x++) r(Leather, x, Math.round(38 - x * 0.45) - 2, 1, 4); });   // on up to the back, under the cloth
+  cell('munSide', r => { r(Fur, 0, 0, W, W); for (let x = 0; x < W; x++) r(Leather, x, Math.round(38 - x * 0.45) - 3, 1, 6); });
+  cell('munSilk', r => r(Silk, 0, 0, C, C));
+  cell('munEar', r => { r(Fur, 0, 0, C, C); r([0.24, 0.055, 0.09], 7, 9, 18, 23); });
   cell('munChest', r => {
     r(Vest, 0, 0, W, W); r(Edge, 13, 0, 38, W); r(Fur, 17, 0, 30, W);
     r(Light, 24, 12, 16, 10); r(Light, 27, 22, 10, 8); r(Light, 30, 30, 4, 6);   // the tuft on it

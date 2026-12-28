@@ -5,7 +5,7 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// Who says a line: the face, the name, the side of the bubble. Card: the face is a card's art, not a portrait shot.
+// Drawn faces use the same portrait crop as card illustrations. Model shots have a square frame.
 public readonly struct Speaker
 {
     public readonly Texture2D Face;
@@ -15,10 +15,18 @@ public readonly struct Speaker
     public Speaker(Texture2D face, string nameKey, bool right = false, bool card = false) =>
         (Face, NameKey, Right, Drawn) = (face, nameKey, right, card);
 
-    // The ship's crew, all through the story: the navigator at the bow, who reports, and the helmsman.
-    public static Speaker Navigator => new Speaker(CardPortrait.Of(TroopFigure.AnnouncerDog), "speaker.navigator");
+    static Texture2D Illustration(string id) => AssetService.Get<Texture2D>("SpeakerArt/" + id);
 
-    public static Speaker Helmsman => new Speaker(CardPortrait.Of("Helmsman", s => BlockFigure.Create(Dog.BuildHelmsman, s, 1f, "Helmsman")), "speaker.helmsman", right: true);
+    // Story characters use their speaker key. A card uses the same illustration in the deck and in a conversation.
+    public static Speaker Character(string id, bool right = false)
+    {
+        var face = Illustration(id);
+        return face != null ? new Speaker(face, "speaker." + id.ToLowerInvariant(), right, card: true) : Card(id, right);
+    }
+
+    public static Speaker Navigator => Character("navigator");
+    public static Speaker Helmsman => Character("helmsman", right: true);
+    public static Speaker Gunner => Enemy(TroopFigure.RecklessCat, "speaker.gunner");
 
     // The same one on the other side of the bubble.
     public Speaker On(bool right) => new Speaker(Face, NameKey, right, Drawn);
@@ -27,7 +35,13 @@ public readonly struct Speaker
     public static Speaker Card(string cardId, bool right = false) => new Speaker(CardPortrait.Art(cardId), "card.name." + cardId, right, card: true);
 
     // One of the cats' troops.
-    public static Speaker Cat(TroopDef cat) => new Speaker(CardPortrait.Of(cat.stats.enemyFigure), "speaker." + cat.id.ToLowerInvariant(), right: true);
+    public static Speaker Cat(TroopDef cat) => Enemy(cat.stats.enemyFigure, "speaker." + cat.id.ToLowerInvariant());
+
+    static Speaker Enemy(TroopFigure figure, string nameKey)
+    {
+        var face = Illustration(figure.ToString());
+        return new Speaker(face ?? CardPortrait.Of(figure), nameKey, right: true, card: face != null);
+    }
 
     // The boss of a cats' base, off its throne.
     public static Speaker Boss(CatFort.Style fort) =>

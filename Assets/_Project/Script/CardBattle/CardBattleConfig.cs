@@ -21,7 +21,7 @@ public enum TowerKind { Arrow, Mortar, Gatling }
 public enum TargetPriority { Nearest, UnitsFirst, StructuresFirst }
 
 // What a troop looks like. Capsule is the placeholder every troop falls back to.
-public enum TroopFigure { Capsule, StickCat, BoneDog, ThrowingDog, CrossbowDog, PlainDog, GuardDog = 7, FatCat, Puppy, BombCat, FlyingCat, CrossbowCat, BombDog, AnnouncerDog, PeaDog, ArmoredCat, ArmoredFatCat, WizardDog, WizardCat = 21, FlyingWizardCat, PersianCat, MonkCat = 25, ZitherCat, NinjaCat = 28, SamuraiCat, RecklessCat, HeraldDog, Hound, SleeperDog, LadyDog, JellyDog, JellyPup, SwordDog, ChefDog, MedicDog, BalloonCat, SiameseCat, BlackCat, StrawDoll, Beaver, Frog, ReaperDog, ShieldSteelCat, DaggerDog, PegDog = 50, MortarDog, SnackDog, HagglerDog, MunCat, AdmiralBang, ShieldWoodCat }
+public enum TroopFigure { Capsule, StickCat, BoneDog, ThrowingDog, CrossbowDog, PlainDog, GuardDog = 7, FatCat, Puppy, BombCat, FlyingCat, CrossbowCat, BombDog, AnnouncerDog, PeaDog, ArmoredCat, ArmoredFatCat, WizardDog, WizardCat = 21, FlyingWizardCat, PersianCat, MonkCat = 25, ZitherCat, NinjaCat = 28, SamuraiCat, RecklessCat, HeraldDog, Hound, SleeperDog, LadyDog, JellyDog, JellyPup, SwordDog, ChefDog, MedicDog, BalloonCat, SiameseCat, BlackCat, StrawDoll, Beaver, Frog, ReaperDog, ShieldSteelCat, DaggerDog, PegDog = 50, MortarDog, SnackDog, HagglerDog, MunCat, AdmiralBang, ShieldWoodCat, BarrelDog }
 
 // The beats of one attack: how long the swing takes before the blow lands, and how fast its shot flies
 // (0 = a melee blow that lands at the end of the swing).
@@ -60,7 +60,11 @@ public struct ManaRate
 // HalfMoon: one sweep from side to side, hurting every foe in the half circle before it; takes a figure with that move.
 // DragonPalm: the Guild Master's on his feet: as soon as its mana is full, wherever his foes are, the same palm he casts from his chair (the card's artillery).
 // PierceShot: its next shot, harder and trailing far behind it, through whoever it hits and on, less to each than to the one before; it may be a critical one. Takes a figure with a crossbow.
-public enum SkillKind { HeavyBlow, Feast, Growth, Pierce, Bounce, SlipAway, Swallow, Whirl, Bulwark, Stomp, Meal, HalfMoon, DragonPalm, PierceShot }
+// Rift: its next blow brought down into the ground, which splits straight ahead as far as Reach: every foe on the split is struck, as the
+// Guild Master's ordinary blow strikes all in its way; the look of the split is the figure's (BlockFigure.Gale).
+// FireBomb: its next shell bursts as ever and leaves the ground burning (Blaze) Reach squares round for Seconds: every troop of the
+// other side on it loses Damage times its attack a second; neither flyers nor buildings burn. Takes a troop that lobs shells.
+public enum SkillKind { HeavyBlow, Feast, Growth, Pierce, Bounce, SlipAway, Swallow, Whirl, Bulwark, Stomp, Meal, HalfMoon, DragonPalm, PierceShot, Rift, FireBomb }
 
 // A troop's skill, used by itself once its mana is full, with a foe in reach.
 [Serializable]
@@ -235,6 +239,24 @@ public class TroopStats
     [Range(0f, 1f)] public float revive;
     [Tooltip("The color that passive opens at.")]
     [Range(0, 4)] public int reviveGrade = 3;
+    [Tooltip("Armor a shell it hides in gives it (a barrel). Down to Shell Left of its health the shell breaks: the blow that gets it there " +
+             "takes it no lower, whoever was after it loses it, and that armor is gone until the round ends, whatever it heals. 0 for none.")]
+    [Min(0f)] public float shell;
+    [Range(0f, 1f)] public float shellLeft = 0.25f;
+    [Tooltip("Passive: armor and magic resist both, more while its shell holds.")]
+    [Min(0f)] public float shellGuard;
+    [Tooltip("The color that passive opens at.")]
+    [Range(0, 4)] public int shellGuardGrade = 2;
+    [Tooltip("Passive: whoever its blows land on is poisoned for Poison Seconds, each second losing this share of its full health; " +
+             "poisoned again, only its seconds start over. 0 for none.")]
+    [Range(0f, 1f)] public float poison;
+    [Min(0f)] public float poisonSeconds = 3f;
+    [Tooltip("The color that passive opens at.")]
+    [Range(0, 4)] public int poisonGrade = 1;
+    [Tooltip("Passive: its shells burst this share wider, and the ground they set burning with them (Fire Bomb). 0 for none.")]
+    [Min(0f)] public float wideBlast;
+    [Tooltip("The color that passive opens at.")]
+    [Range(0, 4)] public int wideBlastGrade = 2;
     [Tooltip("Times its damage it does to buildings.")]
     [Min(0f)] public float structureDamage = 1f;
 
@@ -246,7 +268,7 @@ public class TroopStats
         var copy = Copy();
         copy.skill = new TroopSkill();
         copy.leaves = null;
-        copy.critChance = copy.passiveArmor = copy.frenzy = copy.hourSpeed = copy.hourDamage = copy.cruelty = copy.revive = 0f;
+        copy.critChance = copy.passiveArmor = copy.frenzy = copy.hourSpeed = copy.hourDamage = copy.cruelty = copy.revive = copy.poison = copy.shellGuard = copy.wideBlast = 0f;
         return copy;
     }
 
@@ -254,15 +276,18 @@ public class TroopStats
     public TroopStats Opened(int color, int usual)
     {
         if (color < usual) return Unskilled();
-        bool skilled = color >= skill.grade, frenzied = color >= frenzyGrade, timely = color >= hourGrade, rises = color >= reviveGrade, cruel = color >= crueltyGrade;
+        bool skilled = color >= skill.grade, frenzied = color >= frenzyGrade, timely = color >= hourGrade, rises = color >= reviveGrade, cruel = color >= crueltyGrade, venomous = color >= poisonGrade, guarded = color >= shellGuardGrade, wide = color >= wideBlastGrade;
         var at = skilled ? skill.At(color) : new TroopSkill();
-        if (at == skill && (frenzied || frenzy == 0f) && (timely || hourSpeed == 0f && hourDamage == 0f) && (cruel || cruelty == 0f) && (rises || revive == 0f)) return this;
+        if (at == skill && (frenzied || frenzy == 0f) && (timely || hourSpeed == 0f && hourDamage == 0f) && (cruel || cruelty == 0f) && (rises || revive == 0f) && (venomous || poison == 0f) && (guarded || shellGuard == 0f) && (wide || wideBlast == 0f)) return this;
         var copy = Copy();
         copy.skill = at;
         if (!frenzied) copy.frenzy = 0f;
         if (!timely) copy.hourSpeed = copy.hourDamage = 0f;
         if (!cruel) copy.cruelty = 0f;
         if (!rises) copy.revive = 0f;
+        if (!venomous) copy.poison = 0f;
+        if (!guarded) copy.shellGuard = 0f;
+        if (!wide) copy.wideBlast = 0f;
         return copy;
     }
 
@@ -818,7 +843,7 @@ public class LevelTalk
 public struct TalkLine
 {
     public const string Boss = "boss", Admiral = "admiral";
-    [Tooltip("Who says it: a card's id, a creature's id, 'boss', the one of the cats' base, or 'admiral', the player's.")]
+    [Tooltip("Who says it: a card, creature or SpeakerArt id, 'boss' for the enemy leader, or 'admiral' for the player's.")]
     public string who;
     [Tooltip("The text's key.")]
     public string text;
@@ -960,6 +985,76 @@ public class ChapterDef
     public string[] after = new string[0];
     [Tooltip("Its levels, by id, in the order they are played, each won opening the next. While there are fewer than Chapter Size it cannot be finished.")]
     public string[] levels = new string[0];
+}
+
+// One round of a hunt: the cats drawn up, and what clearing it for the first time gives.
+[Serializable]
+public class HuntRound
+{
+    public FormationSpot[] formation = new FormationSpot[0];
+    [Tooltip("Given the first time a run gets past this round: card shards, items, gems.")]
+    public Prize[] prizes = new Prize[0];
+}
+
+// A hunt's ring (Docs/design/GAME.md, Truy Quét): a pure formation battle of many rounds on its chapter's island, in its light, against its
+// cats, opened once the chapter is finished. Everything of the battle but the cats and their level is the chapter's boss level's; a round won
+// again gives one shard or item of what the chapter's levels drop.
+[Serializable]
+public class HuntDef
+{
+    [Tooltip("Its chapter, by id.")]
+    public string chapter;
+    [Tooltip("The level of every cat in the ring.")]
+    [Min(1)] public int enemyLevel = 1;
+    public HuntRound[] rounds = new HuntRound[0];
+
+    [NonSerialized] LevelDef _level;
+
+    public int Chapter(CardBattleConfig config) => config.ChapterNamed(chapter);
+
+    // The battle as a level: the chapter's boss level, its chair empty, with the ring's rounds and nothing to say, open or give of its own.
+    public LevelDef Level(CardBattleConfig config)
+    {
+        if (_level != null) return _level;
+        var boss = config.levels[config.LevelAt(Chapter(config), config.chapterSize - 1)];
+        _level = JsonUtility.FromJson<LevelDef>(JsonUtility.ToJson(boss));
+        _level.id = "hunt-" + chapter;
+        _level.mode = LevelMode.Formation;
+        _level.enemyLevel = enemyLevel;
+        _level.formation = rounds.Length > 0 ? rounds[0].formation : new FormationSpot[0];
+        _level.laterRounds = new FormationRound[Mathf.Max(0, rounds.Length - 1)];
+        for (int i = 1; i < rounds.Length; i++) _level.laterRounds[i - 1] = new FormationRound { formation = rounds[i].formation };
+        _level.boss = "";
+        _level.bossAway = true;
+        _level.talk = new LevelTalk[0];
+        _level.script = "";
+        _level.unlockCard = _level.outfit = "";
+        _level.firstWinPrizes = new Prize[0];
+        _level.itemDrops = new string[0];
+        _level.shardDrops = new string[0];
+        return _level;
+    }
+
+    // What a round won again may give one of: the cards and items the chapter's levels drop.
+    public System.Collections.Generic.List<Prize> Again(CardBattleConfig config)
+    {
+        var all = new System.Collections.Generic.List<Prize>();
+        int chapter = Chapter(config);
+        if (chapter < 0) return all;
+        foreach (var id in config.chapters[chapter].levels)
+        {
+            int at = config.LevelOf(id);
+            if (at < 0) continue;
+            foreach (var card in config.levels[at].shardDrops)
+                if (!all.Exists(p => p.card == card)) all.Add(new Prize { kind = PrizeKind.Card, amount = 1, card = card });
+            foreach (var item in config.levels[at].itemDrops)
+                if (!all.Exists(p => p.item == item)) all.Add(new Prize { kind = PrizeKind.Item, amount = 1, item = item });
+        }
+        return all;
+    }
+
+    // The config was edited: the level is made again from it.
+    public void Forget() => _level = null;
 }
 
 // How the enemy sends its troops in one level: waves in rounds, each round a few light waves building up to a big
@@ -1369,7 +1464,7 @@ public class CardBattleConfig : ScriptableObject
     [Tooltip("A cycle's prizes, one to a calendar day from the day it starts; a day not come in on is lost. A Card " +
              "prize with no card gives the cycle's featured card.")]
     public Prize[] loginDays = new Prize[0];
-    [Tooltip("Cards a cycle can feature, by id: each new cycle picks one, not the last one again.")]
+    [Tooltip("Cards a cycle can feature, by id: the player's first cycle has the first of them, each later one picks one, not the last one again.")]
     public string[] loginFeatured = new string[0];
 
     [Header("Quests and achievements")]
@@ -1451,6 +1546,14 @@ public class CardBattleConfig : ScriptableObject
     [Tooltip("Every level there is. Their order here means nothing: the chapters say which comes when.")]
     public LevelDef[] levels = new LevelDef[0];
 
+    [Header("Hunts")]
+    [Tooltip("Free runs a day in each ring.")]
+    [Min(0)] public int huntTurnsPerDay = 2;
+    [Tooltip("Runs a day in each ring bought by watching an ad, after the free ones.")]
+    [Min(0)] public int huntAdTurnsPerDay = 2;
+    [Tooltip("The rings, one to a chapter, in the order the page lists them.")]
+    public HuntDef[] hunts = new HuntDef[0];
+
     // Code passes a level by its index in the list above; chapters and saves hold ids. Where each stands is worked out once.
     [NonSerialized] (int chapter, int place)[] _places;
 
@@ -1503,11 +1606,17 @@ public class CardBattleConfig : ScriptableObject
         return before;
     }
 
-    void OnEnable() => _places = null;
+    void OnEnable() => Forget();
+
+    void Forget()
+    {
+        _places = null;
+        foreach (var hunt in hunts) hunt?.Forget();
+    }
 
     void OnValidate()
     {
-        _places = null;
+        Forget();
         var met = new System.Collections.Generic.HashSet<string>();
         foreach (var level in levels)
             if (string.IsNullOrEmpty(level.id) || !met.Add(level.id)) Debug.LogWarning($"Level \"{level.name}\": its id \"{level.id}\" is empty or used twice", this);
@@ -1516,6 +1625,22 @@ public class CardBattleConfig : ScriptableObject
             foreach (var id in chapter.levels) if (LevelOf(id) < 0) Debug.LogWarning($"Chapter {chapter.id}: no level \"{id}\"", this);
             foreach (var id in chapter.after)
                 if (ChapterNamed(id) < 0 || ChapterNamed(id) >= ChapterNamed(chapter.id)) Debug.LogWarning($"Chapter {chapter.id}: no chapter \"{id}\" before it in the list", this);
+        }
+        foreach (var hunt in hunts)
+        {
+            if (hunt == null) continue;
+            if (LevelAt(hunt.Chapter(this), chapterSize - 1) < 0)
+            {
+                Debug.LogWarning($"Hunt {hunt.chapter}: no such chapter, or it has no boss level yet", this);
+                continue;
+            }
+            // Its cats are the chapter's own: those its levels have met.
+            var cats = new System.Collections.Generic.HashSet<string>();
+            foreach (var id in chapters[hunt.Chapter(this)].levels)
+                if (LevelOf(id) >= 0) cats.UnionWith(levels[LevelOf(id)].Enemies());
+            foreach (var round in hunt.rounds)
+                foreach (var spot in round.formation)
+                    if (!cats.Contains(spot.id)) Debug.LogWarning($"Hunt {hunt.chapter}: {spot.id} is met in none of its chapter's levels", this);
         }
     }
 

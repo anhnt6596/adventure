@@ -70,8 +70,8 @@ function check() {
     for (const m of text.matchAll(/\bnew (\w+)\(/g)) {
       const line = text.slice(text.lastIndexOf('\n', m.index) + 1, m.index);
       if (line.includes('//')) continue;
-      if (m[1] === 'PageHeader' && !/\/(HomeView|CardPopup|EnergyPopup)\.cs$/.test(file))   // the last two: opened after a battle, where there is no lobby
-        bad.push(at(m.index) + 'a second header: the lobby\'s one is handed to the page in front (FullPage.Title, Shown)');
+      if (m[1] === 'PageHeader' && !/\/Pages\.cs$/.test(file))
+        bad.push(at(m.index) + 'a second header: the one of Pages is handed to the page in front, in the lobby and in a battle (FullPage.Title, Shown)');
       if (is(m[1], 'BasePopup') || is(m[1], 'UIView')) bad.push(at(m.index) + 'new ' + m[1] + ': open it with UISystem.Show<' + m[1] + '>()');
       if (windows.has(m[1]) && /\b(Add|Insert)\((\w+, *)?(\w+ *= *)?$/.test(line)) bad.push(at(m.index) + m[1] + ' added by hand: UISystem.ShowIn(view, popup)');
     }

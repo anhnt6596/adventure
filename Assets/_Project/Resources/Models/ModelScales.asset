@@ -25,10 +25,14 @@ MonoBehaviour:
     scale: 0.58
   - model: Puppy
     scale: 0.41
+  - model: MermaidDog
+    scale: 0.68
   - model: PlainDog
     scale: 0.68
   - model: CrossbowDog
     scale: 0.58
+  - model: BarrelDog
+    scale: 0.74
   - model: JellyDog
     scale: 0.66
   - model: JellyPup

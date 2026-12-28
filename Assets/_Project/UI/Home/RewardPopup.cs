@@ -42,6 +42,10 @@ public sealed class RewardPopup : VisualElement
         return new RewardPopup(L.Text("prep.loot"), L.Text("reward.skipped", config.LevelCode(level), times), slots);
     }
 
+    // What was just given, as it was given: alike ones together, a random one as what it turned out.
+    public static RewardPopup Given(string title, string caption, IEnumerable<Prize> prizes, CardCollection cards, CardBattleConfig config) =>
+        new RewardPopup(title, caption, prizes.Select(p => RewardSlot.Of(p, config, p.kind == PrizeKind.Item ? p.item : p.card, cards)));
+
     static void Line(VisualElement parent, string text, string cls)
     {
         var line = new Label(text);

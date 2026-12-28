@@ -37,7 +37,8 @@ public sealed class MapScene : VisualElement
     public string Name { get; private set; }
     public static IEnumerable<string> Names => MapDrawing.Load().scenes.Select(scene => scene.name);
 
-    public MapScene()
+    // still: a picture of it, standing still, without the wheel's post.
+    public MapScene(bool still = false)
     {
         _drawing = MapDrawing.Load();
         pickingMode = PickingMode.Ignore;
@@ -101,7 +102,29 @@ public sealed class MapScene : VisualElement
             _world.style.top = e.newRect.height * .5f - Middle * Unit;
             Move();
         });
-        schedule.Execute(Step).Every(Kit.EachFrame);
+        if (still) _parts["mast"][0].style.display = DisplayStyle.None;
+        else schedule.Execute(Step).Every(Kit.EachFrame);
+    }
+
+    // A scene's band from the sky to the sea, standing still, filling the frame it is put in by its height: as the map draws it, cut at the sides.
+    public static VisualElement Picture(string name)
+    {
+        const float Top = 40f, Bottom = 370f;   // of the mockup's scene
+        var frame = new VisualElement { pickingMode = PickingMode.Ignore };
+        frame.AddToClassList("map__picture");
+        var scene = new MapScene(still: true);
+        scene.style.right = scene.style.bottom = StyleKeyword.Auto;
+        scene.style.transformOrigin = new TransformOrigin(0, 0);
+        scene.style.height = 2f * (Middle - Top) * Unit;
+        frame.Add(scene);
+        frame.RegisterCallback<GeometryChangedEvent>(e =>
+        {
+            float size = e.newRect.height / ((Bottom - Top) * Unit);
+            scene.style.width = e.newRect.width / size;
+            scene.style.scale = new Scale(new Vector3(size, size, 1f));
+        });
+        scene.Show(name, fade: false);
+        return frame;
     }
 
     readonly Vector2[] _strokePlaces;

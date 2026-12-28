@@ -79,7 +79,7 @@ public partial class HomeView
         {
             if (at >= held.Count) break;
             var prize = held[at];
-            var store = _header.StoreOf(prize.kind);
+            var store = _pages.Header.StoreOf(prize.kind);
             PrizeFlight.Go(_root, _config, prize, null, place, store, at);
             at++;
         }

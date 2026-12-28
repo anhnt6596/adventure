@@ -6,9 +6,9 @@ using static DogParts;
 // limp and his nose in the air, and strikes by bringing the hook down, a blade of wind going out from it three squares ahead, through all it meets; his skill swings it round him, about the wooden leg, in a half-moon that takes all before him.
 sealed class MunCat : KeyedMoves, IEnthroned
 {
-    static readonly Color Fur = new Color(0.03f, 0.025f, 0.045f), Violet = new Color(0.2f, 0.03f, 0.5f), Hide = new Color(0.24f, 0.21f, 0.3f);
-    static readonly Color Steel = new Color(0.62f, 0.69f, 0.78f), Iron = new Color(0.12f, 0.13f, 0.16f), Wood = new Color(0.5f, 0.23f, 0.075f);
-    static readonly Color Cloth = new Color(0.06f, 0.035f, 0.12f), Muzzle = new Color(0.075f, 0.065f, 0.1f), Pink = new Color(1f, 0.3f, 0.36f);
+    static readonly Color Fur = new Color(0.03f, 0.025f, 0.045f), Violet = new Color(0.34f, 0.018f, 0.54f), Hide = new Color(0.135f, 0.085f, 0.19f);
+    static readonly Color Steel = new Color(0.82f, 0.87f, 0.98f), Iron = new Color(0.12f, 0.13f, 0.16f), Wood = new Color(0.5f, 0.23f, 0.075f);
+    static readonly Color Cloth = new Color(0.06f, 0.035f, 0.12f), Muzzle = new Color(0.064f, 0.042f, 0.075f), Pink = new Color(1f, 0.3f, 0.36f);
     static readonly Color Slash = new Color(0.95f, 0.98f, 1f), Trail = new Color(0.42f, 0.08f, 0.95f);
     const float Square = BattleField.Side, Long = Square * 3.25f;   // of his wind and his half-moon, from his middle; the game's numbers for them are the troop's own
     const float Begins = 0.62f, Sweep = 0.26f;               // his arm's swing round
@@ -35,17 +35,23 @@ sealed class MunCat : KeyedMoves, IEnthroned
         B(f, f.Torso, 0f, 0.045f, 0f, 0.65f, 0.085f, 0.5f, Violet);
         _belly = f.Pivot("Belly", f.Torso, V(0f, 0.16f, 0.2f));   // over the sash
         B(f, _belly, 0f, 0f, 0.045f, 0.43f, 0.2f, 0.17f, Fur);
-        B(f, _belly, 0f, -0.005f, 0.1f, 0.32f, 0.14f, 0.11f, Muzzle);
+        B(f, _belly, 0f, 0.026f, 0.1f, 0.275f, 0.124f, 0.11f, Muzzle);
         _sash = f.Pivot("Sash", f.Torso, V(-0.23f, 0.03f, 0.265f));   // its ends, hanging
         B(f, _sash, 0f, 0f, 0f, 0.09f, 0.08f, 0.06f, Violet);
         B(f, _sash, -0.03f, -0.1f, 0.002f, 0.06f, 0.17f, 0.03f, Violet);
         B(f, _sash, 0.035f, -0.075f, -0.004f, 0.055f, 0.13f, 0.03f, Violet);
 
-        // The hide, one with the head's hole in it, its edge in tufts.
-        B(f, f.Torso, 0f, 0.325f, 0f, 0.84f, 0.1f, 0.54f, Hide);
-        foreach (var (x, long_) in new[] { (-0.35f, 0.09f), (-0.215f, 0.14f), (0.22f, 0.12f), (0.36f, 0.08f) }) B(f, f.Torso, x, 0.29f - long_ / 2f, 0.245f, 0.11f, long_, 0.05f, Hide);
-        foreach (var (x, long_) in new[] { (-0.34f, 0.1f), (-0.17f, 0.17f), (0.027f, 0.22f), (0.185f, 0.16f), (0.345f, 0.11f) }) B(f, f.Torso, x, 0.29f - long_ / 2f, -0.245f, 0.13f, long_, 0.05f, Hide);
-        foreach (int s in Sides) foreach (var (z, long_) in new[] { (-0.1f, 0.07f), (0.08f, 0.05f) }) B(f, f.Torso, s * 0.405f, 0.29f - long_ / 2f, z, 0.03f, long_, 0.12f, Hide);
+        // The ruff stands out from the shoulder, shorter at the front to leave the chest open.
+        B(f, f.Torso, 0f, 0.32f, -0.018f, 0.77f, 0.115f, 0.492f, Hide);
+        foreach (int s in Sides)
+        {
+            B(f, f.Torso, s * 0.35f, 0.313f, 0f, 0.22f, 0.145f, 0.405f, Hide, rz: -s * 19f);
+            B(f, f.Torso, s * 0.336f, 0.273f, 0.218f, 0.17f, 0.161f, 0.127f, Hide, rz: s * 32f);
+            B(f, f.Torso, s * 0.225f, 0.228f, 0.274f, 0.124f, 0.163f, 0.102f, Hide, rz: -s * 30f);
+            B(f, f.Torso, s * 0.31f, 0.248f, -0.215f, 0.183f, 0.167f, 0.14f, Hide, rz: s * 32f);
+            B(f, f.Torso, s * 0.145f, 0.213f, -0.239f, 0.182f, 0.222f, 0.118f, Hide, rz: s * 25f);
+        }
+        B(f, f.Torso, 0f, 0.18f, -0.259f, 0.156f, 0.234f, 0.11f, Hide);
 
         Transform on = f.Torso;
         for (int i = 0; i < _tail.Length; i++)
@@ -55,33 +61,43 @@ sealed class MunCat : KeyedMoves, IEnthroned
         }
 
         var head = f.Head = f.Pivot("Head", f.Torso, V(0f, f.Neck + 0.03f));
-        f.AtlasBox(head, V(0f, 0.18f, 0.01f), V(0.56f, 0.36f, 0.44f), new BlockFigure.AtlasFaces { px = "munSide", nx = "munFur", pz = "munFace", nz = "munFur", py = "munFur", ny = "munFur" });
-        B(f, head, 0f, 0.08f, 0.255f, 0.25f, 0.13f, 0.08f, Muzzle);
-        foreach (int s in Sides) B(f, head, s * 0.2f, 0.055f, 0.2f, 0.19f, 0.13f, 0.1f, Fur);   // jowls
-        B(f, head, 0f, 0.135f, 0.3f, 0.075f, 0.045f, 0.03f, Pink);
-        B(f, head, 0f, 0.335f, 0.01f, 0.6f, 0.11f, 0.48f, Violet);   // the cloth round his head
-        _knot = f.Pivot("Knot", head, V(0.31f, 0.32f, -0.12f));    // tied at the side, its ends loose
-        B(f, _knot, 0.02f, 0f, 0f, 0.07f, 0.09f, 0.09f, Violet);
-        B(f, _knot, 0.05f, -0.09f, -0.035f, 0.035f, 0.17f, 0.065f, Violet, rz: 14f);
-        B(f, _knot, 0.045f, -0.065f, 0.045f, 0.034f, 0.12f, 0.06f, Violet, rz: 24f);
+        f.AtlasBox(head, V(0f, 0.198f, 0.01f), V(0.568f, 0.396f, 0.45f), new BlockFigure.AtlasFaces { px = "munSide", nx = "munFur", pz = "munFace", nz = "munFur", py = "munFur", ny = "munFur" });
+        // A heavy jaw tipped up, a single fang on the sighted side.
+        B(f, head, 0f, 0.062f, 0.242f, 0.462f, 0.167f, 0.136f, Fur);
         foreach (int s in Sides)
         {
-            var ear = f.Pivot("Ear", head, V(s * 0.19f, 0.385f, -0.01f));
-            B(f, ear, 0f, 0.045f, 0f, 0.16f, 0.1f, 0.1f, Fur);
-            if (s < 0) B(f, ear, 0f, 0.125f, 0f, 0.085f, 0.075f, 0.075f, Fur);
-            else B(f, ear, 0.05f, 0.11f, 0f, 0.045f, 0.045f, 0.075f, Fur);   // the other torn in some old fight
+            B(f, head, s * 0.228f, 0.084f, 0.194f, 0.144f, 0.146f, 0.161f, Fur, rz: s * 19f);
+            B(f, head, s * 0.073f, 0.119f, 0.292f, 0.154f, 0.078f, s < 0 ? 0.093f : 0.078f, Muzzle, rz: -s * 9f);
+        }
+        B(f, head, -0.115f, 0.077f, 0.319f, 0.043f, 0.081f, 0.031f, White, rz: -10f);
+        B(f, head, 0f, 0.157f, 0.342f, 0.078f, 0.045f, 0.043f, Pink);
+        f.AtlasBox(head, V(0f, 0.37f, 0.01f), V(0.608f, 0.119f, 0.492f),
+            Around("munSilk", "munSilk", "munSilk", "munSilk", "munSilk"));
+        _knot = f.Pivot("Knot", head, V(0.295f, 0.37f, -0.108f));
+        B(f, _knot, 0.022f, 0f, 0f, 0.095f, 0.09f, 0.12f, Violet);
+        B(f, _knot, 0.113f, -0.012f, -0.025f, 0.2f, 0.065f, 0.059f, Violet, rz: -10f);
+        B(f, _knot, 0.086f, -0.078f, 0.031f, 0.17f, 0.058f, 0.046f, Violet, rz: -47f);
+        foreach (int s in Sides)
+        {
+            var ear = f.Pivot("Ear", head, V(s * 0.193f, 0.415f, -0.012f), V(0f, 0f, -s * 12f));
+            f.AtlasBox(ear, V(0f, 0.051f), V(0.173f, 0.123f, 0.137f),
+                Around("munFur", "munEar", "munFur", "munFur", "munFur"));
+            B(f, ear, s * 0.012f, 0.145f, 0f, 0.094f, 0.079f, 0.109f, Fur);
+            if (s > 0) B(f, ear, 0.025f, 0.202f, 0f, 0.054f, 0.045f, 0.082f, Fur);
         }
 
         f.ArmL.GetChild(1).gameObject.SetActive(false);   // no left paw
         LeftGrip();
         // The hook, its point turned down and back at him when the arm is held out: it bites as it comes down.
-        B(f, GripL, 0f, 0.005f, 0f, 0.19f, 0.13f, 0.21f, Iron);
-        B(f, GripL, 0f, -0.115f, 0f, 0.065f, 0.14f, 0.065f, Steel);
-        B(f, GripL, 0f, -0.215f, -0.075f, 0.066f, 0.07f, 0.23f, Steel);
-        B(f, GripL, 0f, -0.15f, -0.155f, 0.054f, 0.09f, 0.054f, Steel);
-        B(f, GripL, 0f, -0.09f, -0.155f, 0.032f, 0.05f, 0.032f, Steel);
+        f.Octagon(GripL, V(0f, 0.008f), 0.212f, 0.135f, Iron);
+        f.Octagon(GripL, V(0f, -0.065f), 0.17f, 0.047f, Steel);
+        B(f, GripL, 0f, -0.162f, 0f, 0.081f, 0.175f, 0.077f, Steel);
+        B(f, GripL, 0f, -0.268f, -0.043f, 0.093f, 0.082f, 0.141f, Steel, rx: -42f);
+        B(f, GripL, 0f, -0.291f, -0.14f, 0.076f, 0.071f, 0.158f, Steel, rx: 13f);
+        B(f, GripL, 0f, -0.231f, -0.208f, 0.061f, 0.137f, 0.065f, Steel, rx: 4f);
+        B(f, GripL, 0f, -0.157f, -0.183f, 0.039f, 0.081f, 0.04f, Steel, rx: 26f);
 
-        Rest = Rest with { R = V(6f, 0f, 24f), L = V(-38f, -8f, -20f), HeldL = V(-66f, -8f, -8f), Torso = V(-5f), Head = V(-3f) };
+        Rest = Rest with { R = V(6f, 0f, 24f), L = V(-69f, 0f, -16f), HeldL = V(-164f, 53f, 4f), Torso = V(-5f), Head = V(-6f) };
         Stride = Rest with { Torso = V(-2f), Head = V(-6f) };
         ArmSwing = 16f;
         Key raised = Rest with { L = V(-172f, 0f, -16f), HeldL = V(-196f, 0f, -10f), R = V(-34f, 0f, 30f), Torso = V(-14f, -16f), Head = V(8f, 14f), Yaw = -10f, LegL = 16f, LegR = -8f };
@@ -101,9 +117,9 @@ sealed class MunCat : KeyedMoves, IEnthroned
         }, beats);
         // On his throne, in the middle of it: leaning back, his legs out before him, the hook in the air, wagging it and pointing
         // with it as he holds forth. B: how far he sits so. His feet are at the cushion's height here; his seat's owner moves him (IEnthroned).
-        Key lolling = Rest with { B = 1f, At = V(0f, -0.235f, -0.02f), Torso = V(-9f, 0f, 4f), Head = V(2f, -8f, -6f), L = V(-150f, 0f, -34f), HeldL = V(-176f, 0f, -24f), R = V(-34f, 0f, 26f), LegL = -86f, LegR = -84f };
+        Key lolling = Rest with { B = 1f, At = V(0f, -0.235f, -0.02f), Torso = V(-9f, 0f, 4f), Head = V(2f, -8f, -6f), L = V(-150f, 0f, -34f), HeldL = V(-176f, 48f, -24f), R = V(-34f, 0f, 26f), LegL = -86f, LegR = -84f };
         Key point = lolling with { L = V(-88f, -8f, 0f), HeldL = V(-112f, -8f, 0f), Torso = V(4f, 10f, 0f), Head = V(-6f, -8f, 3f) }, drawn = point with { L = V(-112f, -14f, 0f), HeldL = V(-140f, -14f, 0f), Torso = V(-4f, 2f, 2f) };
-        Key wagged = lolling with { L = V(-150f, 0f, -14f), HeldL = V(-176f, 0f, 4f), Head = V(0f, 6f, 5f) };
+        Key wagged = lolling with { L = V(-150f, 0f, -14f), HeldL = V(-176f, 46f, 4f), Head = V(0f, 6f, 5f) };
         Key gather = Rest with { B = 0.35f, At = V(0f, -0.15f, 0.26f), Torso = V(20f), Head = V(-14f), L = V(-20f, 0f, -34f), HeldL = V(-30f, 0f, -20f), R = V(14f, 0f, 30f), LegL = -66f, LegR = -58f };
         Key spring = Rest with { R = V(-20f, 0f, 60f), L = V(-20f, 0f, -60f), HeldL = V(-30f, 0f, -50f), Torso = V(8f), LegL = -26f, LegR = 14f };
         Key landed = Rest with { R = V(10f, 0f, 34f), L = V(-10f, 0f, -36f), HeldL = V(-20f, 0f, -26f), Torso = V(18f), Head = V(-8f), Low = 0.1f, LegL = 0f, LegR = 0f };
@@ -126,31 +142,42 @@ sealed class MunCat : KeyedMoves, IEnthroned
     // The wind off the hook: one great upright crescent, aslant as the hook fell, its foot in the ground, that goes its three
     // squares whoever stands in them, smoke parting before it.
     const float From = 0.12f, Round = 0.64f, High = 0.44f;
-    static readonly GaleLook Wind = new GaleLook { Starts = From + Round, Flight = 0.45f, Build = Crescent, Draw = Part };
+    static readonly GaleLook Wind = new GaleLook { Starts = From + Round, Flight = 0.45f, Build = t => Crescent(t, 20f, Trail), Draw = g => Part(g, tears: false) };
 
-    static void Crescent(Transform gale)
+    // The same blade stood upright, splitting the ground brown under it as it goes, not parting smoke: an anchor brought down (Lão Chân Gỗ's skill).
+    internal static readonly GaleLook Cleave = new GaleLook { Starts = From + Round, Flight = 0.45f, Build = t => Crescent(t, 0f, Stone), Draw = g => Part(g, tears: true) };
+
+    static readonly Color Stone = new Color(0.45f, 0.45f, 0.47f);   // its inner edge, grey: the violet is Mun's own
+
+    static void Crescent(Transform gale, float aslant, Color inner)
     {
         const int Bits = 17;
         var blade = new GameObject("Blade") { layer = gale.gameObject.layer }.transform;
         blade.SetParent(gale, false);
-        blade.localRotation = Quaternion.Euler(0f, 0f, 20f);
+        blade.localRotation = Quaternion.Euler(0f, 0f, aslant);
         for (int i = 0; i < Bits; i++)
         {
             float u = (i + 0.5f) / Bits, turn = (u * 2f - 1f) * 80f, thick = 0.36f * Mathf.Sin(u * Mathf.PI) + 0.03f, piece = Round * 160f * Mathf.Deg2Rad / Bits * 1.1f;
             var q = Quaternion.Euler(turn, 0f, 0f);
             BlockFigure.Cube(blade, q * V(0f, 0f, Round - thick * 0.35f), V(0.1f, piece, thick * 0.7f), Slash, default, false).transform.localRotation = q;
-            BlockFigure.Cube(blade, q * V(0f, 0f, Round - thick * 0.8f), V(0.07f, piece, thick * 0.4f), Trail, default, false).transform.localRotation = q;
+            BlockFigure.Cube(blade, q * V(0f, 0f, Round - thick * 0.8f), V(0.07f, piece, thick * 0.4f), inner, default, false).transform.localRotation = q;
         }
     }
 
     // It keeps its size to the end, and is gone then. Grey smoke parts to either side of its foot all along; none under one thrown at a flyer.
-    static bool Part(Gale g)
+    static bool Part(Gale g, bool tears)
     {
         var at = g.transform;
         var blade = at.GetChild(0);
         blade.gameObject.SetActive(g.Over < 0f);
         blade.localPosition = V(0f, High, g.Front - Round);
         if (at.position.y > High) return g.Over < 0f;
+        if (tears)
+        {
+            for (float ahead = g.Front - Round * 0.32f; 0.3f + g.Drawn * Step < ahead; g.Drawn++)
+                BossFx.Tear(at, 0f, 0.3f + g.Drawn * Step, Step, g.Drawn);
+            return g.Over < 0f;
+        }
         for (float ahead = g.Front - Round * 0.32f; 0.3f + g.Drawn * Step < ahead; g.Drawn++)
             foreach (int side in Sides)
             {

@@ -106,6 +106,7 @@ public partial class CardBattleHUD : MonoBehaviour
         _screen.pickingMode = PickingMode.Ignore;
 
         var cards = _match.Collection;
+        _pages = new Pages(_ui, cards, _config);
 #if UNITY_EDITOR
         if (StartAtStage()) return;
 #endif
@@ -115,12 +116,21 @@ public partial class CardBattleHUD : MonoBehaviour
             if (level >= 0 && level < _config.levels.Length && cards.CanAffordLevel(level)) _match.Begin(level);
             if (_match.Hand != null) return;
         }
+        if (_replayHunt is int ring)
+        {
+            _replayHunt = null;
+            _match.BeginHunt(ring);
+            if (_match.Hand != null) return;
+            HomeView.RequestHuntsOnReturn();   // no run left today
+        }
         if (!cards.TutorialDone(IntroScript.Id) && cards.LevelsWon == 0)
             StartIntro().Forget();
         else ShowHome();
     }
 
-    void ShowHome() => _ui.Show<HomeView>()?.Bind(_match.Collection, _config, _ui, _match.Begin);
+    void ShowHome() => _ui.Show<HomeView>()?.Bind(_match.Collection, _config, _ui, _pages, _match.Begin, _match.BeginHunt);
+
+    Pages _pages;   // the header and the shared pages, over the lobby and then over the battle
 
     async UniTask StartIntro(bool replay = false)
     {
@@ -167,6 +177,7 @@ public partial class CardBattleHUD : MonoBehaviour
         _root.AddToClassList("kit");
         _root.style.display = DisplayStyle.None;
         _screen.Insert(0, _root);
+        _pages.Base(_root, null);
         _root.styleSheets.Add(Kit.Style("CombatHUD"));
         _safe = new VisualElement { pickingMode = PickingMode.Ignore };
         _root.Add(_safe);
@@ -302,13 +313,15 @@ public partial class CardBattleHUD : MonoBehaviour
     string Where()
     {
         int level = _match.LevelIndex, chapter = _match.Intro ? -1 : _config.ChapterOf(level);
+        if (_match.Hunt != null) return $"{L.Text("hunt.title")} · {L.Text("chapter." + _config.chapters[_match.Hunt.Chapter(_config)].id)}";
         return chapter < 0 ? L.Text("hud.paused") : $"{L.Text("chapter." + _config.chapters[chapter].id)} · {L.Text("map.stage", 1 + _config.PlaceOf(level))}";
     }
 
     void AskToLeave()
     {
         var body = new VisualElement();
-        Caption(body, L.Text(_match.EnergySpent ? "hud.leaveSpent" : "hud.leaveNote"), "leave-note");
+        string side = _match.Hunt != null ? "hunt" : "hud";   // a hunt spends a run, not energy
+        Caption(body, L.Text(side + (_match.EnergySpent ? ".leaveSpent" : ".leaveNote")), "leave-note");
         var actions = Part(body, "kit-popup__actions");
         var ask = Kit.Popup(L.Text("hud.leaveTitle"), body);
         actions.Add(Kit.Button(L.Text("hud.leave"), Kit.Role.Blue, Kit.Size.HalfAction, () => Leave(Destination.Home)));
@@ -331,6 +344,7 @@ public partial class CardBattleHUD : MonoBehaviour
 
     void OnDestroy()
     {
+        _pages?.Dispose();
         if (_listening != null) _listening.GoldMade -= PopGold;
         if (_fast || _match?.Paused == true) Time.timeScale = 1f;
     }

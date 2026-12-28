@@ -1300,7 +1300,7 @@ function buildDogIsland(T, OrbitControls) {
   const updateGems=islandGems(T,host,renderer.domElement,camera,world,water,balloon,boats,mooring,landmarks);
   features=islandFeatures(T,host,renderer.domElement,camera,world,landmarks,updateGems,{
     castle:[12.5,12.5,12],wheel:[4.8,5,2.8],chests:[6.6,5,5.4],ship:[11.6,6.2,9.6],
-    balloon:[7.8,12.4,7.8],lighthouse:[4.6,12.1,4.6],fishing:[5,2.8,5],market:[4.6,3,4.2]
+    balloon:[7.8,12.4,7.8],lighthouse:[4.6,12.1,4.6],fishing:[5,2.8,5],market:[4.6,3,4.2],lookout:[5.8,18.6,5.8]
   });
   const clock=new T.Clock();
   let lastPose=-1;

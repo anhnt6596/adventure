@@ -39,8 +39,8 @@ Hai trục riêng, không dính nhau.
   - 2★: mọi rương trong shop giảm giá 10%. 4★: giảm 20%, đã tính cả mức của 2★.
   - 3★, 5★ và 6★: mỗi sao thêm 1 lượt mua mỗi ngày cho mỗi loại rương.
 - **Vàng vài ngày đầu thoải mái, không thừa mứa**: người chơi mới nâng được cả đội theo kịp cấp người chơi và còn dư mở rương. Về sau mới siết dần.
-- **Vàng thưởng tăng theo level**: thắng lần đầu được 1.000 + 200 × số thứ tự màn. Đánh lại hay skip được 1/10 số đó mỗi trận. Vàng tăng theo màn vì giá nâng thẻ cũng đắt dần.
-- **Quà hàng ngày**: mở ở cấp người chơi 6. Vào đảo mà quà hôm nay chưa nhận thì bảng quà tự mở. Quà là kim cương, rương cao cấp và mảnh thẻ, không tặng vàng; mảnh thẻ tặng thẳng chỉ là thẻ 2★ và 3★.
+- **Vàng thưởng tăng theo level**: thắng lần đầu được 1.000 + 200 × số thứ tự màn. Đánh lại hay skip được 2/10 số đó mỗi trận. Vàng tăng theo màn vì giá nâng thẻ cũng đắt dần.
+- **Quà hàng ngày**: mở ở cấp người chơi 6. Vào đảo mà quà hôm nay chưa nhận thì bảng quà tự mở. Quà là kim cương, rương cao cấp và mảnh thẻ, không tặng vàng; mảnh thẻ tặng thẳng chỉ là thẻ 2★ và 3★. Vòng quà đầu tiên của người chơi luôn tặng thẻ Lão Chân Gỗ; các vòng sau bốc ngẫu nhiên một thẻ khác vòng trước.
 - Mảnh thừa khi đã 6 sao: chưa chốt (nghiêng về đổi ra tiền của shop đổi item).
 - Thẻ cần thủ: có level và sao như mọi thẻ, nâng cấp chỉ tăng sản lượng câu và dung tích xô ([GAME.md](GAME.md#khu-câu-cá)).
 
