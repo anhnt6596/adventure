@@ -122,6 +122,7 @@ a patch. Remove the cause:
 | Numbers and content: cards, troops, levels, prizes | `CardBattleConfig` and its asset, never a constant for one card |
 | A new creature | an entry in the config's `troops` (`TroopDef`: id, look, numbers), sent out by its id (a wave's `troops`), never another field per kind |
 | Where a troop stands and walks, shoving or moving one | the squares of `BattleBoard`: `Troop.PutAt`, `Shove`, `Drift`. Never `transform.position` from outside |
+| How far a troop strikes | `TroopStats.range`, in squares of the board; asked only through `Troop.InReach` and `Reaches` |
 | Where a troop will be in a moment | `Troop.PositionIn(seconds)` |
 | A troop's skill | a `SkillKind` and its numbers in `TroopSkill`, done in `Troop`; the figure plays its move and tells its beats (`BlockFigure.Cast`) |
 | A troop posed by hand | `KeyedMoves`: poses at moments of its attack and skill |
@@ -160,10 +161,14 @@ a patch. Remove the cause:
 | What the two sides say in a level | `LevelDef.talk` in the config, played once by `StoryTalk`; the cats' base and whether its boss is on the throne: `LevelDef.fort`, `bossAway` |
 | Text the player reads | `Core.UI.L` and `Script/Editor/Dialogue.csv`, both languages |
 | A prize shown as a picture | `PrizeIcon.Of` |
-| A small bubble over a thing tapped, saying what it is | `RewardSlot.Explained`; over anything else `RewardSlot.Say` |
+| A "+" that leads to more of a thing | `Kit.Plus` |
+| The size of any text | `var(--text-small)`, `medium`, `large`, `big`, `huge` in `Kit.uss`; one that is missing is added there, never a number in a screen's sheet |
+| Words that may not fit their frame | `Bubble.Rest(label, ui)`: "..." and the whole at a tap |
+| A bubble with a point at its foot, any | `Bubble`: a tap that names a thing or says why not `Bubble.Say(ui, over, text)` (on a reward `RewardSlot.Explained(ui)`); one that stays, `Bubble.Frame(element)` or the classes `bubble`, `bubble__tail` in UXML. Its look is set once, in `Kit.uss`; a screen sets only place, size, corner |
 | A card's shard progress | `CardFace.ShardBar(card, cards)` |
 | Several lines of body text | `Kit.Lines` |
-| A tap on what is no button, and its feedback | `Kit.Tap`; `Kit.After` for what closes or redraws itself |
+| A tap on what is no button, and its feedback | `Kit.Tap`; `press: false` for what only raises a bubble, which is the answer; `Kit.After` for what closes or redraws itself |
+| To the one before or after, at the sides of what is shown | `Kit.SideArrow` |
 | The one button a page is for | `Kit.Size.Action`, two side by side `HalfAction` |
 | Buttons, panels, popups | `Kit` and its styles; a popup opens only through `UISystem`: `Show<T>()`, or `ShowIn(view, popup)` when built in code; a scrolling list is `Kit.Swipe(view)`, never a bar and never its own pointer handling |
 | A resource standing out over a popup that spends it | the popup is a `PageHeader.ISpends`; `Pages` lifts the shared header over it, in the lobby and in a battle. Never a count drawn in the popup |
@@ -173,7 +178,8 @@ a patch. Remove the cause:
 | A big moment's ribbon, rays, sparks, things landing | `Reveal` |
 | The stage map's scenes (sky, weather, sea behind the wheel) | drawn and coloured in the mockup, taken over by `Tools/Mockup/map_scene.mjs`; `MapScene.Show(name)`, the wheel with it `MapHelm`: Docs/art/MAP_SCENE.md; a chapter's scene as a still picture in a frame: `MapScene.Picture(name)` |
 | A match outside the stage: Truy Quét's rings | `HuntDef` in the config (its battle is the chapter's boss level with the ring's rounds, `HuntDef.Level`); runs and rounds cleared `CardCollection` (`HuntTurnsLeft`, `EndHunt`); `CardBattleMatch.BeginHunt`, `Hunt`; a button that takes a run, ad first when need be, `HuntButton` |
-| Teaching a step in battle, the game stopped and one thing lit | `GuideStage` (`TapCardGuide`, `HutLesson`); in the lobby `HomeGuide` |
+| Teaching a step in battle, the game stopped and one thing lit | `GuideStage` (`TapCardGuide`, `HutLesson`); in the lobby `HomeGuide`, one due after a win added to `HomeGuide.Lesson`. The dark of both is `DimmerCutout` |
+| An element shown again above something, whole and live, while it stays where it is | `ElementMirror`; never moved to another parent, never a hole cut to its shape |
 | Pointing at a button without forcing it | `GuideArrow`; quieter, from the right: `GuideArrow.Aside` |
 | What the player could do now to be stronger | `PowerTip.Best`; `CardPopup.Bind(tip:)` opens on it |
 | A 3D model inside the UI | `ModelView` for a card, turned by dragging; `ModelStudio` for any other picture filmed live |
@@ -182,9 +188,11 @@ a patch. Remove the cause:
 | Words that jump up and go by themselves (why not) | `Toast.Show(this, text)`; never for what was won (`PrizeFlight`), never a label of the screen's own |
 | A level's name for the player ("2-6"), its chapter | `CardBattleConfig.LevelCode`, `ChapterOf`; whether it was won: `CardCollection.Won` |
 | What winning a level gives, as tiles | `StageRewards.Of` |
-| Sending the player to a level, for an item or a card | `HomeView.OpenMap(level, id)` |
+| Sending the player to a level, for an item or a card | `HomeView.OpenStage(level, id)`: its popup over what is in front, no map |
 | A UI icon as a picture | drawn in `Docs/ui-mockups/icons/`, exported by `Tools/Mockup/ui_icons.mjs`: all in one frame, centred |
 | Choosing the admirals taken along | `AdmiralPicker` |
+| The icon of a stat (health, power...) | `CardFace.StatIcon(key)` |
+| A number that has just gone up (a level, a stat) | `Kit.CountUp(label, from, to)` |
 | Anything else that plays once as it opens | `Kit.Play(on, seconds, step)`: seen from its start even when the screen is slow to come up |
 | A full-screen page | `FullPage` with its UXML, opened with `UISystem.Show<T>()`: kept once built. Never `new` each time, never its own header |
 | The resources and the menu button at the top | the one `PageHeader` of `Pages` (one a scene), over the lobby and over a battle; a page only tells it what it reads (`Title`, `Shown`...). Never `new PageHeader` |

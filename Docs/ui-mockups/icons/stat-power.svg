@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+<g fill="#1b1b2a" stroke="#1b1b2a" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(45 20 20)"><path d="M20 -2 25 4V25H15V4Z"/><rect x="9.500" y="25" width="21" height="5" rx="2.400"/><rect x="17.500" y="30" width="5" height="8"/><circle cx="20" cy="39.500" r="3"/></g></g>
+<g transform="rotate(45 20 20)"><path d="M20 -2 25 4V25H15V4Z" fill="#c3d0de"/><path d="M20 -2V25H15V4Z" fill="#ffffff"/><rect x="17.500" y="30" width="5" height="8" fill="#9a5a22"/><rect x="9.500" y="25" width="21" height="5" rx="2.400" fill="#ffb347"/><rect x="9.500" y="27.800" width="21" height="2.200" rx="1.100" fill="#d0811a"/><circle cx="20" cy="39.500" r="3" fill="#ffb347"/></g>
+</svg>

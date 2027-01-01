@@ -7,7 +7,7 @@ public sealed class NextLevelTutorial : HomeGuide
     public const string Id = "nextLevel";
     readonly StagePopup _stage;
 
-    public NextLevelTutorial(HomeView home, CardCollection cards, StagePopup stage) : base(home, cards, Id) => _stage = stage;
+    public NextLevelTutorial(HomeView home, CardCollection cards, StagePopup stage) : base(home, cards, Id, closeIn: false) => _stage = stage;
 
     public static bool Due(CardCollection cards) => cards.LevelsWon == 1 && !cards.TutorialDone(Id);
 

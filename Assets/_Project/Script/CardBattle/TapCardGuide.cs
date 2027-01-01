@@ -36,8 +36,7 @@ public static class TapCardGuide
                 if (match.Selected == slot)
                 {
                     // Picked up: the map must take taps now, so no dimming, and the line asks for a spot.
-                    stage.Clear();
-                    if (spot is Vector3 at) stage.PointAt(stage.OnScreen(at) + Vector2.down * GuideArrow.Bob);
+                    stage.Clear(spot is Vector3 at ? stage.Over(at) : null);
                     stage.Text = placeHint;
                 }
                 else

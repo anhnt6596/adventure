@@ -89,6 +89,7 @@ public class CatIsland : MonoBehaviour
         // Its bow toward the island; the plank comes down on the bridge's end, its deck level with the bridge.
         Ship = DogShip.Create(transform, ShipWidth, BattleColors.PlayerStructure, Vector3.forward);
         _dock = BridgeFoot + new Vector3(0f, -DogShip.Deck, DogShip.Bow - DogShip.RampLength) * ShipWidth;
+        Ship.Struck += hard => (_knock, _knocked) = (hard, 0f);
         Ship.Waterline = CatIslandMix.SeaLevel * LandScale / ShipWidth + DogShip.Deck;   // from her own frame: her deck lies at 0
         Ship.Landed = true;
         Ship.Settle();
@@ -235,8 +236,13 @@ public class CatIsland : MonoBehaviour
         _wake.Sail(dt, new Vector2(_shipAt.x, _shipAt.z), _heading + 180f, speed);
     }
 
+    // Her plank striking the bridge gives her bow a kick, and the camera a jolt while it is on the docking shot.
+    const float KnockPitch = 0.016f, KnockJolt = 0.07f;
+    float _knock, _knocked;   // how hard, 0 before the first, and seconds since
+
     void Sway(float t)
     {
+        _knocked += Time.deltaTime;
         float pitch = 0f, roll = Mathf.Sin(t * 0.9f) * IdleRoll * _idleSway, heave = Mathf.Sin(t * 1.3f) * IdleHeave * _idleSway;
         if (_settle >= 0f)
         {
@@ -245,26 +251,27 @@ public class CatIsland : MonoBehaviour
             roll += RollKick * fade * Mathf.Sin(RollRate * k);
             heave -= HeaveKick * fade * Mathf.Sin(PitchRate * k);
         }
+        pitch += KnockPitch * _knock * Mathf.Exp(-_knocked / 0.22f) * Mathf.Sin(11f * _knocked);
         Ship.transform.localPosition = _shipAt + Vector3.up * heave;
         Ship.transform.localRotation = Quaternion.Euler(0f, _heading, 0f) * Quaternion.Euler(pitch * Mathf.Rad2Deg, 0f, roll * Mathf.Rad2Deg);
     }
 
     // ---------- the docking shot ----------
 
-    // Played over Arrive(), in one sweep with no stops: from just behind and above the helmsman, looking over the bow and
-    // riding with the ship; drawing back and up into the air behind it, toward the cat base; round into the battle
+    // Played over Arrive(), in one sweep with no stops: over the helmsman's shoulder, he at the picture's edge from the first and the island
+    // growing beyond the bow, riding with the ship; from the first moment drawing back and up into the air behind it, toward the cat base; round into the battle
     // camera's angle but aimed at the ship as it comes in, rocks and lands; drifting in on the admiral on
     // his dais; then, the angle kept, over to the battle camera's centre. Each pose follows the
     // ship as it moves; the camera runs through them on one smooth curve in time (Catmull-Rom), easing in only at the
     // start and out only at the end.
-    static readonly float[] ShotKeys = { 0f, 3.5f, 6.5f, ArriveTime + LandAfter + 2.4f, ArriveTime + LandAfter + 5f };   // helm, air, ship, admiral, battle
-    // Ship-local hold widths: over the helmsman's shoulder; ahead over the bow.
-    static readonly Vector3 HelmEye = new Vector3(0.15f, 0.66f, 0.96f), HelmLook = new Vector3(0f, 0.18f, -1.7f);
+    static readonly float[] ShotKeys = { 0f, 5f, 7.5f, ArriveTime + LandAfter + 2.4f, ArriveTime + LandAfter + 5f };   // helm, air, ship, admiral, battle
+    // From the helmsman's feet, hold widths: over the shoulder the island is on; ahead over the bow.
+    static readonly Vector3 HelmEye = DogShip.Helm + new Vector3(-0.26f, 0.24f, 0.396f), HelmLook = DogShip.Helm + new Vector3(0.12f, 0.12f, -2.384f);
     static readonly Vector3 AdmiralAt = new Vector3(0f, 0.3f, 0.09f);   // over the dais
     const float AirBack = 13f, AirUp = 9f;   // units behind (astern of) and above the ship
     const float ShipFocusUp = 1.2f;          // the point watched on the ship, above its deck
     const float AdmiralNear = 0.8f;          // how much closer than the battle camera on the admiral
-    const float HelmFov = 55f, AirFov = 38f;
+    const float HelmFov = 46f, AirFov = 38f;
     static readonly Vector3 CatBase = FortAt(1f);
 
     Camera _shotCam;
@@ -337,7 +344,8 @@ public class CatIsland : MonoBehaviour
         Vector3 middle = _focus ?? transform.TransformPoint(BattleFocus), battleEye = middle + _battleOffset;
         Vector4 eye = Sweep(new[] { V(helmEye, HelmFov), V(airEye, AirFov), V(shipEye, _battleFov), V(admiralEye, _battleFov), V(battleEye, _battleFov) }, _shot);
         Vector3 look = Sweep(new[] { V(helmLook, 0f), V(transform.TransformPoint(CatBase), 0f), V(shipFocus, 0f), V(admiral, 0f), V(middle, 0f) }, _shot);
-        _shotCam.transform.position = eye;
+        float jolt = KnockJolt * _knock * Mathf.Exp(-_knocked / 0.12f);
+        _shotCam.transform.position = (Vector3)eye + _shotCam.transform.rotation * new Vector3(Mathf.Sin(_knocked * 61f) * 0.4f, Mathf.Cos(_knocked * 73f)) * jolt;
         _shotCam.transform.rotation = Quaternion.LookRotation((look - (Vector3)eye).normalized, Vector3.up);
         _shotCam.fieldOfView = eye.w;
     }

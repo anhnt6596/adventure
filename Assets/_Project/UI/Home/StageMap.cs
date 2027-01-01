@@ -28,8 +28,7 @@ public sealed class StageMap : FullPage
     bool _showing;         // see _playing
     bool _settled;
     int _landed = -1;      // the chapter just opened, until it is looked at
-    int _sought = -1;      // the level the player was led to: just opened, or giving what they came for (_wanted)
-    string _wanted;
+    int _sought = -1;      // the level the player was led to: one just opened
     bool _pointing;        // the arrow stands over it, until a level is tapped
 
     // What was just opened is being shown: nothing redraws or answers.
@@ -114,27 +113,26 @@ public sealed class StageMap : FullPage
         Page.Add(arrow);
     }
 
-    // Leads to a level: it stands at the top under the arrow. wanted: the item or card the player came for, marked among its rewards.
-    void Pick(int level, string wanted)
+    // Leads to a level: it stands at the top under the arrow.
+    void Pick(int level)
     {
         if (_playing) Seen();
         Draw(Config.ChapterOf(level));
         int place = Config.PlaceOf(level);
         if (place < Size - 1) _helm.Set(place);   // the boss is in the middle
-        Seek(level, wanted);
+        Seek(level);
     }
 
     // As Pick, its popup open at once with an arrow at the button to fight, unless a guide is about to point there itself.
-    public StagePopup PickToFight(int level, string wanted = null, bool urge = true)
+    public StagePopup PickToFight(int level, bool urge = true)
     {
-        Pick(level, wanted);
-        return Popup(level, wanted, urge);
+        Pick(level);
+        return Popup(level, urge);
     }
 
-    void Seek(int level, string wanted = null)
+    void Seek(int level)
     {
         _sought = level;
-        _wanted = wanted;
         _pointing = level >= 0;
     }
 
@@ -143,9 +141,9 @@ public sealed class StageMap : FullPage
 
     IEnumerable<int> OpenChapters() => Enumerable.Range(0, Config.chapters.Length).Where(Cards.ChapterOpen);
 
-    StagePopup Popup(int level, string wanted = null, bool urge = false)
+    StagePopup Popup(int level, bool urge = false)
     {
-        var popup = new StagePopup(Cards, Config, _uiSystem, level, wanted, _fight, _energy, urge);
+        var popup = new StagePopup(Cards, Config, _uiSystem, level, null, _fight, _energy, urge);
         Over(popup);
         return popup;
     }
@@ -200,7 +198,7 @@ public sealed class StageMap : FullPage
         if (Cards.LevelOpen(level))
         {
             _pointing = false;
-            _helm.Bring(place, () => Popup(level, level == _sought ? _wanted : null));
+            _helm.Bring(place, () => Popup(level));
         }
         else Toast.Show(Page, L.Text(level < 0 && Cards.Won(Config.LevelAt(_chapter, place - 1)) ? "map.stageSoon" : "map.stageShut"));
     }

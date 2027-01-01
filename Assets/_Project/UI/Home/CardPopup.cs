@@ -15,13 +15,12 @@ using UnityEngine.UIElements;
 // after Show.
 public class CardPopup : BasePopup, IUnderHeader
 {
-    const long BubbleMs = 2000;
 
     protected override EffectType AppearFx => EffectType.None;   // it opens as every full page: Kit.OpenPage
     protected override EffectType DisappearFx => EffectType.None;
     protected override bool CloseWhenClickBackground => false;
 
-    readonly VisualElement _page, _rank, _stars, _levelRow, _stats, _levelActions, _bubble, _slots, _gearActions;
+    readonly VisualElement _page, _rank, _stars, _levelRow, _stats, _levelActions, _slots, _gearActions;
     readonly VisualElement _levelPage, _gearPage;
     readonly Button _levelTab, _gearTab;
     readonly Button _previous, _next;
@@ -35,7 +34,6 @@ public class CardPopup : BasePopup, IUnderHeader
     readonly Image _picture, _face;
     readonly ModelView _model;
     PageHeader _header;   // the one shared (Pages)
-    IVisualElementScheduledItem _bubbleHide;
     bool _gearShown;
 
     CardDef _card;
@@ -57,6 +55,7 @@ public class CardPopup : BasePopup, IUnderHeader
         _face = root.Q<Image>("face");
         _face.scaleMode = ScaleMode.ScaleAndCrop;
         _info = root.Q<Label>("info");
+        Bubble.Rest(_info, () => _uiSystem);
         _effect = root.Q<Label>("effect");
         _stats = root.Q<VisualElement>("stats");
         _visit = root.Q<Button>("visit");
@@ -68,9 +67,6 @@ public class CardPopup : BasePopup, IUnderHeader
             HomeView.Current?.Visit(card);
         };
         _levelActions = root.Q<VisualElement>("level-actions");
-        _bubble = root.Q<VisualElement>("bubble");
-        _bubble.pickingMode = PickingMode.Ignore;
-        _bubble.Query().ForEach(e => e.pickingMode = PickingMode.Ignore);
         _slots = root.Q<VisualElement>("slots");
         _gearNote = root.Q<Label>("gear-note");
         _gearActions = root.Q<VisualElement>("gear-actions");
@@ -97,10 +93,8 @@ public class CardPopup : BasePopup, IUnderHeader
 
     Button AddArrow(int direction)
     {
-        var button = Kit.FlatButton("", () => Step(direction));
-        button.AddToClassList("detail__arrow");
+        var button = Kit.SideArrow(direction, () => Step(direction));
         button.AddToClassList(direction < 0 ? "detail__arrow--previous" : "detail__arrow--next");
-        Add(button, "detail__chevron");
         _page.Add(button);
         return button;
     }
@@ -113,8 +107,6 @@ public class CardPopup : BasePopup, IUnderHeader
         _index = target;
         _card = _sequence[target];
         _tip = TipKind.None;
-        _bubbleHide?.Pause();
-        _bubble.RemoveFromClassList("detail__bubble--shown");
         _levelScroll.scrollOffset = Vector2.zero;
         Refresh();
     }
@@ -128,6 +120,7 @@ public class CardPopup : BasePopup, IUnderHeader
         _levelHold?.Cancel();
         if (_cards != null) _cards.Changed -= Refresh;
         _card = card;
+        _shownOf = null;
         _sequence = sequence;
         _index = sequence.FindIndex(entry => entry.id == card.id);
         _levelScroll.scrollOffset = Vector2.zero;
@@ -136,7 +129,6 @@ public class CardPopup : BasePopup, IUnderHeader
         _tip = tip;
         _before = Standing();
         _gearShown = GearTip;
-        _bubble.RemoveFromClassList("detail__bubble--shown");
         _cards.Changed += Refresh;
         Refresh();
         Kit.OpenPage(_page);
@@ -177,7 +169,7 @@ public class CardPopup : BasePopup, IUnderHeader
         return TargetOf(_tip);
     }
 
-    // For the lesson that leads here, too (OutfitCardTutorial).
+    // For the lessons that lead here, too (CardLesson).
     internal CardDef Card => _card;
     internal bool OnGear => _gearShown;
     internal VisualElement TargetOf(TipKind tip)
@@ -223,7 +215,7 @@ public class CardPopup : BasePopup, IUnderHeader
         _page.AddToClassList(CardFace.GradeClass(_card, step));
         _grade.text = _card.ColorCode(step);
 
-        _levelTab.text = L.Text(_card.HasLevels ? "cards.level" : "cards.about");
+        _levelTab.text = L.Text(owned && _card.HasLevels ? "cards.level" : "cards.about");
         _gearTab.text = L.Text("cards.gear");
         _levelRow.Q<Label>(className: "detail__level-key").text = _levelTab.text;
         ShowTitle();
@@ -231,12 +223,13 @@ public class CardPopup : BasePopup, IUnderHeader
 
         ShowRank(owned);
         ShowLevel(owned);
-        ShowGear(owned);
-        _gearNotice.style.display = owned && _cards.CanPromote(_card) ? DisplayStyle.Flex : DisplayStyle.None;
-        // A tab only for what the card has.
-        _gearTab.style.display = _card.HasGear ? DisplayStyle.Flex : DisplayStyle.None;
+        bool gear = owned && _card.HasGear;
+        if (gear) ShowGear();
+        _gearNotice.style.display = gear && _cards.CanPromote(_card) ? DisplayStyle.Flex : DisplayStyle.None;
+        // A tab only for what the card has; one not owned yet has no gear.
+        _gearTab.style.display = gear ? DisplayStyle.Flex : DisplayStyle.None;
         _levelTab.parent.style.display = _card.HasLevels || _card.HasGear ? DisplayStyle.Flex : DisplayStyle.None;
-        ShowTab(_gearShown && _card.HasGear);
+        ShowTab(_gearShown && gear);
 
         // Made, the item is for putting on.
         if (_tip == TipKind.Craft && _slots.Q(className: "gear-slot--ready") != null) _tip = TipKind.Equip;
@@ -326,7 +319,7 @@ public class CardPopup : BasePopup, IUnderHeader
         if (!owned || _cards.NextRankShards(_card, out _))
         {
             var card = _card;
-            var more = Kit.FlatButton("+", () => _uiSystem.ShowIn(_page, new ItemSources(_cards, _config, card, Fight(), Shop())));
+            var more = Kit.Plus(() => _uiSystem.ShowIn(_page, new ItemSources(_cards, _config, card, Fight(), Shop())));
             more.AddToClassList("detail__more");
             progress.Add(more);
         }
@@ -338,12 +331,70 @@ public class CardPopup : BasePopup, IUnderHeader
         place.Add(button);
     }
 
+    // The level ("") and the numbers under it as last shown, and the card they are of: what has changed since on the same card
+    // runs up to what it is now. Another card's are simply put there.
+    readonly Dictionary<string, string> _shown = new();
+    string _shownOf;
+    IVisualElementScheduledItem _levelRise;
+
+    void ShowNumber(Label label, string name, string value)
+    {
+        bool rose = _shown.TryGetValue(name, out string was) && was != value;
+        _shown[name] = value;
+        if (label == _level)
+        {
+            if (!rose && was != null) return;   // still running, perhaps
+            _levelRise?.Pause();
+            label.style.scale = StyleKeyword.Null;
+            label.style.color = StyleKeyword.Null;
+        }
+        if (!rose) label.text = value;
+        else if (label == _level) _levelRise = Kit.CountUp(label, was, value);
+        else Kit.CountUp(label, was, value);
+    }
+
+    // A number in words, as the bubble over it says it: its name and its unit.
+    string Told(string key, string value) => key switch
+    {
+        "cards.range" => L.Text("cards.told.range", value),
+        "cards.mana" => L.Text("cards.told.mana", value),
+        _ => $"{L.Text(key)} {value}"
+    };
+
+    // Under it, what it comes to: the time a blow takes, what a defence takes off one.
+    string Detail(string key) => key switch
+    {
+        "cards.attackSpeed" => L.Text("cards.told.attackSpeed", $"{1f / PaceOf(_card):0.0}"),
+        "cards.armor" => L.Text("cards.told.armor", CardFace.Cut(ArmorOf(_card))),
+        "cards.magicResist" => L.Text("cards.told.magicResist", CardFace.Cut(_card.troop.magicResist)),
+        _ => null
+    };
+
+    // Blows a second.
+    float PaceOf(CardDef card) => card.kind == CardKind.Shooter ? 1f / card.shooter.charge
+        : card.troop.attackSpeed * (1f + _cards.Gear(card).attackSpeed);
+
+    float ArmorOf(CardDef card) => card.troop.armor + _cards.Gear(card).armor;
+
+    // The next place in the frame of numbers, two to a line.
+    static VisualElement NumberCell(VisualElement numbers)
+    {
+        var cell = new VisualElement();
+        cell.AddToClassList("detail__number");
+        cell.AddToClassList(numbers.childCount % 2 == 0 ? "detail__number--left" : "detail__number--right");
+        numbers.Add(cell);
+        return cell;
+    }
+
     void ShowLevel(bool owned)
     {
+        if (_shownOf != _card.id) _shown.Clear();
+        _shownOf = _card.id;
         _levelRow.style.display = owned && _card.HasLevels ? DisplayStyle.Flex : DisplayStyle.None;
-        _level.text = _cards.Level(_card.id).ToString();
-        var stats = new List<(string name, string value)>();
+        ShowNumber(_level, "", _cards.Level(_card.id).ToString());
+        var stats = new List<(string key, string value)>();
         string effect = Effect(_card, stats);
+        if (!owned) stats.Clear();   // a card not had yet has no numbers to show
         _effect.text = Kit.Lines(effect);
         _effect.style.display = string.IsNullOrEmpty(effect) ? DisplayStyle.None : DisplayStyle.Flex;
         _visit.text = L.Text("cards.visit");
@@ -353,23 +404,38 @@ public class CardPopup : BasePopup, IUnderHeader
         _info.text = Kit.Lines(CardFace.StoryOf(_card));
         _stats.Clear();
         if (_card.kind == CardKind.Admiral) AddSkill(L.Text("cards.commanderSkill"), CommanderSkill(_card));
-        foreach (var (name, value) in stats)
+        // Those with an icon stand in one frame, two to a line, the name told at a tap; any other has a line of its own.
+        VisualElement numbers = null;
+        foreach (var (key, value) in stats)
         {
+            if (CardFace.StatIcon(key) is string icon)
+            {
+                var cell = NumberCell(numbers ??= Add(_stats, "detail__numbers"));
+                Add(cell, "detail__number-icon").AddToClassList(icon);
+                var number = new Label { pickingMode = PickingMode.Ignore };
+                number.AddToClassList("detail__number-value");
+                cell.Add(number);
+                Kit.Tap(cell, () => Bubble.Say(_uiSystem, cell, Told(key, value), Detail(key)), press: false);
+                ShowNumber(number, key, value);
+                continue;
+            }
             var row = new VisualElement();
             row.AddToClassList("detail__stat");
-            var n = new Label(name);
+            var n = new Label(L.Text(key));
             n.AddToClassList("detail__stat-name");
             n.AddToClassList("body-text");
             row.Add(n);
-            var v = new Label(value);
+            var v = new Label();
             v.AddToClassList("detail__stat-value");
             row.Add(v);
             _stats.Add(row);
+            ShowNumber(v, key, value);
         }
-        if (_card.kind == CardKind.Troop) AddPassives(owned);
-        foreach (var perk in _card.starPerks) AddStarPerk(perk, owned);
+        if (_card.kind == CardKind.Troop) AddPowers();
+        int stars = owned ? _cards.Rank(_card.id) : _card.startStars;
+        foreach (var perk in _card.starPerks) if (perk.star <= stars) AddStarPerk(perk);
         if (_card.kind == CardKind.Admiral)
-            for (int step = 1; step <= _card.colors.Length; step++) AddTeamPerk(step, owned);
+            for (int step = 1; step <= Mathf.Min(_cards.Color(_card.id), _card.colors.Length); step++) AddTeamPerk(step);
 
         if (_levelHold?.IsPressing == true && owned && _cards.CanUpgrade(_card)
             && _cards.NextCost(_card, out int price))
@@ -388,7 +454,7 @@ public class CardPopup : BasePopup, IUnderHeader
 
     // What one star brings, fainter until it is reached. A discount says how much it comes to by then, all told.
     // What the whole team has of an admiral once he is at a color.
-    void AddTeamPerk(int step, bool owned)
+    void AddTeamPerk(int step)
     {
         var team = new TeamGain();
         team.Add(_card, step);
@@ -397,7 +463,6 @@ public class CardPopup : BasePopup, IUnderHeader
             : team.mana > 0f ? L.Text("cards.teamMana", $"{team.mana:0.#}") : null;
         if (gain == null) return;
         var row = Add(_stats, "detail__stat");
-        row.EnableInClassList("detail__stat--later", !owned || _cards.Color(_card.id) < step);
         var name = new Label(gain);
         name.AddToClassList("detail__stat-name");
         name.AddToClassList("body-text");
@@ -407,10 +472,9 @@ public class CardPopup : BasePopup, IUnderHeader
         row.Add(at);
     }
 
-    void AddStarPerk(StarPerk perk, bool owned)
+    void AddStarPerk(StarPerk perk)
     {
         var row = Add(_stats, "detail__stat");
-        row.EnableInClassList("detail__stat--later", !owned || _cards.Rank(_card.id) < perk.star);
         var name = new Label(perk.kind == PerkKind.ChestDiscount
             ? L.Text("cards.chestDiscount", $"{_card.PerkOfStars(perk.star, perk.kind) * 100f:0}%")
             : L.Text("cards.chestBuys", perk.value));
@@ -462,7 +526,7 @@ public class CardPopup : BasePopup, IUnderHeader
         Button b = null;
         b = Kit.Button("", capped ? Kit.Role.Grey : Kit.Role.Green, Kit.Size.Action, () =>
         {
-            if (capped) ShowBubble(b, "cards.cap");
+            if (capped) Bubble.Say(_uiSystem, b, null, L.Text("cards.cap"));
             else if (_cards.CanUpgrade(_card)) _cards.Upgrade(_card);
             else OpenCoins();
         });
@@ -472,31 +536,16 @@ public class CardPopup : BasePopup, IUnderHeader
 
     void OpenCoins() => _uiSystem.ShowIn(Root, new CoinPopup(_cards, _config, _uiSystem));
 
-    const float BubbleGap = 24f;   // its tail's room above the button
-
-    void ShowBubble(Button over, string key)
-    {
-        _bubble.Q<Label>(className: "detail__bubble-text").text = L.Text(key);
-        Vector2 at = _page.WorldToLocal(new Vector2(over.worldBound.center.x, over.worldBound.yMin));
-        _bubble.style.left = at.x;
-        _bubble.style.bottom = _page.layout.height - at.y + BubbleGap;
-        _bubble.AddToClassList("detail__bubble--shown");
-        _bubbleHide?.Pause();
-        _bubbleHide = _bubble.schedule.Execute(() => _bubble.RemoveFromClassList("detail__bubble--shown")).StartingIn(BubbleMs);
-    }
-
     // The slots toward the card's next color, each showing its item: in, or under a veil with EQUIP when the player
     // holds one (a tap puts it in) or FIND when not. PROMOTE once all are in.
-    void ShowGear(bool owned)
+    void ShowGear()
     {
         _slots.Clear();
         _gearActions.Clear();
         var step = _cards.NextColor(_card);
         var header = _gearPage.Q("gear-header");
         header.style.display = step == null ? DisplayStyle.None : DisplayStyle.Flex;
-        string note = step == null ? L.Text("cards.maxGear")
-            : !owned ? L.Text("cards.unlockGear")
-            : null;
+        string note = step == null ? L.Text("cards.maxGear") : null;
         _gearNote.text = note ?? "";
         _gearNote.style.display = note != null ? DisplayStyle.Flex : DisplayStyle.None;
         if (step == null) return;
@@ -513,7 +562,7 @@ public class CardPopup : BasePopup, IUnderHeader
             view.AddToClassList("gear-slot");
             view.EnableInClassList("gear-slot--in", slotted);
             if (slotted) equipped++;
-            if (!slotted && owned)
+            if (!slotted)
             {
                 bool held = _cards.CanSlot(_card, slot);
                 if (held)
@@ -533,15 +582,14 @@ public class CardPopup : BasePopup, IUnderHeader
                 veil.Add(action);
                 Kit.Tap(view, () => { if (held) _cards.Slot(_card, slot); else ShowSources(id); });
             }
-            else   // worn, or of a card not owned yet: what it is and what it adds
-                Kit.Tap(view, () => RewardSlot.Say(_page, view,
-                    string.Join("\n", ItemAbout.Gains(itemDef.gain).Prepend(CardFace.ItemName(id, itemDef.displayName)))));
+            else   // worn: what it is and what it adds
+                Kit.Tap(view, () => Bubble.Say(_uiSystem, view,
+                    CardFace.ItemName(id, itemDef.displayName), string.Join("\n", ItemAbout.Gains(itemDef.gain).Select(gain => gain.text))), press: false);
             _slots.Add(view);
         }
 
         header.Q<Label>("gear-title").text = L.Text("cards.equipment");
         header.Q<Label>("gear-count").text = $"{equipped}/{step.items.Length}";
-        if (!owned) return;
         if (!_cards.CanPromote(_card))
         {
             _gearNote.text = available > 0
@@ -566,26 +614,11 @@ public class CardPopup : BasePopup, IUnderHeader
         _arrow.BringToFront();   // it goes on to a button in there
     }
 
-    // From here to a level on the map, and to the chest shop; null where there is no going there.
-    Action<int, string> Fight()
-    {
-        var go = HomeView.Current != null ? HomeView.Current.OpenMap : _fight;
-        return go == null ? null : (level, id) =>
-        {
-            _page.Q("item-sources")?.RemoveFromHierarchy();
-            go(level, id);
-        };
-    }
+    // From here to a level, and to the chest shop; null where there is no going there.
+    // Either lies over the popup it was found in, which is there again when it closes.
+    Action<int, string> Fight() => HomeView.Current != null ? HomeView.Current.OpenStage : _fight;
 
-    Action Shop()
-    {
-        var go = HomeView.Current != null ? HomeView.Current.OpenShop : _shop;
-        return go == null ? null : () =>
-        {
-            _page.Q("item-sources")?.RemoveFromHierarchy();
-            go();
-        };
-    }
+    Action Shop() => HomeView.Current != null ? HomeView.Current.OpenShop : _shop;
 
     void ShowTab(bool gear)
     {
@@ -614,17 +647,57 @@ public class CardPopup : BasePopup, IUnderHeader
         _ => "",
     };
 
-    // A troop's passives, each in a few words under the color it opens at, fainter until the card is there. None opens before
-    // the color skills do (TroopStats.Opened).
-    void AddPassives(bool owned)
+    // What a troop's skill does, and what it does more from its better color on, in a few words; null for none.
+    // power: the card's own now; the damage is told as the number it comes to, before the foe's armor.
+    static string SkillText(TroopSkill skill, float power)
+    {
+        string does = (power * skill.damage).ToString("0");
+        return skill.kind switch
+        {
+            SkillKind.HeavyBlow => L.Text("skill.troop.heavyBlow", does),
+            SkillKind.Bounce => L.Text("skill.troop.bounce", does, skill.bounces),
+            SkillKind.PierceShot => L.Text("skill.troop.pierceShot", does),
+            SkillKind.Meal => L.Text("skill.troop.meal"),
+            SkillKind.Feast => L.Text("skill.troop.feast", does),
+            SkillKind.Growth => L.Text("skill.troop.growth", does),
+            SkillKind.Whirl => L.Text("skill.troop.whirl", does),
+            SkillKind.Rift => L.Text("skill.troop.rift", does),
+            SkillKind.Stomp => L.Text("skill.troop.stomp", does),
+            SkillKind.FireBomb => L.Text("skill.troop.fireBomb", does, skill.seconds.ToString("0.#")),
+            _ => null
+        };
+    }
+
+    static string BetterText(TroopSkill skill) => skill.kind switch
+    {
+        SkillKind.Bounce when skill.moreBounces > 0 => L.Text("skill.troop.bounce.better", skill.moreBounces),
+        SkillKind.Meal when skill.mealGuard > 0f => L.Text("skill.troop.meal.better", skill.mealGuard.ToString("P0")),
+        SkillKind.Feast when skill.moreFood > 0 => L.Text("skill.troop.feast.better"),
+        SkillKind.Growth when skill.grownArmor > 0f => L.Text("skill.troop.growth.better", skill.grownArmor.ToString("0.#"), skill.grownMagicResist.ToString("0.#")),
+        _ => null
+    };
+
+    // A troop's skill and its passives, each in a few words under the color it opened at, the earliest first. Only those it has
+    // now: what a later color brings is not told ahead. None opens before the color skills do (TroopStats.Opened).
+    void AddPowers()
     {
         var troop = _card.troop;
-        int now = owned ? _card.Grade(_cards.Color(_card.id)) : -1;
+        int now = _card.Grade(_cards.Color(_card.id));
+        var powers = new List<(int grade, string title, string text, string mana)>();
+        void Power(string title, int grade, string text, string mana = null)
+        {
+            grade = Mathf.Max(grade, _config.skillGrade);
+            if (grade <= now) powers.Add((grade, L.Text(title, L.Text("cards.grade" + grade)), text, mana));
+        }
         void Passive(bool has, int grade, string text)
         {
-            if (!has) return;
-            grade = Mathf.Max(grade, _config.skillGrade);
-            AddSkill(L.Text("cards.passiveAt", L.Text("cards.grade" + grade)), text, later: now < grade);
+            if (has) Power("cards.trait", grade, text);
+        }
+        var skill = _card.troopSkill;
+        if (skill.mana > 0f && SkillText(skill, PowerOf(_card)) is string does)
+        {
+            Power("cards.skill", skill.grade, does, $"{skill.startMana:0.#}/{skill.mana:0.#}");
+            if (BetterText(skill) is string more) Power("cards.skill", Mathf.Max(skill.grade, skill.betterGrade), more);
         }
         string when = L.Text("passive.when." + troop.hour);
         Passive(troop.passiveArmor > 0f, 0, L.Text("passive.armor", troop.passiveArmor.ToString("0.#")));
@@ -637,17 +710,25 @@ public class CardPopup : BasePopup, IUnderHeader
         Passive(troop.shellGuard > 0f, troop.shellGuardGrade, L.Text("passive.shellGuard", troop.shellGuard.ToString("0.#")));
         Passive(troop.poison > 0f, troop.poisonGrade, L.Text("passive.poison", troop.poisonSeconds.ToString("0.#"), troop.poison.ToString("P0")));
         Passive(troop.wideBlast > 0f, troop.wideBlastGrade, L.Text("passive.wideBlast", troop.wideBlast.ToString("P0")));
+        foreach (var (_, title, text, mana) in powers.OrderBy(power => power.grade)) AddSkill(title, text, mana);
     }
 
-    // later: what the card has not reached yet, drawn fainter.
-    void AddSkill(string title, string text, bool later = false)
+    // mana: what it comes into the battle with out of what the skill takes, at the right of the title; null for none.
+    void AddSkill(string title, string text, string mana = null)
     {
         var row = new VisualElement();
         row.AddToClassList("detail__skill");
-        row.EnableInClassList("detail__skill--later", later);
-        var head = new Label(title);
-        head.AddToClassList("detail__skill-title");
-        row.Add(head);
+        var head = Add(row, "detail__skill-head");
+        var name = new Label(title);
+        name.AddToClassList("detail__skill-title");
+        head.Add(name);
+        if (mana != null)
+        {
+            Add(head, "detail__skill-mana").AddToClassList(CardFace.StatIcon("cards.mana"));
+            var amount = new Label(mana);
+            amount.AddToClassList("detail__skill-title");
+            head.Add(amount);
+        }
         var line = new Label(Kit.Lines(text));
         line.AddToClassList("detail__skill-text");
         line.AddToClassList("body-text");
@@ -655,9 +736,13 @@ public class CardPopup : BasePopup, IUnderHeader
         _stats.Add(row);
     }
 
+    // A troop's power now: its level, its stars and its gear in it.
+    float PowerOf(CardDef card) => card.troop.damage * card.StatsAt(Mathf.Max(1, _cards.Level(card.id)))
+        * (1f + _cards.RankStats(card)) * (1f + _cards.Gear(card).damage);
+
     // The card's numbers at its level, stars and gear now, and what it does in a line or two; nothing more for a troop, whose
     // numbers say it.
-    string Effect(CardDef card, List<(string name, string value)> stats)
+    string Effect(CardDef card, List<(string key, string value)> stats)
     {
         int level = Mathf.Max(1, _cards.Level(card.id));
         float boost = card.StatsAt(level) * (1f + _cards.RankStats(card));
@@ -665,50 +750,50 @@ public class CardPopup : BasePopup, IUnderHeader
         switch (card.kind)
         {
             case CardKind.Troop:
-                stats.Add((L.Text("cards.health"), $"{card.troop.hp * boost * (1f + gear.health):0}"));
-                stats.Add((L.Text(card.troop.damageKind == DamageKind.Magic ? "cards.damageMagic" : "cards.damagePhysical"),
-                    $"{card.troop.damage * boost * (1f + gear.damage):0}"));
-                stats.Add((L.Text("cards.attackSpeed"), CardFace.Pace(card.troop.attackSpeed * (1f + gear.attackSpeed))));
-                stats.Add((L.Text("cards.range"), CardFace.Reach(card.troop.range)));
-                if (card.troop.armor + gear.armor > 0f) stats.Add((L.Text("cards.armor"), $"{card.troop.armor + gear.armor:0.#}"));
-                if (card.troop.magicResist > 0f) stats.Add((L.Text("cards.magicResist"), $"{card.troop.magicResist:0.#}"));
-                if (gear.mana > 0f) stats.Add((L.Text("cards.mana"), $"+{gear.mana * 100f:0.#}%"));
+                stats.Add(("cards.health", $"{card.troop.hp * boost * (1f + gear.health):0}"));
+                stats.Add(("cards.power", $"{PowerOf(card):0}"));
+                stats.Add(("cards.attackSpeed", CardFace.Pace(PaceOf(card))));
+                stats.Add(("cards.range", CardFace.Reach(card.troop.range)));
+                // At nothing too: the frame is as tall before an item brings some as after.
+                stats.Add(("cards.armor", $"{ArmorOf(card):0.#}"));
+                stats.Add(("cards.magicResist", $"{card.troop.magicResist:0.#}"));
+                if (card.troopSkill.mana > 0f) stats.Add(("cards.mana", $"{gear.mana * 100f:0.#}%"));
                 return null;
             case CardKind.Shooter:
-                stats.Add((L.Text("cards.health"), $"{card.shooter.structure.hp * boost:0}"));
-                stats.Add((L.Text("cards.damage"), $"{card.shooter.damage * boost:0}"));
-                stats.Add((L.Text("cards.attackSpeed"), CardFace.Pace(1f / card.shooter.charge)));
-                stats.Add((L.Text("cards.range"), CardFace.Reach(card.shooter.range)));
+                stats.Add(("cards.health", $"{card.shooter.structure.hp * boost:0}"));
+                stats.Add(("cards.damage", $"{card.shooter.damage * boost:0}"));
+                stats.Add(("cards.attackSpeed", CardFace.Pace(PaceOf(card))));
+                stats.Add(("cards.range", CardFace.Reach(card.shooter.range * BattleWorld.Tile / BattleField.Side)));
                 return L.Text("cards.shooterInfo");
             case CardKind.Wind:
-                stats.Add((L.Text("cards.strength"), $"{card.wind.strength * boost:0.##}"));
-                stats.Add((L.Text("cards.duration"), $"{card.wind.seconds:0.##}s"));
+                stats.Add(("cards.strength", $"{card.wind.strength * boost:0.##}"));
+                stats.Add(("cards.duration", $"{card.wind.seconds:0.##}s"));
                 return L.Text("cards.windInfo");
             case CardKind.Barrier:
-                stats.Add((L.Text("cards.wallHealth"), $"{card.barrier.structure.hp * boost:0}"));
-                stats.Add((L.Text("cards.wallLength"), card.barrier.length.ToString()));
+                stats.Add(("cards.wallHealth", $"{card.barrier.structure.hp * boost:0}"));
+                stats.Add(("cards.wallLength", card.barrier.length.ToString()));
                 return L.Text("cards.wallInfo");
             case CardKind.Camp:
-                stats.Add((L.Text("cards.health"), $"{card.camp.troop.hp * boost:0}"));
-                stats.Add((L.Text("cards.damage"), $"{card.camp.troop.damage * boost:0}"));
+                stats.Add(("cards.health", $"{card.camp.troop.hp * boost:0}"));
+                stats.Add(("cards.damage", $"{card.camp.troop.damage * boost:0}"));
                 return L.Text("cards.camp", card.camp.interval.ToString("0.#"));
             case CardKind.Roller:
-                stats.Add((L.Text("cards.damageEach"), $"{card.roller.damage * boost:0}"));
+                stats.Add(("cards.damageEach", $"{card.roller.damage * boost:0}"));
                 return L.Text("cards.roller");
             case CardKind.Fishing:
                 float twice = card.Perk(level, PerkKind.DoubleYield);
-                stats.Add((L.Text("cards.catchEvery"), L.Text("cards.minutes", (_cards.CatchEvery(card) / 60f).ToString("0.#"))));
-                stats.Add((L.Text("cards.bucket"), L.Text("cards.catches", _cards.BucketSize(card))));
+                stats.Add(("cards.catchEvery", L.Text("cards.minutes", (_cards.CatchEvery(card) / 60f).ToString("0.#"))));
+                stats.Add(("cards.bucket", L.Text("cards.catches", _cards.BucketSize(card))));
                 return Lines(L.Text("cards.fish"),
                     twice > 0f ? L.Text("cards.double", twice.ToString("P0")) : null);
             case CardKind.Wheel:
-                stats.Add((L.Text("cards.freeSpins"), _cards.WheelFreeDaily.ToString()));
-                stats.Add((L.Text("cards.topGems"), Enumerable.Range(0, _config.wheel.Length).Select(_cards.WheelPrize)
+                stats.Add(("cards.freeSpins", _cards.WheelFreeDaily.ToString()));
+                stats.Add(("cards.topGems", Enumerable.Range(0, _config.wheel.Length).Select(_cards.WheelPrize)
                     .Where(p => p.kind == PrizeKind.Gems).Select(p => p.amount).DefaultIfEmpty().Max().ToString()));
                 return L.Text("cards.wheel");
             case CardKind.Passive:
                 if (card.ArmorUpAt(level) > 0)
-                    stats.Add((L.Text("cards.armor"), $"+{card.ArmorUpAt(level):0.##}"));
+                    stats.Add(("cards.armor", $"+{card.ArmorUpAt(level):0.##}"));
                 return Lines(
                     !string.IsNullOrEmpty(card.baseCamp) ? L.Text("cards.camp", card.camp.interval.ToString("0.#")) : null,
                     card.startGold > 0 ? L.Text("cards.gold", card.StartGoldAt(level)) : null,
@@ -725,9 +810,9 @@ public class CardPopup : BasePopup, IUnderHeader
                 int color = _cards.Color(card.id);
                 int shrapnel = Mathf.RoundToInt(card.ColorPerk(color, PerkKind.Shrapnel));
                 float smoke = card.ColorPerk(color, PerkKind.Smoke);
-                stats.Add((L.Text("cards.damage"), $"{card.artillery.damage * boost:0}"));
-                if (shrapnel > 0) stats.Add((L.Text("cards.shrapnel"), $"{shrapnel} x {card.artillery.shrapnelDamage * boost:0}"));
-                if (smoke > 0f) stats.Add((L.Text("cards.smoke"), $"{smoke:0.#}s, {card.artillery.smokeDps * boost:0}/s"));
+                stats.Add(("cards.damage", $"{card.artillery.damage * boost:0}"));
+                if (shrapnel > 0) stats.Add(("cards.shrapnel", $"{shrapnel} x {card.artillery.shrapnelDamage * boost:0}"));
+                if (smoke > 0f) stats.Add(("cards.smoke", $"{smoke:0.#}s, {card.artillery.smokeDps * boost:0}/s"));
                 return L.Text("cards.shell");
             }
             default:

@@ -8,7 +8,7 @@ public sealed class NewCardBattleTutorial : HomeGuide
 
     readonly string _back;   // what it says over Back
 
-    public NewCardBattleTutorial(HomeView home, CardCollection cards, string back) : base(home, cards, Id) => _back = back;
+    public NewCardBattleTutorial(HomeView home, CardCollection cards, string back) : base(home, cards, Id, closeIn: false) => _back = back;
 
     protected override bool Done => Cards.NextLevel < 0 || !Cards.CanAffordLevel(Cards.NextLevel);
 

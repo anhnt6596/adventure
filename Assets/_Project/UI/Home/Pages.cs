@@ -81,14 +81,28 @@ public sealed class Pages : IDisposable
         if (FrontPage is { HasHeader: true } page)
         {
             if (Header.Lifted || !page.Root.Contains(Header)) page.Take(Header);
+            Sink();
             return;
         }
-        if (_rest != null) _rest(Header);
+        if (_rest != null)
+        {
+            _rest(Header);
+            Sink();
+        }
         else
         {
             Header.Fill("", bare: true);
             Header.RemoveFromHierarchy();
         }
+    }
+
+    // Given back to what is in front while popups are still open over it (one that spends has closed above them): under those,
+    // as it was when they opened.
+    void Sink()
+    {
+        foreach (var popup in _ui.Built)
+            if (popup.parent != null && popup.parent == Header.parent && popup.parent.IndexOf(popup) < popup.parent.IndexOf(Header))
+                Header.PlaceBehind(popup);
     }
 
     public void Open(VisualElement popup) => _ui.ShowIn(Front, popup);

@@ -21,9 +21,7 @@ sealed class ItemSources : VisualElement
     public ItemSources(CardCollection cards, CardBattleConfig config, string id, Action shortOf, Action<int, string> fight)
         : this(cards, config, id, fight)
     {
-        Action<int, string> leave = null;
-        if (fight != null) leave = (level, item) => { RemoveFromHierarchy(); fight(level, item); };
-        var about = new ItemAbout(() => { RemoveFromHierarchy(); shortOf(); }, leave, RemoveFromHierarchy);
+        var about = new ItemAbout(shortOf, fight, RemoveFromHierarchy);
         about.Show(cards, config, id);
         Panel(L.Text("cards.equipment"), null).Add(about);
     }
@@ -124,9 +122,7 @@ sealed class ItemSources : VisualElement
         var bubble = new Button(() => _fight(level, _id)) { text = L.Text("cards.goStage") };
         bubble.RemoveFromClassList(Button.ussClassName);
         bubble.AddToClassList("gear-stage__battle");
-        var tail = new VisualElement { pickingMode = PickingMode.Ignore };
-        tail.AddToClassList("gear-stage__tail");
-        bubble.Add(tail);
+        Bubble.Frame(bubble);
         bubble.style.display = DisplayStyle.None;
         place.Add(bubble);
         circle.RegisterCallback<ClickEvent>(evt =>

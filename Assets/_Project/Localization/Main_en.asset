@@ -1362,10 +1362,6 @@ MonoBehaviour:
     m_Localized: Navigator
     m_Metadata:
       m_Items: []
-  - m_Id: 1189976899584
-    m_Localized: Cat Gunner
-    m_Metadata:
-      m_Items: []
   - m_Id: 1189981093888
     m_Localized: Aw, crud. We're out of cannonballs!
     m_Metadata:
@@ -1396,10 +1392,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 28007488454658
     m_Localized: Three cats? How about three statues?
-    m_Metadata:
-      m_Items: []
-  - m_Id: 33189668487168
-    m_Localized: Come on, pack! Charge!
     m_Metadata:
       m_Items: []
   - m_Id: 280448406552576
@@ -2559,7 +2551,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1802602846130176
-    m_Localized: 'Whole team: damage +{0}'
+    m_Localized: 'Whole team: power +{0}'
     m_Metadata:
       m_Items: []
   - m_Id: 1802602846130177
@@ -2675,7 +2667,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 2103750183780358
-    m_Localized: '{0}: damage +{1}, its skill too.'
+    m_Localized: '{0}: power +{1}.'
     m_Metadata:
       m_Items: []
   - m_Id: 2103750183780359
@@ -2708,6 +2700,154 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 2141021276635136
     m_Localized: Its shells and fire bombs burst {0} wider.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3744811896049664
+    m_Localized: Bone Basher can get stronger! Tap Back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3744811954769920
+    m_Localized: Bone Basher can get stronger! Open the menu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3744811954769921
+    m_Localized: Tap Level Up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3749081353588736
+    m_Localized: A quest reward is waiting! Tap Back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3749081395531776
+    m_Localized: A quest reward is waiting! Open the menu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3749081395531777
+    m_Localized: Go to the Quests
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3749081395531778
+    m_Localized: Tap Claim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3754270760407040
+    m_Localized: You have enough gems for a chest! Go to the Chests
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3754270793961472
+    m_Localized: Open the Premium Chest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3754270793961473
+    m_Localized: See that? That's where the good dogs come from! The more chests we open, the bigger and tougher the crew!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3754270793961474
+    m_Localized: So put your gems into chests, Admiral. They only sell so many a day. Try to clear them out!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3755806353821696
+    m_Localized: Boss, I'm feeling lucky today! Open a chest and I guarantee you'll get something good!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3755806399959040
+    m_Localized: See? Told you so! Keep those chests coming, boss!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3758650528141312
+    m_Localized: Power
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3758650574278656
+    m_Localized: '{0}/s'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3768788907495424
+    m_Localized: One blow every {0} seconds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3768788957827072
+    m_Localized: 'Range in squares: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3768788957827073
+    m_Localized: Cuts physical damage by {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3768788957827074
+    m_Localized: Cuts magic damage by {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3768788957827075
+    m_Localized: Mana gained +{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513539956736
+    m_Localized: "Skill \xB7 {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094080
+    m_Localized: 'One heavy blow: {0} damage to the whole row in front.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094081
+    m_Localized: Throws a big bone for {0} damage. It bounces on to {1} more enemies, weaker each time.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094082
+    m_Localized: The bone bounces {0} more time.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094083
+    m_Localized: A bolt for {0} damage that goes through every enemy in its way, weaker each time.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094084
+    m_Localized: Stops to eat and heals a lot. The next blow is always critical.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094085
+    m_Localized: Takes {0} less damage while eating.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094086
+    m_Localized: Dashes in and chops again and again, {0} damage a chop, healing all the while.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094087
+    m_Localized: Food flies out and heals the allies who eat it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094088
+    m_Localized: 'Takes a shot and grows: more health and {0} power until the battle ends.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094089
+    m_Localized: 'Once grown: {0} more armor and {1} more magic resist.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094090
+    m_Localized: Spins the scythe and cuts every enemy around, {0} damage a cut.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094091
+    m_Localized: 'Splits the ground in a line: {0} damage to every enemy on it.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094092
+    m_Localized: 'Jumps and slams down: {0} damage to every enemy around.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094093
+    m_Localized: The next shot leaves the ground burning for {1} seconds, {0} damage a second to enemies on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3773434233393152
+    m_Localized: '{0} - Passive'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3773434275336192
+    m_Localized: '{0} - Skill'
     m_Metadata:
       m_Items: []
   references:

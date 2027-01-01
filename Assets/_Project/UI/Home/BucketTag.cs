@@ -23,10 +23,11 @@ public sealed class BucketTag : Button
         RemoveFromClassList(ussClassName);
         AddToClassList("island-tag");
         AddToClassList("bucket-tag");
-        Part(this, "island-tail");
+        Bubble.Frame(this);
         Part(this, "island-icon").AddToClassList("icon--bucket");
         Add(_count = Line("island-text"));
         _bubble = Part(this, "bucket-bubble");
+        _bubble.AddToClassList("bubble");   // no point of its own: it stands on the label, which has one
         _bubble.pickingMode = PickingMode.Position;
         // It hangs outside the button, which takes only the presses within itself.
         _bubble.RegisterCallback<PointerDownEvent>(e => e.StopPropagation());

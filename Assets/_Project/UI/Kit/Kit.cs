@@ -47,8 +47,14 @@ public static class Kit
     public static string Lines(string text) => string.IsNullOrEmpty(text) ? text : "<line-height=76%>" + text;
 
     // Anything tapped that is no Button (a slot, a picture): it gives under the finger. Never a bare ClickEvent, which says nothing back.
-    public static void Tap(VisualElement v, Action act)
+    // press: false for what only raises a bubble over itself, which is its answer.
+    public static void Tap(VisualElement v, Action act, bool press = true)
     {
+        if (!press)
+        {
+            v.RegisterCallback<ClickEvent>(_ => act());
+            return;
+        }
         void Down(bool on) => v.EnableInClassList("tap--down", on);
         v.RegisterCallback<PointerDownEvent>(_ =>
         {
@@ -82,6 +88,16 @@ public static class Kit
         dot.AddToClassList("notice");
         on.Add(dot);
         return dot;
+    }
+
+    // The "+" that leads to more of what it stands at the end of.
+    public static Button Plus(Action onClick)
+    {
+        var b = new Button(onClick) { text = "+" };
+        b.RemoveFromClassList(UnityEngine.UIElements.Button.ussClassName);
+        b.AddToClassList("plus");
+        b.AddToClassList("plus--large");
+        return b;
     }
 
     // A button with no face: only its icon or text, light with a dark edge, straight on what is behind it.
@@ -228,6 +244,32 @@ public static class Kit
         return motion;
     }
 
+    static readonly Color Gained = new Color32(0x2f, 0xa8, 0x3a, 255);
+    static readonly System.Text.RegularExpressions.Regex Number = new(@"\d+([.,]\d+)?");
+
+    // A number that has just gone up: it runs from the old words to the new, green and jumping, then is as before. Only the letters
+    // move, the frame round them never. Words with no number in them only jump.
+    public static IVisualElementScheduledItem CountUp(Label label, string from, string to)
+    {
+        const float Seconds = .5f, Run = .6f, Jump = .3f;
+        var (before, after) = (Number.Match(from), Number.Match(to));
+        float low = 0f, high = 0f;
+        bool runs = before.Success && after.Success && float.TryParse(before.Value, out low) && float.TryParse(after.Value, out high);
+        string format = after.Groups[1].Success ? "0." + new string('0', after.Groups[1].Length - 1) : "0";
+        return Play(label, Seconds, t =>
+        {
+            float run = 1f - Mathf.Pow(1f - Mathf.Clamp01(t / Run), 3f);
+            label.text = !runs || run >= 1f ? to
+                : to.Substring(0, after.Index) + Mathf.Lerp(low, high, run).ToString(format) + to.Substring(after.Index + after.Length);
+            label.style.scale = new Scale(Vector2.one * (1f + Jump * Mathf.Sin(Mathf.PI * Mathf.Sqrt(t))));
+            label.style.color = t < Run ? Gained : StyleKeyword.Null;   // its style eases it back
+        }, () =>
+        {
+            label.style.scale = StyleKeyword.Null;
+            label.style.color = StyleKeyword.Null;
+        });
+    }
+
     // A full-screen page coming up: what is in it, a little too large, settles to its size. The header, the back button and the menu
     // button belong to the screen, not to the page: they stand still and the page passes under them. Closing has no motion.
     public static void OpenPage(VisualElement page, Action settled = null)
@@ -277,6 +319,18 @@ public static class Kit
     static readonly Dictionary<VisualElement, Action> Opening = new Dictionary<VisualElement, Action>();   // the pages coming up now
 
     // The full-screen page's back button, glued to the bottom-right corner of the screen.
+    // To the one before (-1) or after (1), at the side of what is shown; where it stands is the screen's own.
+    public static Button SideArrow(int direction, Action onClick)
+    {
+        var b = FlatButton("", onClick);
+        b.AddToClassList("side-arrow");
+        b.EnableInClassList("side-arrow--previous", direction < 0);
+        var chevron = new VisualElement { pickingMode = PickingMode.Ignore };
+        chevron.AddToClassList("side-arrow__chevron");
+        b.Add(chevron);
+        return b;
+    }
+
     public static Button CornerBack(Action onClick)
     {
         var b = new Button(onClick);
@@ -634,7 +688,7 @@ public sealed class PageHeader : VisualElement
         if (plus != null)
         {
             var add = new Label("+") { pickingMode = PickingMode.Ignore };
-            add.AddToClassList("pill__plus");
+            add.AddToClassList("plus");
             pill.tooltip = L.Text("kit.refill");
             pill.Add(add);
         }

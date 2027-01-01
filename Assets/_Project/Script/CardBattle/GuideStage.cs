@@ -51,15 +51,20 @@ public sealed class GuideStage : IDisposable
 
     bool _lit = true;   // the light is on what is pointed at, or nothing is dimmed
 
-    // The field takes touches again, with nothing dimmed and nothing pointed at until PointAt.
-    public void Clear()
+    // The field takes touches again, with nothing dimmed, and the arrow at a place on it, if anywhere. Told in one go: put
+    // away and brought back every frame, the arrow would begin its drop anew each time and never be seen.
+    public void Clear(Vector2? at = null)
     {
-        _arrow.Shown = false;
         _dim.ClearCutout();
         _dim.style.display = DisplayStyle.None;
         _hint.style.display = DisplayStyle.Flex;
         _lit = true;
+        if (at is Vector2 tip) PointAt(tip);
+        else _arrow.Shown = false;
     }
+
+    // Over a spot of the field, hopping.
+    public Vector2 Over(Vector3 world) => OnScreen(world) + Vector2.down * GuideArrow.Bob;
 
     public void PointAt(Vector2 at)
     {

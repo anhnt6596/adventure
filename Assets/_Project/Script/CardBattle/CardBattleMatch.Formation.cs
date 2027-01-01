@@ -111,8 +111,13 @@ public partial class CardBattleMatch
     // A place to point at: the free one nearest the middle of the front.
     public Vector3? OpenPlace => FirstOpen() is >= 0 and var place ? _deck.At(place) : (Vector3?)null;
 
+    // Where this card would best go: the free place nearest the middle of the row its kind does best in.
+    public Vector3? BestPlace(CardDef card) =>
+        HasRoom(card) && FirstOpen(i => _line[i].card != null, _deck.BestRow(card.troop.troopClass)) is >= 0 and var place ? _deck.At(place) : (Vector3?)null;
+
     int FirstOpen() => FirstOpen(i => _line[i].card != null);
-    int FirstOpen(Func<int, bool> taken)
+    // The free place nearest the middle of a row, in that row while it has one.
+    int FirstOpen(Func<int, bool> taken, int from = 0)
     {
         int best = -1;
         float nearest = float.MaxValue;
@@ -120,7 +125,7 @@ public partial class CardBattleMatch
         {
             if (taken(i)) continue;
             var (row, column) = _deck.Of(i);
-            float d = row * _deck.Columns + Mathf.Abs(column + 0.5f - _deck.Columns * 0.5f);
+            float d = Mathf.Abs(row - from) * _deck.Columns + Mathf.Abs(column + 0.5f - _deck.Columns * 0.5f);
             if (d < nearest) (best, nearest) = (i, d);
         }
         return best;
@@ -149,15 +154,21 @@ public partial class CardBattleMatch
         ShowField();
     }
 
-    // The round is won: the fallen are counted, everyone stops where they are, and the camera goes back to where they are drawn up. With
-    // nobody left standing the battle is lost, though every enemy of the round fell too, unless the next is a duel: the admiral can still go.
-    void Rest()
+    // Those drawn up for this round who are no longer standing; one whose young still stand is not counted.
+    void CountFallen()
     {
         _hurt.Clear();
         var standing = new HashSet<Troop>(World.Allies.Select(a => a.Origin));
         foreach (var (card, troop) in _line)
             if (card != null && !standing.Contains(troop)) _hurt.Add(card);
         _fell.UnionWith(_hurt);
+    }
+
+    // The round is won: the fallen are counted, everyone stops where they are, and the camera goes back to where they are drawn up. With
+    // nobody left standing the battle is lost, though every enemy of the round fell too, unless the next is a duel: the admiral can still go.
+    void Rest()
+    {
+        CountFallen();
         if (World.AlliesStanding == 0 && !(DuelNext && Champion != null)) { Beaten(); return; }
         StandDown();
     }

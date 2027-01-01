@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 using UnityEngine.UIElements.Experimental;
@@ -11,6 +12,12 @@ namespace Core.UI
 
         protected virtual bool DismissOnTapOutside => true;
 
+        // Between it and what it is over: the room its arrow stands in.
+        protected virtual float Gap => 8f;
+
+        private Func<Rect> _anchor;
+        private TooltipAnchor _preferred;
+
         private VisualElement _body;
         private VisualElement _arrow;
         private ValueAnimation<float> _anim;
@@ -21,23 +28,32 @@ namespace Core.UI
             root.pickingMode = PickingMode.Ignore;
             _body = root.Q<VisualElement>("tooltip-body");
             _arrow = root.Q<VisualElement>("tooltip-arrow");
+            _body.RegisterCallback<GeometryChangedEvent>(_ => Place());
         }
 
         public void SetAnchor(VisualElement anchor, TooltipAnchor position = TooltipAnchor.Auto)
         {
-            _body.RegisterCallbackOnce<GeometryChangedEvent>(_ =>
-            {
-                ApplyPosition(anchor.worldBound, position);
-            });
+            Anchor(() => anchor.worldBound, position);
         }
 
         public void SetAnchor(float x, float y, TooltipAnchor position = TooltipAnchor.Auto)
         {
-            _body.RegisterCallbackOnce<GeometryChangedEvent>(_ =>
-            {
-                var anchorBound = new Rect(x, y, 0, 0);
-                ApplyPosition(anchorBound, position);
-            });
+            Anchor(() => new Rect(x, y, 0, 0), position);
+        }
+
+        // Placed as soon as its size is known, and again when that changes. The same size as last time tells of no change,
+        // so it is placed once more by itself.
+        private void Anchor(Func<Rect> anchor, TooltipAnchor position)
+        {
+            _anchor = anchor;
+            _preferred = position;
+            _body.schedule.Execute(Place);
+        }
+
+        private void Place()
+        {
+            if (_anchor == null || Root.parent == null || !(_body.resolvedStyle.width > 0f)) return;
+            ApplyPosition(_anchor(), _preferred);
         }
 
         private void ApplyPosition(Rect anchorBound, TooltipAnchor preferred)
@@ -47,19 +63,24 @@ namespace Core.UI
             var parentOffset = Root.parent.worldBound.position;
 
             var (pos, resolved) = TooltipPositioner.Calculate(
-                anchorBound, tooltipSize, containerBound, preferred);
+                anchorBound, tooltipSize, containerBound, preferred, Gap);
 
             _body.style.position = Position.Absolute;
             _body.style.left = pos.x - parentOffset.x;
             _body.style.top = pos.y - parentOffset.y;
 
-            // Set transform-origin toward the anchor for scale effect
-            var anchorLocal = new Vector2(
-                anchorBound.center.x - pos.x,
-                anchorBound.center.y - pos.y);
-            _body.style.transformOrigin = new TransformOrigin(
-                new Length(anchorLocal.x, LengthUnit.Pixel),
-                new Length(anchorLocal.y, LengthUnit.Pixel));
+            // Body and arrow grow as one, out of the spot on the anchor's edge that the arrow points at.
+            var tip = resolved switch
+            {
+                TooltipAnchor.Above => new Vector2(anchorBound.center.x, anchorBound.yMin),
+                TooltipAnchor.Below => new Vector2(anchorBound.center.x, anchorBound.yMax),
+                TooltipAnchor.Left => new Vector2(anchorBound.xMin, anchorBound.center.y),
+                TooltipAnchor.Right => new Vector2(anchorBound.xMax, anchorBound.center.y),
+                _ => anchorBound.center,
+            } - parentOffset;
+            Root.style.transformOrigin = new TransformOrigin(
+                new Length(tip.x, LengthUnit.Pixel),
+                new Length(tip.y, LengthUnit.Pixel));
 
             ApplyArrow(anchorBound, pos, tooltipSize, parentOffset, resolved);
         }
@@ -156,21 +177,10 @@ namespace Core.UI
         {
             _anim?.Stop();
 
-            _body.style.scale = new Scale(Vector3.zero);
-            _body.style.opacity = 1;
-            if (_arrow != null)
-            {
-                _arrow.style.scale = new Scale(Vector3.zero);
-                _arrow.style.opacity = 1;
-            }
+            Root.style.scale = new Scale(Vector3.zero);
 
-            _anim = _body.experimental.animation
-                .Start(0f, 1f, 250, (e, v) =>
-                {
-                    var s = new Scale(new Vector3(v, v, 1));
-                    e.style.scale = s;
-                    if (_arrow != null) _arrow.style.scale = s;
-                })
+            _anim = Root.experimental.animation
+                .Start(0f, 1f, 250, (e, v) => e.style.scale = new Scale(new Vector3(v, v, 1)))
                 .Ease(Easing.OutBack)
                 .KeepAlive()
                 .OnCompleted(() => _anim = null);
@@ -180,13 +190,8 @@ namespace Core.UI
         {
             _anim?.Stop();
 
-            _anim = _body.experimental.animation
-                .Start(1f, 0f, 150, (e, v) =>
-                {
-                    var s = new Scale(new Vector3(v, v, 1));
-                    e.style.scale = s;
-                    if (_arrow != null) _arrow.style.scale = s;
-                })
+            _anim = Root.experimental.animation
+                .Start(1f, 0f, 150, (e, v) => e.style.scale = new Scale(new Vector3(v, v, 1)))
                 .Ease(Easing.InSine)
                 .KeepAlive()
                 .OnCompleted(() => { _anim = null; _uiSystem.Hide(this); });

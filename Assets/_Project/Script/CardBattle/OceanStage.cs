@@ -26,7 +26,7 @@ public sealed partial class OceanStage : MonoBehaviour
     public static readonly Shot Lookout = new(new(.83f, 1f, -1.2f), new(-13.4f, -3.4f, -19.6f), 42f);
     public static readonly Shot Cannon = new(new(-28f, 6.8f, -43.2f), new(-52.5f, 2.6f, -48.4f), 36f);
     public static readonly Shot Orders = new(new(-3.2f, 1.45f, -6.8f), new(-1.6f, .7f, -2.8f), 36f);
-    public static readonly Shot Choice = new(new(0f, 2.5f, -7f), new(0f, .75f, -1.8f), 35f);
+    public static readonly Shot Choice = new(new(0f, .5f, -6.1f), new(0f, .86f, -1.8f), 40f);
     public static readonly Shot Reply = new(new(.8f, 1.5f, -6f), new(.05f, .45f, -2.7f), 33f);
     // What the camera passes on its way to the lookout, over the navigator's shoulder.
     public static readonly Vector3 OverShoulder = new(.2f, 3.1f, -8.5f);
@@ -35,12 +35,13 @@ public sealed partial class OceanStage : MonoBehaviour
     const float SeaLevel = DogShip.WaterY * Width;
     const float FarClip = 250f;                        // the sky's clouds stand past the fog
     const float DescentTime = 6f, TurnFrom = 196f, TurnTo = 27f, DescentAway = 53f, DescentRise = 60f;
-    static readonly Vector3 Sunward = new(9f, 16f, -8f);
+    const float Turned = -90f;                         // how far round the cats' island stands here from where it is in the battle
 
     [SerializeField] Shader vapour;
 
     uint _seed = 5;
     Camera _view;
+    DogShip _dogs;
     Transform _ship, _navigator;
     float _clock, _shake;
     Swing _roll, _bob;   // what a shot landing close sets going
@@ -55,23 +56,24 @@ public sealed partial class OceanStage : MonoBehaviour
     float _moodAt, _yaw = 180f;
     Vector2 _left, _right;   // the navigator's arms: pitch, and out to the side
 
-    // island: the first battle's, by its name in the island kit.
-    public void Open(Camera view, string[] admirals, string island)
+    // first: the first battle. It is one scene with this: the same island, and the same sun over the same side of it.
+    public void Open(Camera view, string[] admirals, LevelDef first)
     {
         _view = view;
-        BattleIsland.Light(view);
-        BattleSky.Behind(view, "Look/Sky");
-        RenderSettings.sun.transform.rotation = Quaternion.LookRotation(-Sunward);
+        BattleIsland.Light(view, null, first.sunAt, Turned);
+        BattleSky.Behind(view, "Look/BattleSky");
         view.farClipPlane = FarClip;
         view.layerCullDistances = new float[32];   // the camera flies up to the island: none of its small things may come on as it nears
         var ship = DogShip.Create(transform, Width, BattleColors.PlayerStructure, Vector3.back, navigator: false);
         ship.SeatOfficers(null);   // who sits there is chosen here
+        ship.Struck += hard => _shake = Mathf.Max(_shake, .035f * hard);
+        _dogs = ship;
         _ship = ship.transform;
         _navigator = Pivot(_ship, DogShip.LookOut);
         _navigator.localScale = Vector3.one / Width;
         var navigator = BlockFigure.Create(f => NavigatorDog.Build(f, holding: false), _navigator, ModelScales.Of(TroopFigure.AnnouncerDog), "NavigatorDogFree");
         navigator.Posing += PoseNavigator;   // after her scarf's own
-        BuildSea(BuildFort(island));
+        BuildSea(BuildFort(first.island));
         BuildShot();
         BuildAdmirals(admirals);
         LateUpdate();

@@ -29,8 +29,8 @@ Hai trục riêng, không dính nhau.
 - **Rương thường**: mua bằng vàng (Dog Coin), mỗi ngày tối đa 10 lần, mỗi lần ra **3 mảnh**. Riêng rương đầu tiên
   miễn phí ([FTUE.md](FTUE.md)).
 - **Rương cao cấp**: mua bằng kim cương, mỗi ngày tối đa 10 lần, mỗi lần ra **4 mảnh**, mỗi mảnh 30% thẻ 1★, 50% thẻ 2★,
-  20% thẻ 3★.
-- Rương chỉ ra thẻ đã tới cấp người chơi. Bốn cấp đầu chỉ có mấy con cơ bản, có từ đầu: Cún Phang Xương, Cún Liệng Xương, Cún Đầu Bếp, Cún Ăn Vặt và Cún Nện Đất, thêm một con 2★ là Bác Sĩ Cục. Từ cấp 5, mỗi cấp ra thêm một con 1★ mới: cấp 5 là Cún Bắn Nỏ, cấp 6 là Cún Giật Cần để câu cá; các thẻ 2★ và 3★ còn lại cũng mở dần theo cấp. Rương quay ra mức sao chưa có thẻ nào mở thì cho thẻ của mức sao ngay dưới.
+  20% thẻ 3★. Riêng rương mua theo hướng dẫn đầu game tặng hẳn một thẻ 2★ ([FTUE.md](FTUE.md)).
+- Rương chỉ ra thẻ đã tới cấp người chơi. Bốn cấp đầu chỉ có mấy con cơ bản, có từ đầu: Cún Phang Xương, Cún Liệng Xương, Cún Ăn Vặt và Cún Nện Đất, thêm hai con 2★ là Cún Đầu Bếp và Bác Sĩ Cục. Từ cấp 5, mỗi cấp ra thêm một con 1★ mới: cấp 5 là Cún Bắn Nỏ, cấp 6 là Cún Giật Cần để câu cá; các thẻ 2★ và 3★ còn lại cũng mở dần theo cấp. Rương quay ra mức sao chưa có thẻ nào mở thì cho thẻ của mức sao ngay dưới.
 - **Đổi kim cương lấy vàng**: có 3 mốc, mốc càng to càng lời. Bảng đổi mở khi bấm vào chợ trên đảo, hoặc khi bấm mua thứ gì bằng vàng mà thiếu vàng. Thiếu kim cương thì sang bảng kim cương miễn phí.
 - **Rương đồ**: mua bằng vàng, mỗi ngày tối đa 10 lần, rẻ hơn rương thường, mỗi lần ra **2 món đồ** cấp thấp nhất (loại dùng để lên màu Xanh lá), món nào cũng ngang tỉ lệ.
 - Rương mua bằng vàng, trong ngày mua càng nhiều càng đắt: mỗi rương đã mua làm rương sau cùng loại đắt thêm một mức cố định, sang ngày mới về giá đầu. Rương mua bằng kim cương giữ một giá.
@@ -99,4 +99,4 @@ Học theo Disney Heroes. Luật của đồ (chỉ số, chọn đồ cho quân
 - Cấp sau luôn cần nhiều kinh nghiệm hơn cấp trước, không có cấp tối đa: 150, 220, 320, 450, 600, 720, 830, 930, 1.020, 1.100, từ đó mỗi cấp thêm 50. Đi thẳng không thua thì lên cấp 2 khi thắng màn 2, cấp 3 ở màn 4, cấp 5 trong chapter 2; về sau khoảng 3 cấp một chapter.
 - Lên cấp người chơi: báo lên cấp, năng lượng tối đa tăng 1, và chỉ tặng năng lượng, đúng bằng mức tối đa mới, cộng thêm vào số đang có kể cả vượt mức; có cấp cho tàu thêm sức chứa thì báo luôn ở đó. Cấp là mốc mở tính năng, và cấp nào từ 2 trở đi cũng có một mốc achievement. Achievement chỉ tặng kim cương.
 - Năng lượng: bấm Đánh lúc dàn quân xong là mất, thắng hay thua cũng vậy. Bỏ ra trước lúc đó thì không mất. Trận nhiều hiệp chỉ mất một lần.
-- Sao màn và skip: thắng 3 sao (nhà không mất máu) thì được skip màn đó.
+- Trận Perfect và skip: thắng mà không mất con quân nào, tính mọi hiệp, là trận **Perfect**. Đô đốc gục không tính. Màn đã có lần Perfect thì giữ mãi và được skip. Màn chơi không chấm sao.

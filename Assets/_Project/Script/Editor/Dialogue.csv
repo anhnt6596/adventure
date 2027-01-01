@@ -2,7 +2,6 @@ Key,en,vi
 speaker.helmsman,Helmsman,Lái tàu
 speaker.deckhand,Deckhand,Thủy thủ
 speaker.navigator,Navigator,Hoa tiêu
-speaker.gunner,Cat Gunner,Pháo thủ mèo
 speaker.elder,Elder,Bô lão
 speaker.spot,Spot,Đốm
 speaker.persiancat,Persian Cat,Mèo Ba Tư
@@ -80,7 +79,6 @@ intro.frost,"Three cats? How about three statues?",Thế 3 bức tượng thì s
 intro.home.chief,"That's that! Pack, let's go home!","Xong! Cả đàn, về thôi!"
 intro.home.bang,"Haha, one palm and it's flat! Let's go home, everyone!","Haha, sập rồi! Anh em, về thôi!"
 intro.home.frost,"All done here. Let's go home, dears.","Xong việc rồi. Các cháu, mình về thôi."
-intro.deploy,"Come on, pack! Charge!","Anh em, lên!"
 guide.deploy,Tap the {0} card to send it in,Chạm vào thẻ {0} để gọi quân
 guide.form.card,Tap the {0} card,Chạm vào thẻ {0}
 guide.form.place,Tap the spot where it should stand,Chạm vào ô muốn cho nó đứng
@@ -99,6 +97,9 @@ guide.unlock.cards,Go to the Cards,Vào chỗ thẻ bài nào!
 guide.unlock.tap,Tap Unlock,Bấm Mở khóa
 guide.unlock.leave,You have enough shards for a new card! Tap Back,Đủ mảnh mở thẻ mới rồi! Bấm Trở về
 guide.unlock.back,Your new card is on the team! Go back,Thẻ mới vào đội rồi! Bấm quay lại
+guide.train.leave,Bone Basher can get stronger! Tap Back,Cún Phang Xương mạnh thêm được rồi! Bấm Trở về
+guide.train.menu,Bone Basher can get stronger! Open the menu,Cún Phang Xương mạnh thêm được rồi! Mở menu nào!
+guide.train.level,Tap Level Up,Bấm Nâng cấp
 guide.outfit.leave,Enough gear to upgrade Bone Basher! Tap Back,Đủ đồ cho Cún Phang Xương rồi! Bấm Trở về
 guide.outfit.menu,Enough gear to upgrade Bone Basher! Open the menu,Đủ đồ cho Cún Phang Xương rồi! Mở menu nào!
 guide.outfit.card,Tap Bone Basher,Bấm vào Cún Phang Xương
@@ -107,6 +108,14 @@ guide.outfit.gear,Open Equipment,Mở phần Trang bị
 guide.outfit.equip,Tap an item to put it on,Bấm vào món đồ để lắp
 guide.outfit.promote,All on! Tap Promote,Đủ bộ rồi! Bấm Thăng bậc
 guide.outfit.back,Stronger already! Go back,Mạnh hẳn lên rồi! Bấm quay lại
+guide.quests.leave,A quest reward is waiting! Tap Back,Có quà nhiệm vụ chờ nhận! Bấm Trở về
+guide.quests.menu,A quest reward is waiting! Open the menu,Có quà nhiệm vụ chờ nhận! Mở menu nào!
+guide.quests.tab,Go to the Quests,Vào chỗ nhiệm vụ nào!
+guide.quests.claim,Tap Claim,Bấm Nhận
+guide.gemChest.shop,You have enough gems for a chest! Go to the Chests,Đủ kim cương mở rương rồi! Vào chỗ rương nào!
+guide.gemChest.open,Open the Premium Chest,Mở rương cao cấp
+gemChest.lucky,"Boss, I'm feeling lucky today! Open a chest and I guarantee you'll get something good!","Sếp ơi, nay em thấy vận lên lắm! Làm cái rương, đảm bảo kiếm được hàng ngon!"
+gemChest.told,"See? Told you so! Keep those chests coming, boss!","Đấy, em bảo mà! Sếp chăm chỉ mua rương nhé!"
 guide.next.level,"Level 2 is open! Tap here","Màn 2 mở rồi! Bấm vào đây"
 guide.next.fight,"Tap Battle!","Bấm Đánh, vào trận thôi!"
 guide.unlock.fight,Time to try it out! Tap Battle,Cho nó ra trận thử nào! Bấm Đánh
@@ -124,13 +133,11 @@ cards.levelUp,LEVEL UP,NÂNG CẤP
 cards.chestDiscount,Chests cost {0} less,Rương giảm giá {0}
 cards.chestBuys,+{0} buy a day for each chest,+{0} lượt mua mỗi loại rương
 cards.maxGear,Top color reached.,Thẻ đã đạt bậc cao nhất.
-cards.unlockGear,Unlock this card to equip items.,Mở khóa thẻ để lắp trang bị.
 cards.equip,EQUIP,LẮP
 cards.find,FIND,TÌM
 cards.health,Health,Máu
 cards.damage,Damage,Sát thương
-cards.damagePhysical,Physical damage,Sát thương vật lý
-cards.damageMagic,Magic damage,Sát thương phép
+cards.power,Power,Sức mạnh
 cards.damageEach,Damage per enemy,Sát thương mỗi mục tiêu
 cards.range,Range,Tầm đánh
 cards.shrapnel,Shrapnel,Mảnh đạn
@@ -407,12 +414,14 @@ cards.toShop,To the shop,Vào cửa hàng
 cards.noShard,No stages give this card yet.,Chưa có màn nào ra thẻ này.
 cards.close,Close,Đóng
 cards.attackSpeed,Attack speed,Tốc đánh
-cards.reach0,Close,Gần
-cards.reach1,Far,Xa
-cards.reach2,Very far,Rất xa
 cards.armor,Armor,Giáp
 cards.magicResist,Magic resist,Kháng phép
 cards.mana,Mana gain,Mana nhận
+cards.told.attackSpeed,One blow every {0} seconds,Cứ {0} giây đánh một đòn
+cards.told.range,Range in squares: {0},Tầm đánh {0} ô
+cards.told.armor,Cuts physical damage by {0},Giảm {0} sát thương vật lí
+cards.told.magicResist,Cuts magic damage by {0},Giảm {0} sát thương phép
+cards.told.mana,Mana gained +{0},Mana nhận vào +{0}
 cards.shooterInfo,Fires at enemies in range.,Bắn kẻ địch trong tầm.
 cards.strength,Push strength,Lực đẩy
 cards.duration,Duration,Thời gian
@@ -503,7 +512,7 @@ card.story.AdmiralBang,Trained thirty years for one palm. Still cannot open a ja
 card.story.AdmiralFrost,Her tea has been iced since before it was fashionable.,Pha trà nóng cả đời mà chưa được uống chén nào nóng.
 card.story.wheel,Was a log. Got bored.,"Vốn là khúc gỗ hiền lành. Lăn mãi thành quen, giờ gọi không đứng."
 cards.teamHealth,Whole team: health +{0},Cả đội: máu +{0}
-cards.teamDamage,Whole team: damage +{0},Cả đội: sát thương +{0}
+cards.teamDamage,Whole team: power +{0},Cả đội: sức mạnh +{0}
 cards.teamMana,Whole team: starting mana +{0},Cả đội: mana đầu trận +{0}
 cards.commanderSkill,Commander skill,Kĩ năng Thủy sư
 skill.hounds,Summons {0} hounds for {1} seconds.,Triệu hồi {0} chó săn trong {1} giây.
@@ -525,14 +534,29 @@ fish9.duel.2,All this sitting makes my back ache. Let me come down and meet you.
 fish9.beaten.1,"Meow, meow... You're a tough one!","Meo meo… Mạnh mẽ đấy!"
 fish9.beaten.2,"Fight me a few more rounds tonight, and only then will I bow. I've already rung up the rest of the gang!","Tối đánh thêm vài hiệp nữa ta mới phục. Ta alo gọi thêm anh em về rồi!"
 fish4.green.1,"We just broke through to Green, mates. Now we know our moves!","Anh em ta vừa đột phá Xanh lá, bọn ta biết dùng chiêu rồi!"
-cards.passiveAt,Passive · {0},Nội tại · {0}
+cards.trait,{0} - Passive,{0} - Nội tại
+cards.skill,{0} - Skill,{0} - Kĩ năng
+skill.troop.heavyBlow,One heavy blow: {0} damage to the whole row in front.,"Đập một phát thật nặng, gây {0} sát thương cho cả hàng trước mặt."
+skill.troop.bounce,"Throws a big bone for {0} damage. It bounces on to {1} more enemies, weaker each time.","Ném khúc xương to, gây {0} sát thương rồi nảy tiếp sang {1} địch khác, yếu dần."
+skill.troop.bounce.better,The bone bounces {0} more time.,Xương nảy thêm {0} lần nữa.
+skill.troop.pierceShot,"A bolt for {0} damage that goes through every enemy in its way, weaker each time.","Bắn mũi tên gây {0} sát thương, xuyên qua mọi địch trên đường bay, yếu dần."
+skill.troop.meal,Stops to eat and heals a lot. The next blow is always critical.,"Đứng lại ăn, hồi rất nhiều máu. Đòn kế tiếp chắc chắn chí mạng."
+skill.troop.meal.better,Takes {0} less damage while eating.,Đang ăn thì chịu ít hơn {0} sát thương.
+skill.troop.feast,"Dashes in and chops again and again, {0} damage a chop, healing all the while.","Lướt tới chém liên tiếp, mỗi nhát {0} sát thương, vừa chém vừa hồi máu."
+skill.troop.feast.better,Food flies out and heals the allies who eat it.,"Văng đồ ăn ra xung quanh, đồng minh ăn vào thì hồi máu."
+skill.troop.growth,Takes a shot and grows: more health and {0} power until the battle ends.,"Tự tiêm một mũi rồi to lên, thêm máu, sức mạnh lên {0} tới hết trận."
+skill.troop.growth.better,Once grown: {0} more armor and {1} more magic resist.,Lúc to thêm {0} giáp và {1} kháng phép.
+skill.troop.whirl,"Spins the scythe and cuts every enemy around, {0} damage a cut.","Xoáy lưỡi hái nhiều vòng, mỗi nhát gây {0} sát thương cho mọi địch xung quanh."
+skill.troop.rift,Splits the ground in a line: {0} damage to every enemy on it.,"Bổ mỏ neo rẽ đất thành một đường, gây {0} sát thương cho mọi địch trên đó."
+skill.troop.stomp,Jumps and slams down: {0} damage to every enemy around.,"Nhảy lên rồi dập cả thân xuống, gây {0} sát thương cho mọi địch xung quanh."
+skill.troop.fireBomb,"The next shot leaves the ground burning for {1} seconds, {0} damage a second to enemies on it.","Phát bắn kế tiếp để lại một vùng đất cháy trong {1} giây, mỗi giây gây {0} sát thương."
 passive.when.Day,In a day battle,Trận ban ngày
 passive.when.Night,In a night battle,Trận ban đêm
 passive.when.Always,In every battle,Mọi trận
 passive.armor,+{0} armor.,Giáp +{0}.
 passive.crit,Its normal attacks have a {0} chance to crit for x{1} damage.,"Đòn đánh thường có {0} cơ hội chí mạng, gây x{1} sát thương."
 passive.hourSpeed,{0}: attack speed +{1}.,{0}: tốc đánh +{1}.
-passive.hourDamage,"{0}: damage +{1}, its skill too.","{0}: sát thương +{1}, cả kĩ năng."
+passive.hourDamage,{0}: power +{1}.,{0}: sức mạnh +{1}.
 passive.frenzy,"The more health it loses, the faster it attacks, up to +{0}.","Càng mất máu đánh càng nhanh, tới +{0}."
 passive.cruelty,"The more health its target has lost, the harder it hits, up to +{0}.","Kẻ địch càng mất máu thì đánh càng đau, tới +{0}."
 passive.revive,"Once brought down, it gets up again once with {0} of its health.",Bị hạ thì đứng dậy lại một lần với {0} máu.

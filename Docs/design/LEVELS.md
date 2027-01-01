@@ -34,8 +34,8 @@ Hầu hết các chapter, mèo trùm ngồi sẵn trên ngai từ màn đầu. R
 |---|---|---|---|
 | 1-1 | 1 Gậy, 2 Liều | Làm quen, luôn thắng mà không cần làm gì thêm | |
 | 1-2 | 2 Gậy | Vẫn dễ như màn 1 | |
-| 1-3 | 2 Gậy, 1 Nỏ | Địch bắn xa | |
-| 1-4 | 2 Gậy | Địch lên **Xanh lá**, có kĩ năng; thắng xong được dạy lắp đồ cho Cún Phang Xương lên Xanh lá theo | Vào trận, Mèo Gậy: "Anh em ta vừa đột phá Xanh lá, bọn ta biết dùng chiêu rồi!" |
+| 1-3 | 2 Gậy, 1 Nỏ | Địch bắn xa; thắng xong được dạy nâng cấp và lắp đồ cho Cún Phang Xương | |
+| 1-4 | 2 Gậy | Địch lên **Xanh lá**, có kĩ năng; thắng xong được dạy lắp món cuối cho Cún Phang Xương lên Xanh lá theo | Vào trận, Mèo Gậy: "Anh em ta vừa đột phá Xanh lá, bọn ta biết dùng chiêu rồi!" |
 | 1-5 | 2 Gậy, 1 Nỏ | Đông hơn; quân mình vừa có kĩ năng | |
 | 1-6 | 1 Gậy, 2 Nỏ | Khó nhất chặng địch Xanh lá | |
 | 1-7 | 2 Gậy, 1 Nỏ; rồi 1 Khiên Gỗ, 2 Nỏ | Trận **hai hiệp** đầu tiên; **Mèo Khiên Gỗ**; mèo trùm về ghế | |

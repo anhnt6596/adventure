@@ -1,5 +1,14 @@
 /* Docs/ui-mockups/ui-v2.css, skin C. Double mockup pixels for the 1920 x 1080 panel.
    Keep skin artwork behind text and outside flex layout. */
+/* The five sizes of text (UI_DESIGN, Text sizes): small, medium, large, big, huge. Never a size of a screen's own. */
+:root {
+    --text-small: 26px;
+    --text-medium: 34px;
+    --text-large: 42px;
+    --text-big: 54px;
+    --text-huge: 80px;
+}
+
 .kit, .btn, .card, .tag, .pill {
     -unity-font-definition: url("../Fonts/Bungee-Regular.ttf");
     -unity-font-style: normal;
@@ -46,6 +55,13 @@
 .icon--prize-star { background-image: url("../Icons/prize-star.svg"); }
 .icon--sea-chart { background-image: url("../Icons/sea-chart.svg"); }
 .icon--sort { background-image: url("../Icons/sort.svg"); }
+.icon--stat-health { background-image: url("../Icons/stat-health.svg"); }
+.icon--stat-power { background-image: url("../Icons/stat-power.svg"); }
+.icon--stat-speed { background-image: url("../Icons/stat-speed.svg"); }
+.icon--stat-range { background-image: url("../Icons/stat-range.svg"); }
+.icon--stat-armor { background-image: url("../Icons/stat-armor.svg"); }
+.icon--stat-resist { background-image: url("../Icons/stat-resist.svg"); }
+.icon--stat-mana { background-image: url("../Icons/stat-mana.svg"); }
 
 .icon--ad, .icon--arrow-right, .icon--back,
 .icon--battle, .icon--bucket, .icon--card-shards, .icon--coin,
@@ -53,7 +69,9 @@
 .icon--gift, .icon--goal-cat, .icon--lock, .icon--map, .icon--meat,
 .icon--meat-outer, .icon--menu-bag, .icon--menu-cards, .icon--menu-chest, .icon--menu-quest,
 .icon--menu-shop, .icon--menu-trophy, .icon--menu-wheel, .icon--plus,
-.icon--prize-star, .icon--sea-chart, .icon--sort {
+.icon--prize-star, .icon--sea-chart, .icon--sort,
+.icon--stat-health, .icon--stat-power, .icon--stat-speed, .icon--stat-range,
+.icon--stat-armor, .icon--stat-resist, .icon--stat-mana {
     -unity-background-scale-mode: scale-to-fit;
 }
 
@@ -112,10 +130,21 @@
     margin: 0; padding: 0; font-size: 38px; color: #8ee28d; -unity-text-align: middle-center;
     -unity-text-outline-width: 4px; -unity-text-outline-color: #184764;
 }
-.reward-tip {
-    position: absolute; padding: 9px; font-size: 31px; -unity-font-style: bold; -unity-text-align: middle-center;
-    white-space: normal; color: white; background-color: #172647; border-radius: 20px;
+/* Every bubble with a point at its foot (Bubble): frame, edge, point. A kind of it sets only its place, size and corner. */
+.bubble { background-color: #fff7df; border-width: 5px; border-color: #1b1b2a; border-radius: 20px; color: #2e2416; overflow: visible; }
+.bubble__tail {
+    position: absolute; left: 50%; bottom: -17px; width: 24px; height: 24px; translate: -50% 0; rotate: 45deg;
+    background-color: #fff7df; border-bottom-width: 5px; border-right-width: 5px; border-color: #1b1b2a;
 }
+/* the one a tap raises (Bubble.Say); its point is a part of its own, upward, turned to the thing wherever that is */
+.bubble--said { position: absolute; max-width: 860px; padding: 14px 30px 10px; }
+.bubble__text { margin: 0; padding: 0; font-size: var(--text-large); -unity-text-align: middle-center; white-space: normal; }
+/* what explains it, on lines of its own under it, in the body font */
+.bubble__detail { margin: 2px 0 0; padding: 0; font-size: var(--text-large); -unity-font-style: bold; -unity-text-align: middle-center; white-space: normal; }
+/* words that may not all fit: cut with "...", the whole of them in a bubble at a tap (Bubble.Rest) */
+.cut-short { overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; }
+.bubble__arrow { position: absolute; width: 32px; height: 32px; }
+.bubble__arrow > .bubble__tail { bottom: -12px; rotate: 225deg; }
 .reward-popup { align-items: center; }
 .reward-popup__caption { margin: 0 0 24px; padding: 0; font-size: 40px; color: #77451f; -unity-text-align: middle-center; }
 .reward-popup__row { flex-direction: row; flex-wrap: wrap; justify-content: center; }
@@ -164,7 +193,7 @@
 .weather__drop { position: absolute; width: 4px; height: 40px; background-color: rgba(180, 217, 255, 0.47); rotate: 23deg; }
 
 /* Shared face and frame highlights: bitmaps, as border-radius does not clip a vector background. A control with its own image can override this layer. */
-.btn, .btn__flush, .tag, .pill, .reward-slot, .pill__plus, .kit-popup, .page-header, .captain-plate {
+.btn, .btn__flush, .tag, .pill, .reward-slot, .plus, .kit-popup, .page-header, .captain-plate {
     background-image: url("Gloss.png");
     -unity-background-scale-mode: stretch-to-fill;
 }
@@ -233,7 +262,7 @@
 }
 
 /* what is tapped and is no button (Kit.Tap), and a square button, too small for its drop alone to be seen */
-.tap--down, .btn--icon:active:enabled, .btn--small-icon:active:enabled { scale: 0.88; }
+.tap--down, .plus:active:enabled, .btn--icon:active:enabled, .btn--small-icon:active:enabled { scale: 0.88; }
 
 .btn-flat {
     flex-direction: row;
@@ -250,6 +279,23 @@
     -unity-text-outline-color: #2b1f3a;
 }
 .btn-flat:active { scale: 0.88; }
+
+.side-arrow {
+    position: absolute;
+    top: 50%;
+    margin-top: -60px;
+    width: 104px;
+    height: 120px;
+}
+
+.side-arrow__chevron {
+    width: 76px;
+    height: 76px;
+    background-image: url("../Icons/step.svg");
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.side-arrow--previous .side-arrow__chevron { scale: -1 1; }
 
 /* the one thing a page is for; its words take the room the price leaves, and shrink to it */
 .btn--action, .btn--half-action {
@@ -474,7 +520,8 @@
 }
 .pill__value--short { color: #b91a28; }
 
-.pill__plus {
+/* The "+" to get more of a thing, one look for all (Kit.Plus); inside a currency's slot, or large at the end of a bar. */
+.plus {
     margin: 0;
     padding: 0;
     width: 40px;
@@ -484,9 +531,10 @@
     border-radius: 14px;
     background-color: #3fc94a;
     color: white;
-    font-size: 26px;
+    font-size: var(--text-small);
     -unity-text-align: middle-center;
 }
+.plus--large { width: 72px; height: 72px; border-radius: 20px; font-size: var(--text-big); }
 .pill__next {
     position: absolute;
     top: 64px;
@@ -697,8 +745,9 @@
     border-width: 4px;
     border-color: #332439;
     border-radius: 20px;
-    overflow: hidden;
 }
+
+.shard-bar__mask { position: absolute; left: 0; right: 0; top: 0; bottom: 0; border-radius: 16px; overflow: hidden; }
 
 .shard-bar__fill {
     position: absolute;
@@ -727,7 +776,7 @@
     bottom: 0;
     margin: 0;
     padding: 2px 0 0 0;
-    font-size: 24px;
+    font-size: var(--text-small);
     -unity-text-align: middle-center;
     color: rgb(253, 253, 253);
     -unity-text-outline-width: 3px;

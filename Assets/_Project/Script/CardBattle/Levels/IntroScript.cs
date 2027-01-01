@@ -3,8 +3,8 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 
-// The game's first match: the player is shown how to draw up the dogs on the deck and start the fight, the Admiral gives
-// the word and both sides charge. When the first cat falls, before the others are upon him, a dog
+// The game's first match: the player is shown how to draw up the dogs on the deck and start the fight, and both
+// sides charge. When the first cat falls, before the others are upon him, a dog
 // calls for help: the Admiral answers, his skill slides onto the screen, not seen until then, and both sides stand waiting for the
 // player to use it on them; from then on they fight, slowed as long as the camera is on the skill (SkillShot). The dogs finish whoever is left, and the cats' base blows up. Beaten, the player starts over from the drawing up, as often as it takes.
 public class IntroScript : ILevelScript
@@ -28,7 +28,6 @@ public class IntroScript : ILevelScript
             await FormationGuide.Run(level, Troops, ct);
             await UniTask.WaitUntil(() => match.State != MatchState.Forming, cancellationToken: ct);
             int downed = match.World.EnemiesDowned;
-            await match.Hold(() => DialogueService.Play(level.Overlay, ct, (Speaker.Admiral(admiral), "intro.deploy")));
             await CallForHelp(level, match, admiral, downed, ct);
             await UniTask.WaitUntil(() => match.State != MatchState.Playing, cancellationToken: ct);
             if (match.State != MatchState.Resting) return;

@@ -58,10 +58,6 @@
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:VisualElement name="bubble" class="detail__bubble">
-                <ui:Label class="detail__bubble-text body-text" />
-                <ui:VisualElement class="detail__bubble-tail" />
-            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

@@ -508,7 +508,7 @@ public partial class CardCollection : ISavable
 
     List<ChestDrop> Give(ChestDef chest)
     {
-        var drops = GivesFirstCard(chest) ? FirstChest() : Roll(chest);
+        var drops = GivesFirstCard(chest) ? FirstChest() : GivesGemCard(chest) ? Outright(_config.gemChestCard) : Roll(chest);
         Count(GoalStat.ChestsOpened);
         Flush();
         return drops;
@@ -701,6 +701,14 @@ public partial class CardCollection : ISavable
             gave = true;
         }
         if (gave) Flush();
+    }
+
+    // Coin made up to what a card's next level costs, when short: for the lesson that raises it.
+    public void GiveLevelCost(CardDef card)
+    {
+        if (!NextCost(card, out int coins) || DogCoins >= coins) return;
+        DogCoins = coins;
+        Flush();
     }
 
     public bool CanPromote(CardDef card)
@@ -898,14 +906,13 @@ public partial class CardCollection : ISavable
         return true;
     }
 
-    // Stars: the best a level has been won with, by how much of its health the base kept.
+    // Stars: the best a level has been won with, by how many of the player's troops fell.
     readonly Dictionary<string, int> _stars = new Dictionary<string, int>();   // by the level's id
 
     public int Stars(int level) =>
         level >= 0 && level < _config.levels.Length && _stars.TryGetValue(_config.levels[level].id, out int s) ? s : 0;
 
-    public int StarsFor(float baseHealth) =>
-        baseHealth >= 0.999f ? 3 : baseHealth >= _config.twoStarBaseHealth ? 2 : 1;
+    public static int StarsFor(int fallen) => Mathf.Max(1, 3 - fallen);
 
     public void RecordStars(int level, int stars)
     {
@@ -1094,9 +1101,19 @@ public partial class CardCollection : ISavable
 
     List<ChestDrop> FirstChest()
     {
-        string id = _config.firstChestCard;
-        Grant(id);
+        var drops = Outright(_config.firstChestCard);
         MarkTutorial(FirstChestTutorial.Id);
+        return drops;
+    }
+
+    // The chest for gems that its lesson has the player buy: a card of its own too, unless it is had already.
+    bool GivesGemCard(ChestDef chest) => chest.gemPrice > 0 && Def(_config.gemChestCard) != null && !Owns(_config.gemChestCard)
+        && !TutorialDone(GemChestTutorial.Id) && QuestsTutorial.Reached(this, _config);
+
+    // A whole card, no shards of it.
+    List<ChestDrop> Outright(string id)
+    {
+        Grant(id);
         return new List<ChestDrop> { new ChestDrop { id = id, fresh = true } };
     }
 
@@ -1184,6 +1201,36 @@ public partial class CardCollection : ISavable
         for (int c = 0; c < _config.chapters.Length; c++)
             foreach (var id in _config.chapters[c].levels)
                 if (!_won.Contains(id)) _won.Add(id);
+        Flush();
+    }
+
+    // Test cheat, from the editor's stage window: the save as it is when the lesson on the chest for gems is due. The levels before it won, the
+    // lessons before it over, the gems there, and the card the chest gives not had.
+    public void DebugGemChestLesson()
+    {
+        int last = System.Array.FindIndex(_config.levels, l => l.teachQuests);
+        foreach (var chapter in _config.chapters)
+        {
+            if (Won(last)) break;
+            foreach (var id in chapter.levels)
+            {
+                if (!_won.Contains(id)) _won.Add(id);
+                if (Won(last)) break;
+            }
+        }
+        if (FirstChestDue) FirstChest();
+        foreach (var id in new[] { UnlockCardTutorial.Id, OutfitCardTutorial.Id, TrainCardTutorial.Id, QuestsTutorial.Id }) _tutorials.Add(id);
+        _tutorials.Remove(GemChestTutorial.Id);
+
+        string card = _config.gemChestCard;
+        _owned.Remove(card);
+        _ranks.Remove(card);
+        _gear.Remove(card);
+        foreach (var deck in _decks) deck.Remove(card);
+
+        _chestBuys.Clear();
+        foreach (var chest in _config.chests)
+            if (chest != null && chest.inShop && chest.gemPrice > 0) Gems = Mathf.Max(Gems, ChestPrice(chest));
         Flush();
     }
 

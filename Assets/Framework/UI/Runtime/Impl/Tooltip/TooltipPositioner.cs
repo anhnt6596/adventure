@@ -10,20 +10,21 @@ namespace Core.UI
             Rect anchorBound,
             Vector2 tooltipSize,
             Rect containerBound,
-            TooltipAnchor preferred)
+            TooltipAnchor preferred,
+            float gap = Gap)
         {
             if (preferred == TooltipAnchor.Auto)
             {
-                return TryAll(anchorBound, tooltipSize, containerBound);
+                return TryAll(anchorBound, tooltipSize, containerBound, gap);
             }
 
-            var pos = ComputePosition(anchorBound, tooltipSize, preferred);
+            var pos = ComputePosition(anchorBound, tooltipSize, preferred, gap);
             pos = Clamp(pos, tooltipSize, containerBound);
             return (pos, preferred);
         }
 
         private static (Vector2, TooltipAnchor) TryAll(
-            Rect anchorBound, Vector2 tooltipSize, Rect containerBound)
+            Rect anchorBound, Vector2 tooltipSize, Rect containerBound, float gap)
         {
             var order = new[]
             {
@@ -35,18 +36,18 @@ namespace Core.UI
 
             foreach (var dir in order)
             {
-                var pos = ComputePosition(anchorBound, tooltipSize, dir);
+                var pos = ComputePosition(anchorBound, tooltipSize, dir, gap);
                 if (Fits(pos, tooltipSize, containerBound))
                     return (pos, dir);
             }
 
             // Fallback: above, clamped
-            var fallback = ComputePosition(anchorBound, tooltipSize, TooltipAnchor.Above);
+            var fallback = ComputePosition(anchorBound, tooltipSize, TooltipAnchor.Above, gap);
             fallback = Clamp(fallback, tooltipSize, containerBound);
             return (fallback, TooltipAnchor.Above);
         }
 
-        private static Vector2 ComputePosition(Rect anchor, Vector2 size, TooltipAnchor dir)
+        private static Vector2 ComputePosition(Rect anchor, Vector2 size, TooltipAnchor dir, float gap)
         {
             float x, y;
 
@@ -54,23 +55,23 @@ namespace Core.UI
             {
                 case TooltipAnchor.Above:
                     x = anchor.center.x - size.x / 2f;
-                    y = anchor.yMin - size.y - Gap;
+                    y = anchor.yMin - size.y - gap;
                     break;
                 case TooltipAnchor.Below:
                     x = anchor.center.x - size.x / 2f;
-                    y = anchor.yMax + Gap;
+                    y = anchor.yMax + gap;
                     break;
                 case TooltipAnchor.Left:
-                    x = anchor.xMin - size.x - Gap;
+                    x = anchor.xMin - size.x - gap;
                     y = anchor.center.y - size.y / 2f;
                     break;
                 case TooltipAnchor.Right:
-                    x = anchor.xMax + Gap;
+                    x = anchor.xMax + gap;
                     y = anchor.center.y - size.y / 2f;
                     break;
                 default:
                     x = anchor.center.x - size.x / 2f;
-                    y = anchor.yMin - size.y - Gap;
+                    y = anchor.yMin - size.y - gap;
                     break;
             }
 

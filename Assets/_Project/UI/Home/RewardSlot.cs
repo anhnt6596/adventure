@@ -8,8 +8,6 @@ using UnityEngine.UIElements;
 // many. A screen may give it another size and colour through its own style sheet.
 public sealed class RewardSlot : VisualElement
 {
-    const float TipTime = 3f, TipWidth = 332f;
-
     // What it is, in words.
     public string Title { get; set; }
     // The id of the item or card it is of; null for the rest.
@@ -126,26 +124,11 @@ public sealed class RewardSlot : VisualElement
         return slot;
     }
 
-    // A tap says what it is, in a bubble over it on the host, until the next press or a moment has passed.
-    public RewardSlot Explained(VisualElement host)
+    // A tap says what it is, in a bubble over it.
+    public RewardSlot Explained(IUISystem ui)
     {
         RegisterCallback<ClickEvent>(e => e.StopPropagation());
-        Kit.Tap(this, () => Say(host, this, Title));
+        Kit.Tap(this, () => Bubble.Say(ui, this, Title), press: false);
         return this;
-    }
-
-    // That bubble, over anything.
-    public static void Say(VisualElement host, VisualElement over, string text)
-    {
-        var tip = new Label(text) { pickingMode = PickingMode.Ignore };
-        tip.AddToClassList("reward-tip");
-        tip.AddToClassList("body-text");
-        var top = host.WorldToLocal(new Vector2(over.worldBound.center.x, over.worldBound.yMin));
-        tip.style.width = TipWidth;
-        tip.style.left = Mathf.Clamp(top.x - TipWidth * .5f, 10f, Mathf.Max(10f, host.layout.width - TipWidth - 10f));
-        tip.style.bottom = host.layout.height - top.y + 8f;
-        host.Add(tip);
-        host.RegisterCallbackOnce<PointerDownEvent>(_ => tip.RemoveFromHierarchy(), TrickleDown.TrickleDown);
-        tip.schedule.Execute(tip.RemoveFromHierarchy).StartingIn((long)(TipTime * 1000f));
     }
 }

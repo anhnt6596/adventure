@@ -110,7 +110,7 @@ public sealed class HuntPage : FullPage
             row.Prizes.Clear();
             if (open && !done)
                 foreach (var prize in hunt.rounds[best].prizes)
-                    row.Prizes.Add(RewardSlot.Of(prize, Config, prize.card, Cards).Explained(Page));
+                    row.Prizes.Add(RewardSlot.Of(prize, Config, prize.card, Cards).Explained(_uiSystem));
             row.Skip.Refresh();
             row.Fight.Refresh();
         }
@@ -123,7 +123,7 @@ public sealed class HuntPage : FullPage
         var given = Cards.SkipHunt(hunt);
         if (given.Count == 0) return;
         int c = hunt.Chapter(Config);
-        Over(RewardPopup.Given(L.Text("hunt.skip"), L.Text("chapter." + Config.chapters[c].id), given, Cards, Config));
+        Over(RewardPopup.Given(L.Text("hunt.skip"), L.Text("chapter." + Config.chapters[c].id), given, Cards, Config, _uiSystem));
     }
 
     static Label Text(string text, string cls)

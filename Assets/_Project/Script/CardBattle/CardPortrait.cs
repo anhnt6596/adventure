@@ -18,20 +18,24 @@ public static class CardPortrait
     const float Fov = 30f;
     // What a picture of any figure takes in, from its feet: the tallest hat and the widest arms, its body in the middle.
     static readonly Bounds FigureFrame = new Bounds(new Vector3(0f, .57f, 0f), new Vector3(1.1f, 1.5f, 1.1f));
-    // What the view of a live one takes in, in the battle's units, each at its standard scale (ModelScales). They stand low
-    // in it. An admiral, with his staff or parasol, has a bigger one.
-    static readonly Bounds LifeFrame = new Bounds(new Vector3(0f, .54f, 0f), new Vector3(.9f, 1.16f, .9f)), AdmiralFrame = new Bounds(LifeFrame.center * .95f, LifeFrame.size * .95f);
-    const float ShownRod = .5f;                               // the fisher's rod, cut short to stay in the frame
+    // What the view of a live one takes in, in the battle's units, each at its standard scale (ModelScales): the biggest
+    // troop (the barrel dog) fills it. An admiral, with his staff or parasol, has a bigger one.
+    static readonly Bounds LifeFrame = new Bounds(new Vector3(0f, .3f, 0f), new Vector3(.5f, .7f, .5f)),
+        AdmiralFrame = new Bounds(new Vector3(0f, .513f, 0f), new Vector3(.855f, 1.102f, .855f));
+    const float ShownRod = .5f, LiveRod = .42f;               // the fisher's rod, cut short to stay in the picture, and in the live view
     const float FisherYaw = 235f;                             // more from the side: his rod reaches ahead of him
     static readonly Vector3 Studio = new Vector3(0f, -500f, 0f);   // out of sight of the battle camera
     static readonly Dictionary<string, Texture2D> Shots = new Dictionary<string, Texture2D>();
 
     // Each picture is named by the id of what it shows. A card's drawn art comes first, then its picture exported from the
     // gallery (Export portraits), then one shot at run time.
-    const string ArtFolder = "CardArt";
+    const string ArtFolder = "CardArt", CharacterArtFolder = "SpeakerArt";
     public const string CardFolder = "CardPortraits", FigureFolder = "FigurePortraits";
 
     public static Texture2D Art(string cardId) => Baked(ArtFolder, cardId);
+    // The drawn art of who has no card: a story character by its speaker id, one of the cats by its figure. Null when not drawn yet.
+    public static Texture2D CharacterArt(string id) => Baked(CharacterArtFolder, id);
+    public static Texture2D Art(TroopFigure figure) => CharacterArt(figure.ToString());
     public static bool HasIllustration(CardDef card) => card != null && Art(card.id) != null;
 
     public static Texture2D For(CardDef card)
@@ -91,7 +95,7 @@ public static class CardPortrait
         if (card.kind == CardKind.Fishing)
         {
             yaw = FisherYaw;
-            Fisher(parent, ModelScales.Of("Fisher"));
+            Fisher(parent, ModelScales.Of("Fisher"), LiveRod);
             bounds = Framed(parent, LifeFrame);
             return true;
         }
@@ -219,7 +223,7 @@ public static class CardPortrait
         return null;
     }
 
-    static void Fisher(Transform parent, float height) => Dog.SeatFisher(Dog.Fisher(parent, height), ShownRod);
+    static void Fisher(Transform parent, float height, float rod = ShownRod) => Dog.SeatFisher(Dog.Fisher(parent, height), rod);
 
     static Setup Figure(TroopFigure kind) =>
         new Setup(s => { BlockFigure.Create(kind, s, Height).Settle(); return Framed(s, FigureFrame); }, FigureYaw, FigureRise);

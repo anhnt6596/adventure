@@ -27,10 +27,6 @@ MonoBehaviour:
     m_Key: speaker.navigator
     m_Metadata:
       m_Items: []
-  - m_Id: 1189976899584
-    m_Key: speaker.gunner
-    m_Metadata:
-      m_Items: []
   - m_Id: 1449558016
     m_Key: speaker.elder
     m_Metadata:
@@ -339,10 +335,6 @@ MonoBehaviour:
     m_Key: intro.home.frost
     m_Metadata:
       m_Items: []
-  - m_Id: 33189668487168
-    m_Key: intro.deploy
-    m_Metadata:
-      m_Items: []
   - m_Id: 1453752349
     m_Key: guide.deploy
     m_Metadata:
@@ -415,6 +407,18 @@ MonoBehaviour:
     m_Key: guide.unlock.back
     m_Metadata:
       m_Items: []
+  - m_Id: 3744811896049664
+    m_Key: guide.train.leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3744811954769920
+    m_Key: guide.train.menu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3744811954769921
+    m_Key: guide.train.level
+    m_Metadata:
+      m_Items: []
   - m_Id: 1763442194157570
     m_Key: guide.outfit.leave
     m_Metadata:
@@ -445,6 +449,38 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1763442194157577
     m_Key: guide.outfit.back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3749081353588736
+    m_Key: guide.quests.leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3749081395531776
+    m_Key: guide.quests.menu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3749081395531777
+    m_Key: guide.quests.tab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3749081395531778
+    m_Key: guide.quests.claim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3754270760407040
+    m_Key: guide.gemChest.shop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3754270793961472
+    m_Key: guide.gemChest.open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3755806353821696
+    m_Key: gemChest.lucky
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3755806399959040
+    m_Key: gemChest.told
     m_Metadata:
       m_Items: []
   - m_Id: 1802602846191617
@@ -515,10 +551,6 @@ MonoBehaviour:
     m_Key: cards.maxGear
     m_Metadata:
       m_Items: []
-  - m_Id: 1453752382
-    m_Key: cards.unlockGear
-    m_Metadata:
-      m_Items: []
   - m_Id: 1453752383
     m_Key: cards.equip
     m_Metadata:
@@ -535,12 +567,8 @@ MonoBehaviour:
     m_Key: cards.damage
     m_Metadata:
       m_Items: []
-  - m_Id: 1576748534763520
-    m_Key: cards.damagePhysical
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1576748547346432
-    m_Key: cards.damageMagic
+  - m_Id: 3758650528141312
+    m_Key: cards.power
     m_Metadata:
       m_Items: []
   - m_Id: 1453752388
@@ -1647,18 +1675,6 @@ MonoBehaviour:
     m_Key: cards.attackSpeed
     m_Metadata:
       m_Items: []
-  - m_Id: 366707279822853
-    m_Key: cards.reach0
-    m_Metadata:
-      m_Items: []
-  - m_Id: 366707279822854
-    m_Key: cards.reach1
-    m_Metadata:
-      m_Items: []
-  - m_Id: 366707279822855
-    m_Key: cards.reach2
-    m_Metadata:
-      m_Items: []
   - m_Id: 1457946740
     m_Key: cards.armor
     m_Metadata:
@@ -1669,6 +1685,26 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1576748547346434
     m_Key: cards.mana
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3768788907495424
+    m_Key: cards.told.attackSpeed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3768788957827072
+    m_Key: cards.told.range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3768788957827073
+    m_Key: cards.told.armor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3768788957827074
+    m_Key: cards.told.magicResist
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3768788957827075
+    m_Key: cards.told.mana
     m_Metadata:
       m_Items: []
   - m_Id: 1457946742
@@ -2119,8 +2155,68 @@ MonoBehaviour:
     m_Key: fish4.green.1
     m_Metadata:
       m_Items: []
-  - m_Id: 2103750154420224
-    m_Key: cards.passiveAt
+  - m_Id: 3773434233393152
+    m_Key: cards.trait
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3773434275336192
+    m_Key: cards.skill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094080
+    m_Key: skill.troop.heavyBlow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094081
+    m_Key: skill.troop.bounce
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094082
+    m_Key: skill.troop.bounce.better
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094083
+    m_Key: skill.troop.pierceShot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094084
+    m_Key: skill.troop.meal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094085
+    m_Key: skill.troop.meal.better
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094086
+    m_Key: skill.troop.feast
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094087
+    m_Key: skill.troop.feast.better
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094088
+    m_Key: skill.troop.growth
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094089
+    m_Key: skill.troop.growth.better
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094090
+    m_Key: skill.troop.whirl
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094091
+    m_Key: skill.troop.rift
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094092
+    m_Key: skill.troop.stomp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513586094093
+    m_Key: skill.troop.fireBomb
     m_Metadata:
       m_Items: []
   - m_Id: 2103750183780352
@@ -2173,6 +2269,50 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 2113284184899584
     m_Key: passive.poison
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2103750154420224
+    m_Key: cards.passiveAt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3771513539956736
+    m_Key: cards.skillAt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1453752382
+    m_Key: cards.unlockGear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 366707279822853
+    m_Key: cards.reach0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 366707279822854
+    m_Key: cards.reach1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 366707279822855
+    m_Key: cards.reach2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3758650574278656
+    m_Key: cards.perSecond
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748534763520
+    m_Key: cards.damagePhysical
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1576748547346432
+    m_Key: cards.damageMagic
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3754270793961473
+    m_Key: gemChest.power
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3754270793961474
+    m_Key: gemChest.all
     m_Metadata:
       m_Items: []
   - m_Id: 1768836350119939

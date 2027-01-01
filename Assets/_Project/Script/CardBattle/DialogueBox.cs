@@ -15,18 +15,16 @@ public readonly struct Speaker
     public Speaker(Texture2D face, string nameKey, bool right = false, bool card = false) =>
         (Face, NameKey, Right, Drawn) = (face, nameKey, right, card);
 
-    static Texture2D Illustration(string id) => AssetService.Get<Texture2D>("SpeakerArt/" + id);
-
     // Story characters use their speaker key. A card uses the same illustration in the deck and in a conversation.
     public static Speaker Character(string id, bool right = false)
     {
-        var face = Illustration(id);
+        var face = CardPortrait.CharacterArt(id);
         return face != null ? new Speaker(face, "speaker." + id.ToLowerInvariant(), right, card: true) : Card(id, right);
     }
 
     public static Speaker Navigator => Character("navigator");
     public static Speaker Helmsman => Character("helmsman", right: true);
-    public static Speaker Gunner => Enemy(TroopFigure.RecklessCat, "speaker.gunner");
+    public static Speaker Reckless => Enemy(TroopFigure.RecklessCat, "speaker.recklesscat");
 
     // The same one on the other side of the bubble.
     public Speaker On(bool right) => new Speaker(Face, NameKey, right, Drawn);
@@ -39,7 +37,7 @@ public readonly struct Speaker
 
     static Speaker Enemy(TroopFigure figure, string nameKey)
     {
-        var face = Illustration(figure.ToString());
+        var face = CardPortrait.Art(figure);
         return new Speaker(face ?? CardPortrait.Of(figure), nameKey, right: true, card: face != null);
     }
 

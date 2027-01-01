@@ -141,7 +141,7 @@ public partial class CardBattleHUD : MonoBehaviour
             _match.BeginIntro();
             return;
         }
-        await OpeningSequence.Run(_screen, _camera, cards, _settings, _config.intro.island, token);
+        await OpeningSequence.Run(_screen, _camera, cards, _settings, _config.intro, token);
         token.ThrowIfCancellationRequested();
         var curtain = new VisualElement();
         curtain.StretchToParentSize();
@@ -641,7 +641,7 @@ public partial class CardBattleHUD : MonoBehaviour
 
     // A finger on the row either takes a troop or moves the row, and which is known once it has moved. Setting off upward, within
     // LiftAngle of straight up, it takes the card it came down on and the row stays put; any other way it moves the row,
-    // until it goes out over the row's top: then it takes along the card it was last on. Not moved at all, it is a tap.
+    // until it goes out over the row's top: then it takes along the card it was last on. Let go on the same card, the row where it was, it is a tap.
     const float LiftAngle = 60f;
     void WireRow()
     {
@@ -680,8 +680,12 @@ public partial class CardBattleHUD : MonoBehaviour
         _row.RegisterCallback<PointerUpEvent>(e =>
         {
             if (e.pointerId != _rowPointer) return;
+            // Let go on the card it came down on, with the row not moved, it is a tap, however much the finger slipped on it.
+            int pressed = RowSlotAt(_pressAt);
+            bool tapped = !_swipe.IsDragging && pressed >= 0 && pressed == RowSlotAt(e.position)
+                && (_dragging ? _match.State == MatchState.Forming : _pressSlot >= 0);
             if (_dragging) _match.EndDrag();
-            else if (!_rowMoves && !_swipe.IsDragging && _pressSlot >= 0) _match.Select(_pressSlot);
+            if (tapped) _match.Select(pressed);
             LeaveRow();
         }, TrickleDown.TrickleDown);
         _row.RegisterCallback<PointerCancelEvent>(e => { if (e.pointerId == _rowPointer) DropRow(); });

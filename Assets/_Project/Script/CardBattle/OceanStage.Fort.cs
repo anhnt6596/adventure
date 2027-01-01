@@ -38,7 +38,7 @@ public sealed partial class OceanStage
     // Answers the floor of the sea round the island, in the stage's frame.
     DepthSea.Bed BuildFort(string island)
     {
-        _isle = Pivot(transform, new Vector3(Afar.x, 0f, Afar.y), new Vector3(0f, -90f, 0f));
+        _isle = Pivot(transform, new Vector3(Afar.x, 0f, Afar.y), new Vector3(0f, Turned, 0f));
         var bed = BuildIsland(island);
 
         var battery = Pivot(_isle, GunAt, new Vector3(0f, -Bearing, 0f));

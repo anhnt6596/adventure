@@ -165,7 +165,7 @@
 
 .detail__progress {
     width: 340px;
-    margin-left: 64px;
+    margin-left: 8px;
     height: 56px;
     flex-shrink: 0;
     margin-top: 16px;
@@ -176,6 +176,7 @@
     height: 100%;
     border-radius: 0 14px 14px 0;
 }
+.detail__bar > .shard-bar__mask { border-radius: 0 10px 10px 0; }
 
 .detail__mini-card {
     position: absolute;
@@ -190,25 +191,12 @@
 /* to the levels that give its shards */
 .detail__more {
     position: absolute;
-    left: 356px;
-    top: 0;
-    width: 56px;
-    height: 56px;
-    margin: 0;
-    padding: 0;
-    border-width: 4px;
-    border-color: #1b1b2a;
-    border-radius: 14px;
-    background-color: #3fc94a;
-    color: white;
-    font-size: 40px;
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
+    right: -58px;   /* over the bar's end, as the cards are over its beginning */
+    top: -8px;
 }
-.detail__more:active { scale: 0.94; }
 
 .detail__bar .shard-bar__text {
-    font-size: 28px;
+    font-size: var(--text-large);
 }
 
 /* where UNLOCK or RANK UP comes: kept free, so that the stars and the bar stay where they are */
@@ -234,7 +222,7 @@
     border-color: rgb(27, 27, 42);
     border-radius: 20px 20px 0 0;
     border-color: #643822;
-    font-size: 30px;
+    font-size: var(--text-large);
     -unity-text-align: middle-center;
     color: rgb(90, 58, 18);
 }
@@ -246,25 +234,8 @@
     color: rgb(54, 34, 14);
 }
 
-.detail__arrow {
-    position: absolute;
-    top: 50%;
-    margin-top: -60px;
-    width: 104px;
-    height: 120px;
-}
-
 .detail__arrow--previous { left: 30px; }
 .detail__arrow--next { right: 30px; }
-
-.detail__chevron {
-    width: 76px;
-    height: 76px;
-    background-image: url("../Icons/step.svg");
-    -unity-background-scale-mode: scale-to-fit;
-}
-
-.detail__arrow--previous .detail__chevron { scale: -1 1; }
 
 .detail__pane {
     position: absolute;
@@ -305,8 +276,8 @@
 
 .detail__face {
     flex-shrink: 0;
-    width: 168px;
-    height: 168px;
+    width: 184px;
+    height: 184px;
     margin-right: 22px;
     overflow: hidden;
     background-color: rgb(236, 217, 176);
@@ -315,12 +286,16 @@
 }
 
 .detail__who {
+    height: 184px;   /* the face's: the level and three lines; what is longer is cut short */
     flex-grow: 1;
     flex-shrink: 1;
     flex-basis: 0;
 }
 
 .detail__level-row {
+    height: 72px;   /* the number's own line; lower than that it would hang, not stand in the middle */
+    margin-bottom: -14px;
+    flex-shrink: 0;
     flex-direction: row;
     align-items: center;
 }
@@ -328,24 +303,28 @@
 .detail__level-key {
     margin: 0 14px 0 0;
     padding: 0;
-    font-size: 26px;
+    font-size: var(--text-large);
     color: rgb(154, 122, 72);
 }
 
 .detail__level {
+    top: -4px;   /* its foot on the line of the smaller word before it: half of what its capitals are taller, 0.72 x (54 - 42) / 2 */
     margin: 0;
+    transform-origin: center;
     padding: 0;
-    font-size: 46px;
+    font-size: var(--text-big);
+    transition: color 0.2s;
     color: rgb(54, 34, 14);
 }
 
 .detail__info {
-    margin: 0;
+    margin: -6px 0 -36px 0;   /* three lines: Unity counts each at its full height before it cuts, more than they take */
+    flex-grow: 1;
     padding: 0;
 }
 
 .detail__info, .detail__effect, .detail__skill-text {
-    font-size: 30px;
+    font-size: var(--text-medium);
     color: rgb(46, 36, 22);
 }
 
@@ -362,12 +341,13 @@
     padding: 12px 24px 8px 24px;
 }
 
-.detail__skill--later { opacity: 0.5; }
+.detail__skill-head { flex-direction: row; align-items: center; height: 36px; }
+.detail__skill-mana { width: 34px; height: 34px; margin: 0 4px 0 auto; flex-shrink: 0; }
 
 .detail__skill-title {
     margin: 0;
     padding: 0;
-    font-size: 26px;
+    font-size: var(--text-small);
     color: rgb(154, 122, 72);
 }
 
@@ -402,21 +382,57 @@
     border-radius: 14px;
 }
 
-.detail__stat--later { opacity: 0.5; }
+/* the numbers with an icon: one frame, two to a line */
+.detail__numbers {
+    margin-bottom: 12px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    background-color: rgb(255, 241, 208);
+    border-width: 4px;
+    border-color: rgb(216, 194, 150);
+    border-radius: 14px;
+}
+
+.detail__number {
+    width: 50%;
+    height: 78px;
+    padding: 0 48px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* the gap between the two columns, wide enough that a number is not read with the icon after it */
+.detail__number--left { padding-right: 40px; }
+.detail__number--right { padding-left: 40px; }
+
+.detail__number-icon { width: 58px; height: 58px; margin-right: 14px; flex-shrink: 0; }
+
+.detail__number-value {
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-right;
+    transform-origin: center;
+    font-size: var(--text-large);
+    transition: color 0.2s;
+    color: rgb(46, 36, 22);
+}
 
 .detail__stat-name {
     flex-grow: 1;
     margin: 0;
     padding: 0;
-    font-size: 30px;
+    font-size: var(--text-medium);
     -unity-font-style: bold;
     color: rgb(46, 36, 22);
 }
 
 .detail__stat-value {
     margin: 0;
+    transform-origin: center;
     padding: 0;
-    font-size: 30px;
+    font-size: var(--text-medium);
+    transition: color 0.2s;
     color: rgb(46, 36, 22);
 }
 
@@ -436,48 +452,6 @@
 .detail__actions--two .btn.detail__choose { width: 244px; }
 
 /* the bubble over a button that does nothing (placed there in code): why, fading out by itself */
-.detail__bubble {
-    position: absolute;
-    max-width: 700px;
-    padding: 12px 24px 8px 24px;
-    translate: -50% 12px;
-    background-color: rgb(255, 255, 255);
-    border-width: 6px;
-    border-color: rgb(27, 27, 42);
-    border-radius: 20px;
-    opacity: 0;
-    transition-property: opacity, translate;
-    transition-duration: 0.15s, 0.15s;
-}
-
-.detail__bubble--shown {
-    opacity: 1;
-    translate: -50% 0;
-}
-
-.detail__bubble-text {
-    margin: 0;
-    padding: 0;
-    font-size: 30px;
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
-    color: rgb(46, 36, 22);
-}
-
-.detail__bubble-tail {
-    position: absolute;
-    left: 50%;
-    bottom: -18px;
-    width: 24px;
-    height: 24px;
-    translate: -50% 0;
-    rotate: 45deg;
-    background-color: rgb(255, 255, 255);
-    border-right-width: 6px;
-    border-bottom-width: 6px;
-    border-color: rgb(27, 27, 42);
-}
-
 /* the gear tab: the slots toward the next color, two by two, as large as the panel takes */
 .detail__slots {
     flex-direction: row;
@@ -501,7 +475,7 @@
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
-    font-size: 36px;
+    font-size: var(--text-medium);
     color: #643822;
 }
 
@@ -528,7 +502,7 @@
 .gear-slot__action {
     margin: 0;
     padding: 0;
-    font-size: 34px;
+    font-size: var(--text-medium);
     color: rgb(236, 230, 214);
 }
 
@@ -538,7 +512,7 @@
     border-radius: 20px;
     background-color: #ffebbf;
     -unity-font-style: bold;
-    font-size: 30px;
+    font-size: var(--text-medium);
     -unity-text-align: middle-center;
     color: rgb(106, 83, 48);
 }
@@ -553,9 +527,10 @@
     border-width: 4px;
     border-color: rgb(27, 27, 42);
     border-radius: 14px;
-    font-size: 26px;
+    font-size: var(--text-small);
     -unity-text-align: middle-center;
     color: rgb(46, 36, 22);
 }
 
-.detail__turning { position: absolute; top: -182px; left: 85px; width: 790px; height: 700px; }
+/* its middle 168px under the model's place; a good deal larger than what stands in it (ModelView.Room) */
+.detail__turning { position: absolute; top: -272px; left: 0; width: 960px; height: 880px; }

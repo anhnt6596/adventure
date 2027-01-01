@@ -3,7 +3,7 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// The balloon's gems: each ad watched to the end pays some, so many times a day. It stays open for the next one.
+// Gems for ads, from the gems' plus: each ad watched to the end pays some, so many times a day. It stays open for the next one.
 public sealed class FreeGemsPopup : VisualElement
 {
     readonly CardCollection _cards;

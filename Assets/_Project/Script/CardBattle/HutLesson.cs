@@ -40,8 +40,7 @@ public static class HutLesson
                 Vector2 goal = stage.OnScreen(top + Vector3.up * 0.9f);
                 if (match.Dragging)
                 {
-                    stage.Clear();
-                    stage.PointAt(goal + Vector2.down * GuideArrow.Bob);
+                    stage.Clear(goal + Vector2.down * GuideArrow.Bob);
                 }
                 else
                 {

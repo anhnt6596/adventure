@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 public partial class HomeView
 {
-    StagePopup _stage;   // opened from the lobby, with no map under it
+    StagePopup _stage;   // opened with no map under it
     VisualElement _lobbyNav, _quickRing, _ringBone;
     IVisualElementScheduledItem _ringAnimation;
 
@@ -34,7 +34,7 @@ public partial class HomeView
         var map = _root.Q<Button>("open-map");
         Kit.Dress(map, Kit.Role.Blue, Kit.Size.Icon);
         Kit.Dress(_battleButton, Kit.Role.Green, Kit.Size.Large);
-        map.clicked += () => OpenMap();
+        map.clicked += OpenMap;
 
         // Keep the original Button instances (and their guide targets) while replacing the theme.
         foreach (var cls in new[] { "island-tag", "ring-item" })
@@ -58,7 +58,6 @@ public partial class HomeView
         if (!_dogIsland) return;
         _dogIsland.Hang(DogIsland.Building.Wheel, _wheelTag);
         _dogIsland.Hang(DogIsland.Building.Chests, _shopTag);
-        _dogIsland.Hang(DogIsland.Building.Balloon, _adGems, point: 7.6f);   // the middle of the balloon
         _dogIsland.Hang(DogIsland.Building.Lighthouse, _dailyTag);
         _dogIsland.Hang(DogIsland.Building.Lookout, _huntTag);
         RaiseFisher();
@@ -70,7 +69,6 @@ public partial class HomeView
                 case DogIsland.Building.Wheel: OpenWheel(); break;
                 case DogIsland.Building.Chests: OpenShop(); break;
                 case DogIsland.Building.Ship: OpenMap(); break;
-                case DogIsland.Building.Balloon: OpenFreeGems(); break;
                 case DogIsland.Building.Lighthouse: OpenDaily(); break;
                 case DogIsland.Building.Fishing: TapBucket(); break;
                 case DogIsland.Building.Market: OpenCoins(); break;
@@ -112,7 +110,7 @@ public partial class HomeView
     void OpenBag()
     {
         CloseLobbyMenu();
-        if (_cards != null && FrontPage is not BagPage) _ui.Show<BagPage>().Bind(_cards, _config, OpenCoins, OpenMap);
+        if (_cards != null && FrontPage is not BagPage) _ui.Show<BagPage>().Bind(_cards, _config, OpenCoins, OpenStage);
     }
 
     void OpenDaily()
@@ -142,12 +140,9 @@ public partial class HomeView
         });
     }
 
-    // Shut, it shows its card.
     void OpenWheel()
     {
-        if (_cards == null) return;
-        if (_cards.WheelOpen) _ui.Show<LuckyWheel>().Bind(_cards, _config);
-        else if (_cards.WheelCard is CardDef card) _ui.Show<CardPopup>().Bind(card, _cards, _config, new List<CardDef> { card });
+        if (_cards != null && _cards.WheelOpen) _ui.Show<LuckyWheel>().Bind(_cards, _config);
     }
 
     void OpenGoals<T>() where T : GoalsPage
@@ -157,7 +152,6 @@ public partial class HomeView
         if (FrontPage is not T) _ui.Show<T>().Bind(_cards, _config);
     }
 
-    void OpenFreeGems() => _pages?.OpenFreeGems();
 
     // A popup or a page has come over the lobby, or gone.
     void MakeWay()
@@ -179,7 +173,22 @@ public partial class HomeView
         if (level < 0) return;
         if (_tutorial != null && _tutorial.panel != null) { StartMatch(level); return; }
         ClosePages();
-        Open(_stage = new StagePopup(_cards, _config, _ui, level, null, StartMatch, OpenEnergy));
+        ShowStage(level);
+    }
+
+    // A level's popup over what is in front, which is there again when it closes: for one who came for what the level gives. wanted: that item or
+    // card, marked among its rewards. The button to fight is pointed at unless the level can be skipped.
+    internal void OpenStage(int level, string wanted)
+    {
+        if (_cards == null || !_cards.LevelOpen(level)) return;
+        CloseLobbyMenu();
+        ShowStage(level, wanted, urge: !_cards.Skippable(level));
+    }
+
+    void ShowStage(int level, string wanted = null, bool urge = false)
+    {
+        _stage?.RemoveFromHierarchy();
+        Open(_stage = new StagePopup(_cards, _config, _ui, level, wanted, StartMatch, OpenEnergy, urge));
     }
 
     void StartMatch(int level)
@@ -189,16 +198,13 @@ public partial class HomeView
         _battle?.Invoke(level);
     }
 
-    // The stage map; with a level, turned to it and its popup open, the button to fight pointed at unless it can be skipped. wanted: the item or card the player goes there for.
-    internal void OpenMap(int level = -1, string wanted = null)
+    internal void OpenMap()
     {
         if (_cards == null) return;
         CloseLobbyMenu();
         _stage?.RemoveFromHierarchy();
         _stage = null;
-        var map = _ui.Show<StageMap>();
-        map.Bind(_cards, _config, StartMatch, OpenEnergy);
-        if (level >= 0 && level < _config.levels.Length && _cards.LevelOpen(level)) map.PickToFight(level, wanted, urge: !_cards.Skippable(level));
+        _ui.Show<StageMap>().Bind(_cards, _config, StartMatch, OpenEnergy);
     }
 
     // Truy Quét, once a chapter has been finished: a ring opens with its chapter.
@@ -284,7 +290,6 @@ public partial class HomeView
         Caption("stored-chests-label", "lobby.stored");
         Caption("lucky-wheel-label", "lobby.spin");
         Caption("hunt-label", "hunt.title");
-        _root.Q<Label>("ad-gems-label").text = $"+{_config.adGems}";
         int next = _cards.NextLevel;
         _root.Q<Label>("stage-title").text = next < 0 ? "-" : _config.LevelCode(next);
         _battleButton.SetEnabled(next >= 0);

@@ -16,11 +16,11 @@ public static class OpeningSequence
     public const string Id = "opening";
     const float FadeTime = .6f;
     const int ZoomTime = 300;      // ms, as the popups' own zoom
-    const float CardGap = 25f, TailTip = 21f;
+    const float Swipe = 60f;       // panel pixels from which a touch is a swipe and no tap
     public static readonly string[] Starters = { "Chief", "Bang", "Frost" };   // the admirals to choose from, by name
 
     public static async UniTask Run(VisualElement root, BattleCamera rig, CardCollection cards, SettingsService settings,
-        string island, CancellationToken token)
+        LevelDef first, CancellationToken token)
     {
         var camera = rig.View;
         var overlay = new VisualElement();
@@ -32,13 +32,12 @@ public static class OpeningSequence
         token.ThrowIfCancellationRequested();
         var stage = Object.Instantiate(AssetService.Get<GameObject>("Stages/OceanStage")).GetComponent<OceanStage>();
         bool wasEnabled = rig.enabled;
-        var (fov, near, far, cull) = (camera.fieldOfView, camera.nearClipPlane, camera.farClipPlane, camera.layerCullDistances);
+        var (fov, far, cull) = (camera.fieldOfView, camera.farClipPlane, camera.layerCullDistances);
         var original = new Pose(camera.transform.position, camera.transform.rotation);
         rig.enabled = false;
         try
         {
-            camera.nearClipPlane = 0.05f;
-            stage.Open(camera, Starters, island);
+            stage.Open(camera, Starters, first);
             await Reveal(overlay, stage, token);
             if (!settings.LanguageChosen)
             {
@@ -76,7 +75,7 @@ public static class OpeningSequence
             }
             if (camera != null)
             {
-                (camera.fieldOfView, camera.nearClipPlane, camera.farClipPlane, camera.layerCullDistances) = (fov, near, far, cull);
+                (camera.fieldOfView, camera.farClipPlane, camera.layerCullDistances) = (fov, far, cull);
                 camera.transform.SetPositionAndRotation(original.position, original.rotation);
             }
             if (rig != null) rig.enabled = wasEnabled;
@@ -96,7 +95,7 @@ public static class OpeningSequence
     static async UniTask UnderFire(OceanStage stage, DialogueBox box, CancellationToken token)
     {
         Speaker navigator = Speaker.Navigator, helmsman = Speaker.Helmsman;
-        var gunner = Speaker.Gunner;
+        var gunner = Speaker.Reckless;
 
         await stage.Later(1f, token);   // a breath of open sea before anyone speaks
         await box.Say(navigator, "opening.weather", token);
@@ -173,8 +172,9 @@ public static class OpeningSequence
     static async UniTask ChooseAdmiral(VisualElement root, OceanStage stage, DialogueBox box, CardCollection cards, CancellationToken token)
     {
         stage.Act(OceanStage.Mood.Salute);
+        stage.LowerBow();
         BringSoon(stage, token).Forget();
-        await stage.Travel(OceanStage.Choice, .9f, token);
+        await stage.Travel(OceanStage.Choice, 1.2f, token);
         int chosen = await Pick(root, stage, token);
         string id = AdmiralFigure.CardOf(Starters[chosen]);
         cards.ChooseFirstAdmiral(id);
@@ -187,11 +187,12 @@ public static class OpeningSequence
 
     static async UniTaskVoid BringSoon(OceanStage stage, CancellationToken token)
     {
-        await stage.Later(.6f, token);
+        await stage.Later(1.2f, token);   // the bow has just come down
         stage.BringAdmirals();
     }
 
-    // The three to turn between, by arrow or by tapping one; Choose, then Confirm or Change.
+    // The three to turn between, by arrow, by a swipe or by tapping one; Choose, then Confirm or Change. Turning on after
+    // Choose takes the choice back too. Every button has its own place, kept while it is away.
     static async UniTask<int> Pick(VisualElement root, OceanStage stage, CancellationToken token)
     {
         var screen = new VisualElement();
@@ -204,12 +205,7 @@ public static class OpeningSequence
 
         var card = new VisualElement { pickingMode = PickingMode.Ignore };
         card.AddToClassList("opening-card");
-        card.AddToClassList("opening-card--away");
-        card.RegisterCallback<GeometryChangedEvent>(e =>
-            card.style.transformOrigin = new TransformOrigin(e.newRect.width / 2f, e.newRect.height + TailTip));
-        var tail = new VisualElement { pickingMode = PickingMode.Ignore };
-        tail.AddToClassList("opening-card__tail");
-        card.Add(tail);
+        Bubble.Frame(card);
         var name = new Label { pickingMode = PickingMode.Ignore };
         name.AddToClassList("opening-card__name");
         card.Add(name);
@@ -223,26 +219,39 @@ public static class OpeningSequence
         row.AddToClassList("opening-buttons");
         screen.Add(row);
         bool sure = false, done = false;
-        Button back = null, change = null, choose = null, on = null;
+        Button change = null, choose = null;
         // An arrow brings round the one on its own side; the next in order stands on the left.
-        back = ActionButton(row, "‹", () => Turn(1), "opening-button", "opening-button--turn");
-        change = ActionButton(row, L.Text("opening.change"), () => { sure = false; Show(); }, "opening-button");
-        choose = ActionButton(row, "", () =>
+        var back = Kit.SideArrow(-1, () => Turn(1));
+        back.AddToClassList("opening-arrow--previous");
+        screen.Add(back);
+        var on = Kit.SideArrow(1, () => Turn(-1));
+        on.AddToClassList("opening-arrow--next");
+        screen.Add(on);
+        change = Kit.Button(L.Text("opening.change"), Kit.Role.Blue, Kit.Size.HalfAction, () => { sure = false; Show(); });
+        change.AddToClassList("opening-change");
+        row.Add(change);
+        choose = Kit.Button("", Kit.Role.Green, Kit.Size.HalfAction, () =>
         {
-            if (!stage.Settled) return;
             if (sure) done = true;
             sure = true;
             Show();
-        }, "opening-button", "opening-button--main");
-        on = ActionButton(row, "›", () => Turn(-1), "opening-button", "opening-button--turn");
-        screen.RegisterCallback<ClickEvent>(click =>
+        });
+        row.Add(choose);
+        // A swipe drags the ring along: the one on the side it comes from steps forward.
+        Vector2? pressed = null;
+        screen.RegisterCallback<PointerDownEvent>(e => pressed = e.target == screen ? (Vector2)e.position : null);
+        screen.RegisterCallback<PointerUpEvent>(e =>
         {
-            if (click.target == screen) Turn(stage.StepsTo(screen, screen.WorldToLocal(click.position)));
+            if (pressed is not Vector2 from) return;
+            pressed = null;
+            float along = e.position.x - from.x;
+            Turn(Mathf.Abs(along) > Swipe ? along > 0f ? 1 : -1 : stage.StepsTo(screen, screen.WorldToLocal(e.position)));
         });
 
         void Turn(int steps)
         {
-            if (steps == 0 || sure) return;
+            if (steps == 0) return;
+            sure = false;
             stage.Turn(steps);
             Show();
         }
@@ -253,23 +262,14 @@ public static class OpeningSequence
             name.text = L.Text(key + ".name");
             hint.text = L.Text(key + ".hint");
             choose.text = L.Text(sure ? "opening.confirm" : "opening.choose");
-            choose.EnableInClassList("opening-button--sure", sure);
-            change.style.display = sure ? DisplayStyle.Flex : DisplayStyle.None;
-            back.style.display = on.style.display = sure ? DisplayStyle.None : DisplayStyle.Flex;
+            change.style.visibility = sure ? Visibility.Visible : Visibility.Hidden;
         }
 
         Show();
+        ZoomIn(card);
         try
         {
-            while (!done)
-            {
-                // The card floats over the head of the one in front.
-                await UniTask.Yield(PlayerLoopTiming.PostLateUpdate, token);
-                var at = stage.OverFront(screen);
-                card.style.left = at.x;
-                card.style.top = at.y - CardGap;
-                card.EnableInClassList("opening-card--away", !stage.Settled);
-            }
+            await UniTask.WaitUntil(() => done, cancellationToken: token);
         }
         finally
         {

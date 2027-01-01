@@ -20,7 +20,7 @@ public partial class HomeView : UIView
     readonly Button _quests, _achievements;
     readonly Label _questsReady, _achievementsReady;
     readonly Label _playerLevel, _cardsNotice;
-    readonly Button _adGems, _wheelTag, _dailyTag, _shopTag, _huntTag, _cardsItem;
+    readonly Button _wheelTag, _dailyTag, _shopTag, _huntTag, _cardsItem;
     readonly Label _storedCount;
 
     CardCollection _cards;
@@ -40,8 +40,6 @@ public partial class HomeView : UIView
         _cardsNotice = root.Q<Label>("cards-notice");
         _playerXp = root.Q<VisualElement>("player-xp");
         _stored.clicked += OpenStored;
-        _adGems = root.Q<Button>("ad-gems");
-        _adGems.clicked += OpenFreeGems;
         _quests = root.Q<Button>("quests");
         _achievements = root.Q<Button>("achievements");
         _questsReady = root.Q<Label>("quests-ready");
@@ -66,8 +64,8 @@ public partial class HomeView : UIView
     static string _wantedAsked;
     // The map turns to the level just opened by itself. level: that one's popup too, its button to fight pointed at.
     internal static void RequestMapOnReturn(int level = -1) => (_mapAsked, _levelAsked) = (true, level);
-    // The map turned to a level, its popup open, for the item or card it gives.
-    internal static void RequestMapFor(int level, string wanted) => (_mapAsked, _levelAsked, _wantedAsked) = (true, level, wanted);
+    // A level's popup over the lobby, for the item or card it gives.
+    internal static void RequestStageFor(int level, string wanted) => (_levelAsked, _wantedAsked) = (level, wanted);
     // Back from a hunt's run: Truy Quét opens again.
     static bool _huntsAsked;
     internal static void RequestHuntsOnReturn() => _huntsAsked = true;
@@ -92,7 +90,7 @@ public partial class HomeView : UIView
         _pages = pages;
         _pages.Menu(OpenLobbyMenu);
         _pages.Base(_root, RestHeader);
-        if (_mapAsked && _wantedAsked != null) OpenMap(_levelAsked, _wantedAsked);
+        if (_wantedAsked != null) OpenStage(_levelAsked, _wantedAsked);
         else if (_mapAsked) OpenMap();
         if (_mapAsked && _wantedAsked == null && _levelAsked >= 0) 
         {
@@ -173,7 +171,6 @@ public partial class HomeView : UIView
     {
         static void Show(VisualElement tag, bool on) => tag.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
         Show(_wheelTag, _cards.WheelFreeLeft > 0);   // a turn for an ad does not count
-        Show(_adGems, _cards.AdGemsLeft > 0);
         Show(_dailyTag, _cards.LoginReady);
         Show(_huntTag, _cards.AnyHuntFree);
     }
@@ -203,10 +200,10 @@ public partial class HomeView : UIView
     bool _guideWaits;
 
     // Once the level-up popup is out of the way and no other guide is running: back from the intro, the guide to
-    // the free chest that gives the first new card, then the one into Level 1; after it, the one to unlocking a card, the one to its items, and the one to a card a player level gives.
+    // the free chest that gives the first new card, then the one into Level 1; after it, whichever lesson is due (HomeGuide.Lesson).
     void StartTutorial()
     {
-        _guideWaits = FrontPage is StageMap;   // until the player is done with the map
+        _guideWaits = FrontPage is StageMap or GoalsPage;   // until the player is done with the map, or with taking prizes
         if (_homecoming != null || _guideWaits) return;
         if (_tutorial != null && _tutorial.panel != null || _levelUp != null && _levelUp.panel != null) return;
         _tutorial = null;
@@ -221,10 +218,7 @@ public partial class HomeView : UIView
         if (_cards.FirstChestDue && free != null) _tutorial = new FirstChestTutorial(this, _cards, free.id);
         else if (_cards.LevelsWon == 0 && !_cards.TutorialDone(PlayLevelTutorial.Id))
             _tutorial = new PlayLevelTutorial(this, _cards);
-        else if (UnlockCardTutorial.Due(_cards, _config) is CardDef ready)
-            _tutorial = new UnlockCardTutorial(this, _cards, ready);
-        else if (OutfitCardTutorial.Due(_cards, _config) is CardDef bare)
-            _tutorial = new OutfitCardTutorial(this, _cards, bare);
+        else _tutorial = HomeGuide.Lesson(_cards, _config)?.begin(this);
         if (_tutorial != null) Front.Add(_tutorial);
     }
 
@@ -242,6 +236,9 @@ public partial class HomeView : UIView
     internal CardPopup OpenCard => FrontPage as CardPopup;
     internal VisualElement ShopTab => _shopTag;
     internal VisualElement CardsTab => _cardsItem;   // in the lobby's menu: shown only while that is open
+    internal bool OnQuestsPage => FrontPage is QuestsPage;
+    internal VisualElement QuestsTab => _quests;     // as CardsTab
+    internal VisualElement QuestClaim => FrontPage?.Root.Q(className: "gp-claim");
     internal VisualElement MenuButtonHere => _pages?.Header.Q(className: "menu-button");
     internal VisualElement BackButtonHere => FrontPage?.Root.Q(className: "corner-back");
     internal VisualElement PlayButton => _battleButton;
@@ -260,7 +257,7 @@ public partial class HomeView : UIView
     void ShowLevelUp()
     {
         if (_cards.PlayerLevel <= _cards.LevelShown || _levelUp != null && _levelUp.panel != null) return;
-        _levelUp = new LevelUpPopup(_cards);
+        _levelUp = new LevelUpPopup(_cards, _ui);
         Open(_levelUp);
     }
 

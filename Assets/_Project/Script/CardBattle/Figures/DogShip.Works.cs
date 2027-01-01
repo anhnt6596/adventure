@@ -3,8 +3,8 @@ using UnityEngine;
 
 // What moves of the ship as she lands and as she puts to sea, as Docs/ui-mockups/ship-tile.js moves it, its numbers the
 // mockup's: squares, and seconds of her own time. The sails roll up into their yards, the yards fold down along the
-// masts, the masts sink through the deck and the lids close over them; meanwhile the plank slides out under the deck, its
-// head, which stood across the bow as her front rail, drops onto the quay, and the anchors go down. Put to sea it all
+// masts, the masts sink through the deck and the lids close over them; meanwhile the plank runs out from under the deck, its
+// head, which stood across the bow as her front rail, falls onto the quay with a thump, and the anchors go down. Put to sea it all
 // plays back, but the plank is drawn in flat and its head folds up last.
 public partial class DogShip
 {
@@ -72,7 +72,7 @@ public partial class DogShip
     readonly List<Mesh> _bent = new List<Mesh>();   // made here, so destroyed here
     Transform _plank, _plankHead, _wheel, _rudder;
     Vector3 _plankRest;
-    bool _leaving, _headDown;
+    bool _leaving, _plankOut, _headDown;
 
     Vector3 PivotOf(Transform part) => _model.transform.InverseTransformPoint(part.position);
 
@@ -191,14 +191,17 @@ public partial class DogShip
         float own = Mathf.Lerp(AtSea, Ashore, _ready);
         float Over(float from, float seconds) => Span(own, from, from + seconds);
 
-        float kept = 1f - Over(_leaving ? 3.6f : 3.2f, 1f), stands = 1f - Over(_leaving ? 3f : 4.1f, 0.5f);
+        float plank = Mathf.Max(own, Mathf.Lerp(SlideFrom, AtRest, _bow));
+        float kept = _leaving ? 1f - Over(3.6f, 1f) : Kept(plank), stands = _leaving ? 1f - Over(3f, 0.5f) : Stands(plank);
         const float Out = 1.3175f;   // how far the plank is drawn in, and under the deck it goes a little lower
         _plank.localPosition = new Vector3(_plankRest.x, -0.05f * Mathf.Clamp01(kept * 5f - 1f), -5.5f + Out * kept) * Unit;
         _plankHead.localRotation = Quaternion.Euler(90f * stands, 0f, 0f);
-        bool down = stands < 0.02f;
-        if (down && !_headDown && _target > 0.5f && _ready < 1f && _root.gameObject.activeInHierarchy)
-            foreach (float x in new[] { -0.45f, -0.15f, 0.15f, 0.45f }) SpawnSmoke.At(_root.TransformPoint(new Vector3(x, Deck, Bow - RampLength)));
-        _headDown = down;
+        bool going = (_ready > 0f && _ready < 1f || _bow > 0f && _bow < 1f) && !_leaving && _root.gameObject.activeInHierarchy;
+        bool wasOut = _plankOut, wasDown = _headDown;
+        _plankOut = _leaving ? kept < 0.5f : plank >= SlideFrom + Slide;
+        _headDown = _leaving ? stands < 0.5f : plank >= FallFrom + Fall;
+        if (going && _plankOut && !wasOut) Knock(0.3f);
+        if (going && _headDown && !wasDown) Knock(1f);
 
         float steers = Mathf.Sin(t * 1.6f) * 0.5f * Mathf.Rad2Deg * (1f - Over(2f, 1f));
         _wheel.localRotation = Quaternion.Euler(0f, 0f, steers);
@@ -213,6 +216,44 @@ public partial class DogShip
         if (sink < 1f) Lower(roll, fold, sink);
         foreach (var anchor in _anchors) Drop(anchor, Over(3f, 0.7f));
     }
+
+    // The plank runs out gathering speed and is stopped dead at its end; a beat, its head tips over, falls faster and faster, strikes, and
+    // hops twice, lower each time. In her own time.
+    const float SlideFrom = 3.2f, Slide = 0.5f, FallFrom = 3.95f, Fall = 0.4f, Hop1 = 0.22f, Hop2 = 0.13f, AtRest = FallFrom + Fall + Hop1 + Hop2;
+
+    static float Kept(float own)
+    {
+        float k = Mathf.Clamp01((own - SlideFrom) / Slide);
+        return 1f - k * k;
+    }
+
+    static float Stands(float own)
+    {
+        float k = Mathf.Clamp01((own - FallFrom) / Fall), since = own - FallFrom - Fall;
+        static float Hop(float t, float time, float high) => t <= 0f || t >= time ? 0f : 4f * high * (t / time) * (1f - t / time);
+        return 1f - k * k + Hop(since, Hop1, 0.1f) + Hop(since - Hop1, Hop2, 0.03f);
+    }
+
+    // The plank has struck something: 1 for its head coming down, less for the stop at the end of its run. Whoever has the camera
+    // or rocks her listens.
+    public event System.Action<float> Struck;
+
+    void Knock(float hard)
+    {
+        if (hard >= 1f)
+        {
+            foreach (float x in new[] { -0.5f, -0.3f, -0.1f, 0.1f, 0.3f, 0.5f }) SpawnSmoke.At(_root.TransformPoint(new Vector3(x, Deck, Bow - RampLength)), 1.5f);
+            foreach (float x in new[] { -0.4f, 0f, 0.4f }) Spray.Burst(_root.TransformPoint(new Vector3(x, Deck + 0.01f, Bow - RampLength)), 5, 0.07f, Splinter, 2.2f, 0.6f);
+        }
+        else
+            foreach (float x in new[] { -0.5f, 0.5f }) SpawnSmoke.At(_root.TransformPoint(new Vector3(x, Deck, Bow)), 0.8f);
+        Struck?.Invoke(hard);
+    }
+    static readonly Color Splinter = new Color(0.52f, 0.32f, 0.17f);
+
+    // Her plank let down at sea too, all else as it is: room before the bow for a scene on her fore deck.
+    public bool BowDown { get; set; }
+    float _bow;   // how far along that is
 
     // The mast goes straight down with all that hangs on it. Whatever of it has passed under the deck is folded flat
     // there, above the plank: the hull is shallower than a mast is tall.

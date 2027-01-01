@@ -12,6 +12,7 @@ public class StageCheatWindow : EditorWindow
         (GameStage.FirstBattle, "2. First battle: landing and tutorial"),
         (GameStage.Homecoming, "3. Homecoming: the dog island's story"),
         (GameStage.Lobby, "4. Lobby"),
+        (GameStage.GemChest, "5. Lesson: the chest for gems (1-6 won, its card taken away)"),
     };
 
     bool _askLanguage;
@@ -57,10 +58,17 @@ public class StageCheatWindow : EditorWindow
         int wished = EditorGUILayout.Popup("Scene of the next battles", scene, scenes);
         if (wished != scene) BattleLights.Wished = wished == 0 ? "" : scenes[wished];
         EditorGUILayout.LabelField("Levels (those not open yet are grey: Cheats/Cards opens them all)", EditorStyles.boldLabel);
-        for (int i = 0; i < _config.levels.Length; i++)
+        // A row for each chapter.
+        foreach (var chapter in _config.chapters)
         {
-            using var closed = new EditorGUI.DisabledScope(hud != null && hud.Match != null && !hud.Match.Collection.LevelOpen(i));
-            if (GUILayout.Button($"{_config.LevelCode(i)}  ({_config.levels[i].id})")) Go(hud, GameStage.Level, i);
+            using var row = new EditorGUILayout.HorizontalScope();
+            foreach (var id in chapter.levels)
+            {
+                int level = _config.LevelOf(id);
+                if (level < 0) continue;
+                using var closed = new EditorGUI.DisabledScope(hud != null && hud.Match != null && !hud.Match.Collection.LevelOpen(level));
+                if (GUILayout.Button(new GUIContent(_config.LevelCode(level), id), GUILayout.MinWidth(34), GUILayout.Height(28))) Go(hud, GameStage.Level, level);
+            }
         }
     }
 

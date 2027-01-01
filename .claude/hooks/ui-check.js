@@ -20,15 +20,29 @@ function corners(file, text, bad) {
 
 // A button's size is its Kit.Size (UI_DESIGN, Sizes). These screens set their own from before the rule: owed, to go one by one
 // (ROADMAP, "Port lại UI từ mockup"). Never add to it.
-const OWED = /^\.(card-menu|collection-modes|coin-popup|result-tip|opening-button|gp-action|item-about__|lucky|stage-info__|detail__actions--two|lobby-actions|offer|result-unlock)/;
+const OWED = /^\.(card-menu|collection-modes|coin-popup|result-tip|gp-action|item-about__|lucky|stage-info__|detail__actions--two|lobby-actions|offer|result-unlock)/;
 function sizes(file, text, bad) {
   for (const m of text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g))
     for (const sel of m[1].split(',').map(s => s.trim()))
       if (/\.btn(--\w[\w-]*|__label)?(:[\w-]+)*$/.test(sel) && !OWED.test(sel) && /(?:^|[;\s])(min-)?(height|width|font-size):/.test(m[2]))
         bad.push(file + ' ' + sel + ' sets a button\'s own size: use a Kit.Size, or add one to the Kit');
 }
+// A point at a bubble's foot is the Kit's (UI_DESIGN, Bubble): a square turned 45 degrees with its lower and right edges drawn.
+function tails(file, text, bad) {
+  for (const m of text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g))
+    if (/rotate:\s*45deg/.test(m[2]) && (/border-bottom-width/.test(m[2]) && /border-right-width/.test(m[2]) || /border-width:\s*0 \d+px \d+px 0/.test(m[2])))
+      bad.push(file + ' ' + m[1].trim().split('\n').pop() + ' draws a bubble\'s point of its own: Bubble.Say or Bubble.Frame');
+}
+// Text is one of the sizes of Kit.uss (--text-...; UI_DESIGN, Text sizes). How many sizes of its own each file still has from before the
+// rule: to go down as its screen is gone over (ROADMAP), never up. A new size that is truly needed is added to the scale.
+const OWN_SIZES = {"AdmiralPicker.uss":2,"BagPage.uss":2,"CardViews.uss":9,"CoinPopup.uss":2,"CombatHUD.uss":11,"DailyLogin.uss":5,"Dialogue.uss":11,"EnergyPopup.uss":4,"GoalsPopup.uss":7,"HuntPage.uss":7,"ItemAbout.uss":11,"ItemSources.uss":3,"LuckyWheel.uss":7,"StageMap.uss":18,"Toast.uss":1,"CardBattleHUD.cs":5,"CardPopup.uss":1,"ChestPopup.uss":6,"HomeView.uss":27,"Kit.uss":32};
+function textSizes(file, text, bad) {
+  const own = file.endsWith('.cs') ? text.match(/\.style\.fontSize\s*=/g) : text.replace(/\/\*[\s\S]*?\*\//g, '').match(/font-size:\s*\d/g);
+  const n = own ? own.length : 0, most = OWN_SIZES[path.basename(file)] || 0;
+  if (n > most) bad.push(file + ' has ' + n + ' text sizes of its own, ' + most + ' before: font-size: var(--text-small, medium, large, big or huge)');
+}
 // Taps that are no button's: the dimmer round a popup, the story's screen, a card with a menu or a drag of its own.
-const TAPS = /\/(Kit|DialogueBox|OpeningSequence|BucketTag|CardFace|CardsPage|ChestPopup|DeckDrag|HomeView\.Lobby|ItemSources|ShipWheel|StageMap)\.cs$/;
+const TAPS = /\/(Kit|DialogueBox|BucketTag|CardFace|CardsPage|ChestPopup|DeckDrag|HomeView\.Lobby|ItemSources|ShipWheel|StageMap)\.cs$/;
 
 function check() {
   const files = [];
@@ -62,7 +76,8 @@ function check() {
   for (const [file, text] of files) {
     const at = i => file + ':' + text.slice(0, i).split('\n').length + ' ';
     if (file.endsWith('/HomeView.uxml') && /class="[^"]*\bfull-page\b/.test(text)) bad.push(file + ' a page inside the lobby: make it a FullPage of its own');
-    if (file.endsWith('.uss')) { corners(file, text, bad); if (!file.endsWith('/Kit.uss')) sizes(file, text, bad); continue; }
+    textSizes(file, text, bad);
+    if (file.endsWith('.uss')) { corners(file, text, bad); if (!file.endsWith('/Kit.uss')) { sizes(file, text, bad); tails(file, text, bad); } continue; }
     if (!file.endsWith('.cs')) continue;
     if (!TAPS.test(file))
       for (const m of text.matchAll(/RegisterCallback<ClickEvent>\((.*)/g))

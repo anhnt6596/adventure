@@ -113,19 +113,27 @@ public static class CardFace
     // A line of the card's life, for fun; what it does is told elsewhere. Null for one without a text.
     public static string StoryOf(CardDef card) => LocalizedName("card.story." + card.id, null);
 
+    // The icon of a number a card has, by the key of its name; null for one without.
+    public static string StatIcon(string key) => key switch
+    {
+        "cards.health" or "cards.wallHealth" => "icon--stat-health",
+        "cards.power" or "cards.damage" or "cards.damageEach" => "icon--stat-power",
+        "cards.attackSpeed" => "icon--stat-speed",
+        "cards.range" => "icon--stat-range",
+        "cards.armor" => "icon--stat-armor",
+        "cards.magicResist" => "icon--stat-resist",
+        "cards.mana" => "icon--stat-mana",
+        _ => null
+    };
+
     // Blows a second.
     public static string Pace(float attackSpeed) => $"{attackSpeed:0.##}";
 
-    // How far it reaches, in a word: the furthest tiles each word but the last still covers.
-    static readonly float[] Reaches = { .5f, 2f };
-    public static string Reach(float tiles) => L.Text("cards.reach" + Band(Reaches, tiles));
+    // How far it reaches, in squares of the board.
+    public static string Reach(float squares) => $"{squares:0.#}";
 
-    static int Band(float[] limits, float value)
-    {
-        int i = 0;
-        while (i < limits.Length && value > limits[i]) i++;
-        return i;
-    }
+    // The share of a blow a defence takes off, in percent: the battle's own sum.
+    public static string Cut(float defence) => $"{(1f - Harm.Taken(defence)) * 100f:0}%";
 
     public static string ItemName(string id, string fallback) => LocalizedName("item.name." + id, fallback);
 
@@ -249,7 +257,8 @@ public static class CardFace
     {
         var bar = new VisualElement { pickingMode = PickingMode.Ignore };
         bar.AddToClassList("shard-bar");
-        var fill = Add(bar, "shard-bar__fill");
+        // What fills it is cut to the bar's round ends; the words are not: the accents of capitals rise over its edge.
+        var fill = Add(Add(bar, "shard-bar__mask"), "shard-bar__fill");
         fill.style.width = Length.Percent(need > 0 ? Mathf.Clamp01(have / (float)need) * 100f : 100f);
         Add(fill, "shard-bar__fill-strip");
         bar.Add(Text(need > 0 ? $"{have}/{need}" : L.Text("cards.max"), "shard-bar__text"));

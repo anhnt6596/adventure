@@ -16,10 +16,6 @@ public enum CardGroup { Admiral, FrontLine, HomeFront }
 
 public enum TowerKind { Arrow, Mortar, Gatling }
 
-// Which hostile a troop goes for when several are in sight. UnitsFirst takes the nearest, building or troop, as
-// Nearest does.
-public enum TargetPriority { Nearest, UnitsFirst, StructuresFirst }
-
 // What a troop looks like. Capsule is the placeholder every troop falls back to.
 public enum TroopFigure { Capsule, StickCat, BoneDog, ThrowingDog, CrossbowDog, PlainDog, GuardDog = 7, FatCat, Puppy, BombCat, FlyingCat, CrossbowCat, BombDog, AnnouncerDog, PeaDog, ArmoredCat, ArmoredFatCat, WizardDog, WizardCat = 21, FlyingWizardCat, PersianCat, MonkCat = 25, ZitherCat, NinjaCat = 28, SamuraiCat, RecklessCat, HeraldDog, Hound, SleeperDog, LadyDog, JellyDog, JellyPup, SwordDog, ChefDog, MedicDog, BalloonCat, SiameseCat, BlackCat, StrawDoll, Beaver, Frog, ReaperDog, ShieldSteelCat, DaggerDog, PegDog = 50, MortarDog, SnackDog, HagglerDog, MunCat, AdmiralBang, ShieldWoodCat, BarrelDog }
 
@@ -162,15 +158,16 @@ public class TroopStats
     public DamageKind damageKind = DamageKind.Physical;
     [Tooltip("Blows a second.")]
     [Min(0.05f)] public float attackSpeed = 1f;
-    [Tooltip("Reach from body edge to target edge, in tiles.")]
-    [Min(0f)] public float range = 0.25f;
-    [Tooltip("How far it notices hostiles, in tiles.")]
+    [Tooltip("How far it strikes, in squares of the board, from the middle of its own to the middle of its foe's, rounded to the nearest whole one. 1 for hand to hand: the eight round it.")]
+    [Min(1f)] public float range = 1f;
+    [Tooltip("Hand to hand: the room left between the two bodies as it strikes, in metres.")]
+    [Min(0f)] public float strikeGap = 0.2f;
+    [Tooltip("How far it notices hostiles, in tiles. Not in a formation battle: there it sees the whole field.")]
     [Range(0.25f, 4f)] public float sight = 2f;
     [Min(0f)] public float speed = 1f;
     [Min(0.05f)] public float bodyRadius = 0.28f;
     [Tooltip("How well it stands against the wind. Troops do not push each other.")]
     [Min(0f)] public float mass = 1f;
-    public TargetPriority priority = TargetPriority.Nearest;
     public Color color = Color.white;
     public AttackTiming timing = new AttackTiming();
     [Tooltip("What it throws flies on this far, in tiles, through all in its way, and it must fetch it back before it can attack again. 0 for an ordinary throw. Takes a figure with such a thing.")]
@@ -722,7 +719,7 @@ public class CampStats
     public TroopStats troop = new TroopStats
     {
         hp = 30f, damage = 10f, attackSpeed = 1.67f, range = 0.1f, sight = 2f, speed = 1.5f,
-        bodyRadius = 0.1f, priority = TargetPriority.UnitsFirst, color = new Color(0.5f, 0.75f, 1f),
+        bodyRadius = 0.1f, color = new Color(0.5f, 0.75f, 1f),
         timing = new AttackTiming { windup = 0.25f }, playerFigure = TroopFigure.Puppy,
     };
     [Min(0.1f)] public float interval = 5f;
@@ -803,13 +800,13 @@ public class TroopDef
 public enum LevelMode { Siege, Defend, Boss, Formation }
 
 // One enemy in its place in a formation battle: the row from the front (0 to 2,
-// all on the bridge; below 0 for one sent ahead, out on the plank), the column from the left as the enemy looks.
+// all on the bridge; below 0 for one sent ahead, out on the plank; 3 for one off the board, right behind the last row), the column from the left as the enemy looks.
 [Serializable]
 public struct FormationSpot
 {
     [Tooltip("A creature, by its id in the config's Troops.")]
     public string id;
-    [Range(-2, 2)] public int row;
+    [Range(-2, 3)] public int row;
     [Min(0)] public int column;
     [Tooltip("Its own level; 0 for the enemy's in this stage level.")]
     [Min(0)] public int level;
@@ -899,6 +896,8 @@ public class LevelDef
     [Tooltip("The cats' island of this level, by its shape's name in the island kit: bay, cove, ridge, chain, boss, dream, " +
              "magic, cube, karst, tiny, halong, mekong, basalt.")]
     public string island = "bay";
+    [Range(0f, 12f), Tooltip("Where the sun stands round the island, as on a clock face: 12 behind the cats' base, 6 behind the dogs' ship. 0: where it is in every other battle.")]
+    public float sunAt;
     [Tooltip("The level of every enemy troop here.")]
     [Min(1)] public int enemyLevel = 1;
     [Tooltip("The main color of every enemy troop here, which opens their skills as it does the dogs': 0 white, 1 green, 2 blue, 3 purple, 4 orange.")]
@@ -920,6 +919,10 @@ public class LevelDef
     public string unlockCard;
     [Tooltip("A card, by id: with this level won, home teaches putting items on it and raising its color, unless it has been raised. Empty for none.")]
     public string outfit;
+    [Tooltip("A card, by id: with this level won, home teaches raising its level once and putting on the items there are for it. Empty for none.")]
+    public string train;
+    [Tooltip("With this level won, home teaches claiming a daily quest, unless one has been claimed.")]
+    public bool teachQuests;
     [Tooltip("Prizes given the first time this level is won, besides the card above.")]
     public Prize[] firstWinPrizes = new Prize[0];
     [Tooltip("Siege: won by bringing the enemy base down. Defend: won by outlasting the listed waves, every enemy " +
@@ -1028,7 +1031,8 @@ public class HuntDef
         _level.bossAway = true;
         _level.talk = new LevelTalk[0];
         _level.script = "";
-        _level.unlockCard = _level.outfit = "";
+        _level.unlockCard = _level.outfit = _level.train = "";
+        _level.teachQuests = false;
         _level.firstWinPrizes = new Prize[0];
         _level.itemDrops = new string[0];
         _level.shardDrops = new string[0];
@@ -1437,8 +1441,6 @@ public class CardBattleConfig : ScriptableObject
     public int[] energyRefillGems = { 10, 50, 100 };
     [Min(0)] public int energyAdsPerDay = 3;
     [Min(1)] public int energyAdReward = 30;
-    [Tooltip("A level won with the base still at this share of its health or more gets two stars; untouched, three.")]
-    [Range(0f, 1f)] public float twoStarBaseHealth = 0.5f;
 
     [Header("Gems for ads")]
     [Tooltip("Gems for each ad watched to the end.")]
@@ -1660,6 +1662,8 @@ public class CardBattleConfig : ScriptableObject
     public LevelDef intro = new LevelDef();
     [Tooltip("The card the first shop chest opened gives, by id: unlocked at once and put in the deck.")]
     public string firstChestCard;
+    [Tooltip("The card the chest for gems gives while its lesson is due (GemChestTutorial), by id: unlocked at once and put in the deck.")]
+    public string gemChestCard;
 
     [Tooltip("How much the player's ship carries into a formation battle, to begin with (each card's Load).")]
     [Min(1)] public int shipCapacity = 3;

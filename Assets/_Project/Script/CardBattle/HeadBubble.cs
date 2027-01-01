@@ -20,9 +20,7 @@ public sealed class HeadBubble : IDisposable
         _bubble.AddToClassList("head-bubble");
         _bubble.EnableInClassList("head-bubble--words", words);
         _bubble.AddToClassList("head-bubble--away");
-        var tail = new VisualElement { pickingMode = PickingMode.Ignore };
-        tail.AddToClassList("opening-card__tail");
-        _bubble.Add(tail);
+        Bubble.Frame(_bubble);
         var label = new Label(mark) { pickingMode = PickingMode.Ignore };
         label.AddToClassList("head-bubble__mark");
         _bubble.Add(label);

@@ -42,6 +42,7 @@ namespace Core.UI
         // Nothing under the popups can be seen: a 3D scene there is not loaded until it can, and not drawn.
         bool ScreenCovered { get; }
         event Action PopupsChanged;
+        IReadOnlyList<VisualElement> Built { get; }   // those built in code (ShowIn) that are open, the first opened first
         VisualElement TopBuilt { get; }   // the last opened of those built in code (ShowIn), null with none
     }
 }

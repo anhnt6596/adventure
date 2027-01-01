@@ -3,166 +3,125 @@ using UnityEngine.UIElements;
 
 namespace Core.UI
 {
+    // A dark sheet with one element lit. A live picture of the element lies on the dark (ElementMirror), so its corners, words and
+    // badge are always whole; the element itself stays where it is and takes the touches. As the dark comes, a soft-edged
+    // round opening closes in from the whole screen onto the element until nothing of it is left, and leads the eye there.
     public class DimmerCutout : VisualElement
     {
-        public float MaxAlpha { get; set; } = 0.5f;
-        private Color _dimColor = new(0f, 0f, 0f, 0.5f);
-        private float _cornerRadius;
+        const float CloseTime = 0.3f;
+        const float Feather = 1200f;   // the opening's soft edge, as thick all the way until only the edge is left
+        const int Around = 64, FadeSteps = 8;
 
-        private Rect _cutout;      // what can be touched through the dark
-        private bool _hasCutout;
-        private float _dark = 1f;  // how far the dark has come up, see CutAround
+        readonly ElementMirror _mirror = new();
+        float _alpha = 0.5f;
+        Rect _lit;             // where the element is; touches go through there
+        bool _hasCutout;
+        float _since = -1f;
+        float _closed;         // 0 the opening is as wide as the screen, 1 shut
+
+        // The opening has shut: all is dark but the element. Another one lit after it is so at once; ClearCutout begins again.
+        public bool Dark { get; private set; }
+
+        // Whether the opening is still to close in: once, the first time something is lit. After that, or set false, it is dark at once.
+        public bool CloseIn { get; set; } = true;
 
         public DimmerCutout()
         {
-            generateVisualContent += OnGenerateVisualContent;
+            generateVisualContent += Draw;
+            Add(_mirror);
         }
 
         public void SetAlpha(float alpha)
         {
-            _dimColor.a = alpha;
+            _alpha = alpha;
             MarkDirtyRepaint();
         }
 
-        public void SetCutout(Rect rect, float cornerRadius = -1f)
-        {
-            if (cornerRadius < 0f) cornerRadius = _cornerRadius;
-            // Asked every frame by what follows a button: the whole dark is drawn again only when the hole has moved.
-            if (_hasCutout && _cutout == rect && Mathf.Approximately(_cornerRadius, cornerRadius) && _dark >= 1f) return;
-            _cutout = rect;
-            _cornerRadius = cornerRadius;
-            _hasCutout = true;
-            _dark = 1f;
-            MarkDirtyRepaint();
-        }
-
-        // The dark comes up round the element, which stays lit where it stands: the hole never moves or changes size on its way.
-        // Another one lit after it is so at once. ClearCutout begins again.
-        private const float DarkenTime = 0.3f;
-        private float _since = -1f;
-        public bool Dark { get; private set; }
-
-        // Asked every frame. Cut close round an element, following its own corners: a round button gets a round hole. The dark runs a hair
-        // over its edge, or a bright line would show between the two. Returns the element's rect here.
-        const float Overlap = 1f;
+        // Asked every frame. Returns the element's rect here.
         public Rect CutAround(VisualElement target)
         {
             Rect local = this.WorldToLocal(target.worldBound);
-            var drawn = Outline(target, target.worldBound);
-            float scale = drawn?.layout.width > 0f ? this.WorldToLocal(drawn.worldBound).width / drawn.layout.width : 1f;
-            float radius = drawn != null ? Mathf.Max(1f, drawn.resolvedStyle.borderTopRightRadius * scale - Overlap) : 12f;
-            var close = new Rect(local.x + Overlap, local.y + Overlap, local.width - Overlap * 2f, local.height - Overlap * 2f);
-            if (Dark)
+            _mirror.Follow(target);
+            _lit = local;
+            _hasCutout = true;
+            if (!Dark)
             {
-                SetCutout(close, radius);
-                return local;
+                if (_since < 0f) _since = Time.unscaledTime;
+                _closed = CloseIn ? Mathf.Clamp01((Time.unscaledTime - _since) / CloseTime) : 1f;
+                Dark = _closed >= 1f;
+                if (Dark) CloseIn = false;
+                MarkDirtyRepaint();
             }
-            if (_since < 0f) _since = Time.unscaledTime;
-            _dark = Mathf.SmoothStep(0f, 1f, (Time.unscaledTime - _since) / DarkenTime);
-            Dark = _dark >= 1f;
-            (_cutout, _cornerRadius, _hasCutout) = (close, radius, true);
-            MarkDirtyRepaint();
             return local;
-        }
-
-        // What gives an element its rounded shape: itself, or the first part inside it that fills it and has round corners.
-        static VisualElement Outline(VisualElement element, Rect whole)
-        {
-            Rect bound = element.worldBound;
-            if (Mathf.Abs(bound.width - whole.width) > 1f || Mathf.Abs(bound.height - whole.height) > 1f) return null;
-            if (element.resolvedStyle.borderTopRightRadius > 0f) return element;
-            foreach (var part in element.Children())
-                if (Outline(part, whole) is VisualElement found) return found;
-            return null;
         }
 
         public void ClearCutout()
         {
+            if (!_hasCutout) return;
             _hasCutout = Dark = false;
             _since = -1f;
-            _dark = 1f;
+            _mirror.Drop();
             MarkDirtyRepaint();
         }
 
-        public override bool ContainsPoint(Vector2 localPoint)
+        public override bool ContainsPoint(Vector2 localPoint) =>
+            !(_hasCutout && _lit.Contains(localPoint)) && base.ContainsPoint(localPoint);
+
+        // Rings round the element's middle, each further out and darker, the last beyond the screen.
+        void Draw(MeshGenerationContext context)
         {
-            if (!_hasCutout) return base.ContainsPoint(localPoint);
-            if (IsInsideRoundedRect(localPoint, _cutout, _cornerRadius)) return false;
-            return base.ContainsPoint(localPoint);
-        }
-
-        private void OnGenerateVisualContent(MeshGenerationContext mgc)
-        {
-            var painter = mgc.painter2D;
-            var size = contentRect;
-
-            painter.fillColor = new Color(_dimColor.r, _dimColor.g, _dimColor.b, _dimColor.a * _dark);
-            painter.BeginPath();
-
-            painter.MoveTo(new Vector2(0, 0));
-            painter.LineTo(new Vector2(size.width, 0));
-            painter.LineTo(new Vector2(size.width, size.height));
-            painter.LineTo(new Vector2(0, size.height));
-            painter.ClosePath();
-
-            if (_hasCutout)
+            Rect all = contentRect;
+            if (!(all.width > 0f) || !(all.height > 0f)) return;
+            if (!_hasCutout || Dark)
             {
-                AddRoundedRectReverse(painter, _cutout, _cornerRadius);
-                painter.ClosePath();
+                var sheet = context.Allocate(4, 6);
+                Put(sheet, new Vector2(all.xMin, all.yMin), 1f);
+                Put(sheet, new Vector2(all.xMax, all.yMin), 1f);
+                Put(sheet, new Vector2(all.xMax, all.yMax), 1f);
+                Put(sheet, new Vector2(all.xMin, all.yMax), 1f);
+                Quad(sheet, 0, 1, 2, 3);
+                return;
             }
 
-            painter.Fill(FillRule.OddEven);
-        }
+            Vector2 middle = _lit.center;
+            float widest = new Vector2(Mathf.Max(middle.x, all.width - middle.x), Mathf.Max(middle.y, all.height - middle.y)).magnitude;
+            float reach = (widest + Feather) * (1f - _closed * _closed);   // slow at first, ever faster
+            float clear = Mathf.Max(0f, reach - Feather), feather = reach - clear;
 
-        private static void AddRoundedRectReverse(Painter2D painter, Rect rect, float radius)
-        {
-            var r = Mathf.Min(radius, Mathf.Min(rect.width, rect.height) * 0.5f);
-            var x = rect.x;
-            var y = rect.y;
-            var w = rect.width;
-            var h = rect.height;
-
-            painter.MoveTo(new Vector2(x + r, y));
-            painter.ArcTo(new Vector2(x, y), new Vector2(x, y + r), r);
-            painter.LineTo(new Vector2(x, y + h - r));
-            painter.ArcTo(new Vector2(x, y + h), new Vector2(x + r, y + h), r);
-            painter.LineTo(new Vector2(x + w - r, y + h));
-            painter.ArcTo(new Vector2(x + w, y + h), new Vector2(x + w, y + h - r), r);
-            painter.LineTo(new Vector2(x + w, y + r));
-            painter.ArcTo(new Vector2(x + w, y), new Vector2(x + w - r, y), r);
-        }
-
-        private static bool IsInsideRoundedRect(Vector2 point, Rect rect, float radius)
-        {
-            if (!rect.Contains(point)) return false;
-
-            var r = Mathf.Min(radius, Mathf.Min(rect.width, rect.height) * 0.5f);
-
-            var corners = new[]
+            const int rings = FadeSteps + 2;
+            var mesh = context.Allocate(Around * rings, Around * (rings - 1) * 6);
+            for (int ring = 0; ring < rings; ring++)
             {
-                new Vector2(rect.x + r, rect.y + r),
-                new Vector2(rect.xMax - r, rect.y + r),
-                new Vector2(rect.x + r, rect.yMax - r),
-                new Vector2(rect.xMax - r, rect.yMax - r),
-            };
-
-            for (var i = 0; i < corners.Length; i++)
-            {
-                var cx = corners[i].x;
-                var cy = corners[i].y;
-
-                var inCornerX = (i % 2 == 0) ? point.x < cx : point.x > cx;
-                var inCornerY = (i < 2) ? point.y < cy : point.y > cy;
-
-                if (inCornerX && inCornerY)
+                float fade = Mathf.Min(1f, ring / (float)FadeSteps);
+                float radius = clear + feather * fade + (ring > FadeSteps ? 2f * widest : 0f);
+                for (int i = 0; i < Around; i++)
                 {
-                    var dx = point.x - cx;
-                    var dy = point.y - cy;
-                    return dx * dx + dy * dy <= r * r;
+                    float angle = 2f * Mathf.PI * i / Around;
+                    Put(mesh, middle + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius, Mathf.SmoothStep(0f, 1f, fade));
                 }
             }
+            for (int ring = 0; ring < rings - 1; ring++)
+                for (int i = 0; i < Around; i++)
+                {
+                    int next = (i + 1) % Around, inner = ring * Around, outer = inner + Around;
+                    Quad(mesh, outer + i, outer + next, inner + next, inner + i);
+                }
+        }
 
-            return true;
+        void Put(MeshWriteData mesh, Vector2 at, float dark) => mesh.SetNextVertex(new Vertex
+        {
+            position = new Vector3(at.x, at.y, Vertex.nearZ),
+            tint = new Color(0f, 0f, 0f, _alpha * dark),
+        });
+
+        static void Quad(MeshWriteData mesh, int a, int b, int c, int d)
+        {
+            mesh.SetNextIndex((ushort)a);
+            mesh.SetNextIndex((ushort)b);
+            mesh.SetNextIndex((ushort)c);
+            mesh.SetNextIndex((ushort)a);
+            mesh.SetNextIndex((ushort)c);
+            mesh.SetNextIndex((ushort)d);
         }
     }
 }

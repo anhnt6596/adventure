@@ -170,6 +170,9 @@
     position: absolute;
     left: 50%;
     translate: -50% 0;
+}
+
+.opening-heading, .opening-panel {
     background-color: #fff7df;
     border-color: #302335;
     border-width: 5px;
@@ -204,54 +207,38 @@
     font-size: 33px;
 }
 
-/* The chosen admiral's name and line, over his head; it folds into the tip of its tail while they turn. */
+/* The name and line of the admiral in front, over his head: one frame in one place for all, only its words change. */
 .opening-card {
-    left: 0;
-    top: 0;
-    translate: -50% -100%;
+    top: 118px;
     align-items: center;
-    max-width: 883px;
-    padding: 13px 35px 15px;
-    transition-property: scale, opacity;
-    transition-duration: 0.2s, 0.15s;
+    border-radius: 28px;
+    width: 780px;
+    padding: 13px 20px 15px;
 }
-
-.opening-card--away { scale: 0.3; opacity: 0; }
 
 .opening-card__name { font-size: 36px; margin-bottom: 4px; }
 
 .opening-card__hint {
+    align-self: stretch;
+    height: 50px;
+    margin: 0;
+    padding: 0;
     color: #302335;
     font-size: 34px;
-    white-space: normal;
+    -unity-text-auto-size: best-fit 24px 34px;
+    white-space: nowrap;
     -unity-text-align: middle-center;
-}
-
-.opening-card__tail {
-    position: absolute;
-    left: 50%;
-    bottom: -20px;
-    width: 29px;
-    height: 29px;
-    translate: -50% 0;
-    rotate: 45deg;
-    background-color: #fff7df;
-    border-color: #302335;
-    border-width: 0 5px 5px 0;
 }
 
 /* A mark over a head on the field; its tail's tip is on the head. */
 .head-bubble {
     position: absolute;
     translate: -50% -100%;
-    margin-top: -26px;
+    margin-top: -22px;
     width: 92px;
     height: 92px;
     align-items: center;
     justify-content: center;
-    background-color: #fff7df;
-    border-color: #302335;
-    border-width: 5px;
     border-radius: 28px;
     transform-origin: 50% 100%;
     transition-property: scale;
@@ -281,14 +268,9 @@
     justify-content: center;
 }
 
-.opening-button {
-    margin: 0 10px;
-    min-width: 96px;
-    padding: 14px 50px;
-    font-size: 36px;
-}
+/* left of the main button, which stays in the middle */
+.opening-change { position: absolute; right: 50%; margin-right: 199px; }
 
-.opening-button--turn { padding: 14px 27px; }
-.opening-button--main { min-width: 288px; background-color: #ffbf35; color: #302335; }
-.opening-button--sure { background-color: #5fc24a; color: white; }
-
+/* beside the three, not at the far sides of the screen */
+.opening-arrow--previous { left: 25%; }
+.opening-arrow--next { right: 25%; }

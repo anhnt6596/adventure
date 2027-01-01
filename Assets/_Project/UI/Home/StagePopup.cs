@@ -5,7 +5,7 @@ using Core.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// One level, over the map or the lobby: who stands there, what winning gives, and into it or skip it. Skipping waits for three stars. Styles: StageMap.uss.
+// One level, over the map, the lobby or the page it was looked for on: who stands there, what winning gives, and into it or skip it. Skipping waits for three stars. Styles: StageMap.uss.
 public sealed class StagePopup : VisualElement, PageHeader.ISpends
 {
     public PageHeader.Currency Spends => PageHeader.Currency.Energy;
@@ -70,14 +70,17 @@ public sealed class StagePopup : VisualElement, PageHeader.ISpends
             var troop = Array.Find(_config.troops, t => t.id == id);
             if (troop == null) continue;
             var cell = Box(enemies, "stage-info__enemy");
-            Box(cell, "stage-info__face").style.backgroundImage = CardPortrait.Of(troop.stats.enemyFigure);
+            var face = Box(cell, "stage-info__face");
+            var art = CardPortrait.Art(troop.stats.enemyFigure);
+            face.EnableInClassList("stage-info__face--drawn", art != null);
+            face.style.backgroundImage = art ?? CardPortrait.Of(troop.stats.enemyFigure);
         }
 
         Text(Box(right, "stage-info__label"), L.Text(_cards.Won(_level) ? "map.rewards" : "map.firstRewards"));
         var rewards = Row(right);
         foreach (var slot in StageRewards.Of(_level, _cards, _config))
         {
-            rewards.Add(slot.Explained(this));
+            rewards.Add(slot.Explained(_ui));
             if (_wanted == null || slot.Id != _wanted) continue;
             slot.AddToClassList("reward-slot--wanted");
             var have = Text(slot, L.Text("map.have", _cards.Item(_wanted) != null ? _cards.Items(_wanted) : _cards.Shards(_wanted)));
@@ -127,7 +130,7 @@ public sealed class StagePopup : VisualElement, PageHeader.ISpends
         var items = new List<string>();
         var shards = new List<Prize>();
         var (coins, xp) = _cards.Skip(_level, times, items, shards);
-        _ui.ShowIn(this, RewardPopup.Skipped(_level, times, coins, xp, items, shards, _cards, _config));
+        _ui.ShowIn(this, RewardPopup.Skipped(_level, times, coins, xp, items, shards, _cards, _config, _ui));
     }
 
     static ScrollView Row(VisualElement parent)

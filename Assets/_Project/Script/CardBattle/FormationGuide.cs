@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 // For a level's script: walks the player through drawing up for a formation battle. The card is lit until it is picked,
-// the deck's squares then show where it may go, and once its troop stands there (or nothing more fits) the button that starts the fight is lit,
+// the deck's squares then show where it may go, the arrow over the best of them, and once its troop stands there (or nothing more fits) the button that starts the fight is lit,
 // whatever other cards the player has. Dragging does as well as tapping at every step, even before the lesson begins.
 // Finishes when the fight is on.
 public static class FormationGuide
@@ -36,7 +36,7 @@ public static class FormationGuide
             stage.Text = L.Text("guide.form.drag", CardFace.NameOf(card));
             while (match.State == MatchState.Forming && match.OpenPlace != null && !match.Standing(card))
             {
-                if (match.Selected >= 0 || match.Moving) stage.Clear();
+                if (match.Selected >= 0 || match.Moving) stage.Clear(Spot(match, stage, card));
                 else
                 {
                     Rect lit = stage.Light(face);
@@ -47,6 +47,10 @@ public static class FormationGuide
         }
         if (match.Standing(card)) match.Collection.MarkTutorial(mark);
     }
+
+    // Over the square to put the card on, while it is the one picked up or dragged.
+    static Vector2? Spot(CardBattleMatch match, GuideStage stage, CardDef card) =>
+        match.Hand.Get(match.Selected) == card && match.BestPlace(card) is Vector3 at ? stage.Over(at) : null;
 
     public static async UniTask Run(LevelContext level, string cardId, CancellationToken ct)
     {
@@ -61,7 +65,7 @@ public static class FormationGuide
         {
             if (match.Selected >= 0 || match.Moving)
             {
-                stage.Clear();   // the field takes the touches now
+                stage.Clear(Spot(match, stage, taught));   // the field takes the touches now
                 stage.Text = L.Text("guide.form.place");
             }
             else

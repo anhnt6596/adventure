@@ -128,6 +128,8 @@
     background-color: #f3b59a; border-width: 6px; border-color: #4a2b3c; border-radius: 28px;
 }
 .stage-info__face { position: absolute; left: -36px; top: -20px; width: 192px; height: 192px; -unity-background-scale-mode: scale-to-fit; }
+/* drawn art has its own scene: to the edges of the frame */
+.stage-info__face--drawn { left: 0; top: 0; width: 100%; height: 100%; -unity-background-scale-mode: scale-and-crop; }
 .stage-info__row .reward-slot { width: 132px; height: 136px; margin-right: 14px; padding-bottom: 18px; }
 .stage-info__row .reward-slot .reward-slot__picture { width: 84px; height: 84px; }
 .stage-info__row .reward-slot__count { font-size: 34px; }

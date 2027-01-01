@@ -28,6 +28,9 @@ public sealed class ItemAbout : VisualElement
         styleSheets.Add(Kit.Style("StageMap"));   // the chapters' stamps
         styleSheets.Add(Kit.Style("ItemAbout"));
         AddToClassList("item-about");
+        // A level skipped in the popup over this one gives more of it.
+        RegisterCallback<AttachToPanelEvent>(_ => { if (_cards != null) _cards.Changed += Draw; });
+        RegisterCallback<DetachFromPanelEvent>(_ => { if (_cards != null) _cards.Changed -= Draw; });
     }
 
     // The one shown already keeps its way.
@@ -54,7 +57,12 @@ public sealed class ItemAbout : VisualElement
         var words = Box(top, "item-about__words");
         Line(words, "item-about__name", CardFace.ItemName(item.id, item.displayName));
         Line(words, "body-text", L.Text("bag.held", _cards.Items(item.id)));
-        foreach (string gain in Gains(item.gain)) Line(words, "body-text", gain).AddToClassList("item-about__gain");
+        foreach (var (key, text) in Gains(item.gain))
+        {
+            var row = Box(words, "item-about__gain-row");
+            Box(row, "item-about__gain-icon").AddToClassList(CardFace.StatIcon(key));
+            Line(row, "body-text", text).AddToClassList("item-about__gain");
+        }
 
         bool made = item.recipe != null && item.recipe.Length > 0;
         var levels = _config.LevelsDropping(item.id);
@@ -69,14 +77,14 @@ public sealed class ItemAbout : VisualElement
         if (made) Recipe(item);
     }
 
-    // What it adds, a line for each number.
-    public static IEnumerable<string> Gains(GearGain gain)
+    // What it adds, a line for each number, with the key of the number's name.
+    public static IEnumerable<(string key, string text)> Gains(GearGain gain)
     {
-        if (gain.health > 0f) yield return $"{L.Text("cards.health")} +{gain.health * 100f:0.##}%";
-        if (gain.damage > 0f) yield return $"{L.Text("cards.damage")} +{gain.damage * 100f:0.##}%";
-        if (gain.armor > 0f) yield return $"{L.Text("cards.armor")} +{gain.armor:0.##}";
-        if (gain.attackSpeed > 0f) yield return $"{L.Text("cards.attackSpeed")} +{gain.attackSpeed * 100f:0.##}%";
-        if (gain.mana > 0f) yield return $"{L.Text("cards.mana")} +{gain.mana * 100f:0.##}%";
+        if (gain.health > 0f) yield return ("cards.health", $"{L.Text("cards.health")} +{gain.health * 100f:0.##}%");
+        if (gain.damage > 0f) yield return ("cards.power", $"{L.Text("cards.power")} +{gain.damage * 100f:0.##}%");
+        if (gain.armor > 0f) yield return ("cards.armor", $"{L.Text("cards.armor")} +{gain.armor:0.##}");
+        if (gain.attackSpeed > 0f) yield return ("cards.attackSpeed", $"{L.Text("cards.attackSpeed")} +{gain.attackSpeed * 100f:0.##}%");
+        if (gain.mana > 0f) yield return ("cards.mana", $"{L.Text("cards.mana")} +{gain.mana * 100f:0.##}%");
     }
 
     void Way()

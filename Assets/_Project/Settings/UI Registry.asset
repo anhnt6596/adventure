@@ -37,3 +37,5 @@ MonoBehaviour:
     asset: {fileID: 9197481963319205126, guid: 64b2c58cd962ba1ebd9d6d828ff956be, type: 3}
   - viewTypeName: HuntPage, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
     asset: {fileID: 9197481963319205126, guid: 9878d258aea64f39b08ac019fb121427, type: 3}
+  - viewTypeName: Bubble, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+    asset: {fileID: 9197481963319205126, guid: 9a15ef19a3c12509f92b418974cdacf2, type: 3}

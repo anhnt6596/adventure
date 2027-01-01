@@ -3,7 +3,7 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 
 // The game's stages, in the order a new player meets them.
-public enum GameStage { Opening, FirstBattle, Homecoming, Lobby, Level }
+public enum GameStage { Opening, FirstBattle, Homecoming, Lobby, GemChest, Level }
 
 // For the editor's stage window: the scene again from any stage, whatever is saved.
 public partial class CardBattleHUD
@@ -57,6 +57,10 @@ public partial class CardBattleHUD
                 return true;
             case GameStage.Homecoming:
                 HomeView.RequestHomecoming();
+                ShowHome();
+                return true;
+            case GameStage.GemChest:
+                cards.DebugGemChestLesson();
                 ShowHome();
                 return true;
             case GameStage.Lobby:

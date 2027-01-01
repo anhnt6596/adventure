@@ -58,21 +58,26 @@ public static class BattleIsland
         return island;
     }
 
-    // The sun stands as in the Gallery's scene (DogvsCat/Gallery) at 10h; how bright it is, the ambient and the fog's colour are
-    // the home island's at noon (Resources/DayLights/DayLightIsland), so that both islands lie in the same sunshine. The fog's
+    // The sun stands as in the Gallery's scene (DogvsCat/Gallery) at 10h; how bright it is, the ambient's colours and the fog's are
+    // the home island's at noon (Resources/DayLights/DayLightIsland), so that both islands lie in the same sunshine; there is more of the
+    // ambient (DayFill), for the troops' faces turned from the sun. The fog's
     // curve and the detail culling are as ModelGallery.EdgeFog sets them.
     const float NoonPitch = 64.3f, NoonYaw = 68.3f, Sunrise = 6f, Sunset = 19f, Hour = 10f, HorizonPitch = 8f;
+    const float DayFill = 0.55f;
     const float ShadowBias = 0.05f, ShadowNormalBias = 0.4f;
     const float FogStart = 40f, FogEnd = 100f;
 
     // The one light of everything outside the lobby: the opening at sea, the ship's arrival and every battle.
     // look: the scene of the battle's chapter; null by day.
-    public static void Light(Camera cam, BattleLights.Look look = null)
+    // sunAt: the side it shines from, if not that (LevelDef.sunAt); its height stays, and the sky's disc and the sea's glint follow it.
+    // turned: how far round the scene stands from a battle, degrees: the sun goes with it, and stays over the same side of the island.
+    public static void Light(Camera cam, BattleLights.Look look = null, float sunAt = 0f, float turned = 0f)
     {
         var dayNight = Object.FindFirstObjectByType<DayNightLighting>();
         if (dayNight != null) dayNight.enabled = false;
 
         EnvironmentState light = AssetService.Get<DayLightConfig>("DayLights/DayLightIsland").Evaluate(0.5f);
+        light.hemisphereIntensity = DayFill;
         float fogStart = FogStart, fogEnd = FogEnd;
         if (look != null)
         {
@@ -82,7 +87,8 @@ public static class BattleIsland
         }
         var sun = RenderSettings.sun;   // set in the scene (Lighting > Environment > Sun Source)
         float t = (Hour - Sunrise) / (Sunset - Sunrise);
-        sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(HorizonPitch, NoonPitch, Mathf.Sin(t * Mathf.PI)), NoonYaw - 90f + 180f * t, 0f);
+        sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(HorizonPitch, NoonPitch, Mathf.Sin(t * Mathf.PI)),
+            turned + (sunAt > 0f ? sunAt * 30f + 180f : NoonYaw - 90f + 180f * t), 0f);
         sun.color = light.lightColor;
         sun.intensity = light.lightIntensity;
         sun.shadows = LightShadows.Soft;

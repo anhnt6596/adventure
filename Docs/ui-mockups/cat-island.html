@@ -1243,17 +1243,17 @@ function swayShip(t) {
   M.ship.rotation.x = pitch; M.ship.rotation.z = roll; M.ship.position.y = heave;
 }
 
-// The docking shot, played over arrive(), in one sweep with no stops: from just behind and above the helmsman,
+// The docking shot, played over arrive(), in one sweep with no stops: over the helmsman's shoulder, he at the picture's edge,
 // looking over the bow and riding with the ship; drawing back and up into the air behind it, toward the cat base;
 // round into the battle camera's angle but aimed at the ship as it comes in, rocks and lands; drifting in on the
 // admiral's hatch as his chair comes up out of the roof; then, the angle kept, over to the battle camera's centre. Each pose follows the ship as it moves; the camera runs through them on one
 // smooth curve in time (Catmull-Rom), easing in only at the start and out only at the end.
 // Seconds: helm, air, on the ship, on the admiral (his chair is up 2 s after the order to land), the battle camera.
-const ShotKeys = [0, 3.5, 6.5, ArriveTime + LandAfter + 2.4, ArriveTime + LandAfter + 5];
-const ShotFov = [55, 38, BattleCam.fov, BattleCam.fov, BattleCam.fov];
+const ShotKeys = [0, 5, 7.5, ArriveTime + LandAfter + 2.4, ArriveTime + LandAfter + 5];
+const ShotFov = [46, 38, BattleCam.fov, BattleCam.fov, BattleCam.fov];
 const AdmiralAt = newShip ? newShip.at(0, 1.5, -5.95) : [0, 0.35, 0.215], AdmiralNear = 0.8;          // ship-local: over his hatch; how much closer than the battle camera
 // Ship-local hold widths: over the helmsman's left shoulder (he stands at [0, 0.52, 0.98]), ahead of the ensign's staff.
-const HelmEye = newShip ? newShip.at(.75, 3.3, -10.3) : [-0.2, 0.66, 1.1], HelmLook = newShip ? newShip.at(0, .9, 3) : [0, 0.3, -1.6];   // lowered with the sterncastle (one storey) and the keep
+const HelmEye = newShip ? newShip.at(1.3, 2.6, -10.9) : [-0.2, 0.66, 1.1], HelmLook = newShip ? newShip.at(-.6, 2, 3) : [0, 0.3, -1.6];   // lowered with the sterncastle (one storey) and the keep
 const AirBack = 13 * Grown * Unit, AirUp = 9 * Grown * Unit;                                // world units behind (astern of) and above the ship
 const CatBase = new THREE.Vector3(Mid, 0, -FortAt[2]).multiplyScalar(Unit);                // Unity (40, 0, 50)
 const ShipFocusUp = 1.2 * Grown * Unit;                                      // the point watched on the ship, above its deck

@@ -127,7 +127,7 @@ game moves to Addressables.
 | `Resources/Models/ModelScales` | every character's standard scale, the one table | |
 | `Resources/Textures/` | textures code looks up | what it shows |
 | `Resources/CardArt/` | a card's drawn art, used first | the card's id |
-| `Resources/SpeakerArt/` | dialogue illustrations for characters without a card | crew speaker id or enemy figure name |
+| `Resources/SpeakerArt/` | drawn art of characters without a card, used first | crew speaker id or enemy figure name |
 | `Resources/CardPortraits/`, `FigurePortraits/` | pictures shot from the models | the card's id, the figure's name |
 | `Resources/Flags/` | flag and sail pictures | the flag's id |
 | `Resources/Styles/` | a screen's style sheet (`Kit.Style`) | the screen's class |

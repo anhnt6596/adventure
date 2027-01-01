@@ -13,7 +13,6 @@ public class Troop : Unit, IDealsDamage, IDefended
     const float RescanInterval = 0.25f;
     const float StuckAfter = 0.6f;
     const float LeashFactor = 1.5f;   // a defender gives up a target this many sight-radii from its post
-    const float ProvokedReach = 3f;   // sight multiple out to which an attacker it was hit by stays in its view
     const float MuzzleHeight = 0.5f;
     const float GiantBone = 2f;       // a giant bone in flight, against an ordinary one
 
@@ -35,11 +34,8 @@ public class Troop : Unit, IDealsDamage, IDefended
     bool _locked;             // in reach and striking a troop: keeps it
     bool _onBuilding;         // in reach and striking a building: a troop coming into view takes it off
     float _rescan;
-    // Whoever hit it or its group from beyond its sight: counted as seen from then on, past its leash too.
-    readonly List<IDamageable> _attackers = new List<IDamageable>();
 
     internal static readonly List<Troop> All = new List<Troop>();
-    const float GroupLink = 4f;        // defenders posted this close to one another fight as one group
 
     const float WaypointReach = 1.5f;
 
@@ -232,7 +228,6 @@ public class Troop : Unit, IDealsDamage, IDefended
         float lift = stats.flying ? FlyHeight : 0f;
         if (stats.flying)
             foreach (Transform part in go.transform) part.localPosition += Vector3.up * lift;
-        troop._self.Damaged += troop.HitBy;
         HitSpark.Watch(troop._self, r * 1.6f + lift);
         All.Add(troop);
         troop._attack = new AttackRunner(stats.timing, stats.damage, stats.attackSpeed, color, troop,
@@ -1072,7 +1067,7 @@ public class Troop : Unit, IDealsDamage, IDefended
         }
 
         // Until its first blow the troop keeps choosing again, flyers it can reach first, then the nearest, out of
-        // what it sees and whatever hit it from beyond its sight. Once it strikes a troop, it keeps that troop to the
+        // what it sees. Once it strikes a troop, it keeps that troop to the
         // end: until it is gone or out of view. Striking a building holds it only while no hostile troop is in view:
         // one that is draws it off the building.
         _rescan -= dt;
@@ -1154,13 +1149,13 @@ public class Troop : Unit, IDealsDamage, IDefended
         }
     }
 
-    // How far off a foe counts when one is chosen, squared. On the board one in another column counts a square further, unless
-    // it is right beside: of two about as near, the one straight ahead is gone for, whichever walks a little faster.
+    // How far off a foe counts when one is chosen, squared. Of two as near on the board the one in its own column is taken: one in
+    // another counts a hair further, no more than what two walking side by side differ by.
+    const float AsNear = 0.1f;   // of a square
     float Choice(IDamageable d, Troop foe)
     {
         float off = (d.Position - transform.position).magnitude;
-        if (_cell != BattleBoard.None && foe != null && foe._cell != BattleBoard.None
-            && !Board.SameColumn(_cell, foe._cell) && !Board.Beside(_cell, foe._cell)) off += Board.Side;
+        if (_cell != BattleBoard.None && foe != null && foe._cell != BattleBoard.None && !Board.SameColumn(_cell, foe._cell)) off += AsNear * Board.Side;
         return off * off;
     }
 
@@ -1192,7 +1187,7 @@ public class Troop : Unit, IDealsDamage, IDefended
     {
         while (_figure != null && _figure.InBlow && !_figure.Landed) yield return null;
         Vector3 at = _figure != null ? _figure.BlowPoint
-            : transform.position + FacingDir * (BodyRadius + _stats.range * BattleWorld.Tile);
+            : transform.position + FacingDir * (BodyRadius + _stats.strikeGap);
         SmashAt(at + FacingDir * BlowAhead, damage, radius);
     }
 
@@ -1297,40 +1292,6 @@ public class Troop : Unit, IDealsDamage, IDefended
             Harm.Deal(d, damage.Times(Harm.Fade(d, at, radius, 0.5f)), this);
         }
         BlastMark.Show(at, radius, Dust);
-    }
-
-    // Hit: an idle troop turns on the attacker. A defender rouses its whole group, every defender posted near it.
-    void HitBy(object source)
-    {
-        // A base's guards are part of the base, not something to go after: hit by one, the troop carries on.
-        if (source is Watchtower w && w != null && _world.IsBase(w.gameObject)) return;
-        // Unity's own null test: a shot outlives the troop that fired it, and a destroyed one must read as gone
-        // (?. would call into it and throw).
-        var from = source as Component;
-        if (from == null) return;
-        var attacker = from.GetComponent<Damageable>();
-        if (attacker == null || !attacker.IsAlive || attacker.Team == Team) return;
-        if (_role == TroopRole.Defensive && !_attackers.Contains(attacker)) RouseGroup(attacker);
-        else See(attacker);
-    }
-
-    // Hit from beyond its sight: the attacker joins what the troop sees, to be chosen like anything else in view.
-    void See(IDamageable attacker)
-    {
-        _attackers.RemoveAll(a => a == null || !a.IsAlive);
-        if (!_attackers.Contains(attacker)) _attackers.Add(attacker);
-    }
-
-    void RouseGroup(IDamageable attacker)
-    {
-        var group = new List<Troop> { this };
-        for (int i = 0; i < group.Count; i++)
-            foreach (var t in All)
-            {
-                if (t == null || group.Contains(t) || t.Team != Team || t._role != TroopRole.Defensive) continue;
-                if ((t._post - group[i]._post).sqrMagnitude <= GroupLink * GroupLink) group.Add(t);
-            }
-        foreach (var t in group) t.See(attacker);
     }
 
     // ---- standing and walking: on the squares of the board (BattleBoard).
@@ -1464,11 +1425,10 @@ public class Troop : Unit, IDealsDamage, IDefended
 
     // Whether a square is one it is walking to. Asked by its foes too, when the one it last walked to may be gone: then it is the spot
     // where that one stood.
-    public bool There(int cell) => _goal as Component != null ? Reaches(_goal, _goalTroop, _goalHalf, cell) || Bound(_goalTroop) && Shoots && Covers(cell, Board.At(_goalTroop._cell)) : Off(Board.At(cell), _goalSpot) <= _goalNear;
+    public bool There(int cell) => _goal as Component != null ? Reaches(_goal, _goalTroop, _goalHalf, cell) : Off(Board.At(cell), _goalSpot) <= _goalNear;
 
     bool Shoots => _stats.timing.projectileSpeed > 0f;
     static bool Bound(Troop foe) => foe != null && foe._cell != BattleBoard.None && foe.Velocity != Vector3.zero;   // on its way to the middle of its square
-    bool Covers(int cell, Vector3 foe) => Off(Board.At(cell), foe) - _goal.HitRadius - BodyRadius <= Range;
 
     // Its foe is walking up and one more square brings it into range: one that shoots lets it come, or the two together
     // would end up a square or two nearer than it shoots.
@@ -1477,7 +1437,7 @@ public class Troop : Unit, IDealsDamage, IDefended
         if (!Shoots || _goal == null || !Bound(_goalTroop) || _goalTroop.There(_goalTroop._cell)) return false;
         Vector3 mine = Board.At(_cell), at = Board.At(_goalTroop._cell), way = mine - at;
         way.y = 0f;
-        return Vector3.Dot(_goalTroop.Velocity, way) > 0f && Covers(_cell, at + way.normalized * Board.Side);
+        return Vector3.Dot(_goalTroop.Velocity, way) > 0f && Off(mine, at + way.normalized * Board.Side) <= SquareReach;
     }
 
     // One step on. True once it stands where it was going.
@@ -1543,10 +1503,10 @@ public class Troop : Unit, IDealsDamage, IDefended
 
     static float Off(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
 
-    // Whether it hits a target from where it stands: one in a square beside its own always, whatever the size of the two;
-    // further off, by its range, from edge to edge.
+    // Whether it hits a target from where it stands: one in a square beside its own always;
+    // further off, by its range, counted from square to square.
     bool InReach(IDamageable target) => _perched || _cell == BattleBoard.None
-        ? Gap(target, transform.position) - BodyRadius <= Range
+        ? Gap(target, transform.position) <= Reach
         : _left == BattleBoard.None && Reaches(target, (target as Component)?.GetComponent<Troop>(), RectHalf(target), _cell);
 
     // One that poisons, its blow landed, turns to another in its reach not poisoned yet, the nearest such; with none, it keeps
@@ -1574,14 +1534,20 @@ public class Troop : Unit, IDealsDamage, IDefended
         }
     }
 
-    // Readied, a split in the ground reaches as far as it runs.
-    float Range => (_readied && HasSkill && _stats.skill.kind == SkillKind.Rift ? _stats.skill.reach : _stats.range) * BattleWorld.Tile;
+    // How far it strikes, from the middle of its square to the middle of its foe's: so many squares, a hair over so that the last is
+    // in it. Readied, a split in the ground reaches as far as it runs.
+    const float Hair = 0.02f;
+    bool Splits => _readied && HasSkill && _stats.skill.kind == SkillKind.Rift;
+    float Reach => Splits ? PierceLong : _stats.range * BattleField.Side + Hair;
+    // From square to square across the columns the way is counted in whole squares, to the nearest: five ahead and two aside are five.
+    // One is the squares round it, and no further.
+    float SquareReach => Splits || _stats.range < 2f ? Reach : Reach + 0.5f * BattleField.Side;
 
     bool Reaches(IDamageable target, Troop troop, Vector2 half, int cell)
     {
         if (troop != null && Board.Beside(cell, troop._cell)) return true;
-        float gap = Gap(target, Board.At(cell), half);
-        return gap - BodyRadius <= Range || troop == null && gap <= Board.Side * 0.9f;
+        if (troop == null) return Gap(target, Board.At(cell), half) <= Mathf.Max(Reach, Board.Side * 0.9f);
+        return Off(Board.At(cell), troop._cell != BattleBoard.None ? Board.At(troop._cell) : troop.transform.position) <= SquareReach;
     }
 
     // Up to its target: to a square it reaches it from, then, one that strikes hand to hand, a little out of the middle of it
@@ -1599,13 +1565,13 @@ public class Troop : Unit, IDealsDamage, IDefended
         return Step(stand, dt);
     }
 
-    // How far from the middle of another it stands to strike it: its whole reach between the two bodies.
-    float Apart(float otherRadius) => BodyRadius + otherRadius + Range;
+    // How far from the middle of another it stands to strike it hand to hand.
+    float Apart(float otherRadius) => BodyRadius + otherRadius + _stats.strikeGap;
 
     Vector3 Stand(IDamageable target)
     {
         Vector3 mine = Board.At(_cell);
-        if (_stats.timing.projectileSpeed > 0f) return mine;
+        if (Shoots || Splits) return mine;
         var foe = (target as Component)?.GetComponent<Troop>();
         // One already striking is where he stands, out of the middle of his square by then; one still coming will be in the middle of his.
         bool coming = foe != null && foe._cell != BattleBoard.None && !foe._locked;
@@ -1629,7 +1595,7 @@ public class Troop : Unit, IDealsDamage, IDefended
         Vector3 at = transform.position;
         if (_doll || _perched || Waiting || Fighting || _onBuilding && Valid(_target)) return at;
         if (_axe != null) return Vector3.MoveTowards(at, new Vector3(_axe.Spot.x, at.y, _axe.Spot.z), MoveSpeed * seconds);
-        float range = Mathf.Max(Range, _world.Board.Side - 2f * BodyRadius);
+        float range = Mathf.Max(SquareReach, _world.Board.Side) - 2f * BodyRadius;   // between the two bodies, as it is measured here
         Vector3? waypoint = _waypoint;
         for (float t = Mathf.Max(0f, _deploying, _frozen); t < seconds; t += ForecastStep)
         {
@@ -1674,7 +1640,9 @@ public class Troop : Unit, IDealsDamage, IDefended
         return Mathf.Sqrt(dx * dx + dz * dz);
     }
 
-    float Sight => _stats.sight * BattleWorld.Tile;
+    // Where only troops are fought the whole field is in sight: each goes for the nearest from the start, and keeps to the one it strikes.
+    float Sight => _world.TroopsOnly ? WholeField : _stats.sight * BattleWorld.Tile;
+    const float WholeField = 100f;
 
     // A melee blow reaches neither a tower up on a bastion, a troop in the air nor a defender up on a hut; only troops
     // that shoot do. A troop still on its base's steps is no one's target.
@@ -1688,15 +1656,14 @@ public class Troop : Unit, IDealsDamage, IDefended
         if (t == null || !t.IsAlive || !Reachable(t)) return false;
         if (_world.TroopsOnly && IsStructure(t)) return false;
         // A defender cannot walk up to anything: only what is already within its reach is worth choosing.
-        if (_perched && Gap(t, transform.position) - BodyRadius > _stats.range * BattleWorld.Tile) return false;
+        if (_perched && Gap(t, transform.position) > Reach) return false;
         // A barrier is gone round, through the gap it leaves; only one held up by it bites it.
         if (!Stuck && t is Component w && w.GetComponentInParent<BattleStructure>() is BattleStructure wall && wall.Barrier)
             return false;
-        bool attacker = _attackers.Contains(t);
         // Measured to its edge, as it is seen: a square base's walls, a round body's rim.
-        float keep = Sight * (attacker ? ProvokedReach : 1.2f);
+        float keep = Sight * 1.2f;
         if (Gap(t, transform.position) > keep) return false;
-        if (_role == TroopRole.Defensive && !attacker)
+        if (_role == TroopRole.Defensive)
         {
             float leash = Sight * LeashFactor;
             if ((t.Position - _post).sqrMagnitude > leash * leash) return false;
@@ -1704,13 +1671,11 @@ public class Troop : Unit, IDealsDamage, IDefended
         return true;
     }
 
-    // Out of what it sees and whatever hit it from beyond its sight: a flyer it can reach first, then the nearest (Choice).
+    // Out of what it sees: a flyer it can reach first, then the nearest (Choice).
     // troopsOnly: buildings left out, for a troop striking one to look for a troop to turn to.
     IDamageable FindTarget(bool troopsOnly = false)
     {
         CombatWorld.Instance.Overlap(transform.position, Sight, Team, Buffer);
-        _attackers.RemoveAll(a => a == null || !a.IsAlive);
-        foreach (var a in _attackers) if (!Buffer.Contains(a)) Buffer.Add(a);
         // A square base reaches out past the round body the search sees by its corners: looked at by its walls.
         var hostileBase = Team == Teams.Player ? _world.EnemyBase : _world.PlayerBase;
         if (hostileBase != null && hostileBase.Health.IsAlive && !Buffer.Contains(hostileBase.Health)
@@ -1725,9 +1690,7 @@ public class Troop : Unit, IDealsDamage, IDefended
             if (!Valid(d)) continue;
 
             float score = Choice(d, (d as Component)?.GetComponent<Troop>());
-            bool structure = IsStructure(d);
-            if (troopsOnly && structure) continue;
-            if (_stats.priority == TargetPriority.StructuresFirst && !structure) score += 10000f;
+            if (troopsOnly && IsStructure(d)) continue;
             if (d is Component c && c.GetComponentInParent<BattleStructure>() is BattleStructure s && s.Loot) score += 100000f;   // loot comes last
             if (ReferenceEquals(d, _shut)) score += LeftAside;
             if (IsFlying(d)) score -= 100000f;   // few things can reach a flyer, so whatever can, does

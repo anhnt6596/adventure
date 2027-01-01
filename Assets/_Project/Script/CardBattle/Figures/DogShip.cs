@@ -56,6 +56,7 @@ public partial class DogShip : MonoBehaviour
     static readonly Vector3[] NavigatorWay = { LookOut, At(-3.03f, 0f, -2.3f), At(-3.03f, 0f, -7.32f), At(-2.65f, 0f, -7.46f), DoorStep, Indoors };
     static readonly Vector3[] HelmWay =
         { At(0f, 1.4f, -8.92f), At(0f, 1.4f, -9.55f), At(2.98f, 1.4f, -9.55f), At(2.98f, 1.4f, -9.25f), At(2.98f, 0f, -7.25f), DoorStep, Indoors };
+    public static Vector3 Helm => HelmWay[0];   // where the helmsman stands at the wheel, hold widths
     const float HelmDoorReach = 0.3f;  // the door opens as one comes this close along the way
     const float DoorGap = 0.2f;        // how far one is out of the door before the next comes out
     const float HelmDoorTime = 0.25f;
@@ -834,6 +835,7 @@ public partial class DogShip : MonoBehaviour
         WatchFisher();
         if (_flash > 0f && (_flash -= dt) <= 0f) Paint(false);
         _ready = Mathf.MoveTowards(_ready, _target, dt / LandTime);
+        _bow = Mathf.MoveTowards(_bow, BowDown ? 1f : 0f, dt / (AtRest - SlideFrom));
         if (_model != null)
         {
             Pose(Time.time);

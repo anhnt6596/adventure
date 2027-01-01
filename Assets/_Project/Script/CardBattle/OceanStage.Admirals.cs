@@ -28,9 +28,10 @@ public sealed partial class OceanStage
 
     // The one in front.
     public int Front => (_chosen % 3 + 3) % 3;
-    public bool Settled => Mathf.Abs(_turned - _chosen * -120f) < 4f;
     public void Turn(int steps) => _chosen += steps;
     public void BringAdmirals() => _here = true;
+    // The bow rail out of the way: room before them, and the camera sees them from the feet up.
+    public void LowerBow() => _dogs.BowDown = true;
     // The chosen one stays; the other two go up in smoke.
     public void LeaveAlone() => _alone = true;
 
@@ -78,9 +79,6 @@ public sealed partial class OceanStage
             a.Root.localScale = new Vector3(1f, 1f + breath, 1f) * a.Size;
         }
     }
-
-    // Just over the head of the one in front, on the panel.
-    public Vector2 OverFront(VisualElement root) => OnPanel(root, _admirals[Front], _admirals[Front].Height * 1.06f + .06f);
 
     Vector2 OnPanel(VisualElement root, Candidate a, float up) =>
         root.WorldToLocal(RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, a.Body.position + Vector3.up * up, _view));

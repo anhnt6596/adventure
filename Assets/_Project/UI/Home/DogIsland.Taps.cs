@@ -11,7 +11,7 @@ public sealed partial class DogIsland
     // In the order dog_island_dump.js writes them (spot).
     public enum Building { Castle, Wheel, Chests, Ship, Balloon, Lighthouse, Fishing, Market, Lookout }
 
-    const float TagTail = 12f;    // how far a label's tail (.island-tail) reaches below it
+    const float TagTail = 17f;    // how far a label's point (.bubble__tail) reaches below it
     const float DragSlop = 14f;   // panel units a finger may slip and still tap
     static readonly int Flash = Shader.PropertyToID("_Flash");
 
@@ -21,6 +21,7 @@ public sealed partial class DogIsland
         public Vector3 size;      // of the tap box, looser than the building, standing on its foot
         public Renderer[] renderers;
         public float height = 1f, speed, glow, shown;
+        public bool shut;         // not there yet: no answer to a finger, as if it were ground
         public VisualElement tag;
         public float? point;      // how far above its foot the label points; none: over its top
     }
@@ -61,7 +62,7 @@ public sealed partial class DogIsland
         float near = float.PositiveInfinity;
         foreach (var spot in _spots)
         {
-            if (!spot.node.gameObject.activeInHierarchy) continue;
+            if (spot.shut || !spot.node.gameObject.activeInHierarchy) continue;
             var box = new Bounds(spot.node.position + Vector3.up * (spot.size.y * .5f), spot.size);
             if (!box.IntersectRay(ray, out float distance) || distance >= near) continue;
             best = spot;

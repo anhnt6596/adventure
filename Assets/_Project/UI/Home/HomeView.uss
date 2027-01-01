@@ -36,27 +36,9 @@
     height: 56px;
     margin: 0;
     padding: 0 16px 0 10px;
-    background-color: #fff1d0;
-    border-width: 4px;
-    border-color: #402339;
     border-radius: 14px;
-    overflow: visible;
 }
-.island-tag:hover { background-color: #fffbe6; }
 .island-tag:active { scale: 0.96 0.96; }
-.island-tail {
-    position: absolute;
-    left: 50%;
-    bottom: -12px;
-    margin-left: -10px;
-    width: 20px;
-    height: 20px;
-    rotate: 45deg;
-    background-color: #fff1d0;
-    border-bottom-width: 4px;
-    border-right-width: 4px;
-    border-color: #402339;
-}
 /* The island zoomed out: the icon alone. */
 .lobby-island--far .island-tag { padding: 0 6px; }
 .lobby-island--far .island-text { display: none; }
@@ -70,21 +52,17 @@
 .island-text {
     margin: 0;
     padding: 0;
-    color: #36220e;
     font-size: 22px;
     white-space: nowrap;
 }
 /* The fisher's bucket: its label, green when full, and the bubble of what it holds. */
-.bucket-tag--full, .bucket-tag--full > .island-tail { background-color: #a9ec8f; }
+.bucket-tag--full, .bucket-tag--full > .bubble__tail { background-color: #a9ec8f; }
 .bucket-bubble {
     position: absolute;
     bottom: 72px;
     width: 588px;
     padding: 18px 20px 20px;
     align-items: center;
-    background-color: #fff1d0;
-    border-width: 5px;
-    border-color: #402339;
     border-radius: 28px;
 }
 #bucket-title { margin: 0 0 12px; padding: 0; font-size: 32px; color: #653a22; }
@@ -98,7 +76,6 @@
 
 #daily-login { left: 17.19%; top: 55.56%; }
 #lucky-wheel { left: 83.33%; top: 61.11%; }
-#ad-gems { left: 71.88%; top: 74.07%; }
 #hunt { left: 60%; top: 45%; }
 #stored-chests { left: 26.04%; top: 80%; }
 #tab-shop { left: 33%; top: 37%; }
@@ -127,7 +104,7 @@
 /* its middle on the disc's edge */
 .ring-disc .lobby-badge { right: 7px; top: 7px; width: 42px; height: 42px; }
 
-/* The balloon's gems for ads */
+/* Gems for ads */
 .free-gems { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
 .free-gems .kit-popup { width: 700px; }
 .free-gems .free-gems__body { min-height: 0; padding: 32px 40px 36px; align-items: center; }

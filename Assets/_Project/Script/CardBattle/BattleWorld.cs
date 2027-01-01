@@ -313,7 +313,8 @@ public class BattleWorld
         foreach (var spot in spots)
         {
             Vector3 at = ground.At(spot.row, spot.column);
-            if (!Field.Contains(at))
+            bool behind = spot.row == ground.Rows && spot.column < ground.Columns;   // on the free row before the base: it walks on when the fight is its own
+            if (!behind && !Field.Contains(at))
             {
                 Debug.LogError($"[CardBattle] formation spot {spot.row}, {spot.column} is off the board.");
                 continue;
@@ -1285,8 +1286,7 @@ public class BattleWorld
     }
     public float DefenderReach(CardDef card)
     {
-        var stats = DefenderStats(card);
-        return stats.range * Tile + stats.bodyRadius;
+        return DefenderStats(card).range * BattleField.Side;
     }
 
     TroopStats DefenderStats(CardDef card)
@@ -1303,7 +1303,7 @@ public class BattleWorld
         int place = FreePlace(hut);
         var stats = DefenderStats(card);
         // It must see as far as it reaches, or what is in reach would never be chosen.
-        stats.sight = Mathf.Min(MaxSight, Mathf.Max(stats.sight, stats.range + stats.bodyRadius * 2f / Tile));
+        stats.sight = Mathf.Min(MaxSight, Mathf.Max(stats.sight, stats.range * BattleField.Side / Tile));
         Vector3 at = DefenderPlace(hut);
         var troop = SpawnTroop(card.displayName, at, stats, Teams.Player, TroopRole.Defensive);
         troop.Perch();

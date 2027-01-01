@@ -55,7 +55,7 @@ Quy ra món bậc 1, một món đáng giá 3^(bậc − 1): 1, 3, 9, 27.
 3. **Số loại một màn:** đúng 1 loại. Mỗi màn là chỗ kiếm đúng món đó.
 4. **Pha bậc:** đủ tám món bậc 1 rồi mới tới món bậc 2.
 5. **Không kẹt:** tám món bậc 1 đều có trong 8 màn đầu. Món bậc 2 trở lên chưa có màn nào rơi thì ghép từ bậc dưới.
-6. **Chọn món** quân chính đang thiếu ở bước kế. Bốn màn đầu phải đủ cho Cún Phang Xương lên Xanh lá ngay sau màn 4, vì ở đó có phần dạy lắp đồ ([FTUE.md](FTUE.md)).
+6. **Chọn món** quân chính đang thiếu ở bước kế. Bốn màn đầu phải đủ cho Cún Phang Xương lên Xanh lá ngay sau màn 4, và ba màn đầu mỗi màn phải cho một món của nó, vì sau màn 3 dạy lắp đồ, sau màn 4 dạy lên màu ([FTUE.md](FTUE.md)).
 7. **Hai màn liền nhau** không trùng món, để đi tiếp luôn thấy món mới.
 
 Xếp xong chạy `node Tools/Items/check_drops.mjs`: in bảng rơi, tỉ lệ từng món, và báo chỗ sai luật 1, 2, 3, 5, 7. Luật 4, 6 tự xem.

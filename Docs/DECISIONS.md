@@ -1,5 +1,10 @@
 # Decisions
 
+## 2027-01-02 — Màn chơi không chấm sao nữa, chỉ tính trận Perfect
+
+Sao tính theo máu nhà còn lại, mà dàn trận không ai đánh nhà nên cứ thắng là 3 sao và skip được ngay. Đã chốt tạm 3 sao theo số quân gục (0, 1, từ 2 con), rồi bỏ luôn sao.
+Thẻ đã dùng sao làm cấp, màn chơi dùng nữa thì một ký hiệu mang hai nghĩa. Đội chỉ 3-4 con nên ba mức là quá vụn, còn "không mất con nào" thì khỏi phải giải thích.
+
 ## 2027-01-01 — Một con tàu cho cả game
 
 Tàu mới dựng theo ô sân (boong 3 hàng, ván 2 hàng) thay tàu cũ ở mọi nơi: trận đấu, cine mở đầu, cảng đảo nhà.

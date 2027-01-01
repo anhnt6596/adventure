@@ -33,9 +33,9 @@ Khu đánh nhau vẫn phẳng ở mức 0, lưới ô giữ nguyên. 3D chỉ l�
 - Fog linear của URP.
 - Model hiện trong UI có đèn riêng, dịu và chủ yếu là ambient, không theo giờ hay cảnh phía sau.
 - Cảnh mở đầu ngoài khơi và mọi trận ban ngày dùng chung một bộ ánh sáng (nắng, bóng, ambient, sương), không
-  đổi giữa chừng; trận ở cảnh khác thì theo mục "Cảnh của trận" bên dưới. Độ sáng, ambient và màu sương lấy đúng nắng trưa của bảng màu đảo chó. Chỉnh thì chỉnh một chỗ, tất cả đổi theo. Hai cảnh mở đầu có bầu trời và vài đám mây to ở xa.
+  đổi giữa chừng; trận ở cảnh khác thì theo mục "Cảnh của trận" bên dưới. Độ sáng nắng, màu ambient và màu sương lấy đúng nắng trưa của bảng màu đảo chó; riêng độ mạnh ambient là 0.55, để mặt quân quay lưng với nắng không bị tối. Chỉnh thì chỉnh một chỗ, tất cả đổi theo. Hai cảnh mở đầu có bầu trời và vài đám mây to ở xa.
 - Trận trên đảo có nền trời và 3 đám mây ở xa sau đảo. Camera trận nhìn xuống nên chỉ thấy lúc tàu vào và lúc camera
-  theo chưởng. Mặt trời thấp luôn ở đúng phía nắng chiếu tới, tức sau lưng tàu, nên chỉ thấy khi camera quay về phía tàu.
+  theo chưởng. Mặt trời thấp luôn ở đúng phía nắng chiếu tới, tức sau lưng tàu, nên chỉ thấy khi camera quay về phía tàu. Riêng trận đầu nắng và chỗ thấy mặt trời đặt riêng ([FTUE.md](../design/FTUE.md)).
 - Mở Gallery là 10h (`ModelGallery.startHour`).
 - Nút **Lighting** trong Gallery chỉnh trực tiếp: độ cao, hướng, cường độ, màu, độ đậm bóng của mặt trời; 3 màu
   ambient; fog. "Log values" in số ra Console để chép vào scene.

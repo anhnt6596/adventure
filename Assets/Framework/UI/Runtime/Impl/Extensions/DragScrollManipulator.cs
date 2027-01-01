@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 namespace Core.UI
 {
     // Moves a ScrollView the way a phone's lists move, for finger and mouse alike: the content stays under the pointer,
-    // runs on when let go, stretches past its ends and springs back, and eases along with the mouse wheel. Added to the
+    // runs on when let go, stops dead at its ends, and eases along with the mouse wheel. Added to the
     // ScrollView itself. It takes over from Unity's own touch scrolling, which would run at the same time.
     public class DragScrollManipulator : PointerManipulator
     {
@@ -15,12 +15,11 @@ namespace Core.UI
         const float GlideTime = 0.325f;      // seconds in which a glide loses about two thirds of its speed
         const float MaxSpeed = 7000f;        // px a second
         const float CatchSpeed = 150f;       // a press on a list faster than this only stops it
-        const float Spring = 14f;            // stiffness of the pull back to an end
-        const float Stretch = 0.55f;         // how readily the list stretches past an end
         const float WheelStep = 160f;        // px a wheel notch
+        const float Slack = 8f;              // px: a list that hides no more than this fits, and does not move
         const float EaseRate = 16f;          // how fast it follows the wheel, per second
 
-        enum Motion { None, Glide, Ease }
+        enum Motion { None, Drag, Glide, Ease }
 
         readonly List<(float time, Vector2 at)> _trail = new List<(float, Vector2)>();
         bool _tracking, _dragging;
@@ -109,8 +108,10 @@ namespace Core.UI
             float now = Time.realtimeSinceStartup;
             _trail.Add((now, at));
             while (_trail.Count > 2 && now - _trail[0].time > SpeedWindow) _trail.RemoveAt(0);
-            _at = _grabAt - Along(at - _grab);
-            Show(Stretched(_at));
+            var to = _grabAt - Along(at - _grab);
+            _at = Clamped(to);
+            _grabAt += _at - to;   // pulled on past an end: turned back, it follows at once
+            if (_motion != Motion.Drag) Run(Motion.Drag);
         }
 
         void OnUp(PointerUpEvent e)
@@ -162,7 +163,6 @@ namespace Core.UI
             _tracking = _dragging = false;
             if (target.HasPointerCapture(_pointer)) target.ReleasePointer(_pointer);
             if (!dragged) return;
-            _at = Stretched(_at);
             _speed = Vector2.zero;
             var (time, at) = _trail[_trail.Count - 1];
             if (thrown && _trail.Count > 1 && Time.realtimeSinceStartup - time < HeldStill)
@@ -173,9 +173,8 @@ namespace Core.UI
         // The list as it stands now is where the next movement starts.
         void Take()
         {
-            var stretch = _motion == Motion.None ? Vector2.zero : _at - Clamped(_at);
             Rest();
-            _at = View.scrollOffset + stretch;
+            _at = View.scrollOffset;
         }
 
         void Rest()
@@ -186,9 +185,10 @@ namespace Core.UI
 
         void Run(Motion motion)
         {
+            // Let go, it runs on from the drag's last step: counted from now, its first would be next to nothing, a hitch.
+            if (_motion != Motion.Drag) _lastStep = Time.realtimeSinceStartup;
             _motion = motion;
             _shown = View.scrollOffset;
-            _lastStep = Time.realtimeSinceStartup;
             if (_step == null) _step = target.schedule.Execute(Step).Every(1);   // once a frame
             else _step.Resume();
         }
@@ -199,6 +199,13 @@ namespace Core.UI
             float dt = Mathf.Min(now - _lastStep, 0.05f);
             _lastStep = now;
             if (_motion == Motion.None || dt <= 0f) return;
+            // Shown here, not as the pointer moves: what the ScrollView is told within an event it does after it, at whole
+            // pixels and over what was set here, so that the list went in uneven steps.
+            if (_motion == Motion.Drag)
+            {
+                if (!Suspended) Show(_at);
+                return;
+            }
             // Something else moved the list, or its content changed: that stands.
             if ((View.scrollOffset - _shown).sqrMagnitude > 4f) { Rest(); return; }
 
@@ -222,21 +229,10 @@ namespace Core.UI
         // One direction for one frame; true once at rest.
         static bool Glide(ref float at, ref float speed, float limit, float dt)
         {
-            float past = at - Mathf.Clamp(at, 0f, limit);
-            if (past == 0f)
-            {
-                at += speed * dt;
-                speed *= Mathf.Exp(-dt / GlideTime);
-                if (Mathf.Abs(speed) >= 12f) return false;
-                speed = 0f;
-                return at >= 0f && at <= limit;
-            }
-            // Critically damped: back to the end without swinging through it.
-            float end = at - past, pull = speed + Spring * past, fade = Mathf.Exp(-Spring * dt);
-            at = end + (past + pull * dt) * fade;
-            speed = (speed - Spring * pull * dt) * fade;
-            if (Mathf.Abs(at - end) > 0.5f || Mathf.Abs(speed) > 12f) return false;
-            at = end;
+            float to = at + speed * dt;
+            at = Mathf.Clamp(to, 0f, limit);
+            speed *= Mathf.Exp(-dt / GlideTime);
+            if (at == to && Mathf.Abs(speed) >= 12f) return false;
             speed = 0f;
             return true;
         }
@@ -245,7 +241,7 @@ namespace Core.UI
         {
             get
             {
-                float High(Scroller s) => float.IsNaN(s.highValue) || s.highValue > 1e6f ? 0f : Mathf.Max(0f, s.highValue);
+                float High(Scroller s) => float.IsNaN(s.highValue) || s.highValue > 1e6f || s.highValue <= Slack ? 0f : s.highValue;
                 var mode = View.mode;
                 return new Vector2(mode == ScrollViewMode.Vertical ? 0f : High(View.horizontalScroller),
                     mode == ScrollViewMode.Horizontal ? 0f : High(View.verticalScroller));
@@ -261,21 +257,10 @@ namespace Core.UI
 
         Vector2 Clamped(Vector2 at) => Vector2.Min(Vector2.Max(at, Vector2.zero), Limit);
 
-        // Past an end the list follows less and less.
-        Vector2 Stretched(Vector2 at)
-        {
-            var end = Clamped(at);
-            var size = View.contentViewport.layout.size;
-            static float Give(float past, float room) =>
-                room <= 0f ? 0f : Mathf.Sign(past) * room * (1f - 1f / (Mathf.Abs(past) * Stretch / room + 1f));
-            return end + new Vector2(Give(at.x - end.x, size.x), Give(at.y - end.y, size.y));
-        }
-
         void Show(Vector2 at)
         {
-            var end = Clamped(at);
-            View.scrollOffset = _shown = end;
-            // The ScrollView stops at its ends and at whole pixels; its content is moved the rest here.
+            View.scrollOffset = _shown = at;
+            // The ScrollView stops at whole pixels; its content is moved the rest here.
             View.contentContainer.style.translate = new Translate(-at.x, -at.y);
         }
     }

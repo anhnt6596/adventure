@@ -801,13 +801,23 @@ function ShipTile(THREE, parent, {sail = 'royal', anchor = 'bone', ledge = -.072
     });
     return {mast,tiers,lower};
   });
+  // Her plank: how far it is drawn in, and how upright its head stands across the bow, each 1 at sea and 0 landed.
+  function bow(kept,stands){
+    plank.position.set(0,-.05*T.MathUtils.clamp(kept*5-1,0,1),-(1+hinge-half-.005)*kept);
+    flap.rotation.x=-Math.PI/2*stands;
+  }
+  // It runs out gathering speed and is stopped dead at its end; a beat, its head tips over, falls faster and faster, strikes, and hops
+  // twice, lower each time.
+  const hop=(t,time,high)=>t<=0||t>=time?0:4*high*t/time*(1-t/time);
+  function lowerBow(t){
+    const k=T.MathUtils.clamp((t-3.2)/.5,0,1),f=T.MathUtils.clamp((t-3.95)/.4,0,1),since=t-4.35;
+    bow(1-k*k,1-f*f+hop(since,.22,.1)+hop(since-.22,.13,.03));
+  }
   // leaving: t runs back as she puts to sea; the plank is then drawn in flat and its head folds up last.
   function update(t,moored=false,rigTime=t,leaving=false) {
     const ease=(a,d,time=t)=>{const k=T.MathUtils.clamp((time-a)/d,0,1);return k*k*(3-2*k);};
     root.position.z=moored?0:-16*(1-ease(0,3));
-    const kept=moored?1:1-ease(leaving?3.6:3.2,1);
-    plank.position.set(0,-.05*T.MathUtils.clamp(kept*5-1,0,1),-(1+hinge-half-.005)*kept);
-    flap.rotation.x=-Math.PI/2*(moored?1:1-ease(leaving?3:4.1,.5));
+    if(moored)bow(1,1);else if(leaving)bow(1-ease(3.6,1),1-ease(3,.5));else lowerBow(t);
     door.rotation.y=1.57*(ease(3.55,.32)-ease(4.4,.32));
     wheel.rotation.z=rudder.rotation.y=Math.sin(t*1.6)*.5*(1-ease(2,1));
     const roll=ease(2,.7,rigTime),fold=ease(2.7,.4,rigTime),sink=ease(3.1,.8,rigTime);
@@ -832,5 +842,5 @@ function ShipTile(THREE, parent, {sail = 'royal', anchor = 'bone', ledge = -.072
     });
     return {triangles,calls,materials:1};
   }
-  return {root,update,stats,grid,troops,admiral,helm,lookout,material,pictures};
+  return {root,update,lowerBow,stats,grid,troops,admiral,helm,lookout,material,pictures};
 }

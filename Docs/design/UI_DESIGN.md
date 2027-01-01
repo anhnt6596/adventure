@@ -38,6 +38,22 @@ it is, and nothing that happens afterwards changes them.
 - Both fonts cover Latin script only, which is all the game needs for now. Other scripts (Chinese, Japanese,
   Korean, Thai...) will need their own fonts, decided when such a language is added.
 
+## Text sizes
+
+Every text takes one of a few fixed sizes, never one of its own (in the game's 1920 x 1080):
+
+| Size | | For |
+|---|---|---|
+| Small | 26 | tags, notes, what may be skipped |
+| Medium | 34 | body text: descriptions, skills, list rows |
+| Large | 42 | numbers, tab names, headings inside a panel, bubbles |
+| Big | 54 | the one number or title a panel is about |
+| Huge | 80 | a big moment |
+
+- The scale may change: a size truly needed and missing is added to it, two too close to tell apart become one. Never a size for one screen.
+- Words of two sizes on one line stand on the same foot.
+- Words that do not fit their frame end in "...", and a tap on them says the whole in a bubble.
+
 ## Text color
 
 - Text is never pure black or pure white. Black stays black and white stays white, only nudged very slightly toward
@@ -81,6 +97,8 @@ The card face is the same in the collection and in the battle hand. Mockup: `ui-
   `CardPortraits/` (cards) and `FigurePortraits/` (figures) under `Assets/_Project/Resources/`. A card's drawn art
   is in `CardArt/` and is used first.
 - At run time, an exported PNG is used when one exists. Otherwise the picture is shot as before.
+- A cat's drawn art is in `SpeakerArt/`, by its figure's name, and is used first wherever the cat is shown: in talk and among the enemies
+  of a level's popup, where it fills the frame.
 - After a model changes, export again, or the game keeps showing the old picture.
 - **Sizes** (spec with pictures at the bottom of `ui-mockups/card.html`):
   - Card picture: portrait **7:9**, the art area inside the decided frame (94 x 121 at the mockup's scale).
@@ -126,6 +144,8 @@ Mockup: `ui-mockups/icons.html`. The source files are `ui-mockups/icons/*.svg`.
   reads the same size as the coin and the gem in the currency bar.
 - **Battle**: two crossed swords, white-grey blades with a light edge, orange guards and pommels, brown grips.
 - **Map**: a map folded in three green panels (the middle one darker), a white dotted path, and a red location pin.
+- **Stats** (`icons/stat-*.svg`), on a card's page and in an item's popup: health a red heart, power a sword, attack speed a sword with two gold
+  trails of its swing, range a target with an arrow in it, armor a steel shield, magic resist the same shield in purple with a white star, mana a blue drop with a plus.
 - **Lock**: a gold padlock body (lighter top half) with a dark keyhole and a silver shackle. Shown on locked cards.
 - On a price button the icon is about 1.45 times the label's font size, set just before the amount and centered
   on it.
@@ -147,6 +167,18 @@ full-screen level-up popup).
 - **Dimmer**: a full-screen layer behind the popup, dark navy (rgb 22,24,44) at 86% opacity as a browser shows it; the game must look as dark.
 - **Close button**: the reward popup has none. Every other popup has the same one: a red button with a drawn white X, one size, wholly inside the title band at its right end, as far from the top as from the right.
 - **One frame**: every popup window has this frame, title and dimmer.
+
+## Bubble
+
+Every bubble with a point at its foot is the same one: a pale cream frame with a dark edge and a point with the same edge, dark text.
+The labels on the lobby's island, the bucket's, "Go" over a level, the mark over a head in battle, the admiral's card in the opening, and
+what a tap raises to name a thing or say why not.
+
+- Only its place, its size and its corner (see Corners) differ by kind. A label may turn green for full.
+- **Raised by a tap**: its words larger than what was tapped, never smaller; as wide as its words, its point on the thing tapped. It pops out of it, and goes at the next press elsewhere or after 3 seconds.
+  The thing tapped does not shrink under the finger: the bubble is the answer.
+- **Two fonts**: what matters in the title font (Bungee); what explains it on its own line under it, in the body font, bold, in the same dark color, never in brackets. A whole sentence (why not) is in the body font alone.
+- A character's speech has its own frame, its point to the side, to the face.
 
 ## Corners
 
@@ -240,21 +272,21 @@ the middle of a turn, it runs on only a little and slows down by itself.
 
 - **Layout**: currencies and the menu button at the top-right, player info at the bottom-left, the Battle button
   at the bottom-right. Cards, Quests and Achievements have no lobby button and are reached from
-  the menu (see Menu). Daily things (daily gift, spin, free gems, chest, Truy Quét) are labels on island objects.
-  The daily gift, the spin, the free gems and Truy Quét show their label only while something is free to take there (a gift not yet
-  taken, a free spin, a turn of free gems, a free run in a ring that is open), and carry no red dot: the label itself is the notice. A spin for an ad does
+  the menu (see Menu). Daily things (daily gift, spin, chest, Truy Quét) are labels on island objects.
+  The daily gift, the spin and Truy Quét show their label only while something is free to take there (a gift not yet
+  taken, a free spin, a free run in a ring that is open), and carry no red dot: the label itself is the notice. A spin for an ad does
   not count. Without its label the building still opens its feature.
-  A label stands over its object, never on it, except the free gems: that one points at the middle of the balloon.
+  A label stands over its object, never on it.
   The view goes only a tenth further out than it opens; near that limit the labels are their icons alone and the islanders are not there. The place chests are bought is called
   Chests, not Shop.
 - **Tapping a building**: the castle opens the menu, the lucky wheel opens the wheel, the chest shop opens the
-  chests, the ship at the pier opens the map, the balloon opens the free gems, the lighthouse
+  chests, the ship at the pier opens the map, the lighthouse
   opens the daily gift, and the harbour lookout opens Truy Quét (with no ring open yet, a short message says which chapter opens it). The building squashes and glows
   under the finger and the feature opens at once; the camera stays where it is. A drag that starts on a building
   only rotates the island. Holding a building instead flies the camera to it and frames it, and opens nothing; only its
   own label stays up. A drag or zooming out draws the camera back, the island then seen from the side the camera was looking from, so it does not swing round. Mockup: `ui-mockups/island.html`.
-- **Free gems (the balloon)**: each ad watched to the end gives 20 gems, up to 5 times a day. Its label
-  is there while turns are left today.
+- **Free gems**: each ad watched to the end gives 50 gems, up to 5 times a day. Opened from the "+" of the gems, not from the island.
+- **The balloon** opens nothing and has no label for now; it will lead to another feature.
 - **Mini games (later)**: each part of the island gets its own mini game, opened from the island.
   The first time a mini game is finished in a day it gives a fine gift (gems or energy); after that, only coins.
 - **Player info**:
@@ -266,6 +298,7 @@ the middle of a turn, it runs on only a little and slows down by itself.
     gloss of the other panels. The XP
     number is not shown here; it is in the screen that opens from the avatar.
 - **Under a popup** the controls stay where they are, in the lobby and in a battle: nothing slides away as it opens or back as it closes.
+- **The "+"** is one green button wherever it leads to more of a thing: in a currency's slot, and large over the right end of the shard bar on a card's page, facing the cards at its left.
 - **The "+" of a currency**: energy opens the energy popup, Dog Coin the popup that swaps gems for coins, gems the free gems.
   None of them opens the chests.
 - **Battle button** (bottom-right, lifted a little off the bottom edge): a green button, 194x80. It always goes to
@@ -302,7 +335,7 @@ ship's wheel at the right. Its flat look without outlines is for the map alone.
 - **The scenes by chapter**: 1 sun; 2 night, a crescent with soft rings, its path on the water, and stars; 3 rain, heavy clouds and now and then lightning; 4 rain by night;
   5 snow, lying on islands and rail; 6 snow by night; 7 a full moon, much brighter; 9 dusk, the sun low and large; 10 aurora in a sky without clouds;
   11 the land of fire, with a volcano and a burnt island of its own, smoke and sparks, no fish and no gulls. 8 and 12 are open.
-- **The arrow** shows only when something led the player to a stage: one just opened, or one that gives an item or shards they went to find. The wheel stands
+- **The arrow** shows only when something led the player to a stage just opened. The wheel stands
   with that stage at the top. Where they asked for that very stage its popup is already open, the arrow at Battle, or no arrow when it can be skipped.
 - **Stage popup** ("Stage info"): the chapter and the stage with its stars; its enemies, and how many rounds when more than one;
   what a battle or a skip costs stands beside the button's word (Skip has how many times under it, its letters shrinking to fit the button in any language); its rewards, the first win's until it is won, all of them in sight without scrolling. Tapping an item says its name and how likely it is; the chance is not written on it.
@@ -521,7 +554,7 @@ Mockup: `ui-mockups/card-detail.html`. Decided. Opened by tapping a card.
 - **Left half**:
   - The unit's 3D model, no pedestal, draggable to rotate, with no hint text. A tap has it show one of its own moves at
     random: walk, attack, cast, land a fish; never being hurt or dying. Seen a little
-    from above. Every character stands on the same spot, as big against the others as in battle, never fitted one by one. The light is
+    from above. Every character stands on the same spot, as big against the others as in battle, never fitted one by one; the biggest fills the room between the header and the stars. The light is
     soft and mostly ambient, with no hard shadow, whatever scene is behind. A card without a model
     shows its 2D art (the picture inside the card, not the whole card) in the same spot; nothing else changes.
   - The 170 × 28 shard bar uses the shared 40 × 40 paw card icon over its square left edge. Only the right end is rounded.
@@ -536,18 +569,19 @@ Mockup: `ui-mockups/card-detail.html`. Decided. Opened by tapping a card.
 - **Right half**: a panel with two tabs, LEVEL and GEAR, same fixed width, text only. The selected tab opens into
   the panel (no line under it).
   - **Level tab**: one frame with the card's picture on the left and, on its right, the current level over a short
-    funny line of the card's life, not what it does; then the current stats. A unit that fights has four: health and damage as
-    numbers, the damage named by its kind (physical damage, magic damage), attack speed (very fast, fast, normal, slow, very slow) and range (close, far, very far) in words. An admiral has his skills there instead, each a title
-    and a few words with no numbers of damage or time ("Commander skill: summons 2 hounds"); what a color unlocks
-    (blue: 3 hounds) has its line too, and until then the line says which color it needs. A card that is no troop has what it does under the stats.
-    No next level, no "+gain" numbers. This part scrolls when too long; the LEVEL UP button (Dog Coin price) stays
+    funny line of the card's life, not what it does; then the current stats. A unit that fights has health and power as
+    numbers (power is what its blows and its skill go by; items and team perks say power too), attack speed as a bare number with no unit, and range as a number, in squares of the board; then armor and magic resist, at 0 too, and for one with a skill
+    the extra mana it gains, in percent with no plus. They stand in one frame, two to a line, each its icon at the left and its number at the right with no name: a tap on one raises a small bubble that says it in full, name, number and unit ("Range in squares: 1", "Mana gained +3%"), and under it, for attack speed how long one blow takes ("One blow every 1.6 seconds"), for armor and magic resist how much of that damage it takes off, in whole percent; its point down on the icon and number, which do not shrink under the finger. An admiral has his skills there instead, each a title
+    and a few words with no numbers of damage or time ("Commander skill: summons 2 hounds"); what a color has unlocked
+    (blue: 3 hounds) has its line too. Only what the card has now is shown, never what a later color or star will bring; a card not unlocked yet shows no stats and has no gear tab. Under a troop's stats, its skill and its passives, each in a few words, titled by the color it opened at and what it is ("Green - Skill", "Blue - Passive"), a skill's with the mana icon and "start/full" mana at the right end of that line (10/50), the earliest first; a skill's damage is told as the real number it comes to with the card's power now, so it grows with it; what a skill gains at a later color is a line of its own. A card that is no troop has what it does under the stats.
+    No next level, no "+gain" numbers: on LEVEL UP the level and each number that grew run up from the old to the new, green and jumping, then settle. This part scrolls when too long; the LEVEL UP button (Dog Coin price) stays
     at the bottom, not full width, the only button there; on an admiral's page the button to choose him stands beside it.
   - **At the player's level**: the button turns grey but stays tappable; a tap shows a bubble "Card level can't
     exceed player level". "Max level" is only for the game's real cap.
   - **Gear tab**: 4 item slots, each the item's tile (see Reward slot). An item not yet in: the slot is
     covered by a dark veil with, centered on it, a flat light "+" and EQUIP when the player has it, or a flat light
     arrow and FIND when not. FIND shows the item and the two furthest stages open that drop it, as circles; a tap on a
-    circle raises a small "Go" over it, which opens the map turned to that stage with its popup open, the item marked among the rewards. Tap EQUIP to put it in. A tap on an item already in raises a small bubble over it: its name, then what it adds, a line for each number. No auto-equip button. With all 4 in, a PROMOTE button appears
+    circle raises a small "Go" over it, which opens that stage's popup right over this one, with no map, the item marked among the rewards; closed, this one is there again. Tap EQUIP to put it in. A tap on an item already in raises a small bubble over it: its name, then what it adds, a line for each number. No auto-equip button. With all 4 in, a PROMOTE button appears
     at the bottom.
 - **RANK UP and PROMOTE** use the Invite button (see Buttons).
 

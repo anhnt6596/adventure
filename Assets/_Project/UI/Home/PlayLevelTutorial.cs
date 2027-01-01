@@ -5,7 +5,7 @@ public sealed class PlayLevelTutorial : HomeGuide
 {
     public const string Id = "playLevel";
 
-    public PlayLevelTutorial(HomeView home, CardCollection cards) : base(home, cards, Id) { }
+    public PlayLevelTutorial(HomeView home, CardCollection cards) : base(home, cards, Id, closeIn: false) { }
 
     protected override bool Done => Cards.LevelsWon > 0;
 

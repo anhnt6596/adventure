@@ -1,0 +1,10 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/_Project/UI/Kit/Kit.uss" />
+    <ui:VisualElement name="tooltip-body" picking-mode="Ignore" class="kit bubble bubble--said">
+        <ui:Label name="text" picking-mode="Ignore" class="bubble__text" />
+        <ui:Label name="detail" picking-mode="Ignore" class="bubble__detail body-text" />
+    </ui:VisualElement>
+    <ui:VisualElement name="tooltip-arrow" picking-mode="Ignore" class="bubble__arrow">
+        <ui:VisualElement picking-mode="Ignore" class="bubble__tail" />
+    </ui:VisualElement>
+</ui:UXML>

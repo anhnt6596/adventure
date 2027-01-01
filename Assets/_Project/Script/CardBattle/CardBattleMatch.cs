@@ -310,7 +310,8 @@ public partial class CardBattleMatch : IStartable, ITickable
         if (island != null)
         {
             var cam = _view;
-            BattleIsland.Light(cam, light);
+            island.Ship.Struck += hard => _camera.Shake(JoltSize * hard, JoltTime);
+            BattleIsland.Light(cam, light, Level.sunAt);
             BattleSky.Open(_root, cam, light);
             if (light != null) Downfall.Open(_root, cam, light);
             // Every match but the game's first: the ship sails straight in under the battle camera, which stays where
@@ -633,11 +634,11 @@ public partial class CardBattleMatch : IStartable, ITickable
         else if (!Intro)
         {
             bool wonBefore = Collection.Won(LevelIndex), firstWin = won && !wonBefore;
-            // Winning is starred by how much of its health the base kept.
+            // Winning is starred by how many troops fell, in all its rounds.
             if (won)
             {
-                var keep = World.PlayerBase != null ? World.PlayerBase.Health : null;
-                StarsWon = Collection.StarsFor(keep != null && keep.MaxHp > 0f ? keep.Hp / keep.MaxHp : 0f);
+                CountFallen();
+                StarsWon = CardCollection.StarsFor(_fell.Count);
                 FirstClear = Collection.Stars(LevelIndex) == 0;
                 Collection.RecordStars(LevelIndex, StarsWon);
             }

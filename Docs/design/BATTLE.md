@@ -134,7 +134,7 @@ Quân mình:
 | Quân | Đặc điểm | Sức chứa |
 | --- | --- | --- |
 | **Đập xương** | Cơ bản, chỉ số tốt | 1 |
-| **Ném xương** | Tầm vừa, chỉ số ổn | |
+| **Ném xương** | Tầm vừa, đánh xa 3 ô, chỉ số ổn | |
 | **Nỏ** | Bắn xa, chậm | 1 |
 | **Cún Pháo Vồng** | Bắn xa nhất, sát thương to, lan quanh chỗ đạn rơi, bắn chậm. Có địch lại gần trong 3 ô thì ôm đầu trốn, không bắn nữa cho tới khi hết địch ở gần. Xanh lá có kĩ năng bom cháy: đầy mana thì phát bắn kế tiếp nổ như thường rồi để lại một vùng đất nứt cháy vài giây, địch đứng trong mất máu theo nhịp; quân bay và công trình không bị cháy. Xanh dương: đạn thường và bom cháy nổ rộng hơn | |
 | **Độc Cô Cầu Bại** | Di chuyển nhanh, đánh nhanh, sát thương to, máu ít | |
@@ -192,8 +192,9 @@ Quân dùng được cho cả hai phe, là động vật không phải chó mèo
 ### Hành vi và mục tiêu
 
 - Mỗi thẻ quân có một thứ tự ưu tiên mục tiêu khi có nhiều mục tiêu gần. Người chơi điều khiển kết quả qua việc chọn thẻ, vị trí và thời điểm, không qua điều khiển lính.
-- Trên sân dàn trận, hai mục tiêu xa gần ngang nhau thì chọn con **cùng cột** trước. Con ở cột khác phải gần hơn hẳn một ô, hoặc đang đứng sát bên, thì mới được chọn trước.
+- Trên sân dàn trận, quân thấy cả sân và chọn con **gần nhất**. Chỉ khi hai con xa gần ngang nhau mới chọn con **cùng cột** trước.
 - Quân dính độc mất máu đều theo thời gian. Ai dính độc cũng thấy được như nhau: người ngả màu xanh độc, bong bóng xanh bốc lên mỗi lần mất máu vì độc, cạnh thanh máu có biểu tượng giọt độc. Hết độc thì về màu cũ.
+- **Tầm đánh tính bằng ô sân**, đếm từ ô mình đứng tới ô địch đứng theo đường thẳng, làm tròn về số ô gần nhất: lên 5 hàng, lệch 2 cột vẫn là 5 ô. Mọi quân cận chiến tầm 1 ô.
 - Quân đánh xa dừng ở đúng tầm của nó. Địch đang tự đi tới và bước thêm một ô là vào tầm thì nó đứng chờ, không bước tới nữa.
 - Quân địch có hai loại:
   - **Thủ**: đứng quanh công trình được giao, đánh ai vào tầm, không bỏ khu vực đi xa.

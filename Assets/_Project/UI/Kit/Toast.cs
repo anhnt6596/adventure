@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 // Words that jump up in the middle of the screen and go by themselves: what could not be done and why ("3 stars needed to
 // skip"). What was just given flies to where it is kept instead (PrizeFlight). The one way every screen says such a thing: Toast.Show(this, ...). One at a time: a new one takes the
-// place of the last. What belongs to one thing on the screen, and stands by it until the next tap, is no toast (RewardSlot.Explained).
+// place of the last. What belongs to one thing on the screen, and stands by it until the next tap, is no toast (Bubble).
 public static class Toast
 {
     const float Seconds = 1.6f, Rise = .12f, Leave = .8f;   // Rise, Leave: shares of it

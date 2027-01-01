@@ -1,3 +1,4 @@
+using System;
 using Core.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -10,6 +11,18 @@ public abstract class HomeGuide : VisualElement
 {
     protected readonly HomeView Home;
     protected readonly CardCollection Cards;
+    // The lesson at home that is due now, if any: what the results of the battle just won say over Back to lead to it
+    // (none: it waits for the player to come), and how it begins.
+    public static (string leave, Func<HomeView, HomeGuide> begin)? Lesson(CardCollection cards, CardBattleConfig config)
+    {
+        if (UnlockCardTutorial.Due(cards, config) is CardDef ready) return ("guide.unlock.leave", home => new UnlockCardTutorial(home, cards, ready));
+        if (OutfitCardTutorial.Due(cards, config) is CardDef bare) return ("guide.outfit.leave", home => new OutfitCardTutorial(home, cards, bare));
+        if (TrainCardTutorial.Due(cards, config) is CardDef green) return ("guide.train.leave", home => new TrainCardTutorial(home, cards, green));
+        if (QuestsTutorial.Due(cards, config)) return ("guide.quests.leave", home => new QuestsTutorial(home, cards));
+        if (GemChestTutorial.Due(cards, config) is ChestDef chest) return (null, home => new GemChestTutorial(home, cards, chest));
+        return null;
+    }
+
     readonly string _id;
     readonly DimmerCutout _dim;
     readonly GuideSpeaker _speaker;
@@ -17,7 +30,8 @@ public abstract class HomeGuide : VisualElement
     string _hintKey;
     VisualElement _shown;   // the target last pointed at: scrolled to once, when it changes
 
-    protected HomeGuide(HomeView home, CardCollection cards, string id)
+    // closeIn: the dark closes in on its first target; false for one that only goes on from the guide before it, lit at once.
+    protected HomeGuide(HomeView home, CardCollection cards, string id, bool closeIn = true)
     {
         Home = home;
         Cards = cards;
@@ -26,7 +40,7 @@ public abstract class HomeGuide : VisualElement
         style.position = Position.Absolute;
         style.left = style.right = style.top = style.bottom = 0;
 
-        _dim = new DimmerCutout { pickingMode = PickingMode.Position };
+        _dim = new DimmerCutout { pickingMode = PickingMode.Position, CloseIn = closeIn };
         _dim.style.position = Position.Absolute;
         _dim.style.left = _dim.style.right = _dim.style.top = _dim.style.bottom = 0;
         _dim.SetAlpha(GuideStage.Dark);
@@ -40,6 +54,9 @@ public abstract class HomeGuide : VisualElement
     }
 
     protected abstract bool Done { get; }
+
+    // It cannot be followed any more: it goes, not marked, to come again when it is due.
+    protected virtual bool Moot => false;
 
     // Played through: what comes after it, if anything.
     protected virtual void Finished() { }
@@ -56,6 +73,12 @@ public abstract class HomeGuide : VisualElement
             Cards.MarkTutorial(_id);
             Finished();
             Home.GuideOver();
+            return;
+        }
+
+        if (Moot)
+        {
+            RemoveFromHierarchy();
             return;
         }
 

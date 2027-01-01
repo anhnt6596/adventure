@@ -5,8 +5,9 @@ using UnityEngine.UIElements;
 // one of its moves (FigureMoves).
 public sealed class ModelView : VisualElement
 {
-    const int Width = 1050, Height = 930;
+    const int Width = 1200, Height = 1100;
     const float Fov = 26f, Margin = 1.02f;
+    const float Room = 1.257f;     // how much taller the picture is than what is framed: a weapon swung wide is not cut at its edge
     const float DegreesPerPixel = .45f;
     const float Friction = 3.5f;   // how fast the turn dies out once let go, a second
 
@@ -81,6 +82,7 @@ public sealed class ModelView : VisualElement
         middle = new Vector3(table.position.x, middle.y, table.position.z);
         float round = Mathf.Max(bounds.extents.x, bounds.extents.z) * Height / Width;
         float distance = Mathf.Max(bounds.extents.y, round) * Margin / Mathf.Tan(Fov * .5f * Mathf.Deg2Rad) + round;
+        distance *= Room;
         var cam = studio.Camera;
         cam.fieldOfView = Fov;
         cam.farClipPlane = distance * 3f;

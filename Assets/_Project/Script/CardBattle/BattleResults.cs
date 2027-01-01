@@ -132,9 +132,8 @@ public partial class CardBattleHUD
         }
 
         var actions = Part(_endScreen, "result-actions");
-        // Back to the island; to unlock the first card, or to put its first items on one, the newcomer is led on there.
-        string hint = !won ? null : UnlockCardTutorial.Due(cards, _config) != null ? "guide.unlock.leave"
-            : OutfitCardTutorial.Due(cards, _config) != null ? "guide.outfit.leave" : null;
+        // Back to the island; the newcomer is led on there when a lesson is due.
+        string hint = won ? HomeGuide.Lesson(cards, _config)?.leave : null;
         var back = Kit.Button(L.Text("hud.back"), Kit.Role.Blue, Kit.Size.HalfAction, () => Leave(Destination.Home));
         actions.Add(back);
         if (hint != null) Lead(back, hint, destroyCancellationToken).Forget();
@@ -179,7 +178,7 @@ public partial class CardBattleHUD
     enum Destination { Home, Replay, Map }
 
     // On the map the level just opened comes up, ready to fight; where the way forks the player picks.
-    // goal: a level of the map instead, and the item or card gone there for.
+    // goal: a level's popup over the lobby instead, and the item or card gone there for.
     void Leave(Destination destination, (int level, string wanted)? goal = null)
     {
         if (_leaving || _refill != null) return;
@@ -193,7 +192,7 @@ public partial class CardBattleHUD
         if (destination == Destination.Replay && hunt != null) _replayHunt = System.Array.IndexOf(_config.hunts, hunt);
         else if (destination == Destination.Replay) _replayLevel = _match.LevelIndex;
         else if (hunt != null && destination == Destination.Home && goal == null) HomeView.RequestHuntsOnReturn();
-        if (goal is var (level, wanted)) HomeView.RequestMapFor(level, wanted);
+        if (goal is var (level, wanted)) HomeView.RequestStageFor(level, wanted);
         else if (destination == Destination.Map) HomeView.RequestMapOnReturn(_match.Opened.Count == 1 ? _match.Opened[0] : -1);
         _match.Restart();
     }
@@ -215,7 +214,7 @@ public partial class CardBattleHUD
         float delay = .62f;
         void Give(RewardSlot slot)
         {
-            scroll.Add(slot.Explained(_root));
+            scroll.Add(slot.Explained(_ui));
             Reveal.Land(slot, delay, .4f);
             delay += .08f;
         }
@@ -243,7 +242,7 @@ public partial class CardBattleHUD
         {
             if (_leaving || _refill != null) return;
             shown = true;
-            _ui.ShowIn(_root, new LevelUpPopup(cards));
+            _ui.ShowIn(_root, new LevelUpPopup(cards, _ui));
         }).StartingIn((long)(delay * 1000f)).Every(200).Until(() => shown || _leaving);
     }
 

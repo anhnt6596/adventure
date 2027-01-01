@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 public sealed class LevelUpPopup : VisualElement
 {
     // Several levels gained at once are told as one: the last of them, with the gifts of all.
-    public LevelUpPopup(CardCollection cards)
+    public LevelUpPopup(CardCollection cards, IUISystem ui)
     {
         this.StretchToParentSize();
         AddToClassList("kit");
@@ -26,7 +26,7 @@ public sealed class LevelUpPopup : VisualElement
         gifts.AddToClassList("reward-popup__row");
         const float At = 1.45f;
         var gift = RewardSlot.Energy(energy);
-        gifts.Add(gift.Explained(this));
+        gifts.Add(gift.Explained(ui));
         Reveal.Land(gift, At, .45f);
 
         int room = cards.ShipCapacity - cards.ShipCapacityAt(cards.LevelShown);

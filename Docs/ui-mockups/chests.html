@@ -1,0 +1,114 @@
+﻿<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kho báu đảo Chó</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 50% 80%,#285786,transparent 72%),linear-gradient(#11102f,#232156 63%,#102847);color:#fff5de;text-align:center;font: bold 16px system-ui;display:grid;place-items:center;overflow-x:hidden}
+main{width:min(1140px,96%);padding:36px 0;position:relative}
+#sky{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+i{position:absolute;background:currentColor;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);aspect-ratio:1}
+small{font-size:12px;letter-spacing:4px;color:#77dce6}
+h1{font-size:clamp(32px,5vw,64px);line-height:1.15;margin:10px 0 24px;font-weight:1000;text-shadow:0 4px #9d4b26,0 7px #140f30;color:#ffe38b}
+button{font:inherit;cursor:pointer;color:inherit;border:0;background:none;padding:0;touch-action:manipulation}
+nav{display:inline-flex;padding:5px;border-radius:30px;background:#090c26a8;border:1px solid #ffffff24;font-size:14px}
+nav button{border-radius:24px;padding:9px 20px;color:#adb9db}
+[aria-pressed=true]{background:#fff1ca;color:#29204a}
+section{display:grid;grid-template-columns:repeat(3,1fr);margin:28px auto 44px}
+.box{position:relative;isolation:isolate}
+.stage{display:block;position:relative;width:83%;aspect-ratio:1;margin:auto;pointer-events:none}
+.stage:before,.stage:after,.art,.lid,.base,.prizes,.fx{content:"";position:absolute;inset:0;width:100%;height:100%}
+.stage:before{background:radial-gradient(closest-side,var(--light),transparent);opacity:.52;transform:scale(1.3);z-index:-2}
+.stage:after{background:#06072570;inset:80% 18% auto;width:64%;height:8%;border-radius:50%;filter:blur(5px);z-index:-1}
+.art{transform-origin:50% 84%;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-3%) rotate(2deg)}}
+.box:hover .art{animation:rock .42s infinite alternate ease-in-out}
+@keyframes rock{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.busy .art{animation:none!important}
+h2{font-size:clamp(21px,2.2vw,30px);margin:0 0 10px;text-shadow:0 3px #111232}
+.sub{color:var(--light);font-size:14px}
+#all{padding:14px 38px;border-radius:18px;border:3px solid #401f37;color:#44203b;background:linear-gradient(#fff385,#ffb429);box-shadow:inset 0 3px #fffccc,0 5px #a54325,0 8px #241530;font-size:20px;font-weight:900}
+#all:active{transform:translateY(4px)}
+footer{margin-top:24px;font:14px system-ui;color:#c1cbe7}
+.prizes{display:flex;align-items:center;justify-content:center;gap:2%;perspective:500px}
+.prizes img{width:23%;aspect-ratio:.86;object-fit:contain;background:linear-gradient(#fff5b8,var(--light));border:3px solid white;padding:2%;border-radius:15%;box-shadow:0 5px #21113f,0 0 24px var(--light)}
+.fx{z-index:-1;border-radius:50%;background:repeating-conic-gradient(#fff9c799 0deg 8deg,transparent 9deg 24deg);mask-image:radial-gradient(closest-side,black,transparent);opacity:0}
+@media(max-width:680px){section{grid-template-columns:1fr;gap:24px;margin:18px auto 30px}.stage{width:230px}h2{margin:0 0 3px}nav button{padding:8px 14px}}
+@media(min-width:681px) and (max-height:800px){
+ main{padding:14px 0}section{margin:10px auto 20px}
+ h1{margin:4px 0 14px;font-size:46px}.stage{max-width:39vh}
+}
+</style>
+<div id="sky"></div>
+<main>
+<small>✦　 ĐẢO CHÓ　 ✦</small>
+<h1>Kho báu trên đảo</h1>
+<nav><button aria-pressed="true">Art mới</button><button aria-pressed="false">Art trong game</button></nav>
+<section></section>
+<button id="all">Mở cả ba</button>
+<footer>Chạm vào từng rương để mở hoặc xem lại · Phần thưởng minh họa</footer>
+</main>
+<script>
+const ui='../../Assets/_Project/UI/'
+const kinds=[['basic','Rương thường','#ffcb69',3],['premium','Rương cao cấp','#e4a0ff',4],['gear','Rương đồ','#77ebbd',2]]
+const boxes=document.querySelector('section'),tabs=[...document.querySelectorAll('nav button')]
+let old=false
+function spark(host,x,y,size,color){
+ const s=document.createElement('i')
+ s.style.cssText='left:'+x+'%;top:'+y+'%;width:'+size+'px;color:'+color
+ host.append(s);return s
+}
+for(let i=0;i<115;i++)spark(document.querySelector('#sky'),Math.random()*100,Math.random()*100,2+Math.random()*7,'#ffeab980')
+function show(current){
+ old=current
+ tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===+current)))
+ boxes.innerHTML=kinds.map(([key,name,color,n])=>{
+ const src=part=>old?ui+'Icons/chest-'+(key==='basic'?'':key+'-')+part+'.svg':'chests/'+key+'-'+part+'.png'
+ return `<button class="box" style="--light:${color}" aria-label="Mở ${name}"><span class="stage"><span class="fx"></span><span class="art"><img class="base" src="${src('base')}" alt=""><img class="lid" src="${src('lid')}" alt=""></span><span class="prizes"></span></span><h2>${name}</h2><span class="sub">${n} lượt nhận ${key==='gear'?'đồ':'thẻ'}</span></button>`
+ }).join('')
+ Array.from(boxes.children).forEach((b,i)=>b.onclick=()=>openChest(b,i))
+}
+tabs.forEach((b,i)=>b.onclick=()=>show(Boolean(i)))
+show(false)
+document.querySelector('#all').onclick=()=>{show(old);for(const b of boxes.children)b.click()}
+function openChest(b,i){
+ if(b.classList.contains('busy'))return
+ const stage=b.querySelector('.stage'),prizes=b.querySelector('.prizes'),art=b.querySelector('.art')
+ for(const el of [art,...art.children,b.querySelector('.fx')])el.getAnimations().forEach(a=>a.cancel())
+ prizes.replaceChildren()
+ b.classList.add('busy')
+ const play=(el,frames,duration,delay=0,easing='ease-out')=>el.animate(frames,{duration,delay,easing,fill:'both'})
+ const t=old?0:[210,310,195][i]
+ const windup=[
+ ['none','rotate(-6deg)','rotate(6deg)','scale(1.13,.82)'],
+ ['none','translateY(-3%)','scale(1.06,.91)'],
+ ['none','rotate(-2deg)','scale(1.04,.96)']
+ ][i]
+ if(t)play(art,windup.map(transform=>({transform})),t)
+ const flight=old?'translate(12%,-88%) rotate(70deg)':['translate(38%,-82%) rotate(93deg)','translateY(-64%) rotate(-14deg)','translate(-32%,-70%) rotate(-60deg)'][i]
+ play(b.querySelector('.lid'),[{transform:'none',opacity:1},{opacity:1,offset:.48},{transform:flight,opacity:0}],old?500:i===2?390:440,t)
+ play(b.querySelector('.base'),[{transform:'none'},{transform:'scale(1.1,.88)'},{transform:'none',opacity:1},{transform:'translateY(9%) scale(.86)',opacity:0}],old?500:420,t)
+ if(!old){
+ play(b.querySelector('.fx'),[{opacity:0,transform:'scale(.4)'},{opacity:.65,transform:'scale(1.45) rotate(12deg)'},{opacity:0,transform:'scale(2) rotate(45deg)'}],760,t)
+ const width=stage.clientWidth
+ for(let j=0;j<[10,17,10][i];j++){
+ const a=j*2.4,r=width*(.34+Math.random()*.27),s=spark(stage,48,48,6+Math.random()*10,j%2?'#fffbc1':'var(--light)')
+ if(i===2)s.style.color="#aceed8"
+ if(i===2)s.style.clipPath='polygon(0 0,100% 0,100% 65%,0 65%)'
+ const x=r*Math.cos(a),y=r*Math.sin(a)
+ play(s,[{transform:'scale(0)'},{transform:`translate(${x*.8}px,${y*.8-24}px) rotate(70deg)`,opacity:1},{transform:`translate(${x}px,${y+25}px) rotate(160deg)`,opacity:0}],620+Math.random()*300,t).onfinish=()=>s.remove()
+ }
+ }
+ const paths=i===2?['Items/bone.png','Items/boots.png']:Array(kinds[i][3]).fill('Icons/card-shards.svg')
+ paths.forEach((path,j)=>{
+ const img=new Image()
+ img.src=ui+path;img.alt=''
+ prizes.append(img)
+ play(img,[{transform:'translateY(45%) scale(.1) rotateY(100deg)',opacity:0},{transform:'translateY(-10%) scale(1.12)',opacity:1},{transform:'none',opacity:1}],350,t+(old?500:240)+j*90)
+ })
+ setTimeout(()=>b.classList.remove('busy'),t+1180)
+}
+if(location.hash==='#open')document.querySelector('#all').click()
+</script>
+</html>
