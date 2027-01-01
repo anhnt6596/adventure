@@ -11,7 +11,7 @@ const FleetPaint = Object.freeze({
 function fleetSail(T) {
   const cv=document.createElement('canvas');
   cv.width=128; cv.height=80;
-  const g=cv.getContext('2d');
+  const g=cv.getContext('2d', { willReadFrequently: true });
   const paint=(color,x,y,w,h)=>{
     g.fillStyle='#'+new T.Color(color).getHexString();
     g.fillRect(x,y,w,h);

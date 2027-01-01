@@ -4,7 +4,7 @@ import os
 import subprocess
 from mathutils import Matrix
 import lib
-from dog_ship import open_box
+from lib import open_box
 
 
 def build():

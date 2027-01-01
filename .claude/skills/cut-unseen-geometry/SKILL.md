@@ -29,7 +29,8 @@ Derive the rules from that, by yourself. The user expects it without being told 
 - **Anything inside the island**: walls between neighbouring earth columns, the tops of earth under the ground, the
   water and seabed under the land. Earth is built as walls only where a column stands higher than its neighbour (or
   the sea), not as boxes.
-- Flatten deep seabed that cannot be seen. Merge flat spans into the fewest triangles that keep their visible
+- No sea has a mesh, neither water nor seabed: both are drawn from the island's depth texture (`DepthSea`).
+  Never build one for it. Merge flat spans into the fewest triangles that keep their visible
   boundaries intact. Use two triangles per plain rectangle and stitch edges where the density changes.
 - Parts sunk below the seabed (earth, piles, rock feet): stop at the seabed.
 
@@ -42,16 +43,8 @@ Derive the rules from that, by yourself. The user expects it without being told 
 
 ## Adaptive detail
 
-- Use separate adaptive meshes for the seabed and water. Keep fine samples at the waterline, wider spacing on
-  the visible shelf and broad flat faces at depth. A plain rectangle takes two triangles. Connect the outer
-  boundary to the horizon with a sparse fan.
-  - A square with a neighbour's corners on its sides is a fan from its centre through all of them, so no crack opens
-    between sizes.
-  - Cut whole squares (under the land), never single triangles: triangles cut one by one leave a
-    diagonal saw edge. Do not refine along the cut either: nobody sees it.
-
-- The water's depth texture stays fine (0.5 unit a texel): its foam and colour read it per pixel, so a coarse water
-  mesh does not spoil the shore.
+- The water's depth texture stays fine (0.5 unit a texel): its foam and colour read it per pixel, and the
+  distance to the shore is measured from it.
 - Small flat things (cobbles, pavers, flagstones, 1-2 cm tall) cast no shadow.
 - In Unity (CatIslandMix), still boxes merge into one mesh per 16x16 square, per group (combat strip or
   dressing), per casts/takes shadows and per detail.

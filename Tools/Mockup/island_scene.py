@@ -12,35 +12,33 @@ HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE.parent / "Blender"))
 import cat_islands
 
-SHAPE = "bay"
+SHAPE = "tiny"   # the island of the opening: intro.island in CardBattleConfig
 
 BAKE = r"""
 function bakeScene(){
   const T=THREE,B=sceneBaker(T,200);
-  world.scale.z=1;world.updateMatrixWorld(true);
+  world.scale.set(1,1,1);world.updateMatrixWorld(true);   // in the land's own units, two to a tile
   const moving=[...flags.map(o=>['flag',o]),['lamp',lampShade],['boat',boat]].filter(([,o])=>o);
   const nodes=moving.map(([kind,o])=>{
     const p=new T.Vector3(),q=new T.Quaternion();o.matrixWorld.decompose(p,q,new T.Vector3());
     return {kind,p:p.toArray(),q:q.toArray()};
   });
   world.traverseVisible(o=>{
-    if(!o.isMesh||o===water)return;
+    if(!o.isMesh)return;
     let node=-1;
     for(let p=o;p;p=p.parent){if(p===M.ship)return;const i=moving.findIndex(([,m])=>m===p);if(node<0)node=i}
     const m=o.material,g=o.geometry,a=g.attributes,matrix=o.matrixWorld.clone();
     if(m.opacity===0||!m.visible)return;
     if(node>=0)matrix.premultiply(new T.Matrix4().compose(new T.Vector3(...nodes[node].p),new T.Quaternion(...nodes[node].q),new T.Vector3(1,1,1)).invert());
-    let ix=[...(g.index?.array??Array.from({length:a.position.count},(_,i)=>i))];
-    if(a.aDepth){   // the seabed, only as far as the water lets it show
-      const keep=[];
-      for(let i=0;i<ix.length;i+=3)if([0,1,2].some(k=>a.aDepth.getX(ix[i+k])<4.2))keep.push(...ix.slice(i,i+3));
-      ix=keep;
-    }
+    const ix=[...(g.index?.array??Array.from({length:a.position.count},(_,i)=>i))];
     B.add(o,matrix,node,m,ix);
   });
-  const N=256,depth=new Uint8Array(N*N);
-  for(let i=0;i<N*N;i++)depth[i]=Math.round(255/6*Math.max(0,depthAt(SeaArea.x0+(i%N+.5)*SeaArea.size/N,SeaArea.z0+((i>>8)+.5)*SeaArea.size/N)));
-  B.finish({nodes,waterY:WaterY,colors:CatKit.water,depth:{at:B.put(depth),n:N,x:SeaArea.x0,z:SeaArea.z0,size:SeaArea.size}});
+  const N=SeaN,depth=new Uint8Array(N*N);
+  for(let i=0;i<N*N;i++)depth[i]=Math.round(255/6*seaDepth[i]);
+  // The same floor in squares as wide as the land's, a point each; 0 on land.
+  const across=SeaArea.size/Tile,squares=new Uint8Array(across*across),floor=bedOf(Tile),per=Tile/SeaArea.step;
+  for(let j=0;j<across;j++)for(let i=0;i<across;i++)squares[j*across+i]=Math.round(255/6*floor[Math.floor((j+.5)*per)*N+Math.floor((i+.5)*per)]);
+  B.finish({nodes,waterY:WaterY,colors:CatKit.water,depth:{at:B.put(depth),n:N,x:SeaArea.x0,z:SeaArea.z0,size:SeaArea.size,squares:B.put(squares),m:across}});
 }
 """
 
@@ -60,9 +58,9 @@ def main():
         folder = Path(tmp)
         cat_islands.prepare(folder)
         out = """document.body.innerHTML='<pre id="out"></pre>';"""
-        page = cat_islands.swap(cat_islands.page(False), "bakeShip(location.hash==='#dock')", "bakeScene()")
+        page = cat_islands.page("bakeScene()", parts=False)
         page = cat_islands.swap(page, out, (HERE / "scene_bake.js").read_text("utf8") + BAKE + out)
-        write(folder, page, "preset=" + SHAPE, cat_islands.SOURCE / f"island-{SHAPE}.js", "BakedIsland")
+        write(folder, page, "blocks=2&preset=" + SHAPE, cat_islands.SOURCE / f"island-{SHAPE}.js", "BakedIsland")
 
 
 if __name__ == "__main__":

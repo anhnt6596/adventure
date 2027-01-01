@@ -140,12 +140,16 @@ a patch. Remove the cause:
 | The squares a battle is on, where each side is drawn up | `BattleField` |
 | A camera angle of the battle | a `CameraView` in the config (`BattleView`), set by eye in DogvsCat/Cheats/Camera, gone to with `EaseCamera` / `HoldCamera` |
 | Damage to one target, or to all in an area | `Harm.Deal`, `Harm.Area` |
+| Blocks that move in parts, built in code, as one draw (a fish, a school of them) | `JointedBlocks` |
+| What swims or drifts round an island | `SeaLife` (mockup `sea-life.js`): a new kind is one more `Kind`, its coming set in `Step` |
 | A mesh of blocks built in code | `BlockMesh`; any other flat-faced mesh calls `FlatMesh.Weld` before upload |
 | Something in the battle no model may hide | the material `Look/Overlay` (`HealthBar`) |
 | A burst, smoke, sparks | `Spray` and the recipes on it (`SpawnSmoke`, `HitSpark`; `Collapse` for a big building coming down), `BossFx`; an admiral's skill shares `SkillFx` |
 | A new effect or shot that belongs to nobody on the field | taken from a `LoosePool` and rested there when done; a rare one is made with `BattleVisual.Loose(name)` |
 | How big a character is, anywhere | its standard scale in `Resources/Models/ModelScales`, read with `ModelScales.Of` |
 | A 3D model shown in the UI | `ModelStudio` (its light: `StudioLight`), framed by `CardPortrait` |
+| The sea, its floor and the sun's rays over it | `DepthSea`, from an island's `Bed` (its own depths); its light by scene is in `BattleLights`. The battle's, the lobby's and the opening's are this one; a camera with its own light gives it `Sun` |
+| The foam a ship leaves on the sea | `ShipWake`: told each frame where she is (`Sail`); another ship's size is its `size` |
 | Another light for one camera only | `SceneLighting`: holds the scene's, puts it back after |
 | The mark a ground-shaking blow leaves, cracked and slowly fading | `GroundScar.Show(at, radius)` |
 | A new asset file, or loading one | its kind's folder and name; `AssetService`, `ModelKey`: Docs/tech/ARCHITECTURE.md, "Assets: folders and names" |
@@ -161,6 +165,7 @@ a patch. Remove the cause:
 | Buttons, panels, popups | `Kit` and its styles; a popup opens only through `UISystem`: `Show<T>()`, or `ShowIn(view, popup)` when built in code; a scrolling list is `Kit.Swipe(view)`, never a bar and never its own pointer handling |
 | A resource standing out over a popup that spends it | the popup is a `PageHeader.ISpends`; `Pages` lifts the shared header over it, in the lobby and in a battle. Never a count drawn in the popup |
 | A 3D scene that lies under the UI | built and drawn only while `IUISystem.ScreenCovered` is false, asked again at `PopupsChanged` (`HomeView.ShowIsland`); never a list of pages |
+| An item's or a card's shards' tile, anywhere | `RewardSlot.Of`, `Named` or `Shards`, only its size set by the screen; its frame and picture are the Kit's (`reward-slot--framed`). Never a slot of the screen's own |
 | Showing rewards | `RewardSlot` tiles; a list of what was just given is `RewardPopup`; only the bare picture is `PrizeIcon`. Shards are never drawn as a whole card |
 | A big moment's ribbon, rays, sparks, things landing | `Reveal` |
 | The stage map's scenes (sky, weather, sea behind the wheel) | drawn and coloured in the mockup, taken over by `Tools/Mockup/map_scene.mjs`; `MapScene.Show(name)`, the wheel with it `MapHelm`: Docs/art/MAP_SCENE.md; a chapter's scene as a still picture in a frame: `MapScene.Picture(name)` |

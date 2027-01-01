@@ -90,10 +90,9 @@
 #bucket-title { margin: 0 0 12px; padding: 0; font-size: 32px; color: #653a22; }
 .bucket-bubble__row { flex-direction: row; flex-wrap: wrap; justify-content: center; }
 .bucket-bubble .reward-slot { width: 118px; height: 118px; margin: 0 7px 20px; padding-bottom: 14px; border-width: 5px; border-radius: 20px; }
-.bucket-bubble .reward-slot--shard { padding: 5px 5px 13px 5px; }
 .bucket-bubble .reward-slot__strip { border-bottom-width: 9px; border-bottom-left-radius: 15px; border-bottom-right-radius: 15px; }
 .bucket-bubble .reward-slot__picture { width: 74px; height: 74px; }
-.bucket-bubble .reward-slot--shard .reward-slot__picture { width: 100%; height: 100%; border-width: 3px; border-radius: 14px; }
+.bucket-bubble .reward-slot.reward-slot--framed .reward-slot__picture.reward-slot__window { left: 5px; right: 5px; top: 5px; bottom: 13px; border-width: 3px; }
 .bucket-bubble .reward-slot__count { font-size: 30px; bottom: -10px; -unity-text-outline-width: 4px; text-shadow: 0 3px 0 #291831; }
 .bucket-bubble__hint { margin: 0; padding: 0; font-size: 27px; color: #653a22; white-space: normal; -unity-text-align: middle-center; }
 

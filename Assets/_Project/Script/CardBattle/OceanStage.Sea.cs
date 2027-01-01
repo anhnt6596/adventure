@@ -6,19 +6,29 @@ using UnityEngine.Rendering;
 // that part as the camera comes down and the few that stand on the horizon.
 public sealed partial class OceanStage
 {
-    const float Speed = 2.2f, Reach = 84f, SeaHalf = 210f;
+    const float Speed = 2.2f, Reach = 84f;
     static readonly int OpacityId = Shader.PropertyToID("_Opacity"), GlowId = Shader.PropertyToID("_Glow");
     static readonly int FoggedId = Shader.PropertyToID("_Fogged"), BaseColorId = Shader.PropertyToID("_BaseColor");
-    static readonly int ClockId = Shader.PropertyToID("_Clock"), RunId = Shader.PropertyToID("_Run"), WayId = Shader.PropertyToID("_Way");
-    static readonly int HitId = Shader.PropertyToID("_Hit"), IsleId = Shader.PropertyToID("_Isle"), RocksId = Shader.PropertyToID("_Rocks");
+    const float Shine = .45f;   // how much of the sun's rays is seen on the open sea
+    const float WakeLife = 13f;
+    static readonly Vector4[] Beams = { new(-6f, 9f, 1.1f, .4f), new(-9f, -2f, .7f, 2.9f), new(7f, 6f, .8f, 1.7f), new(9f, -5f, 1.2f, 5.5f) };
+    static readonly Color32[] Lagoon = { new(0x5f, 0xe3, 0xd6, 255), new(0x24, 0xa6, 0xd6, 255), new(0x14, 0x60, 0x9e, 255) };   // with no island baked
 
     enum Kind { Rock, Barrel, Planks, Crate }
 
     // Few and far between, so that each is something met on the way: across, along, size.
     static readonly (Kind kind, float x, float z, float size)[] Met =
     {
-        (Kind.Rock, -19f, 62f, 1.3f), (Kind.Rock, 24f, 104f, 1.6f), (Kind.Rock, -27f, 150f, 1.1f),
+        (Kind.Rock, -19f, 61f, 0f), (Kind.Rock, 23f, 103f, 1f), (Kind.Rock, -21f, 149f, 2f), (Kind.Rock, 17f, 31f, 2f),   // of these: which of the Stacks
         (Kind.Barrel, 9.5f, 72f, 1f), (Kind.Planks, -10f, 112f, .95f), (Kind.Crate, 13f, 158f, .9f),
+    };
+
+    // Rocks by their squares, as the land's and lying on the sea's own: across, along, how high, 1 grass on it, 2 a tree too.
+    static readonly Vector4[][] Stacks =
+    {
+        new Vector4[] { new(0f, 0f, 2f, 2f), new(1f, 0f, 1f, 1f), new(0f, 1f, 1f, 0f), new(-1f, 0f, .5f, 0f) },
+        new Vector4[] { new(0f, 0f, 3f, 1f), new(-1f, 0f, 2f, 2f), new(0f, -1f, 1.5f, 1f), new(1f, 0f, 1f, 0f), new(0f, 1f, .5f, 0f) },
+        new Vector4[] { new(0f, 0f, 1.5f, 1f), new(0f, -1f, .5f, 0f) },
     };
 
     // Great and far off, no more than two in a picture.
@@ -32,7 +42,7 @@ public sealed partial class OceanStage
     {
         public Transform Body;
         public bool Rock, Gone;
-        public float X, Z, Size, Turn, Slow;
+        public float X, Z, Size, Wide, Turn, Slow;   // Wide: a rock, for the floor that climbs to it and the foam round it
     }
 
     sealed class Bank
@@ -44,30 +54,22 @@ public sealed partial class OceanStage
     readonly List<Passing> _passing = new();
     readonly List<Object> _owned = new();
     readonly Bank[] _banks = new Bank[2];
-    readonly Vector4[] _rocks = new Vector4[3];
     readonly Plane[] _frame = new Plane[6];
-    Material _water;
-    Texture _shore;
-    Vector4 _shoreArea, _hit = new(0f, 0f, -1f, 0f);
-    float _way = 1f, _run, _parted;
+    DepthSea _sea;
+    ShipWake _wake;
+    float _way = 1f, _run, _parted, _near = float.MaxValue;   // _near: since when the ship is seen from near by
     bool _sailing = true;
 
-    void BuildSea()
+    void BuildSea(DepthSea.Bed bed)
     {
-        var plane = Own(new Mesh { name = "Open sea" });
-        plane.vertices = new[]
-        {
-            new Vector3(-SeaHalf, 0f, -SeaHalf), new Vector3(-SeaHalf, 0f, SeaHalf),
-            new Vector3(SeaHalf, 0f, SeaHalf), new Vector3(SeaHalf, 0f, -SeaHalf)
-        };
-        plane.triangles = new[] { 0, 1, 2, 0, 2, 3 };
-        _water = Own(new Material(sea));
-        if (_shore != null)
-        {
-            _water.SetTexture("_ShoreTex", _shore);
-            _water.SetVector("_ShoreArea", _shoreArea);
-        }
-        Piece(transform, plane, _water).transform.localPosition = Vector3.up * SeaLevel;
+        bed ??= new DepthSea.Bed { Water = Lagoon, Blocks = 2f };
+        _sea = DepthSea.Create(transform, SeaLevel, bed.Banked(), Beams);
+        _sea.Hull = true;
+        _wake = ShipWake.Create(transform, SeaLevel, Speed, WakeLife);
+        _wake.Light(_sea.Lit);
+        // She has been under way for a while.
+        const float step = .1f;
+        for (float ago = WakeLife; ago > 0f; ago -= step) _wake.Sail(step, new Vector2(0f, Speed * ago), 180f, Speed);
 
         BuildClouds();
         for (int i = 0; i < Met.Length; i++) _passing.Add(Afloat(i));
@@ -86,7 +88,7 @@ public sealed partial class OceanStage
         {
             // Stopped, those out of the picture go, never seen to vanish.
             if (_sailing) o.Gone = false;
-            else if (!GeometryUtility.TestPlanesAABB(_frame, new Bounds(o.Body.position, Vector3.one * 6f))) o.Gone = true;
+            else if (!GeometryUtility.TestPlanesAABB(_frame, new Bounds(o.Body.position, Vector3.one * 8f))) o.Gone = true;
             o.Body.gameObject.SetActive(!o.Gone);
             float z = Mathf.Repeat(o.Z + _run * o.Slow, Reach * 2f) - Reach, edge = Ease((Reach - Mathf.Abs(z)) / 9f);
             float t = _clock * 1.3f + o.Turn;
@@ -94,20 +96,19 @@ public sealed partial class OceanStage
             o.Body.localScale = Vector3.one * Mathf.Max(.001f, o.Size * edge);
             o.Body.localRotation = o.Rock ? Quaternion.Euler(0f, o.Turn, 0f)
                 : Quaternion.Euler(.09f * Mathf.Sin(t * .9f) * Mathf.Rad2Deg, o.Turn + _clock * .12f * Mathf.Rad2Deg, .12f * Mathf.Cos(t * 1.1f) * Mathf.Rad2Deg);
-            if (o.Rock) _rocks[rocks++] = new Vector4(o.X, z, o.Gone ? 0f : o.Size * edge, 0f);
+            if (o.Rock) _sea.Rocks[rocks++] = new Vector4(o.X, z, o.Gone ? 0f : o.Wide * edge, 0f);
         }
     }
 
-    void ShowSea()
+    void ShowSea(float dt)
     {
-        _water.SetFloat(ClockId, _clock);
-        _water.SetFloat(RunId, _run);
-        _water.SetFloat(WayId, _way);
-        _water.SetVector(HitId, _hit);
-        _water.SetVectorArray(RocksId, _rocks);
-        var at = _isle.localPosition;
-        _water.SetVector(IsleId, new Vector4(at.x, at.z, _isle.localEulerAngles.y * Mathf.Deg2Rad,
-            _shore != null && _isle.gameObject.activeSelf ? 1f : 0f));
+        _sea.Clock = _clock;
+        _sea.Run = _run;
+        _sea.Land = _isle.gameObject.activeSelf;
+        _sea.Shine = Shine * Ease((_clock - _near) / 3f);
+        // The wake lies on the sea, which runs by.
+        _wake.transform.localPosition = new Vector3(0f, SeaLevel, _run);
+        _wake.Sail(dt, new Vector2(0f, -_run), 180f, Speed * _way);
     }
 
     Passing Afloat(int index)
@@ -119,10 +120,16 @@ public sealed partial class OceanStage
         switch (kind)
         {
             case Kind.Rock:
-                Part(new(0f, .15f, 0f), new(1.9f, 1.5f, 1.6f), grey[index % 3], new(0f, Roll(0f, 90f), 5f));
-                Part(new(.85f, -.05f, .5f), new(1.1f, .9f, 1f), grey[(index + 1) % 3], new(4f, Roll(0f, 90f), 0f));
-                Part(new(-.25f, .85f, -.1f), new(1f, .7f, .9f), grey[index % 3], new(0f, Roll(0f, 90f), -7f));
-                if (index % 3 > 0) Part(new(-.2f, 1.22f, -.1f), new(.8f, .1f, .72f), 0x7fb851, new(0f, 20f, -7f));
+                foreach (var s in Stacks[(int)size])
+                {
+                    float u = s.x * 2f, v = s.y * 2f, high = s.z * .9f;
+                    Part(new(u, high / 2f - .6f, v), new(2f, high + 1.2f, 2f), grey[((int)s.x + (int)s.y * 2 + 9) % 3]);
+                    if (s.w > 0f) Part(new(u, high + .09f, v), new(2f, .18f, 2f), 0x7fb851);
+                    if (s.w < 2f) continue;
+                    Part(new(u, high + .8f, v), new(.34f, 1.4f, .34f), 0x7c4c2a);
+                    Part(new(u, high + 1.9f, v), new(1.7f, 1f, 1.7f), 0x4f9a45);
+                    Part(new(u + .1f, high + 2.6f, v), new(1f, .7f, 1f), 0x62b04f);
+                }
                 break;
             case Kind.Barrel:   // on its side
                 Part(new(0f, .05f, 0f), new(.62f, .62f, 1f), 0x9c6236);
@@ -142,7 +149,11 @@ public sealed partial class OceanStage
                 break;
         }
         bool rock = kind == Kind.Rock;
-        return new Passing { Body = body, Rock = rock, X = x, Z = z, Size = size, Turn = Roll(0f, 360f), Slow = rock ? 1f : Roll(.8f, .92f) };
+        return new Passing
+        {
+            Body = body, Rock = rock, X = x, Z = z, Size = rock ? 1f : size, Wide = rock ? 1.6f + Stacks[(int)size].Length * .35f : 0f,
+            Turn = rock ? 0f : Roll(0f, 360f), Slow = rock ? 1f : Roll(.8f, .92f)
+        };
     }
 
     // ---------- clouds ----------
@@ -219,6 +230,7 @@ public sealed partial class OceanStage
 
     void OnDestroy()
     {
+        LightFar(false);
         foreach (var item in _owned)
             if (item != null) Destroy(item);
     }

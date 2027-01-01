@@ -1,9 +1,8 @@
 // Serializer paired with DogIsland.ReadScene. Bake the template, never the orbit camera.
 if(routes.length!==2) throw Error('Missing market routes');
 poseResidents(0);
-const depthPixels=Uint8Array.from(depths,v=>Math.min(255,Math.max(0,Math.round((sea+8-v/30)*255/6))));
-writeIsland(T,world,surface,depthPixels,beam,({word,num,id,clip,joints})=>{
-const moving=[balloon,lantern,...boats,...gulls,ship.ship,...ship.sails];
+writeIsland(T,world,surface,depths,beam,({word,num,id,clip,joints})=>{
+const moving=[balloon,lantern,...boats,...gulls,ship.ship];
 
 // Market couriers have their own loop. Their skin and carried crate use the same clock.
 const runners=new Set();

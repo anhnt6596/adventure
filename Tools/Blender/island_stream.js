@@ -16,15 +16,19 @@ const id=o=>objects.indexOf(o);
 word(1);word(objects.length);
 for(const o of objects){
   word(id(o.parent)+1);pose(o);vec(o.scale);
-  if(!o.isMesh){byte(0);continue}
-  const g=o.geometry,a=g.attributes,m=o.material,map=m.map;
-  const kind=o===surface?(o.userData.palette?5:2):o===beam?3:map?4:o.userData.running?6:1;
-  byte(kind);byte(o.castShadow);byte(o.receiveShadow);
-  if(kind===2 || kind===5){
-    if(kind===5)for(const rgb of o.userData.palette){byte(rgb>>16);byte(rgb>>8);byte(rgb)}
+  if(o===surface){   // no mesh: the sea is drawn from its depths, 0 to 6 units
+    byte(5);
+    for(const rgb of o.userData.palette){byte(rgb>>16);byte(rgb>>8);byte(rgb)}
     if(depths.length!==65536) throw Error("Expected a 256 x 256 depth map");
     for(const v of depths)byte(v);
-  }else if(kind===4){
+    continue;
+  }
+  if(o.userData.flagship){byte(8);continue}   // no mesh: the game stands its own ship here
+  if(!o.isMesh){byte(0);continue}
+  const g=o.geometry,a=g.attributes,m=o.material,map=m.map;
+  const kind=o===beam?3:map?4:o.userData.running?6:o.userData.land?7:1;
+  byte(kind);byte(o.castShadow);byte(o.receiveShadow);
+  if(kind===4){
     if(textures.has(map)) byte(textures.get(map));
     else {
       byte(0);textures.set(map,textures.size+1);
@@ -48,7 +52,7 @@ for(const o of objects){
   for(let i=0;i<a.position.count;i++){
     for(const attr of [a.position,a.normal]){num(attr.getX(i));num(attr.getY(i));num(attr.getZ(i))}
     if(map){num(a.uv.getX(i));num(a.uv.getY(i))}
-    else if(kind===1 || kind===6)for(const n of a.color?[a.color.getX(i),a.color.getY(i),a.color.getZ(i)]:m.color.toArray())byte(Math.min(255,Math.max(0,Math.round(n*255))));
+    else if(kind===1 || kind===6 || kind===7)for(const n of a.color?[a.color.getX(i),a.color.getY(i),a.color.getZ(i)]:m.color.toArray())byte(Math.min(255,Math.max(0,Math.round(n*255))));
     if(bones.length)word(a.skinIndex.getX(i));
   }
   const idx=g.index.array;

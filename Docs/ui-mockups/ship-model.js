@@ -98,7 +98,7 @@ const srgbHex = c => '#' + c.map(v => Math.round(255 * Math.min(1, v <= 0.003130
   .toString(16).padStart(2, '0')).join('');
 function paintPropsAtlas() {
   const cv = document.createElement('canvas'); cv.width = cv.height = AtlasSize;
-  const g = cv.getContext('2d'), C = AtlasCell;
+  const g = cv.getContext('2d', { willReadFrequently: true }), C = AtlasCell;
   const cell = (name, fn) => { const [cx, cy] = AtlasCells[name]; g.save(); g.translate(cx * C, cy * C); fn((col, x, y, w, h) => { g.fillStyle = srgbHex(col); g.fillRect(x, y, w, h); }); g.restore(); };
   const WoodLight = [0.6, 0.38, 0.2], Water = [0.3, 0.55, 0.8], WaterDeep = [0.2, 0.42, 0.68];
   // The bucket's sides, 32 pixels for its 0.07: five staves with dark seams, two iron hoops (as the boxes stood, at
@@ -392,7 +392,7 @@ function fisherDog(parent, at, height, yaw) {
 }
 
 // ---------- the ship's painted sheets ----------
-// One picture for the hull's colour bands and the flat floors with a pattern on them (Art/Textures/HullBands.png):
+// One picture for the hull's colour bands and the flat floors with a pattern on them:
 // the bands down its left edge, eight pixels each; beside them the bow corners' planks, the dais's top, its steps'
 // treads and risers, and its portholes. [x, y, width, height] in pixels.
 const Bands = 14, HullTop = Deck - 0.014, hullBand = (HullTop - Draft) / Bands;
@@ -404,7 +404,7 @@ const SheetCells = { bands: [0, 0, 8, SheetH], planks: [8, 0, 24, SheetH], dais:
 let sheetMat = null;
 if (typeof document !== 'undefined') {
   const cv = document.createElement('canvas'); cv.width = SheetW; cv.height = SheetH; hullBands = cv;
-  const g = cv.getContext('2d');
+  const g = cv.getContext('2d', { willReadFrequently: true });
   const cell = (name, fn) => { const [x0, y0, w, h] = SheetCells[name];
     fn((col, x, y, a, b) => { g.fillStyle = srgbHex(col); g.fillRect(x0 + x, y0 + y, a, b); }, w, h); };
   cell('bands', (f, w) => { for (let i = 0; i < Bands; i++) f(bandColor(i), 0, i * 8, w, 8); });

@@ -129,9 +129,7 @@
 }
 .stage-info__face { position: absolute; left: -36px; top: -20px; width: 192px; height: 192px; -unity-background-scale-mode: scale-to-fit; }
 .stage-info__row .reward-slot { width: 132px; height: 136px; margin-right: 14px; padding-bottom: 18px; }
-.stage-info__row .reward-slot--shard { padding: 8px 8px 18px; }
 .stage-info__row .reward-slot .reward-slot__picture { width: 84px; height: 84px; }
-.stage-info__row .reward-slot--shard .reward-slot__picture { width: 100%; height: 100%; }
 .stage-info__row .reward-slot__count { font-size: 34px; }
 .stage-info__row .reward-slot__word { font-size: 46px; }
 .reward-slot--wanted { border-color: #ff8a1f; }

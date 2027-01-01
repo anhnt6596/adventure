@@ -19,9 +19,7 @@
 .icon--ad { background-image: url("../Icons/refill-play.svg"); }
 .icon--arrow-right { background-image: url("../Icons/arrow-right.svg"); }
 .icon--back { background-image: url("../Icons/back.png"); }
-.icon--ball { background-image: url("../Icons/ball.svg"); }
 .icon--battle { background-image: url("../Icons/battle.svg"); }
-.icon--bone { background-image: url("../Icons/bone.svg"); }
 .icon--card-shards { background-image: url("../Icons/card-shards.svg"); }
 .icon--bucket { background-image: url("../Icons/bucket.svg"); }
 .icon--coin { background-image: url("../Icons/coin.svg"); }
@@ -47,22 +45,21 @@
 .icon--plus { background-image: url("../Icons/plus.svg"); }
 .icon--prize-star { background-image: url("../Icons/prize-star.svg"); }
 .icon--sea-chart { background-image: url("../Icons/sea-chart.svg"); }
-.icon--slipper { background-image: url("../Icons/slipper.svg"); }
 .icon--sort { background-image: url("../Icons/sort.svg"); }
 
-.icon--ad, .icon--arrow-right, .icon--back, .icon--ball,
-.icon--battle, .icon--bone, .icon--bucket, .icon--card-shards, .icon--coin,
+.icon--ad, .icon--arrow-right, .icon--back,
+.icon--battle, .icon--bucket, .icon--card-shards, .icon--coin,
 .icon--commander, .icon--energy, .icon--filter, .icon--gem,
 .icon--gift, .icon--goal-cat, .icon--lock, .icon--map, .icon--meat,
 .icon--meat-outer, .icon--menu-bag, .icon--menu-cards, .icon--menu-chest, .icon--menu-quest,
 .icon--menu-shop, .icon--menu-trophy, .icon--menu-wheel, .icon--plus,
-.icon--prize-star, .icon--sea-chart, .icon--slipper, .icon--sort {
+.icon--prize-star, .icon--sea-chart, .icon--sort {
     -unity-background-scale-mode: scale-to-fit;
 }
 
 /* A prize's picture (PrizeIcon). */
 /* A card's shards: the middle square of its picture. */
-.prize-card { -unity-background-scale-mode: scale-and-crop; border-radius: 20px; }
+.prize-card { -unity-background-scale-mode: scale-and-crop; border-radius: 14px; }
 .prize-great { -unity-background-image-tint-color: #ffe375; }
 
 /* One reward as a tile (RewardSlot). */
@@ -82,10 +79,11 @@
 .reward-slot--xp { background-color: #8ee28d; }
 .reward-slot--energy { background-color: #8fe3dc; }
 .reward-slot--chest, .reward-slot--card { background-color: #d3a8ff; }
-.reward-slot--item { background-color: #9fdc8f; }
-.reward-slot--tier2 { background-color: #8fc0ff; }
-.reward-slot--tier3 { background-color: #cda0ff; }
-.reward-slot--tier4 { background-color: #ffb867; }
+.reward-slot--shard { background-color: #eeeeee; }
+.reward-slot--item, .reward-slot--shard.card--g1 { background-color: #5fd35a; }
+.reward-slot--tier2, .reward-slot--shard.card--g2 { background-color: #4a9cff; }
+.reward-slot--tier3, .reward-slot--shard.card--g3 { background-color: #b36bff; }
+.reward-slot--tier4, .reward-slot--shard.card--g4 { background-color: #ff9a2e; }
 .reward-slot--unknown .reward-slot__word { font-size: 92px; rotate: none; color: #fdfbe9; -unity-text-outline-color: #291831; text-shadow: 0 6px 0 #291831; }
 /* the shaded foot of a frame: a border along the bottom only, on a box taller than its corners, so it follows them
    round and never covers the dark rim */
@@ -96,6 +94,13 @@
     border-bottom-color: rgba(145, 72, 32, 0.34);
 }
 .reward-slot__picture { width: 114px; height: 114px; -unity-background-scale-mode: scale-to-fit; }
+.item-art { border-radius: 14px; -unity-background-scale-mode: scale-and-crop; }
+/* An item and a card's shards are one tile: a frame in the colour of the tier or grade, the picture filling the window in it. So it is at
+   every size: a screen sets only its size and, for a small one, the window's edges. */
+.reward-slot.reward-slot--framed .reward-slot__picture.reward-slot__window {
+    position: absolute; left: 8px; right: 8px; top: 8px; bottom: 20px; width: auto; height: auto; margin: 0; -unity-background-scale-mode: scale-and-crop;
+    border-width: 4px; border-color: #291831; border-radius: 14px;
+}
 .reward-slot__word, .reward-slot__count {
     margin: 0; padding: 0; color: white; -unity-text-align: middle-center;
     -unity-text-outline-width: 5px; -unity-text-outline-color: #291831; text-shadow: 0 5px 0 #291831;
@@ -106,18 +111,6 @@
 .prize-xp {
     margin: 0; padding: 0; font-size: 38px; color: #8ee28d; -unity-text-align: middle-center;
     -unity-text-outline-width: 4px; -unity-text-outline-color: #184764;
-}
-/* A card's shards: the middle of its picture fills the frame, which has the grade's colour. */
-.reward-slot--shard { padding: 8px 8px 20px 8px; }
-.reward-slot--shard.card--g0 { background-color: #eeeeee; }
-.reward-slot--shard.card--g1 { background-color: #5fd35a; }
-.reward-slot--shard.card--g2 { background-color: #4a9cff; }
-.reward-slot--shard.card--g3 { background-color: #b36bff; }
-.reward-slot--shard.card--g4 { background-color: #ff9a2e; }
-.reward-slot--shard .reward-slot__picture {
-    width: 100%; height: 100%;
-    -unity-background-scale-mode: scale-and-crop;
-    border-width: 4px; border-color: #291831; border-radius: 14px;
 }
 .reward-tip {
     position: absolute; padding: 9px; font-size: 31px; -unity-font-style: bold; -unity-text-align: middle-center;

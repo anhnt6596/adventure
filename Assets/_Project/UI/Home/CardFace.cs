@@ -129,13 +129,12 @@ public static class CardFace
 
     public static string ItemName(string id, string fallback) => LocalizedName("item.name." + id, fallback);
 
-    public static bool HasItemArt(ItemDef item) =>
-        item != null && (item.icon != null || item.id is "ball" or "bone" or "slipper");
+    public static bool HasItemArt(ItemDef item) => item != null && item.icon != null;
 
     public static void ApplyItemArt(VisualElement view, ItemDef item)
     {
-        if (item.icon != null) view.style.backgroundImage = new StyleBackground(item.icon);
-        else view.AddToClassList("icon--" + item.id);
+        view.AddToClassList("item-art");
+        view.style.backgroundImage = new StyleBackground(item.icon);
     }
 
     static string LocalizedName(string key, string fallback)

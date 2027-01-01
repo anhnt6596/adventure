@@ -6,7 +6,7 @@ const root = path.join(__dirname, '..', '..'), game = path.join(root, 'Assets', 
 
 // UI_DESIGN "Corners": four sizes. Free of it: what is round (half its own height), what lies inside a border (its corner is the
 // outer one less the border), the card's face, and the wheel until its new design (lw-).
-const CORNERS = [8, 14, 20, 28], INNER = /strip|veil|mask|selection|card__|-plus|-block|\.lw-/;
+const CORNERS = [8, 14, 20, 28], INNER = /strip|veil|mask|selection|card__|-plus|item-about__way .*slot__window|-block|\.lw-/;
 function corners(file, text, bad) {
   const css = text.replace(/\/\*[\s\S]*?\*\//g, c => c.replace(/[^\n]/g, ' '));
   for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {

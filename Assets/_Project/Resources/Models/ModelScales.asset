@@ -110,8 +110,8 @@ MonoBehaviour:
   - model: MunCat
     scale: 1.17
   - model: AdmiralChief
-    scale: 1.3
+    scale: 1
   - model: AdmiralBang
-    scale: 1.3
+    scale: 1
   - model: AdmiralFrost
-    scale: 1.3
+    scale: 1

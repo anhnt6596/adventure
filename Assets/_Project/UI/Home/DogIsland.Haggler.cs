@@ -5,11 +5,13 @@ using UnityEngine;
 public sealed partial class DogIsland
 {
     StallHaggler _haggler;
+    bool _hagglerIn;
 
     public void ShowHaggler(bool there)
     {
         if (there && !_haggler) _haggler = StallHaggler.Bring(this, _spots[(int)Building.Chests].node);
-        if (_haggler) _haggler.gameObject.SetActive(there);
+        _hagglerIn = there;
+        if (_haggler) _haggler.gameObject.SetActive(there && !_folkAway);
     }
 
     // The camera has come close to this building.

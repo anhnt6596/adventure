@@ -18,7 +18,7 @@ rules are in `Docs/art/MODELS.md` and `Docs/art/RENDER.md`; read the parts you t
   `C:/Program Files/Blender Foundation/Blender 5.3/blender.exe`.
 - **Figures built in C#** (BlockFigure, structure classes): dumped to boxes in Unity (DogvsCat/Models/Dump figures,
   `Tools/Blender/blocks/`), then `build.py -- blocks`. After changing a figure's code, dump and build again.
-- **The ship**: built from `Docs/ui-mockups/ship-model.js` (dumped by `Tools/Blender/ship_dump.html`);
+- **The ship**: built from `Docs/ui-mockups/ship-tile.js` (dumped by `Tools/Blender/ship_dump.html`);
   `build.py -- DogShip`.
 - **The cat islands and their one bridge**: baked from their mockup (`cat-island.html`) by `Tools/Blender/cat_islands.py`
   (Blender's own Python runs it), put together by `CatIslandMix`.

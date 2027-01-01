@@ -226,7 +226,7 @@ public partial class CardBattleMatch : IStartable, ITickable
         }
 
         var map = UnityEngine.Object.Instantiate(prefab);
-        if (BattleIsland.For(MapId)) BattleIsland.Fit(map);
+        if (BattleIsland.For(MapId)) BattleIsland.Fit(map, Level.fortSize);
         _resolver.InjectGameObject(map);
 
         var descriptor = map.GetComponent<Map>();

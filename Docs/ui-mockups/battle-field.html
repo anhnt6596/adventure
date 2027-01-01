@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="vi"><meta charset="utf-8"><title>Sơ đồ sân đấu</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:22px;background:#2b86b8;font:600 16px system-ui;color:#eef7fb}
+#field{position:relative;display:grid;grid-template-columns:repeat(10,84px);grid-template-rows:34px repeat(5,84px) 34px}
+.zone{grid-row:2/7;border-radius:8px}
+.name{grid-row:1;text-align:center}.job{grid-row:7;text-align:center;align-self:end}
+.cell{margin:3px;border-radius:8px;box-shadow:inset 0 0 0 2px #0002}
+.unit{position:absolute;width:52px;height:52px;margin:16px;border-radius:50%;display:grid;place-items:center;color:#f4f8fa;transition:left .8s linear;box-shadow:0 3px 0 #0003}
+.dog{background:#2c62c9}.cat{background:#cf4336}
+.mid{position:absolute;top:34px;height:420px;width:0;border-left:4px dashed #fff3c4;left:334px}
+button{font:inherit;padding:10px 22px;border:0;border-radius:14px;background:#ffc94f;color:#4a3208;cursor:pointer}
+</style>
+<div id="field"></div>
+<div><button id="go">Hai bên cùng tiến</button> <button id="back">Xếp lại</button></div>
+<script>
+const field = document.getElementById('field'), Side = 84, Top = 34;
+// name, first column, columns, the ground's colour, its squares' colour, what the rows are for
+const zones = [['Boong tàu', 1, 3, '#b57a3d', '#dca566', 'Chó xếp quân · 3'], ['Ván', 4, 1, '#8a5a2b', '#f0d08a', 'Đệm'],
+  ['Cầu', 5, 1, '#6b4a35', '#ead9b4', 'Đệm'], ['Cầu', 6, 3, '#6b4a35', '#cdb794', 'Mèo xếp quân · 3'], ['Đảo mèo', 9, 2, '#6fb23c', '', 'Cảnh và nhà mèo']];
+const add = (cls, css, text = '') => { const e = document.createElement('div'); e.className = cls; e.style.cssText = css; e.textContent = text; field.append(e); return e; };
+for (const [name, at, n, ground, square, job] of zones) {
+  const cols = `grid-column:${at}/span ${n};`;
+  add('zone', cols + `background:${ground}`); add('name', cols, name); add('job', cols, job);
+  if (square) for (let c = 0; c < n; c++) for (let r = 0; r < 5; r++) add('cell', `grid-column:${at + c};grid-row:${r + 2};background:${square}`);
+}
+add('mid', '');
+// column, row, letter: C close, X from afar
+const units = [[2, 1, 'C'], [2, 2, 'C'], [2, 3, 'C'], [0, 1, 'X'], [0, 3, 'X']].flatMap(([c, r, t]) => [['dog', c, r, t, 1], ['cat', 7 - c, r, t, -1]])
+  .map(([side, c, r, t, way]) => ({ c, t, way, e: add('unit ' + side, `top:${Top + r * Side}px`, t === 'C' ? 'Gần' : 'Xa') }));
+const put = step => units.forEach(u => u.e.style.left = (u.c + (u.t === 'C' ? step * u.way : 0)) * Side + 'px');
+put(0); go.onclick = () => put(1); back.onclick = () => put(0);
+</script></html>

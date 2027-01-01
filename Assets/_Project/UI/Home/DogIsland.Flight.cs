@@ -125,18 +125,33 @@ public sealed partial class DogIsland
 
     public Vector3 Offshore { get; private set; }   // the ship, from her berth
 
-    // Her wake: full while she sails, dying away once she is in.
-    const float WashTime = 4f, ShipSize = 4.36f / 3.6f;   // the bake's ship against the one Wake.hlsl is measured for
-    static readonly int ShipId = Shader.PropertyToID("_Ship");
-    Material _sea;
-    float _way;
+    // Her wake, laid as she comes in, dying away once she lies there. FullWay: units a second, her pace far out.
+    const float FullWay = 8f, WakeLife = 13f, ShipSize = 6f / 3.6f;   // the ship here (island.js, shipScale) against hers in battle
+    ShipWake _wake;
+    float _wasAway;
 
     void Wash(float dt)
     {
-        if (_moored == null || !_sea) return;
-        _way = Mathf.MoveTowards(_way, Offshore.x > .5f ? 1f : 0f, dt / WashTime);
-        var at = _berth.localPosition;
-        _sea.SetVector(ShipId, new Vector4(at.x, at.z, ShipSize, _way));
+        if (_moored == null || !_sea || dt <= 0f) return;
+        if (!_wake)
+        {
+            _wake = ShipWake.Create(_sea.transform, 0f, FullWay, WakeLife, ShipSize);
+            _wake.Light(_sea.Lit);
+            _wasAway = Offshore.x;
+            // She has been under way for a while.
+            const float step = .1f;
+            if (_wasAway > 0f)
+                for (float ago = WakeLife; ago > 0f; ago -= step) Sail(step, _wasAway + FullWay * ago, FullWay);
+        }
+        Sail(dt, Offshore.x, (_wasAway - Offshore.x) / dt);
+        _wasAway = Offshore.x;
+    }
+
+    // Straight in, toward -x.
+    void Sail(float dt, float away, float speed)
+    {
+        Vector3 berth = _moored.Value;
+        _wake.Sail(dt, new Vector2(berth.x + away, berth.z), -90f, speed);
     }
 
     // The ship, home from sea, this far out from her berth.
@@ -146,7 +161,6 @@ public sealed partial class DogIsland
         if (_moored == null)
         {
             _moored = _berth.localPosition;
-            _way = away > 0f ? 1f : 0f;
             _berth.localRotation *= Quaternion.Euler(0f, 180f, 0f);   // the bake has her with her stern to the island
         }
         Offshore = Vector3.right * away;

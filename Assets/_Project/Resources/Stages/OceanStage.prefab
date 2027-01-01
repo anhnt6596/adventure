@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 400000}
   - component: {fileID: 11400000}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: OceanStage
   m_TagString: Untagged
   m_IsActive: 1
@@ -38,5 +38,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 99d42812943140468be6dc17c4973ea3, type: 3}
   m_Name:
   m_EditorClassIdentifier:
-  sea: {fileID: 4800000, guid: 7c1e5a90b3d24f6e8a417d2c9b60e3f5, type: 3}
   vapour: {fileID: 4800000, guid: 3f92d7c8415b4ea09c6be1a27d58f043, type: 3}

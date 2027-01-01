@@ -11,14 +11,18 @@ public class Spray : MonoBehaviour
 
     readonly List<Renderer> _cubes = new List<Renderer>();   // every one it has made; the first _bits.Count are flying
     readonly List<(Transform t, Vector3 v, Vector3 spin, float size)> _bits = new List<(Transform, Vector3, Vector3, float)>();
-    float _life, _gravity, _age;
+    float _life, _gravity, _age, _floor;
+    int _layer;
 
-    public static Spray Create(float life, float gravity)
+    // floor: what its bits come to rest on, a height in the world; layer: of the camera that sees them.
+    public static Spray Create(float life, float gravity, float floor = 0f, int layer = 0)
     {
         var s = Pool.Take(out _);
         s._age = 0f;
         s._life = life;
         s._gravity = gravity;
+        s._floor = floor;
+        s._layer = layer;
         return s;
     }
 
@@ -37,6 +41,7 @@ public class Spray : MonoBehaviour
         var cube = _cubes[_bits.Count];
         cube.sharedMaterial = BlockFigure.Material(color, false);
         cube.gameObject.SetActive(true);
+        cube.gameObject.layer = _layer;
         var t = cube.transform;
         t.position = at;
         t.localScale = Vector3.one * size;
@@ -62,7 +67,7 @@ public class Spray : MonoBehaviour
             var (t, v, spin, size) = _bits[i];
             v.y -= _gravity * dt;
             Vector3 p = t.position + v * dt;
-            if (p.y < 0f) { p.y = 0f; v = new Vector3(v.x * 0.5f, 0f, v.z * 0.5f); }   // lands and slides to a stop
+            if (p.y < _floor) { p.y = _floor; v = new Vector3(v.x * 0.5f, 0f, v.z * 0.5f); }   // lands and slides to a stop
             t.position = p;
             t.Rotate(spin * dt, Space.World);
             t.localScale = Vector3.one * (size * scale);

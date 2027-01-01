@@ -232,12 +232,20 @@ public static class CatIslandKit
 // the base and the ship are the match's own (fort and ship false): only the island and its sea come from here.
 public sealed class CatIslandMix : MonoBehaviour
 {
-    const int Sector = 16, DepthSize = 256;
+    const int Sector = 28, DepthSize = 352;
+    const int LandInset = 2;   // texels: the depths go in so far under the land (cat-island.html, inset)
     const float FallsSpeed = 0.83f;
     static readonly Vector4 SeaArea = new(-48, -24, 176, 176);
+    // Where the sun's rays fall: x, z, how wide, their own rhythm.
+    static readonly Vector4[] Beams =
+        { new(34.2f, 40.5f, 1.1f, .4f), new(35.6f, 39.2f, .65f, 2.9f), new(47.2f, 41.5f, .7f, 1.7f), new(48.6f, 43f, 1.2f, 5.5f), new(31f, 47f, .9f, 4.1f) };
+    static readonly int NaturalId = Shader.PropertyToID("_Natural");
 
     public IslandRecipe Recipe { get; private set; }
     public int TriangleCount { get; private set; }
+    public DepthSea Sea { get; private set; }
+    // The floor of its sea, in its own frame, for one who draws the sea himself.
+    public DepthSea.Bed Bed { get; private set; }
 
     readonly List<Object> _owned = new();
     readonly Dictionary<(int, bool), Material> _pictures = new();
@@ -245,7 +253,8 @@ public sealed class CatIslandMix : MonoBehaviour
     readonly List<Mover> _movers = new();
     Material _falls;
 
-    public static CatIslandMix Create(Transform parent, IslandRecipe recipe, bool fort = true, bool ship = true)
+    // sea: off when it lies in a greater one (OceanStage), which takes its Bed.
+    public static CatIslandMix Create(Transform parent, IslandRecipe recipe, bool fort = true, bool ship = true, bool sea = true)
     {
         if (!CatIslandKit.Load()) return null;
         using var island = CatIslandKit.Open("CatIsland_" + CatIslandKit.Shapes[recipe.shape].Key);
@@ -257,14 +266,14 @@ public sealed class CatIslandMix : MonoBehaviour
         var mix = root.AddComponent<CatIslandMix>();
         mix.Recipe = recipe;
         mix.Build(island, bridge, fort ? forts : null);
+        if (sea) mix.Sea = DepthSea.Create(root.transform, SeaLevel, mix.Bed, Beams);
         if (!ship) return mix;
-        var docked = DogIsland.Preview(root.transform, "DogShipDock", SeaArea);
-        if (docked != null) mix.TriangleCount += docked.TriangleCount;
+        CatIsland.DockAt(root.transform);
         return mix;
     }
 
-    // The sea's level in the island's own frame: the mockup's (cat-kit.js, sea), where the ship floats at her own waterline.
-    public const float SeaLevel = -1.32f;
+    // The sea's level in the island's own frame: a tile under the ground, as the mockup has it.
+    public const float SeaLevel = -2f;
 
     // The height of the seabed under a place, both in the island's own frame.
     public float SeabedAt(Vector3 at)
@@ -272,7 +281,8 @@ public sealed class CatIslandMix : MonoBehaviour
         const float Deepest = 6f;   // the depth a full texel stands for
         int x = Mathf.Clamp((int)((at.x - SeaArea.x) / SeaArea.z * DepthSize), 0, DepthSize - 1);
         int z = Mathf.Clamp((int)((at.z - SeaArea.y) / SeaArea.w * DepthSize), 0, DepthSize - 1);
-        return SeaLevel - _depths[z * DepthSize + x] / 255f * Deepest;
+        float depth = _depths[z * DepthSize + x] / 255f * Deepest;
+        return SeaLevel - (Bed.Blocks > 0f ? Bed.Stepped(depth) : depth);
     }
     byte[] _depths;
 
@@ -309,18 +319,18 @@ public sealed class CatIslandMix : MonoBehaviour
     readonly struct Key : IEquatable<Key>
     {
         public readonly int Node, Picture, Square;
-        public readonly bool Cast, Receive;
+        public readonly bool Cast, Receive, Natural;
 
-        public Key(int node, int picture, bool cast, bool receive, Vector3 at)
+        public Key(int node, int picture, bool cast, bool receive, bool natural, Vector3 at)
         {
-            (Node, Picture, Cast, Receive) = (node, picture, cast, receive);
+            (Node, Picture, Cast, Receive, Natural) = (node, picture, cast, receive, natural && node == 0 && picture == 0);
             // One mesh per square of the map, so the battle camera draws only those it sees.
             Square = node == 0 && picture == 0 ? Mathf.FloorToInt(at.x / Sector) * 1000 + Mathf.FloorToInt(at.z / Sector) : 0;
         }
 
-        public bool Equals(Key o) => Node == o.Node && Picture == o.Picture && Square == o.Square && Cast == o.Cast && Receive == o.Receive;
+        public bool Equals(Key o) => Node == o.Node && Picture == o.Picture && Square == o.Square && Cast == o.Cast && Receive == o.Receive && Natural == o.Natural;
         public override bool Equals(object o) => o is Key k && Equals(k);
-        public override int GetHashCode() => HashCode.Combine(Node, Picture, Square, Cast, Receive);
+        public override int GetHashCode() => HashCode.Combine(Node, Picture, Square, Cast, Receive, Natural);
     }
 
     sealed class Bucket
@@ -350,10 +360,11 @@ public sealed class CatIslandMix : MonoBehaviour
             mover.Read(island);
             _movers.Add(mover);
         }
-        Sea(island);
-        ReadLayer(island, colours, true);
-        for (int i = 0; i < CatIslandKit.Count(CatIslandKit.TreePart); i++) ReadLayer(island, colours, i == Recipe.tree);
-        for (int i = 0; i < CatIslandKit.Count(CatIslandKit.HomePart); i++) ReadLayer(island, colours, i == Recipe.home);
+        ReadBed(island, colours);
+        // The land is uneven in tone; the bridge and the base, where the fight is, are not.
+        ReadLayer(island, colours, true, true);
+        for (int i = 0; i < CatIslandKit.Count(CatIslandKit.TreePart); i++) ReadLayer(island, colours, i == Recipe.tree, true);
+        for (int i = 0; i < CatIslandKit.Count(CatIslandKit.HomePart); i++) ReadLayer(island, colours, i == Recipe.home, true);
 
         ReadLayer(bridge, new CatIslandKit.Swatches(bridge).In(Recipe), true);
         if (forts != null)
@@ -365,7 +376,7 @@ public sealed class CatIslandMix : MonoBehaviour
         foreach (var (key, bucket) in _buckets)
         {
             var material = key.Picture > 0 ? Picture(key.Picture - 1, key.Receive)
-                : AssetService.Get<Material>("Look/Figure" + (key.Receive ? "" : "NoShadows"));
+                : key.Natural ? Natural(key.Receive) : AssetService.Get<Material>("Look/Figure" + (key.Receive ? "" : "NoShadows"));
             var renderer = Show(nodes[key.Node], bucket, material);
             renderer.shadowCastingMode = key.Cast ? ShadowCastingMode.TwoSided : ShadowCastingMode.Off;
             renderer.receiveShadows = key.Receive;
@@ -373,36 +384,19 @@ public sealed class CatIslandMix : MonoBehaviour
         _buckets.Clear();
     }
 
-    void Sea(BinaryReader r)
+    // Its sea's floor as the mockup has it (cat-island.html).
+    void ReadBed(BinaryReader r, Color32[] colours)
     {
-        var material = Own(new Material(AssetService.Get<Material>("Look/Water")));
-        var water = CatIslandKit.Waters[Recipe.water];
-        material.SetColor("_Shallow", water[0]);
-        material.SetColor("_Mid", water[1]);
-        material.SetColor("_Deep", water[2]);
-        var depth = Own(new Texture2D(DepthSize, DepthSize, TextureFormat.R8, false, true) { wrapMode = TextureWrapMode.Clamp });
         _depths = r.ReadBytes(DepthSize * DepthSize);
-        depth.LoadRawTextureData(_depths);
-        depth.Apply(false, true);
-        material.SetTexture("_DepthTex", depth);
-        material.SetVector("_Area", SeaArea);
-        var surface = new Bucket();
-        int count = r.ReadUInt16();
-        for (int i = 0; i < count; i++)
-        {
-            surface.Points.Add(Vec(r));
-            surface.Normals.Add(Vector3.up);
-        }
-        foreach (ushort i in CatIslandKit.Shorts(r, r.ReadInt32())) surface.Triangles.Add(i);
-        var renderer = Show(transform, surface, material);
-        renderer.shadowCastingMode = ShadowCastingMode.Off;
-        renderer.receiveShadows = true;
+        Bed = new DepthSea.Bed { Depths = _depths, Size = DepthSize, Inset = LandInset, Area = SeaArea, Water = CatIslandKit.Waters[Recipe.water],
+            Open = r.ReadSingle(), Relief = r.ReadSingle(), Sinking = r.ReadSingle(), SinksFrom = r.ReadSingle(), Murk = r.ReadSingle(), Rock = r.ReadSingle(),
+            Blocks = r.ReadSingle(), Rise = r.ReadSingle(), Sides = r.ReadBoolean(), Earth = colours[r.ReadUInt16()] };
     }
 
     const int BoxBytes = 36;   // a block in the file
 
     // A layer not picked is still read, to reach the next one.
-    void ReadLayer(BinaryReader r, Color32[] colours, bool picked)
+    void ReadLayer(BinaryReader r, Color32[] colours, bool picked, bool natural = false)
     {
         int boxes = r.ReadUInt16();
         if (!picked) r.BaseStream.Seek(boxes * BoxBytes, SeekOrigin.Current);
@@ -414,10 +408,10 @@ public sealed class CatIslandMix : MonoBehaviour
                 const float scale = 1f / short.MaxValue;
                 var turn = new Quaternion(r.ReadInt16() * scale, r.ReadInt16() * scale, r.ReadInt16() * scale, r.ReadInt16() * scale).normalized;
                 var size = Vec(r);
-                AddBox(In(new Key(node, 0, (flags & 64) != 0, (flags & 128) != 0, at)), at, turn, size, colours[r.ReadUInt16()], flags);
+                AddBox(In(new Key(node, 0, (flags & 64) != 0, (flags & 128) != 0, natural, at)), at, turn, size, colours[r.ReadUInt16()], flags);
             }
         int meshes = r.ReadUInt16();
-        for (int i = 0; i < meshes; i++) ReadMesh(r, colours, picked);
+        for (int i = 0; i < meshes; i++) ReadMesh(r, colours, picked, natural);
     }
 
     // Each face's normal and the two sides it runs along, wound as Unity's front.
@@ -455,7 +449,7 @@ public sealed class CatIslandMix : MonoBehaviour
         }
     }
 
-    void ReadMesh(BinaryReader r, Color32[] colours, bool picked)
+    void ReadMesh(BinaryReader r, Color32[] colours, bool picked, bool natural)
     {
         int node = r.ReadByte(), flags = r.ReadByte(), picture = r.ReadByte(), count = r.ReadUInt16();
         if (!picked)
@@ -464,8 +458,8 @@ public sealed class CatIslandMix : MonoBehaviour
             r.BaseStream.Seek(r.ReadInt32() * 2, SeekOrigin.Current);
             return;
         }
-        // The seabed's triangles run past every square: a mesh of its own, kept out of them by its place.
-        var to = In(new Key(node, picture, (flags & 1) != 0, (flags & 2) != 0, Vector3.one * -Sector * 100));
+        // Its triangles may run past every square: a mesh of its own, kept out of them by its place.
+        var to = In(new Key(node, picture, (flags & 1) != 0, (flags & 2) != 0, natural, Vector3.one * -Sector * 100));
         int first = to.Points.Count;
         for (int i = 0; i < count; i++) to.Points.Add(Vec(r));
         for (int i = 0; i < count; i++) to.Normals.Add(Vec(r));
@@ -481,6 +475,21 @@ public sealed class CatIslandMix : MonoBehaviour
             to.Triangles.Add(first + triangles[i + 1]);
         }
     }
+
+    Material Natural(bool receive)
+    {
+        ref var material = ref _natural[receive ? 1 : 0];
+        return material != null ? material : material = Own(NaturalLook(receive, transform.lossyScale.x));
+    }
+
+    // Land that is uneven in tone, as nature is (GameNatural); scale: the island's in the world. The caller destroys it.
+    public static Material NaturalLook(bool receive, float scale)
+    {
+        var look = new Material(AssetService.Get<Material>("Look/Figure" + (receive ? "" : "NoShadows")));
+        look.SetFloat(NaturalId, 1f / scale);
+        return look;
+    }
+    readonly Material[] _natural = new Material[2];
 
     Material Picture(int index, bool receive)
     {

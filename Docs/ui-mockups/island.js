@@ -66,7 +66,7 @@ function buildDogIsland(T, OrbitControls) {
     const bones=[new T.Bone()];
     for(let i=0;i<count;i++) weights[i*4]=1;
     for(const {joint,first,end} of parts){
-      const index=bones.push(joint)-1;
+      const index=bones.includes(joint)?bones.indexOf(joint):bones.push(joint)-1;
       for(let i=first;i<end;i++) joints[i*4]=index;
     }
     g.setAttribute('skinIndex',new T.BufferAttribute(joints,4));
@@ -102,6 +102,7 @@ function buildDogIsland(T, OrbitControls) {
       }
       mesh.receiveShadow=mode!=='prop'&&mode!=='residents';
       mesh.castShadow=mode!=='floor';
+      mesh.userData.land=mode==='floor'||mode==='wall';   // uneven in tone, as nature is
       parent.add(mesh);
     }
     batches.clear();
@@ -121,7 +122,8 @@ function buildDogIsland(T, OrbitControls) {
   }
 
   // East inlet, low flooded shelf in the south-west and a separate western knoll.
-  const sea=-.72;
+  // The sea covers all that was sand; its floor is drawn from the depths below (sea-depth.js), never built.
+  const sea=-.42, beach=sea-.3;
   const plaza=3.4, summit=8.4, knoll=4.35;
   // West and east limits, south and north limits, flooded field level.
   const paddies=[[-28,-19,-16,-12,1.65],[-31,-20,-20,-16,.84],[-32,-24,-24,-20,.12]];
@@ -156,7 +158,15 @@ function buildDogIsland(T, OrbitControls) {
     [7,11,0,6,4.8],[-12,-9,-4,1,4.65],[6,9,-6,-3,4.55],
     [-8,-5,-7,-5,4.5],[5,8,4,7,4.45],[-3,4,7,9,4.4]
   ];
-  function height(x,z) {
+  // The home in the ground: a mound of its own on the bank behind the market, and the way in to its door, one cell deep.
+  const homeX=10,homeZ=16,mound=(x,z)=>{
+    const i=Math.floor(x),j=Math.floor(z);
+    if(i===homeX&&j===homeZ) return -1.72;
+    if(i>7&&i<13&&(j===15||j===16)) return 1.1;
+    return i>6&&i<14&&(j===14||j===15) ? .55 : 0;
+  };
+  function height(x,z){return ground(x,z)+mound(x,z)}
+  function ground(x,z) {
     const r=radius(x,z);
     for(const [l,u,s,n,h] of paddies) if(x>l&&x<u&&z>s&&z<n) return h;
     if(x> -27&&x< -19&&z> -12&&z< -10) return .14;
@@ -174,7 +184,7 @@ function buildDogIsland(T, OrbitControls) {
     if(cape<.75) return 1.68;
     if(cape<1) return .55;
     if(x>=21 && z>=-8 && z<5) return -4;
-    if(x>=19 && x<21 && z>=2 && z<6) return -.42;
+    if(x>=19 && x<21 && z>=2 && z<6) return beach;
     if(x>=-17 && x< -11 && z>=-19 && z< -13) return -.94;
     if(r>1) return -4;
     if(x>=-19 && x< -10 && z< -13) return -.94;
@@ -196,7 +206,7 @@ function buildDogIsland(T, OrbitControls) {
     if(r<.68 && x<19) return plaza;
     if(r<.81) return 1.68;
     if(r<.93) return .55;
-    return -.42;
+    return beach;
   }
   const route=[
     [-18,0,-13,0],[12,0,19,0],[0,-16,0,0],[0,10,0,16],[-16,-8,-16,6],[-16,-8,0,-8],
@@ -210,10 +220,10 @@ function buildDogIsland(T, OrbitControls) {
   const cells=[];
   for(let i=-34;i<34;i++) for(let j=-27;j<24;j++) {
     const x=i+.5,z=j+.5,y=height(x,z);
-    if(y===-4) continue;
+    if(y<0) continue;   // the sea's floor
     full+=12;
     const road=path(x,z)&&(y<=plaza||abs(x)<1||x< -13), grass=[0x8cce4b,0x94d752,0x89cc49,0x9bd953];
-    const color=y<0?0xffd994:road?0xf4c77d:y>4?0x97d74c:grass[Math.floor(rand()*4)];
+    const color=road?0xf4c77d:y-mound(x,z)>4?0x97d74c:grass[Math.floor(rand()*4)];
     quad('floor',color,[[i,y,j+1],[i+1,y,j+1],[i,y,j],[i+1,y,j]]);
     for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
       const low=height(x+dx,z+dz);
@@ -224,12 +234,12 @@ function buildDogIsland(T, OrbitControls) {
       };
       const mid=y-.28;
       side(mid,y,color);
-      const base=low===-4?-2.4:low;
+      const base=low<0?-6.2:low;   // down into the sea's floor
       if(mid-base>2.1){
         const seam=mid-1.2+.16*sin(x*1.7+z);
         side(seam,mid,0xd78b4c);
         side(base,seam,0xaa6243);
-      } else side(base,mid,y<0?0xd69d64:0xc07a49);
+      } else side(base,mid,0xc07a49);
     }
     if(!road && y>0) cells.push([x,y,z]);
   }
@@ -348,9 +358,9 @@ function buildDogIsland(T, OrbitControls) {
     house(x,top(x,z),z,a,s*.78,c);
   }
   // Pier, piles and moorings.
-  const pierZ=4, pierWidth=2.4, shipScale=4.36;
+  const pierZ=4, pierWidth=2.4, shipScale=6;
   for(let i=0;i<14;i++) wall(22.4+i*.79,.07,pierZ,.782,.27,pierWidth,i%2?0xde9857:0xf2b365);
-  for(let i=0;i<5;i++) for(const z of [2.96,5.06]) box(22.6+i*2.49,-2.4,z,.31,3.18,.31,dark);
+  for(let i=0;i<5;i++) for(const z of [2.93,5.07]) box(22.6+i*2.49,-5,z,.31,5.78,.31,dark);
   flag(30,.34,5,3);
   const mooring=landmarks.ship=new T.Group();
   world.add(mooring);
@@ -464,7 +474,13 @@ function buildDogIsland(T, OrbitControls) {
         (b.parts??=[]).push({joint,first,end:b.vertices.length/3});
         return joint;
       }
-      if(role!=='carry') for(const k of [-1,1]) box(.16*k,0,0,.21,.24,.29,wood);
+      // What of them never moves hangs on one joint for all in the batch: theirs, not the stall's or the boat's, so the game can take them away whole.
+      function still(draw){
+        const first=b.vertices.length/3;
+        draw();
+        (b.parts??=[]).push({joint:b.stands??=new T.Bone(),first,end:b.vertices.length/3});
+      }
+      if(role!=='carry') still(()=>{for(const k of [-1,1]) box(.16*k,0,0,.21,.24,.29,wood)});
       const torso=part(root,0,.22,0,()=>box(0,.22,0,.55,.53,.41,c));
       const head=part(torso,0,.53,0,()=>{
         box(0,.75,0,.78,.65,.58,elder?white:0xffb750);
@@ -513,10 +529,10 @@ function buildDogIsland(T, OrbitControls) {
       }):null;
       const drops=role==='bail'?[.27,.21,.24,.16,.18].map((s,i)=>
         part(root,0,0,0,()=>box(0,-s/2,0,s,s,s,i%2?0xe9fbff:0x7fdcf0))):null;
-      if(elder){
+      if(elder) still(()=>{
         box(.54,0,-.23,.09,1.12,.09,wood);
         box(.5,1.12,-.2,.15,.14,.16,gold);
-      }
+      });
       castingResident=false;
       root.updateMatrixWorld(true);
       residents.push({root,torso,head,tail,arms,line,pail,drops,role,phase:residents.length*2.4});
@@ -600,6 +616,15 @@ function buildDogIsland(T, OrbitControls) {
             drop.position.set((i-2)*.1*(1+3*f),1.05+(2.3+.22*(i%3))*f-5.6*f*f,-.75-(2.5+.3*((i*2)%5))*f);
             drop.rotation.set(5*f+i,3*f,0);
           });
+          break;
+        }
+        case 'peek': {
+          // Up out of his hole, a look to either side, and down again.
+          const u=(t/8)%1;
+          const up=along(u,[0,0],[.3,0],[.36,.45],[.44,.45],[.5,1],[.84,1],[.88,0],[1,0]);
+          torso.position.y=.22+.92*up;
+          head.rotation.set(0,along(u,[0,0],[.5,0],[.58,.75],[.66,.75],[.74,-.75],[.8,-.75],[.84,0],[1,0]),0);
+          left.rotation.x=right.rotation.x=1.5*up;   // on the rim; by his sides below, or they stick out of the bank
           break;
         }
         case 'sort':
@@ -703,7 +728,7 @@ function buildDogIsland(T, OrbitControls) {
   // Shore-side fish drying rack and timber landing.
   for(let i=0;i<12;i++) wall(-26.35-i*.66,-.08,-7,.654,.24,1.83,i%2?0xd18d54:0xf1b569);
   for(const k of [-1,1]){
-    for(let i=0;i<4;i++) box(-27.46-i*1.92,-2.4,-7+k*.75,.21,2.87,.21,wood);
+    for(let i=0;i<4;i++) box(-27.46-i*1.92,-5,-7+k*.75,.21,5.47,.21,wood);
     box(-25.05+k*1.43,.14,-9.51,.14,1.86,.16,dark);
   }
   box(-25.05,1.77,-9.58,3.25,.13,.16,wood);
@@ -884,13 +909,14 @@ function buildDogIsland(T, OrbitControls) {
     // Test the whole rotated crown, not just the tile under the trunk.
     for(let i=Math.floor(x-radius);i<=Math.floor(x+radius);i++)
       for(let j=Math.floor(z-radius);j<=Math.floor(z+radius);j++)
-        if(top(i,j)>y) return false;
+        if(top(i,j)-mound(i,j)>y) return false;
     return true;
   }
   function tree(x,z,angle,scale,pine){
     const radius=(pine?1.24:1.345)*scale*(cos(angle)+sin(angle));
     if(!groveSite(x,z,radius)) return;
     occupied.push([x,z]);
+    if(abs(x-1)<2.4&&z>13) x-=3;   // clear of the steps down to the pontoon
     at(x,top(x,z),z,angle,()=>{
       box(0,0,0,.47,1.62,.52,wood);
       for(let j=0;j<3;j++){
@@ -909,26 +935,165 @@ function buildDogIsland(T, OrbitControls) {
   }
   tree(-24.5,-3.5,.16,.68,true);
   tree(-28.5,2.5,.23,.56,false);
-  for(const [x,y,z] of cells) if(rand()<.105 && y<4 && !(abs(x)<8 && z< -8) && !(x< -8&&(z<0||z>8))) {
-    box(x,y,z,.31,.16,.29,rand()<.28?white:0x5ea334);
+  for(const [x,y,z] of cells) if(rand()<.105 && y-mound(x,z)<4 && !(abs(x)<8 && z< -8) && !(x< -8&&(z<0||z>8))) {
+    const tuft=rand()<.28?white:0x5ea334;
+    if(!(x>5&&x<13&&z>17)) box(x,y,z,.31,.16,.29,tuft);   // none on the doorsteps of the burrows
   }
+  // How deep the floor lies below the sea, 0 for land, two texels to a cell; softened under the water, so that no step of it shows.
+  const Blocks=+new URLSearchParams(location.search).get('blocks')||0;   // the sea's floor in squares
+  // The point under the lighthouse is a reef: why it stands there.
+  const reefAt=(x,z)=>Math.min(.9,Math.max(0,1.9-hypot(x-21,z+18)/8));
+  let spurs;
+  const DepthN=256,depths=new Uint8Array(DepthN*DepthN);
+  {
+    const deep=SeaBed({n:DepthN,step:.5,x0:-DepthN/4,z0:-DepthN/4,blocks:Blocks,rough:reefAt,clear:(x,z)=>x>16&&z>-11&&z<8 || x<-6&&x>-21&&z<-12,land:(x,z)=>{const h=top(x,z);return h>-4?h-sea:null}});   // sea-bed.js
+    for(let j=0;j<DepthN;j++) for(let i=0;i<DepthN;i++){
+      const at=j*DepthN+i,x=(i+.5-DepthN/2)/2,z=(j+.5-DepthN/2)/2,h=top(x,z);
+      if(h>-4) deep[at]=h>=0?0:sea-h;   // the ledge along the shore, the streets under water
+      else if(x>-19&&x<-8&&z<-19&&z>-24) deep[at]=Blocks?2:Math.min(1.9,deep[at]);   // the drowned lane lies at the foot of its sunken house, neither deeper nor over its walls
+      else if(Blocks&&z<-18&&z>-26&&x>-22&&x<-4) deep[at]=Math.max(x>-20&&x<-6?2:1.3,deep[at]);   // and the floor comes down to it in a step, from both sides
+    }
+    spurs=deep.spurs||[];
+    deep.forEach((d,i)=>depths[i]=Math.round(d*255/6));
+  }
+  const bedAt=(x,z)=>{
+    if(Math.max(abs(x),abs(z))>=DepthN/4) return 5.2;   // out at sea
+    if(Blocks) [x,z]=[x,z].map(v=>(Math.floor(v/Blocks)+.5)*Blocks);
+    const d=depths[Math.floor(z*2+DepthN/2)*DepthN+Math.floor(x*2+DepthN/2)]*6/255;
+    return Blocks?Math.floor(d/.8)*.8+.4:d;
+  };
   const rocks=[];
-  for(let i=0;i<160;i++){
+  for(let i=0;i<230;i++){
     const a=rand()*2*pi;
     let r=40;
     while(r>1 && radius(r*cos(a),r*sin(a))>1) r-=.5;
-    r+=rand()*2.8;
+    r+=.35+rand()*rand()*3;
     const x=r*cos(a),z=r*sin(a);
     if(top(x,z)>0 || x>18&&z>=-9&&z<6 || x< -5&&x> -20&&z< -12 || x< -25&&z< -1&&z> -15) continue;
-    const s=.42+rand()*1.52,angle=rand(),color=rand()<.5?stone:0x748085;
-    let h=1.27+s*.65;
-    while(abs(h-1.98)<.02 || rocks.some(([u,v,t])=>hypot(x-u,z-v)<3 && abs(h-t)<.02)) h+=.025;
-    rocks.push([x,z,h]);
-    at(x,-2.4,z,angle,()=>box(0,0,0,s,h,s*.84,color));
+    const s=.6+rand()*1.6,angle=rand(),color=rand()<.5?stone:0x748085;
+    // It lies on the floor, its foot sunk in it, no taller than it is wide. Out where it is deep there is none.
+    const deep=bedAt(x,z),h=s*(.68+.3*rand());
+    if(deep>2.6 || x>-9&&x<8&&z>17.5 || rocks.some(([u,v,t])=>hypot(x-u,z-v)<(s+t)*.55)) continue;
+    rocks.push([x,z,s]);
+    const level=abs(sea-deep+h*.78-top(x,z))<.03||[.55,1.68].some(y=>abs(sea-deep+h*.78-y)<.03) ? .05 : 0;   // its top not in the plane of the land's
+    at(x,sea-deep-h*.22-level,z,angle,()=>box(0,0,0,s,h,s*.84,color));
+  }
+  // The longest spurs come up out of the sea: one crag each, in steps like the land's, its high side toward the open water.
+  for(const [i,o] of [...spurs].sort((a,b)=>b.long-a.long).slice(0,4).entries()){
+    const k=o.long*.55,cx=Math.round(o.x+o.u*k),cz=Math.round(o.z+o.v*k),peak=[3.1,2.2,2.7,1.5][i],reach=[3.4,3,2.6,2.8][i];
+    for(let a=-5;a<=5;a++) for(let b=-5;b<=5;b++){
+      const x=cx+a+.5,z=cz+b+.5,along=(a+.5)*o.u+(b+.5)*o.v,side=(b+.5)*o.u-(a+.5)*o.v;
+      const far=hypot((along-.8)*(along>.8?1.5:.72),side*1.1)/reach+.13*sin(a*2.3+b*1.1+i)+.1*sin(b*2.9-a);
+      if(far>1 || top(x,z)>-4) continue;
+      const up=Math.max(.25,Math.round(peak*(1-far)*1.5/.6)*.6-.2),foot=bedAt(x,z)+.15;
+      box(x,sea-foot,z,1,foot+Math.min(peak,up),1,up>peak*.7?0x93908a:up>.5?stone:0x748085);
+      rocks.push([x,z,1]);
+    }
+  }
+  // The reef's own boulders: big ones close in, some standing out of the water, smaller ones further off.
+  if(Blocks) for(let i=0;i<150;i++){
+    const roll=k=>{const v=sin(i*91.7+k*47.3)*43758.5453;return v-Math.floor(v)};
+    const x=8+roll(1)*26,z=-31+roll(2)*26;
+    if(top(x,z)>-4 || roll(3)>reefAt(x,z)) continue;
+    let out=1;
+    while(out<9 && ![0,1,2,3,4,5,6,7].some(k=>top(x+out*cos(k*pi/4),z+out*sin(k*pi/4))>-4)) out++;
+    const s=(1.1+1.5*roll(4))*(out<5?1:.75),deep=bedAt(x,z),h=Math.min(s*1.15,deep+.9*roll(5));
+    if(out>8 || deep>3 || rocks.some(([u,v,t])=>hypot(x-u,z-v)<(s+t)*.5)) continue;
+    rocks.push([x,z,s]);
+    at(x,sea-deep-.15,z,roll(6),()=>box(0,0,0,s,h+.15,s*(.7+.3*roll(7)),roll(8)<.5?stone:0x748085));
   }
   for(let i=0;i<13;i++) {
     const x=-19+i*.84,z=-19.66+sin(i)*.18;
     box(x,-2.4,z,.79,1.3+rand()*.45,.93,0x87919c);
+  }
+  // Further out the lane is lost: one home wholly under water, one buried to its roof. up: how much of the walls stands out of the ground.
+  const sunkHome=(x,z,a,s,up,roof)=>at(x,sea-bedAt(x,z)+up*s,z,a,()=>{
+    wall(0,-up-.1,0,2.17,up+.1,1.74,cream);
+    if(up>.5){
+      box(-.3,-up-.05,-.9,.5,up,.08,wood);
+      box(.55,-.55,-.9,.42,.36,.08,navy);
+    }
+    for(let i=0;i<5;i++) wall(0,i*.19,0,2.62-i*.49,.19,2.21-i*.05,i===4?gold:roof);
+    box(.69,.3,.32,.36,.5,.37,wood);
+  },s);
+  if(Blocks){
+    sunkHome(-10.1,-22.3,-.33,.95,.55,blue);
+    sunkHome(-18.3,-23.2,.5,.9,.08,0xd88332);
+  }
+  // Behind the island those the sea drove out live on it: a pontoon bridge, and makeshift homes on rafts along it.
+  const deck=sea+.3,plank=i=>[0xde9857,0xf2b365,0xc98a4e][i%3];
+  function pontoon(x,z,long,across){
+    for(let i=0;i<long;i++){
+      const u=across?x+i:x,v=across?z:z+i,low=i%3===1?-.04:0;
+      wall(u,deck-.16+low,v,across?.94:1.7,.16,across?1.7:.94,plank(i*5+(i>>1)));
+      if(i%3===1) for(const k of [-1,1]) box(across?u:u+k*.75,sea-.35,across?v+k*.75:v,.5,.5,.5,k>0?0x3f7fa8:0xc4572f);
+    }
+  }
+  function rafthut(x,z,a,c,roof,cloth){
+    at(x,deck,z,a,()=>{
+      for(let i=0;i<4;i++) wall(-1.5+i,-.2,0,.96,.24,3.6,plank(i+2));
+      for(const k of [-1,1]) for(const l of [-1,1]) box(k*1.5,-.7,l*1.35,.62,.55,.62,k===l?0x3f7fa8:0xc4572f);
+      wall(0,.04,.35,2.3,1.5,1.9,c);
+      box(-.25,.04,-.63,.62,1.1,.1,dark);
+      box(.68,.72,-.63,.46,.42,.1,0xffcf51);
+      box(-.86,.5,-.63,.44,.5,.08,cream);                 // a patch nailed on
+      if(cloth) for(let i=0;i<4;i++) wall(-1.02+i*.68,1.54,.2,.68,.16,2.7,i%2?cream:roof);   // a sail for a roof
+      else for(let i=0;i<3;i++) wall(0,1.54+i*.22,.35,2.8-i*.85,.22,2.4-i*.1,roof);
+      box(.75,1.6,.85,.24,1,.24,dark);                    // stovepipe
+      box(.75,2.6,.85,.38,.1,.38,dark);
+      box(1.45,.04,-1.2,.5,.5,.5,0xae6e35);               // all they saved
+    });
+  }
+  if(Blocks){
+    // Steps of wood from the road down the bank, and two more from its edge to the pontoon.
+    const head=top(1,13.5),stairs=10,tread=i=>[13.75+i*.42,Math.max(head-(i+1)*head/stairs,top(1,13.75+i*.42)+.1,top(1,13.95+i*.42)+.1)];
+    for(let i=0;i<stairs;i++){const [z,y]=tread(i);wall(1,y-.16,z,1.5,.16,.41,plank(i))}
+    for(const k of [-1,1]) for(const i of [0,4,9]){const [z,y]=tread(i);box(1+k*.8,y-.8,z,.13,1.65,.13,wood)}
+    for(const i of [0,1]) wall(1,deck+.02,18.19+i*.38,1.5,.5-i*.25,.36,plank(i+1));
+    pontoon(1,18.16,9,false);
+    pontoon(-4.5,27.5,12,true);
+    rafthut(-6.9,26.9,-pi/2,0xc98a4e,0x3b74b8,true);
+    rafthut(-1.8,30.6,0,0xd9b27a,0xd6a23c,false);
+    rafthut(4.2,30.7,0,0xb97f48,0xc8452f,true);
+    rafthut(5,23.6,pi/2,0xd9b27a,0x8c6a45,false);
+    // Washing strung from the one hut to the next.
+    for(const k of [-.1,2.5]) box(k,deck,30.1,.12,1.9,.12,wood);
+    box(1.2,deck+1.78,30.1,2.6,.04,.04,cream);
+    for(const [i,c] of [red,cream,blue].entries()) box(.45+i*.75,deck+1.1,30.1,.5,.68,.05,c);
+    // Some have always lived in the ground: a home dug deep into its mound long ago, the earth thick all round, the chimney up through the grass.
+    const low=top(8.5,18.5),high=top(8.5,17.5),crest=top(homeX-1,homeZ);
+    {
+      const x=homeX+.5,z=homeZ+.5;
+      wall(x,high+1.42,z,1,crest-.28-high-1.42,1,0xd78b4c);
+      wall(x,crest-.28,z,1,.28,1,0x8cce4b);
+      box(x,high,z-.28,.98,1.42,.1,blue);                                       // the door, far in
+      for(const y of [.22,1]) box(x,high+y,z-.21,.94,.11,.05,dark);
+      box(x+.3,high+.62,z-.18,.12,.12,.08,gold);
+      for(const k of [-1,1]) box(x+k*.43,high,z+.42,.13,1.3,.2,wood);
+      box(x,high+1.3,z+.44,1.3,.17,.24,wood);
+      box(x,high,z+.72,.72,.05,.4,0xc9a063);                                    // mat
+      // A bone over the door says who lives there.
+      box(x,high+1.72,z+.55,.5,.1,.1,cream);
+      for(const k of [-1,1]) for(const l of [0,1]) box(x+k*.28,high+1.68+l*.09,z+.55,.13,.085,.12,cream);
+      box(x-1.1,crest-.05,z-.7,.46,.62,.46,stone);
+      box(x-1.1,crest+.57,z-.7,.6,.13,.6,0x93908a);
+    }
+    for(const i of [0,1]) wall(8.9,low-.05,18.17+i*.34,1.3,(high-low)*(2-i)/3+.05,.335,i?stone:0x93908a);
+    for(const [x,z] of [[7.7,18.6],[6.4,18.3],[5.3,18.5]]) box(x,low-.02,z,.62,.07,.5,stone);
+    box(9.6,high-.02,17.6,.55,.07,.46,stone);
+    dog(8.35,high,17.5,pi-.3,0x3fae5a);
+    // The back door of it all.
+    at(4.55,low,18.36,.15,()=>{
+      box(0,-.1,0,.98,.13,.9,0x2a170d);
+      for(const k of [-1,1]){
+        box(k*.58,-.05,.04,.28,.2,.98,stone);
+        box(.03*k,-.05,k*.55,.86,.25,.26,k>0?stone:0x93908a);
+      }
+      dog(0,-1.52,0,pi,red,'peek');
+    });
+    dog(1,deck,25.2,pi,blue,'wave');
+    dog(-3.3,deck,27.4,-.5,red);
+    dog(6,deck,27.6,2.4,0x3fae5a);
   }
   // The drowned lane bails out its doorsteps, up to the shins, and at the blue house up to the chest.
   for(const [x,z,a,c] of [[-14.5,-17.75,-.22,blue],[-11.1,-17.6,.2,red],[-8.55,-18.2,.12,0x3fae5a]])
@@ -1131,108 +1296,18 @@ function buildDogIsland(T, OrbitControls) {
   const fishRun=courier([[-21.9,-7],[-19.15,-7],[-19.15,9.12],[10.9,9.12]],false);
   const fruitRun=courier([[-19.2,11.42],[-19.2,9.84],[10.9,9.84]],true);
 
-  // Merge adjacent sea cells into strips. The depth map keeps foam independent of mesh density.
-  const depths=new Uint8Array(256*256);
-  for(let j=0;j<256;j++) for(let i=0;i<256;i++){
-    const x=(i-128)/2,z=(j-128)/2;
-    let h=top(x,z);
-    if(h===-4) h=-Math.min(7,1.45+Math.max(0,radius(x,z)-1)*15+.24*sin(x)*cos(z));
-    depths[j*256+i]=Math.min(255,(h+8)*30);
-  }
-  const map=new T.DataTexture(depths,256,256,T.RedFormat);
-  map.magFilter=map.minFilter=T.LinearFilter; map.needsUpdate=true;
-  const waterMat=new T.ShaderMaterial({
-    transparent:true,depthWrite:false,
-    uniforms:{depthField:{value:map},time:{value:0},level:{value:sea},eye:{value:new T.Vector3()}},
-    vertexShader:`varying vec2 p;
-    void main(){p=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    // The game's far sea (Assets/_Project/Rendering/Shaders/Water.shader, FarSea): keep the two in step.
-    fragmentShader:`uniform sampler2D depthField;
-    uniform float time,level; uniform vec3 eye;
-    varying vec2 p;
-    float hash(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}
-    float noise(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);
-      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
-    float ripples(vec2 q,float t){return noise(q*.6+vec2(t*.3,t*.2))+.5*noise(q*1.3-vec2(t*.45,-t*.1))+.25*noise(q*2.9+vec2(-t*.2,t*.5));}
-    void main(){
-      float t=time;
-      vec2 uv=p/128.+.5;
-      bool inside=all(greaterThan(uv,vec2(0.)))&&all(lessThan(uv,vec2(1.)));
-      float depth=inside?clamp(level+8.-texture2D(depthField,uv).r*8.5,0.,6.):6.;
-      const float k=.4,e=.08;
-      float r0=ripples(p*k,t*.7);
-      vec3 N=normalize(vec3(-(ripples((p+vec2(e,0.))*k,t*.7)-r0)/e*.24,1.,-(ripples((p+vec2(0.,e))*k,t*.7)-r0)/e*.24));
-      vec3 V=normalize(eye-vec3(p.x,level,p.y)),L=normalize(vec3(-36.,58.,-30.));
-      vec3 col=mix(vec3(.115,.76,.67),vec3(.018,.381,.67),smoothstep(.4,2.8,depth));
-      vec3 deep=vec3(.007,.117,.342);
-      float broad=noise(p*.045+t*.02)*.65+noise(p*.11-t*.03)*.35;
-      col=mix(col,deep,smoothstep(2.8,5.5,depth)*(.25+.55*broad));
-      col*=1.+(dot(N,L)-L.y)*1.1;
-      float a=mix(.08,.95,smoothstep(.3,5.,depth));
-      float fres=pow(1.-clamp(dot(N,V),0.,1.),4.);
-      col=mix(col,vec3(.52,.79,.93),fres*.55);a=max(a,fres*.8);
-      float spec=pow(max(dot(N,normalize(L+V)),0.),260.)*.9;
-      col+=vec3(1.,.94,.79)*spec;a=max(a,min(spec,1.));
-      float lace=noise(p*1.1+t*.2)*.6+noise(p*2.7-t*.1)*.4;
-      float coast=smoothstep(.5,.72,depth)*(1.-smoothstep(.95,1.2+.5*lace+.15*sin(t*1.3+lace*6.),depth));
-      float foam=max(1.-smoothstep(.05,.2,depth),coast*(.55+.6*lace));
-      float roll=smoothstep(.86,1.,fract(depth*.75-t*.16+lace*.35))*smoothstep(1.2,1.6,depth)*(1.-smoothstep(2.2,4.6,depth));
-      foam=max(foam,roll*smoothstep(.3,.6,lace)*.6);
-      foam=max(foam,smoothstep(.79,.87,noise(p*vec2(.22,.85)+t*.14))*smoothstep(.45,.75,noise(p*.07+t*.03+7.))*smoothstep(3.,5.,depth)*smoothstep(40.,95.,distance(eye,vec3(p.x,level,p.y)))*.6);
-      foam=clamp(foam,0.,1.);
-      col=mix(col,vec3(.93,.98,1.),foam);a=max(a,foam*.95);
-      gl_FragColor=vec4(pow(col,vec3(1./2.2)),a);
-      float haze=smoothstep(58.,212.,length(p));
-      gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.624,.827,.933),haze);gl_FragColor.a=max(a,haze);
-}`
-  });
-  const water=new T.Group();world.add(water);
-  // Neighbouring strips share every corner on the line between them: the game's waves lift the corners, and a corner
-  // only one side has would open a crack.
-  const strips=[],corners=new Map();
-  function strip(x0,x1,z0,z1){
-    strips.push([x0,x1,z0,z1]);
-    for(const z of [z0,z1]) corners.set(z,(corners.get(z)||new Set()).add(x0).add(x1));
-  }
-  for(let j=-28;j<28;j++){
-    let start=-250;
-    for(let i=-35;i<=35;i++){
-      if(i<35 && top(i,j)<-.5) continue;
-      const end=i===35?250:i;
-      if(end>start) strip(start,end,j,j+1);
-      start=i+1;
-    }
-  }
-  strip(-250,250,-250,-28);strip(-250,250,28,250);
-  for(const [x0,x1,z0,z1] of strips){
-    const [near,far]=[z0,z1].map(z=>[...corners.get(z)].filter(x=>x>=x0&&x<=x1).sort((a,b)=>a-b).map(x=>[x,0,z]));
-    const {vertices,colors,indices}=batch('floor'),first=vertices.length/3,rgb=new T.Color(cream);
-    for(const p of [...near,...far]){vertices.push(...p);colors.push(rgb.r,rgb.g,rgb.b)}
-    for(let n=0,f=0;n<near.length-1||f<far.length-1;){
-      const a=first+n,b=first+near.length+f;
-      if(n===near.length-1||f<far.length-1&&far[f+1][0]<=near[n+1][0]){indices.push(b,b+1,a);f++}
-      else{indices.push(a,b,a+1);n++}
-    }
-  }
-  flush(water);
-  const surface=water.children[0];
-  surface.material=waterMat;
-  const bed=surface.clone();
-  bed.material=new T.MeshLambertMaterial({color:0xffdd94});
-  bed.position.y=-2.4;world.add(bed);
-  const input=$('#tide');
-  function updateTide(){
-    water.position.y=waterMat.uniforms.level.value=sea-input.value*.0043;
-    // The model's maximum half-beam is 1 before scaling. Leave space for rails and roll.
-    mooring.position.set(27.75,water.position.y+.2*shipScale,pierZ-pierWidth/2-shipScale-.85);
-  }
-  input.oninput=updateTide;updateTide();
+  const water=new T.Group(),surface=new T.Group();   // surface: where the game puts its sea
+  water.position.y=sea;world.add(water);water.add(surface);
+  surface.userData.palette=[0x5fe3d6,0x24a6d6,0x14609e];
+  // Her anchors reach .76 of her width to either side. Leave space for them and for her roll.
+  mooring.position.set(27.75,sea+.2*shipScale,pierZ-pierWidth/2-.76*shipScale-.85);
+  const SeaBeams=[[24,-9,1.2,.4],[34,9,.8,2.9],[-33,-19,1.1,1.7],[-8,-25,.9,5.5],[8,24,1.1,4.1]];   // where the sun's rays fall: x, z, width, rhythm
   const views=[[-2,5,0,.24,.53,119],[26,.4,0,1.08,.48,39],[-12,.2,-18,.24,.41,26],[0,plaza+1,-12,.31,.52,20],
     [20,13,10,1.02,.29,47],[-24,15,-3,-.74,.24,31],[19,7,-16,.65,.32,33],
     [-31,.4,-9,-.92,.57,41],[-20,4.5,12,-2.76,.54,26],[-25,1,-18,-.5,.67,32],
     [-13.67,4.7,-2.48,-.43,.53,17],[-12,5,13,-2.95,.53,23],[-12.4,4.5,-8.53,-.45,.54,19],
     [0,7,-5,.23,.38,35],[0,7,6,pi,.43,32],[shopX,plaza+2,shopZ,.36,.33,17],
-    [27.75,1,-2.41,0,1.35,32],[0,summit+4.5,0,.24,.3,38],[-16,knoll+2.2,6,.3,.5,19],[-2,5,0,pi,.53,119]];
+    [27.75,1,-2.41,0,1.35,32],[0,summit+4.5,0,.24,.3,38],[-16,knoll+2.2,6,.3,.5,19],[1,1,25.5,pi-.5,.5,30],[9.3,2.2,17,pi+.3,.38,15],[-2,5,0,pi,.53,119]];
   // Her fisher as the game shows him, for this page alone.
   at(-.35,.38,-.95,pi/2+.24,()=>{
     box(-.03,0,0,.26,.2,.3,wood);
@@ -1254,13 +1329,38 @@ function buildDogIsland(T, OrbitControls) {
   box(.48,.38,-.62,.66,.66,.66,0x85522b);
   box(.48,1.03,-.62,.54,.08,.54,gold);
   flush(landmarks.fishing);
+  const depthMap=new T.DataTexture(depths,DepthN,DepthN,T.RedFormat),light=BattleLight.day,seaTime={value:0},rays={value:light.rays};
+  DepthSea.sink(T,sea,!!Blocks);
+  BattleShade.install(T,false);
+  const ocean=DepthSea(T,{waterY:sea,depth:depthMap,area:new T.Vector4(-64,-64,128,128),open:5.2,relief:2.6,falls:.22,fallsFrom:32,murk:.4,rock:1,blocks:Blocks,plain:new URLSearchParams(location.search).has('low'),landAt:(x,z)=>top(x,z)>=0,water:surface.userData.palette,sand:[.84,.76,.55],
+    time:seaTime,light:{value:new T.Color(light.sea)},glint:{value:light.glint},ripple:{value:light.ripple},deepTint:{value:new T.Color(light.deep)},
+    foam:{value:new T.Color(light.foam)},under:{value:light.under},rays,rayTone:{value:new T.Color(light.sun)},sun:sun.position.clone().normalize(),beams:SeaBeams});
+  scene.add(ocean.root);
+  const life=SeaLife(T,{sea,bed:bedAt,far:56,
+    reefs:[{at:[-4,-25.5],reach:[3.4,1.6],out:[[-14,-43],[6,-44]],colour:0xffa21f},{at:[-41,-23],reach:[2,4.5],out:[[-55,-16],[-54,-32]],colour:0xffd23c},
+      {at:[-14,27.5],reach:[3.5,2],out:[[-24,42],[-6,43]],colour:0xff6a4a},{at:[29,20],reach:[4,1.6],out:[[46,22],[38,36]],colour:0x7fd6ff}],
+    turtles:[{at:[-4,-32.5],reach:[9,2.2],out:[[-20,-46],[12,-48]]},{at:[-17,31.8],reach:[6,2.2],out:[[-32,44],[-4,47]]}]});
+  world.add(life.root);
+  BattleShade.uniforms.uGrain.value=ocean.grain;
+  for(const o of world.children) if(o.userData.land) o.material.userData.natural=true;
   if(location.hash==='#north') views[0]=views.pop();
   const buttons=[...host.querySelectorAll('nav button')];
   const place=$('#place');
-  place.onchange=()=>view(buttons.length+place.selectedIndex-1);
+  place.onchange=()=>place.value.startsWith('sea:')?seek(place.value.slice(4)):view(buttons.length+place.selectedIndex-1);
+  // One of the sea's own comes now, and the camera goes along with it.
+  let follow=0;
+  function seek(kind){life.call(kind);flight=null;spin(false);buttons.forEach(b=>b.setAttribute('aria-pressed',false));follow=kind==='fish'||kind==='turtle'?13:22}
+  const moved=new T.Vector3();
+  function chase({x,z},dt){
+    const k=1-Math.exp(-2.5*dt);
+    moved.set(x,sea,-z).sub(controls.target).multiplyScalar(k);
+    controls.target.add(moved);camera.position.add(moved);
+    const reach=camera.position.clone().sub(controls.target),far=reach.length();
+    if(far>follow) camera.position.copy(controls.target).addScaledVector(reach,(far+(follow-far)*k)/far);
+  }
   let selected=0,flight;
   function view(i,instant=false){
-    selected=i;
+    selected=i;follow=0;
     place.selectedIndex=Math.max(0,i-buttons.length+1);
     buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
     const [x,y,z,a,p,d]=views[i];
@@ -1335,8 +1435,13 @@ function buildDogIsland(T, OrbitControls) {
       bird.rotation.z=.29+.11*sin(time*1.86+i);
     });
     ship.update(dt,time,true);
-    waterMat.uniforms.time.value=time;
-    waterMat.uniforms.eye.value.copy(camera.position).z*=-1;   // the world is mirrored in z, the camera is not
+    seaTime.value=time;
+    life.update(dt);
+    if(follow){
+      const at=life.spot();
+      if(at) chase(at,dt);else{follow=0;place.selectedIndex=0}
+    }
+    ocean.follow(camera);
     renderer.render(scene,camera);
     updateGems(time);
     features.update(dt);

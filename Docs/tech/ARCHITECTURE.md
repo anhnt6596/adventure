@@ -136,6 +136,7 @@ game moves to Addressables.
 | `Prefabs/Resources/Maps/` | battle maps | the map's id |
 | `Rendering/Materials/Resources/Look/` | shared materials | the surface, then its variant: `FigureNoShadows` |
 | `UI/Icons/`, `UI/Kit/` | pictures only style sheets point at | what it shows, `kebab-case` |
+| `UI/Items/` | the items' pictures, 128 a side, made from `Docs/ui-mockups/items/` by `Tools/Mockup/item_icons.mjs`; the config points at them | the item's id |
 | `Configs/<System>/` | config assets | the config's class |
 
 - **Nothing lies loose in the root of a `Resources` folder.** A new kind of asset gets its own folder and a row here.

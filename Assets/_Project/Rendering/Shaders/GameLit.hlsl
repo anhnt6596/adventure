@@ -105,12 +105,55 @@ half3 GameShade(half3 albedo, half3 normalWS, float3 positionWS, float4 position
     return GameCloudShade(UniversalFragmentPBR(input, surface).rgb, positionWS);
 }
 
+// A picture of random numbers, 256 by 256, that the sea and the land draw their patches from (DepthSea.cs).
+TEXTURE2D(_SeaNoise);
+SAMPLER(sampler_SeaNoise);
+
+float4 SeaNoise(float2 p)
+{
+    float2 i = floor(p), f = p - i;
+    return SAMPLE_TEXTURE2D_LOD(_SeaNoise, sampler_SeaNoise, (i + f * f * (3.0 - 2.0 * f) + 0.5) / 256.0, 0);
+}
+
+// What nature made is uneven in tone: grass and leaves in patches, earth and rock a little. at: the place, in the units
+// of the island's mockup (battle-light.js, whose numbers these are).
+half3 GameNatural(half3 albedo, float3 at, half3 normalWS)
+{
+    float2 lie = abs(normalWS.y) > 0.5 ? at.xz : float2(at.x + at.z, at.y * 1.6);   // along a wall: longer than tall, as earth lies
+    half broad = SeaNoise(lie * 0.28).r * 0.65 + SeaNoise(lie * 0.8 + 7.3).g * 0.35, fine = SeaNoise(lie * 2.6 + 3.1).b;
+    half tone = smoothstep(0.25, 0.75, broad), green = smoothstep(0.02, 0.2, albedo.g - max(albedo.r, albedo.b));
+    return albedo * lerp((0.94 + 0.09 * tone).xxx, lerp(half3(0.78, 0.89, 0.94), half3(1.14, 1.05, 0.9), tone), green) * (0.97 + 0.06 * fine);
+}
+
+// Whatever stands in the sea takes on the water's colour the deeper it goes, until nothing of it is left. Set by the sea
+// itself while it is there (DepthSea.cs): its middle x and z, its level, and its units to one of the world's by how murky it is, 0 for no sea.
+float4 _SeaSunk;
+float4 _SeaSunkNear, _SeaSunkFar;   // a of the first: 1 over a floor in squares, where a thing keeps its own colour as they do and only goes dim with depth
+
+half3 GameSunk(half3 color, float3 positionWS)
+{
+    float under = (_SeaSunk.z - positionWS.y) * _SeaSunk.w;
+    // Only round about it: the lobby's island and the pictures of the UI stand far off.
+    if (under > 0.0 && under < 40.0 && all(abs(positionWS.xz - _SeaSunk.xy) < 400.0))
+    {
+        float3 into = lerp(_SeaSunkNear.rgb, _SeaSunkFar.rgb, smoothstep(0.3, 3.0, under));
+        if (_SeaSunkNear.a > 0.5)
+        {
+            // Mixed as the eye sees them (about the square root), as the mockup does.
+            float3 mixed = lerp(sqrt(max(color, 0.0)) * exp(-under * float3(0.42, 0.08, 0.05)), sqrt(into), 0.8 * smoothstep(0.6, 3.4, under));
+            color = mixed * mixed;
+        }
+        else color = lerp(color, into, 0.25 * smoothstep(0.0, 0.05, under) + 0.75 * smoothstep(0.2, 2.8, under));
+    }
+    return color;
+}
+
 // 0: URP's linear fog as it is; 1: the linear fog's amount squared, clearer near and as thick far (set globally; the
 // Gallery's cat island uses it, as its mockup does).
 float _GameFogCurve;
 
 // The distance fog, then the fog over the map's border (MapEdgeFog.hlsl; none when no map has set it).
-half3 GameFog(half3 color, float3 positionWS)
+half3 GameDistanceFog(half3 color, float3 positionWS)
 {
     half visible = ComputeFogFactor(TransformWorldToHClip(positionWS).z);
 #if defined(FOG_LINEAR_KEYWORD_DECLARED)
@@ -123,6 +166,9 @@ half3 GameFog(half3 color, float3 positionWS)
     color = MixFog(color, visible);
     return lerp(color, unity_FogColor.rgb, MapEdgeFog(positionWS));
 }
+
+// For everything but the sea itself, which is not under its own water.
+half3 GameFog(half3 color, float3 positionWS) { return GameDistanceFog(GameSunk(color, positionWS), positionWS); }
 
 // Below 1 dissolves the surface in an ordered dither: still opaque, so overlapping parts never sort against each
 // other the way a blended fade would, and the shadow it casts dissolves with it.

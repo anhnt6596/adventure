@@ -9,7 +9,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lib
-from dog_ship import Quads
+from lib import Quads
 
 
 def check(data):

@@ -6,7 +6,7 @@ public partial class DogShip
 {
     enum Leap { None, In, Lying, Out }
 
-    const float LeapTime = 1.1f, LeapHeight = 0.6f, LeapSea = -1.3f;   // LeapSea: where it leaves the water, on the fishing row's side
+    const float LeapTime = 1.1f, LeapHeight = 0.6f, LeapSea = -1f;   // LeapSea: where it leaves the water, on the fishing row's side
     const float StraySize = 1.7f, BigSize = 3.4f;                      // against one on a line: it has to be seen, and tapped
     const float FlopEvery = 0.8f, FlopHeight = 0.07f, Restless = 1.6f; // Restless: this long before it leaves it flops twice as fast
 
@@ -35,7 +35,7 @@ public partial class DogShip
         _stray.localScale = Vector3.one * size;
         const float Inside = 0.1f;
         _leapTo = new Vector3(Random.Range(-1f, 1f) * (ForeDeckHalf - Inside), Deck + 0.06f * size,
-            Random.Range(Bow + ForeDeckBowGap + Inside, KeepFront - Inside));
+            Random.Range(Bow + Inside, KeepFront - Inside));
         _aboardFor = stays;
         Go(Leap.In, new Vector3(LeapSea, Waterline, _leapTo.z + Random.Range(-0.1f, 0.2f)));
         PlaceStray();

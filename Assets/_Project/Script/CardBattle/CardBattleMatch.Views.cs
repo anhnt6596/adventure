@@ -12,7 +12,7 @@ public partial class CardBattleMatch
     // The spot an angle's look is counted from.
     Vector3 AnchorOf(BattleView view) => view switch
     {
-        BattleView.Forming or BattleView.Fight => World.BridgeMiddle,
+        BattleView.Forming or BattleView.Fight => World.FieldMiddle,
         BattleView.BaseFalls => World.EnemyBasePosition,
         _ => _openingAt,
     };

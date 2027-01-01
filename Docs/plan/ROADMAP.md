@@ -5,6 +5,7 @@ Việc sắp làm và câu hỏi còn mở. Xong việc nào thì **xóa** khỏ
 ## Đang làm / làm tiếp
 
 0. **Lối đánh dàn trận** ([BATTLE.md](../design/BATTLE.md#dàn-trận)). Còn lại:
+   - **Tối 01/01/2027: xếp lại quân.**
    - **28/12/2026: cân bằng chapter 2**, đang chạy cấp địch 6 / 8 / 10.
    - **28/12/2026: chơi lại từ đầu, xem tiến trình vàng và kinh nghiệm** theo mức mới ([PROGRESSION.md](../design/PROGRESSION.md)): vàng có còn thừa không, có đủ mua rương khi giá rương tăng dần không, lên cấp có đều không.
    - **27/12/2026: màn 1-9, trận trùm.** Hiệp ba với lãnh chúa Mun và Bang chủ đã vào game ([LEVELS.md](../design/LEVELS.md)), chưa chơi thử trong Unity. Còn lại: dáng đánh của Tù trưởng và Bà Sương (chọn họ thì hiện vẫn ngồi ghế); đảo hai, ba chúa đấu một Đô đốc; câu 18 bên dưới.

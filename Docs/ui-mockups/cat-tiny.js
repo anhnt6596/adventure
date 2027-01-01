@@ -2,7 +2,7 @@
 const CatTiny = (() => {
   const rows=[[17,22],[16,23],[16,23],[16,23],[16,23],[17,22],[17,22],[18,22]];
   return {
-    label:'Đảo Tí Hon', view:[40,1.5,-48,.6],
+    label:'Đảo Tí Hon', broken:true, noSeaRocks:true, view:[40,1.5,-48,.6],
     land(x,y){const r=rows[y-22];return !!r && x>=r[0] && x<=r[1]},
     tier:(x,y)=>y>=28 ? 1 : 0,
     trails:[[[20,27],[20,28]]],

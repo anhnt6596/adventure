@@ -39,7 +39,6 @@
 .lucky__won .rays { width: 1000px; height: 1000px; -unity-background-image-tint-color: rgba(255, 217, 106, 0.6); }
 .lucky .lucky__prize { width: 266px; height: 274px; margin-bottom: 64px; border-width: 8px; border-radius: 28px; padding-bottom: 26px; }
 .lucky__prize .reward-slot__picture { width: 186px; height: 186px; }
-.lucky__prize.reward-slot--shard .reward-slot__picture { width: 100%; height: 100%; border-radius: 14px; }
 .lucky__prize .reward-slot__word { font-size: 100px; }
 .lucky__prize .reward-slot__count { font-size: 66px; }
 .lucky__name { position: absolute; left: 0; right: 0; bottom: 176px; margin: 0; padding: 0; font-size: 44px; color: #fff6dc; -unity-text-align: middle-center; -unity-text-outline-width: 5px; -unity-text-outline-color: #291831; }

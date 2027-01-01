@@ -22,18 +22,18 @@ public static class BattleIsland
         return art;
     }
 
-    // The loaded map laid over the island's land, its bridge the strip of squares the battle is on, so that all of it can
-    // be stood on. Before anything asks the map where one can stand.
-    public static void Fit(GameObject map)
+    // The loaded map laid so that the cats' base, of that size, has its front a square behind the cats' last row; and its bridge
+    // the strip of squares the battle is on, so that all of it can be stood on. Before anything asks the map where one can stand.
+    public static void Fit(GameObject map, float fortSize)
     {
-        CatIsland.LayOnLand(map.transform);
-        var field = new BattleField(CatIsland.OnLand(new Vector3(40f, 0f, 38f)));
+        CatIsland.LayMap(map.transform, fortSize);
+        var field = new BattleField(CatIsland.BridgeFoot);
         foreach (var bridge in map.GetComponentsInChildren<Bridge>(true))
         {
             if (!(bridge.Shape is DeckRect deck)) continue;
             bridge.enabled = false;   // on again it takes its new place at once
             bridge.transform.position = field.Middle;
-            (deck.width, deck.length) = (BattleField.Size.x / CatIsland.LandScale, BattleField.Size.y / CatIsland.LandScale);
+            (deck.width, deck.length) = (BattleField.Size.x / CatIsland.MapScale, BattleField.Size.y / CatIsland.MapScale);
             bridge.enabled = true;
         }
     }
@@ -54,7 +54,7 @@ public static class BattleIsland
         var holder = new GameObject("Island") { layer = BattleVisual.Layer }.transform;
         // Without the cat fort: it is the enemy base's own, which BattleWorld builds on the same cells.
         var island = CatIsland.Create(holder, Art(name, light) ?? default);
-        if (light != null) island.LightSea(light.sea, light.glint);
+        island.LightSea(light);
         return island;
     }
 

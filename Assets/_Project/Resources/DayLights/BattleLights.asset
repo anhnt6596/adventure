@@ -25,8 +25,13 @@ MonoBehaviour:
     fogEnd: 100
     zenith: {r: 0.062745, g: 0.113725, b: 0.290196, a: 1}
     disc: {r: 1, g: 0.952941, b: 0.768627, a: 1}
-    sea: {r: 0.309804, g: 0.4, b: 0.67451, a: 1}
-    glint: 0.8
+    sea: {r: 0.352941, g: 0.447059, b: 0.721569, a: 1}
+    glint: 0.6
+    ripple: 0.2
+    deep: {r: 0.54902, g: 0.596078, b: 0.862745, a: 1}
+    foam: {r: 0.858824, g: 0.901961, b: 1, a: 1}
+    clear: 0.35
+    rays: 0
     rain: 0
     snow: 0
     trees: 
@@ -43,8 +48,13 @@ MonoBehaviour:
     fogEnd: 100
     zenith: {r: 0.137255, g: 0.27451, b: 0.627451, a: 1}
     disc: {r: 1, g: 0.984314, b: 0.901961, a: 1}
-    sea: {r: 0.576471, g: 0.670588, b: 0.909804, a: 1}
-    glint: 1.3
+    sea: {r: 0.52549, g: 0.627451, b: 0.894118, a: 1}
+    glint: 1.5
+    ripple: 0.5
+    deep: {r: 0.611765, g: 0.658824, b: 0.917647, a: 1}
+    foam: {r: 0.933333, g: 0.956863, b: 1, a: 1}
+    clear: 0.6
+    rays: 0.1
     rain: 0
     snow: 0
     trees: 
@@ -61,8 +71,13 @@ MonoBehaviour:
     fogEnd: 85
     zenith: {r: 0.372549, g: 0.466667, b: 0.560784, a: 1}
     disc: {r: 1, g: 1, b: 1, a: 0}
-    sea: {r: 0.662745, g: 0.72549, b: 0.784314, a: 1}
-    glint: 0.15
+    sea: {r: 0.643137, g: 0.737255, b: 0.8, a: 1}
+    glint: 0.1
+    ripple: 0.12
+    deep: {r: 0.721569, g: 0.8, b: 0.878431, a: 1}
+    foam: {r: 0.917647, g: 0.94902, b: 0.972549, a: 1}
+    clear: 0.6
+    rays: 0
     rain: 1
     snow: 0
     trees: 
@@ -79,8 +94,13 @@ MonoBehaviour:
     fogEnd: 85
     zenith: {r: 0.133333, g: 0.184314, b: 0.313725, a: 1}
     disc: {r: 1, g: 1, b: 1, a: 0}
-    sea: {r: 0.384314, g: 0.466667, b: 0.658824, a: 1}
-    glint: 0.15
+    sea: {r: 0.313725, g: 0.407843, b: 0.643137, a: 1}
+    glint: 0.1
+    ripple: 0.08
+    deep: {r: 0.54902, g: 0.611765, b: 0.831373, a: 1}
+    foam: {r: 0.8, g: 0.854902, b: 0.956863, a: 1}
+    clear: 0.3
+    rays: 0
     rain: 1
     snow: 0
     trees: 
@@ -97,8 +117,13 @@ MonoBehaviour:
     fogEnd: 92
     zenith: {r: 0.52549, g: 0.666667, b: 0.784314, a: 1}
     disc: {r: 1, g: 1, b: 1, a: 0}
-    sea: {r: 0.764706, g: 0.839216, b: 0.909804, a: 1}
+    sea: {r: 0.752941, g: 0.847059, b: 0.917647, a: 1}
     glint: 0.4
+    ripple: 0.35
+    deep: {r: 0.768627, g: 0.831373, b: 0.941176, a: 1}
+    foam: {r: 1, g: 1, b: 1, a: 1}
+    clear: 0.8
+    rays: 0.08
     rain: 0
     snow: 1
     trees: "Th\xF4ng tuy\u1EBFt"
@@ -115,8 +140,13 @@ MonoBehaviour:
     fogEnd: 92
     zenith: {r: 0.121569, g: 0.188235, b: 0.407843, a: 1}
     disc: {r: 1, g: 0.952941, b: 0.768627, a: 1}
-    sea: {r: 0.478431, g: 0.564706, b: 0.823529, a: 1}
+    sea: {r: 0.423529, g: 0.52549, b: 0.8, a: 1}
     glint: 0.5
+    ripple: 0.2
+    deep: {r: 0.580392, g: 0.635294, b: 0.878431, a: 1}
+    foam: {r: 0.901961, g: 0.933333, b: 1, a: 1}
+    clear: 0.4
+    rays: 0
     rain: 0
     snow: 1
     trees: "Th\xF4ng tuy\u1EBFt"

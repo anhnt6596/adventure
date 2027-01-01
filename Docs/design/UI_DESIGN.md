@@ -76,7 +76,7 @@ The card face is the same in the collection and in the battle hand. Mockup: `ui-
 
 ## Portraits
 
-- Card, figure and item pictures are shot from the in-game models.
+- Card and figure pictures are shot from the in-game models; an item's is painted, its scene to the edges (`ui-mockups/item-tiers.html`).
 - The Model Gallery (DogvsCat/Gallery) has an **Export portraits** button that writes them as PNGs to
   `CardPortraits/` (cards) and `FigurePortraits/` (figures) under `Assets/_Project/Resources/`. A card's drawn art
   is in `CardArt/` and is used first.
@@ -88,7 +88,7 @@ The card face is the same in the collection and in the battle hand. Mockup: `ui-
   - Shard icon: no separate file. The game shows the middle square of the card picture (y 64 to 512) through a
     mask/crop in Unity (UI Toolkit: background position/size on a square element). Keep what matters in that
     middle band.
-  - Item: square, export 256 x 256, the object nearly filling it (about 8% margin).
+  - Item: square, drawn at 256 x 256 and 128 x 128 in the game, the object nearly filling it (about 8% margin).
 
 ## Reward slot
 
@@ -96,7 +96,9 @@ One slot for every kind of reward: Dog Coin, gems, card shards, items, chests, e
 screen that lists rewards uses this slot (results, the stage popup, chests, daily gifts, level up), never its own.
 
 - **Shape**: a rounded square with a dark outline and a darker strip along the bottom, the picture in the middle.
-- **Color**: one for each kind of reward: gold for Dog Coin, blue for gems, green for XP and gear, purple for chests, teal for energy.
+- **Color**: one for each kind of reward: gold for Dog Coin, blue for gems, green for XP, purple for chests, teal for energy.
+- **Items**: made as card shards are: a frame in the item's tier colour, the same green, blue, purple and orange as a card's grades, its picture filling the window in it. One tile
+  everywhere, larger or smaller but never drawn another way: a card's gear slots, the item popup, the bag, chests and every list of rewards.
 - **Card shards**: a frame in the card's grade color, filled by the middle square of the card's picture. Never the whole
   card: that is only for a card given outright.
 - **Count**: white text with a dark outline, across the bottom edge of the slot, in the middle.
@@ -243,7 +245,7 @@ the middle of a turn, it runs on only a little and slows down by itself.
   taken, a free spin, a turn of free gems, a free run in a ring that is open), and carry no red dot: the label itself is the notice. A spin for an ad does
   not count. Without its label the building still opens its feature.
   A label stands over its object, never on it, except the free gems: that one points at the middle of the balloon.
-  The view goes only a tenth further out than it opens; near that limit the labels are their icons alone. The place chests are bought is called
+  The view goes only a tenth further out than it opens; near that limit the labels are their icons alone and the islanders are not there. The place chests are bought is called
   Chests, not Shop.
 - **Tapping a building**: the castle opens the menu, the lucky wheel opens the wheel, the chest shop opens the
   chests, the ship at the pier opens the map, the balloon opens the free gems, the lighthouse
@@ -376,7 +378,7 @@ Mockup: `ui-mockups/menu.html`. Decided.
 - **Ring layout**: Cards at the top, the Bag at the bottom, Quests at lower right and Achievements at lower left.
   Reserve the two positions left as empty, non-interactive circles without labels or badges.
 - **Bag** (`ui-mockups/bag.html`): a full-screen page. One plain scrolling list of the items held, on the same
-  cream tile, each with its count; one without a picture yet shows its name. At the left, the order: the default (the lowest tier first) or by amount; no filter. A tap on an item opens the item popup.
+  tile as everywhere (see Reward slot), each with its count; one without a picture yet shows its name. At the left, the order: the default (the lowest tier first) or by amount; no filter. A tap on an item opens the item popup.
 - **Item popup** ("Equipment"): the one place that tells about an item, opened from the bag, from an item a card is missing and from the map. How many are held, what it gives, the stages that drop it with "Go",
   and what it is made of with Craft. It does not list the cards that need it: gear is put in on the card's own page. A tap on a part, held or not, goes on to that part in the same popup.
   The way to it always stands at the top as a chain of small flat icons, the item itself the first; a tap on one goes back to it. A part crafted leads back to what it is for. The popup keeps one size whatever it shows.
@@ -542,7 +544,7 @@ Mockup: `ui-mockups/card-detail.html`. Decided. Opened by tapping a card.
     at the bottom, not full width, the only button there; on an admiral's page the button to choose him stands beside it.
   - **At the player's level**: the button turns grey but stays tappable; a tap shows a bubble "Card level can't
     exceed player level". "Max level" is only for the game's real cap.
-  - **Gear tab**: 4 item slots, the item icon filling the slot. An item not yet in: the slot is
+  - **Gear tab**: 4 item slots, each the item's tile (see Reward slot). An item not yet in: the slot is
     covered by a dark veil with, centered on it, a flat light "+" and EQUIP when the player has it, or a flat light
     arrow and FIND when not. FIND shows the item and the two furthest stages open that drop it, as circles; a tap on a
     circle raises a small "Go" over it, which opens the map turned to that stage with its popup open, the item marked among the rewards. Tap EQUIP to put it in. A tap on an item already in raises a small bubble over it: its name, then what it adds, a line for each number. No auto-equip button. With all 4 in, a PROMOTE button appears

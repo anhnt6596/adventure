@@ -1,75 +1,59 @@
-// Finds z-fighting in the dogs' ship as the mockup builds it: two blocks with faces in one plane, facing the same
-// way and overlapping (the rule in Docs/MODELS.md). Reads the block list ship_dump.html writes (dog_ship.py's dump).
+// Finds z-fighting in the dogs' ship as the mockup builds it: two faces in one plane, overlapping, of different looks (the
+// rule in Docs/art/MODELS.md). Reads the triangles ship_dump.html writes (dog_ship.py's dump).
 //   node zfight_ship.js <dumped page.html>
-// Blocks of the same colour are skipped: one plane of one colour shows no fight.
-// Blocks are unit cubes under a 4x4 matrix (three.js column-major), in hold widths. Every block is compared with every
-// other, the moving parts as the dump left them (hatches shut, ramp up).
+// Two parts that only meet back to back (a yard against its clevis) are listed too: the game hides both faces. Faces of one plain colour are skipped: they show no fight. The moving parts stand as the dump left them (at sea).
 const fs = require('fs');
 
 const page = fs.readFileSync(process.argv[2], 'utf8');
 const pre = /<pre id="out">([\s\S]*?)<\/pre>/.exec(page);
 if (!pre) throw new Error('no #out in the dumped page');
-const unescape = s => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-const { parts } = JSON.parse(unescape(pre[1]));
+const { parts } = JSON.parse(pre[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
 
-const PlaneTol = 1e-4;     // faces closer than this along their normal share a plane
-const MinOverlap = 1e-7;   // overlap area below this is an edge or a corner touching, not a fight
-const Parallel = 0.9999;
+const PlaneTol = 1e-4;     // hold widths: faces closer than this share a plane
+const MinOverlap = 1e-6;   // an overlap below this is an edge or a corner touching
+const at = name => { const p = parts.find(p => p.name === name); return p.parent ? p.at.map((v, i) => v + at(p.parent)[i]) : p.at; };
+const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const len = a => Math.hypot(a[0], a[1], a[2]);
-const scale = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
-const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-
-// The six faces of a block: centre, outward normal, and its two in-plane axes with half lengths.
-function faces(m) {
-  const ax = [[m[0], m[1], m[2]], [m[4], m[5], m[6]], [m[8], m[9], m[10]]];
-  const c = [m[12], m[13], m[14]];
-  const half = ax.map(a => len(a) / 2), dir = ax.map(a => scale(a, 1 / len(a)));
-  const out = [];
-  for (let k = 0; k < 3; k++) for (const s of [-1, 1]) {
-    const u = (k + 1) % 3, v = (k + 2) % 3;
-    out.push({ c: add(c, scale(dir[k], s * half[k])), n: scale(dir[k], s), u: dir[u], v: dir[v], hu: half[u], hv: half[v] });
+const faces = [];
+for (const part of parts) {
+  const origin = at(part.name);
+  for (let t = 0; t < part.ix.length; t += 3) {
+    const ids = part.ix.slice(t, t + 3), p = ids.map(i => part.p.slice(i * 3, i * 3 + 3).map((v, k) => v + origin[k])), uv = ids.map(i => part.uv.slice(i * 2, i * 2 + 2).join());
+    let n = cross(sub(p[1], p[0]), sub(p[2], p[0]));
+    const size = Math.hypot(...n);
+    if (size < 1e-9) continue;
+    n = n.map(v => v / size);
+    if (n.find(v => Math.abs(v) > 1e-3) < 0) n = n.map(v => -v);
+    faces.push({ part: part.name, p, n, d: dot(n, p[0]), look: uv.every(u => u === uv[0]) ? uv[0] : null });
   }
-  return out;
 }
-
-// The overlap of two coplanar rectangles, as area: clip a's polygon by b's four edges.
+// The part of one triangle inside another, both on the plane's two widest axes.
 function overlap(a, b) {
-  let poly = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => add(a.c, add(scale(a.u, i * a.hu), scale(a.v, j * a.hv))));
-  const toB = p => { const d = sub(p, b.c); return [dot(d, b.u), dot(d, b.v)]; };
-  let q = poly.map(toB);
-  const clip = (pts, f) => {
-    const res = [];
-    for (let i = 0; i < pts.length; i++) {
-      const p = pts[i], n = pts[(i + 1) % pts.length], fp = f(p), fn = f(n);
-      if (fp >= 0) res.push(p);
-      if ((fp >= 0) !== (fn >= 0)) { const t = fp / (fp - fn); res.push([p[0] + (n[0] - p[0]) * t, p[1] + (n[1] - p[1]) * t]); }
-    }
-    return res;
-  };
-  q = clip(q, p => b.hu - p[0]); q = clip(q, p => b.hu + p[0]);
-  q = clip(q, p => b.hv - p[1]); q = clip(q, p => b.hv + p[1]);
-  let area = 0;
-  for (let i = 0; i < q.length; i++) { const p = q[i], n = q[(i + 1) % q.length]; area += p[0] * n[1] - n[0] * p[1]; }
-  return Math.abs(area) / 2;
-}
-
-const all = parts.map((p, i) => ({ i, p, f: faces(p.m) }));
-const where = p => `${p.mover || 'Ship'} @ (${p.m.slice(12, 15).map(v => v.toFixed(3)).join(', ')})`;
-let found = 0;
-// Same colour in one plane looks like one face, so only blocks of different colours (or one picture) are checked.
-const sameLook = (p, q) => !p.p && !q.p && JSON.stringify(p.c) === JSON.stringify(q.c);
-for (let a = 0; a < all.length; a++) for (let b = a + 1; b < all.length; b++) {
-  if (sameLook(all[a].p, all[b].p)) continue;
-  for (const fa of all[a].f) for (const fb of all[b].f) {
-    if (dot(fa.n, fb.n) < Parallel) continue;
-    if (Math.abs(dot(sub(fb.c, fa.c), fa.n)) > PlaneTol) continue;
-    const area = overlap(fa, fb);
-    if (area < MinOverlap) continue;
-    found++;
-    console.log(`#${a} ${where(all[a].p)}  vs  #${b} ${where(all[b].p)}  facing (${fa.n.map(v => v.toFixed(2)).join(', ')})  overlap ${area.toExponential(2)}`);
+  const drop = a.n.map(Math.abs).indexOf(Math.max(...a.n.map(Math.abs))), flat = f => f.p.map(p => p.filter((_, i) => i !== drop));
+  const area = p => p.reduce((s, [x, y], i) => { const [u, v] = p[(i + 1) % p.length]; return s + x * v - u * y; }, 0) / 2;
+  let cut = flat(a), by = flat(b);
+  if (area(by) < 0) by = by.reverse();
+  for (let i = 0; i < 3 && cut.length; i++) {
+    const [p, q] = [by[i], by[(i + 1) % 3]], side = ([x, y]) => (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]), next = [];
+    cut.forEach((c, j) => {
+      const e = cut[(j + 1) % cut.length], s = side(c), t = side(e);
+      if (s >= 0) next.push(c);
+      if (s * t < 0) next.push(c.map((v, k) => v + (e[k] - v) * s / (s - t)));
+    });
+    cut = next;
   }
+  return cut.length > 2 ? Math.abs(area(cut)) : 0;
 }
-console.log(`${found} z-fight(s) in ${parts.length} blocks.`);
+faces.sort((a, b) => a.d - b.d);
+const found = new Map();
+for (let i = 0; i < faces.length; i++) for (let j = i + 1; j < faces.length && faces[j].d - faces[i].d < PlaneTol; j++) {
+  const a = faces[i], b = faces[j];
+  if (dot(a.n, b.n) < .9999 || a.look && a.look === b.look) continue;
+  const area = overlap(a, b);
+  if (area < MinOverlap) continue;
+  const key = [a.part, b.part, a.n.map(v => v.toFixed(2)), a.d.toFixed(3)].join(' ');
+  found.set(key, (found.get(key) || 0) + area);
+}
+for (const [key, area] of [...found].sort((a, b) => b[1] - a[1])) console.log(key, area.toExponential(1));
+console.log(`${faces.length} faces, ${found.size} planes where two looks overlap`);

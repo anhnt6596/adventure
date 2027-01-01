@@ -7,7 +7,7 @@ const CatHomes = (() => {
     const {T,Wall,Wood,WoodDark,White,CatRed,CatDark,Lamp,Glass,Gold,tint,rgb}=ctx;
     const cv=document.createElement('canvas');
     cv.width=256; cv.height=128;
-    const g=cv.getContext('2d');
+    const g=cv.getContext('2d', { willReadFrequently: true });
     const paint=(x,y,w,h,c)=>{
       g.fillStyle='#'+new T.Color(...c).getHexString();
       g.fillRect(x,y,w,h);

@@ -14,6 +14,7 @@ public sealed class DogIslandLight : MonoBehaviour
     // The sky with its sun behind the island; false: the fog's colour alone, for a camera that never sees over the sea.
     public bool Sky { set => _camera.clearFlags = value ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor; }
     DayLightConfig _day;
+    public Vector3 SunFrom => _day.Evaluate(Hour / 24f).lightFrom.normalized;   // toward it
 
     void Awake()
     {

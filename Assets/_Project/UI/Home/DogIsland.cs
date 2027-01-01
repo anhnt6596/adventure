@@ -83,24 +83,12 @@ public sealed partial class DogIsland : MonoBehaviour
             last = frame;
             for (int i=0; i<targets.Length; i++) poses[frame*targets.Length+i].Apply(targets[i]);
         }
+        public Transform First => targets[0];
+        public void Forget() => last=-1;   // the next Play sets everything again
     }
 
     Material MaterialFor(BinaryReader r, int kind, bool receive)
     {
-        if (kind == 2 || kind == 5)
-        {
-            var water = Own(new Material(AssetService.Get<Material>("Look/Water")));
-            if (kind == 5)
-                foreach (string property in new[] { "_Shallow", "_Mid", "_Deep" })
-                    water.SetColor(property,new Color32(r.ReadByte(),r.ReadByte(),r.ReadByte(),255));
-            var depth = Own(new Texture2D(256,256,TextureFormat.R8,false,true) {wrapMode=TextureWrapMode.Clamp});
-            depth.LoadRawTextureData(r.ReadBytes(256*256));
-            depth.Apply(false,true);
-            water.SetTexture("_DepthTex",depth);
-            water.SetVector("_Area",_area);
-            if (_eye) { water.SetFloat("_Far",1); _sea=water; }
-            return water;
-        }
         if (kind == 3)
         {
             var beam = Own(new Material(AssetService.Get<Material>("Look/Ground")));
@@ -108,6 +96,11 @@ public sealed partial class DogIsland : MonoBehaviour
             return beam;
         }
         if (kind == 6) return AssetService.Get<Material>("Look/Stream");
+        if (kind == 7)
+        {
+            ref var land = ref _land[receive ? 1 : 0];
+            return land ? land : land=Own(CatIslandMix.NaturalLook(receive,transform.lossyScale.x));
+        }
         string suffix = receive ? "" : "NoShadows";
         if (kind != 4) return AssetService.Get<Material>("Look/Figure"+suffix);
         int index = r.ReadByte();
@@ -120,6 +113,27 @@ public sealed partial class DogIsland : MonoBehaviour
         cloth.SetTexture("_BaseMap",tex);
         _cloth.Add(cloth);
         return cloth;
+    }
+
+    readonly Material[] _land = new Material[2];   // taking shadows or not
+
+    // Where the sun's rays fall on the sea: x, z, how wide, their own rhythm (island.js, SeaBeams).
+    static readonly Vector4[] Beams =
+        { new(24f,-9f,1.2f,.4f), new(34f,9f,.8f,2.9f), new(-33f,-19f,1.1f,1.7f), new(-8f,-25f,.9f,5.5f), new(8f,24f,1.1f,4.1f) };
+    DepthSea _sea;
+
+    // The sea has no mesh in the bake, only its colours and its depths. It lies at this node's level.
+    void Flood(BinaryReader r, Transform node)
+    {
+        const int Size=256;
+        var water=new Color32[3];
+        for (int i=0; i<3; i++) water[i]=new Color32(r.ReadByte(),r.ReadByte(),r.ReadByte(),255);
+        // In squares, as the land is: broken rock going down as steeply as the shore over it, deeper the further out, and clear enough to look down into (island.js).
+        var bed=new DepthSea.Bed { Depths=r.ReadBytes(Size*Size), Size=Size, Area=_area, Water=water,
+            Open=5.2f, Relief=2.6f, Sinking=.22f, SinksFrom=32f, Murk=.4f, Blocks=2f };
+        _sea=DepthSea.Create(node,0f,bed,Beams);
+        Stock(node,bed);
+        if (_light) _sea.Sun=_light.SunFrom;
     }
 
     void ReadMesh(BinaryReader r, Transform node, List<Transform> all, int kind)
@@ -139,7 +153,7 @@ public sealed partial class DogIsland : MonoBehaviour
         int count=r.ReadUInt16();
         var positions=new Vector3[count];
         var normals=new Vector3[count];
-        var colors=kind==1 || kind==6 ? new Color32[count] : null;
+        var colors=kind==1 || kind==6 || kind==7 ? new Color32[count] : null;
         var uv=kind==4 ? new Vector2[count] : null;
         bool repeat=false;
         var weights=joints>0 ? new BoneWeight[count] : null;
@@ -157,6 +171,7 @@ public sealed partial class DogIsland : MonoBehaviour
         }
         var indices=new int[r.ReadUInt16()*3];
         for (int i=0; i<indices.Length; i++) indices[i]=r.ReadUInt16();
+        int still=weights!=null ? StillFirst(indices,weights) : 0;
         var mesh=Own(new Mesh {name=gameObject.name,vertices=positions,normals=normals,triangles=indices});
         if (colors != null) mesh.colors32=colors;
         if (uv != null)
@@ -165,7 +180,7 @@ public sealed partial class DogIsland : MonoBehaviour
             // Courtyard brick UVs repeat across many tiles. Atlases stay clamped.
             if (repeat) material.GetTexture("_BaseMap").wrapMode=TextureWrapMode.Repeat;
         }
-        if (_eye && joints==0 && node.parent==all[0] && (kind==1 || kind==4 || kind==6)) _solid.Add((node,positions,indices));
+        if (_eye && joints==0 && node.parent==all[0] && (kind==1 || kind==4 || kind==6 || kind==7)) _solid.Add((node,positions,indices));
         Renderer renderer;
         if (weights != null)
         {
@@ -179,6 +194,7 @@ public sealed partial class DogIsland : MonoBehaviour
             var bounds=mesh.bounds;
             bounds.Expand(4f);
             skin.localBounds=bounds;
+            _folk.Add((skin,still,indices.Length));
             renderer=skin;
         }
         else
@@ -212,7 +228,9 @@ public sealed partial class DogIsland : MonoBehaviour
             new Pose(r,true).Apply(node);
             node.localScale=Vec(r);
             int kind=r.ReadByte();
-            if(kind!=0) ReadMesh(r,node,all,kind);
+            if(kind==5) Flood(r,node);
+            else if(kind==8) DogShip.Moor(node);
+            else if(kind!=0) ReadMesh(r,node,all,kind);
         }
         TriangleCount=r.ReadUInt16();
         int clips=r.ReadUInt16();
@@ -268,7 +286,11 @@ public sealed partial class DogIsland : MonoBehaviour
     public float Hour
     {
         get => _light.Hour;
-        set => _light.Hour=value;
+        set
+        {
+            _light.Hour=value;
+            if(_sea) _sea.Sun=_light.SunFrom;
+        }
     }
 
     void Setup(VisualElement page)
@@ -347,7 +369,7 @@ public sealed partial class DogIsland : MonoBehaviour
         e.StopPropagation();
     }
 
-    // Seen from further than this the labels are their icons alone.
+    // Seen from further than this the labels are their icons alone, and its people are not there (ShowFolk).
     const float IconsFrom = OpeningZoom * 1.05f;
 
     void Zoom(float by)
@@ -397,9 +419,10 @@ public sealed partial class DogIsland : MonoBehaviour
         if(_time>=_nextPose)
         {
             _nextPose=_time+.04f;
-            foreach(var clip in _clips) clip.Play(_time);
+            for(int i=_folkAway ? FolkClips : 0; i<_clips.Count; i++) _clips[i].Play(_time);
         }
         Look();
+        Swim();
     }
 
     // Sets the camera and its picture for this frame. Called by itself when the island has just been woken: without it the page
@@ -430,9 +453,11 @@ public sealed partial class DogIsland : MonoBehaviour
         _eye.fieldOfView=view.Lens;
         _eye.farClipPlane=radius+(_directed ? 640 : 360);   // a scene sees its clouds
         _light.Distance=radius;
+        ShowFolk(_directed || _focus!=null || _gone<1f || _zoom<=IconsFrom);
         var rotation=Quaternion.Euler(view.Pitch,view.Yaw,0);
         _eye.transform.SetLocalPositionAndRotation(view.Aim+rotation*Vector3.back*radius,rotation);
         MoveSpots(dt);
+        if(_sea) _sea.Clock=_time;
         Wash(dt);
         TurnClouds(dt);
         PlaceTags();

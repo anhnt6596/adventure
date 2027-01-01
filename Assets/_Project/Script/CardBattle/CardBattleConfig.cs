@@ -802,14 +802,14 @@ public class TroopDef
 // the player loses with nobody left standing, and wins by bringing down every enemy, whose base then blows up.
 public enum LevelMode { Siege, Defend, Boss, Formation }
 
-// One enemy in its place in a formation battle: the row from the front (0 and 1 at the
-// bridge's end, 2 to 4 on the shore; below 0 for one sent ahead, out on the bridge), the column from the left as the enemy looks.
+// One enemy in its place in a formation battle: the row from the front (0 to 2,
+// all on the bridge; below 0 for one sent ahead, out on the plank), the column from the left as the enemy looks.
 [Serializable]
 public struct FormationSpot
 {
     [Tooltip("A creature, by its id in the config's Troops.")]
     public string id;
-    [Range(-3, 4)] public int row;
+    [Range(-2, 2)] public int row;
     [Min(0)] public int column;
     [Tooltip("Its own level; 0 for the enemy's in this stage level.")]
     [Min(0)] public int level;

@@ -14,6 +14,7 @@ Shader "Game/Figure"
         _Hit ("Just hit", Range(0, 1)) = 0
         _FlashColor ("Flash colour", Color) = (1, 1, 1, 1)
         _Fade ("Fade", Range(0, 1)) = 1
+        _Natural ("Land, uneven in tone: the mockup's units to one of the world's; 0 for none", Float) = 0
     }
 
     SubShader
@@ -31,6 +32,7 @@ Shader "Game/Figure"
             half _Hit;
             half4 _FlashColor;
             half _Fade;
+            float _Natural;
         CBUFFER_END
 
         struct Attributes
@@ -48,9 +50,16 @@ Shader "Game/Figure"
             return lerp(color, GameAuthoredColor(_FlashColor.rgb), _Flash);
         }
 
+        half3 Land(half3 albedo, float3 positionWS, half3 normalWS)
+        {
+            if (_Natural > 0.0) albedo = GameNatural(albedo, positionWS * _Natural, normalWS);
+            return albedo;
+        }
+
         #define GAME_SMOOTHNESS _Smoothness
         #define GAME_METALLIC _Metallic
         #define GAME_HIT _Hit
+        #define GAME_SURFACE(albedo, positionWS) Land(albedo, positionWS, normalWS)
         #include "GameLitPasses.hlsl"
         ENDHLSL
 

@@ -38,7 +38,7 @@ public sealed class SkillCats : IFrostTargets, IHoundPack
         _ice ??= BlockFigure.Material(IceCrust.Ice, false);
         foreach (var at in Start)
         {
-            Vector3 on = CatIsland.OnLand(new Vector3(at.x, 0f, at.y));
+            Vector3 on = CatIsland.BridgeFoot + new Vector3(at.x - 40f, 0f, at.y - 44f) * 0.6f;
             All.Add(Build(on.x, on.z, hp));
         }
         Shown = false;

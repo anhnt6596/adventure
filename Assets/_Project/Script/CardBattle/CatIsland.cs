@@ -3,21 +3,32 @@ using UnityEngine;
 // A cats' island as the battle stands on it: the land and its sea (CatIslandMix, as cat-island.html builds it), the
 // dogs' ship at the bridge's foot, which can sail in from the fog (Arrive, SailIn), and the squares the fight is on.
 //
-// The land is made for a map of 40x40 cells of 2 units (CardBattle_L1), and stands at LandScale of that: the troops and
-// the ship keep their own sizes, on a bridge and a shore that are small enough to be close to. Everything here is in
-// this object's own frame, world units; OnLand turns a place on the map into it.
+// A square of the battle is as wide as a tile of the land, which is 2 units in the mockup: the land stands at LandScale of that,
+// its bridge's end at sea (LandFoot) on BridgeFoot. The map (CardBattle_L1: the grid, the markers) is laid over it on its own
+// (LayMap), for the cats' base to stand where the land has room for it. Everything here is in this object's own frame, world
+// units; OnLand turns a place on the land into it.
 public class CatIsland : MonoBehaviour
 {
-    public const float LandScale = 0.6f;
-    static readonly Vector3 BridgeFoot = new Vector3(40f, 0f, 38f);   // its end at sea, which stays where the map has it
+    const float Tile = 2f, LandScale = BattleField.Side / Tile;
+    public static readonly Vector3 BridgeFoot = new Vector3(40f, 0f, 38f);   // its end at sea, which stays where the map has it
+    static readonly Vector3 LandFoot = new Vector3(41f, 0f, 40f);            // the same on the land (cat-island.html: Mid, Quay)
 
-    public static Vector3 OnLand(Vector3 map) => BridgeFoot + (map - BridgeFoot) * LandScale;
+    static Vector3 OnLand(Vector3 land) => BridgeFoot + (land - LandFoot) * LandScale;
 
-    // Lays something made to the map's measure over the land.
-    public static void LayOnLand(Transform it)
+    public const float MapScale = 0.6f;
+    static readonly Vector3 MapBase = new Vector3(40f, 0f, 50f);   // the cats' base on the map
+    const float FortFront = 1.152f;      // from the base's middle to its front, at its own size (cat-forts.js)
+    const int BossRows = 1;              // free before it, where a boss steps out
+
+    // The middle of the cats' base: its front stands behind the cats' last row and the boss's.
+    public static Vector3 FortAt(float size) =>
+        BridgeFoot + Vector3.forward * ((BattleField.BridgeRows + BossRows) * BattleField.Side + FortFront * size);
+
+    // The map laid so that its base is there.
+    public static void LayMap(Transform map, float fortSize)
     {
-        it.localPosition = OnLand(Vector3.zero);
-        it.localScale = Vector3.one * LandScale;
+        map.localPosition = FortAt(fortSize) - MapBase * MapScale;
+        map.localScale = Vector3.one * MapScale;
     }
 
     const float ShipWidth = 3.6f;       // the dogs' base
@@ -26,13 +37,12 @@ public class CatIsland : MonoBehaviour
     public const float EdgeFogMargin = 0f;   // the map's edge fog lies right on the map's border
     public const int DetailLayer = 9;                   // an unnamed layer (TagManager), for the small details
     public const float DetailCullDistance = 60f;
-    public static readonly Vector3 BridgeMiddle = OnLand(new Vector3(40f, 0f, 41f));
-    // Where the battle camera looks as the ship comes in: the bridge's end she comes to.
-    public static readonly Vector3 BattleFocus = BridgeFoot;
+    // Where the battle camera looks as the ship comes in: the middle of the squares.
+    public static readonly Vector3 BattleFocus = new BattleField(BridgeFoot).Middle;
     // How far inside the map's border the battle camera's view is kept on the island, per side: left (-x), right (+x),
     // behind the ship's stern (-z), toward the cats' house (+z).
-    public const float CameraInsetLeft = 14f * LandScale, CameraInsetRight = 23f * LandScale,
-        CameraInsetStern = 21f * LandScale, CameraInsetCats = 8f * LandScale;
+    public const float CameraInsetLeft = 14f * MapScale, CameraInsetRight = 23f * MapScale,
+        CameraInsetStern = 21f * MapScale, CameraInsetCats = 8f * MapScale;
 
     // The squares, as the bridge's stones and the deck's boards are laid (cat-island.html, ship-model.js).
     public BattleField Field => new BattleField(transform.TransformPoint(BridgeFoot));
@@ -48,7 +58,8 @@ public class CatIsland : MonoBehaviour
         var island = go.AddComponent<CatIsland>();
         island._land = new GameObject("Land") { layer = go.layer }.transform;
         island._land.SetParent(go.transform, false);
-        LayOnLand(island._land);
+        island._land.localPosition = OnLand(Vector3.zero);
+        island._land.localScale = Vector3.one * LandScale;
         island.DockShip(CatIslandMix.Create(island._land, art, fort, ship: false));
         return island;
     }
@@ -86,14 +97,28 @@ public class CatIsland : MonoBehaviour
         Sway(0f);
         if (land != null)
             Ship.AnchorOn(at => land.transform.TransformPoint(Vector3.up * land.SeabedAt(land.transform.InverseTransformPoint(at))).y);
-        foreach (var r in GetComponentsInChildren<Renderer>(true))
-            if (r.sharedMaterial != null && r.sharedMaterial.HasProperty(AsternId)) _sea = r.sharedMaterial;
+        _sea = land?.Sea;
+        _wake = ShipWake.Create(transform, CatIslandMix.SeaLevel * LandScale, WakeSpeed, WakeLife);
+        LightSea(null);
     }
 
-    // What falls on the water, which takes no light of its own; glint: the sun or moon on its ripples, 1 as by day.
-    public void LightSea(Color light, float glint)
+    // The ship docked at the land's bridge, the land not in a battle: in the land's own frame.
+    public static DogShip DockAt(Transform land)
     {
-        if (_sea != null) _sea.SetVector(LightId, new Vector4(light.r, light.g, light.b, glint));
+        const float Width = ShipWidth / LandScale;
+        var ship = DogShip.Create(land, Width, BattleColors.PlayerStructure, Vector3.forward);
+        ship.transform.localPosition = LandFoot + new Vector3(0f, -DogShip.Deck, DogShip.Bow - DogShip.RampLength) * Width;
+        ship.Landed = true;
+        ship.Settle();
+        return ship;
+    }
+
+    // The scene's light on the water, which takes none of its own; null by day.
+    public void LightSea(BattleLights.Look light)
+    {
+        if (_sea == null) return;
+        _sea.Light(light);
+        _wake.Light(_sea.Lit);
     }
 
     // Out of the distance fog (thick 100 from the battle camera), on a curve, to the dock.
@@ -114,10 +139,10 @@ public class CatIsland : MonoBehaviour
     // seconds until it lands.
     public float SailIn(Camera view)
     {
-        const float Bow = 4.35f, BowSide = 2.2f, Least = 8f, Most = 30f;   // the bow, from the ship's middle; how far out it may start
+        const float Bow = -DogShip.Bow * ShipWidth, BowSide = 2.5f, Least = 8f, Most = 30f;   // the bow, from the ship's middle; how far out it may start
         float away = Least;
         bool Seen(float side) =>
-            view.WorldToViewportPoint(transform.TransformPoint(_dock + new Vector3(side, 0f, DogShip.Bow - away))).x > 0f;
+            view.WorldToViewportPoint(transform.TransformPoint(_dock + new Vector3(side, 0f, Bow - away))).x > 0f;
         while (away < Most && (Seen(BowSide) || Seen(-BowSide))) away += 0.5f;
         Vector3 from = _dock + Vector3.back * away;
         Course(from, (from + _dock) / 2f, away / SailSpeed);
@@ -137,8 +162,10 @@ public class CatIsland : MonoBehaviour
         Ship.Settle();
         _arrival = 0f;
         _settle = -1f;
-        _idleSway = _way = 1f;
+        _idleSway = 1f;
         PlaceShip(0f);
+        _washedAt = _shipAt;
+        _wake.Clear();
     }
 
     // Stops an arrival under way at the dock.
@@ -193,21 +220,19 @@ public class CatIsland : MonoBehaviour
         _idleSway += (idle - _idleSway) * Mathf.Min(1f, dt / 1.2f);
     }
 
-    // The ship's wake on the sea (Wake.hlsl, measured for a ship of this width): thinning as it slows, dying away once
-    // it is in. The sea is the land's, and as much smaller.
-    const float WashTime = 2.5f;
-    static readonly int ShipId = Shader.PropertyToID("_Ship"), AsternId = Shader.PropertyToID("_Astern"), LightId = Shader.PropertyToID("_Light");
-    Material _sea;
-    float _way;
+    // The ship's wake on the sea: laid as she comes in, breaking up once she is there.
+    const float WakeSpeed = 3f, WakeLife = 7f;
+    DepthSea _sea;
+    ShipWake _wake;
+    Vector3 _washedAt;
 
     void Wash(float dt)
     {
-        if (_way <= 0f || _sea == null) return;
-        _way = Mathf.MoveTowards(_way, _arrival >= 0f ? 1f - 0.5f * _arrival / _arriveTime : 0f, dt / WashTime);
-        Vector3 astern = Quaternion.Euler(0f, _heading, 0f) * Vector3.forward;
-        Vector3 at = _land.InverseTransformPoint(transform.TransformPoint(_shipAt));
-        _sea.SetVector(ShipId, new Vector4(at.x, at.z, 1f / LandScale, _way));
-        _sea.SetVector(AsternId, new Vector4(astern.x, astern.z, 0f, 0f));
+        if (dt <= 0f) return;
+        Vector3 ahead = Quaternion.Euler(0f, _heading, 0f) * Vector3.back;   // her bow is her -z
+        float speed = Vector3.Dot(_shipAt - _washedAt, ahead) / dt;          // drifting back she lays none
+        _washedAt = _shipAt;
+        _wake.Sail(dt, new Vector2(_shipAt.x, _shipAt.z), _heading + 180f, speed);
     }
 
     void Sway(float t)
@@ -228,19 +253,19 @@ public class CatIsland : MonoBehaviour
 
     // Played over Arrive(), in one sweep with no stops: from just behind and above the helmsman, looking over the bow and
     // riding with the ship; drawing back and up into the air behind it, toward the cat base; round into the battle
-    // camera's angle but aimed at the ship as it comes in, rocks and lands; drifting in on the admiral's hatch as his
-    // chair comes up out of the roof; then, the angle kept, over to the battle camera's centre. Each pose follows the
+    // camera's angle but aimed at the ship as it comes in, rocks and lands; drifting in on the admiral on
+    // his dais; then, the angle kept, over to the battle camera's centre. Each pose follows the
     // ship as it moves; the camera runs through them on one smooth curve in time (Catmull-Rom), easing in only at the
     // start and out only at the end.
     static readonly float[] ShotKeys = { 0f, 3.5f, 6.5f, ArriveTime + LandAfter + 2.4f, ArriveTime + LandAfter + 5f };   // helm, air, ship, admiral, battle
-    // Ship-local hold widths: over the helmsman's left shoulder, ahead of the ensign's staff; ahead over the bow.
-    static readonly Vector3 HelmEye = new Vector3(-0.2f, 0.66f, 1.1f), HelmLook = new Vector3(0f, 0.3f, -1.6f);   // lowered with the sterncastle and the keep
-    static readonly Vector3 AdmiralAt = new Vector3(0f, 0.35f, 0.305f);   // over the first admiral's hatch (the walled keep sets it back)
+    // Ship-local hold widths: over the helmsman's shoulder; ahead over the bow.
+    static readonly Vector3 HelmEye = new Vector3(0.15f, 0.66f, 0.96f), HelmLook = new Vector3(0f, 0.18f, -1.7f);
+    static readonly Vector3 AdmiralAt = new Vector3(0f, 0.3f, 0.09f);   // over the dais
     const float AirBack = 13f, AirUp = 9f;   // units behind (astern of) and above the ship
     const float ShipFocusUp = 1.2f;          // the point watched on the ship, above its deck
     const float AdmiralNear = 0.8f;          // how much closer than the battle camera on the admiral
     const float HelmFov = 55f, AirFov = 38f;
-    static readonly Vector3 CatBase = OnLand(new Vector3(40f, 0f, 50f));
+    static readonly Vector3 CatBase = FortAt(1f);
 
     Camera _shotCam;
     Vector3 _battleOffset;
@@ -255,7 +280,7 @@ public class CatIsland : MonoBehaviour
     public event System.Action ShotDone;
 
     // Runs the arrival with the camera on it; ends on the battle camera (pitch, yaw, distance, fov), looking at focus
-    // (a world point), or at the bridge's middle when none is given. For the first hold seconds the camera and the
+    // (a world point), or at the middle of the squares when none is given. For the first hold seconds the camera and the
     // ship stand still at their start, then both set off (ShotLength does not count the hold).
     public void PlayShot(Camera cam, float pitch, float yaw, float distance, float fov, Vector3? focus = null, float hold = 0f)
     {
@@ -309,7 +334,7 @@ public class CatIsland : MonoBehaviour
         airEye.y = AirUp;
         Vector3 shipFocus = new Vector3(shipPos.x, ShipFocusUp, shipPos.z), shipEye = shipFocus + _battleOffset;
         Vector3 admiral = ship.TransformPoint(AdmiralAt), admiralEye = admiral + _battleOffset * AdmiralNear;
-        Vector3 middle = _focus ?? transform.TransformPoint(BridgeMiddle), battleEye = middle + _battleOffset;
+        Vector3 middle = _focus ?? transform.TransformPoint(BattleFocus), battleEye = middle + _battleOffset;
         Vector4 eye = Sweep(new[] { V(helmEye, HelmFov), V(airEye, AirFov), V(shipEye, _battleFov), V(admiralEye, _battleFov), V(battleEye, _battleFov) }, _shot);
         Vector3 look = Sweep(new[] { V(helmLook, 0f), V(transform.TransformPoint(CatBase), 0f), V(shipFocus, 0f), V(admiral, 0f), V(middle, 0f) }, _shot);
         _shotCam.transform.position = eye;

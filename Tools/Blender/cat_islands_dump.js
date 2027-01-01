@@ -1,62 +1,17 @@
-// Runs inside cat-island.html, cut off before its clock (cat_islands.py). bakeShip writes a ship as an island stream;
-// bakeParts writes one island's parts: what stays the same, each kind of trees and each style of houses.
-function bakeShip(docked){
-  const T=THREE, buckets=new Map(), output=new T.Group();
-  world.scale.z=1;
-  M.landed=docked;
-  M.snap();
-  if(!docked) new T.Group().add(M.ship);   // on its own origin
-  (docked?world:M.ship.parent).updateMatrixWorld(true);
-  M.ship.traverseVisible(o=>{
-    if(!o.isMesh)return;
-    const matrix=o.matrixWorld, g=o.geometry.clone().applyMatrix4(matrix), a=g.attributes;
-    const receive=!!o.userData.takes;
-    const groups=Array.isArray(o.material)?g.groups:[{start:0,count:g.index?.count??a.position.count}];
-    for(const group of groups){
-      const m=Array.isArray(o.material)?o.material[group.materialIndex]:o.material;
-      if(!m.visible||m.opacity===0)continue;
-      const map=m.map;
-      // Only thin, textured sheets have an exposed back.
-      const two=!!map && m.side===T.DoubleSide;
-      const k=[!!o.castShadow,receive,map?.uuid,two].join('/');
-      if(!buckets.has(k))buckets.set(k,{map,cast:o.castShadow,receive,two,p:[],n:[],uv:[],c:[],ix:[]});
-      const b=buckets.get(k), remap=new Map();
-      const rev=(matrix.determinant()<0)!==(m.side===T.BackSide);
-      for(let j=group.start;j<group.start+group.count;j++){
-        const index=rev?[0,2,1][j%3]+j-j%3:j;
-        const i=g.index?g.index.getX(index):index;
-        if(!remap.has(i)){
-          remap.set(i,b.p.length/3);
-          for(const [to,v] of [[b.p,a.position],[b.n,a.normal]])to.push(v.getX(i),v.getY(i),v.getZ(i));
-          if(map)b.uv.push(a.uv.getX(i),a.uv.getY(i));
-          else if(m.vertexColors && a.color)b.c.push(a.color.getX(i),a.color.getY(i),a.color.getZ(i));
-          else b.c.push(...m.color.toArray());
-        }
-        b.ix.push(remap.get(i));
-      }
-    }
-  });
-  for(const b of buckets.values()){
-    const g=new T.BufferGeometry();
-    for(const [name,v,n] of [['position',b.p,3],['normal',b.n,3],['color',b.c,3],['uv',b.uv,2]])
-      if(v.length)g.setAttribute(name,new T.Float32BufferAttribute(v,n));
-    g.setIndex(b.ix);
-    const mesh=new T.Mesh(g,new T.MeshBasicMaterial({map:b.map||null,side:b.two?T.DoubleSide:T.FrontSide}));
-    mesh.receiveShadow=b.receive;mesh.castShadow=b.cast;
-    output.add(mesh);
-  }
-  writeIsland(T,output,null,null,null,({word})=>word(0));
-}
-
+// Runs inside cat-island.html, cut off before its clock (cat_islands.py): writes one island's parts, what stays the same, each
+// kind of trees and each style of houses.
 // Colours leave as bytes of the page's own numbers. cat_islands.py runs one page per palette and finds which of soil,
 // paint and water each colour follows. The ship is a model of its own.
 function bakeParts(){
   const T=THREE, near=v=>Math.round(v*1e5)/1e5, tone=c=>c.map(v=>Math.min(255,Math.max(0,Math.round(v*255))));
-  world.scale.z=1;
+  world.scale.set(1,1,1);
   current.root.visible=false;
   const shared=location.hash==='#shared';   // the page that also sends what every island shares
-  if(shared)CatForts.names.forEach((_,i)=>
-    CatForts.build({...kitContext,kitten,box},top,[40,.013,50],i).root.userData.layer='fort'+i);
+  if(shared)CatForts.names.forEach((_,i)=>{
+    const {root}=CatForts.build({...kitContext,kitten,box},top,FortAt,i);
+    root.scale.multiplyScalar(Grown);
+    root.userData.layer='fort'+i;
+  });
   world.updateMatrixWorld(true);
   const nodes=[], pivots=new Map(), layers={}, textures={};
   function move(node,period,motion){
@@ -90,7 +45,7 @@ function bakeParts(){
   }
   const cube=box.attributes.position.array;
   world.traverseVisible(o=>{
-    if(!o.isMesh || o===water)return;
+    if(!o.isMesh)return;
     let layer='base',node=0,ship=false;
     for(let p=o;p;p=p.parent){
       if(p===M.ship)ship=true;
@@ -123,12 +78,7 @@ function bakeParts(){
       p:[...baked.position.array].map(near),n:[...baked.normal.array].map(near),uv:map?[...a.uv.array]:null,c,
       ix:[...(g.index?.array??Array.from({length:n},(_,i)=>i))]});
   });
-  const depth=[];
-  for(let i=0;i<256*256;i++){
-    const x=SeaArea.x0+((i%256)+.5)*SeaArea.size/256;
-    const z=SeaArea.z0+((i>>8)+.5)*SeaArea.size/256;
-    depth.push(Math.round(Math.max(0,depthAt(x,z))*255/6));
-  }
-  document.getElementById('out').textContent=JSON.stringify({kit:CatKit.bake,forts:CatForts.names,nodes,layers,textures:Object.values(textures),
-    water:{p:[...waterGeo.attributes.position.array],ix:[...waterGeo.index.array]},depth});
+  const o=seaOf.told, depth=[...depthTex.image.data];   // the sea's own picture of it: 0 to 6 units
+  document.getElementById('out').textContent=JSON.stringify({kit:CatKit.bake,forts:CatForts.names,nodes,layers,textures:Object.values(textures),depth,
+    sea:[o.open,o.relief??0,o.falls??.12,o.fallsFrom??55,o.murk??1,o.rock??0,o.blocks??0,o.rise??0],sides:!!o.sides,earth:tone(new T.Color(o.earth??0xa8683c).toArray())});
 }

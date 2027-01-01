@@ -29,6 +29,15 @@ public sealed class RewardSlot : VisualElement
         if (amount > 0) Count(amount.ToString("N0"));
     }
 
+    // Its picture fills the window of a coloured frame: an item's and a card's shards alike.
+    RewardSlot Framed(string colour)
+    {
+        AddToClassList("reward-slot--framed");
+        AddToClassList(colour);
+        this.Q(className: "reward-slot__picture")?.AddToClassList("reward-slot__window");
+        return this;
+    }
+
     void Count(string text)
     {
         var count = new Label(text) { pickingMode = PickingMode.Ignore };
@@ -53,10 +62,8 @@ public sealed class RewardSlot : VisualElement
     {
         var picture = new VisualElement();
         picture.style.backgroundImage = CardPortrait.For(card);
-        var slot = new RewardSlot("shard", picture, L.Text("hud.shards", CardFace.NameOf(card)), amount);
-        slot.AddToClassList(CardFace.GradeClass(card, cards?.Color(card.id) ?? 0));
-        slot.Id = card.id;
-        return slot;
+        return new RewardSlot("shard", picture, L.Text("hud.shards", CardFace.NameOf(card)), amount) { Id = card.id }
+            .Framed(CardFace.GradeClass(card, cards?.Color(card.id) ?? 0));
     }
 
     // card: the card a card prize gave, or the item an item prize gave, when known. An item not known yet is a "?" on its tier's colour.
@@ -92,17 +99,15 @@ public sealed class RewardSlot : VisualElement
         return new RewardSlot("card", picture, L.Text("hud.card", CardFace.NameOf(card)), 0);
     }
 
-    // A single one goes without its number.
+    // In a frame of its tier's colour. A single one goes without its number.
     public static RewardSlot Of(ItemDef item, int amount)
     {
         if (amount == 1) amount = 0;
         string name = CardFace.ItemName(item.id, item.displayName);
-        if (!CardFace.HasItemArt(item))
-            return new RewardSlot("item", new Label(string.Concat(name.Split(' ').Where(w => w.Length > 0).Take(2).Select(w => w[0]))),
-                name, amount) { Id = item.id };
-        var picture = new VisualElement();
-        CardFace.ApplyItemArt(picture, item);
-        return new RewardSlot("item", picture, name, amount) { Id = item.id };
+        VisualElement picture;
+        if (CardFace.HasItemArt(item)) CardFace.ApplyItemArt(picture = new VisualElement(), item);
+        else picture = new Label(string.Concat(name.Split(' ').Where(w => w.Length > 0).Take(2).Select(w => w[0])));
+        return new RewardSlot("item", picture, name, amount) { Id = item.id }.Framed("reward-slot--tier" + item.tier);
     }
 
     // An item as the bag has it: by its full name while it has no picture, and with these words for its number, one too.

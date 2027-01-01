@@ -1,5 +1,15 @@
 # Decisions
 
+## 2027-01-01 — Một con tàu cho cả game
+
+Tàu mới dựng theo ô sân (boong 3 hàng, ván 2 hàng) thay tàu cũ ở mọi nơi: trận đấu, cine mở đầu, cảng đảo nhà.
+Thay một chỗ thì người chơi thấy hai con tàu khác nhau trong cùng một câu chuyện.
+
+## 2027-01-01 — Sân 5 × 8 (3-2-3), một ô sân bằng một ô đất
+
+Trước đó sân 12 hàng, ô sân nhỏ hơn ô đất nên cầu, tàu và đảo không khớp nhau, cầu trông quá dài so với đảo.
+Hai hàng giữa để trống vì đó là ván tàu gác tạm, không chắc chắn nên không ai xếp quân ở đấy. Địch dồn từ 5 hàng về 3 hàng, giữ nguyên cột và thứ tự trước sau.
+
 ## 2026-12-27 — Mỗi màn rơi một loại đồ
 
 Trước đó mỗi màn có 2 tới 5 loại nên bảng quà rối, và muốn đúng một món phải đánh lại rất nhiều. Một loại thì nhớ được màn nào kiếm món gì.

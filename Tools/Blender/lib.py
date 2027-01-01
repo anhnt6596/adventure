@@ -125,6 +125,43 @@ def box(fr, c, size, color, euler=(0, 0, 0), picture=False, takes=False):
                 loop[o.uv].uv = ((i >> 2) & 1, (i >> 1) & 1)
 
 
+# A block's faces, as box makes them: -x, +x, -y, +y, -z, +z (corner i at x = i >> 2, y = i >> 1 & 1, z = i & 1).
+Quads = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+
+
+def open_box(fr, color, hide, picture=0, takes=False):
+    """box for the unit block under fr, without the faces in hide (bits in Quads' order). Each face is wound
+    outward from the block's centre; finish() keeps that (wound).
+    picture: 1 both faces across z take ClothNoShadows, 2 only the -z one."""
+    o, m = fr.obj, fr.m
+    centre = o.local(m @ Vector((0, 0, 0)))
+    vs = {}
+
+    def vert(i):
+        if i not in vs:
+            vs[i] = o.bm.verts.new(o.local(m @ Vector(((i >> 2) - 0.5, (i >> 1 & 1) - 0.5, (i & 1) - 0.5))))
+        return vs[i]
+    for k, q in enumerate(Quads):
+        if hide >> k & 1:
+            continue
+        pts = [vert(i) for i in q]
+        n = (pts[1].co - pts[0].co).cross(pts[2].co - pts[0].co)
+        if n.dot(sum((p.co for p in pts), Vector()) / 4 - centre) < 0:
+            q, pts = q[::-1], pts[::-1]
+        try:
+            f = o.bm.faces.new(pts)
+        except ValueError:
+            continue
+        for loop in f.loops:
+            loop[o.col] = color
+        if takes:
+            f.material_index = o.slot("Figure")
+        if picture == 1 and k >= 4 or picture == 2 and k == 4:
+            f.material_index = o.slot("ClothNoShadows")
+            for loop, i in zip(f.loops, q):
+                loop[o.uv].uv = ((i >> 2) & 1, (i >> 1) & 1)
+
+
 def cylinder(fr, c, radius, height, color, euler=(0, 0, 0), segs=16, radius_top=None, round=True):
     """Upright along the frame's y unless turned; smooth round its side in segs, or square in section (2 * radius across,
     flat sides) if not round."""
@@ -205,9 +242,10 @@ def grid(fr, cols, rows, point, color_at, smooth=True):
 
 
 # ---------------------------------------------------------------- into Blender, out to FBX and a preview
-def finish(fig, views, preview_dir=PREVIEWS, water=None, glb_js=None, wound=False):
+def finish(fig, views, preview_dir=PREVIEWS, water=None, glb_js=None, wound=False, picture=None):
     """views: [(suffix, eye, aim)] in Unity axes and figure units; the first is <Figure>.png, the rest <Figure>-<suffix>.png.
     glb_js: also write the model as GLB in a script (window.<Figure>Glb, base64) a mockup page can load from file://.
+    picture: the file of the one picture it is painted with, for the preview, which then shows a face from its front only.
     wound: every face is already wound outward. Needed by a model with faces left out: on an open shell Blender's own
     guess turns some inward, and Unity does not draw those."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -283,7 +321,7 @@ def finish(fig, views, preview_dir=PREVIEWS, water=None, glb_js=None, wound=Fals
         ob.parent = parent
         ob.matrix_world = world
         ob.name = ob.name.split("<")[0]
-    _preview(fig, made, views, preview_dir, water, glb_js)
+    _preview(fig, made, views, preview_dir, water, glb_js, picture)
     print("FIGURE_DONE", path)
     return path
 
@@ -303,7 +341,7 @@ def turn_for_unity(objects):
 def _lin(c): return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 
 
-def _preview(fig, made, views, preview_dir, water, glb_js):
+def _preview(fig, made, views, preview_dir, water, glb_js, picture=None):
     # The side colour painted in where alpha is 0, as Unity will.
     side = [_lin(c) for c in PREVIEW_SIDE]
     for ob in made.values():
@@ -332,6 +370,14 @@ def _preview(fig, made, views, preview_dir, water, glb_js):
     scene.display.shading.light = 'STUDIO'
     scene.display.shading.color_type = 'VERTEX'
     scene.display.shading.show_shadows = True
+    if picture:
+        for m in bpy.data.materials:
+            m.use_nodes = True
+            node = m.node_tree.nodes.new('ShaderNodeTexImage')
+            node.image = bpy.data.images.load(picture, check_existing=True)
+            m.node_tree.nodes.active = node
+        scene.display.shading.color_type = 'TEXTURE'
+        scene.display.shading.show_backface_culling = True
     scene.display.shading.show_cavity = True
     scene.render.resolution_x, scene.render.resolution_y = 1600, 1000
     scene.world = bpy.data.worlds.new("Sky")

@@ -1,11 +1,11 @@
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// The three admirals to choose from, on the red carpet of the ship's dais: part of the ship, so they rock with her. They
+// The three admirals to choose from, on the ship's fore deck: part of the ship, so they rock with her. They
 // turn the short way to the chosen one, and come and go in the smoke the hounds use.
 public sealed partial class OceanStage
 {
-    static readonly Vector3 Stand = new(0f, .214f, .125f);   // the middle of the carpet, in hold widths
+    static readonly Vector3 Stand = DogShip.At(0f, 0f, -3f);   // the middle of the open deck
     const float Ring = .86f;
     // The admirals' mockup's own units (their heights below) in the stage's.
     const float Tall = 1.12f / 1.4f;

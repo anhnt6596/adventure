@@ -1,14 +1,12 @@
-# The dogs' ship: the base in battle, the play button in the lobby. Its design is the mockup, Docs/ui-mockups/
-# ship-model.js, made of blocks; this makes the same blocks in Blender (ship_dump.html builds the mockup in headless
-# Chrome and lists them), so the ship is changed in one place, the mockup, and rebuilt here.
-# Built in hold widths (the keep's square is 1) and exported at the battle's width, 3.6 units (1.8 tiles); DogShip
-# scales it for any other. Moving parts: Ramp (the plank, laid down; it turns up about its heel); Mast0-3, each with Mast<i>_Yard<k>L/R, Mast<i>_Sail0/1 and
-# Mast<i>_Pennant under it; Keep (the base the cats attack, the only part that flashes when hit) with Throne<i>/Table<i>,
-# their Hole and DoorL/R under it; KeepStairs (the steps down its front; they fall with it); Mast<i>_Hole (shown while its hatch is open) and Mast<i>_DoorL/R; Anchor0-1; Ensign (the
-# flag's picture is hung on it in Unity, as on the sails). Attach points: Guard0-1 (the raised bow corners, defenders' slots), Admiral0-2 (the admirals' seats),
-# Fish0-3 (the fishing row's slots along the -x side, on the deck where a fisher's seat goes, facing out to -x). The dogs,
-# the rigging, the chains, the flag and a fisher's kit are left out: Unity adds them. Faces the mockup leaves out (no
-# camera sees them: see cullUnseen in ship-model.js) are not built.
+# The dogs' ship: the base in battle, in the opening and on the pages that show her. Her design is the mockup,
+# Docs/ui-mockups/ship-tile.js; ship_dump.html builds it in headless Chrome and lists her parts, and this makes the same
+# meshes in Blender, so she is changed in one place, the mockup, and rebuilt here.
+# Built in hold widths (five squares of the deck) and exported at the battle's width, 3.6 units; DogShip scales her for any
+# other. Moving parts: Plank, lying out over the sea, its PlankHead under it, turning about its hinge; Hatch0-3, the masts'
+# lids; Mast0-3, each with Mast<i>_Yard0/1 and Mast<i>_Sail0/1 under it (a sail is its flat sheet: DogShip bends it); Keep,
+# the dais the admiral sits on, the only part that flashes when she is hit; Door, Wheel, Rudder, Anchor0-1. Attach points:
+# Guard0-1 (the raised bow corners, defenders' slots), Admiral, Helm, Lookout. The crew and the chains are Unity's.
+# All of her is painted in one picture, ShipPaint: what takes shadows on that material, the rest on ShipPaintNoShadows.
 
 import base64
 import html
@@ -17,76 +15,21 @@ import os
 import re
 import subprocess
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 from lib import *
 
 Width = 3.6
 WaterY = -0.2
 Chrome = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
-# The mockup's colours are three.js linear numbers, shown sRGB-encoded; Unity's figure shaders take vertex colours as
-# sRGB. So each is written as its sRGB value, to look in Unity as it does in the mockup.
-def srgb(c): return c * 12.92 if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
-
-
-BandU = 4 / 128   # across the hull's picture, the middle of its bands (SheetCells in ship-model.js)
-
-# A block's faces, as lib.box makes them: -x, +x, -y, +y, -z, +z (corner i at x = i >> 2, y = i >> 1 & 1, z = i & 1).
-Quads = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
-
-
-def open_box(fr, color, hide, picture=0, takes=False, bands=None):
-    """lib.box for the unit block under fr, without the faces in hide (bits in Quads' order). Each face is wound
-    outward from the block's centre; finish() keeps that (wound).
-    picture: 1 both faces across z take ClothNoShadows (the ensign), 2 only the -z one (a sail's front, toward the
-    bow; its back stays plain cloth). bands: (v at its foot, v at its top) on the hull's bands: all its faces
-    take HullBands, v up its height."""
-    o, m = fr.obj, fr.m
-    centre = o.local(m @ Vector((0, 0, 0)))
-    vs = {}
-
-    def vert(i):
-        if i not in vs:
-            vs[i] = o.bm.verts.new(o.local(m @ Vector(((i >> 2) - 0.5, (i >> 1 & 1) - 0.5, (i & 1) - 0.5))))
-        return vs[i]
-    for k, q in enumerate(Quads):
-        if hide >> k & 1:
-            continue
-        pts = [vert(i) for i in q]
-        n = (pts[1].co - pts[0].co).cross(pts[2].co - pts[0].co)
-        if n.dot(sum((p.co for p in pts), Vector()) / 4 - centre) < 0:
-            q, pts = q[::-1], pts[::-1]
-        try:
-            f = o.bm.faces.new(pts)
-        except ValueError:
-            continue
-        for loop in f.loops:
-            loop[o.col] = color
-        if takes:
-            f.material_index = o.slot("Figure")
-        if bands:
-            f.material_index = o.slot("HullBands")
-            for loop, i in zip(f.loops, q):
-                loop[o.uv].uv = (BandU, bands[0] + (i >> 1 & 1) * (bands[1] - bands[0]))
-        if picture == 1 and k >= 4 or picture == 2 and k == 4:
-            f.material_index = o.slot("ClothNoShadows")
-            for loop, i in zip(f.loops, q):
-                loop[o.uv].uv = ((i >> 2) & 1, (i >> 1) & 1)
-
-
-def sheet(o, p):
-    """A flat painted sheet: its outline, each corner's place in the hull's picture, and the way it faces."""
-    pts, uvs = [o.local(q) for q in p["pts"]], p["uvs"]
-    if (pts[1] - pts[0]).cross(pts[2] - pts[0]).dot(o.fig.u2b(p["n"])) < 0:
-        pts, uvs = pts[::-1], uvs[::-1]
-    f = o.bm.faces.new([o.bm.verts.new(q) for q in pts])
-    f.material_index = o.slot("HullBands")
-    for loop, uv in zip(f.loops, uvs):
-        loop[o.col] = (1, 1, 1, 1)
-        loop[o.uv].uv = uv
+Picture = ("Assets", "_Project", "Art", "Textures", "ShipPaint.png")
+Keep = ((-0.31, 0.02, -0.255), (0.31, 0.25, 0.322))   # the dais with its steps and rails, cut out of the hull
+DeckUnder = ((-0.3, -0.25), (0.3, 0.3), -0.003)        # the deck closed where it stood, seen only once it has gone down
+Seen = 0.04      # a face this much of whose outlook is open on both sides is seen from both
 
 
 def dump():
-    page = "file:///" + os.path.join(ROOT, "ship_dump.html").replace("\\", "/")
-    out = subprocess.run([Chrome, "--headless=new", "--virtual-time-budget=20000", "--dump-dom", page],
+    page = "file:///" + os.path.join(ROOT, "ship_dump.html").replace("\\", "/").replace(" ", "%20")
+    out = subprocess.run([Chrome, "--headless=new", "--allow-file-access-from-files", "--virtual-time-budget=20000", "--dump-dom", page],
                          capture_output=True, text=True, encoding="utf-8", timeout=180).stdout
     found = re.search(r'<pre id="out">(.*?)</pre>', out, re.S)
     if not found or not found.group(1).strip():
@@ -94,36 +37,104 @@ def dump():
     return json.loads(html.unescape(found.group(1)))
 
 
-# The pictures the dump paints (data URLs): where each goes in the project.
-Textures = {"hullBands": ("Assets", "_Project", "Art", "Textures", "HullBands.png"),
-            "flag": ("Assets", "_Project", "Resources", "Flags", "default.png")}
+def ways(n):
+    """Directions spread evenly over the whole ball."""
+    for i in range(n):
+        y, a = 1 - (2 * i + 1) / n, i * math.pi * (3 - math.sqrt(5))
+        r = math.sqrt(1 - y * y)
+        yield Vector((math.cos(a) * r, y, math.sin(a) * r))
 
 
-def save_textures(data):
-    for key, path in Textures.items():
-        with open(os.path.join(PROJECT, *path), "wb") as f:
-            f.write(base64.b64decode(data["textures"][key].split(",", 1)[1]))
+Ways = list(ways(160))
+
+
+Places = [(1/3, 1/3, 1/3), (.8, .1, .1), (.1, .8, .1), (.1, .1, .8), (.45, .45, .1), (.45, .1, .45), (.1, .45, .45)]   # over a triangle
+
+
+def facing(points, triangles, still):
+    """Which sides of each triangle are seen from outside the part: the mockup draws both sides of every face, Unity only
+    the front. Gives back (as it is wound, turned over) for each. still: a part that never turns, which nobody looks at
+    from under the sea."""
+    tree = BVHTree.FromPolygons(points, triangles)
+    ways = [w for w in Ways if w.z > -0.1] if still else Ways
+    for a, b, c in triangles:
+        n = (points[b] - points[a]).cross(points[c] - points[a]).normalized()
+        share = []
+        for side in (n, -n):
+            out = [w for w in ways if w.dot(side) > 0.05]
+            share.append(max(sum(tree.ray_cast(points[a] * u + points[b] * v + points[c] * t + side * 1e-4, w)[0] is None for w in out) / max(1, len(out))
+                             for u, v, t in Places))
+        front = share[0] >= share[1]
+        yield (front or share[0] > Seen), (not front or share[1] > Seen)
+
+
+def add(o, part, chosen):
+    """The chosen triangles of a part, its corners from the object's own pivot."""
+    points = [Vector(part["p"][i:i + 3]) for i in range(0, len(part["p"]), 3)]
+    here = [o.fig.u2b(p + Vector(part["at"]) - part["from"]) for p in points]
+    triangles = [tuple(part["ix"][i:i + 3]) for i in range(0, len(part["ix"]), 3)]
+    sides = list(facing(here, triangles, not re.match("Plank|Mast|Wheel", part["name"])))
+    for k in chosen(points, triangles):
+        front, back = sides[k]
+        for shown, ids in ((front, triangles[k]), (back, triangles[k][::-1])):
+            if not shown:
+                continue
+            f = o.bm.faces.new([o.bm.verts.new(here[i]) for i in ids])
+            f.material_index = o.slot("ShipPaint" if part["takes"][k] else "ShipPaintNoShadows")
+            for loop, i in zip(f.loops, ids):
+                loop[o.col] = (1, 1, 1, 1)
+                loop[o.uv].uv = part["uv"][2 * i:2 * i + 2]
+
+
+def on_keep(part):
+    lo, hi = Keep
+
+    def test(p):
+        p = p + Vector(part["at"])
+        return all(a - 1e-4 <= v <= b + 1e-4 for v, a, b in zip(p, (lo[0], -1, lo[2]), hi))
+
+    def chosen(points, t):
+        return all(test(points[i]) for i in t) and max(points[i].y for i in t) > lo[1]
+    return chosen
 
 
 def build():
     data = dump()
-    save_textures(data)
-    fig = Figure("DogShip", Width, base="FigureNoShadows")   # only its floors and big walls take shadows
+    with open(os.path.join(PROJECT, *Picture), "wb") as f:
+        f.write(base64.b64decode(data["picture"].split(",", 1)[1]))
+    fig = Figure("DogShip", Width, base="ShipPaintNoShadows")
     frames = {None: fig.root}
-    for m in data["movers"]:
-        parent = frames[m["parent"]]
-        frames[m["name"]] = fig.mover(Frame(Matrix.Identity(4), parent.obj), m["name"], m["at"])
-    for p in data["parts"]:
-        e = p["m"]
-        m = Matrix([[e[0], e[4], e[8], e[12]], [e[1], e[5], e[9], e[13]], [e[2], e[6], e[10], e[14]], [0, 0, 0, 1]])
-        if p.get("h", 0) == 63:
+    for part in data["parts"]:
+        part["from"] = Vector(part["at"])
+        if part["name"] != "Hull":
+            frames[part["name"]] = fig.mover(Frame(frames[part["parent"]].m.copy(), frames[part["parent"]].obj), part["name"], part["at"])
+            add(frames[part["name"]].obj, part, lambda points, t: range(len(t)))
             continue
-        open_box(Frame(m, frames[p["mover"]].obj), rgb(*(srgb(v) for v in p["c"][:3])), p.get("h", 0),
-                 picture=p.get("p", 0), takes=bool(p.get("t")), bands=p.get("u") or None)
-    for p in data["sheets"]:
-        sheet(frames[p["mover"]].obj, p)
+        keep, part["from"] = on_keep(part), Vector((0, 0, 0))
+        add(fig.root.obj, part, lambda points, t: [k for k in range(len(t)) if not keep(points, t[k])])
+        frames["Keep"] = fig.mover(fig.root, "Keep", (0, 0, 0))
+        add(frames["Keep"].obj, part, lambda points, t: [k for k in range(len(t)) if keep(points, t[k])])
+        # The deck beneath it, in the colour of the steps' own boards.
+        (x0, z0), (x1, z1), y = DeckUnder
+        plain = part["uv"][0:2]
+        points = [Vector(part["p"][i:i + 3]) + Vector(part["at"]) for i in range(0, len(part["p"]), 3)]
+        for i, p in enumerate(points):   # a corner of the dais' plain floor
+            if abs(p.y - 0.12) < 1e-4 and 0.11 < abs(p.x) < 0.26 and p.z > -0.05:
+                plain = part["uv"][2 * i:2 * i + 2]
+                break
+        o = fig.root.obj
+        f = o.bm.faces.new([o.bm.verts.new(fig.u2b((x, y, z))) for x, z in ((x0, z0), (x1, z0), (x1, z1), (x0, z1))])
+        f.normal_update()
+        if f.normal.z < 0:
+            f.normal_flip()
+        f.material_index = o.slot("ShipPaint")
+        for loop in f.loops:
+            loop[o.col] = (1, 1, 1, 1)
+            loop[o.uv].uv = plain
     for s in data["spots"]:
         fig.spot(s["name"], s["at"])
-    finish(fig, [("stern", (-2.6, 2.4, 4.6), (0, 0.25, 0.1)), ("bow", (3.4, 2.0, -3.6), (0, 0.2, -0.3)),
+    for o in fig.objects:
+        print("PART", o.name, len(o.bm.faces), flush=True)
+    finish(fig, [("stern", (-2.6, 2.4, 4.6), (0, 0.25, 0.1)), ("bow", (2.4, 1.7, -2.8), (0, 0.2, -0.3)), ("deck", (-0.9, 1.6, -1.9), (0, 0.1, 0.1)),
                  ("side", (-5.5, 0.6, 0.0), (0, 0.0, 0.0))], water=WaterY, wound=True,
-           glb_js=os.path.join(PROJECT, "Docs", "ui-mockups", "dog-ship-glb.js"))
+           picture=os.path.join(PROJECT, *Picture))

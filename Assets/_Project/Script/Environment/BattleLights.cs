@@ -14,7 +14,7 @@ public sealed class BattleLights : ScriptableObject
         [Tooltip("It is night there: what some troops' passives go by.")]
         public bool night;
         [Header("The sun or the moon")]
-        public Color sun = Color.white;
+        public Color sun = new Color32(0xff, 0xf3, 0xd8, 255);
         public float sunPower = 0.5f;
         [Header("What fills the shadows")]
         public Color sky = Color.white;
@@ -28,10 +28,19 @@ public sealed class BattleLights : ScriptableObject
         [Tooltip("The sun or moon in the sky; see-through for none.")]
         public Color disc = Color.white;
         [Header("The sea")]
-        [Tooltip("What falls on it; white: as by day.")]
-        public Color sea = Color.white;
-        [Tooltip("The sun or moon caught on its ripples; 1: as by day.")]
-        public float glint = 1f;
+        [Tooltip("What falls on it.")]
+        public Color sea = new Color32(0xf4, 0xff, 0xff, 255);
+        [Tooltip("The sun or moon caught on its ripples.")]
+        public float glint = 1.4f;
+        [Tooltip("Light playing on the sea's floor.")]
+        public float ripple = 1f;
+        [Tooltip("The deep water's own tint.")]
+        public Color deep = new Color32(0xee, 0xfc, 0xff, 255);
+        public Color foam = Color.white;
+        [Tooltip("How well the floor shows through the water.")]
+        [Range(0f, 1f)] public float clear = 1f;
+        [Tooltip("The sun's rays over it; 0 for none.")]
+        [Range(0f, 1f)] public float rays = .22f;
         [Header("What falls from the sky")]
         [Range(0f, 1f)] public float rain;
         [Range(0f, 1f)] public float snow;

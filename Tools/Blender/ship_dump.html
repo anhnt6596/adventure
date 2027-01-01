@@ -1,40 +1,44 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>ship dump</title>
-<!-- Run headless by dog_ship.py: builds the mockup ship (Docs/ui-mockups/ship-model.js, the design) and writes every
-     block of it into #out as JSON, for Blender to make the same ship (h: the faces the mockup leaves out, bits
-     -x, +x, -y, +y, -z, +z, none of them ever seen). Blocks are given in the ship's frame (hold
-     widths, Unity axes); a named object is a moving part or attach point, the blocks under it belong to it. -->
+<!-- Run headless by dog_ship.py: builds the mockup's ship (Docs/ui-mockups/ship-tile.js, the design), her sails set and her
+     plank folded, and writes every part of her into #out as JSON, for Blender to make the same ship. Places are in hold
+     widths of the game's ship (5 squares), Unity's axes, the middle of her deck at the origin, bow toward -z. A part has its
+     pivot (at) under its parent; its corners (p), their places in her picture (uv), and for each triangle (ix) whether it
+     takes shadows (takes). A sail is only its flat sheet: the code bends and rolls it. -->
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }</script>
-<script src="../../Docs/ui-mockups/fleet-paint.js"></script>
-<script src="../../Docs/ui-mockups/ship-model.js"></script>
+<script src="../../Docs/ui-mockups/ship-tile.js"></script>
+<script src="../../Docs/ui-mockups/ship-tidy.js"></script>
 </head><body><pre id="out"></pre>
 <script type="module">
 import * as THREE from 'three';
-const M = DogShipModel(THREE, new THREE.Group(), { paint: FleetPaint });
-const ship = M.ship;
-ship.updateMatrixWorld(true);
-const inv = ship.matrixWorld.clone().invert();
-const inShip = o => inv.clone().multiply(o.matrixWorld);
-const extra = new Set();
-for (const e of M.extras) e.traverse(o => extra.add(o));
-const isSpot = name => /^(Admiral\d|Guard\d|Helm\d+|Fish\d)$/.test(name);
-const named = o => { for (let p = o; p && p !== ship; p = p.parent) if (p.name && !isSpot(p.name)) return p.name; return null; };
-const movers = [], parts = [], sheets = [], at = [];
-ship.traverse(o => {
-  if (o === ship) return;
-  if (isSpot(o.name)) { at.push({ name: o.name, at: new THREE.Vector3().setFromMatrixPosition(inShip(o)).toArray() }); return; }
-  if (extra.has(o)) return;
-  if (o.name) movers.push({ name: o.name, parent: named(o.parent), at: new THREE.Vector3().setFromMatrixPosition(inShip(o)).toArray() });
-  // A painted sheet: its corners in the ship's frame, their places in the picture, the way it faces.
-  if (o.userData.sheet) {
-    const { pts, uvs, n } = o.userData.sheet, at = inShip(o);
-    sheets.push({ mover: named(o), pts: pts.map(p => new THREE.Vector3(...p).applyMatrix4(at).toArray()), uvs, n, t: o.receiveShadow ? 1 : 0 });
-    return;
+const Square = .2, Middle = -5.5;
+const boat = ShipTile(THREE, new THREE.Group(), { ledge: -.195 }), near = v => +v.toFixed(5);
+const turned = (x, y, z) => [x * Square, y * Square, -z * Square].map(near);
+const placed = o => turned(o.position.x, o.position.y, o.position.z - (o.parent === boat.root ? Middle : 0));
+boat.update(0, true);
+const parts = [], spots = [];
+boat.root.traverse(o => {
+  if (o === boat.root) return;
+  if (!o.isMesh) { if (!o.name.startsWith('Troop')) spots.push({ name: o.name, at: placed(o) }); return; }
+  if (o.name.startsWith('Chain')) return;   // laid by the code, as long as it has to be
+  const part = { name: o.name, parent: o.parent === boat.root ? null : o.parent.name, at: placed(o), p: [], uv: [], ix: [], takes: [] };
+  if (o.name.startsWith('Mast') && !o.name.includes('_')) part.at[1] = 0;
+  let g = o.geometry;
+  if (o.name.includes('_Sail')) {
+    // The whole picture on one sheet, as wide and deep as she carries it.
+    const a = g.attributes, u = [], v = [];
+    let wide = 0, deep = 0;
+    for (let i = 0; i < a.position.count; i++) { wide = Math.max(wide, Math.abs(a.position.getX(i))); deep = Math.min(deep, a.position.getY(i)); u.push(a.uv.getX(i)); v.push(a.uv.getY(i)); }
+    const [l, r, b, t] = [Math.min(...u), Math.max(...u), Math.min(...v), Math.max(...v)];
+    part.p = [[-wide, deep, 0], [wide, deep, 0], [wide, 0, 0], [-wide, 0, 0]].flatMap(p => turned(...p));
+    part.uv = [l, b, r, b, r, t, l, t]; part.ix = [0, 1, 2, 0, 2, 3]; part.takes = [0, 0];
+    parts.push(part); return;
   }
-  // A sail carries its picture on its front only.
-  if (o.isMesh) parts.push({ mover: named(o), m: inShip(o).elements.map(v => +v.toFixed(6)), c: o.userData.col, p: o.userData.picture === 'front' ? 2 : o.userData.picture ? 1 : 0, u: o.userData.bands || 0, t: o.userData.takes ? 1 : 0, h: o.userData.hide || 0 });
+  g = ShipTidy(THREE, g);
+  const { position: P, uv: U, deckShadow: S } = g.attributes, I = g.index;
+  for (let i = 0; i < P.count; i++) { part.p.push(...turned(P.getX(i), P.getY(i), P.getZ(i))); part.uv.push(near(U.getX(i)), near(U.getY(i))); }
+  for (let i = 0; i < I.count; i += 3) { part.ix.push(I.getX(i), I.getX(i + 1), I.getX(i + 2)); part.takes.push(S.getX(I.getX(i)) > .5 ? 1 : 0); }
+  parts.push(part);
 });
-// The hull's bands with the painted sheets, and the cloth's picture, for Unity (Art/Textures/HullBands.png, Resources/Flags/default.png).
-const textures = { hullBands: M.textures.hullBands.toDataURL(), flag: fleetSail(THREE).image.toDataURL() };
-document.getElementById('out').textContent = JSON.stringify({ movers, parts, sheets, spots: at, textures });
+document.getElementById('out').textContent = JSON.stringify({ parts, spots, picture: boat.material.map.image.toDataURL() });
 </script></body></html>

@@ -1431,27 +1431,27 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 2897527114293600
-    m_Localized: Mèo Xiêm
+    m_Localized: "M\xE8o Xi\xEAm"
     m_Metadata:
       m_Items: []
   - m_Id: 2897527114293601
-    m_Localized: Mèo Áo Đen
+    m_Localized: "M\xE8o \xC1o \u0110en"
     m_Metadata:
       m_Items: []
   - m_Id: 2897527114293602
-    m_Localized: Mèo Bóng Bay
+    m_Localized: "M\xE8o B\xF3ng Bay"
     m_Metadata:
       m_Items: []
   - m_Id: 2897527114293603
-    m_Localized: Mèo Khiên Thép
+    m_Localized: "M\xE8o Khi\xEAn Th\xE9p"
     m_Metadata:
       m_Items: []
   - m_Id: 2897527114293604
-    m_Localized: Mèo Phù Thủy
+    m_Localized: "M\xE8o Ph\xF9 Th\u1EE7y"
     m_Metadata:
       m_Items: []
   - m_Id: 2897527114293605
-    m_Localized: Mèo Cưỡi Chổi
+    m_Localized: "M\xE8o C\u01B0\u1EE1i Ch\u1ED5i"
     m_Metadata:
       m_Items: []
   - m_Id: 287915341414400

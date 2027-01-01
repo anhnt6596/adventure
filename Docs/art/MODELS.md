@@ -77,16 +77,19 @@ Items have no 3D model: an item is a 2D icon (`ItemDef.icon`); until it has a pi
   Applies to code-built figures (`BlockFigure.Box`/`Cube`) and to the ship's mockup blocks alike.
   Check the ship with `Tools/Blender/zfight_ship.js` (Unity's ZFightCheck covers only the code-built figures):
   dump it (`chrome --headless=new --virtual-time-budget=20000 --dump-dom file:///<repo>/Tools/Blender/ship_dump.html
-  > dom.html`), then `node Tools/Blender/zfight_ship.js dom.html`. It lists every pair of block faces facing the same
-  way in the same plane (within 1e-4) that overlap, leaving out pairs of the same colour.
-- **Shape**: the same blocks as the code-built look, no bevel. The ship is built block for block from its
-  mockup (`Docs/ui-mockups/ship-model.js`, dumped by `Tools/Blender/ship_dump.html` in headless Chrome).
+  > dom.html`), then `node Tools/Blender/zfight_ship.js dom.html`. It lists the faces that
+  overlap in one plane (within 1e-4), leaving out those of the same plain colour.
+- **Shape**: the same blocks as the code-built look, no bevel. The ship is built face for face from its
+  mockup (`Docs/ui-mockups/ship-tile.js`, dumped by `Tools/Blender/ship_dump.html` in headless Chrome).
 
 The admirals: made from their mockup, each model's look on one texture (its skin); see
 [ADMIRALS.md](ADMIRALS.md).
 
-The ship: `blender -b -P Tools/Blender/build.py -- DogShip` rebuilds `DogShip.fbx`. Its ramp
-(`Ramp`) is the bow's rail: laid down in the model, it turns up about its heel, in the middle of its own thickness.
+The ship: `blender -b -P Tools/Blender/build.py -- DogShip` rebuilds `DogShip.fbx` and its picture
+`Art/Textures/ShipPaint.png`, worn through `Look/ShipPaint` (takes shadows) and `Look/ShipPaintNoShadows`. The mockup
+shows both sides of every face, the game only the front: the script turns each face outward, and doubles those seen from
+both sides. She is the one ship of the game: in battle, in the opening, at the home island's pier and in the gallery.
+`DogShip.Works.cs` moves her sails, masts, lids, plank and anchors by the mockup's numbers: change them together.
 
 ## Cat forts
 
@@ -130,12 +133,12 @@ colour, no moving parts. `build.py -- TreeOak` (or any of them) rebuilds one.
 
 ## Island previews
 
-Gallery → Islands lists the dog lobby, the painted flagship and the cat islands. Run
+Gallery → Islands lists the dog lobby and the cat islands. Run
 `python Tools/Blender/dog_island.py` with an optional path to `three.module.js` to rebuild the lobby, and
 `python Tools/Blender/cat_islands.py` with an optional directory holding `three.module.js` and `OrbitControls.js`
-from Three r160 to rebuild the cat islands and the ship. Both run from the repository root and write compressed data
-under `Resources/Models`. The readers keep local pivots and use the game water material. The battle scene still uses
-its own island and ship.
+from Three r160 to rebuild the cat islands. Both run from the repository root and write compressed data
+under `Resources/Models`. The readers keep local pivots and lay the game's sea (`DepthSea`) from the depths in the file. The ship is never
+baked with them: her place is marked in the lobby's file, and the game puts her own model there.
 
 What moves by itself there plays as a loop, so every rate must come round within its length: whole multiples of .31 for
 the balloon, boats, gulls and ship, eight seconds for the villagers. The bake stops at a loop that does not close.
@@ -149,7 +152,7 @@ trees, houses, soil, paint, water, and one of the 18 bases. No combination is ba
   A block is stored as its place, turn, size and faces; Unity builds and merges the meshes.
 - `CatIslandForts`: the 18 bases, standing still. `CatIslandBridge`: the bridge and the paving before the base, one for
   every island. `CatIslandKit`: the choices, their names, the presets (each with its own
-  base) and the shared pictures. `DogShipDock`: the ship at the bridge.
+  base) and the shared pictures.
 - A colour is a swatch: the palette it follows (none, soil, paint or water) and its value under each choice. The bake
   finds this by moving one palette at a time, and stops if a colour follows two.
 
@@ -160,8 +163,8 @@ mockup's own lists, so new shapes, trees, houses and colours need nothing else.
 ## The cat island
 
 Baked from its mockup (`Docs/ui-mockups/cat-island.html`, by `Tools/Blender/cat_islands.py`), put together by
-`CatIslandMix`; `CatIsland` lays it out for the battle, with the ship. The land stands at `CatIsland.LandScale` of the
-map's measure, the troops and the ship at their own size. What is never seen is never built, and what is seen keeps its detail; the full rules are the
+`CatIslandMix`; `CatIsland` lays it out for the battle, with the ship. A tile of the land is as wide as a square of the battle
+(`CatIsland.LandScale`), the troops and the ship at their own size. What is never seen is never built, and what is seen keeps its detail; the full rules are the
 `cut-unseen-geometry` skill (`.claude/skills/cut-unseen-geometry/SKILL.md`):
 
 - Build the full circumference of every island, including rear islands, inner channels and coves. Check the

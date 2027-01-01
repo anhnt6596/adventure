@@ -1,7 +1,7 @@
 using UnityEditor;
 using UnityEngine;
 
-// Dev tool: on the home menu, the fisher's bucket filled or emptied. During a match with the Fishing Dog in the deck, land a catch at once instead of waiting for the next:
+// Dev tool: on the home menu, the fisher's bucket filled or emptied, and what swims round the island called up. During a match with the Fishing Dog in the deck, land a catch at once instead of waiting for the next:
 // one fisher's, or every fisher's (on the ship each slot played has its own); or have a fish leap onto the ship.
 public class FishingCheatWindow : EditorWindow
 {
@@ -27,12 +27,23 @@ public class FishingCheatWindow : EditorWindow
         if (GUILayout.Button("Empty it", GUILayout.Height(28))) cards.DebugThrowBack(fisher);
     }
 
+    static void SeaByTheIsland()
+    {
+        var island = FindFirstObjectByType<DogIsland>();
+        if (!island) return;
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField("In the sea round it, the others gone", EditorStyles.boldLabel);
+        foreach (SeaLife.Kind kind in System.Enum.GetValues(typeof(SeaLife.Kind)))
+            if (GUILayout.Button(kind.ToString(), GUILayout.Height(24))) island.DebugCall(kind);
+    }
+
     void OnGUI()
     {
         var cards = EditorApplication.isPlaying ? HomeView.Current?.Cards : null;
         if (cards != null)
         {
             HomeBucket(cards);
+            SeaByTheIsland();
             return;
         }
         var ship = EditorApplication.isPlaying ? FindFirstObjectByType<DogShip>() : null;

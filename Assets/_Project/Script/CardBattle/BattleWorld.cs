@@ -304,7 +304,7 @@ public class BattleWorld
     // Where the player's troops are drawn up: the ship's fore deck, for its bow faces the enemy.
     public FormationGrid DeckFormation => Field.Deck;
 
-    // The enemy stands on its own end of the bridge and on the shore behind it, from the moment the island is seen.
+    // The enemy stands on the bridge, from the moment the island is seen.
     // Returns the last of them.
     public Troop DrawUpEnemy(FormationSpot[] spots)
     {
@@ -324,12 +324,12 @@ public class BattleWorld
         return last;
     }
 
-    // The middle of the bridge the two sides meet on; without one, midway between the bases.
-    public Vector3 BridgeMiddle
+    // The middle of the squares the two sides fight on, or of the bridge they meet on; without either, midway between the bases.
+    public Vector3 FieldMiddle
     {
         get
         {
-            if (Field != null) return Field.BridgeMiddle;
+            if (Field != null) return Field.Middle;
             foreach (var b in _bridges) if (b != null) return b.transform.position;
             return (PlayerBasePosition + EnemyBasePosition) * 0.5f;
         }

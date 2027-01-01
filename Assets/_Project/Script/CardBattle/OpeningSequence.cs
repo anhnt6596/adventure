@@ -32,7 +32,7 @@ public static class OpeningSequence
         token.ThrowIfCancellationRequested();
         var stage = Object.Instantiate(AssetService.Get<GameObject>("Stages/OceanStage")).GetComponent<OceanStage>();
         bool wasEnabled = rig.enabled;
-        var (fov, near, far) = (camera.fieldOfView, camera.nearClipPlane, camera.farClipPlane);
+        var (fov, near, far, cull) = (camera.fieldOfView, camera.nearClipPlane, camera.farClipPlane, camera.layerCullDistances);
         var original = new Pose(camera.transform.position, camera.transform.rotation);
         rig.enabled = false;
         try
@@ -76,7 +76,7 @@ public static class OpeningSequence
             }
             if (camera != null)
             {
-                (camera.fieldOfView, camera.nearClipPlane, camera.farClipPlane) = (fov, near, far);
+                (camera.fieldOfView, camera.nearClipPlane, camera.farClipPlane, camera.layerCullDistances) = (fov, near, far, cull);
                 camera.transform.SetPositionAndRotation(original.position, original.rotation);
             }
             if (rig != null) rig.enabled = wasEnabled;
@@ -88,7 +88,7 @@ public static class OpeningSequence
     static async UniTask Reveal(VisualElement root, OceanStage stage, CancellationToken token)
     {
         var veil = Sheet(root, Color.white);
-        await UniTask.Yield(PlayerLoopTiming.Update, token);
+        await stage.WarmUp(token);
         await stage.Descend(k => veil.style.opacity = Mathf.Clamp01(1f - k * 9f), token);
         veil.RemoveFromHierarchy();
     }
@@ -103,7 +103,7 @@ public static class OpeningSequence
         await box.Say(navigator, "opening.safe", token);
 
         box.Quiet();
-        stage.Sight();
+        stage.Sight(ahead: 3.9f);
         // Seen from the last stretch of its flight, so that it lands almost at once.
         const float flown = .7f;
         stage.Fire(-5.2f, -4.6f, flown);

@@ -7,10 +7,9 @@ using Object = UnityEngine.Object;
 public sealed partial class OceanStage
 {
     // The ship is not there yet: the base faces the course she sails, so from here the island is seen at an angle.
-    const float Away = 78f, Bearing = 45f, ShoreY = SeaLevel + .72f;
-    static readonly Vector3 Coast = new(-40f, 0f, -50f);
-    static readonly Vector3 GunAt = new(4.4f, ShoreY, -2.9f);
-    static readonly Vector3 GunnerAt = GunAt + new Vector3(2.8f, 0f, -.3f);
+    const float Bearing = 45f, ShoreY = SeaLevel - CatIslandMix.SeaLevel;
+    static readonly Vector2 Afar = new(-55.3f, -55f), Base = new(41f, 51.3f);   // where its base lies from the ship; the base's place on the island
+    static readonly Vector3 GunAt = new(5f, ShoreY, -4.3f), GunnerAt = new(1.8f, ShoreY, -5.3f);
 
     static readonly Color CatRed = new Color(0.73f, 0.032f, 0.019f), CatDark = new Color(0.16f, 0.03f, 0.04f), CatWhite = new(.97f, .95f, .9f);
     static readonly Color Gold = new(1f, .8f, .2f), Iron = new(.24f, .25f, .28f), Wood = new(.45f, .27f, .14f);
@@ -32,18 +31,18 @@ public sealed partial class OceanStage
     readonly Drop[] _drops = new Drop[Drops];
     BlockMesh _spray;
     GameObject _sprayPiece;
-    float _upset = -9f, _fired = -9f;
+    float _laidAt, _squares, _upset = -9f, _fired = -9f;
     bool _struck = true;
     Vector3 _shotFrom, _shotTo;
 
-    void BuildFort(string island)
+    // Answers the floor of the sea round the island, in the stage's frame.
+    DepthSea.Bed BuildFort(string island)
     {
-        _isle = Pivot(transform, new Vector3(-Away * Mathf.Sin(Bearing * Mathf.Deg2Rad), 0f, -Away * Mathf.Cos(Bearing * Mathf.Deg2Rad)),
-            new Vector3(0f, -90f, 0f));
-        BuildIsland(island);
+        _isle = Pivot(transform, new Vector3(Afar.x, 0f, Afar.y), new Vector3(0f, -90f, 0f));
+        var bed = BuildIsland(island);
 
         var battery = Pivot(_isle, GunAt, new Vector3(0f, -Bearing, 0f));
-        battery.localScale = Vector3.one * 1.25f;
+        battery.localScale = Vector3.one * .95f;
         Block(battery, new(0f, .42f, 0f), new(2.7f, .84f, 2.5f), Rgb(0x8f959c), still: true);
         Block(battery, new(0f, .88f, 0f), new(2.9f, .12f, 2.7f), Rgb(0x6d727b), still: true);
         foreach (int k in new[] { -1, 1 }) Block(battery, new(k * .68f, 1.32f, .2f), new(.24f, .8f, 1.7f), Wood);
@@ -59,31 +58,21 @@ public sealed partial class OceanStage
         _gunner.localScale = Vector3.one * 1.5f;
         BuildKitten(Pivot(_gunner, Vector3.zero, new(0f, -12f, 0f)));
 
-        for (int i = 0; i < _flags.Length; i++) _flags[i] = BuildFlag(new Vector3(i == 0 ? -3.6f : 3.6f, ShoreY, 2.6f), 8.6f, 2.7f);
+        for (int i = 0; i < _flags.Length; i++) _flags[i] = BuildFlag(new Vector3(i == 0 ? -6f : 6f, ShoreY, 2.6f), 8.6f, 2.7f);
         _isle.gameObject.SetActive(false);
+        return bed;
     }
 
-    void BuildIsland(string name)
+    // No ship is docked there yet, and the island's own water gives way to the open sea, which takes its floor.
+    DepthSea.Bed BuildIsland(string name)
     {
-        if (!CatIslandKit.Load()) return;
-        var island = CatIslandMix.Create(_isle, CatIslandKit.Preset(name));
-        if (island == null) return;
-        island.transform.localPosition = Coast;
-        // No ship is docked there yet, and the island's own water gives way to the open sea, which takes its shallows.
-        var docked = island.GetComponentInChildren<DogIsland>();
-        if (docked != null)
-        {
-            docked.gameObject.SetActive(false);
-            Object.Destroy(docked.gameObject);
-        }
-        foreach (var piece in island.GetComponentsInChildren<Renderer>())
-        {
-            var water = piece.sharedMaterial;
-            if (water == null || !water.HasProperty("_DepthTex")) continue;
-            _shore = water.GetTexture("_DepthTex");
-            _shoreArea = water.GetVector("_Area") + new Vector4(Coast.x, Coast.z, 0f, 0f);
-            piece.enabled = false;
-        }
+        if (!CatIslandKit.Load()) return null;
+        var island = CatIslandMix.Create(_isle, CatIslandKit.Preset(name), ship: false, sea: false);
+        if (island == null) return null;
+        island.transform.localPosition = new Vector3(-Base.x, ShoreY, -Base.y);
+        _squares = island.Bed.Blocks;
+        island.Bed.Turn = _isle.localEulerAngles.y;
+        return island.Bed;
     }
 
     // The cannon's gunner, feet at the root, facing -z.
@@ -114,14 +103,23 @@ public sealed partial class OceanStage
         return flag;
     }
 
-    // The island comes in sight.
-    public void Sight() => _isle.gameObject.SetActive(true);
+    // The island comes in sight: laid on the sea's own squares, about Afar once she has lost her way (ahead: how far she still
+    // runs), and passing by with them until then.
+    public void Sight(float ahead = 0f)
+    {
+        if (_isle.gameObject.activeSelf) return;
+        float square = Mathf.Max(1f, _squares);
+        _laidAt = square * Mathf.Round((_run + ahead) / square);
+        _sea.Lay(new Vector2(Base.x - Afar.y + _laidAt, Base.y + Afar.x));
+        _isle.gameObject.SetActive(true);
+    }
 
     // The gunner jumps, twice, finding no shot left.
     public void Upset() => _upset = _clock;
 
     void MoveFort()
     {
+        _isle.localPosition = new Vector3(Afar.x, 0f, Afar.y + _run - _laidAt);
         for (int i = 0; i < _flags.Length; i++)
             _flags[i].localRotation = Quaternion.Euler(0f, 24f * Mathf.Sin(_clock * 4f + i * 2f), 0f);
         float k = (_clock - _upset) / .38f, swing = k >= 0f && k < 2f ? Mathf.Sin(k * Mathf.PI) : 0f;
@@ -191,7 +189,7 @@ public sealed partial class OceanStage
             _roll.Knock(7f * near, 4.2f);
             _bob.Knock(.13f * near, 5f);
         }
-        _hit = new Vector4(_shotTo.x, _shotTo.z, _struck && burst < 3f ? burst : -1f, 0f);
+        _sea.Hit = new Vector4(_shotTo.x, _shotTo.z, _struck && burst < 3f ? burst : -1f, 0f);
 
         bool spraying = burst >= 0f && burst < 2.2f;
         _sprayPiece.SetActive(spraying);

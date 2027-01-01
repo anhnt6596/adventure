@@ -77,20 +77,30 @@ button[aria-pressed=true]{background:#ffca52;color:#272033}
 </main>
 <script src="cloths.js"></script>
 <script src="ship-model.js"></script>
+<script>const recordings=[];window.TROOP=data=>recordings.push(data);</script>
+<script src="troops/AnnouncerDog.js"></script>
+<script src="admiral-bang-glb.js"></script>
+<script src="ship-tile.js"></script>
+<script src="ship-tidy.js"></script>
+<script src="ship-crew.js"></script>
+<script src="sea-depth.js"></script>
+<script src="sea-wake.js"></script>
+<script src="battle-light.js"></script>
 <script src="scene-baked.js"></script>
-<script src="island-bay.js"></script>
+<script src="island-tiny.js"></script>
 <script src="admirals-standing.js"></script>
 <script src="smoke-bomb.js"></script>
-<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }</script>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
 <script type="module">
 import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const $=id=>document.getElementById(id),stage=$('stage');
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ease=k=>(k=clamp(k),k*k*(3-2*k)),mix=(a,b,k)=>a+(b-a)*k;
-const params=new URLSearchParams(location.search);
+const params=new URLSearchParams(location.search),Blocks=2;   // the sea's floor in squares as wide as the land's, as the game's
 
 // ---------- the words (Script/Editor/Dialogue.csv) ----------
 const Words={
-  navigator:['Navigator','Hoa tiêu'],deckhand:['Deckhand','Thủy thủ'],gunner:['Cat Gunner','Pháo thủ mèo'],
+  navigator:['Navigator','Hoa tiêu'],helmsman:['Helmsman','Lái tàu'],gunner:['Cat Gunner','Pháo thủ mèo'],
   auto:['Auto','Tự đọc'],skip:['Skip','Bỏ qua'],
   weather:['Morning report, everyone! Blue skies, calm seas, and the wind right behind us…','Báo cáo cả nhà! Hôm nay trời xanh, biển lặng, gió thuận chiều…'],
   safe:["You can all go back to sleep.",'Cứ yên tâm mà ngủ thôi.'],
@@ -120,9 +130,11 @@ T.ShaderChunk.fog_fragment=`
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
 #endif
 `;
+const Sea=-.72;   // her own waterline, at her size here (ship-model.js: WaterY * Width)
+DepthSea.sink(T,Sea,!!Blocks);
 const scene=new T.Scene();scene.background=new T.Color(Sky);scene.fog=new T.Fog(Sky,40,100);
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
 stage.prepend(renderer.domElement);
 const camera=new T.PerspectiveCamera(40,16/9,.1,400);
@@ -152,8 +164,7 @@ new ResizeObserver(()=>{
 // Unity's axes: the world is mirrored on z once, so the bow (-z) points to the camera's +z and starboard is -x.
 const world=new T.Group();world.scale.z=-1;scene.add(world);
 const M=DogShipModel(T,world);
-const {ship,Width,Deck,D,box}=M,Sea=M.WaterY*Width;
-M.landed=false;M.snap();
+const {ship,Width,D,box}=M;
 const rgb=c=>new T.Color(c).toArray();
 function pivot(parent,at=[0,0,0],turn=[0,0,0]){
   const g=new T.Group();g.position.set(...at);g.rotation.set(turn[0]*D,turn[1]*D,turn[2]*D,'YXZ');parent.add(g);return g;
@@ -163,8 +174,21 @@ function part(parent,at,size,color,turn=[0,0,0]){
   m.rotation.set(turn[0]*D,turn[1]*D,turn[2]*D,'YXZ');m.castShadow=m.receiveShadow=true;parent.add(m);return m;
 }
 
-// ---------- the deckhand, dressed as the helmsman ----------
-const Post=[-.74,Deck+.045,-.95],hand=M.sailor(ship,Post,.62);
+// ---------- the ship (ship-tile.js), under sail; the old one only carries her, unseen ----------
+let oldShip;
+const Square=.72,Middle=-5.5;                           // a tile of hers here; her middle, which stands at the origin
+const onShip=(x,y,z)=>[x*Square/Width,y*Square/Width,-(z-Middle)*Square/Width];   // a place on her, in tiles, as the group she rocks with has it
+const {lookout,arms,sailors}=(()=>{
+  const old=oldShip=new T.Group();old.visible=false;old.add(...ship.children);ship.add(old);
+  const berth=pivot(ship,onShip(0,0,0),[0,180,0]);berth.scale.set(-1,1,1).multiplyScalar(Square/Width);   // turned, and mirrored back: the world is mirrored
+  const boat=ShipTile(T,berth,{ledge:-.195}),{material}=boat,flat=material.clone(),AtSea=1.9;
+  flat.onBeforeCompile=material.onBeforeCompile;flat.flatShading=true;
+  boat.root.traverse(o=>{if(o.isMesh&&o.material===material&&!/Yard|Sail|Chain/.test(o.name)){o.geometry=ShipTidy(T,o.geometry);o.material=flat}});
+  boat.update(AtSea);boat.root.position.z=0;
+  const crew=ShipCrew(T,boat,M.sailor,GLTFLoader,false,true);   // the throne is empty: who sits there is chosen at the end
+  return {...crew,sailors:()=>crew.update(AtSea,clock)};
+})();
+
 function picture(fill,from,at){
   const room=new T.Scene();daylight(room).position.set(3,5,7);fill(room);
   const eye=new T.PerspectiveCamera(24,1,.1,20);eye.position.set(...from);eye.lookAt(...at);
@@ -172,11 +196,11 @@ function picture(fill,from,at){
   return renderer.domElement.toDataURL();
 }
 const Faces={chief:'img/admiral_chief.png',bang:'img/admiral_bang.png',frost:'img/admiral_frost.png',navigator:'../../Assets/_Project/Resources/FigurePortraits/AnnouncerDog.png',
-  deckhand:picture(room=>{M.sailor(room,[0,0,0],Width).s.rotation.y=-28*D},[0,1.05,3.3],[0,.83,0])};   // one body height tall, three quarters on
+  helmsman:picture(room=>{M.sailor(room,[0,0,0],Width).s.rotation.y=-28*D},[0,1.05,3.3],[0,.83,0])};   // one body height tall, three quarters on
 renderer.setSize(stage.clientWidth,stage.clientHeight,false);
 
-// ---------- the three admirals, on the red carpet of the dais amidships ----------
-const Stand=[0,.214,.125],Ring=.86,Tall=1.12;           // the middle of the carpet, in hold widths
+// ---------- the three admirals, on the open deck between the foremasts ----------
+const Stand=onShip(0,0,-3),Ring=.86,Tall=1.12;
 const company=pivot(ship,Stand),ring=pivot(company);   // part of the ship: they rock with her
 company.scale.setScalar(1/Width);
 const admirals=await(async()=>{
@@ -217,8 +241,8 @@ const Wall=rgb(0xf4e8cf),CatRed=[.82,.2,.16],CatDark=[.3,.12,.14],Gold=[1,.8,.2]
 const Stone=rgb(0x8f959c),StoneDark=rgb(0x6d727b),Iron=[.24,.25,.28],Wood=[.45,.27,.14];
 // The island of the first battle (Tools/Mockup/island_scene.py), half past one off the bow. The ship is not there yet:
 // the base faces the course she sails, so from here the island is seen at an angle.
-const Away=78,Bearing=45,isle=pivot(world,[-Away*Math.sin(Bearing*D),0,-Away*Math.cos(Bearing*D)],[0,-90,0]),flags=[],spinners=[];
-const coast=pivot(isle,[-40,0,-50]);
+const Bearing=45,Afar=[-55.3,-55],isle=pivot(world,[Afar[0],0,Afar[1]],[0,-90,0]),flags=[],spinners=[];
+const Base=[41,51.3],coast=pivot(isle,[-Base[0],0,-Base[1]]);   // where the cats' base stands on the island: it is turned about that
 const island=await(async()=>{
   const {head,view,mesh}=await openBaked(T,BakedIsland);
   coast.position.y=Sea-head.waterY;
@@ -227,9 +251,9 @@ const island=await(async()=>{
     const turns=pivot(rest);(kind==='flag'?flags:spinners).push(turns);turns.name=kind;return turns;
   });
   for(const m of head.meshes)(nodes[m.node]??coast).add(mesh(m));
-  const d=head.depth,depth=new T.DataTexture(view(Uint8Array,d.at,d.n*d.n),d.n,d.n,T.RedFormat);
+  const d=head.depth,n=Blocks?d.m:d.n,depth=new T.DataTexture(view(Uint8Array,Blocks?d.squares:d.at,n*n),n,n,T.RedFormat);
   depth.magFilter=depth.minFilter=T.LinearFilter;depth.needsUpdate=true;
-  return {depth,area:new T.Vector3(d.x,d.z,d.size)};
+  return {ground:Sea-head.waterY,depth,area:new T.Vector4(d.x,d.z,d.size,d.size),colors:head.colors};
 })();
 function kitten(parent,x,y,z,color,yaw=0){
   const p=pivot(parent,[x,y,z],[0,yaw,0]);
@@ -244,88 +268,45 @@ function flag(at,h,size){
   part(f,[.55,0,0],[1.1,.68,.04],CatRed);part(f,[.55,-.03,0],[.36,.3,.06],White);
   for(const k of [-1,1])part(f,[.55+k*.12,.16,0],[.11,.13,.06],White);
 }
-// The cannon stands on the shore beside the road, on its own stone platform, under two tall flags.
-const GunX=4.9,GunZ=-3.5,Poles=[-3.6,3.6],PoleZ=2.6;
-const battery=pivot(isle,[GunX,Sea+.72,GunZ],[0,-Bearing,0]);battery.scale.setScalar(1.25);
+// The cannon stands on the shore before the base, on its own stone platform, its gunner on the road beside it; two tall flags over them.
+const GunX=5,GunZ=-4.3,Poles=[-6,6],PoleZ=2.6;
+const battery=pivot(isle,[GunX,island.ground,GunZ],[0,-Bearing,0]);battery.scale.setScalar(.95);
 part(battery,[0,.42,0],[2.7,.84,2.5],Stone);part(battery,[0,.88,0],[2.9,.12,2.7],StoneDark);
 const gun=pivot(battery,[0,1.75,.1],[17,0,0]);gun.scale.setScalar(1.3);
 for(const k of [-1,1])part(battery,[k*.68,1.32,.2],[.24,.8,1.7],Wood);
 part(gun,[0,0,.1],[.84,.84,1],Iron);part(gun,[0,0,-1.1],[.64,.64,1.6],Iron);part(gun,[0,0,-1.98],[.84,.84,.24],Gold);
 part(gun,[0,0,-2.105],[.46,.46,.02],[.05,.05,.06]);
-const gunner=pivot(isle,[GunX+3.1,Sea+.72,GunZ-.9]);gunner.scale.setScalar(1.5);kitten(gunner,0,0,0,White,-12);
+const gunner=pivot(isle,[GunX-3.2,island.ground,GunZ-1]);gunner.scale.setScalar(1.5);kitten(gunner,0,0,0,White,-12);
 Faces.gunner=picture(room=>{kitten(room,0,0,0,White).rotation.y=(180+24)*D},[0,.72,3],[0,.6,0]);
 renderer.setSize(stage.clientWidth,stage.clientHeight,false);
 const muzzle=pivot(gun,[0,0,-2.25]);
-for(const x of Poles)flag([x,Sea+.72,PoleZ],8.6,2.7);
+for(const x of Poles)flag([x,island.ground,PoleZ],8.6,2.7);
 
-// ---------- the sea: the cat island's open water, with the ship's wake ----------
-const water=new T.ShaderMaterial({
-  fog:true,transparent:true,
-  uniforms:T.UniformsUtils.merge([T.UniformsLib.fog,{
-    time:{value:0},run:{value:0},way:{value:1},hit:{value:new T.Vector3(0,0,-1)},
-    mid:{value:new T.Color(0x24a6d6)},deep:{value:new T.Color(0x14609e)},sky:{value:new T.Color(0xbfe6f7)},
-    shallow:{value:new T.Color(0x5fe3d6)},shore:{value:null},area:{value:new T.Vector3()},isle:{value:new T.Vector4()},rocks:{value:[...Array(3)].map(()=>new T.Vector3())},sun:{value:new T.Vector3(9,16,-8).normalize()},
-  }]),
-  vertexShader:`
-    varying vec3 vPos; varying vec3 vWorldPos;
-    #include <fog_pars_vertex>
-    void main(){
-      vPos=position; vWorldPos=(modelMatrix*vec4(position,1.)).xyz;
-      vec4 mvPosition=modelViewMatrix*vec4(position,1.);
-      gl_Position=projectionMatrix*mvPosition;
-      #include <fog_vertex>
-    }`,
-  fragmentShader:`
-    uniform float time,run,way; uniform vec3 hit,mid,deep,sky,shallow,sun; uniform vec4 isle; uniform vec3 area; uniform sampler2D shore; uniform vec3 rocks[3];
-    varying vec3 vPos; varying vec3 vWorldPos;
-    #include <fog_pars_fragment>
-    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-    float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
-    float ripples(vec2 p,float t){return noise(p*.6+vec2(t*.3,t*.2))+.5*noise(p*1.3-vec2(t*.45,-t*.1))+.25*noise(p*2.9+vec2(-t*.2,t*.5));}
-    void main(){
-      vec2 at=vPos.xz,p=vec2(at.x,at.y-run); float t=time,e=.08,r=ripples(p,t);
-      vec3 n=normalize(vec3(-(ripples(p+vec2(e,0),t)-r)/e*.07,1.,-(ripples(p+vec2(0,e),t)-r)/e*.07));
-      vec3 N=vec3(n.x,n.y,-n.z),V=normalize(cameraPosition-vWorldPos),L=vec3(sun.x,sun.y,-sun.z);
-      vec3 col=mix(mid,deep,.42+.2*noise(p*.09));
-      // The island's own shallows: into its frame, then its depth as cat-island.html has it.
-      vec2 off=at-isle.xy; float c=cos(isle.z),s=sin(isle.z);
-      vec2 there=vec2(off.x*c-off.y*s,off.x*s+off.y*c)+vec2(40.,50.),uv=(there-area.xy)/area.z;
-      bool near=isle.w>0.&&all(greaterThan(uv,vec2(0.)))&&all(lessThan(uv,vec2(1.)));
-      float depth=near?texture2D(shore,uv).r*6.:6.,clear=smoothstep(.3,4.2,depth);
-      col=mix(shallow,col,smoothstep(.4,4.2,depth));
-      col=mix(col,sky,pow(1.-clamp(dot(N,V),0.,1.),4.)*.55);
-      col+=vec3(1.,.97,.9)*pow(max(dot(N,normalize(L+V)),0.),260.)*mix(.9,.22,smoothstep(12.,30.,cameraPosition.y));
-      // Foam: round the hull, the two arms of the bow wave, the churned track astern, crests here and there.
-      float x=abs(at.x),z=at.y,behind=z+4.3;
-      float beam=3.35-1.15*smoothstep(-1.5,-4.4,z)-1.3*smoothstep(2.6,4.8,z);
-      float side=max(max(x-beam,-4.35-z),z-4.75);
-      float lace=noise(p*2.2+t*.3)*.6+noise(p*5.)*.4,foam=0.;
-      foam=max(foam,(1.-smoothstep(.12*way,mix(.16,.5,way)+.3*lace*mix(.5,1.,way),side)));
-      if(behind>-.4){
-        float arm=(x-2.5-behind*.36)/(.24+behind*.05);
-        foam=max(foam,way*exp(-arm*arm*1.4)*exp(-behind*.075)*smoothstep(.44,.6,lace+.12*exp(-behind*.2)));
+// ---------- the sea: the cat island's own (sea-depth.js), running past the ship, with the wake she leaves in it (sea-wake.js) ----------
+const Day=BattleLight.day,num=value=>({value}),tint=c=>num(new T.Color(c));
+const seaTime=num(0),seaRun=num(0),seaLand=num(0),seaShift=num(new T.Vector2()),seaRays=num(0),seaLight=tint(Day.sea),hit=num(new T.Vector3(0,0,-1)),Rocks=4,rocks=num([...Array(Rocks)].map(()=>new T.Vector3()));
+const sea=DepthSea(T,{waterY:Sea,depth:island.depth,area:island.area,open:5.2,relief:2.6,mounds:rocks,falls:0,inset:2,rock:1,murk:.5,blocks:Blocks,water:island.colors,sand:[.84,.76,.55],
+  time:seaTime,light:seaLight,glint:num(Day.glint),ripple:num(Day.ripple),deepTint:tint(Day.deep),foam:tint(Day.foam),under:num(Day.under),rays:seaRays,rayTone:tint(Day.sun),
+  sun:new T.Vector3(9,16,8).normalize(),run:seaRun,land:seaLand,beams:[[-6,-9,1.1,.4],[-9,2,.7,2.9],[7,-6,.8,1.7],[9,5,1.2,5.5]],
+  // The island's shore, a quarter turn off and away to starboard: from a place on the sea to its own frame.
+  turn:num(new T.Vector2(Math.cos(isle.rotation.y),Math.sin(isle.rotation.y))),
+  shift:seaShift,
+  foam2:{uniforms:{uHit:hit,uRocks:rocks},glsl:`
+    uniform vec3 uHit,uRocks[${Rocks}];
+    float moreFoam(vec2 at,vec2 on,float lace){   // round the hull, round the rocks she passes, and where a shot falls
+      float beam=2.6-.4*(1.-smoothstep(-3.3,-2.8,at.y))-.3*smoothstep(2.9,3.3,at.y);
+      float foam=1.-smoothstep(.0,.2+.25*lace,max(max(abs(at.x)-beam,-3.3-at.y),at.y-3.3));
+      for(int i=0;i<${Rocks};i++)foam=max(foam,(1.-smoothstep(.95,1.2,length(at-uRocks[i].xy)/max(uRocks[i].z,.01)+lace*.3))*.95);
+      if(uHit.z>=0.){
+        float ring=length(at-uHit.xy)-uHit.z*4.2;
+        foam=max(foam,exp(-ring*ring*5.)*clamp(1.3-uHit.z*.8,0.,1.));
+        foam=max(foam,(1.-smoothstep(.8,1.5+uHit.z,length(at-uHit.xy)+lace*.7))*clamp(1.6-uHit.z*.6,0.,1.));
       }
-      if(z>4.3)foam=max(foam,way*(1.-smoothstep(1.2,2.6+.05*z,x))*exp(-(z-4.3)*.07)*smoothstep(.36,.66,lace));
-      foam=max(foam,smoothstep(.8,.86,noise(p*vec2(.34,1.5)+t*.12))*smoothstep(.5,.8,noise(p*.12+7.))*.55);
-      foam=max(foam,1.-smoothstep(.05,.34+.08*sin(t*1.6+noise(at)*6.),depth));
-      for(int i=0;i<3;i++){
-        float reach=length(at-rocks[i].xy)/max(rocks[i].z,.01)+lace*.35;
-        foam=max(foam,(1.-smoothstep(1.25,1.75,reach))*.95);
-      }
-      if(hit.z>=0.){
-        float ring=length(at-hit.xy)-hit.z*4.2;
-        foam=max(foam,exp(-ring*ring*5.)*clamp(1.3-hit.z*.8,0.,1.));
-        foam=max(foam,(1.-smoothstep(.8,1.5+hit.z,length(at-hit.xy)+lace*.7))*clamp(1.6-hit.z*.6,0.,1.));
-      }
-      gl_FragColor=vec4(mix(col,vec3(.97,.99,1.),clamp(foam,0.,1.)*.92),max(mix(.12,1.,clear),clamp(foam,0.,1.)));
-      #include <colorspace_fragment>
-      #include <fog_fragment>
-    }`,
-});
-const surface=new T.Mesh(new T.PlaneGeometry(420,420).rotateX(-Math.PI/2),water);
-surface.position.y=Sea;surface.renderOrder=-1;world.add(surface);
-water.uniforms.shore.value=island.depth;water.uniforms.area.value=island.area;
+      return foam;
+    }`}});
+scene.add(sea.root);
+const Speed=2.2;   // units a second
+const wake=ShipWake(T,world,{half:2.6,bow:3.3,stern:3.3,nose:.85,speed:Speed,life:13,light:seaLight});
 
 // ---------- clouds: banks over the ship that part as the camera comes down, and a few great ones far off, no more than two in a picture ----------
 let seed=5;const rnd=(a=0,b=1)=>{seed=(seed*1664525+1013904223)>>>0;return a+(b-a)*seed/4294967296};
@@ -354,18 +335,24 @@ const far=vapour();
 for(const [x,y,z,s] of [[-24,14,-188,13],[84,19,-187,9],[-95,16,165,14],[-190,20,-13,11],[185,24,30,17]]){const list=[];heap(list,x,y,z,s);clouds(scene,list,far)}
 
 // ---------- what the ship sails past: rocks standing in the sea, and things afloat ----------
-const Speed=2.2,Reach=84,passing=[];
+const Reach=84,passing=[];
 let way=1,sailing=true,run=0;   // she loses her way once shot at: with the island in sight, the sea stands still
 // Few and far between, so that each is something met on the way: kind, across (port is +), along, size.
+// Rocks by their squares: across, along, how high, 1 grass on it, 2 a tree too.
+const Stacks=[[[0,0,2,2],[1,0,1,1],[0,1,1],[-1,0,.5]],[[0,0,3,1],[-1,0,2,2],[0,-1,1.5,1],[1,0,1],[0,1,.5]],[[0,0,1.5,1],[0,-1,.5]]];
 for(const [i,[kind,x,z,size]] of [
-  ['rock',-19,62,1.3],['rock',24,104,1.6],['rock',-27,150,1.1],
+  ['rock',-19,61,0],['rock',23,103,1],['rock',-21,149,2],['rock',17,31,2],
   ['barrel',9.5,72,1],['planks',-10,112,.95],['crate',13,158,.9],
 ].entries()){
   const g=pivot(world),rock=kind==='rock',grey=[0x928591,0x7e858d,0x615972];
   const block=(at,size,c,turn)=>part(g,at,size,rgb(c),turn);
-  if(rock){
-    block([0,.15,0],[1.9,1.5,1.6],grey[i%3],[0,rnd(0,90),5]);block([.85,-.05,.5],[1.1,.9,1],grey[(i+1)%3],[4,rnd(0,90),0]);
-    block([-.25,.85,-.1],[1,.7,.9],grey[i%3],[0,rnd(0,90),-7]);if(i%3)block([-.2,1.22,-.1],[.8,.1,.72],0x7fb851,[0,20,-7]);
+  if(rock){                                               // a stack of the land's own squares, standing on the floor that climbs to it
+    for(const [u,v,h,green] of Stacks[size]){
+      const high=h*.9,c=grey[(u+v*2+9)%3];
+      block([u*2,high/2-.6,v*2],[2,high+1.2,2],c);
+      if(green){block([u*2,high+.09,v*2],[2,.18,2],0x7fb851)}
+      if(green===2){block([u*2,high+.8,v*2],[.34,1.4,.34],0x7c4c2a);block([u*2,high+1.9,v*2],[1.7,1,1.7],0x4f9a45);block([u*2+.1,high+2.6,v*2],[1,.7,1],0x62b04f)}
+    }
   }else if(kind==='barrel'){                              // a barrel on its side
     block([0,.05,0],[.62,.62,1],0x9c6236);block([0,.05,0],[.7,.36,.8],0x9c6236);block([0,.05,0],[.36,.7,.8],0x9c6236);
     for(const z of [-.3,.3])block([0,.05,z],[.72,.72,.1],0x4a4450);
@@ -374,7 +361,7 @@ for(const [i,[kind,x,z,size]] of [
   }else{                                                  // planks of a wreck
     block([0,0,0],[.34,.12,2.1],0xb98350,[0,14,0]);block([.42,.03,.2],[.32,.12,1.5],0xcf9a62,[0,-9,0]);block([.15,.12,-.2],[1.3,.1,.26],0x7c4c2a);
   }
-  passing.push({g,x,size,rock,z,turn:rnd(0,360),slow:rock?1:rnd(.8,.92)});
+  passing.push({g,x,size:rock?1:size,wide:rock?1.6+Stacks[size].length*.35:0,rock,z,turn:rock?0:rnd(0,360),slow:rock?1:rnd(.8,.92)});
 }
 const frame=new T.Frustum(),seenFrom=new T.Matrix4(),around=new T.Sphere();
 function drift(dt){
@@ -388,7 +375,7 @@ function drift(dt){
     const z=((o.z+run*o.slow)%(Reach*2))-Reach,edge=ease((Reach-Math.abs(z))/9),t=clock*1.3+o.turn;
     o.g.position.set(o.x,Sea+(o.rock?0:.07*Math.sin(t)),z);o.g.scale.setScalar(Math.max(.001,o.size*edge));
     o.g.rotation.set(o.rock?0:.09*Math.sin(t*.9),o.turn*D+(o.rock?0:clock*.12),o.rock?0:.12*Math.cos(t*1.1));
-    if(o.rock)water.uniforms.rocks.value[n++].set(o.x,z,o.gone?0:o.size*edge);
+    if(o.rock)rocks.value[n++].set(o.x,z,o.gone?0:o.wide*edge);
   }
 }
 
@@ -401,7 +388,7 @@ const bits=[...Array(Drops)].map((_,i)=>{const a=rnd(0,Math.PI*2),core=i<Column,
   return {a,up,out:core?rnd(0,1.15-up*.08):rnd(.8,3.1),size:core?rnd(.2,.46)-up*.012:rnd(.08,.2),spin:core?0:rnd(-6,6)}});
 const Flight=1.05,shot={at:-9,from:new T.Vector3(),to:new T.Vector3(),struck:true};
 const dummy=new T.Object3D(),spot=new T.Vector3();
-let clock=0,shake=0,heel=0,fired=-9;
+let raysFrom=0,clock=0,shake=0,heel=0,fired=-9;
 function fire(x,z,flown=0){          // where it falls, in the picture's axes; how much of the way it has already come
   scene.updateMatrixWorld(true);muzzle.getWorldPosition(shot.from);
   shot.to.set(x,Sea,z);shot.at=fired=clock-flown*Flight;shot.struck=false;
@@ -413,9 +400,9 @@ function shots(){
   if(burst>=0&&!shot.struck){
     shot.struck=true;
     const near=clamp(1.6-Math.abs(shot.to.x)/14);shake=.2*near;heel=near;
-    water.uniforms.hit.value.set(shot.to.x,-shot.to.z,0);
+    hit.value.set(shot.to.x,-shot.to.z,0);
   }
-  if(shot.struck)water.uniforms.hit.value.z=burst<3?burst:-1;
+  if(shot.struck)hit.value.z=burst<3?burst:-1;
   drops.visible=burst>=0&&burst<2.2;
   if(drops.visible){
     bits.forEach((b,i)=>{
@@ -438,12 +425,12 @@ function shots(){
 // ---------- the camera ----------
 // Eye, what it looks at, and its angle; in the picture's axes (bow toward +z, starboard -x).
 const Shots={
-  sail:[[7,5.2,13.6],[.5,.6,.2],38],
-  lookout:[[.35,1.05,1.75],[-13.4,-3.4,19.6],42],
-  cannon:[[-30,5.6,44],[-52.5,1.9,48.2],36],
-  orders:[[-3.7,1.5,7.3],[-2.1,.75,3.3],36],
-  choice:[[0,2.3,5.3],[0,1.53,-.5],35],
-  reply:[[.8,1.75,3.8],[.05,1.05,.4],33],
+  sail:[[7.3,5.3,14.2],[.5,.35,.2],38],
+  lookout:[[.83,1,1.2],[-13.4,-3.4,19.6],42],
+  cannon:[[-28,6.8,43.2],[-52.5,2.6,48.4],36],
+  orders:[[-3.2,1.45,6.8],[-1.6,.7,2.8],36],
+  choice:[[0,2.5,7],[0,.75,1.8],35],
+  reply:[[.8,1.5,6],[.05,.45,2.7],33],
 };
 const view={eye:new T.Vector3(),aim:new T.Vector3(),fov:40},from={eye:new T.Vector3(),aim:new T.Vector3(),fov:40};
 let goal=Shots.sail,was=goal,moved=0,moving=1,cut=false,past=null;
@@ -471,28 +458,37 @@ function lens(){
   if(camera.fov!==view.fov){camera.fov=view.fov;camera.updateProjectionMatrix()}
 }
 
-// The sun's shadows fall round the ship, or over the island while it is the one looked at.
+// The sun's shadows fall round the ship; with the island in sight, along the whole way from her to it, so that none come on
+// while the camera flies over. Back to the ship is a straight cut, where the change is not seen.
+let wide=null;
 function daylightOn(){
-  const k=(clock-moved)/moving,over=goal===Shots.cannon?k>.3:was===Shots.cannon&&k<.4,r=over?30:9;
-  if(sun.shadow.camera.right!==r){
-    Object.assign(sun.shadow.camera,{left:-r,right:r,top:r,bottom:-r,near:1,far:over?90:45});sun.shadow.camera.updateProjectionMatrix();
-    sun.target.position.set(over?isle.position.x:0,0,over?-isle.position.z:0);sun.position.set(9,16,8).multiplyScalar(over?2.4:1).add(sun.target.position);sun.target.updateMatrixWorld();
-  }
+  const over=seen&&(goal===Shots.sail||goal===Shots.lookout||goal===Shots.cannon);if(over===wide)return;
+  wide=over;
+  const box=sun.shadow.camera,to=new T.Vector3(isle.position.x,0,-isle.position.z),far=to.length(),sunlit=new T.Vector3(9,16,8);
+  box.up.copy(over?to.clone().normalize():T.Object3D.DEFAULT_UP);   // its long side lies along the way
+  Object.assign(box,over?{left:-26,right:26,top:far/2+24,bottom:-far/2-9,near:1,far:150}:{left:-9,right:9,top:9,bottom:-9,near:1,far:45});box.updateProjectionMatrix();
+  sun.target.position.copy(to).multiplyScalar(over?.5:0);sun.position.copy(sunlit).multiplyScalar(over?4:1).add(sun.target.position);sun.target.updateMatrixWorld();
 }
 
 // ---------- one picture ----------
 let upset=-9,parted=0,seen=false,mood='calm',moodAt=0,yaw=180;
+// The island comes in sight: laid on the sea's own squares, about Afar once she has lost her way (ahead: how far she still runs), and passing by with them until then.
+let laidAt=0;
+function sight(ahead){seen=true;laidAt=2*Math.round((run+ahead)/2);seaShift.value.set(Base[0]-Afar[1]+laidAt,Base[1]+Afar[0])}
 const act=name=>{mood=name;moodAt=clock};
+const acting=[0,0],posed=[new T.Quaternion(),new T.Quaternion()],bend=new T.Euler();
 function crew(dt){
-  const since=clock-moodAt,want={calm:180,startled:-180+Bearing,point:-180+Bearing,salute:190}[mood];
+  const since=clock-moodAt,want={calm:180,startled:180-Bearing,point:180-Bearing,salute:170}[mood];
   yaw+=clamp(((want-yaw+540)%360)-180,-480*dt,480*dt);
-  hand.s.rotation.y=yaw*D;
-  const hop=mood==='startled'?Math.max(0,Math.sin(Math.min(1,since/.34)*Math.PI))*.07:0;
-  hand.s.position.set(Post[0],Post[1]+hop,Post[2]);
-  const [left,right]=hand.arms,k=ease(since/.22),sway=Math.sin(clock*1.6)*4;
-  const [l,r,out]={calm:[sway,-sway,0],startled:[-150,-150,24],point:[-112+3*Math.sin(clock*7),8,8],salute:[4,-128,34]}[mood];
-  left.rotation.set(mix(left.rotation.x,l*D,k),0,mix(left.rotation.z,-out*D,k));
-  right.rotation.set(mix(right.rotation.x,r*D,k),0,mix(right.rotation.z,out*D,k));
+  lookout.rotation.y=yaw*D;
+  if(mood==='startled')lookout.position.y+=Math.max(0,Math.sin(Math.min(1,since/.34)*Math.PI))*.1;
+  // Over her own idle: how far each arm is lifted to the front, and out.
+  const to={startled:[[150,24],[150,24]],point:[null,[100+3*Math.sin(clock*7),8]],salute:[null,[128,34]]}[mood]??[null,null];
+  arms.forEach((arm,i)=>{
+    acting[i]+=((to[i]?1:0)-acting[i])*(1-Math.exp(-dt*14));
+    if(to[i])posed[i].setFromEuler(bend.set(to[i][0]*D,0,(i?1:-1)*to[i][1]*D));
+    arm.quaternion.slerp(posed[i],acting[i]);
+  });
 }
 // The admirals: turning the short way to the chosen one, the others gone once he is confirmed.
 // They come and go in the smoke the hounds use.
@@ -511,19 +507,20 @@ function stagecraft(dt){
 }
 function draw(dt){
   clock+=dt;shake*=Math.exp(-dt*3.2);heel*=Math.exp(-dt*.9);
-  M.update(dt,clock,false);
+  sailors();
   ship.position.y=.032*Math.sin(clock*1.7)+.13*heel*Math.sin(clock*5);
   ship.rotation.z=(Math.sin(clock*1.1)*.75+heel*7*Math.sin(clock*4.2))*D;
-  water.uniforms.time.value=clock;water.uniforms.run.value=run;water.uniforms.way.value=way;water.uniforms.isle.value.set(isle.position.x,isle.position.z,isle.rotation.y,seen?1:0);drift(dt);daylightOn();
-  isle.visible=seen;
+  seaTime.value=clock;drift(dt);seaRun.value=run;seaLand.value=seen?1:0;seaRays.value=Day.rays*.45*ease((clock-raysFrom)/3);daylightOn();
+  wake.root.position.set(0,Sea,run);wake.update(dt,0,-run,Math.PI,Speed*way);   // the wake lies on the sea, which runs by
+  isle.visible=seen;if(seen)isle.position.z=Afar[1]+run-laidAt;
   stagecraft(dt);
   flags.forEach((f,i)=>f.rotation.y=(f.name?14:24)*Math.sin(clock*4+i*2)*D);
   for(const s of spinners)s.rotation.y=s.name==='lamp'?clock*1.2:0;
   {   // the gunner jumps, twice, finding no shot left
     const k=(clock-upset)/.38,up=k>=0&&k<2?Math.abs(Math.sin(k*Math.PI)):0;
-    gunner.position.y=Sea+.72+.8*up;gunner.rotation.z=.16*Math.sin(k*Math.PI)*(up?1:0);
+    gunner.position.y=island.ground+.8*up;gunner.rotation.z=.16*Math.sin(k*Math.PI)*(up?1:0);
   }
-  crew(dt);shots();lens();heaven.position.copy(camera.position);
+  crew(dt);shots();lens();sea.follow(camera);heaven.position.copy(camera.position);
   banks.forEach((b,i)=>{
     const k=ease((parted-.02-i*.03)/.27);   // aside before the camera comes to it
     b.sides.forEach((g,j)=>g.position.x=(j?1:-1)*k*19);
@@ -560,7 +557,7 @@ async function descend(mine){
     view.eye.set(Math.sin(round)*Math.cos(up)*far,Math.sin(up)*far,Math.cos(round)*Math.cos(up)*far);
     view.aim.set(a[0]*down,a[1]*down,a[2]*down);view.fov=mix(43,f,down);
   });
-  cut=false;look('sail',0);
+  cut=false;look('sail',0);raysFrom=clock;
 }
 async function pickLanguage(){
   $('language').hidden=false;
@@ -609,7 +606,7 @@ function label(){
 const uncover=(text,n)=>{const rest=document.createElement('span');rest.style.visibility='hidden';rest.textContent=text.slice(n);$('line').replaceChildren(text.slice(0,n),rest)};
 async function speak(who,key,mine,canSkip=true){
   const text=say(key);
-  $('talk').hidden=false;$('actions').hidden=!canSkip;$('talk').className=who==='deckhand'||who==='gunner'?'right':'';
+  $('talk').hidden=false;$('actions').hidden=!canSkip;$('talk').className=who==='helmsman'||who==='gunner'?'right':'';
   $('face').firstElementChild.src=Faces[who];$('face').firstElementChild.className=who in {chief:1,bang:1,frost:1}?'card':'';$('name').textContent=say(who);$('next').hidden=true;
   $('auto').textContent=say('auto');$('skip').textContent=say('skip')+' »';
   await new Promise((go,stop)=>{
@@ -631,17 +628,17 @@ const Beats=[
   ['Mây mở',async mine=>{await descend(mine);if($('known').ariaPressed!=='true')await pickLanguage();await later(1,mine)}],   // a breath of open sea before anyone speaks
   ['Biển lặng',async mine=>{act('calm');await travel('sail',1,mine);await speak('navigator','weather',mine);await speak('navigator','safe',mine)}],
   ['Đạn rơi',async mine=>{
-    quiet();seen=true;await travel('sail',.6,mine);fire(-5.2,4.6,.7);await later(Flight*.3,mine);sailing=false;act('startled');await later(1.15,mine);
+    quiet();sight(3.9);await travel('sail',.6,mine);fire(-5.2,4.6,.7);await later(Flight*.3,mine);sailing=false;act('startled');await later(1.15,mine);
     await speak('navigator','correction',mine);
   }],
   ['Căn cứ mèo',async mine=>{
     act('point');await travel('lookout',1.9,mine,[.2,3.1,8.5]);fire(-14,23);await later(.35,mine);
-    await speak('deckhand','flag',mine);await speak('navigator','escape',mine);
+    await speak('navigator','flag',mine);await speak('helmsman','escape',mine);
     await travel('cannon',1.9,mine);fire(-20,25);await later(1,mine);upset=clock;
     await speak('gunner','empty',mine);
   }],
   // A straight cut back to the ship.
-  ['Xin lệnh',async mine=>{act('salute');await travel('orders',0,mine);await later(.3,mine);await speak('deckhand','orders',mine)}],
+  ['Xin lệnh',async mine=>{act('salute');await travel('orders',0,mine);await later(.3,mine);await speak('navigator','orders',mine)}],
   ['Chọn Đô đốc',async mine=>{
     $('actions').hidden=true;act('salute');chosen=0;turned=0;alone=false;later(.6,mine).then(()=>come=true,()=>{});
     await travel('choice',.9,mine);
@@ -654,8 +651,9 @@ const Beats=[
 const Choosing=5;
 async function play(first=0){
   const mine=++turn;cut=false;leave?.('left');leave=null;
-  sailing=first<3;way=sailing?1:0;for(const o of passing)o.gone=!sailing;
-  quiet();$('actions').hidden=$('language').hidden=$('fade').hidden=true;come=false;alone=false;for(const a of admirals.list)a.smoke.set(false,false);seen=first>1;$('veil').style.opacity=first?0:1;parted=first?1:0;act('calm');shot.at=fired=-9;shot.struck=true;water.uniforms.hit.value.z=-1;drops.visible=false;
+  sailing=first<3;way=sailing?1:0;wake.clear();if(sailing)for(let k=130;k>0;k--)wake.update(.1,0,Speed*k*.1-run,Math.PI,Speed);   // she has been under way for a whilefor(const o of passing)o.gone=!sailing;
+  quiet();$('actions').hidden=$('language').hidden=$('fade').hidden=true;come=false;alone=false;for(const a of admirals.list)a.smoke.set(false,false);seen=false;if(first>1)sight(0);$('veil').style.opacity=first?0:1;raysFrom=first?-9:1e9;   // the sun's rays come once she is seen from near by
+  parted=first?1:0;act('calm');shot.at=fired=-9;shot.struck=true;hit.value.z=-1;drops.visible=false;
   try{
     for(let i=first;i<Beats.length;i++){
       [...$('beats').children].forEach((b,j)=>b.ariaPressed=String(i===j));
@@ -675,6 +673,14 @@ stage.onclick=e=>{
 document.onkeydown=e=>{if(e.code==='ArrowLeft')turnBy?.(-1);if(e.code==='ArrowRight')turnBy?.(1);if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();if(!e.repeat)tap?.()}};
 
 view.eye.set(...Shots.sail[0]);view.aim.set(...Shots.sail[1]);
+// Everything that comes in later is drawn once now, under the white: its shaders and shapes would else be made ready in the
+// middle of a camera's flight, and halt it.
+{
+  const away=[],culled=[];
+  scene.traverse(o=>{if(o===oldShip)return;if(!o.visible){away.push(o);o.visible=true}if(o.frustumCulled){culled.push(o);o.frustumCulled=false}});
+  lens();renderer.render(scene,camera);
+  for(const o of away)o.visible=false;for(const o of culled)o.frustumCulled=true;
+}
 let last=0;
 renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;draw(dt)});
 play(clamp(+params.get('beat')||0,0,Beats.length-1));

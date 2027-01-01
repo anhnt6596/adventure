@@ -1,0 +1,94 @@
+﻿<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adventure · 32 vật phẩm</title>
+<style>
+*{box-sizing:border-box}
+body{background:#131722;color:#fff6df;font:15px system-ui;margin:0}
+main{width:min(95%,1320px);margin:24px auto}
+header,nav,.refs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:20px}
+h1{font-size:28px;margin:0 16px 0 0}
+button,select{font:inherit;font-weight:600;border:0;border-radius:9px;background:#30384a;color:inherit;padding:10px;cursor:pointer}
+button:hover,button:focus-visible{background:#39445f}
+[aria-pressed=true]{background:#ffce78;color:#251b19}
+section{display:grid;grid-template-columns:repeat(8,1fr);gap:12px 6px}
+.tile{background:transparent;padding:5px 0;min-width:0}
+img{display:block;object-fit:contain}
+.tile img{width:var(--size,62px);max-width:100%;aspect-ratio:1;margin:0 auto 6px}
+.tile span{display:block;height:2.6em;font-size:13px}
+small{color:#abbad5;font-weight:500;display:block}
+dialog{background:#202637;color:inherit;border:1px solid #424d65;border-radius:16px;text-align:center}
+dialog::backdrop{background:#050814dc}
+dialog>img{width:min(256px,74vw);margin:auto}
+.refs{justify-content:center;margin:14px 0}
+.refs img:first-child{width:84px;height:107px;object-fit:cover}
+footer{padding:12px;border-top:1px solid #36405a;color:#bec9dd}
+@media(max-width:850px){section{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:420px){.tile span{height:4em;font-size:12px}}
+</style>
+<main>
+<header><h1>32 vật phẩm</h1>
+<nav id="sizes"><button aria-pressed="false">48 px</button><button aria-pressed="true">62 px</button><button aria-pressed="false">128 px</button></nav>
+<nav><button id="reset">Theo bậc</button><button id="shuffle">Xáo thứ tự</button><button id="reveal">Ẩn bậc</button></nav>
+</header>
+<section id="gallery"></section>
+<footer>Bấm vào hình để xem bản 256 px cạnh ảnh thẻ. Dùng phím ← → để chuyển món, Esc để đóng.</footer>
+</main>
+<dialog><img alt=""><h2></h2><div class="refs"><img alt="Thẻ nhân vật"><img width="48" alt="Thưởng"><img width="62" alt="Trang bị"></div>
+<nav><button id="prev">← Trước</button><button id="close">Đóng</button><button id="next">Sau →</button></nav></dialog>
+<script>
+const groups=[
+[["bowl","Bát Ăn"],["sausage","Xúc Xích"],["potion","Bình Thuốc"],["gem","Ngọc Linh Hồn"]],
+[["bone","Xương Gặm"],["torch","Đèn Pin"],["sword","Kiếm Gỗ"],["silversword","Kiếm Bạc"]],
+[["slipper","Dép Bị Gặm"],["boots","Ủng Đi Mưa"],["shield","Cánh Cửa"],["dragonshield","Khiên Rồng"]],
+[["ball","Bóng Tennis"],["frisbee","Đĩa Bay"],["gloves","Găng Da"],["cup","Cúp Vàng"]],
+[["bell","Chuông Nhỏ"],["whistle","Còi"],["key","Chìa Khóa Đồng"],["spellbook","Sách Phép"]],
+[["leash","Dây Dắt"],["cap","Mũ Lưỡi Trai"],["helmet","Mũ Sắt"],["crown","Vương Miện"]],
+[["stick","Cành Cây"],["compass","La Bàn"],["map","Bản Đồ Kho Báu"],["medal","Huy Chương"]],
+[["biscuit","Bánh Xương"],["goggles","Kính Bơi"],["horn","Tù Và"],["goldbone","Xương Vàng"]]
+];
+const cards=['chef','melee','guardian','ranged','wizard','medic','swordsman','reaper'];
+const items=groups.flatMap((group,row)=>group.map(([id,name],i)=>({id,name,row,tier:i+1}))).sort((a,b)=>a.tier-b.tier);
+const $=s=>document.querySelector(s);
+const gallery=$('#gallery'), modal=$('dialog');
+let order=items.slice(),show=true,current=0;
+function draw(){
+  $('#reveal').textContent=show?'Ẩn bậc':'Hiện bậc';
+  gallery.replaceChildren();
+  order.forEach(({id,name,tier},i)=>{
+    const b=document.createElement('button');
+    b.className='tile';
+    b.innerHTML=`<img src="items/${id}.png" alt="${name}"><span>${name}<small>${show?'Bậc '+tier+' · ':''}${id}</small></span>`;
+    b.onclick=()=>{detail(i);modal.showModal()};
+    gallery.append(b);
+  });
+}
+function detail(i){
+  current=(i+order.length)%order.length;
+  const {id,name,row,tier}=order[current];
+  $('dialog h2').innerHTML=`${name}<small>${show?'Bậc '+tier+' · ':''}${id}</small>`;
+  modal.querySelectorAll('img').forEach((img,k)=>img.src=k===1?`../../Assets/_Project/Resources/CardArt/${cards[row]}.png`:`items/${id}.png`);
+}
+$('#close').onclick=()=>modal.close();
+$('#prev').onclick=()=>detail(current-1);
+$('#next').onclick=()=>detail(current+1);
+modal.onkeydown=e=>{if(e.key==='ArrowLeft')detail(current-1);if(e.key==='ArrowRight')detail(current+1)};
+$('#reveal').onclick=()=>{show=!show;draw()};
+$('#reset').onclick=()=>{order=items.slice();show=true;draw()};
+$('#shuffle').onclick=()=>{
+  for(let i=order.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [order[i],order[j]]=[order[j],order[i]];
+  }
+  show=false;draw();
+};
+document.querySelectorAll('#sizes button').forEach((button,i)=>button.onclick=()=>{
+  $('#sizes [aria-pressed=true]').setAttribute('aria-pressed',false);
+  button.setAttribute('aria-pressed',true);
+  gallery.style.setProperty('--size',[48,62,128][i]+'px');
+});
+draw();
+</script>
+</html>

@@ -1,21 +1,17 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The dogs' warship: their base in battle and the play button in the lobby, one model for both: the Blender model
-// Resources/Models/DogShip (Tools/Blender/dog_ship.py, the design in Docs/ui-mockups/ship.html). A landing ship whose
-// deck lies level with the road: a ramp as wide as the road slides straight out of its bow onto it, so the troops come
-// down the steps of the keep, a low dais, along the front of the deck and over the ramp onto the main axis without a step.
-// The model brings the ship; this puts on what is alive or the player's: the admirals sprawled in their chairs on the
-// keep, the rigging, the anchor chains and the flag's picture. The raised bow corners (Guard0-1) are left empty: slots
-// for defenders.
+// The dogs' warship: their base in battle, the ship of the opening and of the gallery, one model for all of them: the
+// Blender model Resources/Models/Ships/DogShip (Tools/Blender/dog_ship.py), made from the mockup Docs/ui-mockups/ship-tile.js.
+// A landing ship whose deck lies level with the road, laid out in the battle's squares: three rows of five on the open fore
+// deck, then the low dais with the admiral's chair, then the quarterdeck with the wheel, a door under it. Her plank slides
+// straight out of the bow and its head drops onto the quay: it is the two rows between the deck and the bridge. The model
+// brings the ship; this puts on what is alive: the admiral on his chair, the crew, the fishers, and the anchors' chains. The raised bow corners
+// (Guard0-1) are left empty: slots for defenders. What moves of her in landing is in DogShip.Works.cs.
 //
-// Landed (in battle) the sails roll up and draw in, the yards fold down, the rigging runs in, hatches open round the
-// masts, the masts sink into the hull and the hatches close, while the ramp slides out and the anchors drop; put to
-// sea it all plays back, the masts rising as the ramp draws in.
-//
-// Laid out in hold widths (the keep's square, centred on the structure) and scaled to the given width; the model is
-// built at the battle's width and scaled to match, the dogs are troop-sized whatever the width. The bow is the model's
-// -z, turned square to the grid toward whatever it is told to face.
+// Laid out in hold widths, five squares each, and scaled to the given width; the model is built at the battle's width and
+// scaled to match, the dogs are troop-sized whatever the width. Her origin is the middle of the deck. The bow is the
+// model's -z, turned square to the grid toward whatever it is told to face.
 public partial class DogShip : MonoBehaviour
 {
     const float FlashTime = 0.08f;
@@ -44,81 +40,43 @@ public partial class DogShip : MonoBehaviour
     // The crew's run indoors, in hold widths and seconds: top speed on the flat, how fast they speed up and slow down,
     // how long before they set off; and the share of the speed on each leg of a way (the stairs and the doorway slower).
     const float HelmRun = 0.8f, HelmAccel = 1.2f, HelmBrake = 1.8f, HelmReact = 0.25f;
-    static readonly float[] HelmLegPace = { 1f, 1f, 0.55f, 1f, 0.55f, 1f, 0.6f };
+    static readonly float[] HelmLegPace = { 1f, 1f, 1f, 0.55f, 1f, 0.6f };
     // She runs faster than he does: enough to be through the door before he comes round the corner to it.
-    static readonly float[] NavigatorLegPace = { 0.9f, 0.7f, 1.2f, 1.4f, 1.4f, 1.4f, 0.75f };
-    // The navigator's way, hold widths: from her post, the look-out in the port bow corner, back off its open end and a
-    // step down to the deck; then along the port side, between the keep and the fishing row, to the door, where it joins
-    // the helmsman's last two points. Whoever has her post runs it.
-    public static readonly Vector3 LookOut = new Vector3(-0.74f, Deck + 0.045f, -0.95f);
-    static readonly Vector3[] NavigatorWay =
-        { LookOut, new Vector3(-0.72f, LookOut.y, -0.8f), new Vector3(-0.67f, Deck, -0.73f),
-          new Vector3(-0.57f, Deck, -0.62f), new Vector3(-0.57f, Deck, 0.62f), new Vector3(-0.45f, Deck, 0.7f) };
+    static readonly float[] NavigatorLegPace = { 0.7f, 1.4f, 1.4f, 1.4f, 0.75f };
+    // A place on her as the mockup gives it, in squares: from her middle line, over the deck, and toward the bow from the
+    // quay's edge, which is a square off the bow (-1); her middle is at -5.5.
+    const float Square = 0.2f;
+    public static Vector3 At(float x, float y, float z) => new Vector3(x, y, -(z + 5.5f)) * Square;
+
+    // The navigator's way: from her post, the look-out in the bow corner, off its open end and a step down to the deck,
+    // along the side to the foot of the stairs and across to the door, where it joins the helmsman's last two points.
+    // Whoever has her post runs it. His: back from the wheel, down the other side's stairs.
+    public static readonly Vector3 LookOut = At(-3.02f, 0.25f, -1.52f);
+    static readonly Vector3 DoorStep = At(0f, 0f, -7.5f), Indoors = At(0f, 0f, -8.4f);
+    static readonly Vector3[] NavigatorWay = { LookOut, At(-3.03f, 0f, -2.3f), At(-3.03f, 0f, -7.32f), At(-2.65f, 0f, -7.46f), DoorStep, Indoors };
+    static readonly Vector3[] HelmWay =
+        { At(0f, 1.4f, -8.92f), At(0f, 1.4f, -9.55f), At(2.98f, 1.4f, -9.55f), At(2.98f, 1.4f, -9.25f), At(2.98f, 0f, -7.25f), DoorStep, Indoors };
     const float HelmDoorReach = 0.3f;  // the door opens as one comes this close along the way
     const float DoorGap = 0.2f;        // how far one is out of the door before the next comes out
     const float HelmDoorTime = 0.25f;
     const float HelmLookAhead = 0.08f; // one faces a point this far ahead on the way, so turns before a corner
-    const float PennantFlap = 12f;
-    public const float LandTime = 2.3f;       // the whole landing (or putting to sea), sails to ramp
+    public const float LandTime = 3.1f;       // the whole landing (or putting to sea), sails to plank
     const float ModelWidth = 3.6f;     // the width the model is built at, in its own units
-    const float ThroneDrop = 0.5f;     // how far down the admiral's chair is stowed, in hold widths
 
     // The hull, in hold widths, as the model has it.
-    public const float Bow = -1.2f;
-    const float Stern = 1.3f;
-    public const float Deck = 0.02f;
+    public const float Bow = -0.9f;
+    const float Stern = 0.9f;
+    public const float Deck = 0f;
     public const float WaterY = -0.2f;       // where she floats, unless told another (Waterline)
-    const float Rail = 0.08f;
-    public const float RampLength = 0.12f;   // from the bow to the bridge's end, which the plank comes down on
-    const float BowStart = -0.4f;
-    const float SternStart = 0.7f;
-    const float BowHalf = 0.64f;
-    const float SternHalf = 0.5f;
-    // How deep a mast sinks and how short it telescopes to: down there the hull, rounding in, is still wide enough at
-    // the masts to hold them, and the stowed mast's top is under the deck.
-    const float MastSink = 0.34f;
-    const float MastStowed = 0.3f;
-    const string DefaultFlag = "Flags/default";
+    public const float RampLength = 0.4f;    // from the bow to where the cats' rows begin: the two rows on the plank
+    const float BeamHalf = 0.7f;
 
-    // The mockup's paint (fleet-paint.js), sRGB as it shows there.
-    static readonly Color Rope = new Color32(0xe5, 0xb9, 0x79, 0xff);
-    static readonly Color Iron = new Color32(0x34, 0x43, 0x63, 0xff);
-    static readonly Color SailCloth = new Color32(0xff, 0xf7, 0xda, 0xff);   // the sheets' own colour, as the model has it
+    static readonly Color32 Iron = new Color32(0x32, 0x46, 0x69, 0xff), Brass = new Color32(0xff, 0xbd, 0x39, 0xff);   // the chains', as her picture has them
     static readonly Color FishingLine = new Color(0.92f, 0.92f, 0.88f);
 
-    // A mast with what hangs on it (the model's Mast<i>, Mast<i>_Yard<k>L/R, _Sail0/1, _Pennant, _Hole, _DoorL/R),
-    // and the ropes running to it, laid afresh each frame in hold widths.
-    sealed class Rig
-    {
-        public Transform Root, Pennant;
-        public Vector3 Rest;
-        public float Top, X, Z, Y, Stretch = 1f;
-        public readonly List<(Transform hinge, int e)> Yards = new List<(Transform, int)>();
-        public readonly List<Transform> Sails = new List<Transform>();
-        public readonly List<(Transform line, Vector3 anchor)> Shrouds = new List<(Transform, Vector3)>();
-        public readonly List<(Transform hinge, int e)> Doors = new List<(Transform, int)>();
-        public Renderer Hole;
-        public Vector3 At(float share) => new Vector3(X, Y + Top * share * Stretch, Z);
-    }
-
-    sealed class Anchor
-    {
-        public Transform Body, Chain;
-        public Vector3 Rest, Hawse;
-        public float? Bed;   // the seabed's level under it, hold widths, where it is known (AnchorOn)
-    }
-
-    static readonly (float x, float z, float top)[] Masts =
-        { (-0.74f, -0.58f, 1.1f), (0.74f, -0.58f, 1.1f), (-0.74f, 0.5f, 1.25f), (0.74f, 0.5f, 1.25f) };
-
-    readonly List<Transform> _pennants = new List<Transform>();
-    readonly List<Rig> _rigs = new List<Rig>();
-    readonly List<(Transform line, Rig from, Rig to)> _stays = new List<(Transform, Rig, Rig)>();
-    readonly List<Anchor> _anchors = new List<Anchor>();
     readonly List<BlockFigure> _dogs = new List<BlockFigure>();
-    Transform _root, _ramp;
-    bool _rampDown;
-    readonly List<Throne> _thrones = new List<Throne>();
+    Transform _root;
+    readonly List<Seat> _seats = new List<Seat>();
     // One of the crew who has a post at sea and is indoors in battle: the way from the post (0) to inside the door
     // (Length), in the root's frame, and how far along it.
     sealed class Hand
@@ -135,17 +93,13 @@ public partial class DogShip : MonoBehaviour
 
     readonly List<Hand> _crew = new List<Hand>();
     Transform _helmDoor;
-    Renderer _helmHole;
     float _helmDoorOpen;
     int _admirals = 1;
-    int _occupiedSeats = 1;
 
-    // The fishing row: the deck along the ship's port side (the right-hand side as the battle camera sees it), four
-    // slots in a line along it (the model's Fish0-3, on the deck, no turn), each facing out over the rail. A slot is
+    // The fishing row: the deck along the ship's port side (-x), four slots in a line along it, each facing out over the rail. A slot is
     // empty until a card is played into it; the fishing card brings its fisher's kit: his seat crate, the fisher with
     // his rod and his bucket beside him (Dog.BuildFisher), the line and the fish he lands, each catch into his own
     // bucket. Other cards may bring something else into a slot later.
-    const int FishSlots = 4;
     // The middle of a slot's floor from its spot, hold widths: a little inboard and toward the bow, between the
     // fisher's crate and his bucket (the slot's glow pad in the mockup). Where its marker shows and a card drops.
     static readonly Vector3 FishPad = new Vector3(0.035f, 0f, -0.035f);
@@ -162,6 +116,8 @@ public partial class DogShip : MonoBehaviour
         public global::Fisher Bound;   // the card's fisher whose catches it plays
         public System.Action Caught;
     }
+    static readonly float[] FishRow = { -0.46f, -0.23f, 0f, 0.23f };
+    const float FishSlotX = -0.56f;
     readonly List<FishSlot> _fishSlots = new List<FishSlot>();
 
     // A ring spreading on the water where something goes in or comes out: segments round a circle, growing out to
@@ -175,24 +131,10 @@ public partial class DogShip : MonoBehaviour
     readonly List<Ring> _ripples = new List<Ring>();
     const int RippleBits = 16;
     static readonly Color Foam = new Color(0.86f, 0.94f, 1f);
-    readonly List<bool> _anchorWet = new List<bool>();
     FigureModel _model;
-    readonly List<Renderer> _flag = new List<Renderer>();
-    Material _flagPaint;   // made by SetFlag; the one the model came with is an asset
     float _flash, _width, _ready, _target;
 
     public float Height { get; private set; }
-
-    // The commander sits forward in the middle. Both supports sit aft on independent lifts.
-    public int Admirals
-    {
-        get => _admirals;
-        set
-        {
-            _admirals = Mathf.Clamp(value, 1, _thrones.Count);
-            _occupiedSeats = (1 << _admirals) - 1;
-        }
-    }
 
     // Landed: sails stowed, masts down, ramp out, anchors down, as in battle. Changing it plays the landing (or the
     // putting to sea) over a couple of seconds.
@@ -293,47 +235,6 @@ public partial class DogShip : MonoBehaviour
         _fishSlots[slot].FishFlying = false;
     }
 
-    // The picture on the flag at the stern, on both faces of its sheet (the model's Picture faces).
-    public void SetFlag(Texture2D picture)
-    {
-        if (picture == null || _flag.Count == 0) return;
-        var m = ClothMaterial(picture);
-        if (_flagPaint != null) Destroy(_flagPaint);
-        _flagPaint = m;
-        foreach (var sheet in _flag) SetPicture(sheet, m);
-    }
-
-    // A cloth's picture over the sheet's own colour (where the picture is clear), lit as the rest of the ship.
-    static Material ClothMaterial(Texture2D picture)
-    {
-        picture.wrapMode = TextureWrapMode.Clamp;
-        var m = new Material(AssetService.Get<Material>("Look/ClothNoShadows"));
-        m.SetTexture("_BaseMap", picture);
-        m.SetColor("_BaseColor", SailCloth);
-        return m;
-    }
-
-    static void SetPicture(Renderer sheet, Material picture)
-    {
-        var slots = sheet.sharedMaterials;
-        if (slots.Length < 2)
-        {
-            Debug.LogError($"[DogShip] '{sheet.name}' has no Picture faces in the model.");
-            return;
-        }
-        slots[1] = picture;
-        sheet.sharedMaterials = slots;
-    }
-
-    // The sails' picture, one material for every ship.
-    static Material _sailPaint;
-
-    static Material SailMaterial()
-    {
-        if (_sailPaint == null) _sailPaint = ClothMaterial(AssetService.Get<Texture2D>(DefaultFlag));
-        return _sailPaint;
-    }
-
     // As the battle's base: already landed, and flashing when the structure is hurt.
     public static DogShip Build(BattleStructure structure, float width, Color side, Vector3 facing)
     {
@@ -354,9 +255,8 @@ public partial class DogShip : MonoBehaviour
         structure.Health.Damaged += _ => Flash();
         structure.Health.Died += _ =>
         {
-            // The keep goes down through the deck with all that stands on it; the ship stays.
+            // The dais goes down through the deck with all that stands on it; the ship stays.
             var keep = Part("Keep");
-            Part("KeepStairs").SetParent(keep, true);
             Collapse.GoPart(structure.transform.position, 2f * structure.RectHalf.x, structure.Height, keep, Wreck);
         };
         if (_model != null)
@@ -386,21 +286,20 @@ public partial class DogShip : MonoBehaviour
         return _root.TransformPoint(top + new Vector3(x, 0f, 0f));
     }
 
-    // The fore deck, hold widths: the open deck from the foot of the keep's steps to the bow, between the raised corners,
-    // short of the ramp. A troop card dragged here puts its troop down where it is dropped; the steps are not part of it.
-    const float KeepFront = -0.52f;      // the foot of the keep's steps
+    // The fore deck, hold widths: the three rows of squares from the bow to the foot of the dais' steps. A troop card dragged
+    // here puts its troop down where it is dropped; the steps are not part of it.
+    const float KeepFront = -0.25f;      // the foot of the dais' steps
     const float ForeDeckHalf = 0.5f;
-    const float ForeDeckBowGap = 0.08f;  // kept off the bow's rim, where the ramp starts
 
     // The fore deck's middle and its size, across the ship and along it, in the world.
-    public Vector3 ForeDeckAt => _root.TransformPoint(new Vector3(0f, Deck, (KeepFront + Bow + ForeDeckBowGap) / 2f));
-    public Vector2 ForeDeckSize => new Vector2(2f * ForeDeckHalf, KeepFront - Bow - ForeDeckBowGap) * _width;
+    public Vector3 ForeDeckAt => _root.TransformPoint(new Vector3(0f, Deck, (KeepFront + Bow) / 2f));
+    public Vector2 ForeDeckSize => new Vector2(2f * ForeDeckHalf, KeepFront - Bow) * _width;
 
     // Over the ship, its lowered ramp too.
     public bool Aboard(Vector3 world)
     {
         Vector3 p = _root.InverseTransformPoint(world);
-        return Mathf.Abs(p.x) <= BowHalf && p.z <= Stern && p.z >= Bow - RampLength;
+        return Mathf.Abs(p.x) <= BeamHalf && p.z <= Stern && p.z >= Bow - RampLength;
     }
 
     // The spot of the fore deck nearest to a point.
@@ -409,27 +308,27 @@ public partial class DogShip : MonoBehaviour
         const float Inside = 0.01f;
         Vector3 p = _root.InverseTransformPoint(world);
         p.x = Mathf.Clamp(p.x, Inside - ForeDeckHalf, ForeDeckHalf - Inside);
-        p.z = Mathf.Clamp(p.z, Bow + ForeDeckBowGap + Inside, KeepFront - Inside);
+        p.z = Mathf.Clamp(p.z, Bow + Inside, KeepFront - Inside);
         return _root.TransformPoint(p);
     }
 
     public bool OnForeDeck(Vector3 world)
     {
         Vector3 p = _root.InverseTransformPoint(world);
-        return Mathf.Abs(p.x) <= ForeDeckHalf && p.z <= KeepFront && p.z >= Bow + ForeDeckBowGap;
+        return Mathf.Abs(p.x) <= ForeDeckHalf && p.z <= KeepFront && p.z >= Bow;
     }
 
     // The keep's walls, hold widths from the ship's middle: the foot of its steps in front (KeepFront) and its
     // sides' outer faces. The cats stand and strike along these. The base stands on the ship's middle.
-    const float WallSide = 0.45f;
+    const float WallSide = 0.3f;
     public float WallFrontReach => -KeepFront * _width;   // world units from the ship's middle out to the steps' foot
     public float WallSideReach => WallSide * _width;
 
     // Where our troops come out: on the keep, at the head of its steps, which they run down to the deck: hold widths.
-    const float InnerDoorZ = -0.2f;
+    const float InnerDoorZ = 0f;
     const float InnerDoorHalf = 0.17f;
-    const float GateHalf = 0.28f;        // how far either side of the middle they keep on the steps
-    const float StepsBack = -0.235f, StepsFoot = -0.5f, KeepFloor = 0.194f;   // the steps' top and foot, and the floor they come down from, over the deck
+    const float GateHalf = 0.25f;        // how far either side of the middle they keep on the steps
+    const float StepsBack = -0.05f, StepsFoot = -0.25f, KeepFloor = 0.12f;   // the steps' top and foot, and the floor they come down from, over the deck
 
     // The middle of the steps' head, world units, at ground height (0): a troop's figure is lifted by StepHeight.
     public Vector3 InnerDoor
@@ -455,8 +354,8 @@ public partial class DogShip : MonoBehaviour
     const float Aside = 0.49f;   // between the troops' squares and the ramp's edge
     public Vector3[] WayAft => System.Array.ConvertAll(new[]
     {
-        new Vector3(-Aside, Deck, Bow - RampLength), new Vector3(-Aside, Deck, Bow + ForeDeckBowGap),
-        NavigatorWay[3], NavigatorWay[4]
+        new Vector3(-Aside, Deck, Bow - RampLength), new Vector3(-Aside, Deck, Bow),
+        NavigatorWay[1], NavigatorWay[2]
     }, p => _root.TransformPoint(p));
 
     // On the steps: from their head to their foot, no wider than troops keep to (inset by margin, world units), so a
@@ -485,7 +384,7 @@ public partial class DogShip : MonoBehaviour
     void OnDestroy()
     {
         foreach (var s in _fishSlots) Unbind(s);
-        if (_flagPaint != null) Destroy(_flagPaint);
+        foreach (var mesh in _bent) Destroy(mesh);
     }
 
     // Ends the landing or the putting to sea at once, as if it had played out: landed with the crew indoors, or at
@@ -500,12 +399,22 @@ public partial class DogShip : MonoBehaviour
         }
     }
 
-    // The bare model under parent, for anything that only shows it (the lobby, the gallery): at sea, sails set.
-    // navigator: hers at the bow; false where the scene puts its own there.
     // The water's level, hold widths: she is as deep in it as the sea she is put on makes her.
     public float Waterline { get; set; } = WaterY;
 
-    public static DogShip Create(Transform parent, float width, Color side, Vector3 facing, bool navigator = true)
+    // The ship alone at a place that is as large as her (a hold width to its unit) and turned as she is: nobody aboard, all
+    // sail set.
+    public static DogShip Moor(Transform berth)
+    {
+        var ship = Create(berth, 1f, BattleColors.PlayerStructure, Vector3.back, manned: false);
+        ship.transform.localRotation = Quaternion.identity;
+        foreach (var part in ship.GetComponentsInChildren<Transform>(true)) part.gameObject.layer = berth.gameObject.layer;
+        return ship;
+    }
+
+    // Under parent, at sea, sails set. navigator: hers at the bow; false where the scene puts its own there. manned: false,
+    // and there is no crew, no fisher and no admiral.
+    public static DogShip Create(Transform parent, float width, Color side, Vector3 facing, bool navigator = true, bool manned = true)
     {
         var root = new GameObject("DogShip") { layer = BattleVisual.Layer }.transform;
         root.SetParent(parent, false);
@@ -522,11 +431,13 @@ public partial class DogShip : MonoBehaviour
         ship._model.FlashOnly = ship.Part("Keep");   // the keep is the base the cats attack: only it flashes when hit
         ship.Rigging();
         ship.Anchors();
-        ship.Flag();
-        ship.Thrones();
-        ship.Crew(navigator);
-        ship.Angler();
-        ship.Fishers = 0;
+        ship.Seats(manned);
+        if (manned)
+        {
+            ship.Crew(navigator);
+            ship.Angler();
+            ship.Fishers = 0;
+        }
         ship.Height = 0.7f * width;
         ship.Pose(0f);
         return ship;
@@ -539,128 +450,87 @@ public partial class DogShip : MonoBehaviour
         return t;
     }
 
-    // Half-beam at deck level along z, as the model's hull: where the shrouds are made fast to the rail.
-    static float HalfBeam(float z)
+    // ---------- the admiral ----------
+
+    // The starters (Docs/art/ADMIRALS.md), seated, each with his own things on the table beside him: models made from the
+    // admirals' mockup, in the ship model's units.
+    static readonly string[] Starters = { "Chief", "Bang", "Frost" };
+    const float SeatUp = 0.1818f / ModelWidth;   // the chair's origin over the floor it stands on
+
+    // A chair with its table, and who sits on it: null for nobody.
+    sealed class Seat
     {
-        if (z < BowStart)
-        {
-            float t = Mathf.Min(1f, (BowStart - z) / (BowStart - Bow));
-            return BowHalf + (1f - BowHalf) * Mathf.Sqrt(1f - t * t);
-        }
-        if (z > SternStart)
-        {
-            float t = Mathf.Min(1f, (z - SternStart) / (Stern - SternStart));
-            return SternHalf + (1f - SternHalf) * Mathf.Sqrt(1f - t * t);
-        }
-        return 1f;
+        public Transform At;
+        public string Who;
     }
 
-    // The masts' moving parts from the model, shrouds from the rail up to each and stays from each forward mast's head
-    // to the one behind it.
-    void Rigging()
+    // An admiral aboard with what lies on his table; taken from chair to chair.
+    sealed class Officers
     {
-        _ramp = Part("Ramp");
-        _pennants.Add(Part("Ensign"));
-        for (int i = 0; i < Masts.Length; i++)
-        {
-            var (x, z, top) = Masts[i];
-            var rig = new Rig { Root = Part("Mast" + i), Top = top, X = x, Z = z, Y = Deck };
-            rig.Rest = rig.Root.localPosition;
-            for (int k = 0; k < 2; k++)
-            {
-                rig.Yards.Add((Part($"Mast{i}_Yard{k}L"), -1));
-                rig.Yards.Add((Part($"Mast{i}_Yard{k}R"), 1));
-                var sail = Part($"Mast{i}_Sail{k}");
-                // The model has the sheet; its picture goes on its front face, toward the bow.
-                SetPicture(sail.GetComponent<Renderer>(), SailMaterial());
-                rig.Sails.Add(sail);
-            }
-            rig.Pennant = Part($"Mast{i}_Pennant");
-            _pennants.Add(rig.Pennant);
-            rig.Hole = Part($"Mast{i}_Hole").GetComponent<Renderer>();
-            rig.Doors.Add((Part($"Mast{i}_DoorL"), -1));
-            rig.Doors.Add((Part($"Mast{i}_DoorR"), 1));
-            float sx = Mathf.Sign(x);
-            foreach (float dz in new[] { -0.1f, 0.1f })
-                rig.Shrouds.Add((Line(0.008f, Rope), V(sx * (HalfBeam(z + dz) - 0.03f), Deck + Rail, z + dz)));
-            _rigs.Add(rig);
-        }
-        _stays.Add((Line(0.008f, Rope), _rigs[0], _rigs[2]));
-        _stays.Add((Line(0.008f, Rope), _rigs[1], _rigs[3]));
-    }
-
-    // Each bone anchor's chain from its gold hawse on the bow.
-    void Anchors()
-    {
-        for (int i = 0; i < 2; i++)
-        {
-            var body = Part("Anchor" + i);
-            float s = i == 0 ? -1f : 1f;
-            const float Z = -0.8f;
-            _anchors.Add(new Anchor
-            {
-                Body = body, Rest = body.localPosition, Chain = Line(0.012f, Iron),
-                Hawse = V(s * (HalfBeam(Z) + 0.01f), Deck - 0.02f, Z),
-            });
-        }
-    }
-
-    // Where she lies now her anchors go down to the seabed and a third of the way into it. seabed: its height under a
-    // place, both in the world.
-    public void AnchorOn(System.Func<Vector3, float> seabed)
-    {
-        foreach (var an in _anchors)
-        {
-            Vector3 under = _root.TransformPoint(an.Hawse);
-            under.y = seabed(under);
-            an.Bed = _root.InverseTransformPoint(under).y;
-        }
-    }
-
-    // The flag on the stern staff: one flat cloth showing a picture, so a flag the player picks later is only another
-    // picture (SetFlag).
-    void Flag()
-    {
-        // The model has the flag's sheet; its picture goes on both its faces.
-        _flag.Add(Part("Ensign").GetComponent<Renderer>());
-        SetFlag(AssetService.Get<Texture2D>(DefaultFlag));
-    }
-
-    // Something that rises out of its own hatch in the keep's floor: an admiral's chair (the admiral in it), his table.
-    sealed class Lift
-    {
-        public Transform Up;
-        public Vector3 Rest;
-        public Renderer Hole;
-        public readonly List<(Transform hinge, int e)> Doors = new List<(Transform, int)>();
-    }
-
-    // An admiral's chair and his table, which come up together.
-    sealed class Throne
-    {
-        public Lift Chair, Table;
+        public Transform Place;
         public AdmiralFigure Figure;
-        public Transform Kit;
-        public Transform FigureAnchor, KitAnchor;
     }
+    readonly Dictionary<string, Officers> _officers = new Dictionary<string, Officers>();
 
-    Lift LiftOf(string name)
+    // His chair stands on the dais, in the middle; the two on the deck beside it come out only for who sits there.
+    void Seats(bool manned)
     {
-        var up = Part(name);
-        var lift = new Lift { Up = up, Rest = up.localPosition, Hole = Part(name + "Hole").GetComponent<Renderer>() };
-        lift.Doors.Add((Part(name + "DoorL"), -1));
-        lift.Doors.Add((Part(name + "DoorR"), 1));
-        return lift;
-    }
-
-    void Thrones()
-    {
-        for (int i = 0; ; i++)
+        foreach (var (carrier, at) in new[] { (Part("Keep"), At(0f, 0.6f, -5.95f)), (_root, At(-2.9f, 0f, -5.4f)), (_root, At(2f, 0f, -5.4f)) })
         {
-            if (_model.Part("Throne" + i) == null) break;   // past the last chair: not an error, so not Part()
-            var throne = new Throne { Chair = LiftOf("Throne" + i), Table = LiftOf("Table" + i) };
-            _thrones.Add(throne);
-            Admiral(i, throne);
+            var spot = Pivot("Seat", _root, at + Vector3.up * SeatUp);
+            spot.localRotation = Quaternion.Euler(0f, 180f, 0f);   // he faces the bow
+            spot.localScale = Vector3.one / ModelWidth;
+            if (carrier != _root) spot.SetParent(carrier, true);
+            AdmiralFigure.Model("AdmiralChair", spot);
+            _seats.Add(new Seat { At = spot });
+        }
+        if (manned) foreach (string who in Starters)
+        {
+            var place = Pivot("Officer", _seats[0].At, Vector3.zero);
+            var figure = AdmiralFigure.Create(who, place);
+            _officers[who] = new Officers { Place = place, Figure = figure };
+            if (figure == null) continue;
+            var kit = Pivot("Kit", place, figure.Table.position);
+            kit.localRotation = figure.Table.rotation;
+            AdmiralFigure.Model("Admiral" + who + "Kit", kit);
+        }
+        Admirals = 1;
+    }
+
+    // How many sit aboard, the commander's chair first.
+    public int Admirals
+    {
+        get => _admirals;
+        set
+        {
+            int n = Mathf.Clamp(value, 0, Starters.Length);
+            SeatOfficers(n > 0 ? Starters[0] : null, n > 1 ? Starters[1] : null, n > 2 ? Starters[2] : null);
+        }
+    }
+
+    // The admiral of a name aboard, whichever chair is his; null when he is not.
+    public AdmiralFigure Officer(string who) =>
+        who != null && _officers.TryGetValue(who, out var officer) && officer.Figure != null && officer.Place.gameObject.activeSelf
+            && officer.Figure.gameObject.activeSelf ? officer.Figure : null;
+
+    // A battle has the commander alone, or his chair empty; the gallery fills the chairs beside him too.
+    public void SeatOfficers(string commander, string left = null, string right = null)
+    {
+        if (_seats.Count == 0) return;
+        var lineup = new[] { commander, left, right };
+        _admirals = 0;
+        foreach (var (who, officer) in _officers)
+        {
+            int seat = System.Array.IndexOf(lineup, who);
+            officer.Place.gameObject.SetActive(seat >= 0);
+            if (seat < 0) continue;
+            _admirals++;
+            officer.Place.SetParent(_seats[seat].At, false);
+        }
+        for (int i = 0; i < _seats.Count; i++)
+        {
+            _seats[i].Who = lineup[i];
+            _seats[i].At.gameObject.SetActive(i == 0 || lineup[i] != null);
         }
     }
 
@@ -668,28 +538,21 @@ public partial class DogShip : MonoBehaviour
     // indoors (see Run).
     void Crew(bool navigator)
     {
-        var way = new List<Vector3>();
-        for (int i = 0; ; i++)
-        {
-            var p = _model.Part("Helm" + i);   // past the path's last point: not an error, so not Part()
-            if (p == null) break;
-            way.Add(_root.InverseTransformPoint(p.position));
-        }
-        if (way.Count < 2) return;
-        _helmDoor = Part("HelmDoor");
-        _helmHole = Part("HelmDoorHole").GetComponent<Renderer>();
+        var way = new List<Vector3>(HelmWay);
+        _helmDoor = Part("Door");
         var helmsman = Muster(way, HelmLegPace, ModelScales.Of("Helmsman"), (at, h) => BlockFigure.Create(global::Dog.BuildHelmsman, at, h, "Helmsman"));
         helmsman.Figure.Posing = f =>
         {
+            // Both paws forward on the wheel's spokes, a little apart.
+            const float Reach = 1.68f, Apart = 12.6f;
+            f.ArmL.localScale = f.ArmR.localScale = new Vector3(1f, helmsman.Posted ? Reach : 1f, 1f);
             if (!helmsman.Posted) return;
-            // Both paws forward on the wheel's lower spokes.
-            f.ArmL.localRotation = Quaternion.Euler(-90f, 0f, 0f);
-            f.ArmR.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+            f.ArmL.localRotation = Quaternion.Euler(-90f, Mathf.Sign(f.ArmL.localPosition.x) * Apart, 0f);
+            f.ArmR.localRotation = Quaternion.Euler(-90f, Mathf.Sign(f.ArmR.localPosition.x) * Apart, 0f);
         };
         if (navigator)
         {
-            var hers = new List<Vector3>(NavigatorWay) { way[way.Count - 2], way[way.Count - 1] };
-            Muster(hers, NavigatorLegPace, ModelScales.Of(TroopFigure.AnnouncerDog), (at, h) => BlockFigure.Create(TroopFigure.AnnouncerDog, at, h));
+            Muster(new List<Vector3>(NavigatorWay), NavigatorLegPace, ModelScales.Of(TroopFigure.AnnouncerDog), (at, h) => BlockFigure.Create(TroopFigure.AnnouncerDog, at, h));
         }
         RunCrew(0f);
     }
@@ -724,8 +587,7 @@ public partial class DogShip : MonoBehaviour
         }
 
         float door = _helmDoorOpen * _helmDoorOpen * (3f - 2f * _helmDoorOpen);
-        _helmDoor.localRotation = Quaternion.Euler(0f, -door * 100f, 0f);   // hinged on its starboard side, swinging out
-        _helmHole.enabled = door > 0.01f;
+        _helmDoor.localRotation = Quaternion.Euler(0f, -door * 90f, 0f);   // swinging in
     }
 
     // One of the crew on the way to goal: off a moment after the order, speeding up and slowing down, slower on the
@@ -781,72 +643,7 @@ public partial class DogShip : MonoBehaviour
         return 0;
     }
 
-    // The starters, one on each chair from the back one (Docs/art/ADMIRALS.md), seated, each with his own things on
-    // the table beside him: models made from the admirals' mockup, in the ship model's units.
-    static readonly string[] Starters = { "Chief", "Bang", "Frost" };
-
-    void Admiral(int i, Throne throne)
-    {
-        string who = Starters[i % Starters.Length];
-        // The figure faces the bow; his table's things lie in the table's own frame (the ship model's).
-        var seat = Spot("Admiral" + who, Part("Admiral" + i), throne.Chair.Up, _root.TransformDirection(Vector3.back));
-        throne.Figure = AdmiralFigure.Create(who, seat);
-        throne.Kit = AdmiralFigure.Model("Admiral" + who + "Kit", Spot("Admiral" + who + "Kit", throne.Table.Up, throne.Table.Up, _root.TransformDirection(Vector3.forward)))?.transform;
-        throne.FigureAnchor = throne.Figure != null ? throne.Figure.transform.parent : null;
-        throne.KitAnchor = throne.Kit?.parent;
-    }
-
-    // The admiral of a name aboard, whichever chair is his and whether it has risen yet; null when he is not.
-    public AdmiralFigure Officer(string who)
-    {
-        int i = System.Array.IndexOf(Starters, who);
-        var figure = i >= 0 && i < _thrones.Count ? _thrones[i].Figure : null;
-        return figure != null && figure.gameObject.activeSelf ? figure : null;
-    }
-
-    // A battle has the commander alone; the gallery fills the chairs beside him too.
-    public void SeatOfficers(string commander, string left = null, string right = null)
-    {
-        var lineup = new[] { commander, left, right };
-        _occupiedSeats = _admirals = 0;
-        for (int index = 0; index < _thrones.Count; index++)
-        {
-            var actor = _thrones[index];
-            int seat = System.Array.IndexOf(lineup, Starters[index]);
-            bool present = seat >= 0 && seat < _thrones.Count;
-            if (actor.Figure != null) actor.Figure.gameObject.SetActive(present);
-            if (actor.Kit != null) actor.Kit.gameObject.SetActive(present);
-            if (!present) continue;
-            _occupiedSeats |= 1 << seat;
-            _admirals++;
-            var target = _thrones[seat];
-            if (actor.Figure != null && target.FigureAnchor != null) actor.Figure.transform.SetParent(target.FigureAnchor, false);
-            if (actor.Kit != null && target.KitAnchor != null) actor.Kit.SetParent(target.KitAnchor, false);
-        }
-    }
-
-    // A frame at spot riding carrier, facing the given way, in the ship model's units.
-    Transform Spot(string name, Transform spot, Transform carrier, Vector3 facing)
-    {
-        var at = Pivot(name, carrier, carrier.InverseTransformPoint(spot.position));
-        at.rotation = Quaternion.LookRotation(facing);
-        at.localScale = Vector3.one * (_model.transform.lossyScale.x / carrier.lossyScale.x);
-        return at;
-    }
-
-    // A dog standing at spot (one of the model's attach points), facing the given way in the ship's frame; height in
-    // world units. carrier: the moving part it rides on, if any.
-    BlockFigure Dog(Transform spot, Vector3 facing, float height, TroopFigure kind = TroopFigure.PlainDog, Transform carrier = null) =>
-        Dog(spot, facing, height, (at, h) => BlockFigure.Create(kind, at, h), carrier);
-
-    // As above, made by make(parent, height in the parent's units).
-    BlockFigure Dog(Transform spot, Vector3 facing, float height, System.Func<Transform, float, BlockFigure> make, Transform carrier = null)
-    {
-        var parent = carrier != null ? carrier : _root;
-        return Dog(parent.InverseTransformPoint(spot.position), facing, height, make, parent);
-    }
-
-    // As above, at a point in parent's frame.
+    // A dog standing at a point in parent's frame, facing the given way in the ship's; height in world units.
     BlockFigure Dog(Vector3 spot, Vector3 facing, float height, System.Func<Transform, float, BlockFigure> make, Transform parent)
     {
         var at = Pivot("Spot", parent, spot);
@@ -859,17 +656,15 @@ public partial class DogShip : MonoBehaviour
         return dog;
     }
 
-    // The fishing row's slots (spots Fish0-3), each with its fisher's kit built and hidden till a card seats him:
+    // The fishing row's slots, each with its fisher's kit built and hidden till a card seats him:
     // the fisher (Dog.BuildFisher) on his crate facing out to port, holding his rod, his bucket beside him; the line;
     // the fish he lands.
     void Angler()
     {
-        for (int i = 0; i < FishSlots; i++)
+        for (int i = 0; i < FishRow.Length; i++)
         {
-            var spot = Part("Fish" + i);
-            if (spot == null) break;
-            var s = new FishSlot { At = _root.InverseTransformPoint(spot.position), Phase = i * FisherBob };
-            var f = s.Fisher = Dog(spot, Vector3.left, ModelScales.Of("Fisher"), global::Dog.Fisher);
+            var s = new FishSlot { At = new Vector3(FishSlotX, Deck, FishRow[i]), Phase = i * FisherBob };
+            var f = s.Fisher = Dog(s.At, Vector3.left, ModelScales.Of("Fisher"), global::Dog.Fisher, _root);
             s.Kit = f.transform.parent;   // the spot Dog put him on
             s.Rod = Find(f.transform, "Rod");
             s.RodTip = Find(f.transform, "RodTip");
@@ -1063,126 +858,10 @@ public partial class DogShip : MonoBehaviour
         }
     }
 
-    // A hop between a and b, h high.
-    static float Hop(float u, float a, float b, float h) => u <= a || u >= b ? 0f : h * 4f * (u - a) * (b - u) / ((b - a) * (b - a));
-
     static float Span(float u, float a, float b)
     {
         float k = Mathf.Clamp01((u - a) / (b - a));
         return k * k * (3f - 2f * k);
-    }
-
-    // Lays everything that moves for the landing's progress and the time t (pennants, sails, swaying anchors). The
-    // model's parts move in its own units (ModelWidth to a hold width); the lines are laid in hold widths.
-    void Pose(float t)
-    {
-        bool docked = _ready >= 1f && _target > 0.5f;
-        if (!docked || _dockedSeats != _occupiedSeats) Works(t);
-        _dockedSeats = docked ? _occupiedSeats : NotDocked;
-        Sway(t);
-    }
-
-    const int NotDocked = -1;
-    int _dockedSeats = NotDocked;   // the chairs up when it was last laid docked: docked with the same ones, its works stand still
-    float _rampOut;
-
-    // What the landing works: the ramp, the hatches, the chairs, the masts with all that hangs on them.
-    void Works(float t)
-    {
-        float r = _ready;
-        // Landing: the sails roll up, the rolls draw in, the yards fold; hatches open, the masts sink, the ramp
-        // starts out as they go and is out a moment before they are down, then the hatches close.
-        float furl = Span(r, 0f, 0.23f), gather = Span(r, 0.23f, 0.3f), fold = Span(r, 0.29f, 0.4f);
-        float sink = Span(r, 0.46f, 0.89f), ramp = Span(r, 0.43f, 0.83f);
-        float hatch = Span(r, 0.37f, 0.46f) * (1f - Span(r, 0.89f, 1f));
-        if (_target < 0.5f)
-        {
-            // Putting to sea: hatches open, then the ramp draws in while the masts rise, all together.
-            hatch = Span(r, 1f, 0.9f) * Span(r, 0.37f, 0.45f);
-            sink = Span(r, 0.45f, 0.9f);
-            ramp = Span(r, 0.5f, 0.9f);
-        }
-        _rampOut = ramp;
-
-        // Let go, the plank turns down about its heel, faster and faster, and hops twice; it is drawn up evenly.
-        const float DropFrom = 0.43f, DropTo = 0.83f, Falls = 0.6f;   // Falls: the share of it before it first lands
-        float u = Mathf.InverseLerp(DropFrom, DropTo, r);
-        float down = _target < 0.5f ? ramp : u < Falls ? u * u / (Falls * Falls) : 1f - Hop(u, Falls, 0.84f, 0.07f) - Hop(u, 0.84f, 1f, 0.015f);
-        _ramp.localRotation = Quaternion.Euler((1f - down) * 90f, 0f, 0f);
-        bool landed = u >= Falls && _target > 0.5f;
-        if (landed && !_rampDown && _root.gameObject.activeInHierarchy && r < 1f)
-            foreach (float x in new[] { -0.45f, -0.15f, 0.15f, 0.45f }) SpawnSmoke.At(_root.TransformPoint(new Vector3(x, Deck, Bow - RampLength)));
-        _rampDown = landed;
-
-        // The admirals come up once the ship is in: each hatch opens and its chair rises through it (back to sea,
-        // down and shut). A chair with no admiral stays down, its hatch shut.
-        float roofOpen = Span(r, 0.5f, 0.6f), rise = Span(r, 0.58f, 0.88f);
-        for (int i = 0; i < _thrones.Count; i++)
-        {
-            float up = (_occupiedSeats & (1 << i)) != 0 ? 1f : 0f;
-            foreach (var lift in new[] { _thrones[i].Chair, _thrones[i].Table })
-            {
-                foreach (var (hinge, e) in lift.Doors) hinge.localRotation = Quaternion.Euler(0f, 0f, e * roofOpen * up * 110f);
-                lift.Hole.enabled = roofOpen * up > 0.01f;
-                lift.Up.localPosition = lift.Rest + Vector3.down * (ThroneDrop * ModelWidth * (1f - rise * up));
-                lift.Up.gameObject.SetActive(rise * up > 0.001f);
-            }
-        }
-
-        int n = 0;
-        foreach (var rig in _rigs)
-        {
-            rig.Y = Deck - sink * MastSink;
-            // Telescoping as it sinks: the hull is shallower than a mast is tall.
-            rig.Stretch = 1f - sink * (1f - MastStowed / rig.Top);
-            rig.Root.localPosition = rig.Rest + Vector3.down * (sink * MastSink * ModelWidth);
-            rig.Root.localScale = new Vector3(1f, rig.Stretch, 1f);
-            rig.Root.gameObject.SetActive(sink < 0.999f);
-            foreach (var (hinge, e) in rig.Yards) hinge.localRotation = Quaternion.Euler(0f, 0f, -e * fold * 88f);
-            foreach (var s in rig.Sails)
-            {
-                s.localRotation = Quaternion.Euler((5f + Mathf.Sin(t * 1.7f + n++) * 3f) * (1f - furl), 0f, 0f);
-                s.localScale = new Vector3(Mathf.Max(0.001f, (1f - 0.08f * furl) * (1f - gather)), 1f - 0.9f * furl, 1f + 1.5f * furl);
-                s.gameObject.SetActive(gather < 0.999f);
-            }
-            rig.Pennant.localScale = new Vector3(1f - 0.75f * furl, 1f, 1f);
-            // The shrouds run in to the rail as the sails roll up.
-            Vector3 head = rig.At(0.7f);
-            foreach (var (line, anchor) in rig.Shrouds) Lay(line, anchor, Vector3.Lerp(anchor, head, 1f - furl));
-            rig.Hole.enabled = hatch > 0.01f;
-            foreach (var (hinge, e) in rig.Doors) hinge.localRotation = Quaternion.Euler(0f, 0f, e * hatch * 110f);
-        }
-        foreach (var (line, from, to) in _stays)
-        {
-            Vector3 a = from.At(0.98f), b = to.At(0.94f);
-            Lay(line, a, Vector3.Lerp(a, b, 1f - furl));
-        }
-    }
-
-    // What never hangs still.
-    void Sway(float t)
-    {
-        // The anchors drop with the ramp, swaying a little as they hang.
-        for (int i = 0; i < _anchors.Count; i++)
-        {
-            var an = _anchors[i];
-            const float OverBed = 0.12f, Hangs = 0.45f;   // its ring over the seabed; under the water, where that is not known
-            float drop = _rampOut * (Deck + 0.03f - (an.Bed + OverBed ?? Waterline - Hangs));
-            an.Body.localPosition = an.Rest + Vector3.down * (drop * ModelWidth);
-            // Rings where it goes into the water or comes out of it.
-            Vector3 at = _root.InverseTransformPoint(an.Body.position);
-            bool wet = at.y < Waterline;
-            while (_anchorWet.Count <= i) _anchorWet.Add(wet);
-            if (wet != _anchorWet[i])
-            {
-                _anchorWet[i] = wet;
-                for (int k = 0; k < 3; k++) Ripple(at, k * 0.18f, 0.2f, 1.3f, 0.012f);
-            }
-            an.Body.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 1.4f + an.Hawse.x) * 3f * (1f - _rampOut * 0.7f));
-            Lay(an.Chain, an.Hawse, at);
-        }
-        for (int i = 0; i < _pennants.Count; i++)
-            _pennants[i].localRotation = Quaternion.Euler(0f, Mathf.Sin(t * 4f + i * 1.3f) * PennantFlap, 0f);
     }
 
     // A rope or chain of thickness t, in hold widths under the ship, laid between two points with Lay.

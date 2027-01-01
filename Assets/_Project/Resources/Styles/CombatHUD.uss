@@ -145,6 +145,9 @@
 .defeat .reward-slot__picture { width: 78px; height: 78px; margin-right: 14px; }
 .defeat .reward-slot__word { font-size: 46px; margin-right: 14px; }
 .defeat .reward-slot__count { position: relative; left: auto; right: auto; bottom: auto; }
+/* an item's and a card's shards' is the same tile as everywhere, its number on its foot */
+.defeat .reward-slot.reward-slot--framed { width: 118px; }
+.defeat .reward-slot--framed .reward-slot__count { position: absolute; left: -20px; right: -20px; bottom: -8px; }
 .result-unlock { top: 70.5%; }
 .result-unlock__open { flex-direction: row; align-items: center; justify-content: center; width: auto; height: 104px; padding: 0 28px; }
 .chart { width: 68px; height: 68px; background-image: url("../../UI/Icons/sea-chart.svg"); }

@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Xưởng tàu · Hạm đội Chó</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#73c3df;color:#fffbeb;overflow:hidden;font:600 14px system-ui}
+canvas,iframe{display:block;position:absolute;inset:0;width:100%;height:100%;border:0}
+header,footer,#stats,#loading{position:fixed;z-index:2;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:8px;pointer-events:none}
+header{top:15px;flex-wrap:wrap}footer{bottom:16px}
+section,#stats,#loading{pointer-events:auto;background:#102f4bef;border:1px solid #fff3;box-shadow:0 5px 14px #09274132;border-radius:15px;padding:5px;display:flex;align-items:center}
+button,select{font:inherit;color:inherit;background:none;border:0;border-radius:10px;padding:9px 12px;cursor:pointer;white-space:nowrap}
+button:hover,select:hover{background:#ffffff1f}
+button.on,#rig button{background:#ffcd60;color:#352312}
+#rig{gap:4px}
+#rig button.on{background:#fff1ba;box-shadow:inset 0 0 0 2px #ed941b}
+option{color:#173755;background:#fff4d8}
+#stats{font-size:11px;bottom:16px;left:auto;right:14px;padding:8px 12px;pointer-events:none}
+#loading{inset:45% auto auto 50%;transform:translateX(-50%);padding:12px 18px}
+#loading[hidden],body.plain :is(header,footer,#stats){display:none}
+input{accent-color:#ffca53;width:145px;cursor:pointer}
+output{min-width:54px;padding:0 5px;font-variant-numeric:tabular-nums}
+@media(max-width:1190px){button,select{padding:7px;font-size:12px}#stats{bottom:0;right:0;border-radius:10px 0 0 0;font-size:10px}footer{bottom:34px}header{top:6px}}
+@media(max-width:760px){footer{flex-wrap:wrap;max-width:430px;margin:auto}#rig{order:-1}}
+@media(max-width:580px){footer{max-width:345px}section{padding:3px}button,select{padding:7px 5px;font-size:11px}input{width:54px}header,footer{gap:4px}output{font-size:11px;min-width:40px}}
+@media(min-width:580px) and (max-height:480px){
+  footer{max-width:none;flex-wrap:nowrap;bottom:26px;gap:4px}
+  footer button{font-size:11px;padding:6px 5px}
+  footer section{padding:3px}
+  input{width:72px}output{font-size:11px;min-width:42px}
+}
+</style>
+<div id="loading">Đang dựng tàu…</div>
+<header>
+<section><select id="scene" aria-label="Bối cảnh"><option value="bay">Bến Cá</option><option value="home">Cảng Chó</option><option value="studio">Bản khối</option></select>
+<select id="sail" aria-label="Buồm"><option value="royal">Buồm ngà</option><option value="blue">Buồm xanh</option></select>
+<select id="anchor" aria-label="Mỏ neo"><option value="bone">Neo xương</option><option value="iron">Neo sắt</option></select></section>
+<section id="views"><button>Góc trận</button><button>Mạn</button><button>Đuôi</button><button>Mũi</button><button>Trên cao</button><button>Toàn tàu</button><button>Thang</button><button>Bục mũi</button><button>Sàn quân</button></section>
+</header>
+<footer>
+<section><button id="grid">Lưới ô</button><button id="dogs">15 lính</button><button id="clay">Xem khối</button></section>
+<section id="rig"><button id="furl">Hạ buồm</button><button id="unfurl">Mở buồm</button></section>
+<section><button id="play">↻ Cập bến lại</button><button id="pause">Phát</button>
+<input id="time" type="range" min="0" max="5" step=".01" value="5" aria-label="Thời điểm cập bến"><output id="stamp">5,00 s</output></section>
+</footer>
+<div id="stats"></div>
+<script>const recordings=[]; window.TROOP=data=>recordings.push(data);</script>
+<script src="troops/BoneDog.js"></script>
+<script src="troops/AnnouncerDog.js"></script>
+<script src="ship-tile.js?rev=bone-wells"></script>
+<script type="importmap">{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
+<script src="cloths.js"></script>
+<script src="ship-model.js"></script>
+<script src="admiral-bang-glb.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const $=id=>document.getElementById(id), query=new URLSearchParams(location.search);
+const home=query.get('scene')==='home';
+const studio=location.protocol==='file:'||query.get('scene')==='studio';
+if(query.has('plain'))document.body.classList.add('plain');
+$('scene').value=studio?'studio':home?'home':'bay';
+if(location.protocol==='file:'){
+  for(const option of $('scene').options)option.disabled=option.value!=='studio';
+}
+$('scene').onchange=()=>{
+  const url=new URL(location.href);url.searchParams.set('scene',$('scene').value);
+  url.searchParams.set('sail',$('sail').value);
+  url.searchParams.set('anchor',$('anchor').value);
+  url.searchParams.delete('t');
+  url.searchParams.delete('v');
+  location.assign(url);
+};
+function studioScene(){
+// 1 unit = 1 tile. z runs from the sea to the island, 0 the middle of the field; the floor everyone stands on is y 0, the sea y -1.
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fd3ee);
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, .1, 300), renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true;
+document.body.append(renderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x7f9a86, 1.9));
+const sun = new THREE.DirectionalLight(0xfff0d0, 2.4); sun.position.set(12, 22, -8); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = .03;
+Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22 }); scene.add(sun);
+
+const mats = new Map();
+// A block from its two corners.
+function box(on, [x0, y0, z0], [x1, y1, z1], color, more = {}) {
+  const k = color + JSON.stringify(more);
+  if (!mats.has(k)) mats.set(k, new THREE.MeshLambertMaterial({ color, ...more }));
+  const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mats.get(k));
+  m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = m.receiveShadow = !more.transparent; on.add(m); return m;
+}
+const Cat = 0xe8503f, Red = 0xc93434;
+const row = (on, z, color) => { for (let c = 0; c < 5; c++) box(on, [c - 2.44, 0, z + .06], [c - 1.56, .03, z + .94], color); };
+
+// ---------- the island and the bridge ----------
+const land = new THREE.Group(); scene.add(land);
+box(land, [-12, -4, 3], [12, -.02, 17], 0x7cc13f);
+box(land, [-1.8, 0, 5], [1.8, 2.4, 8], Red); box(land, [-1.4, 2.4, 5.3], [1.4, 4.2, 7.7], 0xf6ead2);   // the cats' house, one tile behind their last row: the boss steps out there
+[[1, -1.7], [-2, -2.3], [-5, -3.2], [-60, -4]].forEach(([z, y], i, a) => box(land, [-60, -5, z], [60, y, i ? a[i - 1][0] : 3], [0x93a08a, 0x74938c, 0x4f8494, 0x2f6f96][i]));
+box(scene, [-60, -1.05, -60], [60, -1, 3], 0x37a9dd, { transparent: true, opacity: .5, depthWrite: false });
+box(scene, [-3, -.45, 1], [3, 0, 4], 0x7a5038); box(scene, [-3, -.45, 1 - 1 / 3], [3, -.2, 1], 0x9a6a48);   // where the plank comes to rest: a third of a tile
+for (const x of [-2, 2]) box(scene, [x - .35, -4, 1.15], [x + .35, -.45, 1.85], 0x5c3a28);
+for (const z of [1, 2, 3]) row(scene, z, Cat);
+
+
+
+  const stage=new THREE.Group();scene.add(stage);
+  const tick=review({T:THREE,stage,camera,controls,ledge:-.2});
+  renderer.setAnimationLoop(()=>{
+    tick();
+    land.children[1].visible=land.children[2].visible=camera.position.z<5;
+    renderer.render(scene,camera);
+  });
+  addEventListener('resize',()=>{
+    camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
+  });
+}
+
+// The island mockups own their render loops and shaders. As in the island
+// bake, adapt an in-memory copy at the animation boundary. Keep each page's
+// imports and shader globals isolated and leave the original files untouched.
+async function islandScene(){
+  async function source(path){
+    const response=await fetch(path);
+    if(!response.ok)throw Error(path);
+    return response.text();
+  }
+  function insert(text,marker,addition){
+    if(!text.includes(marker))throw Error('Missing scene hook: '+marker);
+    return text.replace(marker,()=>addition+'\n'+marker);
+  }
+  const page=new DOMParser().parseFromString(await source(home?'island.html':'cat-island.html'),'text/html');
+  const css=page.createElement('style');
+  css.textContent='#ui,#plan,#model>*:not(canvas){display:none!important}body{overflow:hidden}#model{height:100vh}';
+  page.head.append(css);
+  const code=home?page.querySelector('script[src="island.js"]'):page.querySelector('script[type="module"]');
+  let sourceText=home?await source('island.js'):code.textContent;
+  code.removeAttribute('src');
+  sourceText=sourceText.replaceAll('new URLSearchParams(location.search)',"new URLSearchParams('blocks=2')");
+  const dock=home?`
+    ship.ship.visible=false;
+    const stage=new T.Group();
+    world.add(stage);stage.rotation.y=Math.PI/2;
+    stage.scale.setScalar(1.18);
+    stage.position.set(mooring.position.x+6*1.18,sea+1.18,mooring.position.z+.1);
+    const preview=parent.shipReview({T,stage,camera,controls});
+  `:`
+    shot=-1;follow=false;stopArrival();shipAt.visible=false;
+    const stage=new THREE.Group();world.add(stage);
+    stage.scale.setScalar(Tile);stage.position.set(Mid,0,(Quay-1)*Tile);
+    const preview=parent.shipReview({T:THREE,stage,camera,controls});
+  `;
+  sourceText=insert(sourceText,home?'const clock=new T.Clock();':'const clock = new THREE.Clock();',dock);
+  code.textContent=insert(sourceText,home?'ocean.follow(camera);':'sea.follow(camera);','preview();');
+  const frame=document.createElement('iframe');
+  frame.title=home?'Cảng Vương quốc Chó':'Bến Cá';
+  frame.srcdoc='<!DOCTYPE html>'+page.documentElement.outerHTML;
+  document.body.append(frame);
+}
+function review({T,stage,camera,controls,ledge}){
+  const ship=new T.Group();stage.add(ship);
+  let boat,skin,clay=false;
+  function rebuild(){
+    if(boat){
+      stage.remove(boat.root);
+      boat.root.traverse(o=>o.geometry?.dispose());
+      boat.material.dispose();skin.dispose();
+    }
+    boat=ShipTile(T,stage,{sail:$('sail').value,anchor:$('anchor').value,ledge});
+    skin=boat.material.map;
+    surface();
+  }
+  function surface(){
+    boat.material.map=clay?null:skin;
+    boat.material.color.set(clay?0xd5c6ae:0xffffff);
+    boat.material.needsUpdate=true;
+  }
+  if(query.get('sail')==='blue')$('sail').value='blue';
+  if(query.get('anchor')==='iron')$('anchor').value='iron';
+  rebuild();
+  const {admiral,helm,lookout,troops}=boat;
+const TileSize = .72;
+{
+  const seat = new T.Group(), k = 1 / TileSize, big = 1; seat.name = 'Seat'; ship.add(seat);
+  seat.scale.set(-k, k, k); seat.position.copy(admiral.position); seat.position.y += .3042 * k - .034 * 3.6 * k;
+  for (const [name, { at, glb }] of Object.entries(AdmiralBang)) new GLTFLoader().parse(Uint8Array.from(atob(glb), c => c.charCodeAt(0)).buffer, '', ({ scene: model }) => {
+    const spot = new T.Group(), him = name === 'seated' || name === 'head' ? big : 1;
+    spot.position.set(at[0], at[1], at[2]).multiplyScalar(him); spot.quaternion.set(at[3], at[4], at[5], at[6]); spot.scale.set(at[7], at[8], at[9]).multiplyScalar(him);
+    if (him > 1) spot.position.y += .21 * .6175 * (him - 1);
+    model.traverse(o => { if (o.isMesh) { // WebGL checks typed arrays against the renderer's own window.
+      if(T!==THREE){
+        const g=o.geometry;
+        for(const [key,attr] of Object.entries(g.attributes)){
+          const Attribute=T[attr.array.constructor.name.replace('Array','BufferAttribute')];
+          g.setAttribute(key,new Attribute(attr.array,attr.itemSize,attr.normalized));
+        }
+        if(g.index)g.setIndex(new T.Uint32BufferAttribute(g.index.array,1));
+      }
+      o.castShadow = true; o.material = new T.MeshLambertMaterial({ color: o.material.color, map: o.material.map, vertexColors: o.material.vertexColors, side: o.material.side }); } });
+    spot.add(model); seat.add(spot);
+  });
+}
+const dogs = [];
+const loadDog = troop => {
+  const bin = new Int16Array(Uint8Array.from(atob(troop.data), c => c.charCodeAt(0)).buffer), { unit } = troop, clip = troop.clips[0], cube = new T.BoxGeometry(), q = new T.Quaternion();
+  for (const [x, y, z, size] of Stand[troop.id]) {
+    const root = new T.Group(), parts = []; root.position.set(x, y, z); root.rotation.y = Math.PI; root.scale.setScalar(size / TileSize); ship.add(root);
+    for (const n of troop.nodes) {
+      let o = new T.Group();
+      if (n.k) { const m = new T.MeshLambertMaterial(); m.color.setRGB((n.c >> 16) / 255, (n.c >> 8 & 255) / 255, (n.c & 255) / 255); o = new T.Mesh(cube, m); o.castShadow = true; }
+      parts.push(o); (n.p < 0 ? root : parts[n.p]).add(o);
+    }
+    const mix = (a, b, k) => (bin[a] + (bin[b] - bin[a]) * k) / unit;
+    const show = seconds => {
+      const f = seconds % (clip.n / clip.fps) * clip.fps, i = Math.min(Math.floor(f), clip.n - 1), k = f - i;
+      parts.forEach((o, j) => {
+        const seen = clip.v[j]; o.visible = true; if (o.isMesh && seen) for (let e = 0; e < seen.length && seen[e] <= i; e += 2) o.visible = !!seen[e + 1];
+        const m = clip.m[j], pick = (e, w) => [m[e] + Math.min(i, m[e + 1] - 1) * w, m[e] + Math.min(i + 1, m[e + 1] - 1) * w];
+        let [a, b] = pick(0, 3); o.position.set(mix(a, b, k), mix(a + 1, b + 1, k), mix(a + 2, b + 2, k));
+        [a, b] = pick(2, 4); o.quaternion.set(bin[a], bin[a + 1], bin[a + 2], bin[a + 3]).normalize().slerp(q.set(bin[b], bin[b + 1], bin[b + 2], bin[b + 3]).normalize(), k);
+        [a, b] = pick(4, 3); o.scale.set(mix(a, b, k), mix(a + 1, b + 1, k), mix(a + 2, b + 2, k)).clampScalar(1e-4, 1e4);
+      });
+    };
+    show(0); dogs.push({ root, show, id: troop.id });
+  }
+};
+const Stand = {BoneDog:troops.map(o=>[...o.position.toArray(),1]),AnnouncerDog:[[...lookout.position.toArray(),.68]]};
+recordings.forEach(loadDog);
+{
+  const post = new T.Group(), k = 3.6 / TileSize; post.scale.set(k, k, -k); post.position.copy(helm.position); ship.add(post);
+  for (const arm of DogShipModel(T, new T.Group()).sailor(post, [0, 0, 0], .68).arms) {
+    // Aim the original sleeves and paws at the near side of the rim.
+    arm.rotation.set(-Math.PI/2, Math.sign(arm.position.x)*.22,0,'YXZ');
+    arm.scale.y=1.68;
+  }
+}
+
+
+const ease=k=>(k=Math.min(1,Math.max(0,k)))*k*(3-2*k);
+const lines=boat.grid;
+const geometry=new T.BufferGeometry();
+geometry.setAttribute('position',new T.Float32BufferAttribute(lines,3));
+const lattice=new T.LineSegments(geometry,new T.LineBasicMaterial({color:0x62ffff,transparent:true,depthTest:false,opacity:.87}));
+lattice.renderOrder=9;ship.add(lattice);
+const rampLines=[];
+for(let x=-2.5;x<=2.5;x++)rampLines.push(x,0,-1,x,0,.98);
+for(const z of [-1,0,.98])rampLines.push(-2.5,0,z,2.5,0,z);
+const rampGrid=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(rampLines,3)),lattice.material);
+rampGrid.renderOrder=9;lattice.add(rampGrid);
+
+  const her=dogs.find(d=>d.id==='AnnouncerDog');
+  let t=query.has('t')?Math.max(0,+query.get('t')||0):home?1.9:5;
+  let frozen=true,grid=query.has('luoi'),showDogs=query.has('dogs');
+  let rigTime=null,direction=1;
+function crew(t){
+  ship.position.z=boat.root.position.z;
+  dogs.forEach((d,i)=>{
+    d.root.visible=d===her||showDogs&&(rigTime??t)>=4.13;
+    if(d.root.visible)d.show(t+i*.7);
+  });
+  if (her) {
+    const way = [lookout.position.toArray(), [-3.03, 0, -2.3], [-3.03, 0, -7.32], [-2.65, 0, -7.46], [0, 0, -7.5], [0, 0, -8.4]], legs = way.slice(1).map((q, i) => Math.hypot(q[0] - way[i][0], q[2] - way[i][2]));
+    let far = ease((t - 2.2) / 2.2) * legs.reduce((a, b) => a + b), i = 0; while (i < legs.length - 1 && far > legs[i]) far -= legs[i++];
+    const k = Math.min(1, far / legs[i]), [a, b] = [way[i], way[i + 1]], going = t > 2.2 && t < 4.4;
+    her.root.position.set(...a.map((v, c) => v + (b[c] - v) * k)); her.root.position.y += going ? Math.abs(Math.sin(t * 14)) * .08 : 0;
+    her.root.rotation.y = going ? Math.atan2(b[0] - a[0], b[2] - a[2]) + Math.PI : Math.PI; her.root.visible = t < 4.4;
+  }
+}
+
+  const views=[
+    [[21,15,-20],[0,.3,-4]],
+    [[22,4.5,-5.5],[0,1.85,-5.5]],
+    [[0,8.5,-27],[0,1.6,-5]],
+    [[0,8,16],[0,1.7,-5.5]],
+    [[0,23,-5.51],[0,0,-5.5]],
+    [[14,12,12],[0,1.15,-5.4]],
+    [[7.1,2.12,-6.85],[3.3,.77,-8.4]],
+    [[-.35,2.45,-3.55],[-3,.29,-1.5]],
+    [[6,5.8,-7.4],[0,0,-2.6]]
+  ];
+  const buttons=[...$('views').children];
+  function mark(button,on){
+    button.classList.toggle('on',on);button.setAttribute('aria-pressed',on);
+  }
+  const shift=new T.Vector3();
+  function offset(){
+    return stage.localToWorld(new T.Vector3(0,0,home?0:boat.root.position.z));
+  }
+  function look(i) {
+    const [eye,at]=views[i];
+    camera.position.copy(stage.localToWorld(new T.Vector3(...eye))).add(shift);
+    controls.target.copy(stage.localToWorld(new T.Vector3(...at))).add(shift);
+    camera.fov=30;camera.near=.055;camera.updateProjectionMatrix();
+    controls.update();buttons.forEach((b,k)=>mark(b,k===i));
+  }
+  controls.enabled=true;controls.minDistance=2;controls.maxPolarAngle=Math.PI/2;
+  buttons.forEach((b,i)=>b.onclick=()=>look(i));
+  function sync(){
+    mark($('grid'),grid);mark($('dogs'),showDogs);mark($('clay'),clay);
+    $('pause').textContent=frozen?'Phát':'Dừng';
+    $('time').min=rigTime===null?0:raised;
+    $('time').max=rigTime===null?limit:stowed;
+    $('time').setAttribute('aria-label',rigTime===null?'Thời điểm cập bến':'Thời điểm thu buồm');
+    mark($('furl'),rigTime!==null&&direction===1);
+    mark($('unfurl'),rigTime!==null&&direction===-1);
+  }
+  $('sail').onchange=()=>{rebuild();rigTime=null;t=1.9;frozen=true;look(5);sync();};
+  $('anchor').onchange=()=>{rebuild();rigTime=null;t=1.9;frozen=true;look(1);sync();};
+  $('clay').onclick=()=>{clay=!clay;surface();sync();};
+  $('dogs').onclick=()=>{showDogs=!showDogs;if(showDogs&&(rigTime??t)<4.13){rigTime=4.2;direction=1;frozen=true;}sync();};
+  $('grid').onclick=()=>{grid=!grid;sync();};
+  // The two sail controls leave the hull, anchors and crew at their
+  // current time. The slider and docking replay restore the full timeline.
+  const limit=home?4.8:5,raised=1.9,stowed=4.2;
+  function sails(sign){
+    direction=sign;
+    rigTime=Math.max(raised,Math.min(stowed,rigTime??t));
+    if(sign>0&&rigTime>=stowed)rigTime=raised;
+    if(sign<0&&rigTime<=raised)rigTime=stowed;
+    frozen=false;sync();
+  }
+  $('furl').onclick=()=>sails(1);
+  $('unfurl').onclick=()=>sails(-1);
+  $('play').onclick=()=>{rigTime=null;t=0;frozen=false;sync();};
+  $('pause').onclick=()=>{
+    if(rigTime!==null&&frozen&&(rigTime===raised||rigTime===stowed)){
+      sails(rigTime===raised?1:-1);
+      return;
+    }
+    if(rigTime===null&&t>=limit)t=0;
+    frozen=!frozen;sync();
+  };
+  $('time').oninput=()=>{
+    frozen=true;
+    if(rigTime===null)t=+$('time').value;
+    else rigTime=+$('time').value;
+    sync();
+  };
+  if(home){
+    $('play').textContent='↻ Phát lại';
+  }
+  function fit(){
+    const narrow=innerWidth<580;
+    camera.zoom=Math.min(innerHeight<550 ? .75 : .87,innerWidth/innerHeight*.91);
+    camera.setViewOffset(innerWidth,innerHeight,0,narrow?18:9,innerWidth,innerHeight);
+  }
+  addEventListener('resize',fit);fit();
+  sync();look(views[query.get('v')]?Number(query.get('v')):home?5:0);
+  $('loading').hidden=true;
+  let last=performance.now();
+  return function tick(){
+    const now=performance.now();
+    if(!frozen){
+      const dt=Math.min(.1,(now-last)/1000);
+      if(rigTime===null){
+        t=Math.min(limit,t+dt);
+        frozen=t===limit;
+      }else{
+        rigTime=Math.min(stowed,Math.max(raised,rigTime+direction*dt*.7));
+        frozen=direction>0?rigTime===stowed:rigTime===raised;
+      }
+      if(frozen)sync();
+    }
+    t=Math.min(limit,t);last=now;
+    boat.update(t,home,rigTime??t);
+    crew(t);
+    const delta=offset().sub(stage.localToWorld(new T.Vector3()));
+    camera.position.sub(shift).add(delta);controls.target.sub(shift).add(delta);
+    shift.copy(delta);controls.update();
+    lattice.visible=grid;rampGrid.visible=!home&&t>=4.6;
+    const n=boat.stats(),label=n.triangles+' tam giác · '+n.calls+' lượt vẽ';
+    if($('stats').textContent!==label)$('stats').textContent=label;
+    $('time').value=rigTime??t;$('stamp').textContent=(rigTime??t).toFixed(2).replace('.',',')+' s';
+  };
+}
+window.shipReview=review;
+if(studio)studioScene();
+else islandScene().catch(error=>{
+  console.error(error);$('loading').textContent='Không tải được đảo. Chọn Bản khối để xem tàu.';
+});
+</script></html>

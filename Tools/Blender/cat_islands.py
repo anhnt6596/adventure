@@ -1,4 +1,4 @@
-"""Export the cat islands' parts and the dogs' flagship for Unity.
+"""Export the cat islands' parts for Unity.
 Run from the repo root: python Tools/Blender/cat_islands.py [Three r160 directory]
 Offline directory must contain three.module.js and OrbitControls.js.
 
@@ -7,7 +7,6 @@ Every island is one file: the parts that never change, its trees of each kind an
 The forts and the bridge, the same on every island, are files of their own.
 A colour is kept as a swatch: the one palette it follows and its value under each choice of that palette.
 """
-import base64
 import gzip
 import html as markup
 import json
@@ -44,16 +43,21 @@ def swap(text, old, new):
     return text.replace(old, new)
 
 
-def page(parts):
+def page(bake="bakeParts()", parts=True):
+    """The island's page, ending in that call. parts: with every kind of trees and houses on it, not only the recipe's."""
     html = (SOURCE / "cat-island.html").read_text("utf8")
     html = html[:html.index("const clock = new THREE.Clock()")]
     html = html.replace("https://unpkg.com/three@0.160.0/build/", "./")
     html = html.replace("https://unpkg.com/three@0.160.0/examples/jsm/", "./")
     html = html.replace("three/addons/controls/OrbitControls.js", "./OrbitControls.js")
+    # The ship is a model of her own in the game (dog_ship.py): she and who sails her stay out.
+    html = swap(html, "import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';", "")
+    html = swap(html, "const newShip = Tiled &&", "const newShip = false &&")
     html = html.replace("<head>", """<head><script>
 onerror=(msg,file,n)=>document.body.textContent=msg+" at "+file+":"+n;
 </script>""")
     if parts:
+        html = swap(html, "const sea = DepthSea(THREE, {", "const seaOf = {}, sea = DepthSea(THREE, seaOf.told = {")
         # Every style of house on each plot, and the trees' whole pass once per kind from the same random seed.
         html = swap(html, "CatKit.home.build(kitContext,pivot(dressing,at,[0,yaw,0]),homeIndex++);", """
   Object.values(CatHomes).forEach((style,i)=>{
@@ -73,11 +77,10 @@ for(const o of dressing.children.slice(before)) o.userData.layer='tree'+index;
 });
 //""")
         html = swap(html, "for(const node of [top,dressing,...moving]) if(node)", "if(false) for(const node of [])")
-    html += (TOOLS / "island_stream.js").read_text("utf-8-sig")
     html += (TOOLS / "cat_islands_dump.js").read_text("utf-8-sig")
     return html + """
 document.body.innerHTML='<pre id="out"></pre>';
-""" + ("bakeParts()" if parts else "bakeShip(location.hash==='#dock')") + ";\n</script></body></html>"
+""" + bake + ";\n</script></body></html>"
 
 
 def prepare(folder):
@@ -94,8 +97,7 @@ def prepare(folder):
     for name, path in [("three.module.js", "build/"), ("OrbitControls.js", "examples/jsm/controls/")]:
         (folder / name).write_bytes((Path(sys.argv[1]) / name).read_bytes() if len(sys.argv) > 1 else urlopen(
             "https://unpkg.com/three@0.160.0/" + path + name).read())
-    (folder / "parts.html").write_text(page(True), encoding="utf8")
-    (folder / "ship.html").write_text(page(False), encoding="utf8")
+    (folder / "parts.html").write_text(page(), encoding="utf8")
 
 
 def run(folder, name, url):
@@ -198,16 +200,15 @@ def island(runs, texture):
     names = ["base"] + [f"{part}{i}" for part, list_ in (("tree", "trees"), ("home", "homes")) for i in range(len(runs[0]["kit"][list_]))]
     first = runs[0]
     for other in runs[1:]:
-        if not all(same(first[k], other[k]) for k in ("nodes", "layers", "water", "depth")):
+        if not all(same(first[k], other[k]) for k in ("nodes", "layers", "depth", "sea", "sides")):
             raise RuntimeError("The palette moved the geometry")
     swatches, body = Swatches(), bytearray()
     body.append(len(first["nodes"]))
     for n in first["nodes"]:
         body += struct.pack("<14fB", *n["p"], *n["q"], *n["s"], n["period"], n["bob"], n["pitch"], n["roll"], n["spin"])
     body += bytes(first["depth"])
-    water = first["water"]
-    body += struct.pack("<H", len(water["p"]) // 3) + struct.pack(f"<{len(water['p'])}f", *water["p"])
-    body += struct.pack("<I", len(water["ix"])) + struct.pack(f"<{len(water['ix'])}H", *water["ix"])
+    # Its sea, as CatIslandMix.ReadBed takes it; an island whose shape is not broken has no squares.
+    body += struct.pack("<8f?H", *first["sea"], first["sides"], swatches.add(colours([r["earth"] for r in runs])[0]))
     body += layers(runs, names, swatches, texture)
     return swatches.write() + bytes(body)
 
@@ -248,18 +249,14 @@ def bake():
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         folder = Path(tmp)
         prepare(folder)
-        first = json.loads(markup.unescape(run(folder, "kit", "parts.html?shape=bay").decode("utf8")))["kit"]["keys"]
+        first = json.loads(markup.unescape(run(folder, "kit", "parts.html?blocks=2&shape=bay").decode("utf8")))["kit"]["keys"]
         shapes, _, _, *lists = first
         moves, Swatches.follows = palettes(*map(len, lists))
-        jobs = {(shape, p): f"parts.html?shape={shape}&soil={lists[0][s]}&paint={lists[1][c]}&water={lists[2][w]}{'#shared' if shape == shapes[0] else ''}"
+        jobs = {(shape, p): f"parts.html?blocks=2&shape={shape}&soil={lists[0][s]}&paint={lists[1][c]}&water={lists[2][w]}{'#shared' if shape == shapes[0] else ''}"
                 for shape in shapes for p, (s, c, w) in enumerate(moves)}
-        jobs[("DogShipPaint", 0)] = "ship.html?shape=bay"
-        jobs[("DogShipDock", 0)] = "ship.html?shape=bay#dock"
         with ThreadPoolExecutor(4) as pool:
             done = dict(zip(jobs, pool.map(lambda j: run(folder, f"{j[0]}{j[1]}", jobs[j]), jobs)))
     files, textures, known = {}, [], {}
-    for ship in ("DogShipPaint", "DogShipDock"):
-        files[ship] = base64.b64decode(done[(ship, 0)], validate=True)
     choices = None
     for shape in shapes:
         runs = [json.loads(markup.unescape(done.pop((shape, p)).decode("utf8"))) for p in range(len(moves))]

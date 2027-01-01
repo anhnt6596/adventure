@@ -71,7 +71,7 @@ public class ModelGallery : MonoBehaviour
     IslandRecipe _recipe;
     readonly bool[] _keep = new bool[IslandRecipe.Parts];   // the parts a roll leaves as they are
     readonly System.Random _roll = new System.Random();
-    bool _previewShip, _previewLight;
+    bool _previewLight;
     Vector3 _overview;
     float _overviewWidth;
     UniversalRenderPipelineAsset _previewPipeline;
@@ -150,7 +150,7 @@ public class ModelGallery : MonoBehaviour
             _dragon = island.Ship.Officer("Bang").gameObject.AddComponent<DragonPalmVisual>();
             (_chief = island.Ship.Officer("Chief").gameObject.AddComponent<ChiefSkills>()).Setup(island.transform, _cats, _cats);
             (_frost = island.Ship.Officer("Frost").gameObject.AddComponent<FrostSkills>()).Setup(island.transform, _cats);
-            return new Bounds(CatIsland.BridgeMiddle, Vector3.one);
+            return new Bounds(CatIsland.BattleFocus, Vector3.one);
         }));
         _lists[5].Add(new Entry("Tù trưởng · Chó săn", parent =>
         {
@@ -172,7 +172,7 @@ public class ModelGallery : MonoBehaviour
         _lists[4].Add(new Entry("Cat island 1", parent =>
         {
             FirstIsland(parent);
-            return new Bounds(CatIsland.BridgeMiddle, Vector3.one);
+            return new Bounds(CatIsland.BattleFocus, Vector3.one);
         }));
         for (int i = 0; i < CatFortPreview.Labels.Length; i++)
         {
@@ -184,7 +184,6 @@ public class ModelGallery : MonoBehaviour
             }));
         }
         AddIsland("Đảo Chó", "DogIsland", new Vector3(-2,5,0), 82);
-        AddIsland("Tàu Chó · Sơn hải quân", "DogShipPaint", new Vector3(0,.9f,0), 9);
         if (CatIslandKit.Load())
             foreach (var (label, recipe) in CatIslandKit.Presets)
                 _lists[6].Add(new Entry(label, parent =>
@@ -255,8 +254,6 @@ public class ModelGallery : MonoBehaviour
         {
             var area = resource=="DogIsland" ? new Vector4(-64,-64,128,128) : new Vector4(-48,-24,176,176);
             _preview = DogIsland.Preview(parent, resource, area);
-            _previewShip = resource=="DogShipPaint";
-            if (_previewShip) Sea(parent, CatIslandMix.SeaLevel);
             _overview = parent.TransformPoint(center);
             _overviewWidth = width;
             return new Bounds(_overview, Vector3.one);
@@ -280,7 +277,6 @@ public class ModelGallery : MonoBehaviour
             "bay" or "cove" or "ridge" => (new Vector3(40, 2, 51), 60f),
             _ => (new Vector3(40, 2, 51), 75f),
         };
-        _previewShip = false;
         _overview = parent.TransformPoint(center);
         _overviewWidth = width;
         return new Bounds(_overview, Vector3.one);
@@ -332,11 +328,11 @@ public class ModelGallery : MonoBehaviour
     void IslandOverview()
     {
         _focus = _overview;
-        _pitch = _previewShip ? 26f : 33f;
-        _yaw = _previewShip ? -35f : -14f;
+        _pitch = 33f;
+        _yaw = -14f;
         _cam.fieldOfView = 32f;
         float aspect = Mathf.Max(.48f,(ViewWidth - 2*PanelWidth) / ViewHeight);
-        _distance = Mathf.Max(_previewShip ? 20f : _overviewWidth * 1.42f,
+        _distance = Mathf.Max(_overviewWidth * 1.42f,
             _overviewWidth / (2 * aspect * Mathf.Tan(_cam.fieldOfView * Mathf.Deg2Rad * .5f)));
     }
 
@@ -709,8 +705,8 @@ public class ModelGallery : MonoBehaviour
         if (OnIsland)
         {
             if (_preview != null) GUILayout.Label($"Baked mesh: {_preview.TriangleCount:N0} tris");
-            if (GUILayout.Button(_previewShip ? "Toàn tàu" : "Toàn đảo")) IslandOverview();
-            if (!_previewShip && GUILayout.Button("Cảng"))
+            if (GUILayout.Button("Toàn đảo")) IslandOverview();
+            if (GUILayout.Button("Cảng"))
             {
                 bool dog = _preview != null;
                 _focus = dog ? new Vector3(26,.4f,0) : new Vector3(40,1,33);
@@ -777,7 +773,7 @@ public class ModelGallery : MonoBehaviour
             GUI.enabled = _admiral == null || _admiral.Seated;
             if (GUILayout.Button("Tung chưởng"))
             {
-                var at = _island != null ? _island.transform.TransformPoint(CatIsland.OnLand(new Vector3(40, .07f, 42)))
+                var at = _island != null ? _island.transform.TransformPoint(CatIsland.BridgeFoot + new Vector3(0f, .07f, 1.4f))
                     : _dragon.transform.position + _dragon.transform.forward * 8f;
                 _dragon.Cast(at, _fragments, _followDragon ? _cam : null);
             }

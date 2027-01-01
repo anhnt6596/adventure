@@ -9,11 +9,11 @@ Luật trong trận. Vì sao luật như vậy: [GAME.md](GAME.md). Các con s�
 
 ## Dàn trận
 
-- Quân địch đã xếp sẵn trên bờ và cuối cầu phía bên nó, người chơi thấy hết trước khi xếp quân mình. Vào trận là cả đội địch cùng xông lên. Riêng trận mở đầu của game thì địch đứng chờ: lớp trước gục hết, hoặc có con đang chờ bị đánh trúng, thì những con chờ mới tiến lên.
+- Quân địch đã xếp sẵn trên cầu, người chơi thấy hết trước khi xếp quân mình. Vào trận là cả đội địch cùng xông lên. Riêng trận mở đầu của game thì địch đứng chờ: lớp trước gục hết, hoặc có con đang chờ bị đánh trúng, thì những con chờ mới tiến lên.
 - Người chơi xếp quân lên boong trước của tàu rồi bấm **Đánh**. Hai bên cùng lao lên từ đúng chỗ đã xếp và tự đánh; từ lúc đó không điều khiển quân.
 - Mình hết quân trước thì thua. Riêng lúc Đô đốc đang tung kĩ năng thì chưa thua: đợi kĩ năng xong, nếu nó hạ nốt hết địch thì vẫn thắng dù mình không còn con nào. Thua là **rút quân**, không phải mất hết: Đô đốc và tàu vẫn còn, về nhà rồi đánh lại. Thua trận thường thì camera giữ nguyên chỗ đang đứng một nhịp cho ngấm, rồi lướt về Đô đốc, Đô đốc nói một câu gọi quân về; mỗi Đô đốc có mấy câu riêng xoay vòng, thêm một câu cho lúc địch chỉ còn đúng một con. Nói xong thì phần thưởng, gợi ý nâng cấp và hai nút Về đảo, Đánh lại hiện ngay trên cảnh trận. Trận boss giữ màn hình thua riêng. Hạ hết quân địch thì thắng: quân mình đứng yên tại chỗ, camera giữ nguyên chỗ đang đứng cho tới lúc hiện kết quả. Không có đợt quân.
-- Sân là 5 cột × 12 hàng ô vuông: boong 3 hàng, mũi tàu và ván chung 1, cầu 5, bờ 3. Mỗi con chiếm một ô. Mình xếp trên 3 hàng boong; địch xếp trên 2 hàng cuối cầu và 3 hàng bờ. Giữa hai bên trống 4 hàng; trận đầu của game có một con đứng lên trước, giữa cầu.
-- Cảnh dựng khớp theo ô: mỗi ô một tấm ván trên boong, một viên đá trên cầu và trên bờ ([hình sân](../ui-mockups/img/battle-board.png)). Cầu và nền đá trước nhà địch giống nhau ở mọi đảo.
+- Sân là 5 cột × 8 hàng ô vuông: boong tàu 3 hàng, ván 2 hàng, cầu 3 hàng. Mỗi con chiếm một ô. Mình xếp trên 3 hàng boong; địch xếp trên 3 hàng cầu. Hai hàng ván là chỗ chuyển tiếp không chắc chắn, không bên nào xếp quân ở đó; riêng trận đầu của game có một con đứng lên trước, trên ván.
+- Cảnh dựng khớp theo ô: mỗi ô một tấm ván trên boong, một viên đá trên cầu, và một ô sân bằng một ô đất của đảo. Cầu 3 hàng thì 1 hàng nằm trên đất, 2 hàng trên nước; đầu cầu có gờ 1/3 ô để kê ván. Nhà địch cách hàng mèo cuối đúng 1 ô, chừa chỗ cho mèo trùm bước ra. Cầu giống nhau ở mọi đảo.
 - Lan can mũi tàu đổ xuống thành ván nối với cầu ([hình mũi tàu lúc dựng](../ui-mockups/img/battle-bow-gate.png)).
 - Trong lúc đánh, mỗi con cũng luôn giữ một ô riêng và giữ trước ô kế tiếp rồi mới bước sang, nên không con nào đè hay đẩy con nào. Người chơi không thấy ô, chỉ thấy quân chạy liền mạch. Gặp con khác chắn thì đi vòng.
 - Thanh máu của quân, và thanh mana nếu con đó có kĩ năng, hiện cố định từ lúc đứng trên sân tới lúc gục.

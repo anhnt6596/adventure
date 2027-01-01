@@ -87,7 +87,7 @@ Cách làm (không làm cách khác):
 - **Model Blender:** ô material mang đúng tên asset `Look` nó dùng. `lib.Figure(..., base=...)` chọn ô mặc định
   (`Figure` hay `FigureNoShadows`); `box(takes=True)` đặt mặt vào ô `Figure`, `box(picture=True)` vào
   `ClothNoShadows`. `ModelImport` gắn mỗi ô vào `Look/<tên ô>.mat` lúc import, nên prefab FBX ra là đã đúng
-  material. Con tàu: ô mặc định `FigureNoShadows`, mặt lớn đánh dấu `floor()` trong `ship-model.js`.
+  material. Con tàu: ô mặc định `ShipPaintNoShadows`, mặt lớn đánh dấu `takes` trong `ship-tile.js`.
 - **Dựng bằng code:** `BlockFigure.Cube` mặc định không nhận bóng (`BlockNoShadows`); chỉ builder của công trình
   tĩnh (DogKeep, CatFort, Kennel, ArcherHut, GatlingPost, MortarPit, Palisade) truyền `takesShadows: true`.
   `BlockFigure.Material(color, takesShadows)` bắt buộc ghi rõ.
@@ -145,21 +145,25 @@ Mưa và tuyết trong trận: mục trên. Dưới đây là phần chưa làm.
 
 ## Mặt nước
 
-Shader nước hiện có vẽ phẳng, viền bờ tính sẵn theo lưới ô nên không biết thân tàu. Làm mới:
+Biển của trận, của đảo sảnh và của cảnh mở đầu là một hệ thống (`DepthSea`), vẽ y mockup (`Docs/ui-mockups/sea-depth.js`): số ở hai bên phải khớp nhau.
 
-- Mặt nước nằm dưới mức 0, có sóng nhẹ chạy trên mesh.
-- Bọt quanh mọi thứ chạm nước (thân tàu, vách đảo, chân cầu) dựa vào depth texture. Phải bật depth texture trên mobile.
-- Màu theo độ sâu, ánh trời khi nhìn xiên.
-- Vệt phản chiếu mặt trời hoặc mặt trăng.
-- Giữ caustic của shader cũ.
-- Vệt sóng sau đuôi tàu khi chạy vào; gợn mưa khi mưa.
+- **Không có mesh nước hay mesh đáy biển.** Một tấm phẳng đi theo camera, vẽ hai lần: đáy (`SeaFloor.shader`), rồi nước (`SeaWater.shader`). Mọi thứ đọc từ
+  ảnh độ sâu (0,5 đơn vị một texel; đảo mèo 352×352, đảo chó 256×256) nằm trong file bake của từng đảo.
+- **Mỗi đảo một đáy riêng.** Màn dùng đảo nào thì đáy theo đảo đó. Cảnh mở đầu lấy đáy của đúng đảo nó hiện. Ở cảnh mở đầu và đảo chó, ngoài khơi có gò và trũng tự nhiên.
+- **Đáy theo ô vuông** ở Bến Cá, Tí Hon và đảo chó: mỗi ô một độ cao, như đất phía trên. Đáy là đá nâu xám, xuống thành từng thềm phẳng như bậc đất trên đảo, bờ thoải thềm rộng, bờ dốc thềm hẹp; có mỏm đá đâm ra biển, chân hải đăng đảo chó là bãi đá gồ ghề; xa quá mép ảnh độ sâu thì chìm hẳn. Ở hai đảo mèo, vách đất chỉ dựng tới mặt nước, phần dưới do đáy vẽ. Các đảo khác đáy cát thoải.
+- Đáy có cát loang, đám rong, lưới nắng; nước có sóng dài, lấp lánh. Sát mép đất luôn có viền bọt trắng, sóng bọt chạy vào rồi rút ra; bề rộng tính theo khoảng cách
+  tới bờ, không theo độ sâu. Vật ngập nước ngả dần sang màu nước (`GameSunk` trong `GameLit.hlsl`); trên đáy ô vuông thì giữ màu gốc, chỉ mờ dần theo độ sâu.
+- Tia nắng (`SunRays.shader`) chỉ hiện ở cảnh có nắng hoặc trăng sáng. Màu nước, bọt, độ trong và tia của từng cảnh nằm trong `BattleLights`.
+- Cỏ, lá, đất của đảo có tông nhiễu tự nhiên (`GameNatural`); cầu và căn cứ, nơi đánh nhau, thì không.
+- Vệt rẽ nước (`ShipWake`, mockup `sea-wake.js`) nhớ đường tàu đã đi, nên cong theo tàu và tan dần.
+- Sinh vật biển quanh đảo sảnh (`SeaLife`, mockup `sea-life.js`): cá con, rùa, cá chuồn, cá mập, thùng trôi. Không con nào có mặt sẵn; mỗi con từ vùng sâu trồi lên, sống theo
+  tập tính của loài rồi lặn mất. Cá mập chỉ ở ngoài khơi. Zoom ra gần hết cỡ hoặc đồ họa thấp thì ẩn hết, trừ cá mập và thùng.
+- Đồ họa thấp: nước một màu xanh, không nhìn thấy đáy, không bọt, không tia nắng (`GraphicsQuality`). Xem thử trên mockup đảo chó: `island.html?blocks=2&low`.
 
-Mực biển của đảo mèo theo tàu: mớn nước vẽ trên thân tàu, ở đúng cỡ tàu trong trận (`sea` trong `cat-kit.js`; game giữ cùng số ở `CatIslandMix.SeaLevel`). Đổi cỡ tàu
-thì đổi mực biển theo rồi bake lại đảo, không thì pháo và neo ngập nước, đáy tàu cắm xuống cát. Dưới chỗ tàu đậu luôn đủ sâu cho đáy tàu.
+Mực biển ngập hết phần cát (`WaterY` trong `cat-island.html`, một ô dưới mặt đất; game giữ cùng số ở `CatIslandMix.SeaLevel`). Đổi mực biển thì bake lại các đảo và đảo của cảnh mở đầu.
+Dưới chỗ tàu đậu luôn đủ sâu cho đáy tàu.
 
-Đã làm cho đảo mèo (`Water.shader`, `CatIsland`): màu, độ trong và bọt đọc từ texture độ sâu (`_DepthTex`, 0.5 đơn
-vị một texel) theo từng pixel; nước trong ở mọi chỗ, không làm đục để che đáy. Mesh mặt nước ít tam giác nhất có thể:
-chỉ dải ven bờ chia nhỏ, biển xa là tam giác lớn (skill `cut-unseen-geometry`).
+Đảo sảnh cũng ngập hết cát (`sea` trong `island.js`), đổi mực biển thì bake lại (`dog_island.py`).
 
 ## Hậu kỳ
 

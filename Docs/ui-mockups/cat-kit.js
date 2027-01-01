@@ -1,6 +1,6 @@
 ﻿// A recipe contains only independent art choices. The cat base, its road and the ship never vary.
 const CatKit = (() => {
-  const shapes = {bay:{label:'Bến Cá',harbour:{length:10,head:true,stalls:2}}, ...CatShapes,dream:CatDream,magic:CatMagic,cube:CatCube,karst:CatKarst,tiny:CatTiny,halong:CatHalong,mekong:CatMekong,basalt:CatBasalt};
+  const shapes = {bay:{label:'Bến Cá',broken:true,noSeaRocks:true,harbour:{length:10,head:true,stalls:2}}, ...CatShapes,dream:CatDream,magic:CatMagic,cube:CatCube,karst:CatKarst,tiny:CatTiny,halong:CatHalong,mekong:CatMekong,basalt:CatBasalt};
   // grass, soil, cliff, sand, stone, paving, canopy, shade
   const soils = {
     lime: ['Đồi nắng',0x99d957,0xb86639,0xc88757,0xffdf94,0xffe2b7,0xe69264,0x50bd55,0x137b58],
@@ -100,5 +100,5 @@ const CatKit = (() => {
   get('apply').onclick=()=>go(selected());
   // Each island's village starts at another house of its set.
   // The sea's level, the ground being 0: where the ship floats as big as the battle has her (ship-model.js: 0.22 of her hold's width, 6, under her deck).
-  return {boss, sea:-1.32, fort:presets.find(row=>row[1]===choice[0])[7]||0, village:Object.keys(shapes).indexOf(choice[0]), shape:shapes[choice[0]], flora:CatFlora[choice[1]], home:CatHomes[choice[2]], colors:[...soils[choice[3]].slice(1,7),...paints[choice[4]].slice(1),...soils[choice[3]].slice(7)], water:waters[choice[5]].slice(1)};
+  return {boss, sea:-.9, fort:presets.find(row=>row[1]===choice[0])[7]||0, village:Object.keys(shapes).indexOf(choice[0]), shape:shapes[choice[0]], flora:CatFlora[choice[1]], home:CatHomes[choice[2]], colors:[...soils[choice[3]].slice(1,7),...paints[choice[4]].slice(1),...soils[choice[3]].slice(7)], water:waters[choice[5]].slice(1)};
 })();

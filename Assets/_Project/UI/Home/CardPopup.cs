@@ -501,7 +501,6 @@ public class CardPopup : BasePopup, IUnderHeader
         _gearNote.style.display = note != null ? DisplayStyle.Flex : DisplayStyle.None;
         if (step == null) return;
 
-        _slots.EnableInClassList("detail__slots--four", step.items.Length == 4);
         int equipped = 0, available = 0;
         var stock = new Dictionary<string, int>();
         for (int s = 0; s < step.items.Length; s++)
@@ -509,23 +508,13 @@ public class CardPopup : BasePopup, IUnderHeader
             int slot = s;
             string id = step.items[s];
             bool slotted = _cards.Slotted(_card.id, s);
-            var view = new VisualElement();
+            var itemDef = _cards.Item(id);
+            var view = RewardSlot.Named(itemDef);
             view.AddToClassList("gear-slot");
             view.EnableInClassList("gear-slot--in", slotted);
             if (slotted) equipped++;
-            var itemDef = _cards.Item(id);
-            bool hasIcon = CardFace.HasItemArt(itemDef);
-            if (hasIcon) CardFace.ApplyItemArt(Add(view, "gear-slot__icon"), itemDef);
-            else
-            {
-                var name = new Label(CardFace.ItemName(id, _cards.Item(id)?.displayName ?? id)) { pickingMode = PickingMode.Ignore };
-                name.AddToClassList("gear-slot__name");
-                name.AddToClassList("body-text");
-                view.Add(name);
-            }
             if (!slotted && owned)
             {
-                view.EnableInClassList("gear-slot--text", !hasIcon);
                 bool held = _cards.CanSlot(_card, slot);
                 if (held)
                 {
@@ -544,7 +533,7 @@ public class CardPopup : BasePopup, IUnderHeader
                 veil.Add(action);
                 Kit.Tap(view, () => { if (held) _cards.Slot(_card, slot); else ShowSources(id); });
             }
-            else if (itemDef != null)   // worn, or of a card not owned yet: what it is and what it adds
+            else   // worn, or of a card not owned yet: what it is and what it adds
                 Kit.Tap(view, () => RewardSlot.Say(_page, view,
                     string.Join("\n", ItemAbout.Gains(itemDef.gain).Prepend(CardFace.ItemName(id, itemDef.displayName)))));
             _slots.Add(view);

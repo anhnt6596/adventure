@@ -1,10 +1,13 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 // The opening's stage: the dogs' ship at sea, shot at from the cats' island, and the choice of the first admiral on her
-// dais, exactly as Docs/ui-mockups/opening.html draws it; its numbers are the mockup's (which counts z the other
+// fore deck, exactly as Docs/ui-mockups/opening.html draws it; its numbers are the mockup's (which counts z the other
 // way for the camera and the shots). OpeningSequence tells the story on it. The ship stays at the origin, bow to -z,
 // and the sea runs past her. All of it keeps the stage's own clock, so nothing falls out of step on a slow machine.
 public sealed partial class OceanStage : MonoBehaviour
@@ -19,12 +22,12 @@ public sealed partial class OceanStage : MonoBehaviour
         public Shot(Vector3 eye, Vector3 aim, float fov) => (Eye, Aim, Fov) = (eye, aim, fov);
     }
 
-    public static readonly Shot Sail = new(new(7f, 5.2f, -13.6f), new(.5f, .6f, -.2f), 38f);
-    public static readonly Shot Lookout = new(new(.35f, 1.05f, -1.75f), new(-13.4f, -3.4f, -19.6f), 42f);
-    public static readonly Shot Cannon = new(new(-30f, 5.6f, -44f), new(-52.5f, 1.9f, -48.2f), 36f);
-    public static readonly Shot Orders = new(new(-3.7f, 1.5f, -7.3f), new(-2.1f, .75f, -3.3f), 36f);
-    public static readonly Shot Choice = new(new(0f, 2.3f, -5.3f), new(0f, 1.53f, .5f), 35f);
-    public static readonly Shot Reply = new(new(.8f, 1.75f, -3.8f), new(.05f, 1.05f, -.4f), 33f);
+    public static readonly Shot Sail = new(new(7.3f, 5.3f, -14.2f), new(.5f, .35f, -.2f), 38f);
+    public static readonly Shot Lookout = new(new(.83f, 1f, -1.2f), new(-13.4f, -3.4f, -19.6f), 42f);
+    public static readonly Shot Cannon = new(new(-28f, 6.8f, -43.2f), new(-52.5f, 2.6f, -48.4f), 36f);
+    public static readonly Shot Orders = new(new(-3.2f, 1.45f, -6.8f), new(-1.6f, .7f, -2.8f), 36f);
+    public static readonly Shot Choice = new(new(0f, 2.5f, -7f), new(0f, .75f, -1.8f), 35f);
+    public static readonly Shot Reply = new(new(.8f, 1.5f, -6f), new(.05f, .45f, -2.7f), 33f);
     // What the camera passes on its way to the lookout, over the navigator's shoulder.
     public static readonly Vector3 OverShoulder = new(.2f, 3.1f, -8.5f);
 
@@ -34,7 +37,7 @@ public sealed partial class OceanStage : MonoBehaviour
     const float DescentTime = 6f, TurnFrom = 196f, TurnTo = 27f, DescentAway = 53f, DescentRise = 60f;
     static readonly Vector3 Sunward = new(9f, 16f, -8f);
 
-    [SerializeField] Shader sea, vapour;
+    [SerializeField] Shader vapour;
 
     uint _seed = 5;
     Camera _view;
@@ -46,7 +49,7 @@ public sealed partial class OceanStage : MonoBehaviour
     Vector3 _eye = Sail.Eye, _aim = Sail.Aim, _fromEye = Sail.Eye, _fromAim = Sail.Aim;
     Vector3? _past;
     float _fov = Sail.Fov, _fromFov = Sail.Fov, _moved, _moving;
-    bool _descending;
+    bool _descending, _warming;
 
     Mood _mood;
     float _moodAt, _yaw = 180f;
@@ -60,21 +63,76 @@ public sealed partial class OceanStage : MonoBehaviour
         BattleSky.Behind(view, "Look/Sky");
         RenderSettings.sun.transform.rotation = Quaternion.LookRotation(-Sunward);
         view.farClipPlane = FarClip;
-        _ship = DogShip.Create(transform, Width, BattleColors.PlayerStructure, Vector3.back, navigator: false).transform;
+        view.layerCullDistances = new float[32];   // the camera flies up to the island: none of its small things may come on as it nears
+        var ship = DogShip.Create(transform, Width, BattleColors.PlayerStructure, Vector3.back, navigator: false);
+        ship.SeatOfficers(null);   // who sits there is chosen here
+        _ship = ship.transform;
         _navigator = Pivot(_ship, DogShip.LookOut);
         _navigator.localScale = Vector3.one / Width;
         var navigator = BlockFigure.Create(f => NavigatorDog.Build(f, holding: false), _navigator, ModelScales.Of(TroopFigure.AnnouncerDog), "NavigatorDogFree");
         navigator.Posing += PoseNavigator;   // after her scarf's own
-        BuildFort(island);
-        BuildSea();
+        BuildSea(BuildFort(island));
         BuildShot();
         BuildAdmirals(admirals);
         LateUpdate();
     }
 
+    // Everything that comes in later, drawn once: its shaders and shapes would else be made ready in the middle of a
+    // camera's flight, and halt it. Under something that hides the picture.
+    public async UniTask WarmUp(CancellationToken token)
+    {
+        var away = new List<GameObject>();
+        void Wake(GameObject part)
+        {
+            if (part.activeSelf) return;
+            part.SetActive(true);
+            away.Add(part);
+        }
+        Wake(_isle.gameObject);
+        Wake(_company.gameObject);
+        foreach (var a in _admirals) Wake(a.Body.gameObject);
+        foreach (var puff in _puffs) Wake(puff.gameObject);
+        Wake(_ball.gameObject);
+        Spray(.3f);
+        Wake(_sprayPiece);
+        _warming = true;   // nothing moves, nor is put away again
+        LightFar(true);
+        const float All = 300f;
+        _view.cullingMatrix = Matrix4x4.Ortho(-All, All, -All, All, -All, All) * _view.worldToCameraMatrix;
+        try
+        {
+            for (int i = 0; i < 2; i++) await UniTask.Yield(PlayerLoopTiming.Update, token);   // a picture in between
+        }
+        finally
+        {
+            _warming = false;
+            if (_view != null) _view.ResetCullingMatrix();
+            foreach (var part in away)
+                if (part != null) part.SetActive(false);
+        }
+    }
+
+    // The sun's shadows fall a little way off only; with the island in sight, along the whole way to it, so that none come
+    // on while the camera flies over. Back to the ship is a straight cut, where the change is not seen.
+    const float FarShadows = 130f;
+    UniversalRenderPipelineAsset _pipeline;
+    float _nearShadows;
+
+    void LightFar(bool far)
+    {
+        if (_pipeline == null)
+        {
+            _pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            if (_pipeline == null) return;
+            _nearShadows = _pipeline.shadowDistance;
+        }
+        float reach = far ? Mathf.Max(FarShadows, _nearShadows) : _nearShadows;
+        if (_pipeline.shadowDistance != reach) _pipeline.shadowDistance = reach;
+    }
+
     void LateUpdate()
     {
-        if (_ship == null) return;
+        if (_ship == null || _warming) return;
         float dt = Mathf.Min(.05f, Time.unscaledDeltaTime);
         _clock += dt;
         _shake *= Mathf.Exp(-dt * 3.2f);
@@ -89,7 +147,8 @@ public sealed partial class OceanStage : MonoBehaviour
         MoveShot();
         MoveCamera();
         MoveClouds();
-        ShowSea();
+        ShowSea(dt);
+        LightFar(_isle.gameObject.activeSelf && (_goal == Sail || _goal == Lookout || _goal == Cannon));
     }
 
     // A rocking that dies away. A knock changes its speed, never its place, so it cannot jump.
@@ -117,6 +176,7 @@ public sealed partial class OceanStage : MonoBehaviour
         foreach (var o in _passing) o.Gone = true;
         _fired = -9f;
         _struck = true;
+        _near = 0f;
     }
 
     // ---------- time ----------
@@ -144,6 +204,7 @@ public sealed partial class OceanStage : MonoBehaviour
     {
         float away = Sail.Eye.magnitude, rise = Mathf.Asin(Sail.Eye.y / away) * Mathf.Rad2Deg;
         _descending = true;
+        _near = float.MaxValue;
         try
         {
             await During(DescentTime, k =>
@@ -162,6 +223,7 @@ public sealed partial class OceanStage : MonoBehaviour
             _descending = false;
         }
         Look(Sail, 0f, null);
+        _near = _clock;
     }
 
     // Takes the camera to a shot (0 seconds: a straight cut); done once it has come to rest. Passing by a point, it
