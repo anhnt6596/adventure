@@ -16,7 +16,8 @@ public class ChestPopup : BasePopup
     protected override bool CloseWhenClickBackground => false;
     public override bool CloseOnEscape => false;
 
-    const float OpenTime = 0.5f;
+    readonly Reveal.SparkBurst _sparks = new Reveal.SparkBurst();
+    bool _launched;
     const float CardGap = 0.09f;   // seconds between one card landing and the next
     const int FewCards = 5;        // up to so many stand in one big row, more of them smaller
 
@@ -29,6 +30,7 @@ public class ChestPopup : BasePopup
     CardCollection _cards;
     CardBattleConfig _config;
     VisualElement _ribbon;
+    string _chestTheme;
     ChestPicture _chest;
     float _clock, _opened;   // _opened: when it was tapped, -1 while it is shut
     IVisualElementScheduledItem _tick;
@@ -42,6 +44,7 @@ public class ChestPopup : BasePopup
         glow.style.backgroundImage = Kit.Glow;
         _dimmer.Insert(1, Reveal.Rays());
         _dimmer.Insert(2, Reveal.Weather(false));
+        _dimmer.Insert(3, _sparks);
         _ok = root.Q<Button>("ok-button");
         Kit.Dress(_ok, Kit.Role.Green, Kit.Size.HalfAction);
         _ok.clicked += Ok;
@@ -54,11 +57,16 @@ public class ChestPopup : BasePopup
                      bool fromStore = false)
     {
         _fromStore = fromStore;
+        if (_chestTheme != null) _dimmer.RemoveFromClassList(_chestTheme);
+        _chestTheme = "chest-scene--" + chest.id;
+        _dimmer.AddToClassList(_chestTheme);
         _nextReward = 0;
         _drops = drops;
         _cards = cards;
         _config = config;
         _opened = -1f;
+        _launched = false;
+        _sparks.Stop();
         _ribbon?.RemoveFromHierarchy();
         _ribbon = Reveal.Ribbon(PrizeText.ChestName(chest));
         _dimmer.Insert(3, _ribbon);
@@ -74,6 +82,7 @@ public class ChestPopup : BasePopup
 
     public override void OnHide()
     {
+        _sparks.Stop();
         _dimmer.Q("card-reveal")?.RemoveFromHierarchy();
         _tick?.Pause();
         base.OnHide();
@@ -83,9 +92,13 @@ public class ChestPopup : BasePopup
     {
         _clock += Mathf.Min(t.deltaTime / 1000f, .05f);
         if (_opened < 0f) { _chest.Wait(_clock); return; }
-        float k = Mathf.Clamp01((_clock - _opened) / OpenTime);
-        _chest.Open(k);
-        if (k < 1f) return;
+        bool finished = _chest.Open(_clock - _opened, out bool launched);
+        if (launched && !_launched)
+        {
+            _launched = true;
+            _sparks.Play(_chest.Sparks, _chest.SparkColor, _chest.layout.width * .62f);
+        }
+        if (!finished) return;
         _tick.Pause();
         ShowAll();
     }

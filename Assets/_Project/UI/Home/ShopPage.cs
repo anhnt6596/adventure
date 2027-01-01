@@ -26,7 +26,7 @@ public sealed class ShopPage : FullPage
     protected override string Title => L.Text("lobby.chests");
     protected override void Make() => Page.Add(Kit.CornerBack(Close));
 
-    // The chests: each with what is in it, opened free when it can be, else for its price.
+    // The chests: each its name and picture, never what comes out of it, opened free when it can be, else for its price.
     // Each shows once its Shop After Level levels have been won.
     readonly List<(ChestDef chest, Label timer, Button free, Button pay)> _offers = new List<(ChestDef, Label, Button, Button)>();
 
@@ -39,7 +39,6 @@ public sealed class ShopPage : FullPage
             if (!Cards.ChestSold(chest)) continue;
             var c = chest;
             var offer = Offer(PrizeText.ChestName(chest), chest);
-            Line(offer, "offer__inside", L.Text(chest.itemTier > 0 ? "shop.items" : "shop.shards", chest.cards));
             var timer = Line(offer, "offer__timer", "");
             var free = Kit.Button(L.Text("shop.free"), Kit.Role.Green, Kit.Size.Large, () => OpenChest(c));
             Kit.Invite(free);
@@ -47,7 +46,7 @@ public sealed class ShopPage : FullPage
             bool coins = chest.coinPrice > 0;
             var pay = Kit.Button("", coins ? Kit.Role.Green : Kit.Role.Blue, Kit.Size.Large,
                 () => { if (Cards.CanOpenChest(c)) OpenChest(c); else if (coins) _coins(); else _gems(); });
-            Kit.Price(pay, L.Text("shop.open"), coins ? "icon--coin" : "icon--gem", Cards.ChestPrice(chest), false);
+            Kit.Price(pay, null, coins ? "icon--coin" : "icon--gem", Cards.ChestPrice(chest), false);
             offer.Add(pay);
             _offers.Add((chest, timer, free, pay));
         }
@@ -94,14 +93,13 @@ public sealed class ShopPage : FullPage
             var wait = Cards.ChestWait(chest);
             bool ready = Cards.ChestReady(chest);
             int left = Cards.ChestBuysLeft(chest);
-            timer.text = ready || chest.freeEveryHours <= 0f ? "" : L.Text("shop.wait", $"{(int)wait.TotalHours}:{wait.Minutes:00}:{wait.Seconds:00}");
+            // Over the button: when it is free again, and how often it can still be bought today.
+            string again = chest.freeEveryHours > 0f ? L.Text("shop.wait", $"{(int)wait.TotalHours}:{wait.Minutes:00}:{wait.Seconds:00}") : null;
+            string turns = chest.perDay > 0 ? Kit.Turns(L.Text("shop.left"), left, Cards.ChestBuysDaily(chest)) : null;
+            timer.text = ready ? "" : again != null && turns != null ? $"{again} · {turns}" : again ?? turns ?? "";
             free.style.display = ready ? DisplayStyle.Flex : DisplayStyle.None;
             pay.style.display = ready ? DisplayStyle.None : DisplayStyle.Flex;
             pay.SetEnabled(left > 0);
-            pay.EnableInClassList("offer__wait", left <= 0);
-            pay.Q<Label>(className: "btn__label").text = chest.perDay > 0
-                ? Kit.Turns(L.Text("shop.open"), left, Cards.ChestBuysDaily(chest)) : L.Text("shop.open");
-            pay.Q(className: "btn__price").style.display = left > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             var amount = pay.Q<Label>(className: "btn__amount");
             amount.text = Cards.ChestPrice(chest).ToString();
             amount.EnableInClassList("btn__amount--short", !Cards.CanPayChest(chest));

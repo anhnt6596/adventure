@@ -65,14 +65,12 @@ public sealed class ItemAbout : VisualElement
         }
 
         bool made = item.recipe != null && item.recipe.Length > 0;
-        var levels = _config.LevelsDropping(item.id);
-        var open = levels.Where(_cards.LevelOpen).ToList();
+        var open = _config.LevelsDropping(item.id).Where(_cards.LevelOpen).ToList();   // one not open yet is never told of
         if (open.Count > 0)
         {
             Line(this, "item-about__label", L.Text("cards.dropHere"));
             foreach (int level in Enumerable.Reverse(open).Take(made ? 1 : Places)) Place(level, item.id);
         }
-        else if (levels.Count > 0) Line(this, "body-text", L.Text("cards.dropLater", _config.LevelCode(levels[0])));
         else if (!made) Line(this, "body-text", L.Text("cards.noDrop"));
         if (made) Recipe(item);
     }

@@ -215,7 +215,7 @@ public class CardPopup : BasePopup, IUnderHeader
         _page.AddToClassList(CardFace.GradeClass(_card, step));
         _grade.text = _card.ColorCode(step);
 
-        _levelTab.text = L.Text(owned && _card.HasLevels ? "cards.level" : "cards.about");
+        _levelTab.text = L.Text(_card.HasLevels ? "cards.level" : "cards.about");
         _gearTab.text = L.Text("cards.gear");
         _levelRow.Q<Label>(className: "detail__level-key").text = _levelTab.text;
         ShowTitle();
@@ -226,9 +226,9 @@ public class CardPopup : BasePopup, IUnderHeader
         bool gear = owned && _card.HasGear;
         if (gear) ShowGear();
         _gearNotice.style.display = gear && _cards.CanPromote(_card) ? DisplayStyle.Flex : DisplayStyle.None;
-        // A tab only for what the card has; one not owned yet has no gear.
+        // A tab only for what the card has; one not owned yet has a single page, and no tabs.
         _gearTab.style.display = gear ? DisplayStyle.Flex : DisplayStyle.None;
-        _levelTab.parent.style.display = _card.HasLevels || _card.HasGear ? DisplayStyle.Flex : DisplayStyle.None;
+        _levelTab.parent.style.display = owned && (_card.HasLevels || _card.HasGear) ? DisplayStyle.Flex : DisplayStyle.None;
         ShowTab(_gearShown && gear);
 
         // Made, the item is for putting on.

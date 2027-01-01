@@ -89,14 +89,13 @@ sealed class ItemSources : VisualElement
         return label;
     }
 
-    // none: what to say when no level gives it, null for nothing.
+    // none: what to say when no level open now gives it, null for nothing. One not open yet is never told of.
     void Levels(VisualElement panel, List<int> all, string none)
     {
         var open = all.Where(_cards.LevelOpen).ToList();
         if (open.Count == 0)
         {
-            if (all.Count > 0) Text(panel, L.Text("cards.dropLater", _config.LevelCode(all[0]))).AddToClassList("body-text");
-            else if (none != null) Text(panel, L.Text(none)).AddToClassList("body-text");
+            if (none != null) Text(panel, L.Text(none)).AddToClassList("body-text");
             return;
         }
         Text(panel, L.Text("cards.dropHere")).AddToClassList("body-text");

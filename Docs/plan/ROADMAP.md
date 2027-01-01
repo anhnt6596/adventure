@@ -6,6 +6,8 @@ Việc sắp làm và câu hỏi còn mở. Xong việc nào thì **xóa** khỏ
 
 0. **Lối đánh dàn trận** ([BATTLE.md](../design/BATTLE.md#dàn-trận)). Còn lại:
    - **Tối 01/01/2027: xếp lại quân.**
+   - **03/01/2027: chỉnh các ô tài nguyên (năng lượng, vàng, kim cương) ở header**, đang bé quá.
+   - **03/01/2027: nghiên cứu bố cục sảnh**: đưa cụm thông tin người chơi từ góc dưới trái lên góc trên trái, chỗ bên dưới làm bộ điều khiển làng.
    - **03/01/2027: bỏ sao của màn, đổi sang trận Perfect** ([PROGRESSION.md](../design/PROGRESSION.md)). Code đang chạy tạm 3 sao theo số quân gục, phần đếm quân gục dùng lại được. Phải sửa:
      - Màn thắng: bỏ 3 ngôi sao, trận Perfect thì đóng dấu HOÀN HẢO.
      - Bản đồ, bánh lái và popup trận: màn đã Perfect có huy hiệu nhỏ; chapter đếm số màn Perfect (ví dụ 5/9) thay cho số sao.

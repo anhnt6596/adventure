@@ -1,4 +1,5 @@
-﻿import {writeFileSync,mkdirSync,mkdtempSync} from 'node:fs'
+﻿import {writeFileSync,existsSync,readFileSync,mkdtempSync} from 'node:fs'
+import {randomUUID} from 'node:crypto'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {execFileSync} from 'node:child_process'
@@ -65,6 +66,10 @@ for(const [name,s] of Object.entries(${JSON.stringify(files)})){
 }
 document.body.textContent=JSON.stringify(out)})()</script>`)
 const dom=execFileSync(process.env.CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless=new','--user-data-dir='+join(tmp,'profile'),'--virtual-time-budget=5000','--dump-dom',pathToFileURL(page).href],{encoding:'utf8',timeout:30000,maxBuffer:1<<24})
-const dir=fileURLToPath(new URL('../../Docs/ui-mockups/chests/',import.meta.url))
-mkdirSync(dir,{recursive:true})
-for(const [key,data] of Object.entries(JSON.parse(dom.match(/<body>(.*)<\/body>/)[1])))writeFileSync(join(dir,key+'.png'),Buffer.from(data.split(',')[1],'base64'))
+const dir=fileURLToPath(new URL('../../Assets/_Project/UI/Icons/',import.meta.url))
+
+for(const [key,data] of Object.entries(JSON.parse(dom.match(/<body>(.*)<\/body>/)[1]))){
+ const file=join(dir,'chest-'+key+'.png')
+ writeFileSync(file,Buffer.from(data.split(',')[1],'base64'))
+ if(!existsSync(file+'.meta'))writeFileSync(file+'.meta',readFileSync(join(dir,'guide-arrow.png.meta'),'utf8').replace(/guid: \w+/,'guid: '+randomUUID().replaceAll('-','')))
+}

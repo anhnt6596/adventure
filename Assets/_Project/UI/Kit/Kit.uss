@@ -387,6 +387,12 @@
     -unity-text-outline-color: rgb(27, 27, 42);
 }
 
+/* nothing but the price: in the middle, no box, as big as a label */
+.btn--price-only { padding: 2px 24px 4px 24px; justify-content: center; }
+.btn--price-only .btn__price { margin-left: 0; padding: 0; background-color: rgba(0, 0, 0, 0); }
+.btn--price-only .btn__icon { width: 56px; height: 56px; }
+.btn--price-only .btn__amount { font-size: var(--text-large); }
+
 .btn--grey .btn__price {
     opacity: 0.7;
 }
@@ -722,12 +728,12 @@
 /* A chest in two parts, the lid over the body (ChestPicture). */
 .chest-picture { width: 300px; height: 300px; }
 .chest-picture__part { position: absolute; left: 0; top: 0; width: 100%; height: 100%; -unity-background-scale-mode: scale-to-fit; }
-.chest-picture__base { background-image: url("../Icons/chest-base.svg"); }
-.chest-picture__lid { background-image: url("../Icons/chest-lid.svg"); }
-.chest-picture--premium .chest-picture__base { background-image: url("../Icons/chest-premium-base.svg"); }
-.chest-picture--premium .chest-picture__lid { background-image: url("../Icons/chest-premium-lid.svg"); }
-.chest-picture--gear .chest-picture__base { background-image: url("../Icons/chest-gear-base.svg"); }
-.chest-picture--gear .chest-picture__lid { background-image: url("../Icons/chest-gear-lid.svg"); }
+.chest-picture__base { background-image: url("../Icons/chest-basic-base.png"); }
+.chest-picture__lid { background-image: url("../Icons/chest-basic-lid.png"); }
+.chest-picture--premium .chest-picture__base { background-image: url("../Icons/chest-premium-base.png"); }
+.chest-picture--premium .chest-picture__lid { background-image: url("../Icons/chest-premium-lid.png"); }
+.chest-picture--gear .chest-picture__base { background-image: url("../Icons/chest-gear-base.png"); }
+.chest-picture--gear .chest-picture__lid { background-image: url("../Icons/chest-gear-lid.png"); }
 .chest-picture--great .chest-picture__part { -unity-background-image-tint-color: #ffe375; }
 
 .kit-frame, .card__frame {

@@ -59,6 +59,49 @@ public static class Reveal
         return weather;
     }
 
+    // Reuse the same sparks across consecutive rewards, behind the tiles.
+    public sealed class SparkBurst : VisualElement
+    {
+        IVisualElementScheduledItem _motion;
+
+        public SparkBurst()
+        {
+            pickingMode = PickingMode.Ignore;
+            style.position = Position.Absolute;
+            style.left = style.top = Length.Percent(50);
+        }
+
+        public void Stop()
+        {
+            _motion?.Pause();
+            style.opacity = 0;
+        }
+
+        public void Play(int count, Color color, float radius)
+        {
+            Stop();
+            while (childCount < count) Add(Part("weather__spark"));
+            for (int i = 0; i < childCount; i++)
+            {
+                var bit = this[i];
+                bit.style.display = i < count ? DisplayStyle.Flex : DisplayStyle.None;
+                bit.style.width = bit.style.height = 16f + i % 4 * 6f;
+                bit.style.unityBackgroundImageTintColor = i % 2 == 0 ? Color.white : color;
+            }
+            _motion = Kit.Play(this, .76f, t =>
+            {
+                style.opacity = 1f - t * t;
+                float distance = radius * t * (2f - t);
+                for (int i = 0; i < count; i++)
+                {
+                    float angle = i * 2.4f;
+                    float r = distance * (.75f + .12f * (i % 4));
+                    this[i].style.translate = new Translate(Mathf.Cos(angle) * r, Mathf.Sin(angle) * r + 80f * t * t);
+                }
+            });
+        }
+    }
+
     // Nothing up to a little too big and back to size, as x runs from 0 to 1.
     public static Scale Pop(float x)
     {

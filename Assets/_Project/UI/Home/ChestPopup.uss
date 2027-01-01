@@ -10,6 +10,10 @@
     -unity-background-image-tint-color: #ffb648;
 }
 .chest-scene .rays { top: 54%; }
+.chest-scene--premium .chest-scene__glow { -unity-background-image-tint-color: #985bff; }
+.chest-scene--premium .rays { -unity-background-image-tint-color: rgba(140, 212, 255, 0.34); }
+.chest-scene--gear .chest-scene__glow { -unity-background-image-tint-color: #28dba7; }
+.chest-scene--gear .rays { -unity-background-image-tint-color: rgba(176, 255, 222, 0.26); }
 .chest-scene .ribbon { top: 5%; }
 .chest-scene .ribbon__title { font-size: 62px; }
 .chest-scene__stage {

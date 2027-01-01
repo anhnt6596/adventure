@@ -140,13 +140,18 @@ public static class Kit
     }
 
     // The label, then the darker price box with the currency icon and the amount, red when the player is short.
+    // With no label (null) the price is all it says, in the middle and with no box.
     public static void Price(Button b, string label, string iconClass, int amount, bool shortOf)
     {
         b.text = "";
         b.AddToClassList("btn--price");
-        var text = new Label(label) { pickingMode = PickingMode.Ignore };
-        text.AddToClassList("btn__label");
-        b.Add(text);
+        b.EnableInClassList("btn--price-only", label == null);
+        if (label != null)
+        {
+            var text = new Label(label) { pickingMode = PickingMode.Ignore };
+            text.AddToClassList("btn__label");
+            b.Add(text);
+        }
         var box = new VisualElement { pickingMode = PickingMode.Ignore };
         box.AddToClassList("btn__price");
         var icon = new VisualElement { pickingMode = PickingMode.Ignore };

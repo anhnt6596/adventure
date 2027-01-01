@@ -44,7 +44,7 @@ footer{margin-top:24px;font:14px system-ui;color:#c1cbe7}
 <main>
 <small>✦　 ĐẢO CHÓ　 ✦</small>
 <h1>Kho báu trên đảo</h1>
-<nav><button aria-pressed="true">Art mới</button><button aria-pressed="false">Art trong game</button></nav>
+<nav><button aria-pressed="true">Art mới</button><button aria-pressed="false">Art cũ</button></nav>
 <section></section>
 <button id="all">Mở cả ba</button>
 <footer>Chạm vào từng rương để mở hoặc xem lại · Phần thưởng minh họa</footer>
@@ -64,7 +64,7 @@ function show(current){
  old=current
  tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===+current)))
  boxes.innerHTML=kinds.map(([key,name,color,n])=>{
- const src=part=>old?ui+'Icons/chest-'+(key==='basic'?'':key+'-')+part+'.svg':'chests/'+key+'-'+part+'.png'
+ const src=part=>old?ui+'Icons/chest-'+(key==='basic'?'':key+'-')+part+'.svg':ui+'Icons/chest-'+key+'-'+part+'.png'
  return `<button class="box" style="--light:${color}" aria-label="Mở ${name}"><span class="stage"><span class="fx"></span><span class="art"><img class="base" src="${src('base')}" alt=""><img class="lid" src="${src('lid')}" alt=""></span><span class="prizes"></span></span><h2>${name}</h2><span class="sub">${n} lượt nhận ${key==='gear'?'đồ':'thẻ'}</span></button>`
  }).join('')
  Array.from(boxes.children).forEach((b,i)=>b.onclick=()=>openChest(b,i))

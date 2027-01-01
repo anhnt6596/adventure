@@ -3145,7 +3145,7 @@ MonoBehaviour:
     priceStep: 250
     perDay: 10
     itemTier: 1
-    cards: 2
+    cards: 3
     starChances: []
     commonPool: 0
     include: []

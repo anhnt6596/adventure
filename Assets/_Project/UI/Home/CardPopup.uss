@@ -223,6 +223,8 @@
     border-radius: 20px 20px 0 0;
     border-color: #643822;
     font-size: var(--text-large);
+    white-space: nowrap;
+    -unity-text-auto-size: best-fit 26px 42px;   /* a long word shrinks, never a second line */
     -unity-text-align: middle-center;
     color: rgb(90, 58, 18);
 }

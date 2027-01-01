@@ -32,7 +32,7 @@ Hai trục riêng, không dính nhau.
   20% thẻ 3★. Riêng rương mua theo hướng dẫn đầu game tặng hẳn một thẻ 2★ ([FTUE.md](FTUE.md)).
 - Rương chỉ ra thẻ đã tới cấp người chơi. Bốn cấp đầu chỉ có mấy con cơ bản, có từ đầu: Cún Phang Xương, Cún Liệng Xương, Cún Ăn Vặt và Cún Nện Đất, thêm hai con 2★ là Cún Đầu Bếp và Bác Sĩ Cục. Từ cấp 5, mỗi cấp ra thêm một con 1★ mới: cấp 5 là Cún Bắn Nỏ, cấp 6 là Cún Giật Cần để câu cá; các thẻ 2★ và 3★ còn lại cũng mở dần theo cấp. Rương quay ra mức sao chưa có thẻ nào mở thì cho thẻ của mức sao ngay dưới.
 - **Đổi kim cương lấy vàng**: có 3 mốc, mốc càng to càng lời. Bảng đổi mở khi bấm vào chợ trên đảo, hoặc khi bấm mua thứ gì bằng vàng mà thiếu vàng. Thiếu kim cương thì sang bảng kim cương miễn phí.
-- **Rương đồ**: mua bằng vàng, mỗi ngày tối đa 10 lần, rẻ hơn rương thường, mỗi lần ra **2 món đồ** cấp thấp nhất (loại dùng để lên màu Xanh lá), món nào cũng ngang tỉ lệ.
+- **Rương đồ**: mua bằng vàng, mỗi ngày tối đa 10 lần, rẻ hơn rương thường, mỗi lần ra **3 món đồ** cấp thấp nhất (loại dùng để lên màu Xanh lá), món nào cũng ngang tỉ lệ.
 - Rương mua bằng vàng, trong ngày mua càng nhiều càng đắt: mỗi rương đã mua làm rương sau cùng loại đắt thêm một mức cố định, sang ngày mới về giá đầu. Rương mua bằng kim cương giữ một giá.
 - Shop rương không ghi tỉ lệ ra thẻ.
 - **Bà Mặc Cả**: thẻ hậu phương 2★, rương ra từ cấp người chơi 6, không ra trận, không có cấp và không có đồ, chỉ lên sao. Có thẻ là có tác dụng, không cần lắp:

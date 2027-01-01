@@ -400,7 +400,6 @@ cards.readyOne,{0} item ready to equip,Có {0} món sẵn sàng lắp
 cards.readyMany,{0} items ready to equip,Có {0} món sẵn sàng lắp
 cards.missing,Find {0} more to promote,Tìm thêm {0} món để thăng bậc
 cards.dropHere,Found on stages,Kiếm được ở màn
-cards.dropLater,Found from stage {0} on. Keep going!,Tới màn {0} mới có. Đánh tiếp nhé!
 cards.recipe,Materials needed,Nguyên liệu cần có
 cards.craft,Craft,Ghép
 bag.title,Bag,Túi đồ
@@ -444,9 +443,8 @@ wheel.title,Lucky Wheel,Vòng quay may mắn
 wheel.spin,SPIN,QUAY
 wheel.free,free,miễn phí
 wheel.great,Great Chest,Rương lớn
-shop.shards,{0} card shards,{0} mảnh thẻ
-shop.items,{0} items,{0} món đồ
 shop.free,Free,Miễn phí
+shop.left,Left,Còn
 shop.open,Open,Mở
 shop.wait,Free in {0},Miễn phí sau {0}
 hud.paused,Settings,Cài đặt

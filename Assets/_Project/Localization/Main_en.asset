@@ -1835,7 +1835,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 494823753682944
-    m_Localized: '{0}/{1} left today'
+    m_Localized: Left
     m_Metadata:
       m_Items: []
   - m_Id: 718450186420224

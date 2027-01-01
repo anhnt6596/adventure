@@ -199,9 +199,12 @@ Four sizes for the whole UI, by what the thing is:
 
 ## Daily turns
 
-Anything limited to so many times a day (chests, ads) says it on its own button, in as few words as it can: the action
-and the turns left, "Mở 10/10". No line of text beside it. With none left the time to the reset shows instead, "Làm mới sau
+Anything limited to so many times a day (ads) says it on its own button, in as few words as it can: the action
+and the turns left, "Xem 3/3". No line of text beside it. With none left the time to the reset shows instead, "Làm mới sau
 05:12:33". Where marks already count the turns (free gems), the button is the action alone.
+
+A chest in the shop is the other way round: its button is the price alone, and the turns left stand over it, "Còn 10/10". With none left
+the time to the reset stands there, and the button is grey. The shop never says what comes out of a chest.
 
 ## Energy refill
 
@@ -559,7 +562,7 @@ Mockup: `ui-mockups/card-detail.html`. Decided. Opened by tapping a card.
     shows its 2D art (the picture inside the card, not the whole card) in the same spot; nothing else changes.
   - The 170 × 28 shard bar uses the shared 40 × 40 paw card icon over its square left edge. Only the right end is rounded.
   - A green + to the right of the bar opens the stages that give this card's shards, shown as FIND shows an item's: a tap
-    on one, then Go, leads to it. With no such stage open it shows a chest and a button to
+    on one, then Go, leads to it. Here and for an item, a stage not open yet is never told of. With no such stage open it shows a chest and a button to
     the chest shop. No + at the top star.
   - **Color grade** (B1, G...): a big slim code (Quicksand) in white, half transparent, low in the bottom-right of
     the model side, behind everything; the model, bars and panel overlap it.
@@ -573,7 +576,7 @@ Mockup: `ui-mockups/card-detail.html`. Decided. Opened by tapping a card.
     numbers (power is what its blows and its skill go by; items and team perks say power too), attack speed as a bare number with no unit, and range as a number, in squares of the board; then armor and magic resist, at 0 too, and for one with a skill
     the extra mana it gains, in percent with no plus. They stand in one frame, two to a line, each its icon at the left and its number at the right with no name: a tap on one raises a small bubble that says it in full, name, number and unit ("Range in squares: 1", "Mana gained +3%"), and under it, for attack speed how long one blow takes ("One blow every 1.6 seconds"), for armor and magic resist how much of that damage it takes off, in whole percent; its point down on the icon and number, which do not shrink under the finger. An admiral has his skills there instead, each a title
     and a few words with no numbers of damage or time ("Commander skill: summons 2 hounds"); what a color has unlocked
-    (blue: 3 hounds) has its line too. Only what the card has now is shown, never what a later color or star will bring; a card not unlocked yet shows no stats and has no gear tab. Under a troop's stats, its skill and its passives, each in a few words, titled by the color it opened at and what it is ("Green - Skill", "Blue - Passive"), a skill's with the mana icon and "start/full" mana at the right end of that line (10/50), the earliest first; a skill's damage is told as the real number it comes to with the card's power now, so it grows with it; what a skill gains at a later color is a line of its own. A card that is no troop has what it does under the stats.
+    (blue: 3 hounds) has its line too. Only what the card has now is shown, never what a later color or star will bring; a card not unlocked yet shows no stats and has no tabs. Under a troop's stats, its skill and its passives, each in a few words, titled by the color it opened at and what it is ("Green - Skill", "Blue - Passive"), a skill's with the mana icon and "start/full" mana at the right end of that line (10/50), the earliest first; a skill's damage is told as the real number it comes to with the card's power now, so it grows with it; what a skill gains at a later color is a line of its own. A card that is no troop has what it does under the stats.
     No next level, no "+gain" numbers: on LEVEL UP the level and each number that grew run up from the old to the new, green and jumping, then settle. This part scrolls when too long; the LEVEL UP button (Dog Coin price) stays
     at the bottom, not full width, the only button there; on an admiral's page the button to choose him stands beside it.
   - **At the player's level**: the button turns grey but stays tappable; a tap shows a bubble "Card level can't
