@@ -4,7 +4,7 @@
      plank folded, and writes every part of her into #out as JSON, for Blender to make the same ship. Places are in hold
      widths of the game's ship (5 squares), Unity's axes, the middle of her deck at the origin, bow toward -z. A part has its
      pivot (at) under its parent; its corners (p), their places in her picture (uv), and for each triangle (ix) whether it
-     takes shadows (takes). A sail is only its flat sheet: the code bends and rolls it. -->
+     takes shadows (takes); casts: whether the part casts one. A sail is only its flat sheet: the code bends and rolls it. -->
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }</script>
 <script src="../../Docs/ui-mockups/ship-tile.js"></script>
 <script src="../../Docs/ui-mockups/ship-tidy.js"></script>
@@ -21,7 +21,7 @@ boat.root.traverse(o => {
   if (o === boat.root) return;
   if (!o.isMesh) { if (!o.name.startsWith('Troop')) spots.push({ name: o.name, at: placed(o) }); return; }
   if (o.name.startsWith('Chain')) return;   // laid by the code, as long as it has to be
-  const part = { name: o.name, parent: o.parent === boat.root ? null : o.parent.name, at: placed(o), p: [], uv: [], ix: [], takes: [] };
+  const part = { name: o.name, parent: o.parent === boat.root ? null : o.parent.name, at: placed(o), p: [], uv: [], ix: [], takes: [], casts: o.castShadow };
   if (o.name.startsWith('Mast') && !o.name.includes('_')) part.at[1] = 0;
   let g = o.geometry;
   if (o.name.includes('_Sail')) {

@@ -8,7 +8,7 @@ using UnityEngine.UIElements;
 // once. A drag that starts on a building only turns the island.
 public sealed partial class DogIsland
 {
-    // In the order dog_island_dump.js writes them.
+    // In the order dog_island_dump.js writes them (spot).
     public enum Building { Castle, Wheel, Chests, Ship, Balloon, Lighthouse, Fishing, Market, Lookout }
 
     const float TagTail = 12f;    // how far a label's tail (.island-tail) reaches below it
@@ -28,7 +28,8 @@ public sealed partial class DogIsland
     public event Action<Building> Tapped;
     readonly List<Spot> _spots = new();
     // The still land and houses, which hide a building behind them from a tap.
-    readonly List<(Transform node, Vector3[] points, int[] indices)> _solid = new();
+    readonly List<(Transform node, Mesh mesh)> _solid = new();
+    List<(Transform node, Vector3[] points, int[] indices)> _walls;   // their shapes, taken out at the first tap
     MaterialPropertyBlock _flash;
     Spot _press;
     Vector2 _pressAt;
@@ -71,7 +72,8 @@ public sealed partial class DogIsland
 
     bool Hidden(Ray ray, float far)
     {
-        foreach (var (node, points, indices) in _solid)
+        _walls ??= _solid.ConvertAll(s => (s.node, s.mesh.vertices, s.mesh.triangles));
+        foreach (var (node, points, indices) in _walls)
         {
             var from = node.InverseTransformPoint(ray.origin);
             var along = node.InverseTransformVector(ray.direction);

@@ -49,6 +49,7 @@ class Obj:
         self.bm = bmesh.new()
         self.col = self.bm.loops.layers.float_color.new("Col")
         self.uv = self.bm.loops.layers.uv.new("UV")
+        self.casts, self.joined, self.crowd = True, False, False   # crowd: many of it are drawn as one (ModelCrowd)
         self.slots = [fig.base]   # its material slots, each named for the Look material it imports as (ModelImport)
 
     def slot(self, name):
@@ -84,10 +85,12 @@ class Figure:
         # import on the way out, see turn_for_unity).
         return Vector((-v[0], -v[2], v[1])) * self.scale
 
-    def mover(self, parent, name, at):
-        """A moving part: an object of its own at at (in parent), its parts built about its pivot."""
+    def mover(self, parent, name, at, casts=True, joined=False):
+        """A moving part: an object of its own at at (in parent), its parts built about its pivot. casts: a shadow.
+        joined: drawn as one with the model's other joined parts, each still turned and moved by its own name."""
         world = (parent.m @ T(at)).to_translation()
         o = Obj(self, name, world, parent.obj)
+        o.casts, o.joined = casts, joined
         self.objects.append(o)
         return Frame(T(world), o)
 
@@ -296,6 +299,10 @@ def finish(fig, views, preview_dir=PREVIEWS, water=None, glb_js=None, wound=Fals
         ob.parent = root
         ob.matrix_world = world
         ob.name = ob.name + "<" + parent.name
+    # Marks at the end of a part's name there, which ModelImport acts on and takes away: + joined, ~ casts no shadow,
+    # ^ its corners stay apart, as a skinned mesh needs them (ModelCrowd).
+    for o, ob in made.items():
+        ob.name += "+" * o.joined + "~" * (not o.casts) + "^" * o.crowd
     # The root's own mesh (the hull) too, not only what hangs on it.
     turned = [root] + [ob for ob in made.values() if ob.parent == root] + [ob for ob in root.children if ob.type == 'EMPTY']
     turned = list({ob.name: ob for ob in turned}.values())
@@ -320,7 +327,8 @@ def finish(fig, views, preview_dir=PREVIEWS, water=None, glb_js=None, wound=Fals
         world = ob.matrix_world.copy()
         ob.parent = parent
         ob.matrix_world = world
-        ob.name = ob.name.split("<")[0]
+    for ob in made.values():
+        ob.name = ob.name.rstrip("+~^").split("<")[0]
     _preview(fig, made, views, preview_dir, water, glb_js, picture)
     print("FIGURE_DONE", path)
     return path

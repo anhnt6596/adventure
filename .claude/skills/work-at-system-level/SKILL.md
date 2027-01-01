@@ -142,6 +142,9 @@ a patch. Remove the cause:
 | Damage to one target, or to all in an area | `Harm.Deal`, `Harm.Area` |
 | Blocks that move in parts, built in code, as one draw (a fish, a school of them) | `JointedBlocks` |
 | What swims or drifts round an island | `SeaLife` (mockup `sea-life.js`): a new kind is one more `Kind`, its coming set in `Step` |
+| A villager in any scene: his cloth, what he does, what he holds | `Villagers` (model `Village/Villager`): `Add` with a `Role`, `Done`, then `Pose` each frame |
+| A model as scenery, that never flashes, fades or changes colour | `FigureModel.Place` |
+| Many small models that each move, drawn as one | `ModelCrowd` |
 | A mesh of blocks built in code | `BlockMesh`; any other flat-faced mesh calls `FlatMesh.Weld` before upload |
 | Something in the battle no model may hide | the material `Look/Overlay` (`HealthBar`) |
 | A burst, smoke, sparks | `Spray` and the recipes on it (`SpawnSmoke`, `HitSpark`; `Collapse` for a big building coming down), `BossFx`; an admiral's skill shares `SkillFx` |

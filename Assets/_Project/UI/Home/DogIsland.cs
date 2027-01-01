@@ -1,20 +1,20 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.UIElements;
 
-// The same merged batches as island.js. The bake excludes Three's viewer-only Z mirror.
+// The home island (Docs/ui-mockups/island.js): its land is a model, and so is each thing that stands on it, for any scene to use
+// (Models/Village); DogIsland.bytes says which stands where.
 // Layer 28 and a separate camera keep the lobby out of the active battle.
 public sealed partial class DogIsland : MonoBehaviour
 {
     const int Layer = 28;
     Vector4 _area = new(-64,-64,128,128);
-    public int TriangleCount { get; private set; }
+    public int TriangleCount { get; private set; }   // of a Preview
     readonly List<Object> _owned = new();
-    readonly List<Material> _cloth = new();
-    readonly List<Clip> _clips = new();
+    Loop _loop;
     Camera _eye;
     RenderTexture _texture;
     VisualElement _page;
@@ -38,43 +38,40 @@ public sealed partial class DogIsland : MonoBehaviour
     }
 
     static Vector3 Vec(BinaryReader r) => new(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
-    struct Pose
+    static Color32 Rgb(BinaryReader r) => new(r.ReadByte(),r.ReadByte(),r.ReadByte(),255);
+
+    readonly struct Pose
     {
-        public Vector3 position;
-        public Quaternion rotation;
-        public bool visible;
-        public Pose(BinaryReader r, bool active)
+        public readonly Vector3 position;
+        public readonly Quaternion rotation;
+        public Pose(BinaryReader r)
         {
-            visible = active;
             position = Vec(r);
             const float scale = 1f / 32767;
             rotation = new Quaternion(r.ReadInt16()*scale, r.ReadInt16()*scale,
                 r.ReadInt16()*scale, r.ReadInt16()*scale).normalized;
         }
-        public void Apply(Transform target)
-        {
-            target.SetLocalPositionAndRotation(position, rotation);
-            if (target.gameObject.activeSelf != visible) target.gameObject.SetActive(visible);
-        }
+        public void Apply(Transform target) => target.SetLocalPositionAndRotation(position, rotation);
     }
 
-    // The two couriers each have their full round trip. Villagers and boats share
-    // short loops. Only rigid transforms are sampled, never per-frame vertices.
-    sealed class Clip
+    // What floats, flies and turns, over and over.
+    sealed class Loop
     {
         readonly Transform[] targets;
         readonly Pose[] poses;
         readonly float duration;
         readonly int frames;
         int last = -1;
-        public Clip(BinaryReader r, List<Transform> all)
+        // lantern: the lighthouse's, which comes after the things.
+        public Loop(BinaryReader r, List<Transform> things, Transform lantern)
         {
             duration = r.ReadSingle();
             frames = r.ReadUInt16();
-            targets = new Transform[r.ReadUInt16()];
-            for (int i=0; i<targets.Length; i++) targets[i]=all[r.ReadUInt16()];
+            targets = new Transform[r.ReadUInt16()+1];
+            for (int i=0; i<targets.Length-1; i++) targets[i]=things[r.ReadUInt16()];
+            targets[^1] = lantern;
             poses = new Pose[frames*targets.Length];
-            for (int i=0; i<poses.Length; i++) poses[i]=new Pose(r,r.ReadBoolean());
+            for (int i=0; i<poses.Length; i++) poses[i]=new Pose(r);
         }
         public void Play(float time)
         {
@@ -83,51 +80,19 @@ public sealed partial class DogIsland : MonoBehaviour
             last = frame;
             for (int i=0; i<targets.Length; i++) poses[frame*targets.Length+i].Apply(targets[i]);
         }
-        public Transform First => targets[0];
-        public void Forget() => last=-1;   // the next Play sets everything again
     }
-
-    Material MaterialFor(BinaryReader r, int kind, bool receive)
-    {
-        if (kind == 3)
-        {
-            var beam = Own(new Material(AssetService.Get<Material>("Look/Ground")));
-            beam.SetColor("_BaseColor",new Color(1,.82f,.36f,.12f));
-            return beam;
-        }
-        if (kind == 6) return AssetService.Get<Material>("Look/Stream");
-        if (kind == 7)
-        {
-            ref var land = ref _land[receive ? 1 : 0];
-            return land ? land : land=Own(CatIslandMix.NaturalLook(receive,transform.lossyScale.x));
-        }
-        string suffix = receive ? "" : "NoShadows";
-        if (kind != 4) return AssetService.Get<Material>("Look/Figure"+suffix);
-        int index = r.ReadByte();
-        if (index>0) return _cloth[index-1];
-        int w=r.ReadUInt16(), h=r.ReadUInt16();
-        var tex=Own(new Texture2D(w,h,TextureFormat.RGBA32,true){wrapMode=TextureWrapMode.Clamp});
-        tex.SetPixelData(r.ReadBytes(w*h*4),0);   // the full-size picture only; Apply makes the smaller ones
-        tex.Apply(true,true);
-        var cloth=Own(new Material(AssetService.Get<Material>("Look/Cloth"+suffix)));
-        cloth.SetTexture("_BaseMap",tex);
-        _cloth.Add(cloth);
-        return cloth;
-    }
-
-    readonly Material[] _land = new Material[2];   // taking shadows or not
 
     // Where the sun's rays fall on the sea: x, z, how wide, their own rhythm (island.js, SeaBeams).
     static readonly Vector4[] Beams =
         { new(24f,-9f,1.2f,.4f), new(34f,9f,.8f,2.9f), new(-33f,-19f,1.1f,1.7f), new(-8f,-25f,.9f,5.5f), new(8f,24f,1.1f,4.1f) };
     DepthSea _sea;
 
-    // The sea has no mesh in the bake, only its colours and its depths. It lies at this node's level.
+    // The sea has no mesh, only its colours and its depths. It lies at this node's level.
     void Flood(BinaryReader r, Transform node)
     {
         const int Size=256;
         var water=new Color32[3];
-        for (int i=0; i<3; i++) water[i]=new Color32(r.ReadByte(),r.ReadByte(),r.ReadByte(),255);
+        for (int i=0; i<3; i++) water[i]=Rgb(r);
         // In squares, as the land is: broken rock going down as steeply as the shore over it, deeper the further out, and clear enough to look down into (island.js).
         var bed=new DepthSea.Bed { Depths=r.ReadBytes(Size*Size), Size=Size, Area=_area, Water=water,
             Open=5.2f, Relief=2.6f, Sinking=.22f, SinksFrom=32f, Murk=.4f, Blocks=2f };
@@ -136,107 +101,88 @@ public sealed partial class DogIsland : MonoBehaviour
         if (_light) _sea.Sun=_light.SunFrom;
     }
 
-    void ReadMesh(BinaryReader r, Transform node, List<Transform> all, int kind)
+    // Everything here that is there many times over and moves is drawn as one (ModelCrowd).
+    static bool Many(string model) => model is "VillageBoat" or "VillageGull";
+    static readonly Bounds Around = new(new Vector3(0f,8f,0f),new Vector3(110f,60f,110f));   // the island, its boats and its gulls
+
+    // The blocks lack the face they stand on, so both sides of them cast.
+    static void Settle(GameObject model)
     {
-        bool cast=r.ReadBoolean(), receive=r.ReadBoolean();
-        var material=MaterialFor(r,kind,receive);
-        int joints=r.ReadUInt16();
-        var bones=new Transform[joints];
-        var bind=new Matrix4x4[joints];
-        for (int i=0; i<joints; i++)
+        foreach (var piece in model.GetComponentsInChildren<Renderer>(true))
         {
-            bones[i]=Child(node,"Joint");
-            for (int j=0; j<16; j++) bind[i][j]=r.ReadSingle();
-            bones[i].localScale=Vec(r);
-            all.Add(bones[i]);
+            if (piece.shadowCastingMode!=ShadowCastingMode.Off) piece.shadowCastingMode=ShadowCastingMode.TwoSided;
+            piece.lightProbeUsage=LightProbeUsage.Off;
+            piece.reflectionProbeUsage=ReflectionProbeUsage.Off;
         }
-        int count=r.ReadUInt16();
-        var positions=new Vector3[count];
-        var normals=new Vector3[count];
-        var colors=kind==1 || kind==6 || kind==7 ? new Color32[count] : null;
-        var uv=kind==4 ? new Vector2[count] : null;
-        bool repeat=false;
-        var weights=joints>0 ? new BoneWeight[count] : null;
-        for (int i=0; i<count; i++)
-        {
-            positions[i]=Vec(r);
-            normals[i]=Vec(r);
-            if (colors != null) colors[i]=new Color32(r.ReadByte(),r.ReadByte(),r.ReadByte(),255);
-            if (uv != null)
-            {
-                uv[i]=new Vector2(r.ReadSingle(),r.ReadSingle());
-                repeat |= uv[i].x < 0 || uv[i].x > 1 || uv[i].y < 0 || uv[i].y > 1;
-            }
-            if (weights != null) weights[i]=new BoneWeight{boneIndex0=r.ReadUInt16(),weight0=1};
-        }
-        var indices=new int[r.ReadUInt16()*3];
-        for (int i=0; i<indices.Length; i++) indices[i]=r.ReadUInt16();
-        int still=weights!=null ? StillFirst(indices,weights) : 0;
-        var mesh=Own(new Mesh {name=gameObject.name,vertices=positions,normals=normals,triangles=indices});
-        if (colors != null) mesh.colors32=colors;
-        if (uv != null)
-        {
-            mesh.uv=uv;
-            // Courtyard brick UVs repeat across many tiles. Atlases stay clamped.
-            if (repeat) material.GetTexture("_BaseMap").wrapMode=TextureWrapMode.Repeat;
-        }
-        if (_eye && joints==0 && node.parent==all[0] && (kind==1 || kind==4 || kind==6 || kind==7)) _solid.Add((node,positions,indices));
-        Renderer renderer;
-        if (weights != null)
-        {
-            mesh.bindposes=bind;
-            mesh.boneWeights=weights;
-            var skin=node.gameObject.AddComponent<SkinnedMeshRenderer>();
-            skin.quality=SkinQuality.Bone1;
-            skin.rootBone=node;
-            skin.bones=bones;
-            skin.sharedMesh=mesh;
-            var bounds=mesh.bounds;
-            bounds.Expand(4f);
-            skin.localBounds=bounds;
-            _folk.Add((skin,still,indices.Length));
-            renderer=skin;
-        }
-        else
-        {
-            node.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
-            renderer=node.gameObject.AddComponent<MeshRenderer>();
-            FlatMesh.Weld(mesh);
-            mesh.UploadMeshData(true);
-        }
-        renderer.sharedMaterial=material;
-        renderer.shadowCastingMode=cast ? ShadowCastingMode.TwoSided : ShadowCastingMode.Off;
-        renderer.receiveShadows=receive;
-        renderer.lightProbeUsage=LightProbeUsage.Off;
-        renderer.reflectionProbeUsage=ReflectionProbeUsage.Off;
     }
 
-    void ReadScene(TextAsset data)
+    // One thing of the island: a place, and the model that stands on it, if any.
+    Transform Stand(BinaryReader r, List<Transform> things, ModelCrowd afloat)
+    {
+        string name=r.ReadString();
+        int on=r.ReadInt16();
+        var place=Child(on<0 ? transform : things[on],name=="" ? "Place" : name);
+        new Pose(r).Apply(place);
+        place.localScale=Vector3.one*r.ReadSingle();
+        float turn=r.ReadSingle(), size=r.ReadSingle();
+        var parts=new string[r.ReadByte()];
+        for (int i=0; i<parts.Length; i++) parts[i]=r.ReadString();
+        Color paint=Rgb(r);
+        if (name=="") return place;
+        if (!Many(name))
+        {
+            var model=FigureModel.Place(name,place);
+            model.transform.localRotation=Quaternion.AngleAxis(turn*Mathf.Rad2Deg,Vector3.up)*model.transform.localRotation;
+            model.transform.localScale*=size;
+            Settle(model);
+            return place;
+        }
+        // The fisher's boat comes and goes, and answers a tap: she is drawn by herself.
+        bool own=things.Count==(int)Building.Fishing;
+        var crowd=own ? new ModelCrowd() : afloat;
+        foreach (var part in AssetService.Get<GameObject>(ModelKey.Of(name)).GetComponentsInChildren<MeshFilter>(true))
+            if (parts.Length==0 || System.Array.IndexOf(parts,part.name)>=0) crowd.Add(part,place,paint);
+        if (own) Own(crowd.Done(name,place,new Bounds(Vector3.zero,Vector3.one*16f),casts:false).sharedMesh);
+        return place;
+    }
+
+    // The file holds no shape: which model stands where, the villagers, the motion, the sea and the tap boxes, as
+    // dog_island.py (places) writes them. The things begin with the buildings, in the order of Building.
+    void ReadScene(TextAsset data, GameObject land)
     {
         using var stream=new MemoryStream(data.bytes);
         using var zip=new GZipStream(stream,CompressionMode.Decompress);
         using var buffer=new BufferedStream(zip,65536);
         using var r=new BinaryReader(buffer);
-        if (r.ReadUInt16()!=1) throw new InvalidDataException("Unknown DogIsland bake");
-        int count=r.ReadUInt16();
-        var all=new List<Transform>(count);
-        for(int i=0;i<count;i++) all.Add(null);
-        for(int i=0;i<count;i++)
-        {
-            int parent=r.ReadUInt16()-1;
-            var node=all[i]=Child(parent<0 ? transform : all[parent],"Island "+i);
-            new Pose(r,true).Apply(node);
-            node.localScale=Vec(r);
-            int kind=r.ReadByte();
-            if(kind==5) Flood(r,node);
-            else if(kind==8) DogShip.Moor(node);
-            else if(kind!=0) ReadMesh(r,node,all,kind);
-        }
-        TriangleCount=r.ReadUInt16();
-        int clips=r.ReadUInt16();
-        for(int i=0;i<clips;i++) _clips.Add(new Clip(r,all));
-        foreach(var clip in _clips) clip.Play(0);
-        if(_eye) { ReadSpots(r,all); ShowFisher(null); _berth=all[r.ReadUInt16()]; ReadScout(r,all); _elder=all[r.ReadUInt16()]; ReadWheel(r,all); }
+        if (r.ReadUInt16()!=3) throw new InvalidDataException("Unknown DogIsland bake");
+        var ground=FigureModel.Place(land.name,transform);
+        Settle(ground);
+        foreach (var piece in ground.GetComponentsInChildren<MeshFilter>()) _solid.Add((piece.transform,piece.sharedMesh));
+
+        var water=Child(transform,"Sea");
+        water.localPosition=new Vector3(0f,r.ReadSingle(),0f);
+        Flood(r,water);
+
+        var afloat=new ModelCrowd();
+        var things=new List<Transform>();
+        for (int count=r.ReadUInt16(); things.Count<count;) things.Add(Stand(r,things,afloat));
+        Own(afloat.Done("Afloat",transform,Around,casts:false).sharedMesh);
+        ReadSpots(r,things);
+        _berth=things[r.ReadUInt16()];
+        TakeScout(things[r.ReadUInt16()]);
+        _elder=things[r.ReadUInt16()];
+        TakeWheel(Part(things[(int)Building.Wheel],"Up"),Part(things[(int)Building.Wheel],"Footing"));
+        ReadFolk(r,things);
+        _loop=new Loop(r,things,Part(things[(int)Building.Lighthouse],"Lantern"));
+        _loop.Play(0f);
+        PoseFolk();
+        if (_eye) ShowFisher(null);
+    }
+
+    static Transform Part(Transform thing, string name)
+    {
+        foreach (var t in thing.GetComponentsInChildren<Transform>(true)) if (t.name==name) return t;
+        throw new InvalidDataException($"{thing.name} has no {name}");
     }
 
     // Gallery owns the camera, floor and lighting. Use the same mesh reader and
@@ -244,23 +190,36 @@ public sealed partial class DogIsland : MonoBehaviour
     public static DogIsland Preview(Transform parent, string resource, Vector4 area)
     {
         var data=AssetService.Get<TextAsset>(ModelKey.Of(resource));
-        if (!data)
+        var model=AssetService.Get<GameObject>(ModelKey.Of(resource));
+        if (!data || !model)
         {
-            Debug.LogError($"[Gallery] Missing island bake {ModelKey.Of(resource)}.bytes");
+            Debug.LogError($"[Gallery] Missing island {ModelKey.Of(resource)}, .fbx or .bytes");
             return null;
         }
         var root=Child(parent,resource);
         var preview=root.gameObject.AddComponent<DogIsland>();
         preview._area=area;
-        preview.ReadScene(data);
+        preview.ReadScene(data,model);
+        foreach (var piece in root.GetComponentsInChildren<Renderer>())
+        {
+            var mesh=piece is SkinnedMeshRenderer skin ? skin.sharedMesh : piece.TryGetComponent<MeshFilter>(out var filter) ? filter.sharedMesh : null;
+            for (int i=0; mesh && i<mesh.subMeshCount; i++) preview.TriangleCount+=(int)mesh.GetIndexCount(i)/3;
+        }
         return preview;
     }
 
     // Built once and kept, asleep while it is not seen (Rest), through the scenes that come and go: whoever attached it owns it.
     public static DogIsland Attach(VisualElement page)
     {
+#if UNITY_EDITOR
+        var watch=System.Diagnostics.Stopwatch.StartNew();
+#endif
         var data=AssetService.Get<TextAsset>(ModelKey.Of("DogIsland"));
-        if (!data) return null; // USS artwork remains available when previewing without the bake.
+        var model=AssetService.Get<GameObject>(ModelKey.Of("DogIsland"));
+        if (!data || !model) return null; // USS artwork remains available when previewing without the bake.
+#if UNITY_EDITOR
+        long loaded=watch.ElapsedMilliseconds;
+#endif
         var root=new GameObject("Dog Island") { layer=Layer };
         root.transform.position=new Vector3(0,-1200,0);
         DontDestroyOnLoad(root);
@@ -268,7 +227,10 @@ public sealed partial class DogIsland : MonoBehaviour
         try
         {
             island.Setup(page);
-            island.ReadScene(data);
+            island.ReadScene(data,model);
+#if UNITY_EDITOR
+            Debug.Log($"[DogIsland] files {loaded} ms, put together {watch.ElapsedMilliseconds-loaded} ms, {Time.realtimeSinceStartup:0.0} s after Play");
+#endif
             return island;
         }
         catch(System.Exception error)
@@ -369,8 +331,11 @@ public sealed partial class DogIsland : MonoBehaviour
         e.StopPropagation();
     }
 
-    // Seen from further than this the labels are their icons alone, and its people are not there (ShowFolk).
+    // Seen from further than this the labels are their icons alone, and the small fish are not there (Swim).
     const float IconsFrom = OpeningZoom * 1.05f;
+    // Its people are there only from close by (ShowFolk).
+    const float FolkWithin = .5f;
+    bool Within(float zoom) => _directed || _focus!=null || _gone<1f || _zoom<=zoom;
 
     void Zoom(float by)
     {
@@ -419,7 +384,8 @@ public sealed partial class DogIsland : MonoBehaviour
         if(_time>=_nextPose)
         {
             _nextPose=_time+.04f;
-            for(int i=_folkAway ? FolkClips : 0; i<_clips.Count; i++) _clips[i].Play(_time);
+            _loop.Play(_time);
+            if(!_folkAway) PoseFolk();
         }
         Look();
         Swim();
@@ -453,7 +419,7 @@ public sealed partial class DogIsland : MonoBehaviour
         _eye.fieldOfView=view.Lens;
         _eye.farClipPlane=radius+(_directed ? 640 : 360);   // a scene sees its clouds
         _light.Distance=radius;
-        ShowFolk(_directed || _focus!=null || _gone<1f || _zoom<=IconsFrom);
+        ShowFolk(Within(FolkWithin));
         var rotation=Quaternion.Euler(view.Pitch,view.Yaw,0);
         _eye.transform.SetLocalPositionAndRotation(view.Aim+rotation*Vector3.back*radius,rotation);
         MoveSpots(dt);

@@ -86,9 +86,9 @@ public static class Homecoming
     {
         // The crew on the left, those who meet them on the right, as they stand on the pier.
         Speaker navigator = Speaker.Navigator, helmsman = Speaker.Helmsman.On(right: false);
-        var elder = new Speaker(CardPortrait.Of(TroopFigure.WizardDog), "speaker.elder", right: true);
-        var pup = new Speaker(CardPortrait.Of(TroopFigure.Puppy), "speaker.pup", right: true);
-        var herald = new Speaker(CardPortrait.Of(TroopFigure.HeraldDog), "speaker.herald", right: true);
+        var elder = Speaker.Character("elder", right: true);
+        var pup = Speaker.Character("pup", right: true);
+        var herald = Speaker.Character("herald", right: true);
 
         if (island)
         {

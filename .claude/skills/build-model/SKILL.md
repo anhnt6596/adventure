@@ -10,6 +10,19 @@ rules are in `Docs/art/MODELS.md` and `Docs/art/RENDER.md`; read the parts you t
 
 ## Where a model comes from
 
+- **Out of a demo, into the game: always as an asset.** Whatever model goes from a mockup into the game is first made a real
+  asset: an FBX under `Resources/Models`, its picture a texture file, its look a `Look` material. The game only loads it. No
+  script builds its shape while the game runs, and no data file (`.bytes`) holds meshes or pictures to be put together at load.
+  Code may only move, switch and bend what the asset holds.
+- **What could stand in another scene is a model of its own, with a real name.** A scene is never one file: a villager, a boat, a
+  gull, a building each get their FBX, in their own space (unturned, foot at zero), and the scene only says which stands where.
+  Ask of each thing: could it be wanted elsewhere? Would that load the rest of this scene with it? What is alike is one model; a
+  colour that varies is the side colour; what differs by part is named parts of one model. Only what never leaves (the land and
+  the houses fixed on it) is one model with its ground. No names like `Part12`.
+  Few draws are had when drawing, not by melting things together in the file: `ModelCrowd` draws many as one.
+- **Keep the script that makes it** in `Tools/Blender/` (with the mockup it reads) and name its command in `Docs/art/MODELS.md`:
+  a change is made in the mockup or the script and the asset built again, never by hand in the asset.
+- Not yet so, and no precedent for new work: the cat islands (`CatIsland*.bytes`).
 - **Web mockup first** for anything the user designs by eye (`Docs/ui-mockups/*.html`, three.js). The user looks at
   the demo, not at Unity. Unity copies the mockup block for block, never the other way round.
 - **Blender** (`Tools/Blender/`, `lib.py` helpers, one script per figure):
@@ -19,7 +32,10 @@ rules are in `Docs/art/MODELS.md` and `Docs/art/RENDER.md`; read the parts you t
 - **Figures built in C#** (BlockFigure, structure classes): dumped to boxes in Unity (DogvsCat/Models/Dump figures,
   `Tools/Blender/blocks/`), then `build.py -- blocks`. After changing a figure's code, dump and build again.
 - **The ship**: built from `Docs/ui-mockups/ship-tile.js` (dumped by `Tools/Blender/ship_dump.html`);
-  `build.py -- DogShip`.
+  `build.py -- DogShip`. At the home island lies her light version, built from `island-ship.js`
+  (`ship_far_dump.html`, `dog_ship_far.py`): `build.py -- DogShipFar`; the island keeps only her place.
+- **The home island** (the lobby) and everything on it, the villager among them: built from `island.js` by `dog_island.py`:
+  `build.py -- DogIsland` writes a model for each (MODELS.md, "Island previews") and `DogIsland.bytes`: which stands where, no shapes.
 - **The cat islands and their one bridge**: baked from their mockup (`cat-island.html`) by `Tools/Blender/cat_islands.py`
   (Blender's own Python runs it), put together by `CatIslandMix`.
 - **Items have no 3D model**: an item is a 2D icon (`ItemDef.icon`).
@@ -63,7 +79,8 @@ rules are in `Docs/art/MODELS.md` and `Docs/art/RENDER.md`; read the parts you t
   a rule on purpose has its reason in `palette.json`. Changing colours: show the user before and after first.
 - **Material slots** only where the material must change, named for the `Look` asset: `Figure`, `FigureNoShadows`,
   `ClothNoShadows`. Never one slot per colour.
-- **Shadows**: everything casts. Only the ground and still structures receive, and on a structure only its large
+- **Shadows**: what shows a shadow worth seeing casts; a part lying flat, hidden under or close against a bigger one does not
+  (`mover(..., casts=False)`), for each casting part is drawn again for every cascade. Only the ground and still structures receive, and on a structure only its large
   surfaces (floors, roofs, walls, stairs, flush decals); small parts (rails, masts, sails, lamps, furniture, barrels,
   rigging) do not. Troops and figures never receive. Set it in the model (slot or `takes`), never by name at runtime.
 - **Moving parts**: separate objects, named as the code looks them up (`Ramp`, `Sail`, `Mast`...), origin on the
@@ -72,7 +89,8 @@ rules are in `Docs/art/MODELS.md` and `Docs/art/RENDER.md`; read the parts you t
   row. For variety give it a second attack animation, played in turn with the first (`KeyedMoves.OtherAttack`). Only a
   skill may strike several times.
 - **Attach points**: empties named for what hangs there (`Guard0`, `Gate`, `Chest`...).
-- **Merge**: still blocks merge into one mesh; only moving parts stay apart.
+- **Merge**: still blocks merge into one mesh; only moving parts stay apart. Many small rigid moving parts on one model:
+  `mover(..., joined=True)`, and the import draws them as one skin, each still moved by its name.
 - **No z-fighting**: no two boxes share a face plane where they overlap. A box laid over another stands clear by at
   least 0.005 on every face that shows, or sits inside it; boxes meeting edge to edge make one 0.002 smaller.
   Check it: Unity's ZFightCheck for code-built figures; for the ship, dump `ship_dump.html` with headless Chrome and

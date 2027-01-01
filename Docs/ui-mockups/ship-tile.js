@@ -166,12 +166,14 @@ function ShipTile(THREE, parent, {sail = 'royal', anchor = 'bone', ledge = -.072
     shader.fragmentShader=varying+shader.fragmentShader.replace('#include <lights_fragment_begin>',
       T.ShaderChunk.lights_fragment_begin.replaceAll('receiveShadow','(receiveShadow && vDeckShadow > 0.5)'));
   };
+  // What lies flat on her, under her or close against her casts no shadow: it would hardly show. The game's model has it from here.
+  const shadowless=/^(Hatch|Door|Wheel|Rudder|Plank|Anchor|Chain)/;
   // Emit the exterior of each assembly. Clip contact rectangles before triangulation.
   function part(name,parent=root,x=0,y=0,z=0,takes=false) {
     const boxes=[], positions=[],uv=[],indices=[],shadows=[];
     let receive=takes;
     const mesh=new T.Mesh(new T.BufferGeometry(),material);
-    mesh.name=name;mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=takes;parent.add(mesh);
+    mesh.name=name;mesh.position.set(x,y,z);mesh.castShadow=!shadowless.test(name);mesh.receiveShadow=takes;parent.add(mesh);
     const vertices=new Map();
     function face(c,points,coords=[[0,1],[1,1],[1,0],[0,0]]) {
       if(!pictures.has(c)) patch(c,4,4,()=>fill(c,0,0,4,4));
@@ -830,5 +832,5 @@ function ShipTile(THREE, parent, {sail = 'royal', anchor = 'bone', ledge = -.072
     });
     return {triangles,calls,materials:1};
   }
-  return {root,update,stats,grid,troops,admiral,helm,lookout,material};
+  return {root,update,stats,grid,troops,admiral,helm,lookout,material,pictures};
 }

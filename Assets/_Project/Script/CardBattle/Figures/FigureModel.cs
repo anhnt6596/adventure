@@ -19,6 +19,19 @@ public class FigureModel : MonoBehaviour
 
     public static FigureModel Spawn(string name, Transform parent, Color side)
     {
+        var go = Place(name, parent);
+        if (go == null) return null;
+        var model = go.AddComponent<FigureModel>();
+        model._renderers = go.GetComponentsInChildren<Renderer>(true);
+        model._block = new MaterialPropertyBlock();
+        model._side = side;
+        model.Apply();
+        return model;
+    }
+
+    // The bare model, its parts under their parents: for what never changes colour, flashes or fades (scenery).
+    public static GameObject Place(string name, Transform parent)
+    {
         var source = AssetService.Get<GameObject>(ModelKey.Of(name));
         if (source == null)
         {
@@ -30,12 +43,7 @@ public class FigureModel : MonoBehaviour
         go.name = name;
         Nest(go.transform);
         foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = parent != null ? parent.gameObject.layer : BattleVisual.Layer;
-        var model = go.AddComponent<FigureModel>();
-        model._renderers = go.GetComponentsInChildren<Renderer>(true);
-        model._block = new MaterialPropertyBlock();
-        model._side = side;
-        model.Apply();
-        return model;
+        return go;
     }
 
     // The FBX hangs every part on its root (Tools/Blender/lib.py): one named <part><<parent> goes back under its

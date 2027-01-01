@@ -27,13 +27,13 @@ DeckUnder = ((-0.3, -0.25), (0.3, 0.3), -0.003)        # the deck closed where i
 Seen = 0.04      # a face this much of whose outlook is open on both sides is seen from both
 
 
-def dump():
-    page = "file:///" + os.path.join(ROOT, "ship_dump.html").replace("\\", "/").replace(" ", "%20")
+def dump(name="ship_dump.html"):
+    page = "file:///" + os.path.join(ROOT, name).replace("\\", "/").replace(" ", "%20")
     out = subprocess.run([Chrome, "--headless=new", "--allow-file-access-from-files", "--virtual-time-budget=20000", "--dump-dom", page],
                          capture_output=True, text=True, encoding="utf-8", timeout=180).stdout
     found = re.search(r'<pre id="out">(.*?)</pre>', out, re.S)
     if not found or not found.group(1).strip():
-        raise RuntimeError("ship_dump.html wrote nothing (is three.js reachable on unpkg?)")
+        raise RuntimeError(name + " wrote nothing (is three.js reachable on unpkg?)")
     return json.loads(html.unescape(found.group(1)))
 
 
@@ -107,7 +107,7 @@ def build():
     for part in data["parts"]:
         part["from"] = Vector(part["at"])
         if part["name"] != "Hull":
-            frames[part["name"]] = fig.mover(Frame(frames[part["parent"]].m.copy(), frames[part["parent"]].obj), part["name"], part["at"])
+            frames[part["name"]] = fig.mover(Frame(frames[part["parent"]].m.copy(), frames[part["parent"]].obj), part["name"], part["at"], casts=part["casts"], joined=not part["name"].startswith("Mast"))
             add(frames[part["name"]].obj, part, lambda points, t: range(len(t)))
             continue
         keep, part["from"] = on_keep(part), Vector((0, 0, 0))

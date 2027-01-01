@@ -9,7 +9,7 @@ public sealed class HomecomingCast : MonoBehaviour
 {
     // The home island's scale against the battle's, for everyone who comes to stand among its own dogs, 1.4 tall.
     public const float Ashore = 2.2f;
-    const float Floor = .34f, Bank = 1.68f, Deck = .78f;                 // the pier, the grass beside it, the ship's deck
+    const float Floor = .34f, Bank = 1.68f, Deck = .58f;                 // the pier, the grass beside it, the ship's deck
     const float JumpTime = .6f, JumpHeight = 1.25f, Pace = 1.7f, Turn = 420f;
     public const float LandTime = 3.2f;                                   // all of them ashore and in their places
 
@@ -92,7 +92,7 @@ public sealed class HomecomingCast : MonoBehaviour
     // One at the ship's rail, who jumps straight across to the pier and walks to a place.
     Sailor Aboard(float x, float ashore, Vector3 place, Vector3 street, float after) => new()
     {
-        Aboard = new Vector3(x, Deck, 1f), Ashore = new Vector3(x, Floor, ashore), Place = place, Street = street, After = after, Body = Spot(Vector3.zero)
+        Aboard = new Vector3(x, Deck, 1.16f), Ashore = new Vector3(x, Floor, ashore), Place = place, Street = street, After = after, Body = Spot(Vector3.zero)
     };
 
     Transform Spot(Vector3 at)

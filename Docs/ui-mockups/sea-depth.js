@@ -1,10 +1,10 @@
 // The sea drawn from its depth picture alone: the water, the floor under it and the sun's rays. No mesh is built for either:
 // both are one flat square that goes along with the camera (follow()), the same for every island. For the floor, each pixel of it follows its line of sight down through the depths to where it meets the floor,
-// draws the sand, reef and rippling light there, and writes that place's own depth, so posts, rocks and hulls stand in it.
+// draws the sand and reef there, and writes that place's own depth, so posts, rocks and hulls stand in it.
 // Places are in the island's own frame (z mirrored in the world).
 function DepthSea(THREE, o) {
   // o: waterY, depth (picture, r = depth / 6), area (x0, z0, size, size), open (depth outside it),
-  //    water [shallow, mid, deep], sand (linear rgb), time, light, glint, ripple, deepTint, foam, under, rays (uniforms the page drives), sun (direction, kept live)
+  //    water [shallow, mid, deep], sand (linear rgb), time, light, glint, deepTint, foam, under, rays (uniforms the page drives), sun (direction, kept live)
   // For a sea that runs past a ship standing still (opening.html): run (uniform, how far the sea has gone by toward +z), land (uniform, 1 when the
   //    depths count, 0 for open sea all over), turn and shift (uniforms: the spot in the depths of a place on the running sea = turn (cos, sin) of it + shift; with blocks by quarter turns and whole squares, so that the sea and the land keep one grid),
   //    foam2 { uniforms, glsl }: more foam, float moreFoam(vec2 at, vec2 onSea, float lace). beams: where the sun's rays fall; falls, fallsFrom: how fast the floor sinks away, from how far off the depths' middle;
@@ -63,34 +63,42 @@ function DepthSea(THREE, o) {
     t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
     return t;
   })();
-  // In squares: one point each. r: its depth; g: how far its middle is from the land's edge and one more, half a square less than
-  // nothing on land, so that between two points the edge itself comes out right.
+  // In squares: Fine by Fine points each. r: the square's depth; g: how far the point is from the land's edge and one more, less than nothing
+  // on land, so that between two points the edge itself comes out right. Measured in squares too, straight or slantwise alike, and from the
+  // land as it was drawn, whose edge may run through the middle of a square: a ledge under the water is no shore.
   function squares() {
-    const { data, width: n } = o.depth.image, per = blocks * n / o.area.z, m = Math.round(n / per), both = new Uint8Array(m * m * 2), ashore = [], half = blocks / 2;
+    const { data, width: n } = o.depth.image, per = blocks * n / o.area.z, m = Math.round(n / per), both = new Uint8Array(m * m), ashore = [], Fine = 4;
     const middle = (i, j) => [o.area.x + (i + 0.5) * blocks, o.area.y + (j + 0.5) * blocks], isLand = new Uint8Array(m * m);
     const dug = (i, j) => { const u = Math.floor((i + 0.5) * per), v = Math.floor((j + 0.5) * per); return per < 2 ? data[v * n + u] : (data[v * n + u] + data[v * n + u - 1] + data[(v - 1) * n + u] + data[(v - 1) * n + u - 1]) / 4; };
     for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) isLand[j * m + i] = (o.landAt ? o.landAt(...middle(i, j)) : dug(i, j) < 15) ? 1 : 0;
     for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) if (isLand[j * m + i] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => !isLand[(j + b) * m + i + a])) ashore.push([i, j]);
     for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) {
       const k = j * m + i;
-      let far = isLand[k] ? -half : 1e6;
-      if (!isLand[k]) for (const [a, b] of ashore) far = Math.min(far, Math.hypot(Math.max(0, Math.abs(i - a) * blocks - half), Math.max(0, Math.abs(j - b) * blocks - half)));
-      both[k * 2] = isLand[k] ? (o.sides ? 0 : 17) : Math.max(17, dug(i, j));
-      both[k * 2 + 1] = Math.min(255, (far + 1) / Reach * 255);
+      both[k] = isLand[k] ? (o.sides ? 0 : 17) : Math.max(17, dug(i, j));
     }
     // Only what lies about the land.
     const round = Math.ceil(3 * (Reach + 2) / blocks), lie = ashore.map(a => a[0]), stand = ashore.map(a => a[1]), clip = v => Math.min(m, Math.max(0, v));
     const i0 = clip(Math.min(...lie) - round), i1 = clip(Math.max(...lie) + round + 1), j0 = clip(Math.min(...stand) - round), j1 = clip(Math.max(...stand) + round + 1), wide = i1 - i0, long = j1 - j0;
     fades = Math.max(8, Math.min(Math.min(...lie) - i0, i1 - 1 - Math.max(...lie), Math.min(...stand) - j0, j1 - 1 - Math.max(...stand)) * blocks - 12);
-    const cut = new Uint8Array(wide * long * 2);
-    for (let j = 0; j < long; j++) cut.set(both.subarray(((j0 + j) * m + i0) * 2, ((j0 + j) * m + i1) * 2), j * wide * 2);
+    const across = wide * Fine, down = long * Fine, cut = new Uint8Array(across * down * 2), steps = new Int32Array(across * down);   // steps: points to the nearest one on land
+    const ground = (x, z) => o.landAt ? o.landAt(x, z) : data[Math.floor((z - o.area.y) / o.area.w * n) * n + Math.floor((x - o.area.x) / o.area.z * n)] < (o.inset ? 15 : 1);
+    for (let y = 0; y < down; y++) for (let x = 0; x < across; x++)
+      steps[y * across + x] = ground(o.area.x + (i0 + (x + .5) / Fine) * blocks, o.area.y + (j0 + (y + .5) / Fine) * blocks) ? 0 : across + down;
+    const near = (x, y, u, v) => { if (u >= 0 && v >= 0 && u < across && v < down) steps[y * across + x] = Math.min(steps[y * across + x], steps[v * across + u] + 1); };
+    for (let y = 0; y < down; y++) for (let x = 0; x < across; x++) { near(x, y, x - 1, y); for (let u = -1; u <= 1; u++) near(x, y, x + u, y - 1); }
+    for (let y = down - 1; y >= 0; y--) for (let x = across - 1; x >= 0; x--) { near(x, y, x + 1, y); for (let u = -1; u <= 1; u++) near(x, y, x + u, y + 1); }
+    for (let y = 0; y < down; y++) for (let x = 0; x < across; x++) {
+      const k = y * across + x;
+      cut[k * 2] = both[(j0 + Math.floor(y / Fine)) * m + i0 + Math.floor(x / Fine)];
+      cut[k * 2 + 1] = Math.min(255, Math.max(0, Math.round(((steps[k] - .5) * blocks / Fine + 1) / Reach * 255)));
+    }
     area = new THREE.Vector4(o.area.x + i0 * blocks, o.area.y + j0 * blocks, wide * blocks, long * blocks);
-    const t = new THREE.DataTexture(cut, wide, long, THREE.RGFormat);
+    const t = new THREE.DataTexture(cut, across, down, THREE.RGFormat);
     t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true;
     return t;
   }
   const shared = {
-    uTime: o.time, uLight: o.light, uGlint: o.glint, uRipple: o.ripple, uDeepTint: o.deepTint, uFoam: o.foam, uUnder: o.under,
+    uTime: o.time, uLight: o.light, uGlint: o.glint, uDeepTint: o.deepTint, uFoam: o.foam, uUnder: o.under,
     uDepth: { value: depths }, uArea: { value: area }, uRand: { value: rand }, ...(lies ? { uLies: { value: lies } } : {}),
     // The water's colour by depth, from the island's own three.
     c0: mix(shallow, 0xffffff, .3), c1: mix(shallow, mid, 0), c2: mix(shallow, mid, .55), c3: mix(mid, deep, 0),
@@ -100,7 +108,7 @@ function DepthSea(THREE, o) {
     uSand: { value: new THREE.Color().fromArray(o.sand) }, uReef: { value: new THREE.Color(0x2c7f78) },
   };
   const common = `
-    uniform float uTime, uGlint, uRipple, uUnder; uniform vec3 uDeepTint, uFoam, uLight, uSand, uReef, c0, c1, c2, c3, c4, c5, c6;
+    uniform float uTime, uGlint, uUnder; uniform vec3 uDeepTint, uFoam, uLight, uSand, uReef, c0, c1, c2, c3, c4, c5, c6;
     uniform sampler2D uDepth, uRand; uniform vec4 uArea; uniform float uRun, uLand; uniform vec2 uTurn, uShift, uSunSide;
     vec2 onSea(vec2 p) { return vec2(p.x, p.y - uRun); }
     vec2 laid_(vec2 s) { return vec2(s.x * uTurn.x - s.y * uTurn.y, s.x * uTurn.y + s.y * uTurn.x) + uShift; }   // a spot of the sea, in the depths
@@ -146,30 +154,13 @@ function DepthSea(THREE, o) {
       return mix(col, c6, smoothstep(45.0, 90.0, d)) * mix(vec3(1.0), uDeepTint, smoothstep(2.0, 14.0, d));
     }`;
   const floorGlsl = `${common}
-    // A net of light: the distance between the two nearest of drifting points, thin near the cells' edges.
-    float net(vec2 p, float t) {
-      vec2 i = floor(p), f = p - i; float a = 8.0, b = 8.0;
-      for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-        vec2 c = vec2(float(x), float(y)), q = textureLod(uRand, (i + c + 0.5) / 256.0, 0.0).rg;
-        float d = length(c + 0.5 + 0.42 * sin(t + 6.283 * q) - f);
-        if (d < a) { b = a; a = d; } else if (d < b) b = d;
-      }
-      return b - a;
-    }
     // The floor at q, D deep as it looks, through that much murk, before the light falls on it.
     vec3 floorAt(vec2 q, float D) {
-      // Sand in patches, broad ones and small, pale and warm against darker and cooler; grains and shell bits close by.
-      float broad = smoothstep(0.32, 0.68, fbm(q * 0.3)), small = fbm(q * 1.1 + 11.0);
-      vec3 sand = uSand * mix(vec3(0.66, 0.74, 0.8), vec3(1.08, 1.05, 1.0), broad) * (0.84 + 0.32 * small) * (0.95 + 0.1 * rnd(q * 5.0).b);
+      vec3 sand = uSand * vec3(0.87, 0.895, 0.9);
       // Weed and reef: ragged patches, sparse by the shore, more of them further down.
-      ${blocks ? '' : `float grown = fbm(q * 0.22 + 20.0) + 0.16 * (small - 0.5);
+      ${blocks ? '' : `float grown = fbm(q * 0.22 + 20.0);
       float reef = smoothstep(0.0, 0.07, grown - mix(0.62, 0.53, smoothstep(0.5, 3.0, D))) * smoothstep(0.35, 0.8, D);
       sand = mix(sand, uReef * (0.7 + 0.6 * rnd(q * 1.3).a), reef * 0.85);`}
-      if (D < 6.5 && uRipple > 0.01) {
-        vec2 warp = (rnd(q * 0.5 + uTime * 0.1).rg - 0.5) * 0.9;
-        float light = (1.0 - smoothstep(0.0, 0.26, net(q * 0.6 + warp, uTime * 0.8))) * smoothstep(0.3, 0.7, rnd(q * 0.17 - uTime * 0.04).b);
-        sand += light * uRipple * vec3(0.34, 0.38, 0.3) * (1.0 - smoothstep(1.5, 6.5, D)) * smoothstep(0.05, 0.4, D);
-      }
       return sand * mix(1.0, 1.3, smoothstep(0.0, 0.5, D)) * exp(-D * vec3(0.42, 0.08, 0.05));   // light is lost on the way down and back, red first
     }
     // How much of the floor is still seen; the rest is the water's own colour.
@@ -300,17 +291,20 @@ function DepthSea(THREE, o) {
         }
         // Surf: a wave runs up the beach, stops, breaks up and slides back; no two stretches of shore at the same moment.
         float foam = 0.0;
+        vec2 bit = ${blocks ? `(floor(p / ${B} * 4.0) + 0.5) * ${B} * 0.25` : 'p'};
         if (e < 7.0) {
-          float where = rnd(p * 0.09 + 30.0).r, bits = fbm(p * 1.1 + vec2(t * 0.12, -t * 0.09));
+          ${blocks ? '// As the land is: a straight piece of wave to each of its squares, broken up in squares a quarter as wide.' : ''}
+          vec2 stretch = ${blocks ? `(floor(p / ${B}) + 0.5) * ${B}` : 'p'};
+          float where = rnd(stretch * 0.09 + 30.0).r, bits = fbm(bit * 1.1 + vec2(t * 0.12, -t * 0.09));
           float beat = fract(t * 0.13 + where * 1.6);
-          float front = mix(4.2, 0.3, smoothstep(0.0, 0.62, beat)) + smoothstep(0.62, 1.0, beat) * 0.9 + (bits - 0.5) * 0.9;
+          float front = mix(4.2, 0.3, smoothstep(0.0, 0.62, beat)) + smoothstep(0.62, 1.0, beat) * 0.9${blocks ? '' : ' + (bits - 0.5) * 0.9'};
           float strength = smoothstep(0.0, 0.25, beat) * (1.0 - smoothstep(0.68, 1.0, beat));
           float line = smoothstep(front - 0.1, front, e) * (1.0 - smoothstep(front + 0.12, front + 0.4, e));
           float lace = smoothstep(0.0, 0.2, e - front) * (1.0 - smoothstep(0.2, 1.7, e - front)) * smoothstep(0.5, 0.6, bits);
           float rim = 1.0 - smoothstep(-0.1, 0.95, e - (bits - 0.5) * 0.84);
           foam = clamp(max(rim * 0.9, max(line * smoothstep(0.36, 0.48, bits) * 0.9, lace * 0.55) * strength), 0.0, 1.0);
         }
-        ${o.foam2 ? 'foam = clamp(max(foam, moreFoam(vAt.xz, p, rnd(p * 2.2 + t * 0.3).r * 0.6 + rnd(p * 5.0).g * 0.4)), 0.0, 1.0);' : ''}
+        ${o.foam2 ? 'foam = clamp(max(foam, moreFoam(vAt.xz, p, rnd(bit * 2.2 + t * 0.3).r * 0.6 + rnd(bit * 5.0).g * 0.4)), 0.0, 1.0);' : ''}
         col = mix(col, uFoam, foam);
         float alpha = mix(0.24, 0.68, smoothstep(0.1, 5.5, d * ${murk}));
         alpha = mix(alpha, 0.94, (1.0 - uUnder) * 0.7 * smoothstep(0.3, 3.0, d));   // by night the floor sinks into the dark
@@ -371,7 +365,7 @@ function DepthSea(THREE, o) {
   const Half = 500;   // past the camera's far end
   const root = new THREE.Group(), square = new THREE.PlaneGeometry(2 * Half, 2 * Half).rotateX(-Math.PI / 2);
   const floor = new THREE.Mesh(square, floorMaterial), water = new THREE.Mesh(square, waterMaterial);
-  floor.receiveShadow = true; floor.frustumCulled = water.frustumCulled = false; root.add(floor, water, rays); if (o.plain) floor.visible = rays.visible = false;
+  floor.receiveShadow = false; floor.frustumCulled = water.frustumCulled = false; root.add(floor, water, rays); if (o.plain) floor.visible = rays.visible = false;
   const follow = camera => { for (const m of [floor, water]) m.position.set(camera.position.x, o.waterY * (o.unit ?? 1), camera.position.z); };
   return { root, water, floor, rays, follow, grain: rand };
 }

@@ -18,18 +18,30 @@ public partial class DogShip
     const float Tallest = 6.25f, YardHinge = 0.24f;
     const int SailRows = 10, FreeRows = 5;   // the cloth in strips; the lower ones are those that wind round the roll
 
-    // A mesh of the model's bent afresh as the rig moves: a copy, its points at rest in squares from its part's pivot (z
-    // toward the bow's other way, as Unity has it).
+    // Masts, yards and sails are one mesh, bent afresh as they move: it hangs on the first mast, the model's other parts of them
+    // are only read. Its points are in the model's units, from the model's middle.
+    sealed class Rigged
+    {
+        public Transform At;
+        public Mesh Mesh;
+        public readonly List<Vector3> Points = new(), Normals = new();
+        public readonly List<Vector2> Uv = new();
+        public readonly List<int> Triangles = new();
+        public float Was = -1f;
+    }
+
+    // A part of it, from First on: its points at rest in squares from its own pivot (z toward the bow's other way, as Unity
+    // has it), and where the pivot is.
     sealed class Bent
     {
-        public Mesh Mesh;
-        public Vector3[] Rest, Points, Normals, Turned;
+        public int First;
+        public Vector3 Pivot;
+        public Vector3[] Rest, Normals;
     }
 
     sealed class Tier
     {
         public Bent Yard, Sail;
-        public Vector2[] Uv;
         public Rect Picture;
         public float At, Wide, Deep;
         public bool Top;
@@ -37,9 +49,9 @@ public partial class DogShip
 
     sealed class Rig
     {
-        public Transform Root, Lid;
+        public Transform Lid;
         public Bent Shaft;
-        public float X, Z, High, Was = -1f;
+        public float X, Z, High;
         public readonly Tier[] Tiers = new Tier[Yards.Length];
     }
 
@@ -55,23 +67,25 @@ public partial class DogShip
     }
 
     readonly List<Rig> _rigs = new List<Rig>();
+    readonly Rigged _rigging = new Rigged();
     readonly List<Anchor> _anchors = new List<Anchor>();
     readonly List<Mesh> _bent = new List<Mesh>();   // made here, so destroyed here
     Transform _plank, _plankHead, _wheel, _rudder;
     Vector3 _plankRest;
     bool _leaving, _headDown;
 
+    Vector3 PivotOf(Transform part) => _model.transform.InverseTransformPoint(part.position);
+
     Bent Bend(Transform part)
     {
-        var filter = part.GetComponent<MeshFilter>();
-        var mesh = Instantiate(filter.sharedMesh);
-        filter.sharedMesh = mesh;
-        mesh.MarkDynamic();
-        _bent.Add(mesh);
-        var rest = mesh.vertices;
-        for (int i = 0; i < rest.Length; i++) rest[i] /= Unit;
-        var normals = mesh.normals;
-        return new Bent { Mesh = mesh, Rest = rest, Points = new Vector3[rest.Length], Normals = normals, Turned = (Vector3[])normals.Clone() };
+        var mesh = part.GetComponent<MeshFilter>().sharedMesh;
+        var bent = new Bent { First = _rigging.Points.Count, Pivot = PivotOf(part), Rest = mesh.vertices, Normals = mesh.normals };
+        foreach (int i in mesh.triangles) _rigging.Triangles.Add(bent.First + i);
+        _rigging.Points.AddRange(bent.Rest);
+        _rigging.Normals.AddRange(bent.Normals);
+        _rigging.Uv.AddRange(mesh.uv);
+        for (int i = 0; i < bent.Rest.Length; i++) bent.Rest[i] /= Unit;
+        return bent;
     }
 
     void Rigging()
@@ -81,49 +95,58 @@ public partial class DogShip
         _plankHead = Part("PlankHead");
         _wheel = Part("Wheel");
         _rudder = Part("Rudder");
+        var read = new List<GameObject>();
         for (int i = 0; i < Masts.Length; i++)
         {
             var (x, z, high) = Masts[i];
-            var rig = new Rig { Root = Part("Mast" + i), Lid = Part("Hatch" + i), X = x, Z = z, High = high };
-            rig.Shaft = Bend(rig.Root);
+            var mast = Part("Mast" + i);
+            if (i == 0) _rigging.At = mast;
+            else read.Add(mast.gameObject);
+            var rig = new Rig { Lid = Part("Hatch" + i), X = x, Z = z, High = high };
+            rig.Shaft = Bend(mast);
             for (int j = 0; j < Yards.Length; j++)
             {
                 float scale = high / Tallest;
                 var tier = rig.Tiers[j] = new Tier { At = Yards[j].up, Wide = Yards[j].wide * scale, Deep = Yards[j].deep * scale, Top = j > 0 };
-                tier.Yard = Bend(Part($"Mast{i}_Yard{j}"));
-                Cloth(tier, Part($"Mast{i}_Sail{j}"));
+                Transform yard = Part($"Mast{i}_Yard{j}"), sail = Part($"Mast{i}_Sail{j}");
+                tier.Yard = Bend(yard);
+                Cloth(tier, sail);
+                if (i == 0) read.AddRange(new[] { yard.gameObject, sail.gameObject });
             }
             _rigs.Add(rig);
         }
+        foreach (var part in read) Destroy(part);
+
+        var mesh = _rigging.Mesh = new Mesh { name = "Rigging" };
+        mesh.MarkDynamic();
+        _bent.Add(mesh);
+        mesh.SetVertices(_rigging.Points);
+        mesh.SetTriangles(_rigging.Triangles, 0);
+        _rigging.At.localPosition = Vector3.zero;
+        _rigging.At.GetComponent<MeshFilter>().sharedMesh = mesh;
     }
 
     // The model has a sail's flat sheet, with its place in the picture; the cloth itself is laid here in strips, both its
     // halves, each strip with a front and a back.
     void Cloth(Tier tier, Transform sheet)
     {
-        var filter = sheet.GetComponent<MeshFilter>();
         Vector2 low = Vector2.positiveInfinity, high = Vector2.negativeInfinity;
-        foreach (var at in filter.sharedMesh.uv) { low = Vector2.Min(low, at); high = Vector2.Max(high, at); }
+        foreach (var at in sheet.GetComponent<MeshFilter>().sharedMesh.uv) { low = Vector2.Min(low, at); high = Vector2.Max(high, at); }
         tier.Picture = Rect.MinMaxRect(low.x, low.y, high.x, high.y);
         int corners = 2 * SailRows * 4;
-        var mesh = new Mesh { name = sheet.name };
-        mesh.MarkDynamic();
-        filter.sharedMesh = mesh;
-        _bent.Add(mesh);
-        tier.Uv = new Vector2[2 * corners];
-        tier.Sail = new Bent { Mesh = mesh, Points = new Vector3[2 * corners] };
-        var triangles = new List<int>();
+        tier.Sail = new Bent { First = _rigging.Points.Count, Pivot = PivotOf(sheet) };
+        _rigging.Points.AddRange(new Vector3[2 * corners]);
+        _rigging.Normals.AddRange(new Vector3[2 * corners]);
+        _rigging.Uv.AddRange(new Vector2[2 * corners]);
         for (int i = 0; i < corners; i += 4)
         {
             bool left = i < corners / 2;
             foreach (int back in new[] { 0, 1 })
             {
-                int a = i + back * corners;
-                triangles.AddRange(left == (back == 0) ? new[] { a, a + 1, a + 2, a, a + 2, a + 3 } : new[] { a, a + 2, a + 1, a, a + 3, a + 2 });
+                int a = tier.Sail.First + i + back * corners;
+                _rigging.Triangles.AddRange(left == (back == 0) ? new[] { a, a + 1, a + 2, a, a + 2, a + 3 } : new[] { a, a + 2, a + 1, a, a + 3, a + 2 });
             }
         }
-        mesh.vertices = tier.Sail.Points;
-        mesh.SetTriangles(triangles, 0);
     }
 
     // The anchors hang from their hawses, as long a chain out as each needs.
@@ -137,7 +160,9 @@ public partial class DogShip
             var chain = new BlockMesh("Chain");
             _bent.Add(chain.Mesh);
             at.gameObject.AddComponent<MeshFilter>().sharedMesh = chain.Mesh;
-            at.gameObject.AddComponent<MeshRenderer>().sharedMaterial = AssetService.Get<Material>("Look/FigureNoShadows");
+            var shown = at.gameObject.AddComponent<MeshRenderer>();
+            shown.sharedMaterial = AssetService.Get<Material>("Look/FigureNoShadows");
+            shown.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;   // as the anchors themselves
             _anchors.Add(new Anchor { Body = body, Rest = body.localPosition, Chain = chain, ChainAt = at });
         }
     }
@@ -183,9 +208,9 @@ public partial class DogShip
         foreach (var rig in _rigs)
         {
             rig.Lid.localPosition = new Vector3(rig.X - Mathf.Sign(rig.X) * 0.91f * open, -0.022f * Mathf.Min(1f, open * 10f), -(rig.Z + 5.5f)) * Unit;
-            rig.Root.gameObject.SetActive(sink < 1f);
-            if (sink < 1f) Lower(rig, roll, fold, sink);
         }
+        _rigging.At.gameObject.SetActive(sink < 1f);
+        if (sink < 1f) Lower(roll, fold, sink);
         foreach (var anchor in _anchors) Drop(anchor, Over(3f, 0.7f));
     }
 
@@ -197,69 +222,74 @@ public partial class DogShip
         return drop <= 0f || over >= -0.015f ? y : Mathf.Max(-0.061f, -0.015f + (over + 0.015f) * 0.22f) - origin + drop;
     }
 
-    void Lower(Rig rig, float roll, float fold, float sink)
+    void Lower(float roll, float fold, float sink)
     {
         float now = roll + fold + sink;
-        if (now == rig.Was) return;
-        rig.Was = now;
-        float drop = (rig.High + 0.24f) * sink;
-        var at = rig.Root.localPosition;
-        rig.Root.localPosition = new Vector3(at.x, -drop * Unit, at.z);
-        var shaft = rig.Shaft;
-        for (int i = 0; i < shaft.Rest.Length; i++)
+        if (now == _rigging.Was) return;
+        _rigging.Was = now;
+        foreach (var rig in _rigs)
         {
-            Vector3 p = shaft.Rest[i];
-            shaft.Points[i] = new Vector3(p.x, Stow(p.y, 0f, drop), p.z) * Unit;
+            float drop = (rig.High + 0.24f) * sink;
+            var shaft = rig.Shaft;
+            var from = shaft.Pivot + Vector3.down * (drop * Unit);
+            for (int i = 0; i < shaft.Rest.Length; i++)
+            {
+                Vector3 p = shaft.Rest[i];
+                _rigging.Points[shaft.First + i] = from + new Vector3(p.x, Stow(p.y, 0f, drop), p.z) * Unit;
+            }
+            foreach (var tier in rig.Tiers) Furl(tier, tier.At * rig.High, roll, fold, drop);
         }
-        shaft.Mesh.vertices = shaft.Points;
-        shaft.Mesh.RecalculateBounds();
-        foreach (var tier in rig.Tiers) Furl(tier, tier.At * rig.High, roll, fold, drop);
+        var mesh = _rigging.Mesh;
+        mesh.SetVertices(_rigging.Points);
+        mesh.SetNormals(_rigging.Normals);
+        mesh.SetUVs(0, _rigging.Uv);
+        mesh.RecalculateBounds();
     }
 
     // Both halves of a yard turn down about its clevis, the sail's with them. The sail winds round a roll that rises from its foot; the
     // printed crest goes into it at its real size. up: the yard's height on the mast.
-    static void Furl(Tier tier, float up, float roll, float fold, float drop)
+    void Furl(Tier tier, float up, float roll, float fold, float drop)
     {
         float angle = fold * Mathf.PI / 2f, cos = Mathf.Cos(angle), sin = Mathf.Sin(angle);
         Vector3 Place(float side, float x, float y, float z) =>
             new Vector3(side * (YardHinge + (x - YardHinge) * cos + y * sin), Stow(y * cos - (x - YardHinge) * sin, up, drop), z) * Unit;
 
+        var (points, normals, uv) = (_rigging.Points, _rigging.Normals, _rigging.Uv);
         var yard = tier.Yard;
+        var down = Vector3.down * (drop * Unit);
         for (int i = 0; i < yard.Rest.Length; i++)
         {
             Vector3 p = yard.Rest[i], n = yard.Normals[i];
             float side = p.x < 0f ? -1f : 1f, x = Mathf.Abs(p.x);
             bool lift = p.y > 0.088f;   // the lines to the yard's ends lie down along it before it turns
-            yard.Points[i] = Place(side, lift ? x + roll * (YardHinge + 0.09f) : x, lift ? p.y + (0.055f - p.y) * roll : p.y, p.z);
-            yard.Turned[i] = new Vector3(n.x * cos + side * n.y * sin, n.y * cos - side * n.x * sin, n.z);
+            points[yard.First + i] = yard.Pivot + down + Place(side, lift ? x + roll * (YardHinge + 0.09f) : x, lift ? p.y + (0.055f - p.y) * roll : p.y, p.z);
+            normals[yard.First + i] = new Vector3(n.x * cos + side * n.y * sin, n.y * cos - side * n.x * sin, n.z);
         }
-        yard.Mesh.vertices = yard.Points;
-        yard.Mesh.normals = yard.Turned;
-        yard.Mesh.RecalculateBounds();
 
-        var points = tier.Sail.Points;
-        int corners = points.Length / 2;
+        int first = tier.Sail.First, half = SailRows * 4, corners = 2 * half;
+        var hung = tier.Sail.Pivot + down;
         float hangs = 1f - roll, round = 0.062f * roll, tucked = Mathf.Max(0f, roll - 0.9f) * 10f;
         for (int i = 0; i < corners; i++)
         {
-            float side = i < corners / 2 ? -1f : 1f;
-            int corner = i % 4, row = i % (corners / 2) / 4 + (corner < 2 ? 1 : 0);
+            float side = i < half ? -1f : 1f;
+            int corner = i % 4, row = i % half / 4 + (corner < 2 ? 1 : 0);
             float u = corner == 1 || corner == 2 ? 1f : 0f;
             float arc = Mathf.Max(0f, row - FreeRows) / (SailRows - FreeRows), v = hangs * Mathf.Min(1f, row / (float)FreeRows);
             float theta = arc * 5.6f, high = tier.Deep * (tier.Top ? 0.68f + 0.32f * u : 1f - 0.12f * u);
             float x = u * tier.Wide * (1f + (tier.Top ? -0.28f : 0.065f) * v) + (1f - u) * YardHinge * tucked;
             float y = -0.07f - high * v - round * (0.85f + Mathf.Sin(theta));
             float z = (Mathf.Sin(Mathf.PI * v) * tier.Deep * 0.2f + 0.045f * v) * Mathf.Min(1f, hangs * 3f) + round * (1f - Mathf.Cos(theta));
-            points[i] = points[i + corners] = Place(side, x, y, -z);
-            float down = Mathf.Min(1f, v + theta * round / high);
-            tier.Uv[i] = tier.Uv[i + corners] =
-                new Vector2(Mathf.Lerp(tier.Picture.xMin, tier.Picture.xMax, (side * u + 1f) / 2f), Mathf.Lerp(tier.Picture.yMax, tier.Picture.yMin, down));
+            points[first + i] = points[first + i + corners] = hung + Place(side, x, y, -z);
+            float along = Mathf.Min(1f, v + theta * round / high);
+            uv[first + i] = uv[first + i + corners] =
+                new Vector2(Mathf.Lerp(tier.Picture.xMin, tier.Picture.xMax, (side * u + 1f) / 2f), Mathf.Lerp(tier.Picture.yMax, tier.Picture.yMin, along));
         }
-        var cloth = tier.Sail.Mesh;
-        cloth.vertices = points;
-        cloth.uv = tier.Uv;
-        cloth.RecalculateNormals();
-        cloth.RecalculateBounds();
+        for (int i = 0; i < corners; i += 4)
+        {
+            int a = first + i;
+            var n = Vector3.Cross(points[a + 2] - points[a], points[a + 3] - points[a + 1]).normalized * (i < half ? 1f : -1f);
+            for (int k = a; k < a + 4; k++) (normals[k], normals[k + corners]) = (n, -n);
+        }
     }
 
     void Drop(Anchor anchor, float share)

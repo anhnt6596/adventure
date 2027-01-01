@@ -14,6 +14,8 @@ Items have no 3D model: an item is a 2D icon (`ItemDef.icon`); until it has a pi
 - Output: `Resources/Models/<folder>/<Figure>.fbx`, the folder by what the name begins with (`ModelKey.cs`, the one
   table; the export scripts read it through `Tools/Blender/model_paths.py` and `.js`). A new kind of model gets a line
   there. Unity loads it with `FigureModel.Spawn("<Figure>", ...)`.
+- A model designed in a web mockup goes the same way: made an FBX with its picture and material before it enters the game, never
+  built by a script or put together from a data file while the game runs. The script that makes it stays in `Tools/Blender/`.
 - Each script also renders `Tools/Blender/previews/<Figure>.png`, so the shape can be checked without Unity.
   This folder is not committed.
 
@@ -54,7 +56,8 @@ Items have no 3D model: an item is a 2D icon (`ItemDef.icon`); until it has a pi
   `FlatMesh` joins the corners where only the normal differs, which leaves a block 8 (0.67). Its faces' normals are
   packed into the corner's one normal, which only the `Game/*` shaders read (RENDER.md, "Shader").
   - FBX models are joined at import. A mesh built in code is built with `BlockMesh`, or calls `FlatMesh.Weld` before it
-    is uploaded. Skinned meshes are not joined: keep a rigid moving part a separate object, not a bone.
+    is uploaded. Skinned meshes are not joined: keep a rigid moving part a separate object, not a bone, unless
+    a model has many small ones, where the draws saved are worth more (`joined`, "Moving parts").
   - These still split a corner: another colour, another place on the picture, faces not square to each other. A stored
     normal that is not its face's (rounded shading, a face lit as its other side) is never joined.
   - A model in vertex colours, each block one colour, comes to 0.67 to 0.9. A model with a skin comes to about 1: on
@@ -66,6 +69,9 @@ Items have no 3D model: an item is a 2D icon (`ItemDef.icon`); until it has a pi
 - **Moving parts**: separate objects, named exactly as the code looks them up (`Ramp`, `Sail`, `Mast`...), with the
   origin on the pivot the part turns about. A part under another part is exported on the root as `<part><<parent>`
   (Blender's baked axes go wrong two levels down); `FigureModel` puts it back under its parent and renames it.
+  Marks at the end of its name in the FBX, set by `lib.py`'s `mover` and taken away by `ModelImport`: `~` (`casts=False`) it casts
+  no shadow; `+` (`joined=True`) all such parts are drawn as one skinned mesh, each still turned and moved by its name; `^` (`Obj.crowd`) its corners are left apart, for a model
+  drawn many as one (`ModelCrowd`).
 - **Attach points**: empties named for what hangs there (`Guard0`, `Guard1`, `Gate`, `Chest`...). FBX keeps them as
   plain transforms.
 - **Variants**: when only parts differ, put them in one FBX as named objects and let the code switch them on and off.
@@ -88,7 +94,12 @@ The admirals: made from their mockup, each model's look on one texture (its skin
 The ship: `blender -b -P Tools/Blender/build.py -- DogShip` rebuilds `DogShip.fbx` and its picture
 `Art/Textures/ShipPaint.png`, worn through `Look/ShipPaint` (takes shadows) and `Look/ShipPaintNoShadows`. The mockup
 shows both sides of every face, the game only the front: the script turns each face outward, and doubles those seen from
-both sides. She is the one ship of the game: in battle, in the opening, at the home island's pier and in the gallery.
+both sides. She is the one ship of the game: in battle, in the opening and in the gallery. At the home island's pier, seen from
+far off, lies the same ship told in few triangles (`Docs/ui-mockups/island-ship.js`): her shapes and measures, the thin layers
+painted, one mesh that neither casts nor takes shadows. `build.py -- DogShipFar` rebuilds her (`DogShipFar.fbx`, her picture
+`Art/Textures/ShipFar.png` on `Look/ShipFarNoShadows`). A change to her look is made in both mockups.
+Her masts, yards and sails are drawn as one mesh, put together and bent by `DogShip.Works.cs`; her lids, door, plank, wheel, rudder
+and anchors are `joined`.
 `DogShip.Works.cs` moves her sails, masts, lids, plank and anchors by the mockup's numbers: change them together.
 
 ## Cat forts
@@ -133,15 +144,30 @@ colour, no moving parts. `build.py -- TreeOak` (or any of them) rebuilds one.
 
 ## Island previews
 
-Gallery → Islands lists the dog lobby and the cat islands. Run
-`python Tools/Blender/dog_island.py` with an optional path to `three.module.js` to rebuild the lobby, and
-`python Tools/Blender/cat_islands.py` with an optional directory holding `three.module.js` and `OrbitControls.js`
-from Three r160 to rebuild the cat islands. Both run from the repository root and write compressed data
-under `Resources/Models`. The readers keep local pivots and lay the game's sea (`DepthSea`) from the depths in the file. The ship is never
-baked with them: her place is marked in the lobby's file, and the game puts her own model there.
+Gallery → Islands lists the dog lobby and the cat islands. From the repository
+root, `blender -b -P Tools/Blender/build.py -- DogIsland` rebuilds the lobby and
+`python Tools/Blender/cat_islands.py`, with an optional directory holding `three.module.js` and `OrbitControls.js`
+from Three r160, the cat islands. The readers keep local pivots and lay the game's sea (`DepthSea`) from the depths in the file.
+
+The command writes every model of the lobby. What could stand in another scene is a model of its own; the island only says which
+stands where:
+
+| Model | What it is |
+|---|---|
+| `Islands/DogIsland` | the land, its houses, trees, rocks and pier: `Ground` (no shadow), `Built`, `Stream` |
+| `Village/Villager` | every villager: one body in the side colour, and the parts that differ by what he does (`ArmRSword`, `HeadHarvest`...), two loads to carry. Put in a scene with `Villagers`: a role, a colour, a place. 1.4 tall |
+| `Village/VillageCastle`, `Wheel`, `ChestShop`, `Market`, `Lookout`, `Lighthouse`, `Balloon` | one each, unturned, its foot at zero |
+| `Village/VillageBoat` | the hull in the side colour; `Awning`, `Haul` and `Net` as wanted |
+| `Village/VillageGull`, `VillageScout` | the gulls over the sea; the bigger one that leads the homecoming, her wings in joints |
+| `Ships/DogShipFar` | the ship at the pier (`build.py -- DogShipFar`) |
+
+`DogIsland.bytes` beside the land holds no shape: the places, the villagers' roles, the couriers' ways, the loop of what floats and
+flies, the tap boxes, the sea's depths. `FigureModel.Place` puts one of these models anywhere; those that stand there many times over
+and move (villagers, boats, gulls) are drawn as one with `ModelCrowd`.
+The cat islands are still compressed data, shapes and all; the battle puts the game's own ship there.
 
 What moves by itself there plays as a loop, so every rate must come round within its length: whole multiples of .31 for
-the balloon, boats, gulls and ship, eight seconds for the villagers. The bake stops at a loop that does not close.
+the balloon, boats, gulls and ship, eight seconds for the villagers (`Villagers.Round`). The bake stops at a loop that does not close.
 
 ### Mixed cat islands
 

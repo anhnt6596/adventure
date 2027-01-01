@@ -15,6 +15,7 @@ public static class ModelKey
         { "DogShip", "Ships" },
         { "Rock", "Nature" },
         { "Tree", "Nature" },
+        { "Village", "Village" },
         { "", "Figures" },
     };
 

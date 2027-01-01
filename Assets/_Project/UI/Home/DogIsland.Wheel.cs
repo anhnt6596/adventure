@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.IO;
 using UnityEngine;
 
 // The lucky wheel on its knoll: there only once the player has its card. Until then its footing waits for it, and a tap
@@ -10,10 +8,9 @@ public sealed partial class DogIsland
     Transform _wheelUp, _footing;
     float _wheelTap;
 
-    void ReadWheel(BinaryReader r, List<Transform> all)
+    void TakeWheel(Transform up, Transform footing)
     {
-        _wheelUp = all[r.ReadUInt16()];
-        _footing = all[r.ReadUInt16()];
+        (_wheelUp, _footing) = (up, footing);
         _wheelTap = _spots[(int)Building.Wheel].size.y;
         ShowWheel(false);
     }

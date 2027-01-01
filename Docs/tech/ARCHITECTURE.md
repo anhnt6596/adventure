@@ -122,6 +122,7 @@ game moves to Addressables.
 | `Resources/Models/Admirals/` | the admirals, their chair, kits, skins and moves | `Admiral<Who><Part>` |
 | `Resources/Models/Hounds/`, `Dragons/` | the hounds, the dragon | `Hound<Who><Part>`, `Dragon<Part>` |
 | `Resources/Models/CatForts/`, `Islands/`, `Ships/`, `Nature/` | bases, islands, ships, trees and rocks | begins with the kind: `CatFort01` |
+| `Resources/Models/Village/` | the dogs' village, for any scene: villagers, buildings, boats, gulls | `Village<What>`, `Villager` |
 | `Resources/Models/Figures/` | troops and bosses | the figure's name (`BoneDog`) |
 | `Resources/Models/ModelScales` | every character's standard scale, the one table | |
 | `Resources/Textures/` | textures code looks up | what it shows |

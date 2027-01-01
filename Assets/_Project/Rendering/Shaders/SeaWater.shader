@@ -18,7 +18,7 @@ Shader "Game/SeaWater"
         _Mid ("Mid", Color) = (0.141, 0.651, 0.839, 1)
         _Deep ("Deep", Color) = (0.078, 0.376, 0.620, 1)
         _Light ("What falls on it; glint", Vector) = (1, 1, 1, 1)
-        _DeepTint ("Deep water's tint; ripples of light", Vector) = (1, 1, 1, 1)
+        _DeepTint ("Deep water's tint", Vector) = (1, 1, 1, 1)
         _Foam ("Foam; how clear", Vector) = (1, 1, 1, 1)
         _SunSide ("Toward the sun (x, z)", Vector) = (1, 0, 0, 0)
         _Hit ("Splash; a ship at 0, 0", Vector) = (0, 0, -1, 0)
@@ -45,6 +45,26 @@ Shader "Game/SeaWater"
             #include "DepthSea.hlsl"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
 
+            // What foam is ragged by: in squares a quarter as wide as the land's, where the floor is in squares.
+            float2 Bit(float2 p)
+            {
+                #if defined(SEA_BLOCKS)
+                return (floor(p / _Blocks.x * 4.0) + 0.5) * _Blocks.x * 0.25;
+                #else
+                return p;
+                #endif
+            }
+
+            // How far off, for foam that lies round a thing: a square there, as the land's.
+            float Round(float2 off)
+            {
+                #if defined(SEA_BLOCKS)
+                return max(abs(off.x), abs(off.y));
+                #else
+                return length(off);
+                #endif
+            }
+
             // Round the hull, round the rocks she passes, and where a shot falls.
             float MoreFoam(float2 at, float lace)
             {
@@ -54,7 +74,7 @@ Shader "Game/SeaWater"
                     float beam = 2.6 - 0.4 * (1.0 - smoothstep(-3.3, -2.8, at.y)) - 0.3 * smoothstep(2.9, 3.3, at.y);
                     foam = 1.0 - smoothstep(0.0, 0.2 + 0.25 * lace, max(max(abs(at.x) - beam, -3.3 - at.y), at.y - 3.3));
                     for (int i = 0; i < SEA_ROCKS; i++)
-                        foam = max(foam, (1.0 - smoothstep(0.95, 1.2, length(at - _Rocks[i].xy) / max(_Rocks[i].z, 0.01) + lace * 0.3)) * 0.95);
+                        foam = max(foam, (1.0 - smoothstep(0.95, 1.2, Round(at - _Rocks[i].xy) / max(_Rocks[i].z, 0.01) + lace * 0.3)) * 0.95);
                 }
                 if (_Hit.z >= 0.0)
                 {
@@ -96,9 +116,16 @@ Shader "Game/SeaWater"
                 float foam = 0.0;
                 if (e < 7.0)
                 {
-                    float where = SeaNoise(p * 0.09 + 30.0).r, bits = SeaFbm(p * 1.1 + float2(t * 0.12, -t * 0.09));
+                    float2 stretch = p, bit = Bit(p);
+                    float wavy = 0.9;
+                    #if defined(SEA_BLOCKS)
+                    // As the land is: a straight piece of wave to each of its squares, broken up in squares a quarter as wide.
+                    stretch = (floor(p / _Blocks.x) + 0.5) * _Blocks.x;
+                    wavy = 0.0;
+                    #endif
+                    float where = SeaNoise(stretch * 0.09 + 30.0).r, bits = SeaFbm(bit * 1.1 + float2(t * 0.12, -t * 0.09));
                     float beat = frac(t * 0.13 + where * 1.6);
-                    float front = lerp(4.2, 0.3, smoothstep(0.0, 0.62, beat)) + smoothstep(0.62, 1.0, beat) * 0.9 + (bits - 0.5) * 0.9;
+                    float front = lerp(4.2, 0.3, smoothstep(0.0, 0.62, beat)) + smoothstep(0.62, 1.0, beat) * 0.9 + (bits - 0.5) * wavy;
                     float strength = smoothstep(0.0, 0.25, beat) * (1.0 - smoothstep(0.68, 1.0, beat));
                     float edge = smoothstep(front - 0.1, front, e) * (1.0 - smoothstep(front + 0.12, front + 0.4, e));
                     float lacy = smoothstep(0.0, 0.2, e - front) * (1.0 - smoothstep(0.2, 1.7, e - front)) * smoothstep(0.5, 0.6, bits);
@@ -106,7 +133,10 @@ Shader "Game/SeaWater"
                     foam = saturate(max(rim * 0.9, max(edge * smoothstep(0.36, 0.48, bits) * 0.9, lacy * 0.55) * strength));
                 }
                 if (_Hit.w > 0.5 || _Hit.z >= 0.0)
-                    foam = saturate(max(foam, MoreFoam(input.at, SeaNoise(p * 2.2 + t * 0.3).r * 0.6 + SeaNoise(p * 5.0).g * 0.4)));
+                {
+                    float2 bit = Bit(p);
+                    foam = saturate(max(foam, MoreFoam(input.at, SeaNoise(bit * 2.2 + t * 0.3).r * 0.6 + SeaNoise(bit * 5.0).g * 0.4)));
+                }
                 col = lerp(col, _Foam.rgb, foam);
                 float alpha = lerp(0.24, 0.68, smoothstep(0.1, 5.5, d * _Murk));
                 alpha = lerp(alpha, 0.94, (1.0 - _Foam.a) * 0.7 * smoothstep(0.3, 3.0, d));   // by night the floor sinks into the dark

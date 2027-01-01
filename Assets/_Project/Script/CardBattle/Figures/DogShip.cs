@@ -402,19 +402,8 @@ public partial class DogShip : MonoBehaviour
     // The water's level, hold widths: she is as deep in it as the sea she is put on makes her.
     public float Waterline { get; set; } = WaterY;
 
-    // The ship alone at a place that is as large as her (a hold width to its unit) and turned as she is: nobody aboard, all
-    // sail set.
-    public static DogShip Moor(Transform berth)
-    {
-        var ship = Create(berth, 1f, BattleColors.PlayerStructure, Vector3.back, manned: false);
-        ship.transform.localRotation = Quaternion.identity;
-        foreach (var part in ship.GetComponentsInChildren<Transform>(true)) part.gameObject.layer = berth.gameObject.layer;
-        return ship;
-    }
-
-    // Under parent, at sea, sails set. navigator: hers at the bow; false where the scene puts its own there. manned: false,
-    // and there is no crew, no fisher and no admiral.
-    public static DogShip Create(Transform parent, float width, Color side, Vector3 facing, bool navigator = true, bool manned = true)
+    // Under parent, at sea, sails set. navigator: hers at the bow; false where the scene puts its own there.
+    public static DogShip Create(Transform parent, float width, Color side, Vector3 facing, bool navigator = true)
     {
         var root = new GameObject("DogShip") { layer = BattleVisual.Layer }.transform;
         root.SetParent(parent, false);
@@ -431,13 +420,10 @@ public partial class DogShip : MonoBehaviour
         ship._model.FlashOnly = ship.Part("Keep");   // the keep is the base the cats attack: only it flashes when hit
         ship.Rigging();
         ship.Anchors();
-        ship.Seats(manned);
-        if (manned)
-        {
-            ship.Crew(navigator);
-            ship.Angler();
-            ship.Fishers = 0;
-        }
+        ship.Seats();
+        ship.Crew(navigator);
+        ship.Angler();
+        ship.Fishers = 0;
         ship.Height = 0.7f * width;
         ship.Pose(0f);
         return ship;
@@ -473,7 +459,7 @@ public partial class DogShip : MonoBehaviour
     readonly Dictionary<string, Officers> _officers = new Dictionary<string, Officers>();
 
     // His chair stands on the dais, in the middle; the two on the deck beside it come out only for who sits there.
-    void Seats(bool manned)
+    void Seats()
     {
         foreach (var (carrier, at) in new[] { (Part("Keep"), At(0f, 0.6f, -5.95f)), (_root, At(-2.9f, 0f, -5.4f)), (_root, At(2f, 0f, -5.4f)) })
         {
@@ -484,7 +470,7 @@ public partial class DogShip : MonoBehaviour
             AdmiralFigure.Model("AdmiralChair", spot);
             _seats.Add(new Seat { At = spot });
         }
-        if (manned) foreach (string who in Starters)
+        foreach (string who in Starters)
         {
             var place = Pivot("Officer", _seats[0].At, Vector3.zero);
             var figure = AdmiralFigure.Create(who, place);

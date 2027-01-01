@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.IO;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
@@ -96,10 +94,11 @@ public sealed partial class DogIsland
     Transform _scout;
     readonly Transform[] _wings = new Transform[4];
 
-    void ReadScout(BinaryReader r, List<Transform> all)
+    void TakeScout(Transform scout)
     {
-        _scout = all[r.ReadUInt16()];
-        for (int i = 0; i < 4; i++) _wings[i] = all[r.ReadUInt16()];
+        _scout = scout;
+        string[] names = { "WingL", "TipL", "WingR", "TipR" };
+        for (int i = 0; i < 4; i++) _wings[i] = Part(scout, names[i]);
         DismissScout();
     }
 
@@ -126,7 +125,7 @@ public sealed partial class DogIsland
     public Vector3 Offshore { get; private set; }   // the ship, from her berth
 
     // Her wake, laid as she comes in, dying away once she lies there. FullWay: units a second, her pace far out.
-    const float FullWay = 8f, WakeLife = 13f, ShipSize = 6f / 3.6f;   // the ship here (island.js, shipScale) against hers in battle
+    const float FullWay = 8f, WakeLife = 13f, ShipSize = 5f / 3.6f;   // the ship here (island.js, shipScale) against hers in battle
     ShipWake _wake;
     float _wasAway;
 

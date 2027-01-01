@@ -49,7 +49,7 @@ public sealed class DepthSea : MonoBehaviour
         // Banks and hollows away from land too, going on without end.
         public Bed Banked()
         {
-            (Open, Relief, Rise, Sinking, Murk, Endless) = (5.2f, 2.6f, 0f, 0f, .5f, true);
+            (Open, Relief, Rise, Sinking, Murk, Endless) = (5.2f, 2.6f, 0f, 0f, .4f, true);
             return this;
         }
     }
@@ -127,8 +127,8 @@ public sealed class DepthSea : MonoBehaviour
         _square.vertices = new[] { new Vector3(-Half, 0f, -Half), new Vector3(-Half, 0f, Half), new Vector3(Half, 0f, Half), new Vector3(Half, 0f, -Half) };
         _square.triangles = new[] { 0, 1, 2, 0, 2, 3 };
         _square.bounds = new Bounds(Vector3.zero, Vector3.one * 1e5f);   // it goes with the camera: always seen
-        _floor = Show("Floor", _square, "Look/SeaFloor", true);
-        _water = Show("Water", _square, "Look/SeaWater", false);
+        _floor = Show("Floor", _square, "Look/SeaFloor");
+        _water = Show("Water", _square, "Look/SeaWater");
         _both = new[] { _floor, _water };
         (_sinksFrom, _murk) = (bed.SinksFrom, bed.Murk);
         _inSquares = bed.Blocks > 0f;
@@ -158,7 +158,7 @@ public sealed class DepthSea : MonoBehaviour
         }
         (_near, _far) = (((Color)bed.Water[0]).linear, Color.Lerp(((Color)bed.Water[1]).linear, ((Color)bed.Water[2]).linear, 1f - _murk));
         _beams = Beams(beams);
-        _rays = Show("Rays", _beams, "Look/SunRays", false);
+        _rays = Show("Rays", _beams, "Look/SunRays");
         Light(null);
     }
 
@@ -171,7 +171,7 @@ public sealed class DepthSea : MonoBehaviour
         foreach (var part in _both)
         {
             part.SetVector(LightId, new Vector4(Lit.r, Lit.g, Lit.b, look.glint));
-            part.SetVector(DeepTintId, new Vector4(deep.r, deep.g, deep.b, look.ripple));
+            part.SetVector(DeepTintId, new Vector4(deep.r, deep.g, deep.b, 1f));
             part.SetVector(FoamId, new Vector4(foam.r, foam.g, foam.b, look.clear));
         }
         _tone = new Vector4(tone.r, tone.g, tone.b, look.rays);
@@ -219,7 +219,7 @@ public sealed class DepthSea : MonoBehaviour
         Sink();
     }
 
-    Material Show(string name, Mesh mesh, string look, bool shadowed)
+    Material Show(string name, Mesh mesh, string look)
     {
         var piece = new GameObject(name) { layer = gameObject.layer };
         piece.transform.SetParent(transform, false);
@@ -228,7 +228,7 @@ public sealed class DepthSea : MonoBehaviour
         var material = new Material(AssetService.Get<Material>(look));
         renderer.sharedMaterial = material;
         renderer.shadowCastingMode = ShadowCastingMode.Off;
-        renderer.receiveShadows = shadowed;
+        renderer.receiveShadows = false;
         renderer.lightProbeUsage = LightProbeUsage.Off;
         renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
         return material;
@@ -289,25 +289,24 @@ public sealed class DepthSea : MonoBehaviour
         return picture;
     }
 
-    // For a floor in squares: one point each. r: its depth, 0 on land with Sides; g: how far its middle is from the land's edge and one
-    // more, half a square less than nothing on land, so that between two points the edge itself comes out right. Only what lies
-    // about the land is kept (area), and the floor is lost before that ends (fades).
+    // For a floor in squares: Fine by Fine points each. r: the square's depth, 0 on land with Sides; g: how far the point is from the
+    // land's edge and one more, less than nothing on land, so that between two points the edge itself comes out right. It is
+    // measured in squares too, straight or slantwise alike, for the surf to turn the land's corners as sharply as the land does.
+    // Only what lies about the land is kept (area), and the floor is lost before that ends (fades).
+    const int Fine = 4;
     static Texture2D Squares(Bed bed, out Vector4 area, out float fades)
     {
         int n = bed.Size, per = Mathf.RoundToInt(bed.Blocks * n / bed.Area.z), m = n / per;
-        float half = bed.Blocks / 2f;
         var land = new bool[m * m];
         for (int j = 0; j < m; j++)
             for (int i = 0; i < m; i++) land[j * m + i] = bed.Depths[(j * per + per / 2) * n + i * per + per / 2] < Ashore;
         bool Sea(int i, int j) => i >= 0 && j >= 0 && i < m && j < m && !land[j * m + i];
-        var shore = new System.Collections.Generic.List<Vector2Int>();
         Vector2Int least = new(m, m), most = new(-1, -1);
         for (int j = 0; j < m; j++)
             for (int i = 0; i < m; i++)
             {
                 if (!land[j * m + i] || !(Sea(i + 1, j) || Sea(i - 1, j) || Sea(i, j + 1) || Sea(i, j - 1))) continue;
                 var at = new Vector2Int(i, j);
-                shore.Add(at);
                 least = Vector2Int.Min(least, at);
                 most = Vector2Int.Max(most, at);
             }
@@ -316,25 +315,51 @@ public sealed class DepthSea : MonoBehaviour
         int wide = i1 - i0, deep = j1 - j0;
         fades = Mathf.Max(8f, Mathf.Min(least.x - i0, i1 - 1 - most.x, least.y - j0, j1 - 1 - most.y) * bed.Blocks - 12f);
         area = new Vector4(bed.Area.x + i0 * bed.Blocks, bed.Area.y + j0 * bed.Blocks, wide * bed.Blocks, deep * bed.Blocks);
-        var all = new byte[wide * deep * 2];
+        int across = wide * Fine, down = deep * Fine;
+        float point = bed.Blocks / Fine;
+        var steps = new int[across * down];   // points to the nearest one on land
+        // The land as it was drawn, not as the squares have it: its edge may run through the middle of one. Shallows are land's edge with an
+        // Inset; without one they are a ledge under the water, no shore.
+        int shore = bed.Inset > 0 ? Ashore : 1;
+        bool Ground(int i, int j) => bed.Depths[j * n + i] < shore;
+        for (int y = 0; y < down; y++)
+            for (int x = 0; x < across; x++)
+                steps[y * across + x] = Ground(i0 * per + (2 * x + 1) * per / (2 * Fine), j0 * per + (2 * y + 1) * per / (2 * Fine)) ? 0 : across + down;
+        void Nearer(int x, int y, int u, int v)
+        {
+            if (u >= 0 && v >= 0 && u < across && v < down) steps[y * across + x] = Mathf.Min(steps[y * across + x], steps[v * across + u] + 1);
+        }
+        for (int y = 0; y < down; y++)
+            for (int x = 0; x < across; x++)
+            {
+                Nearer(x, y, x - 1, y);
+                for (int u = -1; u <= 1; u++) Nearer(x, y, x + u, y - 1);
+            }
+        for (int y = down - 1; y >= 0; y--)
+            for (int x = across - 1; x >= 0; x--)
+            {
+                Nearer(x, y, x + 1, y);
+                for (int u = -1; u <= 1; u++) Nearer(x, y, x + u, y + 1);
+            }
+        var all = new byte[across * down * 2];
         for (int j = j0; j < j1; j++)
             for (int i = i0; i < i1; i++)
             {
                 bool ashore = land[j * m + i];
-                float far = ashore ? -half : 1e6f;
                 int sum = 0;
                 if (!ashore)
-                {
-                    foreach (var at in shore)
-                        far = Mathf.Min(far, new Vector2(Mathf.Max(0f, Mathf.Abs(i - at.x) * bed.Blocks - half), Mathf.Max(0f, Mathf.Abs(j - at.y) * bed.Blocks - half)).magnitude);
                     for (int v = -1; v <= 0; v++)
                         for (int u = -1; u <= 0; u++) sum += bed.Depths[(j * per + per / 2 + v) * n + i * per + per / 2 + u];
-                }
-                int k = ((j - j0) * wide + i - i0) * 2;
-                all[k] = ashore ? bed.Sides ? (byte)0 : Shallowest : (byte)Mathf.Max(Shallowest, sum / 4);
-                all[k + 1] = (byte)Mathf.Clamp((far + 1f) / Reach * 255f, 0f, 255f);
+                byte depth = ashore ? bed.Sides ? (byte)0 : Shallowest : (byte)Mathf.Max(Shallowest, sum / 4);
+                for (int y = (j - j0) * Fine; y < (j - j0 + 1) * Fine; y++)
+                    for (int x = (i - i0) * Fine; x < (i - i0 + 1) * Fine; x++)
+                    {
+                        int k = y * across + x;
+                        all[k * 2] = depth;
+                        all[k * 2 + 1] = (byte)Mathf.Clamp(((steps[k] - .5f) * point + 1f) / Reach * 255f + .5f, 0f, 255f);
+                    }
             }
-        var picture = new Texture2D(wide, deep, TextureFormat.RG16, false, true) { name = "Sea squares", wrapMode = TextureWrapMode.Clamp };
+        var picture = new Texture2D(across, down, TextureFormat.RG16, false, true) { name = "Sea squares", wrapMode = TextureWrapMode.Clamp };
         picture.LoadRawTextureData(all);
         picture.Apply(false, true);
         return picture;

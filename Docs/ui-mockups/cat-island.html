@@ -136,7 +136,6 @@ const isBridge = (x, y) => x >= CX0 && x <= CX1 && y >= Quay && y < Mouth;
 const FortAt = [Mid, .013, CY0 * Tile + (Tiled ? 7.32 : 6)];   // tiled: its front on the line two rows inside the shore, the boss's free row before it
 
 // ---------- scene ----------
-const caustic = { value: 1 };   // how bright the light ripples over the seabed
 const scene = new THREE.Scene(); scene.background = new THREE.Color(FogColor);
 scene.fog = new THREE.Fog(FogColor, FogStart, FogEnd);
 const renderer = new THREE.WebGLRenderer({ antialias:true });
@@ -1134,7 +1133,7 @@ const seaLight = { value: new THREE.Color(1, 1, 1) }, seaGlint = { value: 1 },
   sunWay = new THREE.Vector3();
 const sea = DepthSea(THREE, { unit: Unit, rise: Tiled ? Tile / 2 : 0, waterY: WaterY, depth: depthTex, area: new THREE.Vector4(SeaArea.x0, SeaArea.z0, SeaArea.size, SeaArea.size),
   open: OpenDepth, inset: 2, ...(Broken ? { relief: 2.6, falls: .8, fallsFrom: 36, murk: .4, rock: 1, blocks: Blocks, sides: !!Blocks, earth: CatKit.colors[1],
-    landAt: (x, z) => land(Math.floor(x / Tile), Math.floor(z / Tile)) || Islets.some(([u, v, s]) => Math.abs(x - u) < s * .7 && Math.abs(z - v) < s * .55) } : {}), water: CatKit.water, sand: Sand, time: seaTime, light: seaLight, glint: seaGlint, ripple: caustic, ...seaMood, sun: sunWay });
+    landAt: (x, z) => land(Math.floor(x / Tile), Math.floor(z / Tile)) || Islets.some(([u, v, s]) => Math.abs(x - u) < s * .7 && Math.abs(z - v) < s * .55) } : {}), water: CatKit.water, sand: Sand, time: seaTime, light: seaLight, glint: seaGlint, ...seaMood, sun: sunWay });
 scene.add(sea.root);
 BattleShade.uniforms.uGrain.value = sea.grain; BattleShade.natural(dressing);
 // Facing the island (+z); its ramp's end meets the bridge's end at the strait's near edge, its deck level with the
@@ -1462,7 +1461,7 @@ function lightAs(id) {
   hemi.color.set(L.sky); hemi.groundColor.set(L.ground); hemi.intensity = L.fill;
   scene.background.set(L.fog); if (scene.fog) scene.fog.color.set(L.fog);
   [fogFrom, fogTo] = [L.from * Unit, L.to * Unit];
-  seaLight.value.set(L.sea); seaGlint.value = L.glint; caustic.value = L.ripple; 
+  seaLight.value.set(L.sea); seaGlint.value = L.glint; 
   seaMood.deepTint.value.set(L.deep); seaMood.foam.value.set(L.foam); seaMood.under.value = L.under;
   seaMood.rays.value = L.rays; seaMood.rayTone.value.set(L.sun); sea.rays.visible = L.rays > 0;
   falling.rain.visible = !!L.rain; falling.snow.visible = !!L.snow;

@@ -62,6 +62,7 @@ public sealed partial class SeaLife
         part.AddComponent<MeshFilter>().sharedMesh = mesh.Mesh;
         var shown = part.AddComponent<MeshRenderer>();
         shown.sharedMaterial = _look;
+        shown.shadowCastingMode = ShadowCastingMode.Off;
         shown.receiveShadows = false;
         shown.lightProbeUsage = LightProbeUsage.Off;
         shown.reflectionProbeUsage = ReflectionProbeUsage.Off;

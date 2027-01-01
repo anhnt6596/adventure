@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>far ship dump</title>
+<!-- Run headless by dog_ship_far.py: builds the home island's ship (Docs/ui-mockups/island-ship.js, the design) and writes its
+     one mesh into #out as JSON: corners (p), normals (n), places in her picture (uv), triangles (ix). Hold widths, Unity's axes. -->
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }</script>
+<script src="../../Docs/ui-mockups/ship-tile.js"></script>
+<script src="../../Docs/ui-mockups/island-ship.js"></script>
+</head><body><pre id="out"></pre>
+<script type="module">
+import * as THREE from 'three';
+const meshes = [], near = v => +v.toFixed(5);
+LobbyDogShip(THREE, new THREE.Group()).ship.traverse(o => { if (o.isMesh) meshes.push(o); });
+if (meshes.length !== 1) throw Error('One mesh expected');
+const [mesh] = meshes, { position, normal, uv } = mesh.geometry.attributes, list = a => [...a.array].map(near);
+document.getElementById('out').textContent = JSON.stringify({
+  p: list(position), n: list(normal), uv: list(uv), ix: [...mesh.geometry.index.array], picture: mesh.material.map.image.toDataURL() });
+</script></body></html>

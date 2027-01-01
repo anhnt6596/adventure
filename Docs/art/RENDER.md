@@ -67,11 +67,13 @@ material bằng `Shader.Find`. Material đổi theo màu (Block) thì nhân bả
 
 - Bóng thật URP, bóng mềm. PC: 4 cascade, 4096. Mobile: 2 cascade, 2048. Khoảng cách bóng 50.
 - Khối của figure: `shadow: false` thì không đổ bóng. Model từ BlockBake: mesh `#` chỉ đổ bóng, mesh `@` chỉ hiện.
+- Trên tàu, mảnh nằm phẳng, nằm dưới hoặc ôm sát thân thì không đổ bóng: nắp hầm, cửa, ván, neo, xích, bánh lái, vô lăng.
+  Đặt trong `ship-tile.js`; vào FBX tên mảnh có `~` ở cuối, `ModelImport` tắt bóng lúc import.
 
 ### Nhận bóng
 
 **Quy tắc: chỉ mặt đất và công trình tĩnh nhận bóng.** Quân lính, item, hiệu ứng, đạn chỉ đổ bóng, không nhận.
-Mọi thứ vẫn đổ bóng bình thường; quy tắc này chỉ nói về nhận.
+Quy tắc này chỉ nói về nhận.
 
 - Nhận: mặt đất, tường, nhà, công trình (tháp, trại, rào), và trên tàu là các mặt lớn: sàn, mái, thảm, cửa hầm,
   cầu thang, bệ quân thủ, ván ra đường, mạn tàu, tường, mảng dán phẳng trên tường (cửa, cửa sổ, biển, cờ treo).
@@ -151,8 +153,11 @@ Biển của trận, của đảo sảnh và của cảnh mở đầu là một 
   ảnh độ sâu (0,5 đơn vị một texel; đảo mèo 352×352, đảo chó 256×256) nằm trong file bake của từng đảo.
 - **Mỗi đảo một đáy riêng.** Màn dùng đảo nào thì đáy theo đảo đó. Cảnh mở đầu lấy đáy của đúng đảo nó hiện. Ở cảnh mở đầu và đảo chó, ngoài khơi có gò và trũng tự nhiên.
 - **Đáy theo ô vuông** ở Bến Cá, Tí Hon và đảo chó: mỗi ô một độ cao, như đất phía trên. Đáy là đá nâu xám, xuống thành từng thềm phẳng như bậc đất trên đảo, bờ thoải thềm rộng, bờ dốc thềm hẹp; có mỏm đá đâm ra biển, chân hải đăng đảo chó là bãi đá gồ ghề; xa quá mép ảnh độ sâu thì chìm hẳn. Ở hai đảo mèo, vách đất chỉ dựng tới mặt nước, phần dưới do đáy vẽ. Các đảo khác đáy cát thoải.
-- Đáy có cát loang, đám rong, lưới nắng; nước có sóng dài, lấp lánh. Sát mép đất luôn có viền bọt trắng, sóng bọt chạy vào rồi rút ra; bề rộng tính theo khoảng cách
-  tới bờ, không theo độ sâu. Vật ngập nước ngả dần sang màu nước (`GameSunk` trong `GameLit.hlsl`); trên đáy ô vuông thì giữ màu gốc, chỉ mờ dần theo độ sâu.
+- Đáy là một màu cát đều, không vệt loang, không lưới nắng; đáy thoải có thêm đám rong. Nước có sóng dài, lấp lánh. Sát mép đất luôn có viền bọt trắng, sóng bọt chạy vào rồi rút ra; bề rộng
+  tính theo khoảng cách tới bờ, không theo độ sâu.
+- **Bọt theo ô vuông** ở mọi cảnh có đáy theo ô: bám đúng mép đất nổi trên mặt nước, gập vuông ở góc, mỗi ô đất một đoạn sóng thẳng, chỗ đứt quãng vỡ thành ô nhỏ bằng 1/4 ô đất. Bọt quanh tàu và quanh đá cũng vậy.
+- Nước ở trận, đảo chó và cảnh mở đầu trong như nhau, và không nhận bóng của vật gì, cả mặt nước lẫn đáy.
+- Vật ngập nước ngả dần sang màu nước (`GameSunk` trong `GameLit.hlsl`); trên đáy ô vuông thì giữ màu gốc, chỉ mờ dần theo độ sâu.
 - Tia nắng (`SunRays.shader`) chỉ hiện ở cảnh có nắng hoặc trăng sáng. Màu nước, bọt, độ trong và tia của từng cảnh nằm trong `BattleLights`.
 - Cỏ, lá, đất của đảo có tông nhiễu tự nhiên (`GameNatural`); cầu và căn cứ, nơi đánh nhau, thì không.
 - Vệt rẽ nước (`ShipWake`, mockup `sea-wake.js`) nhớ đường tàu đã đi, nên cong theo tàu và tan dần.
@@ -163,7 +168,7 @@ Biển của trận, của đảo sảnh và của cảnh mở đầu là một 
 Mực biển ngập hết phần cát (`WaterY` trong `cat-island.html`, một ô dưới mặt đất; game giữ cùng số ở `CatIslandMix.SeaLevel`). Đổi mực biển thì bake lại các đảo và đảo của cảnh mở đầu.
 Dưới chỗ tàu đậu luôn đủ sâu cho đáy tàu.
 
-Đảo sảnh cũng ngập hết cát (`sea` trong `island.js`), đổi mực biển thì bake lại (`dog_island.py`).
+Đảo sảnh cũng ngập hết cát (`sea` trong `island.js`), đổi mực biển thì dựng lại (`build.py -- DogIsland`).
 
 ## Hậu kỳ
 

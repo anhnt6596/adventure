@@ -23,7 +23,7 @@ CBUFFER_START(UnityPerMaterial)
     half4 _Mid;
     half4 _Deep;
     half4 _Light;      // what falls on the water; a: the sun or moon caught on its ripples
-    half4 _DeepTint;   // a: light playing on the floor
+    half4 _DeepTint;
     half4 _Foam;       // a: how well the floor shows through the water
     float4 _SunSide;   // toward the sun, x and z
     float4 _Hit;       // a shot fallen: x, z, seconds since, below 0 none; 1: a ship lies at 0, 0, with foam round her

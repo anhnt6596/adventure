@@ -91,6 +91,7 @@ public sealed class JointedBlocks
         Skin.sharedMesh = _mesh;
         Skin.localBounds = bounds;
         Skin.sharedMaterial = look;
+        Skin.shadowCastingMode = ShadowCastingMode.Off;   // they live in the sea
         Skin.receiveShadows = false;
         Skin.lightProbeUsage = LightProbeUsage.Off;
         Skin.reflectionProbeUsage = ReflectionProbeUsage.Off;

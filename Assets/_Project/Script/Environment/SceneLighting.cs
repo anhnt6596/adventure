@@ -23,6 +23,7 @@ public sealed class SceneLighting
     FogMode _fogMode;
     bool _sunOn, _fog;
     Vector4 _clouds;
+    int _cascades;
 
     // False when it is held already.
     public bool Hold()
@@ -50,7 +51,7 @@ public sealed class SceneLighting
         _curve = Shader.GetGlobalFloat(FogCurve);
         _band = Shader.GetGlobalFloat(EdgeBand);
         Pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
-        if (Pipeline != null) ShadowDistance = Pipeline.shadowDistance;
+        if (Pipeline != null) (ShadowDistance, _cascades) = (Pipeline.shadowDistance, Pipeline.shadowCascadeCount);
         return Held = true;
     }
 
@@ -98,7 +99,7 @@ public sealed class SceneLighting
             Sun.shadowStrength = _sunStrength;
             Sun.shadowNormalBias = _sunBias;
         }
-        if (Pipeline != null) Pipeline.shadowDistance = ShadowDistance;
+        if (Pipeline != null) (Pipeline.shadowDistance, Pipeline.shadowCascadeCount) = (ShadowDistance, _cascades);
         RenderSettings.ambientMode = _mode;
         RenderSettings.ambientIntensity = _intensity;
         RenderSettings.ambientSkyColor = _sky;

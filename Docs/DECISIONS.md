@@ -3,6 +3,7 @@
 ## 2027-01-01 — Một con tàu cho cả game
 
 Tàu mới dựng theo ô sân (boong 3 hàng, ván 2 hàng) thay tàu cũ ở mọi nơi: trận đấu, cine mở đầu, cảng đảo nhà.
+Ở cảng đảo nhà là bản giản lược, cùng dáng và số đo, vì chỉ nhìn từ xa và sảnh cần nhẹ.
 Thay một chỗ thì người chơi thấy hai con tàu khác nhau trong cùng một câu chuyện.
 
 ## 2027-01-01 — Sân 5 × 8 (3-2-3), một ô sân bằng một ô đất

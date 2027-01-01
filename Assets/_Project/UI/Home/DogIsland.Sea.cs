@@ -31,7 +31,7 @@ public sealed partial class DogIsland
             _life.gameObject.SetActive(!_directed);
         }
         if (_directed) return;
-        _life.Small = !_folkAway && !GraphicsQuality.PlainSea;   // none is seen under plain water
+        _life.Small = Within(IconsFrom) && !GraphicsQuality.PlainSea;   // none is seen under plain water
         _life.Facing = (90f - _yaw) * Mathf.Deg2Rad;
         _life.Step(Mathf.Min(Time.unscaledDeltaTime, .06f));
     }

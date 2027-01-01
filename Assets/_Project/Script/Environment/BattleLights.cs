@@ -32,8 +32,6 @@ public sealed class BattleLights : ScriptableObject
         public Color sea = new Color32(0xf4, 0xff, 0xff, 255);
         [Tooltip("The sun or moon caught on its ripples.")]
         public float glint = 1.4f;
-        [Tooltip("Light playing on the sea's floor.")]
-        public float ripple = 1f;
         [Tooltip("The deep water's own tint.")]
         public Color deep = new Color32(0xee, 0xfc, 0xff, 255);
         public Color foam = Color.white;

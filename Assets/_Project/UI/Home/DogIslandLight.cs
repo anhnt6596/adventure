@@ -52,8 +52,10 @@ public sealed class DogIslandLight : MonoBehaviour
         Vector2 drift = day.cloudDrift * Time.unscaledTime;
         SceneLighting.Fog(day.fogColor, start, start + day.fogEnd - day.fogStart,
             new Vector4(day.cloudShade, day.cloudCover, drift.x, drift.y));
-        if (_scene.Pipeline != null)
-            _scene.Pipeline.shadowDistance = Mathf.Max(_scene.ShadowDistance, cam.transform.localPosition.magnitude + 55f);
+        if (_scene.Pipeline == null) return;
+        _scene.Pipeline.shadowDistance = Mathf.Max(_scene.ShadowDistance, cam.transform.localPosition.magnitude + 55f);
+        // The island lies all at about one distance: cascades would leave their near ones empty, and draw what casts once for each.
+        _scene.Pipeline.shadowCascadeCount = 1;
     }
 
     void End(ScriptableRenderContext context, Camera cam)
